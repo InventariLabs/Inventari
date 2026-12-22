@@ -12,6 +12,18 @@ function parseQuantity(text: string): string | null {
   return /^\d{1,9}(\.\d{1,3})?$/.test(cleaned) ? cleaned : null;
 }
 
+/**
+ * Whether the offer adds tax. A profile that charges none sends equal net and
+ * gross prices, and the page then shows one price and names no tax.
+ */
+export function addsTax(products: Product[]): boolean {
+  return products.some(
+    (product) =>
+      product.gross_price !== product.net_price ||
+      product.breaks.some((step) => step.gross_price !== step.net_price),
+  );
+}
+
 /** What is wrong with one product's field, if anything. */
 export function quantityProblem(
   text: string,
@@ -42,10 +54,7 @@ export function wantedLines(
  * What the form opens with: empty, or a sent order's own fields together with
  * what of that order is not on offer now.
  */
-export function draftOf(
-  order: Order | null,
-  content: { products: Product[]; earliest_day: string },
-) {
+export function draftOf(order: Order | null, content: { products: Product[] }) {
   const offered = new Set(
     content.products.map((product) => product.product_id),
   );
@@ -70,7 +79,8 @@ export function draftOf(
   return {
     typed,
     leftOut,
-    day: order?.promised_date ?? order?.wanted_date ?? content.earliest_day,
+    // A new order starts with none: a filled-in day is sent without being read.
+    day: order?.promised_date ?? order?.wanted_date ?? "",
     reference: order?.customer_reference ?? "",
     note: order?.note ?? "",
   };

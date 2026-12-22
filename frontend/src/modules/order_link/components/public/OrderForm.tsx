@@ -6,6 +6,7 @@ import { Card, extractApiErrorCode, useDebounce } from "@/module-public-sdk";
 import type { PageContent, PageOrder, SentOrder } from "../../api/publicOrder";
 import { useBasket, useSendOrder } from "../../hooks/usePublicOrder";
 import {
+  addsTax,
   deliveryDates,
   draftOf,
   quantityProblem,
@@ -71,7 +72,8 @@ export function OrderForm({
     content.latest_day,
   );
   // The cutoff passed, or the day was chosen on an earlier visit or order.
-  const passed = !days.includes(day);
+  const passed = day !== "" && !days.includes(day);
+  const taxed = addsTax(content.products);
   const dayRefused =
     extractApiErrorCode(send.error) === "ORDER_LINK_DAY_PASSED";
 
@@ -205,6 +207,7 @@ export function OrderForm({
         <OrderSummary
           count={lines.length}
           priced={priced}
+          taxed={taxed}
           priceError={settled === wanted ? basket.error : null}
           canEmail={content.can_email}
           waiting={waiting}

@@ -81726,6 +81726,10 @@
             "type": "string",
             "title": "Customer Name"
           },
+          "is_consumer": {
+            "type": "boolean",
+            "title": "Is Consumer"
+          },
           "can_email": {
             "type": "boolean",
             "title": "Can Email"
@@ -81817,6 +81821,7 @@
         "type": "object",
         "required": [
           "customer_name",
+          "is_consumer",
           "can_email",
           "delivery_address",
           "currency",

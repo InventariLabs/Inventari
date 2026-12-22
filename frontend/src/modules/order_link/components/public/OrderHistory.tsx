@@ -347,6 +347,7 @@ export function OrderHistory({
   token,
   seller,
   orders,
+  taxed,
   shownAbove,
   title,
   onChange,
@@ -355,6 +356,8 @@ export function OrderHistory({
   token: string;
   seller: string;
   orders: PageOrder[];
+  /** Whether the seller adds tax, so the amounts are worth calling gross. */
+  taxed: boolean;
   title?: string;
   onChange: (order: PageOrder) => void;
   /** The order the form is changing now. */
@@ -371,7 +374,9 @@ export function OrderHistory({
         <h2 className="m-0 text-base font-semibold">
           {title ?? t("orders.title")}
         </h2>
-        <p className="m-0 text-xs text-on-muted">{t("orders.gross")}</p>
+        {taxed ? (
+          <p className="m-0 text-xs text-on-muted">{t("orders.gross")}</p>
+        ) : null}
       </div>
       <div
         aria-hidden

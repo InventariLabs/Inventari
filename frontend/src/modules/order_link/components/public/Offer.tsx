@@ -21,7 +21,7 @@ import type {
   PageProduct,
 } from "../../api/publicOrder";
 import { formatMoney } from "../../lib/format";
-import { quantityProblem } from "../../lib/wanted";
+import { addsTax, quantityProblem } from "../../lib/wanted";
 
 const PROBLEMS = {
   badQuantity: "public.badQuantity",
@@ -57,6 +57,10 @@ export function Offer({
   const found = content.products.filter((product) =>
     product.name.toLocaleLowerCase().includes(wanted),
   );
+  const categoryKey = (product: PageProduct) =>
+    `${product.category_code ?? ""}\u0000${product.category ?? ""}`;
+  // A heading tells categories apart; with one there is nothing to tell.
+  const headed = new Set(content.products.map(categoryKey)).size > 1;
   const groups = new Map<
     string,
     {
@@ -66,7 +70,7 @@ export function Offer({
     }
   >();
   for (const product of found) {
-    const key = `${product.category_code ?? ""}\u0000${product.category ?? ""}`;
+    const key = categoryKey(product);
     const group = groups.get(key) ?? {
       code: product.category_code,
       name: product.category,
@@ -80,13 +84,7 @@ export function Offer({
   const offered = new Set(content.products.map((p) => p.product_id));
   const again =
     last?.lines.filter((line) => offered.has(line.product_id)) ?? [];
-  // A profile that charges no tax sends the same net and gross price; the
-  // hint must not promise tax that the basket and invoice do not add.
-  const taxAdded = content.products.some(
-    (product) =>
-      product.gross_price !== product.net_price ||
-      product.breaks.some((step) => step.gross_price !== step.net_price),
-  );
+  const taxed = addsTax(content.products);
 
   return (
     <Card className="flex flex-col gap-3 p-4">
@@ -99,9 +97,14 @@ export function Offer({
           >
             {t("public.offer")}
           </h2>
-          <p className="m-0 text-xs text-on-muted">
-            {t(taxAdded ? "public.offerHint" : "public.offerHintNoTax")}
-          </p>
+          {taxed ? (
+            <p className="m-0 text-xs text-on-muted">{t("public.offerHint")}</p>
+          ) : null}
+          {content.products.length ? (
+            <p className="m-0 mt-1 text-sm text-on">
+              {t("public.nothingChosen")}
+            </p>
+          ) : null}
         </div>
         <div className="order-1 flex flex-col gap-3 empty:hidden lg:order-none lg:flex-row-reverse lg:items-start">
           {last && again.length ? (
@@ -149,10 +152,14 @@ export function Offer({
           )}
         >
           <span>{t("public.columns.product")}</span>
-          <span className="text-right">{t("public.columns.grossPrice")}</span>
+          <span className="text-right">
+            {t(taxed ? "public.columns.grossPrice" : "public.columns.price")}
+          </span>
           <span>{t("public.columns.availability")}</span>
           <span>{t("public.columns.quantity")}</span>
-          <span className="text-right">{t("public.columns.grossValue")}</span>
+          <span className="text-right">
+            {t(taxed ? "public.columns.grossValue" : "public.columns.value")}
+          </span>
         </div>
       ) : null}
       {found.length === 0 ? (
@@ -167,16 +174,19 @@ export function Offer({
           key={category.code || `other-${index}`}
           className="flex flex-col"
         >
-          <h3 className="m-0 border-b border-border pb-1 text-xs font-medium uppercase text-on-muted">
-            {categoryLabel(t, category.code, category.name ?? "") ||
-              t("public.otherCategory")}
-          </h3>
+          {headed ? (
+            <h3 className="m-0 border-b border-border pb-1 text-xs font-medium uppercase text-on-muted">
+              {categoryLabel(t, category.code, category.name ?? "") ||
+                t("public.otherCategory")}
+            </h3>
+          ) : null}
           <ul className="m-0 list-none p-0">
             {category.products.map((product) => (
               <Product
                 key={product.product_id}
                 product={product}
                 currency={content.currency}
+                taxed={taxed}
                 text={typed[product.product_id] ?? ""}
                 line={priced?.find(
                   (line) => line.product_id === product.product_id,
@@ -194,12 +204,14 @@ export function Offer({
 function Product({
   product,
   currency,
+  taxed,
   text,
   line,
   onType,
 }: {
   product: PageProduct;
   currency: string | null;
+  taxed: boolean;
   text: string;
   line: PageBasket["lines"][number] | undefined;
   onType: (text: string) => void;
@@ -209,6 +221,11 @@ function Product({
     formatMoney(amount, currency, i18n.language);
   const amount = (quantity: string) =>
     formatQuantityLocalized(t, quantity, product.unit);
+  const sum = (priced: PageBasket["lines"][number]) => ({
+    quantity: amount(priced.quantity),
+    price: money(priced.unit_price),
+    gross: money(priced.gross),
+  });
   const unit = unitLabel(t, product.unit);
   const problem = quantityProblem(text, product);
 
@@ -239,11 +256,13 @@ function Product({
                 })
               : money(product.gross_price)}
           </span>
-          <span className="text-xs text-on-muted">
-            {t("public.netPrice", {
-              price: money(product.net_price),
-            })}
-          </span>
+          {taxed ? (
+            <span className="text-xs text-on-muted">
+              {t("public.netPrice", {
+                price: money(product.net_price),
+              })}
+            </span>
+          ) : null}
         </span>
         {product.breaks.map((step) => (
           <span key={step.min_quantity} className="text-xs text-on-muted">
@@ -251,10 +270,9 @@ function Product({
               quantity: amount(step.min_quantity),
               price: money(step.gross_price),
             })}
-            {" · "}
-            {t("public.netPrice", {
-              price: money(step.net_price),
-            })}
+            {taxed
+              ? ` · ${t("public.netPrice", { price: money(step.net_price) })}`
+              : null}
           </span>
         ))}
       </div>
@@ -272,8 +290,11 @@ function Product({
           {t("public.short")}
         </span>
       ) : null}
-      <div className="col-start-2 row-start-1 lg:col-start-4">
+      <div className="col-start-2 row-span-3 row-start-1 lg:col-start-4 lg:row-span-1">
         <Input
+          label={t("public.columns.quantity")}
+          // On a wide screen the column's heading says it.
+          labelClassName="lg:hidden"
           inputMode="decimal"
           autoComplete="off"
           aria-label={t("public.quantityOf", { name: product.name })}
@@ -284,11 +305,9 @@ function Product({
       </div>
       {line ? (
         <span className="col-start-1 text-xs tabular-nums text-on-secondary lg:hidden">
-          {t("public.lineSum", {
-            quantity: amount(line.quantity),
-            price: money(line.unit_price),
-            gross: money(line.gross),
-          })}
+          {taxed
+            ? t("public.lineSum", sum(line))
+            : t("public.lineSumPlain", sum(line))}
         </span>
       ) : null}
       <span className="hidden text-right tabular-nums lg:col-start-5 lg:row-start-1 lg:block">

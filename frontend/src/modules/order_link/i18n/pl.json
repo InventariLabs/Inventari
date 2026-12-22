@@ -19,7 +19,6 @@
     "asLastTimeHint": "wpisze pozycje z {{number}} po dzisiejszych cenach",
     "offer": "Oferta",
     "offerHint": "Ceny zawierają VAT; obok cena netto",
-    "offerHintNoTax": "Ceny netto; podatek nie jest doliczany",
     "searchOffer": "Szukaj produktu",
     "noMatch": "Żaden produkt nie pasuje.",
     "noProducts": "Nie ma jeszcze czego zamówić. Skontaktuj się ze sprzedawcą.",
@@ -32,12 +31,14 @@
     "onOrder": "na zamówienie",
     "short": "Nie wszystko od razu. Potwierdzimy dzień.",
     "lineSum": "{{quantity}} × {{price}} netto · {{gross}} brutto",
+    "lineSumPlain": "{{quantity}} × {{price}} = {{gross}}",
     "netPrice": "netto {{price}}",
     "quantityOf": "Ilość: {{name}}",
     "badQuantity": "Wpisz liczbę",
     "belowMinimum": "Poniżej minimum",
     "termsTitle": "Termin i uwagi",
     "wantedDay": "Na kiedy",
+    "chooseDay": "Wybierz dzień",
     "earliest": "Najwcześniej {{day}}.",
     "cutoff": "Zamówienie złożone po {{hour}}:00 liczy się od następnego dnia.",
     "deliveryDays": "Dni dostaw: {{days}}.",
@@ -65,9 +66,11 @@
     "columns": {
       "product": "Produkt",
       "grossPrice": "Cena brutto",
+      "price": "Cena",
       "availability": "Dostępność",
       "quantity": "Ilość",
-      "grossValue": "Wartość brutto"
+      "grossValue": "Wartość brutto",
+      "value": "Wartość"
     },
     "changingTitle": "Zmieniasz zamówienie {{number}}",
     "changingBody": "Zmienione zamówienie dostanie nowy numer i zastąpi to. Dopóki go nie wyślesz, zamówienie {{number}} zostaje bez zmian.",
@@ -154,10 +157,10 @@
     "offTitle": "Ten link nie działa",
     "offBody": "Jeśli chcesz zamawiać, skontaktuj się z firmą {{seller}}. Może Ci wysłać nowy link.",
     "replacedTitle": "Ten link już nie działa",
-    "replacedBody": "Firma {{seller}} wydała Twojej firmie nowy link do zamówień.",
+    "replacedBody": "Firma {{seller}} wydała dla Ciebie nowy link do zamówień.",
     "resend": "Wyślij aktualny link",
-    "resendHint": "Wyślemy go na adres e-mail Twojej firmy, który ma {{seller}}. Nie trzeba niczego wpisywać.",
-    "resent": "Wysłane. Sprawdź skrzynkę firmy."
+    "resendHint": "Wyślemy go na Twój adres e-mail, który ma {{seller}}. Nie trzeba niczego wpisywać.",
+    "resent": "Wysłane. Sprawdź swoją skrzynkę."
   },
   "footer": {
     "onlyFor": "Ta strona jest tylko dla: {{customer}}. Nie przekazuj linku dalej. Jeśli trafi do kogoś obcego, poproś firmę {{seller}} o nowy.",
@@ -170,10 +173,10 @@
   },
   "tab": {
     "title": "Link do zamówień",
-    "intro": "Z linkiem klient sam składa zamówienia na stronie ze swoimi cenami, a Ty je potwierdzasz. Link dostaje cała firma klienta.",
+    "intro": "Z linkiem klient sam składa zamówienia na stronie ze swoimi cenami, a Ty je potwierdzasz. Każdy klient ma jeden link.",
     "partnerInactive": "Ten klient jest wyłączony, więc jego link nie działa.",
-    "seenBy": "Klient widzi pod tym linkiem swoje ceny i zamówienia i może zamówić w imieniu firmy. „Nowy link” od razu unieważnia obecny.",
-    "noEmail": "Wysłać nie można: klient nie ma adresu e-mail. Dopisz go w zakładce Dane albo skopiuj link.",
+    "seenBy": "Kto ma ten link, widzi ceny i zamówienia klienta i może zamawiać w jego imieniu. „Nowy link” od razu unieważnia obecny.",
+    "noEmail": "Wysłać nie można: klient nie ma adresu e-mail. Dopisz go w zakładce Dane albo skopiuj link do SMS-a lub komunikatora.",
     "noMail": "Wysłać nie można: z tej instalacji nie wychodzi poczta. Skopiuj link do SMS-a albo komunikatora, a pocztę ustawi administrator.",
     "switchOff": "Wyłącz",
     "newLink": "Nowy link",

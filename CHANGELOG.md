@@ -44,6 +44,13 @@ says what the release does rather than what changed since them.
   screen, long location paths, movement dates and names read in full too, and
   a location's product list names the category and shelf under each product, so
   the row's actions are no longer cut off.
+- The customer's order page reads plainly. Where no tax is charged it shows one
+  price, with no net, gross or tax lines, and its mails call the total just
+  "Total". The instruction stands above the offer, every quantity box is
+  labelled, and a lone category has no heading. A customer marked as a private
+  person is not asked for an order number of their own. The wanted day is no
+  longer filled in: the customer chooses it before sending. The link's texts
+  no longer assume the customer is a company.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.

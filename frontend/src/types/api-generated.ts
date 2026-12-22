@@ -24438,6 +24438,8 @@ export interface components {
         PageContent: {
             /** Customer Name */
             customer_name: string;
+            /** Is Consumer */
+            is_consumer: boolean;
             /** Can Email */
             can_email: boolean;
             /** Delivery Address */

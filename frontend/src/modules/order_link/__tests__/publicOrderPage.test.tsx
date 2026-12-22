@@ -50,6 +50,7 @@ const order: Order = {
 
 const content: Content = {
   customer_name: "Corner Cafe",
+  is_consumer: false,
   can_email: true,
   delivery_address: null,
   currency: "PLN",
@@ -98,6 +99,15 @@ function open(address = "/public/order#tok-1") {
 
 const quantity = () => screen.findByRole("textbox", { name: "Quantity: Jam" });
 
+/** Picks the wanted day, which no order goes without, and sends. */
+async function send(
+  user: ReturnType<typeof userEvent.setup>,
+  button = "Send order",
+) {
+  await user.selectOptions(screen.getByRole("combobox"), "2026-11-30");
+  await user.click(screen.getByRole("button", { name: button }));
+}
+
 const REFUSAL =
   "A quantity is larger than one order line can take; lower it or split the order";
 
@@ -139,6 +149,7 @@ describe("the customer's order page", () => {
                 category: "Deli",
                 category_code: "deli",
               },
+              { ...content.products[0], product_id: "p-2", name: "Plum" },
             ],
           }),
         ),
@@ -233,11 +244,12 @@ describe("the customer's order page", () => {
     expect(amount("Total")).toMatch(/189\.00/);
   });
 
-  it("does not claim tax is included when the offer charges none", async () => {
+  it("shows one plain price and no tax wording when the offer charges none", async () => {
     server.use(
       http.get(`${ROOT}/page`, () =>
         HttpResponse.json(
           live({
+            orders: [order],
             products: [
               {
                 ...content.products[0],
@@ -255,20 +267,53 @@ describe("the customer's order page", () => {
           }),
         ),
       ),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [
+            {
+              product_id: "p-1",
+              name: "Jam",
+              unit: "pcs",
+              quantity: "2.000",
+              unit_price: "90.00",
+              net: "180.00",
+              gross: "180.00",
+              short: false,
+            },
+          ],
+          total_net: "180.00",
+          total_tax: "0.00",
+          total_gross: "180.00",
+        }),
+      ),
     );
+    const user = userEvent.setup();
     open();
 
     const input = await quantity();
-    const row = input.closest("li");
-    expect(row).not.toBeNull();
-    expect(screen.getByText("Net prices; no tax is added")).toBeInTheDocument();
+    const row = input.closest("li")!;
     expect(
-      screen.queryByText("Prices include tax; net shown beside each"),
-    ).not.toBeInTheDocument();
-    expect(
-      within(row!).getByText(/^PLN\s90\.00\s\/\spcs\.$/),
+      within(row).getByText(/^PLN\s90\.00\s\/\spcs\.$/),
     ).toBeInTheDocument();
-    expect(within(row!).getByText(/^net\sPLN\s90\.00$/)).toBeInTheDocument();
+    expect(
+      within(row).getByText(/^from 12 pcs\. at PLN\s85\.00$/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Price", { selector: "form span" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Value", { selector: "form span" }),
+    ).toBeInTheDocument();
+
+    await user.type(input, "2");
+
+    expect(
+      await within(row).findByText(/^2 pcs\. × PLN\s90\.00 = PLN\s180\.00$/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Total", { selector: "form dt" })).toBeVisible();
+    // Element by element: the body's joined text glues words to neighbours.
+    expect(screen.queryAllByText(/\b(net|gross|tax)\b/i)).toEqual([]);
   });
 
   it("sends the token in its own header, prices on the server and sends the order", async () => {
@@ -318,7 +363,7 @@ describe("the customer's order page", () => {
     await user.type(await quantity(), "2");
     expect((await screen.findAllByText(/28\.19/)).length).toBeGreaterThan(0);
     expect(screen.getByText(/Not all at once/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Send order" }));
+    await send(user);
 
     expect(
       await screen.findByText("We have your order ZK/1"),
@@ -356,7 +401,7 @@ describe("the customer's order page", () => {
     expect(
       await screen.findByRole("button", { name: "Send order" }),
     ).toBeEnabled();
-    await user.click(screen.getByRole("button", { name: "Send order" }));
+    await send(user);
 
     expect(
       await screen.findByText("We have your order ZK/1"),
@@ -400,6 +445,7 @@ describe("the customer's order page", () => {
     const options = await screen.findAllByRole("option");
 
     expect(options.map((option) => option.getAttribute("value"))).toEqual([
+      "",
       "2026-10-05",
       "2026-10-12",
       "2026-10-19",
@@ -420,7 +466,7 @@ describe("the customer's order page", () => {
     open();
 
     await user.type(await quantity(), "9999999");
-    await user.click(await screen.findByRole("button", { name: "Send order" }));
+    await send(user);
     expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
 
     await user.clear(await quantity());
@@ -459,7 +505,7 @@ describe("the customer's order page", () => {
     await user.type(await quantity(), "1");
 
     const sendAgain = async () => {
-      await user.click(screen.getByRole("button", { name: "Send order" }));
+      await send(user);
       expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
     };
 
@@ -513,7 +559,7 @@ describe("the customer's order page", () => {
     open();
 
     await user.type(await quantity(), "2");
-    await user.click(await screen.findByRole("button", { name: "Send order" }));
+    await send(user);
     expect(await screen.findByText(refusal)).toBeInTheDocument();
     expect(screen.queryByText("We have your order ZK/1")).toBeNull();
 
@@ -554,7 +600,7 @@ describe("the customer's order page", () => {
     open();
 
     await user.type(await quantity(), "1");
-    await user.click(screen.getByRole("button", { name: "Send order" }));
+    await send(user);
 
     expect(
       await screen.findByText("The order was not sent"),
@@ -819,7 +865,7 @@ describe("the customer's order page", () => {
       "bez rodzynek",
     );
 
-    await user.click(screen.getByRole("button", { name: "Wyślij zamówienie" }));
+    await send(user, "Wyślij zamówienie");
     expect(
       await screen.findByText("Przyjęliśmy zamówienie ZK/1"),
     ).toBeInTheDocument();
@@ -952,7 +998,7 @@ describe("the customer's order page", () => {
     open();
 
     await user.type(await quantity(), "1");
-    await user.click(await screen.findByRole("button", { name: "Send order" }));
+    await send(user);
     expect(
       await screen.findByText("We have your order ZK/1"),
     ).toBeInTheDocument();
@@ -1008,9 +1054,7 @@ describe("the customer's order page", () => {
       open();
 
       await user.type(await quantity(), "1");
-      await user.click(
-        await screen.findByRole("button", { name: "Send order" }),
-      );
+      await send(user);
 
       const card = await screen.findByRole("status");
       expect(
@@ -1061,7 +1105,7 @@ describe("the customer's order page", () => {
     open();
 
     await user.type(await quantity(), "1");
-    await user.click(await screen.findByRole("button", { name: "Send order" }));
+    await send(user);
 
     const sentHeading = await screen.findByRole("heading", {
       name: "We have your order ZK/1",
@@ -1144,9 +1188,7 @@ describe("the customer's order page", () => {
       open();
 
       await user.type(await quantity(), "1");
-      await user.click(
-        await screen.findByRole("button", { name: "Send order" }),
-      );
+      await send(user);
 
       const card = await screen.findByRole("status");
       expect(card).toHaveTextContent(shown);
@@ -1227,6 +1269,72 @@ describe("the customer's order page", () => {
 
     view.unmount();
     expect(document.querySelector('meta[name="robots"]')).toBeNull();
+  });
+
+  it("sends nothing until the customer has chosen the day", async () => {
+    let attempts = 0;
+    server.use(
+      http.get(`${ROOT}/page`, () => HttpResponse.json(live())),
+      http.post(`${ROOT}/basket`, priced),
+      http.post(`${ROOT}/orders`, () => {
+        attempts += 1;
+        return refused();
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+    await user.type(await quantity(), "2");
+
+    const day = screen.getByRole("combobox");
+    expect(day).toHaveValue("");
+    expect(day).toBeRequired();
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+    expect(day).toBeInvalid();
+    expect(attempts).toBe(0);
+
+    await send(user);
+    expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
+    expect(attempts).toBe(1);
+  });
+
+  it("asks a private person for no order number of their own", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ is_consumer: true })),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByRole("textbox", { name: "Notes" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("textbox", { name: "Your order number" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says what to type above the offer and labels each quantity box", async () => {
+    server.use(http.get(`${ROOT}/page`, () => HttpResponse.json(live())));
+    open();
+
+    const field = await quantity();
+    const instruction = screen.getByText(
+      "Enter a quantity next to what you want.",
+    );
+    expect(instruction.compareDocumentPosition(field)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(
+      within(field.closest("li")!).getByText("Quantity", { selector: "label" }),
+    ).toBeInTheDocument();
+  });
+
+  it("heads no group when the offer has a single category", async () => {
+    server.use(http.get(`${ROOT}/page`, () => HttpResponse.json(live())));
+    open();
+
+    await quantity();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
   });
 
   it("knows nothing about an address with no token", async () => {
@@ -1347,7 +1455,7 @@ describe("an order still waiting on the customer's page", () => {
     expect(
       screen.getByText(/Still waiting for confirmation: ZK\/1 \(.*4/),
     ).toHaveTextContent("What you send now comes on top of it.");
-    await user.click(screen.getByRole("button", { name: "Send order" }));
+    await send(user);
     await waitFor(() => expect(sends).toHaveLength(1));
     expect(sends[0]).not.toHaveProperty("replaces");
   });
@@ -1493,7 +1601,7 @@ describe("an order still waiting on the customer's page", () => {
 
     await user.type(await quantity(), "2");
     orders = [{ ...mine, id: "o-2", number: "ZK/2" }];
-    await user.click(screen.getByRole("button", { name: "Send order" }));
+    await send(user);
     await screen.findByText("We have your order ZK/2");
     await change(user);
 

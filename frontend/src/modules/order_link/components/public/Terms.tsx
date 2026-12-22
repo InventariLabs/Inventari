@@ -41,6 +41,7 @@ export function Terms({
       <h2 className="m-0 text-base font-semibold">{t("public.termsTitle")}</h2>
       <NativeSelect
         label={t("public.wantedDay")}
+        required
         value={day}
         onChange={(event) => onDay(event.target.value)}
         description={oneFullStop(
@@ -63,6 +64,7 @@ export function Terms({
             .join(" "),
         )}
       >
+        <option value="">{t("public.chooseDay")}</option>
         {passed ? (
           <option value={day}>{formatDay(day, i18n.language)}</option>
         ) : null}
@@ -83,13 +85,15 @@ export function Terms({
           })}
         </Button>
       ) : null}
-      <Input
-        label={t("public.reference")}
-        placeholder={t("public.optional")}
-        maxLength={100}
-        value={reference}
-        onChange={(event) => onReference(event.target.value)}
-      />
+      {content.is_consumer ? null : (
+        <Input
+          label={t("public.reference")}
+          placeholder={t("public.optional")}
+          maxLength={100}
+          value={reference}
+          onChange={(event) => onReference(event.target.value)}
+        />
+      )}
       <Textarea
         label={t("public.notes")}
         placeholder={t("public.optional")}
