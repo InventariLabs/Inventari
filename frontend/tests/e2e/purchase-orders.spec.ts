@@ -197,7 +197,7 @@ test.describe("Purchase Orders — detail & linked receipts", () => {
     await expect(
       page.getByRole("heading", { name: `Linked receipts — ${poNumber}` }),
     ).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText("No receipts created yet")).toBeVisible();
+    await expect(page.getByText("Nothing has been received yet")).toBeVisible();
     await expect(page.getByText("E2E Detail Item").first()).toBeVisible();
   });
 });

@@ -383,5 +383,12 @@
     "emptyTitle": "Noch keine Bestellungen bei diesem Partner",
     "emptyDescription": "Hier erscheinen die Bestellungen bei diesem Partner.",
     "showAll": "Alle Bestellungen"
+  },
+  "noReceipts": {
+    "title": "Noch nichts eingegangen",
+    "confirmFirst": "Bestätigen Sie zuerst die Bestellung. Danach kann die Ware angenommen werden.",
+    "receive": "Nehmen Sie die Lieferung aus der Bestellung an, dann erscheint der Wareneingang hier.",
+    "closed": "Zu dieser Bestellung wurde keine Ware angenommen.",
+    "openOrder": "Bestellung öffnen"
   }
 }

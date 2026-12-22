@@ -143,8 +143,6 @@
     "units_other": "{{count}} biens",
     "asset": "Bien",
     "chooseAsset": "Choisir un bien",
-    "less": "Moins",
-    "more": "Plus",
     "fits": "Disponible",
     "freeOf": "{{available}} sur {{total}} disponibles",
     "removeLine": "Retirer la ligne",

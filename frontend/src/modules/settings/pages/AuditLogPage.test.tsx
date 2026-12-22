@@ -1280,9 +1280,7 @@ describe("AuditLogPage", () => {
 
     renderPage();
 
-    expect(
-      await screen.findByText("Additional data › Nutrition › fat:"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Nutrition › fat:")).toBeInTheDocument();
     // Rounded: eighteen digits of a 32-bit float artefact is not a figure
     // anybody recorded.
     expect(screen.getByText("1.8 → 2.1")).toBeInTheDocument();
@@ -1367,7 +1365,7 @@ describe("AuditLogPage", () => {
     );
     const csv = await captureCsv(async () => {
       renderPage();
-      await screen.findByText("Additional data › Nutrition › fat:");
+      await screen.findByText("Nutrition › fat:");
       await exportCsv();
     });
 
@@ -1672,7 +1670,7 @@ describe("AuditLogPage — a key's work", () => {
 
     renderPage();
     await userEvent.selectOptions(
-      await screen.findByLabelText("Actor"),
+      await screen.findByLabelText("Actor type"),
       "api_key",
     );
 
@@ -2519,5 +2517,152 @@ describe("AuditLogPage — what a line count is a count of", () => {
     expect(await screen.findAllByText(/^Ingredient lines:/)).not.toHaveLength(
       0,
     );
+  });
+});
+
+/** One page of the journal holding these entries. */
+function serveEntries(...entries: Record<string, unknown>[]) {
+  server.use(
+    http.get("/api/v1/audit-log", () =>
+      HttpResponse.json({
+        ...EMPTY_PAGE,
+        items: entries.map((entry, index) => ({
+          id: `entry-${index}`,
+          organization_id: "org-1",
+          user_id: null,
+          user_email: "admin@example.com",
+          reason: null,
+          meta_data: null,
+          created_at: "2026-09-13T10:00:00Z",
+          ...entry,
+        })),
+        total: entries.length,
+      }),
+    ),
+  );
+}
+
+describe("AuditLogPage — a module's row", () => {
+  it("says the module was switched on, and prints no id", async () => {
+    server.use(
+      http.get("/api/v1/modules/rentals/settings", () =>
+        HttpResponse.json({ settings: {}, schema: null }),
+      ),
+    );
+    serveEntries({
+      action: "UPDATE",
+      target_type: "module",
+      target_id: "11111111-2222-4333-8444-555555555555",
+      snapshot: {
+        name: "rentals",
+        before: { enabled: false },
+        after: { enabled: true },
+      },
+    });
+
+    renderPage();
+
+    expect(await screen.findByText("Module enabled")).toBeInTheDocument();
+    expect(screen.queryByText(/11111111/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Copy ID" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("AuditLogPage — places that share a name", () => {
+  const KITCHEN_FRIDGE = "aaaaaaaa-2222-4333-8444-555555555555";
+
+  it("titles and reads such a place with its whole path", async () => {
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: KITCHEN_FRIDGE,
+              name: "Fridge",
+              full_path: "Kitchen › Fridge",
+            },
+          ],
+          total: 1,
+        }),
+      ),
+    );
+    serveEntries(
+      {
+        action: "UPDATE",
+        target_type: "storage",
+        target_id: KITCHEN_FRIDGE,
+        snapshot: { name: "Fridge", description: "cold" },
+      },
+      {
+        action: "CREATE",
+        target_type: "item",
+        target_id: "bbbbbbbb-2222-4333-8444-555555555555",
+        snapshot: {
+          name: "Milk",
+          storage_location_id: KITCHEN_FRIDGE,
+          storage_location_name: "Fridge",
+        },
+      },
+    );
+
+    renderPage();
+
+    // The storage row's title, and the place named by the product's row.
+    expect(
+      await screen.findAllByText("Kitchen › Fridge", { exact: false }),
+    ).toHaveLength(2);
+    expect(screen.queryByText(/aaaaaaaa/)).not.toBeInTheDocument();
+  });
+
+  it("names a system place the way the product screens do", async () => {
+    const CONSUMED = "cccccccc-2222-4333-8444-555555555555";
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: CONSUMED,
+              name: "Consumed (Virtual)",
+              full_path: "Consumed (Virtual)",
+              usage: "customer",
+            },
+            {
+              id: KITCHEN_FRIDGE,
+              name: "Fridge",
+              full_path: "Kitchen › Fridge",
+              usage: "internal",
+            },
+          ],
+          total: 2,
+        }),
+      ),
+    );
+    serveEntries({
+      action: "MOVE",
+      target_type: "item",
+      target_id: "bbbbbbbb-2222-4333-8444-555555555555",
+      snapshot: {
+        name: "Milk",
+        before: {
+          storage_location_id: CONSUMED,
+          storage_location_name: "Consumed (Virtual)",
+        },
+        after: {
+          storage_location_id: KITCHEN_FRIDGE,
+          storage_location_name: "Fridge",
+        },
+      },
+    });
+
+    renderPage();
+
+    expect(
+      await screen.findByText("Kitchen › Fridge", { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Consumed", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(/Virtual/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cccccccc|aaaaaaaa/)).not.toBeInTheDocument();
   });
 });
