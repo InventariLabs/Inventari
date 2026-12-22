@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
@@ -78,14 +77,15 @@ interface Props {
 
   /** The supplier's draft and approval-waiting orders, not receivable yet. */
   unconfirmedOrders: UnconfirmedPurchaseOrder[];
-  canConfirmOrders: boolean;
-  onOpenOrder: (id: string) => void;
-  onConfirmOrder: (order: UnconfirmedPurchaseOrder) => void;
 }
 
 const PartnerCreateLayer = lazy(
   () => import("@/modules/warehouse/components/PartnerCreateLayer"),
 );
+
+// Most deliveries have no draft order behind them, so the phone downloads the
+// notice and its confirmation only when there is one to name.
+const UnconfirmedOrdersNotice = lazy(() => import("./UnconfirmedOrdersNotice"));
 
 /** Who the goods come from, with the way to ask for one that is not there yet. */
 function PartnerField({
@@ -161,62 +161,6 @@ function showsUnconfirmedOrders(args: {
   );
 }
 
-/** Draft and approval-waiting orders named in place of the waiting note. */
-function UnconfirmedOrdersNotice({
-  orders,
-  canConfirm,
-  onOpen,
-  onConfirm,
-}: {
-  orders: UnconfirmedPurchaseOrder[];
-  canConfirm: boolean;
-  onOpen: (id: string) => void;
-  onConfirm: (order: UnconfirmedPurchaseOrder) => void;
-}) {
-  const { t } = useTranslation("warehouse");
-  return (
-    <div
-      role="status"
-      className="space-y-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-on-warning"
-    >
-      {orders.map((order) => (
-        <div
-          key={order.id}
-          className="flex flex-wrap items-center gap-x-3 gap-y-2"
-        >
-          <p>
-            {order.status === "DRAFT"
-              ? t("receive.unconfirmedOrders.draft", { number: order.number })
-              : t("receive.unconfirmedOrders.pendingApproval", {
-                  number: order.number,
-                })}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onOpen(order.id)}
-            >
-              {t("receive.unconfirmedOrders.open", { number: order.number })}
-            </Button>
-            {order.status === "DRAFT" && canConfirm && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onConfirm(order)}
-              >
-                {t("receive.unconfirmedOrders.confirm", {
-                  number: order.number,
-                })}
-              </Button>
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** Where the goods come from and where they go, with the order note. */
 export function ReceiveHeaderFields({
   source,
@@ -248,9 +192,6 @@ export function ReceiveHeaderFields({
   orderOptions,
   onOrderChange,
   unconfirmedOrders,
-  canConfirmOrders,
-  onOpenOrder,
-  onConfirmOrder,
 }: Props) {
   const { t } = useTranslation("warehouse");
   // The form for a partner who does not exist yet stands under the whole row
@@ -328,12 +269,9 @@ export function ReceiveHeaderFields({
         </div>
       )}
       {showsUnconfirmed && (
-        <UnconfirmedOrdersNotice
-          orders={unconfirmedOrders}
-          canConfirm={canConfirmOrders}
-          onOpen={onOpenOrder}
-          onConfirm={onConfirmOrder}
-        />
+        <Suspense fallback={null}>
+          <UnconfirmedOrdersNotice orders={unconfirmedOrders} />
+        </Suspense>
       )}
     </>
   );
