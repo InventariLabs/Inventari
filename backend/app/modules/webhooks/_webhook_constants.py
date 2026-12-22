@@ -1,5 +1,6 @@
 import json
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 from app.core.events import EventPayload, SystemEvent
@@ -38,6 +39,20 @@ MODULE_NAME = 'webhooks'
 #: must react to; additions that a reader can safely ignore stay at the current
 #: number and are documented as such in docs/subsystems/WEBHOOKS.md.
 SCHEMA_VERSION = 1
+
+#: Columns of a record that mean nothing outside this installation. The
+#: organization is named once, on the envelope.
+_INTERNAL_ITEM_FIELDS = ('organization_id', 'deleted_by', 'uom_id')
+
+_ITEM_QUANTITY_KEYS = (
+    'quantity',
+    'previous_quantity',
+    'new_quantity',
+    'quantity_change',
+)
+
+#: The places a stock quantity is kept to.
+_QUANTITY_STEP = Decimal('0.001')
 
 
 def decrypt_secret(stored: str) -> str:
@@ -94,5 +109,37 @@ def build_outbound_payload(
         # receivers that follow GitHub's dedup-by-delivery-id pattern
         # would incorrectly drop the second target's delivery if they did.
         'organization_id': str(getattr(payload, 'organization_id', None)),
-        'data': payload.model_dump(exclude={'organization_id'}),
+        'data': _outbound_data(
+            event_name(event), payload.model_dump(exclude={'organization_id'})
+        ),
+    }
+
+
+def _outbound_data(name: str, data: dict[str, Any]) -> dict[str, Any]:
+    """An item event's ``data`` as a receiver gets it; others pass unchanged.
+
+    Every stock quantity in it is a string of one shape, whatever wrote it,
+    and the record and its changes carry no internal column.
+    """
+    if not name.startswith('item.'):
+        return data
+    result = _quantities_as_strings(data)
+    for part in ('item', 'changes'):
+        if isinstance(section := result.get(part), dict):
+            result[part] = _quantities_as_strings(
+                {
+                    key: value
+                    for key, value in section.items()
+                    if key not in _INTERNAL_ITEM_FIELDS
+                }
+            )
+    return result
+
+
+def _quantities_as_strings(section: dict[str, Any]) -> dict[str, Any]:
+    return {
+        key: str(Decimal(str(value)).quantize(_QUANTITY_STEP))
+        if key in _ITEM_QUANTITY_KEYS and value is not None
+        else value
+        for key, value in section.items()
     }

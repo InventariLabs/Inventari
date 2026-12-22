@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.context import build_module_context
 from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
+from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import ServiceRejectionError
 from app.core.interceptors import interceptor_pipeline
 from app.core.money import quantise
@@ -50,7 +51,11 @@ from app.schemas.item import ItemConsumeRequest, ItemCreate
 from app.services.audit_service import log_action_async, quantity_unit_of
 from app.services.uom_service import STOCK_PLACES, get_uom_async
 
-from ._stock_quant import apply_quantity_change_async, lock_record_stock_async
+from ._stock_quant import (
+    apply_quantity_change_async,
+    lock_record_stock_async,
+    stock_figures,
+)
 from ._unit_choice import PIECE_CATEGORY, _card_units_per_chosen_unit_async
 from .history import log_history_async
 
@@ -296,6 +301,21 @@ async def use_partially_async(
                 **quantity_unit_of(item),
             },
             reason='package_opened',
+        )
+        # The new record announces its unit as stock added, so this one says
+        # it gave that unit up, or a listener would count it twice.
+        await event_bus.emit_transactional(
+            db,
+            SystemEvent.ITEM_UPDATED,
+            TenantEventPayload.model_validate(
+                {
+                    'organization_id': str(item.organization_id),
+                    'item': item,
+                    'changes': {'quantity': float(item.quantity)},
+                    'user_id': str(user.id),
+                    **stock_figures(before, item.quantity),
+                }
+            ),
         )
         await _log_opened(db, target, item, user, left=left, left_unit=left_unit)
 

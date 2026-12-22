@@ -408,7 +408,9 @@ async def _update_one_async(
     changed = _changed_fields(old_values, data) | date_changes | template_changes
     if changed:
         await _trace_async(db, item, changed, old_values, data, user)
-        await _announce_update_async(db, item, data, user, context)
+        await _announce_update_async(
+            db, item, data, user, context, previous_quantity=old_quantity
+        )
 
 
 async def _trace_async(
