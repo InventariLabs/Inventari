@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import type { WebhookEndpoint } from "@/modules/webhooks/types/webhooks";
-import { formatDateTime } from "@/utils/helpers";
+import { formatDateTime, formatDateTimePrecise } from "@/utils/helpers";
+import { causeText } from "./WebhookDeliveryLogs";
 
 function StatusDot({
   isActive,
@@ -46,6 +47,76 @@ function StatusDot({
       </span>
       {failing ? t("statusFailing") : t("statusActive")}
     </span>
+  );
+}
+
+/**
+ * Where to look next from a notice about failures: the log that holds each
+ * attempt, and the threshold that decides when the endpoint is cut off, which
+ * lives two screens away. They stand on their own line: a touch-sized button
+ * inside a sentence pulls it apart.
+ */
+function NoticeLinks({ onLogs }: { onLogs: () => void }) {
+  const { t } = useTranslation("webhooks");
+  return (
+    <div className="flex flex-wrap items-center gap-x-4">
+      <Button
+        variant="link"
+        size="contentSm"
+        onClick={onLogs}
+        className="text-inherit underline font-medium min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+      >
+        {t("logs")}
+      </Button>
+      <Link
+        to="/settings/modules/webhooks"
+        className="inline-flex items-center min-h-11 md:min-h-0 underline font-medium"
+      >
+        {t("thresholdLink")}
+      </Link>
+    </div>
+  );
+}
+
+const NOTICE_CLASS =
+  "flex items-start gap-1.5 mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded text-xs text-yellow-700 dark:text-yellow-300";
+
+/** An endpoint that is on and failing: why, what happens next, and the limit. */
+function FailingNotice({
+  webhook,
+  onLogs,
+}: {
+  webhook: WebhookEndpoint;
+  onLogs: () => void;
+}) {
+  const { t } = useTranslation("webhooks");
+  const cause =
+    webhook.last_status_code !== null
+      ? t("health.answered", { status: webhook.last_status_code })
+      : (causeText(
+          t,
+          webhook.last_error_cause,
+          webhook.last_error_cause_values,
+        ) ?? webhook.last_error);
+
+  return (
+    <div className={NOTICE_CLASS}>
+      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        {cause && <p>{t("health.lastAttempt", { cause })}</p>}
+        <p>
+          {webhook.next_retry_at
+            ? t("health.retrying", {
+                when: formatDateTimePrecise(webhook.next_retry_at),
+              })
+            : t("health.noRetry")}
+        </p>
+        <p>
+          {t("health.switchOffAt", { limit: webhook.disable_after_failures })}
+        </p>
+        <NoticeLinks onLogs={onLogs} />
+      </div>
+    </div>
   );
 }
 
@@ -127,42 +198,23 @@ export const WebhookCard = memo(function WebhookCard({
           </p>
 
           {autoDisabled && (
-            <div className="flex items-start gap-1.5 mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded text-xs text-yellow-700 dark:text-yellow-300">
+            <div className={NOTICE_CLASS}>
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <div className="min-w-0">
                 <p>
                   {t("circuitBreakerWarning", {
                     count: webhook.consecutive_failures,
                   })}{" "}
-                  {/* Events that fire while it is off are never stored, so
-                      Reactivate cannot bring them back — say so here. */}
+                  {/* Events that fire while it is off are never sent, and
+                      Reactivate does not bring them back — say so here. */}
                   {t("eventsWhileOff")}
                 </p>
                 {/* The breaker knows that deliveries stopped, not why they
                     did — a refused signing secret, a timeout and a 500 all
                     land here. The cause of the last attempt is written on
                     its own log row; prescribing the URL pointed
-                    administrators away from every cause but one. The links
-                    stand on their own line: a touch-sized button inside the
-                    text pulled the sentences apart. */}
-                <div className="flex flex-wrap items-center gap-x-4">
-                  <Button
-                    variant="link"
-                    size="contentSm"
-                    onClick={onLogs}
-                    className="text-inherit underline font-medium min-h-11 md:min-h-0 min-w-11 md:min-w-0"
-                  >
-                    {t("logs")}
-                  </Button>
-                  {/* The threshold that cut this endpoint off lives two
-                      screens away, and the card never said where. */}
-                  <Link
-                    to="/settings/modules/webhooks"
-                    className="inline-flex items-center min-h-11 md:min-h-0 underline font-medium"
-                  >
-                    {t("thresholdLink")}
-                  </Link>
-                </div>
+                    administrators away from every cause but one. */}
+                <NoticeLinks onLogs={onLogs} />
                 {/* The way back belongs where the cut-off is announced: the
                     only other door is the edit form's last switch, under
                     forty event checkboxes. It is the card's only Reactivate
@@ -185,6 +237,10 @@ export const WebhookCard = memo(function WebhookCard({
                 )}
               </div>
             </div>
+          )}
+
+          {webhook.is_active && webhook.consecutive_failures > 0 && (
+            <FailingNotice webhook={webhook} onLogs={onLogs} />
           )}
 
           {/* Paused by a person, with deliveries that had been failing before
@@ -238,6 +294,17 @@ export const WebhookCard = memo(function WebhookCard({
               <span className="text-yellow-600 dark:text-yellow-400">
                 {t("consecutiveFailures")}: {webhook.consecutive_failures}
               </span>
+            )}
+            {/* The gap stays in sight after the endpoint is back on. */}
+            {webhook.missed_events > 0 && (
+              <Button
+                variant="link"
+                size="contentSm"
+                onClick={onLogs}
+                className="text-xs text-on-warning underline min-h-11 md:min-h-0"
+              >
+                {t("missedEvents", { total: webhook.missed_events })}
+              </Button>
             )}
           </div>
         </div>

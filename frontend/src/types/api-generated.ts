@@ -35798,6 +35798,20 @@ export interface components {
              * @default false
              */
             events_unknown: boolean;
+            /** Disable After Failures */
+            disable_after_failures: number;
+            /** Next Retry At */
+            next_retry_at: string | null;
+            /** Missed Events */
+            missed_events: number;
+            /** Last Error */
+            last_error: string | null;
+            /** Last Error Cause */
+            last_error_cause?: string | null;
+            /** Last Error Cause Values */
+            last_error_cause_values?: {
+                [key: string]: string;
+            } | null;
             /**
              * Created At
              * Format: date-time

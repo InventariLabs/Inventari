@@ -19,6 +19,7 @@ from ._webhook_constants import (
     _DELIVERY_STATUS_FAILED,
     _DELIVERY_STATUS_PENDING,
     _DELIVERY_STATUS_PENDING_RETRY,
+    _DELIVERY_STATUS_RETRYING,
     _DELIVERY_STATUS_SUCCESS,
     _RETRY_BATCH_LIMIT,
     wire_body,
@@ -31,8 +32,6 @@ from ._webhook_delivery import (
 )
 
 logger = get_logger(__name__)
-
-_DELIVERY_STATUS_RETRYING = 'retrying'
 
 
 def _abandon_delivery(log: WebhookDeliveryLog, reason: str) -> None:

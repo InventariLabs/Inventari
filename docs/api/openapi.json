@@ -112561,6 +112561,62 @@
             "title": "Events Unknown",
             "default": false
           },
+          "disable_after_failures": {
+            "type": "integer",
+            "title": "Disable After Failures"
+          },
+          "next_retry_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Retry At"
+          },
+          "missed_events": {
+            "type": "integer",
+            "title": "Missed Events"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_error_cause": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Cause"
+          },
+          "last_error_cause_values": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Cause Values"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -112587,6 +112643,10 @@
           "last_triggered_at",
           "last_status_code",
           "consecutive_failures",
+          "disable_after_failures",
+          "next_retry_at",
+          "missed_events",
+          "last_error",
           "created_at",
           "updated_at"
         ],

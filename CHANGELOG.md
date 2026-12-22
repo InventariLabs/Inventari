@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A failing webhook says where it stands. While it is on, its card names the
+  cause of the last attempt, the time of the next retry and the number of
+  failures that switches it off. Events raised while it is off are listed in
+  the delivery log as "Not sent" and counted on the card, so the gap stays in
+  sight after it is switched back on; they are still not sent. Each log row
+  shows the attempt number and the product or document and quantity it is
+  about.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

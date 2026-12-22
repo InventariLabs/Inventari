@@ -86,6 +86,14 @@
       "urlMalformed": "Das ist keine gültige Webadresse. Geben Sie eine vollständige Adresse an, zum Beispiel https://example.com/hook.",
       "urlScheme": "Für Webhooks sind nur http- und https-Adressen erlaubt.",
       "urlNoHostname": "Die Webhook-Adresse muss einen Hostnamen enthalten, zum Beispiel https://example.com/hook."
+    },
+    "missed": "Nicht gesendet",
+    "missedReason": "Der Webhook war zu diesem Zeitpunkt ausgeschaltet, daher wurde das Ereignis nie gesendet.",
+    "attempt": "Versuch {{number}}",
+    "change": {
+      "amount": "Menge: {{quantity}}",
+      "quantityNow": "Neue Menge: {{quantity}}",
+      "fields": "Geändert: {{fields}}"
     }
   },
   "testResult": {
@@ -111,7 +119,7 @@
   },
   "circuitBreakerWarning_one": "Nach 1 Fehlversuch automatisch abgeschaltet. Die Ursache steht im Zustellprotokoll.",
   "circuitBreakerWarning_other": "Nach {{count}} Fehlversuchen in Folge automatisch abgeschaltet. Die Ursache des letzten steht im Zustellprotokoll.",
-  "eventsWhileOff": "Ereignisse, die eintreten, solange er ausgeschaltet ist, werden weder zugestellt noch eingereiht oder protokolliert, und Reaktivieren spielt sie nicht nach. Zustellungen, die beim Abschalten noch auf eine Wiederholung warteten, gelten als fehlgeschlagen.",
+  "eventsWhileOff": "Ereignisse, die eintreten, solange er ausgeschaltet ist, werden nicht gesendet, und Reaktivieren sendet sie nicht nach. Das Zustellprotokoll führt sie als „Nicht gesendet“ auf. Zustellungen, die beim Abschalten noch auf eine Wiederholung warteten, gelten als fehlgeschlagen.",
   "settings": {
     "logRetentionDays": "Protokollaufbewahrung (Tage)",
     "logRetentionDaysDescription": "Wie lange Einträge im Zustellprotokoll der Webhooks aufbewahrt werden.",
@@ -121,5 +129,13 @@
   "pagination": {
     "prev": "‹ Zurück",
     "next": "Weiter ›"
+  },
+  "missedEvents": "Im ausgeschalteten Zustand nicht gesendet: {{total}}",
+  "health": {
+    "lastAttempt": "Letzter Versuch: {{cause}}",
+    "answered": "Der Empfänger hat mit HTTP {{status}} geantwortet.",
+    "retrying": "Wird automatisch wiederholt. Nächster Versuch: {{when}}.",
+    "noRetry": "Es steht keine Wiederholung aus. Das nächste Ereignis wird wie gewohnt gesendet.",
+    "switchOffAt": "Beim {{limit}}. Fehler in Folge wird er automatisch abgeschaltet."
   }
 }

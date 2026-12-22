@@ -47,6 +47,9 @@ from app.modules.webhooks.webhook_crud_service import (
     delete_endpoint_async as svc_delete_endpoint,
 )
 from app.modules.webhooks.webhook_crud_service import (
+    delivery_states_async as svc_delivery_states,
+)
+from app.modules.webhooks.webhook_crud_service import (
     get_webhook_or_404_async as svc_get_webhook_or_404,
 )
 from app.modules.webhooks.webhook_crud_service import (
@@ -69,6 +72,8 @@ from app.modules.webhooks.webhook_service import (
     encrypt_secret,
 )
 from app.schemas.pagination import CursorPaginatedResponse, PaginatedResponse
+
+from ._webhook_delivery import _breaker_threshold_async
 
 MASKED_VALUE = core_api.secrets.MASKED
 
@@ -236,24 +241,36 @@ async def list_available_events(
     ]
 
 
+async def _responses_async(
+    db: AsyncSession, org_id: UUID, endpoints: list[WebhookEndpoint]
+) -> list[WebhookEndpointResponse]:
+    """The endpoints as responses, each with what its card says about it now.
+
+    Whether an endpoint can never fire is a fact about the module switches, and
+    how its deliveries stand is a fact about its history: both are computed
+    per response instead of stored where they could go stale.
+    """
+    availability = await _module_availability_async(db, org_id)
+    states = await svc_delivery_states(db, org_id, endpoints)
+    threshold = await _breaker_threshold_async(db, org_id)
+    return [
+        svc_to_response(
+            endpoint,
+            state=states[endpoint.id],
+            disable_after_failures=threshold,
+            events_all_module_disabled=_fires_nothing(
+                endpoint.event_types or [], availability
+            ),
+            events_unknown=_has_unknown_events(endpoint.event_types or []),
+        )
+        for endpoint in endpoints
+    ]
+
+
 async def _flagged_response_async(
     db: AsyncSession, org_id: UUID, endpoint: WebhookEndpoint
 ) -> WebhookEndpointResponse:
-    """The endpoint as a response, carrying whether it can never fire.
-
-    The silence is a fact about the module switches right now, not about the
-    endpoint's own rows, so it is computed here — one availability read per
-    response — instead of stored where it could go stale the moment somebody
-    flips a module.
-    """
-    availability = await _module_availability_async(db, org_id)
-    return svc_to_response(
-        endpoint,
-        events_all_module_disabled=_fires_nothing(
-            endpoint.event_types or [], availability
-        ),
-        events_unknown=_has_unknown_events(endpoint.event_types or []),
-    )
+    return (await _responses_async(db, org_id, [endpoint]))[0]
 
 
 @router.get('/endpoints', response_model=PaginatedResponse[WebhookEndpointResponse])
@@ -265,17 +282,7 @@ async def list_endpoints(
 ) -> PaginatedResponse[WebhookEndpointResponse]:
     org_id = require_org(current_user)
     endpoints = await svc_list_endpoints(org_id, db)
-    availability = await _module_availability_async(db, org_id)
-    responses = [
-        svc_to_response(
-            ep,
-            events_all_module_disabled=_fires_nothing(
-                ep.event_types or [], availability
-            ),
-            events_unknown=_has_unknown_events(ep.event_types or []),
-        )
-        for ep in endpoints
-    ]
+    responses = await _responses_async(db, org_id, endpoints)
     return PaginatedResponse.from_full_list(responses, offset=offset, limit=limit)
 
 

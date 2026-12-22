@@ -33,7 +33,7 @@ WebhookDeliveryLog  (payload_json JSONB, status_code, response_body, error_messa
 | Table | Key columns |
 |-------|-------------|
 | `webhook_endpoints` | id, organization_id, name, url, secret (Fernet-encrypted), http_method (`POST` or `PUT`), event_types (JSONB array), max_retries, consecutive_failures, is_active, auto_disabled_at (set only by the circuit breaker) |
-| `webhook_delivery_logs` | id, webhook_endpoint_id, event_type, payload_json (JSONB), delivery_id, delivery_status (`pending`, `pending_retry`, `retrying`, `success`, `failed`), attempt_number, next_retry_at, claimed_at, abandon_reason |
+| `webhook_delivery_logs` | id, webhook_endpoint_id, event_type, payload_json (JSONB), delivery_id, delivery_status (`pending`, `pending_retry`, `retrying`, `success`, `failed`, `missed`), attempt_number, next_retry_at, claimed_at, abandon_reason |
 
 ## Security
 
@@ -62,6 +62,10 @@ WebhookDeliveryLog  (payload_json JSONB, status_code, response_body, error_messa
 ## Circuit Breaker
 
 After `consecutive_failures >= circuit_breaker_threshold` (default 10, a per-organization module setting between 3 and 100), the endpoint is automatically set `is_active = False`. Admins receive a notification and must reactivate manually via `POST /api/v1/webhooks/endpoints/{id}/reactivate`. Deliveries still waiting for a retry when the endpoint goes off are abandoned by the retry worker (`failed`, with an `abandon_reason`) and are not replayed on reactivation; the row keeps the status code and body of the last real attempt next to the reason.
+
+An event raised while an endpoint is off, whether the breaker or a person switched it off, is written to its delivery history as `missed`: the payload, `attempt_number` 0 and no `delivery_id`. Nothing ever sends it. The rows age out with the rest of the log. While the whole module is off, nothing is written.
+
+The endpoint response carries what the card shows: `disable_after_failures` (the organization's threshold), `next_retry_at`, `missed_events`, and, when the last attempt got no answer, `last_error` with `last_error_cause`.
 
 ## Retry Worker
 
