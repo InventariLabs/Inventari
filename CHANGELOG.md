@@ -110,8 +110,8 @@ says what the release does rather than what changed since them.
   to where it stood. A used-up product keeps showing that last location,
   offers Bring back instead of asking the reader to pick it again,
   and a move of a record holding nothing no longer says it moves 0 pieces.
-  The archive points to Show used up, and its rows and restore question name
-  the quantity and location that come back.
+  The archive points to Show out of stock, and its rows and restore question
+  name the quantity and location that come back.
 - Finishing a picking says what it does. One that took nothing from stock is
   no longer recorded as a cook: the warning says so, the planned meal stays to
   be cooked and no rating is asked for. A finished one first lists what was
@@ -1916,6 +1916,10 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- A record with nothing left reads **Out of stock** instead of **Consumed** or
+  **Used up**, on the product list, the product's page and in search, and the
+  chip that brings such records back is **Show out of stock**. Goods that were
+  sold no longer read as if they had been used up.
 - Inventory overview: what needs attention is one compact strip with a chip
   per cause and a total, each opening the products list filtered to that
   cause, beside the reorder button (the low-stock chip counts products and

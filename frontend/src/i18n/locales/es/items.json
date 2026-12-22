@@ -661,7 +661,7 @@
     "keepChosen": "Introducir en {{unit}}",
     "keepTemplate": "Mantener {{unit}}"
   },
-  "showUsedUp": "Mostrar consumidos",
+  "showUsedUp": "Mostrar agotados",
   "removalStrategy": {
     "label": "Qué sale primero",
     "fifoHelp": "FIFO: sale primero lo que entró primero.",

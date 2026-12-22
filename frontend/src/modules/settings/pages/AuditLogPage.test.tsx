@@ -2661,7 +2661,9 @@ describe("AuditLogPage — places that share a name", () => {
     expect(
       await screen.findByText("Kitchen › Fridge", { exact: false }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Consumed", { exact: false })).toBeInTheDocument();
+    expect(
+      screen.getByText("Out of stock", { exact: false }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Virtual/)).not.toBeInTheDocument();
     expect(screen.queryByText(/cccccccc|aaaaaaaa/)).not.toBeInTheDocument();
   });

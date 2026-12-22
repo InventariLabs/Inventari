@@ -718,7 +718,7 @@
     "keepChosen": "Wpisz w {{unit}}",
     "keepTemplate": "Zostaw {{unit}}"
   },
-  "showUsedUp": "Pokaż zużyte",
+  "showUsedUp": "Pokaż wyczerpane",
   "removalStrategy": {
     "label": "Co wydawać najpierw",
     "fifoHelp": "FIFO: najpierw wychodzi to, co najwcześniej przyjęto.",

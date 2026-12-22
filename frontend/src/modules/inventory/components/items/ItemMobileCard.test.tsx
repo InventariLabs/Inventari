@@ -646,7 +646,7 @@ describe("ItemMobileCard — a used-up record", () => {
       />,
     );
 
-    expect(screen.getByText("Consumed")).toBeInTheDocument();
+    expect(screen.getByText("Out of stock")).toBeInTheDocument();
     expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
   });
 
@@ -670,7 +670,7 @@ describe("ItemMobileCard — a used-up record", () => {
       />,
     );
 
-    expect(screen.getByText("Consumed")).toBeInTheDocument();
+    expect(screen.getByText("Out of stock")).toBeInTheDocument();
     expect(screen.getByText("Previously: Pantry")).toBeInTheDocument();
   });
 

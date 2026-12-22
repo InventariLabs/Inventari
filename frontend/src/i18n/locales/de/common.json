@@ -1660,7 +1660,7 @@
     "notePlaceholder": "Was die Liste nicht sagt",
     "noteRequired": "Beschreiben Sie, was passiert ist, oder wählen Sie einen benannten Grund"
   },
-  "usedUpRecord": "Verbraucht",
+  "usedUpRecord": "Nicht vorrätig",
   "loadingApp": "Inventari wird geladen…",
   "unitsLabel": "Einheiten",
   "launcher": {

@@ -141,7 +141,7 @@ def _apply_item_filters(  # noqa: C901 - the filter list is the list's contract
 
     if location_usage:
         if include_empty:
-            # "Show used up": a record with nothing left joins the rows
+            # "Show out of stock": a record with nothing left joins the rows
             # wherever it sits. Consuming the last unit files it under the
             # virtual Consumed location (usage CUSTOMER), so the internal
             # default hid it and the one way back ran through the storage
