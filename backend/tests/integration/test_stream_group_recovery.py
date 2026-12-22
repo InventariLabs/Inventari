@@ -25,7 +25,10 @@ from app import _lifespan
 from app.api import websocket as websocket_module
 from app.api.websocket import NotificationHub
 from app.config import settings
+from app.core import _event_bus as event_bus_module
+from app.core import scheduler as scheduler_module
 from app.core._event_bus import EventBus
+from app.core._redis_streams import ensure_consumer_group, xautoclaim_messages
 from app.core.events import EventPayload, SystemEvent, TenantEventPayload
 from app.core.scheduler import TaskScheduler
 
@@ -555,6 +558,116 @@ class TestReaperMissingGroup:
                 await scheduler._redis.aclose()
 
 
+class TestGroupHelperAndReaperErrors:
+    async def test_asking_for_a_group_that_exists_creates_nothing(self, redis_client):
+        stream, group = _names('helper_twice')
+        try:
+            assert await ensure_consumer_group(redis_client, stream, group) is True
+            assert await ensure_consumer_group(redis_client, stream, group) is False
+        finally:
+            await redis_client.delete(stream)
+
+    async def test_a_reaper_error_other_than_a_missing_group_is_still_logged(
+        self, caplog
+    ):
+        class _Refusing:
+            async def xautoclaim(self, *args, **kwargs):
+                raise aioredis.ResponseError('ERR something else')
+
+        with caplog.at_level(logging.ERROR):
+            claimed = await xautoclaim_messages(
+                _Refusing(),  # type: ignore[arg-type]
+                'stream',
+                'group',
+                'consumer',
+                min_idle_ms=0,
+            )
+
+        assert claimed == []
+        assert [r for r in caplog.records if r.levelno >= logging.ERROR]
+
+    async def test_event_loop_keeps_going_when_the_group_cannot_be_recreated_yet(
+        self, redis_client, monkeypatch
+    ):
+        stream, group = _names('evt_recreate_fails')
+        bus = await _make_bus(stream, group)
+        received: list[str] = []
+
+        async def handler(payload: EventPayload) -> None:
+            received.append(payload.item_name)
+
+        bus._listeners[SystemEvent.ITEM_CREATED.value] = [(handler, 100, None)]
+        real = event_bus_module.ensure_consumer_group
+        failures: list[int] = []
+
+        async def flaky(*args, **kwargs):
+            if not failures:
+                failures.append(1)
+                raise aioredis.ConnectionError('still down')
+            return await real(*args, **kwargs)
+
+        monkeypatch.setattr(event_bus_module, 'ensure_consumer_group', flaky)
+        try:
+            await bus.start_listener()
+            await asyncio.sleep(0.05)
+            await redis_client.delete(stream)
+            with patch.object(settings, 'TESTING', False):
+                await bus.emit(
+                    SystemEvent.ITEM_CREATED,
+                    TenantEventPayload(organization_id='org-1', item_name='late'),
+                )
+
+            await _wait_until(lambda: received == ['late'])
+            assert failures
+        finally:
+            await redis_client.delete(stream)
+            await bus.disconnect()
+
+    async def test_worker_keeps_going_when_the_group_cannot_be_recreated_yet(
+        self, redis_client, monkeypatch
+    ):
+        stream, group = _names('task_recreate_fails')
+        scheduler = await _make_scheduler(stream, group)
+        executions: list[str] = []
+
+        async def handler(payload: dict | None = None) -> None:
+            executions.append('ran')
+
+        scheduler.register(
+            name='t',
+            interval=timedelta(hours=1),
+            handler=handler,
+            module_name='mod',
+            is_persistent=True,
+        )
+        real = scheduler_module.ensure_consumer_group
+        failures: list[int] = []
+
+        async def flaky(*args, **kwargs):
+            if not failures:
+                failures.append(1)
+                raise aioredis.ConnectionError('still down')
+            return await real(*args, **kwargs)
+
+        monkeypatch.setattr(scheduler_module, 'ensure_consumer_group', flaky)
+        scheduler._running = True
+        worker = asyncio.create_task(scheduler._run_persistent_worker())
+        try:
+            await asyncio.sleep(0.05)
+            await redis_client.delete(stream)
+            await scheduler.enqueue('mod.t')
+
+            await _wait_until(lambda: len(executions) == 1)
+            assert failures
+        finally:
+            scheduler._running = False
+            worker.cancel()
+            await asyncio.gather(worker, return_exceptions=True)
+            await redis_client.delete(stream)
+            assert scheduler._redis is not None
+            await scheduler._redis.aclose()
+
+
 # ---------------------------------------------------------------------------
 # NotificationHub
 # ---------------------------------------------------------------------------
@@ -648,3 +761,61 @@ class TestNotificationListenerRecovers:
         finally:
             await local_hub.disconnect_redis()
             await proxy.stop()
+
+
+class _ScriptedPubSub:
+    """A pub/sub that hands out the given messages and then ends the stream."""
+
+    def __init__(self, messages: list[dict]) -> None:
+        self._messages = messages
+
+    async def psubscribe(self, *patterns: str) -> None:
+        pass
+
+    async def listen(self):
+        for message in self._messages:
+            yield message
+
+    async def punsubscribe(self) -> None:
+        pass
+
+    async def close(self) -> None:
+        pass
+
+
+class TestNotificationListenerRouting:
+    async def test_listener_without_a_redis_connection_returns_at_once(self):
+        await asyncio.wait_for(NotificationHub().listen_redis(), timeout=1)
+
+    async def test_listener_routes_by_user_and_skips_what_is_not_a_notification(
+        self, monkeypatch
+    ):
+        prefix = websocket_module.USER_CHANNEL_PREFIX
+        local_hub = NotificationHub()
+        fake = _FakeWS()
+        await local_hub.connect(fake, 'u1')  # type: ignore[arg-type]
+        scripted = _ScriptedPubSub(
+            [
+                {'type': 'psubscribe', 'channel': f'{prefix}*', 'data': 1},
+                {'type': 'pmessage', 'channel': 'elsewhere:u1', 'data': '{"x": 0}'},
+                {'type': 'pmessage', 'channel': f'{prefix}u1', 'data': '{"x": 1}'},
+                {'type': 'pmessage', 'channel': f'{prefix}u1', 'data': 'plain text'},
+                {'type': 'pmessage', 'channel': f'{prefix}u1', 'data': None},
+                {'type': 'pmessage', 'channel': f'{prefix}other', 'data': '{"x": 2}'},
+            ]
+        )
+        local_hub._redis = SimpleNamespace(pubsub=lambda: scripted)  # type: ignore[assignment]
+        monkeypatch.setattr(websocket_module, 'LISTEN_RETRY_PAUSE_SECONDS', 60)
+
+        listener = asyncio.create_task(local_hub.listen_redis())
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + 3
+        while len(fake.received) < 3 and loop.time() < deadline:
+            await asyncio.sleep(0.01)
+        await _stop_listener(listener)
+
+        assert fake.received == [
+            {'x': 1},
+            {'message': 'plain text'},
+            {'message': 'None'},
+        ]
