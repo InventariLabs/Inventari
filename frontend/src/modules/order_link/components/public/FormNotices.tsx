@@ -34,12 +34,14 @@ export function ChangingNotice({
         tabIndex={-1}
         className="m-0 scroll-mt-8 text-base font-semibold"
       >
-        {t(stale ? "public.notWaitingTitle" : "public.changingTitle", {
-          number,
-        })}
+        {stale
+          ? t("public.notWaitingTitle", { number })
+          : t("public.changingTitle", { number })}
       </h2>
       <p className="m-0">
-        {t(stale ? "public.notWaitingBody" : "public.changingBody", { number })}
+        {stale
+          ? t("public.notWaitingBody", { number })
+          : t("public.changingBody", { number })}
       </p>
       {leftOut.length ? (
         <p className="m-0 text-on-warning">
