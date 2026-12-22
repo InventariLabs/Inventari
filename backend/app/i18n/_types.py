@@ -1230,3 +1230,12 @@ UnitLabels = TypedDict(
         'cm': str,
     },
 )
+
+
+class WorkbookWords(TypedDict):
+    """One language's file of the exported item workbook, section by section."""
+
+    sheets: dict[str, str]
+    columns: dict[str, str]
+    readMe: dict[str, str]
+    categories: dict[str, str]

@@ -4,5 +4,6 @@
   "campaign_already_cancelled": "Campaign is already cancelled.",
   "storage_delete_blocked_by_checkouts": "This place cannot be deleted: equipment was checked out to it, and the asset's history names it. Archive it instead.",
   "event.equipment.checkin": "A piece of equipment was returned",
-  "event.equipment.checkout": "A piece of equipment was handed out"
+  "event.equipment.checkout": "A piece of equipment was handed out",
+  "export_assigned_to": "Assigned To"
 }

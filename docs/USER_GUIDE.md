@@ -383,9 +383,12 @@ would have your browser tell that server what you scanned — so add your own in
   product's is refused with both units named. **Export** downloads what the
   list currently shows as XLSX, with the SKU, description, stock alert, the
   values of the category's custom fields and each location as its full path;
-  its second sheet says which columns an import reads back. An export of more
-  than 5,000 records is prepared in the background: a notice says how far it
-  has got, and the file downloads by itself when it is ready.
+  its second sheet says which columns an import reads back. Headings, units,
+  built-in category names and that sheet are in your language (English where
+  the language is a community translation), and a partly used package is
+  written as the list shows it, in weight or volume with its **Package size**.
+  An export of more than 5,000 records is prepared in the background: a notice
+  says how far it has got, and the file downloads by itself when it is ready.
 
 **Importing a sheet.** After the file is chosen, each product field is matched
 to a column; the dialog suggests the columns of this app's own export and of
@@ -415,7 +418,8 @@ alert** and a **Sublocation**.
   missing levels are created one inside the other. Set **A slash in a
   location** to **Part of the name** when your names hold slashes.
 - A category written as a path, such as `All / Saleable / Food`, takes its last
-  step.
+  step. A built-in category is also recognised by the name the screens show for
+  it.
 - A unit is read by its symbol, by common spellings such as `Units`, `ea` or
   `each`, and by the name the app gives it in any of its languages.
 - **Rows about stock already here** decides what happens to a row that names

@@ -59,6 +59,12 @@ says what the release does rather than what changed since them.
   editing and scanning sheets a link would open. The delivery cost form and its
   remove buttons now also wait for the right to manage the warehouse, which the
   server already asked for.
+- The product export is written in the words and units the screens use: column
+  headings, units, the built-in category names and the explanatory sheet come
+  in English, Polish, German, Spanish, Portuguese or French, and a partly used
+  package reads "225 g" with its package size instead of 4.5 pieces. The
+  file imports back as it stands, and a built-in category typed by the name on
+  screen is recognised instead of being created a second time.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.

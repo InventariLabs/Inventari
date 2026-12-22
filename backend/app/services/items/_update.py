@@ -85,6 +85,7 @@ async def update_item(
     *,
     bulk: bool = False,
     if_match: str | None = None,
+    measured_quantity: bool = False,
 ) -> Item:
     """Update item dynamically.
 
@@ -96,6 +97,11 @@ async def update_item(
     moved past is refused before anything is written. The caller reads the
     record under its row lock when it passes one, so nobody moves it between
     this comparison and the write.
+
+    ``measured_quantity`` says the quantity was restated from the weight or
+    volume left in a partly used package, so a counted unit takes its
+    fraction: the caller has checked the number against the unit it was
+    measured in.
     """
     if not if_match_holds(if_match, item.version):
         raise await _stale_edit_refusal_async(db, item)
@@ -135,6 +141,7 @@ async def update_item(
         user,
         context,
         quantity_as_named=item_in.quantity_as_named,
+        measured_quantity=measured_quantity,
     )
     chosen_uom_id = update_data.get('uom_id')
     entered_quantity = update_data.get('quantity')
@@ -352,6 +359,7 @@ async def _prepare_update_async(
     context: ModuleContext,
     *,
     quantity_as_named: Decimal | None = None,
+    measured_quantity: bool = False,
 ) -> tuple[dict[str, Any], bool, UUID | None]:
     """The opening steps of an edit, for one record or for each of a batch.
 
@@ -378,6 +386,7 @@ async def _prepare_update_async(
         user,
         confirmed=confirmed_unit,
         quantity_as_named=quantity_as_named,
+        measured_quantity=measured_quantity,
     )
     return update_data, confirmed_unit, template_uom_id
 
@@ -515,6 +524,7 @@ async def _validate_quantity_and_currency(
     *,
     confirmed: bool = False,
     quantity_as_named: Decimal | None = None,
+    measured_quantity: bool = False,
 ) -> UUID | None:
     """Enforce UoM quantity precision, and settle the price's currency.
 
@@ -558,7 +568,13 @@ async def _validate_quantity_and_currency(
         if 'quantity' in update_data and update_data['quantity'] is not None
         else item.quantity
     )
-    if effective_uom_id and effective_quantity is not None:
+    # The number a record already holds, in the unit it already has, states
+    # nothing new: a partly used package stays editable, and a sheet saying
+    # what is there is accepted back.
+    states_quantity = (
+        effective_uom_id != item.uom_id or effective_quantity != item.quantity
+    ) and not measured_quantity
+    if states_quantity and effective_uom_id and effective_quantity is not None:
         from app.services.items._open_package import is_open
         from app.services.uom_service import validate_quantity_precision_async
 

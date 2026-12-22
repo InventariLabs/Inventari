@@ -473,6 +473,7 @@ async def export_items_xlsx(
             filters,
             enrichment,
             user_storage_ids,
+            lang=get_current_lang(),
         ),
     )
     return JSONResponse(
