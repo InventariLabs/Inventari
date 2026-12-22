@@ -28,7 +28,7 @@ _POSTING = '_post_the_change_async'
 
 #: Functions that restate a record's number without moving any goods. Named
 #: one by one, so that adding one is a decision taken in review; an entry
-#: whose function no longer assigns a quantity fails the check.
+#: whose function assigns no quantity fails the check.
 GRANTED: frozenset[tuple[str, str]] = frozenset(
     {
         # The same stock counted in the card's unit instead of the record's,
