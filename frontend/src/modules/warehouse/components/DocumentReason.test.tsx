@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { DocumentCorrectionsSection } from "./DocumentCorrectionsSection";
 import { DocumentMetadataGrid } from "./DocumentMetadataGrid";
+import { signInWith } from "@/test/auth";
 import type { DocumentSummary, WarehouseDocument } from "../types";
 
 /**
@@ -349,6 +350,10 @@ describe("DocumentCorrectionsSection", () => {
 });
 
 describe("DocumentMetadataGrid partner picker", () => {
+  beforeEach(() => {
+    signInWith(["warehouse:read", "warehouse:write"]);
+  });
+
   const renderGrid = (doc: WarehouseDocument, isDraft: boolean) =>
     render(
       <MemoryRouter>
@@ -389,5 +394,32 @@ describe("DocumentMetadataGrid partner picker", () => {
     );
     expect(container.querySelector(".col-span-2")).toBeNull();
     expect(screen.getByText("Acme")).toBeInTheDocument();
+  });
+
+  it("offers a reader of a draft no picker and no empty partner row", () => {
+    signInWith(["warehouse:read"]);
+
+    const { container } = renderGrid(
+      correctionDoc({ type: "INT", reason_code: null }),
+      true,
+    );
+
+    expect(container.querySelector("button")).toBeNull();
+    expect(screen.queryByText("warehouse:fields.partner")).toBeNull();
+  });
+
+  it("shows a reader the notes of a draft correction as text", () => {
+    signInWith(["warehouse:read"]);
+
+    renderGrid(correctionDoc({ status: "DRAFT", notes: "Recounted" }), true);
+
+    expect(screen.getByText("Recounted")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("lets a writer edit the notes of a draft correction", () => {
+    renderGrid(correctionDoc({ status: "DRAFT", notes: "Recounted" }), true);
+
+    expect(screen.getByRole("textbox")).toHaveValue("Recounted");
   });
 });

@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
+import { useCanManage } from "@/hooks/useCanWrite";
 import { useMoney } from "@/hooks/useMoney";
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { useOrganizationCurrency } from "@/module-sdk";
@@ -41,6 +42,7 @@ export function DocumentExtraCostsSection({
   const { t, i18n } = useTranslation(["warehouse", "common"]);
   const money = useMoney();
   const orgCurrency = useOrganizationCurrency();
+  const canManage = useCanManage("warehouse");
   const { data } = useExtraCosts(documentId);
   const add = useAddExtraCost(documentId);
   const remove = useRemoveExtraCost(documentId);
@@ -50,9 +52,11 @@ export function DocumentExtraCostsSection({
   const [method, setMethod] = useState<ExtraCostAllocation>("value");
 
   if (!data) return null;
-  // Nothing to say on a posted receipt that never carried a cost: the
-  // section would be a form nobody can use over a list with no rows.
-  if (!data.editable && data.costs.length === 0) return null;
+  // The receipt has to be open, and the API takes a cost, or takes one off,
+  // only from an account that manages the warehouse.
+  const editable = data.editable && canManage;
+  // With no form and no cost the section would be a list with no rows.
+  if (!editable && data.costs.length === 0) return null;
 
   const submit = () => {
     const value = typedDecimal(amount);
@@ -102,7 +106,7 @@ export function DocumentExtraCostsSection({
                 <span className="tabular-nums text-on">
                   {money(Number(cost.amount), data.currency)}
                 </span>
-                {data.editable && (
+                {editable && (
                   <Button
                     variant="ghostDanger"
                     size="icon"
@@ -118,7 +122,7 @@ export function DocumentExtraCostsSection({
         </ul>
       )}
 
-      {data.editable && (
+      {editable && (
         <div className="flex flex-wrap items-end gap-3">
           <NativeSelect
             label={t("warehouse:extraCosts.kindLabel")}

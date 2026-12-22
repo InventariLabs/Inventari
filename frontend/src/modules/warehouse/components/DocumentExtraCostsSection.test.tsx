@@ -3,6 +3,7 @@ import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n/config";
 import { renderWithProviders } from "@/test/utils";
+import { signInWith } from "@/test/auth";
 import { DocumentExtraCostsSection } from "./DocumentExtraCostsSection";
 
 const addMutate = vi.hoisted(() => vi.fn());
@@ -51,6 +52,8 @@ describe("DocumentExtraCostsSection", () => {
   beforeEach(() => {
     addMutate.mockClear();
     removeMutate.mockClear();
+    view = receipt;
+    signInWith(["warehouse:read", "warehouse:write", "warehouse:manage"]);
   });
 
   afterEach(async () => {
@@ -162,6 +165,34 @@ describe("DocumentExtraCostsSection", () => {
 
   it("adds nothing to a posted receipt that never carried a cost", () => {
     view = { ...(view as object), editable: false, costs: [], lines: [] };
+
+    const { container } = renderWithProviders(
+      <DocumentExtraCostsSection documentId="doc-1" />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it.each([
+    ["only reads", ["warehouse:read"]],
+    ["writes without managing", ["warehouse:read", "warehouse:write"]],
+  ])(
+    "shows an account that %s the figures and nothing to press",
+    (_who, permissions) => {
+      signInWith(permissions);
+
+      renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
+
+      expect(screen.getByText(/12[.,]00/)).toBeInTheDocument();
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    },
+  );
+
+  it("draws nothing for a reader of a receipt that carries no cost", () => {
+    signInWith(["warehouse:read"]);
+    view = { ...receipt, costs: [] };
 
     const { container } = renderWithProviders(
       <DocumentExtraCostsSection documentId="doc-1" />,

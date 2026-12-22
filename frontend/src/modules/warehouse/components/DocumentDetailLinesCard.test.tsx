@@ -5,6 +5,7 @@ import "@/modules/announcements/module";
 import { screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, it, expect } from "vitest";
 import { render } from "@/test/utils";
+import { signInWith } from "@/test/auth";
 import { withLanguage } from "@/test/mocks/i18n";
 import { DocumentDetailLinesCard } from "./DocumentDetailLinesCard";
 import { userEvent } from "@testing-library/user-event";
@@ -778,6 +779,7 @@ describe("DocumentDetailLinesCard — planned putaway", () => {
 
 describe("DocumentDetailLinesCard — line target picker", () => {
   beforeEach(() => {
+    signInWith(["warehouse:read", "warehouse:write"]);
     serveLocations([
       { id: "wh", name: "Warehouse" },
       { id: "loc-a", name: "A-12", parent_id: "wh" },
@@ -821,6 +823,28 @@ describe("DocumentDetailLinesCard — line target picker", () => {
       await screen.findByRole("button", { name: /Follow the plan/ }),
     );
     expect(onLineTargetChange).toHaveBeenCalledWith("l1", null);
+  });
+
+  it("leaves a reader the sentence about the shelf and no picker", () => {
+    signInWith(["warehouse:read"]);
+
+    renderCard(
+      [
+        line({
+          target_location_id: "loc-b",
+          planned_location_id: "loc-b",
+          planned_location_name: "A-13",
+          planned_source: "line",
+        }),
+      ],
+      { type: "IN", status: "CONFIRMED" },
+      { onLineTargetChange: vi.fn() },
+    );
+
+    expect(screen.getAllByText(/A-13/).length).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.queryByRole("combobox", { name: /line location/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("stays out of a completed document", () => {

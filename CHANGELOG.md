@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A warehouse document no longer offers an account that can only view it the
+  partner picker, a correction's notes field, the shelf picker on a receipt
+  line, the delivery cost form, "Edit and re-submit" on a rejection, or the
+  editing and scanning sheets a link would open. The delivery cost form and its
+  remove buttons now also wait for the right to manage the warehouse, which the
+  server already asked for.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

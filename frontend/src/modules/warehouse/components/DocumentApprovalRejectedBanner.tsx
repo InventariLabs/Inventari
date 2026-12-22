@@ -2,6 +2,7 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { useCanWrite } from "@/hooks/useCanWrite";
 import { cn } from "@/lib/utils";
 import type { TargetApprovalRequest } from "@/lib/moduleRegistry";
 
@@ -20,8 +21,8 @@ interface DocumentApprovalRejectedBannerProps {
 /**
  * Banner shown while a document's most recent approval request was
  * REJECTED and still speaks for it — the draft the rejection left behind.
- * The user can read the reason, see who rejected, and click the CTA to
- * re-submit after editing the document.
+ * The user can read the reason, see who rejected, and — with the right to
+ * write — click the CTA to re-submit after editing the document.
  */
 export function DocumentApprovalRejectedBanner({
   approval,
@@ -29,6 +30,7 @@ export function DocumentApprovalRejectedBanner({
   className,
 }: DocumentApprovalRejectedBannerProps) {
   const { t } = useTranslation("warehouse");
+  const canWrite = useCanWrite("warehouse");
   if (approval?.status !== "REJECTED") return null;
   const rejection = approval.decisions?.find((d) => d.status === "REJECTED");
   if (!rejection) return null;
@@ -61,17 +63,19 @@ export function DocumentApprovalRejectedBanner({
           )}
         </div>
       </div>
-      <Link
-        to={`/warehouse/documents/${documentId}#edit`}
-        className={cn(
-          "inline-flex items-center justify-center gap-1.5 self-start sm:self-auto",
-          "h-8 px-3 rounded-lg border border-border bg-surface-card hover:bg-surface-raised",
-          "active:bg-surface-raised text-sm font-medium text-on-secondary",
-        )}
-      >
-        <RefreshCw size={14} />
-        {t("detail.rejectedBanner.cta")}
-      </Link>
+      {canWrite && (
+        <Link
+          to={`/warehouse/documents/${documentId}#edit`}
+          className={cn(
+            "inline-flex items-center justify-center gap-1.5 self-start sm:self-auto",
+            "h-8 px-3 rounded-lg border border-border bg-surface-card hover:bg-surface-raised",
+            "active:bg-surface-raised text-sm font-medium text-on-secondary",
+          )}
+        >
+          <RefreshCw size={14} />
+          {t("detail.rejectedBanner.cta")}
+        </Link>
+      )}
     </div>
   );
 }
