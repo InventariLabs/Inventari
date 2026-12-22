@@ -180,15 +180,6 @@ def line_quantities(
     return reserved, sent_back
 
 
-async def reserved_by_line(
-    db: AsyncSession, org_id: UUID, order: SalesOrder
-) -> dict[UUID, Decimal]:
-    """What each line holds on the order's documents as the warehouse has them now."""
-
-    reserved, _ = await line_document_quantities(db, org_id, order)
-    return reserved
-
-
 async def recompute(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
     """Shipped, returned and reserved quantities from the order's documents, from scratch.
 

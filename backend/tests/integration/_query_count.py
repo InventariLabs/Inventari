@@ -28,14 +28,16 @@ def statements_of(engine: AsyncEngine) -> Iterator[list[str]]:
 
 
 def read_todo(
-    client: TestClient, headers: dict[str, str], engine: AsyncEngine
+    client: TestClient, headers: dict[str, str], engine: AsyncEngine, today: date
 ) -> tuple[int, dict[str, Any]]:
-    """To do as the start screen asks for it: the statements it took, and the answer."""
+    """To do as the start screen asks for it on *today*: the statements it took,
+    and the answer.
+    """
     with statements_of(engine) as statements:
         response = client.get(
             '/api/v1/warehouse/todo',
             headers=headers,
-            params={'date_to': date.today().isoformat(), 'limit': 100},
+            params={'date_to': today.isoformat(), 'limit': 100},
         )
     assert response.status_code == 200, response.text
     body: dict[str, Any] = response.json()

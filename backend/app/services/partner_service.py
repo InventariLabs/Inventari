@@ -1,5 +1,5 @@
 import uuid
-from collections.abc import Collection, Iterable
+from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any, Literal, cast
 
@@ -179,20 +179,6 @@ async def _check_code_unique_async(
         q = q.where(Partner.id != exclude_id)
     if await db.scalar(q) is not None:
         raise ConflictRejectionError('partner_code_exists', code=code)
-
-
-async def names_by_id_async(
-    db: AsyncSession, org_id: uuid.UUID, partner_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, str]:
-    """The name of each of these partners, in one read."""
-    if not partner_ids:
-        return {}
-    rows = await db.execute(
-        select(Partner.id, Partner.name).where(
-            Partner.organization_id == org_id, Partner.id.in_(partner_ids)
-        )
-    )
-    return dict(rows.tuples().all())
 
 
 async def get_async(

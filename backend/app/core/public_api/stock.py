@@ -26,6 +26,7 @@ from app.core.contracts import (
     StockQuantRowDTO,
 )
 from app.core.public_api._access import reads, writes
+from app.services import _stock_draw
 from app.services._stock_reservation import document_reservations_async
 
 
@@ -140,9 +141,7 @@ class CoreStockAPI:
 
         The answers come back in the order of *questions*.
         """
-        from app.services._stock_draw import free_for_draws_async
-
-        return await free_for_draws_async(db, organization_id, questions)
+        return await _stock_draw.free_for_draws_async(db, organization_id, questions)
 
     @reads
     async def plan_draw_async(

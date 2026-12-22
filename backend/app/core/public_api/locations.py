@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import ItemDTO, StorageDTO
 from app.core.public_api._access import reads, writes
 from app.services._stock_quant_query import record_availability_async
+from app.services.storage._queries import get_storages_async
 
 
 class CoreStoragesAPI:
@@ -405,12 +406,10 @@ class CoreStoragesAPI:
     async def get_many_async(
         self, db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]
     ) -> dict[UUID, StorageDTO]:
-        """:meth:`get_async` for many ids in one query.
+        """Many locations by id in one query, archived ones included.
 
-        Keyed by id, archived locations included; unknown ids are left out.
+        Keyed by id; unknown ids are left out.
         """
-        from app.services.storage._queries import get_storages_async
-
         rows = await get_storages_async(db, organization_id, storage_ids)
         return {row.id: StorageDTO.model_validate(row) for row in rows}
 

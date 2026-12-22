@@ -9,6 +9,7 @@ Three rounds and nine are answered with the same number of statements.
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -219,12 +220,12 @@ def test_more_documents_cost_to_do_no_more_statements(
 
     for number in range(3):
         _round(number)
-    read_todo(client, headers, async_engine_fixture)
-    three, first = read_todo(client, headers, async_engine_fixture)
+    read_todo(client, headers, async_engine_fixture, date.today())
+    three, first = read_todo(client, headers, async_engine_fixture, date.today())
 
     for number in range(3, 9):
         _round(number)
-    nine, second = read_todo(client, headers, async_engine_fixture)
+    nine, second = read_todo(client, headers, async_engine_fixture, date.today())
 
     for body, rounds in ((first, 3), (second, 9)):
         assert body['inbound']['total'] == rounds

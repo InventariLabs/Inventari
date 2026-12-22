@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import ProductTemplateDTO, UomCategoryDTO, UomDTO
 from app.core.logging import get_logger
 from app.core.public_api._access import reads
+from app.services import uom_service
 
 logger = get_logger(__name__)
 
@@ -171,14 +172,12 @@ class CoreUomsAPI:
     def canonical_measure(
         self, qty: Decimal, uom: UomDTO | None, uoms: Iterable[UomDTO]
     ) -> tuple[Decimal, str] | None:
-        """:meth:`to_canonical_measure_async` over *uoms* the caller has
-        already listed, for code restating many quantities.
+        """A quantity in its canonical unit, from units the caller has listed.
 
-        Pure computation (no I/O) — hence sync.
+        :meth:`to_canonical_measure_async` without its read, for code
+        restating many quantities. Pure computation (no I/O) — hence sync.
         """
-        from app.services.uom_service import canonical_measure
-
-        measure = canonical_measure(qty, uom, uoms)
+        measure = uom_service.canonical_measure(qty, uom, uoms)
         return (measure.amount, measure.symbol) if measure else None
 
     @reads

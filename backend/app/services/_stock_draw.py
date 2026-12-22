@@ -23,7 +23,9 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    ColumnElement,
     Numeric,
+    Row,
     Select,
     column,
     exists,
@@ -58,6 +60,10 @@ _PLACES_PER_STATEMENT = 5000
 
 #: ``(shelf, batch, owner)`` — what a reservation row holds stock of.
 Grain = tuple[UUID, UUID | None, UUID | None]
+
+#: A record a draw may choose from, read by column name: ``id``,
+#: ``storage_location_id``, ``lot_id``, ``owner_id``, ``quantity``, ``expiry_date``.
+_Candidate = Row[tuple[object, ...]]
 
 
 @dataclass(frozen=True)
@@ -269,7 +275,7 @@ def _unheld(
 
 
 def _free_to_draw(
-    records: Sequence[Any], held: dict[Grain, Decimal]
+    records: Sequence[_Candidate], held: dict[Grain, Decimal]
 ) -> dict[Grain, Decimal]:
     """What each grain of *records* has on hand less what is held of it."""
 
@@ -282,7 +288,32 @@ def _free_to_draw(
     return left
 
 
-def _lasting(records: Sequence[Any], expires_from: date) -> list[Any]:
+def _standing_at(
+    organization_id: UUID,
+    storage_location_id: UUID | None,
+    among_shelves: Sequence[UUID] | None,
+) -> list[ColumnElement[bool]]:
+    """The records with stock where a draw looks, whatever their product.
+
+    A draw that names no place passes over the places at a partner.
+    """
+    from app.services.storage._partners import not_at_a_partner
+
+    conditions = [
+        Item.organization_id == organization_id,
+        Item.is_deleted.is_(False),
+        _counted(Item.quantity) > 0,
+    ]
+    if storage_location_id is not None:
+        conditions.append(Item.storage_location_id == storage_location_id)
+    if among_shelves is not None:
+        conditions.append(Item.storage_location_id.in_(list(among_shelves)))
+    if storage_location_id is None and among_shelves is None:
+        conditions.append(not_at_a_partner(organization_id, Item.storage_location_id))
+    return conditions
+
+
+def _lasting(records: Sequence[_Candidate], expires_from: date) -> list[_Candidate]:
     """The records that expire no earlier; an undated one cannot be shown to."""
 
     return [
@@ -379,25 +410,15 @@ async def plan_draw_async(
     *quantity* None plans everything free. A plan that falls short is not
     refused here; the caller decides what a short draw means.
     """
-    from app.services.storage._partners import not_at_a_partner
-
     if strategy is None:
         template = await db.scalar(
             select(ProductTemplate).where(ProductTemplate.id == product_template_id)
         )
         strategy = resolve_removal_strategy(template)
     place = [
-        Item.organization_id == organization_id,
         Item.template_id == product_template_id,
-        Item.is_deleted.is_(False),
-        _counted(Item.quantity) > 0,
+        *_standing_at(organization_id, storage_location_id, among_shelves),
     ]
-    if storage_location_id is not None:
-        place.append(Item.storage_location_id == storage_location_id)
-    if among_shelves is not None:
-        place.append(Item.storage_location_id.in_(list(among_shelves)))
-    if storage_location_id is None and among_shelves is None:
-        place.append(not_at_a_partner(organization_id, Item.storage_location_id))
 
     candidates = select(
         Item.id,
@@ -545,10 +566,8 @@ async def _records_of_products_async(
     *,
     any_owner: bool,
     today: date,
-) -> dict[UUID, list[Any]]:
+) -> dict[UUID, list[_Candidate]]:
     """The records a draw may choose from, per product: ``plan_draw_async``'s."""
-    from app.services.storage._partners import not_at_a_partner
-
     stmt = (
         select(
             Item.template_id,
@@ -561,22 +580,14 @@ async def _records_of_products_async(
         )
         .outerjoin(StockLot, Item.lot_id == StockLot.id)
         .where(
-            Item.organization_id == organization_id,
             Item.template_id.in_(product_template_ids),
-            Item.is_deleted.is_(False),
-            _counted(Item.quantity) > 0,
+            *_standing_at(organization_id, storage_location_id, among_shelves),
             active_lot_predicate(Item.lot_id, today),
         )
     )
-    if storage_location_id is not None:
-        stmt = stmt.where(Item.storage_location_id == storage_location_id)
-    if among_shelves is not None:
-        stmt = stmt.where(Item.storage_location_id.in_(list(among_shelves)))
-    if storage_location_id is None and among_shelves is None:
-        stmt = stmt.where(not_at_a_partner(organization_id, Item.storage_location_id))
     if not any_owner:
         stmt = stmt.where(owner_predicate(None, Item.owner_id))
-    records: dict[UUID, list[Any]] = {}
+    records: dict[UUID, list[_Candidate]] = {}
     for record in (await db.execute(stmt)).all():
         records.setdefault(record.template_id, []).append(record)
     return records
@@ -584,7 +595,7 @@ async def _records_of_products_async(
 
 def _free_for(
     asked: DrawQuestionDTO,
-    records: list[Any],
+    records: list[_Candidate],
     held: dict[Grain, Decimal],
     spoken_for: dict[UUID, Decimal],
 ) -> Decimal:

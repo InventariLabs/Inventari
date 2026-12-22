@@ -262,6 +262,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `find_by_context_tag_async` | `(db: AsyncSession, organization_id: UUID, context_tag: str) -> StorageDTO \| None` | READ | — |
 | `find_by_scanned_code_async` | `(db: AsyncSession, organization_id: UUID, code: str) -> StorageDTO \| None` | READ | The location a scanned code names (its own code or its label's), or ``None``. |
 | `get_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> StorageDTO \| None` | READ | — |
+| `get_many_async` | `(db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]) -> dict[UUID, StorageDTO]` | READ | Many locations by id in one query, archived ones included. |
 | `get_with_type_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> StorageDTO \| None` | READ | Return a storage location with eager-loaded storage_type, or ``None``. |
 | `held_back_async` | `(db: AsyncSession, organization_id: UUID) -> dict[UUID, str]` | READ | Every location goods are not kept in, with why: a receiving area or a quarantine location a module set apart, and everything inside it. |
 | `item_counts_by_location_async` | `(db: AsyncSession, organization_id: UUID, storage_ids: list[UUID]) -> dict[UUID, int]` | READ | Return {storage_id: count} for non-deleted items in those storages. |
@@ -419,6 +420,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
+| `canonical_measure` | `(qty: Decimal, uom: UomDTO \| None, uoms: Iterable[UomDTO]) -> tuple[Decimal, str] \| None` | READ | A quantity in its canonical unit, from units the caller has listed. |
 | `convert_for_product` | `(qty: Decimal, source: UomDTO \| None, target: UomDTO \| None, product: ProductTemplateDTO \| None, uoms_by_id: Mapping[UUID, UomDTO]) -> tuple[Decimal, bool]` | READ | :meth:`convert_quantity`, reading across kinds of unit through *product*: grams of something kept in litres or pieces, where its card states what one stock unit weighs or holds. |
 | `convert_quantity` | `(qty: Decimal, source: UomDTO \| None, target: UomDTO \| None) -> tuple[Decimal, bool]` | READ | Convert *qty* from *source* to *target* UoM (factor-ratio, same category). |
 | `existing_ids_async` | `(db: AsyncSession, uom_ids: set[UUID], organization_id: UUID) -> set[UUID]` | READ | Return the subset of *uom_ids* that exist for *organization_id* — one query. |
@@ -535,6 +537,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 |---|---|---|---|
 | `ask_what_each_grain_has_free_once_async` | `(db: AsyncSession, organization_id: UUID) -> AsyncIterator[None]` | READ | A block in which ``post_movement_async`` writes and asks its shortage question once, at the end. |
 | `find_best_pick_group_for_picking_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, storage_location_id: UUID \| None=None, owner_id: UUID \| None=None, *, except_document_id: UUID \| None=None) -> PickGroupDTO \| None` | READ | The group and lot to plan a picking line from, in the product's removal order. |
+| `free_for_draws_async` | `(db: AsyncSession, organization_id: UUID, questions: Sequence[DrawQuestionDTO]) -> list[Decimal]` | READ | What :meth:`plan_draw_async` could draw, asked many times at once. |
 | `get_lot_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID) -> StockLotDTO \| None` | READ | One batch by its id, or None when this organization has none of it. |
 | `get_lot_by_name_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, name: str) -> StockLotDTO \| None` | READ | One batch of a product by the name its label carries, or None. |
 | `get_lot_detail_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID) -> StockLotDetailDTO \| None` | READ | — |
@@ -543,7 +546,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `held_quantity_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | READ | How much of this product on this shelf the named documents hold. |
 | `list_document_reservations_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID) -> list[ReservationDTO]` | READ | Every reservation row *document_id* holds, with its line named. |
 | `list_lot_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, status: str \| None=None, limit: int=200, offset: int=0) -> tuple[list[StockLotDetailDTO], int]` | READ | — |
-| `list_lots_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None) -> list[StockLotDTO]` | READ | Every batch of the organization, or of one product, in one list. |
+| `list_lots_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, product_template_ids: Collection[UUID] \| None=None) -> list[StockLotDTO]` | READ | Every batch of the organization, or of the products named, in one list. |
 | `list_quant_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, location_id: UUID \| None=None, lot_id: UUID \| None=None, include_empty: bool=False, search: str \| None=None, limit: int=200, offset: int=0, count_cap: int \| None=None) -> tuple[list[StockQuantRowDTO], int]` | READ | A page of the stock list, and its count (stopped at ``count_cap``). |
 | `list_quants_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, storage_location_id: UUID \| None=None, product_template_ids: list[UUID] \| None=None, storage_location_ids: list[UUID] \| None=None, drawable_only: bool=False) -> list[StockQuantDTO]` | READ | The quants of the shelves; ``drawable_only`` leaves out the batches a draw would refuse (held, quarantined, recalled, expired). |
 | `lock_async` | `(db: AsyncSession, organization_id: UUID, *, keys: Iterable[tuple[UUID, UUID \| None]]=(), reserved_for_document_id: UUID \| None=None) -> None` | WRITE | Lock every group of stock an operation will write, before the first write. |
@@ -621,9 +624,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 338
+- **Total methods:** 341
 - **Namespaces:** 33
-- **Documented methods:** 338 (100%)
-- **READ methods:** 240 (71%)
+- **Documented methods:** 341 (100%)
+- **READ methods:** 243 (71%)
 - **WRITE methods:** 98 (29%)
 
