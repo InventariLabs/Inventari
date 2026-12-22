@@ -942,7 +942,7 @@ describe("DocumentFormModal", () => {
         {
           product_template_id: "tpl-1",
           item_id: "item-9",
-          available_quantity: 7,
+          available_quantity: "7",
           uom_symbol: "pcs",
           name: "Bolt M8 crate",
           brand: null,
@@ -952,8 +952,10 @@ describe("DocumentFormModal", () => {
           uom_id: null,
           location_id: "loc-1",
           location_name: "Receiving",
+          is_stub: false,
         },
       ],
+      elsewhere: [],
       isLoading: false,
       error: null,
       search: vi.fn(),
@@ -961,7 +963,7 @@ describe("DocumentFormModal", () => {
       clearSearch: vi.fn(),
       query: "",
       setQuery: vi.fn(),
-    } as unknown as ReturnType<typeof productSearchHooks.useProductSearch>);
+    } satisfies ReturnType<typeof productSearchHooks.useProductSearch>);
 
     await act(async () => {
       render(<DocumentFormModal initialType="OUT" onClose={vi.fn()} />);
