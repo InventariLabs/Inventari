@@ -194,9 +194,9 @@
       "joining": "Uniéndose a la organización…",
       "linkNotFound": "Enlace no encontrado",
       "linkNotFoundDesc": "Este enlace de invitación no es válido o ya ha caducado.",
-      "linkNotFoundNext": "Pide un enlace nuevo a quien te envió la invitación: la persona que gestiona tu organización.",
+      "linkNotFoundNext": "Pide un enlace nuevo a quien te envió la invitación.",
       "linkOtherAddress": "Este enlace es para otra dirección",
-      "linkOtherAddressDesc": "Has iniciado sesión con una cuenta cuyo correo no es el de esta invitación. Cierra la sesión y vuelve a abrir el enlace con la dirección invitada.",
+      "linkOtherAddressDesc": "Has iniciado sesión como {{email}}. Esta invitación se emitió para otra dirección. Cierra la sesión para aceptarla como la persona invitada.",
       "moduleData": {
         "title": "Datos de módulos en las listas generales",
         "description": "Los datos que un módulo lleva por su cuenta —los equipos, por ejemplo— no aparecen en las listas generales de productos y ubicaciones. Actívalo para verlo todo en una lista; también es la única vía para llegar a los datos que dejó un módulo desactivado.",
@@ -446,6 +446,10 @@
         "cost_line_added": "Línea de coste añadida",
         "cost_line_removed": "Línea de coste eliminada",
         "cost_removed": "Coste eliminado",
+        "cost_layers_split": "Coste del stock repartido",
+        "kept_quantity": "Cantidad en este registro",
+        "whole_quantity": "Cantidad antes del reparto",
+        "remainder_item_id": "Registro con el resto",
         "counted_items": "Líneas contadas",
         "created_at": "Creado",
         "currency": "Moneda",
@@ -1185,7 +1189,6 @@
   "messages": {
     "loading": "Cargando…",
     "error": "Ocurrió un error",
-    "success": "Éxito",
     "confirmDelete": "¿Está seguro de que desea eliminar este elemento?",
     "saved": "Guardado"
   },

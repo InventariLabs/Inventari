@@ -194,9 +194,9 @@
       "joining": "Entrando na organização…",
       "linkNotFound": "Link não encontrado",
       "linkNotFoundDesc": "Este link de convite é inválido ou já expirou.",
-      "linkNotFoundNext": "Peça um novo link a quem enviou o convite — a pessoa que gerencia sua organização.",
+      "linkNotFoundNext": "Peça um novo link a quem enviou o convite.",
       "linkOtherAddress": "Este link é para outro endereço",
-      "linkOtherAddressDesc": "Você está conectado com uma conta cujo e-mail não é o do convite. Saia da conta e abra o link novamente com o endereço convidado.",
+      "linkOtherAddressDesc": "Você está conectado como {{email}}. Este convite foi emitido para outro endereço. Saia da conta para aceitá-lo como a pessoa convidada.",
       "moduleData": {
         "title": "Dados de módulos nas listas gerais",
         "description": "Os dados que um módulo mantém por conta própria — equipamentos, por exemplo — ficam fora das listas gerais de produtos e locais. Ative para ver tudo em uma só lista; é também a única forma de alcançar dados deixados por um módulo que foi desativado.",
@@ -446,6 +446,10 @@
         "cost_line_added": "Linha de custo adicionada",
         "cost_line_removed": "Linha de custo removida",
         "cost_removed": "Custo removido",
+        "cost_layers_split": "Custo do estoque dividido",
+        "kept_quantity": "Quantidade neste registro",
+        "whole_quantity": "Quantidade antes da divisão",
+        "remainder_item_id": "Registro com o restante",
         "counted_items": "Linhas contadas",
         "created_at": "Criado em",
         "currency": "Moeda",
@@ -1185,7 +1189,6 @@
   "messages": {
     "loading": "Carregando…",
     "error": "Ocorreu um erro",
-    "success": "Sucesso",
     "confirmDelete": "Tem certeza de que deseja excluir este registro?",
     "saved": "Salvo"
   },

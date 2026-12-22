@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.core.exceptions import NotFoundException
+from app.core.public_api import core_api
 from app.i18n import Language
 from app.i18n.service import get_current_lang, get_shopping_label
 
@@ -71,8 +72,6 @@ async def _prefetch_completed_sessions_async(
     if not recipe_ids:
         return {}
 
-    from app.core.public_api import core_api
-
     zone = await core_api.organizations.timezone_async(db, org_id)
     first = datetime.combine(min(e.date for e in entries), time.min, tzinfo=zone)
     last = datetime.combine(
@@ -130,19 +129,74 @@ async def _prefetch_completed_sessions_async(
     return lookup
 
 
+async def _open_picking_entries_async(
+    db: AsyncSession,
+    entries: list[MealPlanEntry],
+    org_id: UUID,
+    completed_lookup: dict[UUID, UUID],
+) -> set[UUID]:
+    """Which entries have a picking session still open on them.
+
+    A session started from a plan entry belongs to that entry. One started from
+    the recipe page belongs to the first meal of its recipe not yet cooked on
+    the day it started, the way a finished one completes a meal.
+    """
+    recipe_ids = list({e.recipe_id for e in entries if e.recipe_id})
+    if not recipe_ids:
+        return set()
+
+    sessions = (
+        await db.scalars(
+            select(PickingSession).where(
+                PickingSession.recipe_id.in_(recipe_ids),
+                PickingSession.organization_id == org_id,
+                PickingSession.status == 'active',
+            )
+        )
+    ).all()
+    if not sessions:
+        return set()
+
+    zone = await core_api.organizations.timezone_async(db, org_id)
+    open_ids: set[UUID] = set()
+    for session in sessions:
+        if session.meal_plan_entry_id is not None:
+            open_ids.add(session.meal_plan_entry_id)
+            continue
+        day = session.created_at.astimezone(zone).date()
+        same_day = sorted(
+            (
+                e
+                for e in entries
+                if e.recipe_id == session.recipe_id
+                and e.date == day
+                and e.id not in completed_lookup
+            ),
+            key=lambda e: (_MEAL_SLOT_ORDER[e.slot], e.order),
+        )
+        if same_day:
+            open_ids.add(same_day[0].id)
+    return open_ids
+
+
 async def _entry_to_schema_async(
     entry: MealPlanEntry,
     plan: MealPlan,
     db: AsyncSession,
     org_id: UUID,
     completed_lookup: dict[UUID, UUID] | None = None,
+    open_ids: set[UUID] | None = None,
 ) -> MealPlanEntrySchema:
+    # Read against the whole plan, so a recipe planned twice on one day
+    # answers here as it does on the plan itself.
+    whole_plan = [*(e for e in plan.entries if e.id != entry.id), entry]
     if completed_lookup is None:
-        # Read against the whole plan, so a recipe planned twice on one day
-        # answers here as it does on the plan itself.
-        siblings = [e for e in plan.entries if e.id != entry.id]
         completed_lookup = await _prefetch_completed_sessions_async(
-            db, [*siblings, entry], org_id
+            db, whole_plan, org_id
+        )
+    if open_ids is None:
+        open_ids = await _open_picking_entries_async(
+            db, whole_plan, org_id, completed_lookup
         )
     session_id = completed_lookup.get(entry.id)
     is_completed = session_id is not None
@@ -158,6 +212,7 @@ async def _entry_to_schema_async(
         order=entry.order,
         is_completed=is_completed,
         picking_session_id=session_id,
+        picking_open=entry.id in open_ids,
     )
 
 
@@ -250,8 +305,11 @@ async def _plan_to_schema_async(
     completed_lookup = await _prefetch_completed_sessions_async(
         db, plan.entries, org_id
     )
+    open_ids = await _open_picking_entries_async(
+        db, plan.entries, org_id, completed_lookup
+    )
     entries = [
-        await _entry_to_schema_async(e, plan, db, org_id, completed_lookup)
+        await _entry_to_schema_async(e, plan, db, org_id, completed_lookup, open_ids)
         for e in plan.entries
     ]
     daily_nutrition = await _build_daily_nutrition_async(db, plan, org_id)

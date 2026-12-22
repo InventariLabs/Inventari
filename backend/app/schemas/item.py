@@ -814,8 +814,12 @@ class ArchivedItemSchema(BaseModel):
     id: UUID
     name: str
     location_id: UUID
+    #: The shelf inside the location, when the record named one.
+    shelf_location: str | None = None
     category_id: UUID | None = None
     quantity: Decimal = Decimal('0')
+    #: The unit the quantity is counted in, so the restore line can state it.
+    uom_symbol: str | None = None
     purchase_price: Decimal | None = None
     currency: str | None = None
     is_deleted: bool = True

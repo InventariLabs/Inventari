@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import _items_actions
@@ -94,7 +94,7 @@ class TestTwoAddsOfOneUnit:
         ]
         assert arrived - left == Decimal('12')
 
-    async def test_a_step_is_refused_in_a_place_where_stock_is_not_counted(
+    async def test_a_step_returns_a_used_up_record_to_the_shelf_it_left(
         self,
         real_async_db_session: AsyncSession,
         real_async_client: AsyncClient,
@@ -102,7 +102,7 @@ class TestTwoAddsOfOneUnit:
         async_test_storage_location,
         async_test_user,
     ) -> None:
-        """A used-up record stands in the Consumed place: no unit lands there."""
+        """A used-up record stands in the Consumed place: the step brings it back."""
         db = real_async_db_session
         org_id = async_test_household.id
         template = await db.run_sync(lambda s: make_template(s, org_id, name='Yeast'))
@@ -117,6 +117,52 @@ class TestTwoAddsOfOneUnit:
             headers=auth_headers_for(async_test_user),
         )
         assert used_up.status_code == 200, used_up.text
+
+        response = await real_async_client.patch(
+            f'/api/v1/items/{item_id}/add',
+            json={'quantity': 1},
+            headers=auth_headers_for(async_test_user),
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.json()['location_id'] == str(async_test_storage_location.id)
+        await db.rollback()
+        row = (
+            await db.execute(
+                select(Item.quantity, Item.storage_location_id, Item.meta_data).where(
+                    Item.id == item_id
+                )
+            )
+        ).one()
+        assert row.quantity == Decimal('1')
+        assert row.storage_location_id == async_test_storage_location.id
+        assert not (row.meta_data or {}).get('emptied_from')
+
+    async def test_a_step_is_refused_where_no_shelf_is_known(
+        self,
+        real_async_db_session: AsyncSession,
+        real_async_client: AsyncClient,
+        async_test_household,
+        async_test_storage_location,
+        async_test_user,
+    ) -> None:
+        """A record in a virtual place with no known shelf refuses the step."""
+        db = real_async_db_session
+        org_id = async_test_household.id
+        template = await db.run_sync(lambda s: make_template(s, org_id, name='Yeast'))
+        item = await put_on_shelf(
+            db, async_test_user, template, async_test_storage_location.id, 1
+        )
+        item_id = item.id
+        await db.commit()
+        used_up = await real_async_client.patch(
+            f'/api/v1/items/{item_id}/consume',
+            json={'quantity': 1},
+            headers=auth_headers_for(async_test_user),
+        )
+        assert used_up.status_code == 200, used_up.text
+        await db.execute(update(Item).where(Item.id == item_id).values(meta_data=None))
+        await db.commit()
 
         response = await real_async_client.patch(
             f'/api/v1/items/{item_id}/add',

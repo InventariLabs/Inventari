@@ -316,6 +316,48 @@ describe("DocumentDetailLinesCard — quantity column", () => {
     ).toHaveLength(2);
   });
 
+  it("names what arrived and what is missing on a short line", () => {
+    renderCard(
+      [
+        line({
+          name: "UHT Milk 3.2%",
+          uom: { id: "u-pcs", symbol: "pcs", name: "pieces", rounding: "1" },
+          quantity: "12",
+          expected_quantity: "12",
+          done_quantity: "9",
+          discrepancy_code: "SHORTAGE",
+        }),
+      ],
+      { status: "COMPLETED" },
+    );
+
+    expect(screen.getAllByText("Done 9 / planned 12")).toHaveLength(2);
+    expect(screen.getAllByText("Shortage: 3 pcs.")).toHaveLength(2);
+    expect(screen.queryByText("Brak ilości")).not.toBeInTheDocument();
+  });
+
+  it("labels a short line in Polish with what arrived and what is missing", async () => {
+    await withLanguage("pl", async () => {
+      renderCard(
+        [
+          line({
+            name: "UHT Milk 3.2%",
+            uom: { id: "u-pcs", symbol: "pcs", name: "pieces", rounding: "1" },
+            quantity: "12",
+            expected_quantity: "12",
+            done_quantity: "9",
+            discrepancy_code: "SHORTAGE",
+          }),
+        ],
+        { status: "COMPLETED" },
+      );
+
+      expect(screen.getAllByText("Wykonano 9 / Plan 12")).toHaveLength(2);
+      expect(screen.getAllByText("Niedobór: 3 szt.")).toHaveLength(2);
+      expect(screen.queryByText("Brak ilości")).not.toBeInTheDocument();
+    });
+  });
+
   it("does not call a lot short while the receipt is still being worked", () => {
     // While a receipt is in progress, done < planned is work left, not a
     // shortage: neither the lot nor the document has said anything is short.

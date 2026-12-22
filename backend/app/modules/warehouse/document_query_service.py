@@ -140,6 +140,12 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
     # moved lead and are counted apart, so the sentence names what happened.
     moved = [line for line in lines if line.done_quantity]
     done = [line for line in lines if line.line_status == DocumentLineStatus.DONE.value]
+    handled = [
+        line
+        for line in lines
+        if line.line_status
+        in (DocumentLineStatus.DONE.value, DocumentLineStatus.EXCEPTION.value)
+    ]
     named = (
         [*moved, *(line for line in lines if not line.done_quantity)]
         if document.status == DocumentStatus.COMPLETED.value
@@ -183,6 +189,7 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
             'line_count': len(lines),
             'moved_line_count': len(moved),
             'done_line_count': len(done),
+            'handled_line_count': len(handled),
             'unit_progress': list(progress.values()),
             'first_lines': [
                 DocumentListLineSchema.model_validate(line)

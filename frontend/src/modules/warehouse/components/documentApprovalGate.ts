@@ -92,12 +92,14 @@ export function executionPanelVisible(
   executionOpen: boolean,
   gate: ApprovalGate,
   docType: string,
+  scanSessionOpen = false,
 ): boolean {
   return (
     isConfirmed &&
     executionOpen &&
     !gate.approvalRequiredNoRequest &&
-    docType !== "CORRECTION"
+    docType !== "CORRECTION" &&
+    !scanSessionOpen
   );
 }
 

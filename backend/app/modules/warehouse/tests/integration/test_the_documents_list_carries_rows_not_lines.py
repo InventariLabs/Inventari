@@ -164,6 +164,21 @@ class TestTheRow:
             'Hex bolt M6',
         ]
 
+    def test_a_line_closed_with_a_discrepancy_is_handled_but_not_done(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        db_session: Session,
+        receipt: Document,
+    ) -> None:
+        receipt.lines[1].discrepancy_code = 'SHORTAGE'
+        db_session.commit()
+
+        (row,) = _rows(client, doc_auth_headers)
+
+        assert row['done_line_count'] == 1
+        assert row['handled_line_count'] == 2
+
     def test_a_correction_names_the_type_of_the_document_it_corrects(
         self,
         client: TestClient,

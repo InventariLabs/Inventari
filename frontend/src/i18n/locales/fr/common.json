@@ -194,9 +194,9 @@
       "joining": "Adhésion à l'organisation…",
       "linkNotFound": "Lien introuvable",
       "linkNotFoundDesc": "Ce lien d'invitation est invalide ou a déjà expiré.",
-      "linkNotFoundNext": "Demandez un nouveau lien à la personne qui vous a envoyé l'invitation — celle qui gère votre organisation.",
+      "linkNotFoundNext": "Demandez un nouveau lien à la personne qui vous a envoyé l'invitation.",
       "linkOtherAddress": "Ce lien est pour une autre adresse",
-      "linkOtherAddressDesc": "Vous êtes connecté avec un compte dont l'adresse e-mail n'est pas celle pour laquelle cette invitation a été écrite. Déconnectez-vous, puis rouvrez le lien avec l'adresse invitée.",
+      "linkOtherAddressDesc": "Vous êtes connecté en tant que {{email}}. Cette invitation a été établie pour une autre adresse. Déconnectez-vous pour l'accepter en tant que personne invitée.",
       "moduleData": {
         "title": "Données des modules dans les listes générales",
         "description": "Les données qu'un module gère de son côté — les équipements, par exemple — n'apparaissent pas dans les listes générales de produits et d'emplacements. Activez pour tout voir dans une seule liste ; c'est aussi le seul accès aux données laissées par un module désactivé.",
@@ -446,6 +446,10 @@
         "cost_line_added": "Ligne de coût ajoutée",
         "cost_line_removed": "Ligne de coût retirée",
         "cost_removed": "Coût retiré",
+        "cost_layers_split": "Coût du stock réparti",
+        "kept_quantity": "Quantité sur cette fiche",
+        "whole_quantity": "Quantité avant la répartition",
+        "remainder_item_id": "Fiche avec le reste",
         "counted_items": "Lignes comptées",
         "created_at": "Créé",
         "currency": "Devise",
@@ -1185,7 +1189,6 @@
   "messages": {
     "loading": "Chargement…",
     "error": "Une erreur est survenue",
-    "success": "Succès",
     "confirmDelete": "Êtes-vous sûr de vouloir supprimer cet élément ?",
     "saved": "Enregistré"
   },

@@ -31,6 +31,30 @@ says what the release does rather than what changed since them.
   a missing ingredient is named, a sales task names its customer, issuing an
   asset says to whom, controls with nothing to act on are disabled, and stock
   rows sort by the full location path.
+- Taking a product off stock now offers Undo beside the confirmation. The
+  quantity comes back as a correction, and a record that was used up returns
+  to where it stood. A used-up product keeps showing that last location,
+  offers Bring back instead of asking the reader to pick it again,
+  and a move of a record holding nothing no longer says it moves 0 pieces.
+  The archive points to Show used up, and its rows and restore question name
+  the quantity and location that come back.
+- Finishing a picking says what it does. One that took nothing from stock is
+  no longer recorded as a cook: the warning says so, the planned meal stays to
+  be cooked and no rating is asked for. A finished one first lists what was
+  taken and what was not. A picking left halfway is marked on the recipe and
+  on its meal in the planner, where it can be resumed, and the week view marks
+  today. An integration that completes a picking with nothing taken now gets
+  `cancelled` back instead of `completed`.
+- Correcting a product's purchase price now reaches the stock on hand. Its
+  open cost layers move with the corrected price, keeping any freight already
+  on them, so stock value, its valuation rate, a recipe's "from stock" price
+  and the costs of batches made from it follow the correction instead of
+  keeping the old figure; another record of the same product keeps its own
+  value, stock split between shelves by a partial transfer or by opening one
+  package keeps its shares apart, and what already left stock keeps the cost it left at. Layers from
+  before the change and receipts posted by modules follow their record too.
+  Bulk edits and imports that change the price do the same, the product form
+  says so, and clearing the price leaves stock value alone.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without
@@ -49,6 +73,18 @@ says what the release does rather than what changed since them.
 - A product's detail page marks an expiry date that has passed as expired and
   one within a week as expiring soon, with the same coloured badge the product
   list shows, instead of plain text.
+- The add-location wizard and the new-location sheet present their suggested
+  names as a single-choice list with the chosen suggestion marked, so it is
+  clear that tapping another suggestion replaces the name in the field instead
+  of adding a second place.
+- Join links without their code open the same "link not found" card as dead
+  links, with one name for the invitation link and wording that asks whoever
+  sent the invitation rather than "your organization". Someone signed in to
+  the wrong account sees which account it is — its address wrapping inside
+  the card on a phone — and can go back to the app or sign out to accept the
+  invitation; an invitation's registration locks the
+  invited address and says why, and signing in from an invitation shows it
+  and keeps it on the way back to registration.
 
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained
@@ -119,11 +155,19 @@ says what the release does rather than what changed since them.
   names the month. Adding or removing it is recorded in the audit log as a
   change to the receipt's cost with the day it belongs to, not as creating or
   deleting the receipt.
+- Phone receiving counts one piece for every scan and saves it as it
+  happens, so scanning the same code again adds another and leaving the
+  session keeps what was scanned. Each line’s count starts at zero instead
+  of the expected amount, the session header names the document and lists
+  every expected line, and a scan the screen refuses — including a code no
+  product carries — stays beside the scan field instead of vanishing as a
+  toast. A receiving scan request always counts what it reads; the
+  count-nothing identification flag is gone.
 - Phone receiving: opening “Receive one product at a time” and going back no
   longer leaves a confirmed, numbered receipt with nothing counted that the
   order reads as in transit. The receipt is created and confirmed only when
-  the first count is confirmed, and the member who started an empty receipt
-  can cancel it without asking a manager.
+  the first piece is scanned or the first count is confirmed, and the member
+  who started an empty receipt can cancel it without asking a manager.
 - A completed document now shows what later corrections and write-offs
   left of it: its page and PDF carry the current quantities, value and line
   status, link to the correction or write-off that changed it, and a receipt
@@ -178,6 +222,19 @@ says what the release does rather than what changed since them.
   say how many records are hidden, a stock take report shows when it was
   counted, and a warehouse document whose units mix products names the product
   behind the one quantity it prints.
+- A warehouse document summary now says how many lines were handled and names
+  the exceptions beside the count, in the receipt summary, the receiving
+  summary and the documents list, instead of counting only full, clean lines
+  as done. The Polish shortage code reads “Niedobór”, and a short line shows
+  the missing quantity beside what arrived.
+- A receipt, the receiving summary and the documents list now total a unit that
+  several products share, with the number of products beside the figure
+  (“32/32 pcs. (2 products)”), instead of leaving the unit out.
+- A phone receipt's completion sheet lists each line's received and expected
+  quantity with what is missing, counts only full lines as received in full,
+  links the backorder draft and says the receipt is completed. While a scan
+  session is open, the manual receive form is disabled until the session is
+  continued, completed or discarded.
 - A sales line with nothing held is no longer marked "Partly reserved" because
   part of it has shipped.
 - Phones show the sales report's note that amounts are net.
@@ -1491,6 +1548,10 @@ says what the release does rather than what changed since them.
   in the walk for every location.
 
 ### Added
+
+- For module authors: `@/module-sdk` exports `AuthLayout`, the frame of a page
+  a visitor reaches without the app shell, with the product name, the language
+  choice and the privacy link.
 
 - Orders can be handed over from the order page itself: one action takes
   what is on the shelf, or what the order's goods issue holds, out of stock

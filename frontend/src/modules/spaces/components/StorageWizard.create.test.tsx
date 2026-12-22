@@ -79,7 +79,7 @@ describe("StorageWizard — what Done creates", () => {
 
     await settled();
     fireEvent.click(await screen.findByRole("button", { name: "Kitchen" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Fridge" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: "Done" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
@@ -138,7 +138,7 @@ describe("StorageWizard — what Done creates", () => {
 
     await settled();
     fireEvent.click(await screen.findByRole("button", { name: "Kitchen" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Fridge" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: "Done" }));
 
     await waitFor(() =>

@@ -194,9 +194,9 @@
       "joining": "Joining organization…",
       "linkNotFound": "Link Not Found",
       "linkNotFoundDesc": "This invitation link is invalid or has already expired.",
-      "linkNotFoundNext": "Ask whoever sent you the invitation for a fresh link — the person who manages your organization.",
+      "linkNotFoundNext": "Ask whoever sent you the invitation for a fresh link.",
       "linkOtherAddress": "This link is for another address",
-      "linkOtherAddressDesc": "You are signed in with an account whose email is not the one this invitation was written for. Sign out, then open the link again with the invited address.",
+      "linkOtherAddressDesc": "You are signed in as {{email}}. This invitation was written for a different address. Sign out to accept it as the invited person.",
       "moduleData": {
         "title": "Module data in general lists",
         "description": "Data a module keeps on its own — equipment, for instance — stays out of the general product and location lists. Turn this on to see everything in one list; it is also the only way to reach data left behind by a module that was switched off.",
@@ -446,6 +446,10 @@
         "cost_line_added": "Cost line added",
         "cost_line_removed": "Cost line removed",
         "cost_removed": "Cost removed",
+        "cost_layers_split": "Stock cost divided",
+        "kept_quantity": "Quantity in this record",
+        "whole_quantity": "Quantity before the split",
+        "remainder_item_id": "Record with the remainder",
         "counted_items": "Counted rows",
         "created_at": "Created",
         "currency": "Currency",
@@ -1185,7 +1189,6 @@
   "messages": {
     "loading": "Loading…",
     "error": "An error occurred",
-    "success": "Success",
     "confirmDelete": "Are you sure you want to delete this entry?",
     "saved": "Saved"
   },

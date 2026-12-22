@@ -119,6 +119,9 @@ describe("StorageProductsTab — taking stock off the shelf", () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         "Removed 1 pcs. — 2 pcs. left",
+        expect.objectContaining({
+          action: expect.objectContaining({ label: "Undo" }),
+        }),
       ),
     );
     expect(body).toMatchObject({ quantity: 1, reason: "USED" });
@@ -140,7 +143,14 @@ describe("StorageProductsTab — taking stock off the shelf", () => {
     await user.click(
       within(rowOf("Apple Juice")).getByRole("button", { name: "Remove" }),
     );
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Success"));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        "Product has been used up",
+        expect.objectContaining({
+          action: expect.objectContaining({ label: "Undo" }),
+        }),
+      ),
+    );
   });
 
   it("passes on why a consume was refused", async () => {

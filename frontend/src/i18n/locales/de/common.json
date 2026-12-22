@@ -193,10 +193,10 @@
       "memberRemoved": "Mitglied entfernt",
       "joining": "Organisation beitreten…",
       "linkNotFound": "Link nicht gefunden",
-      "linkNotFoundDesc": "Dieser Einladungs-Link ist ungültig oder bereits abgelaufen.",
-      "linkNotFoundNext": "Bitten Sie die Person, die Ihnen die Einladung geschickt hat, um einen neuen Link — sie verwaltet Ihre Organisation.",
+      "linkNotFoundDesc": "Dieser Einladungslink ist ungültig oder bereits abgelaufen.",
+      "linkNotFoundNext": "Bitten Sie die Person, die Ihnen die Einladung geschickt hat, um einen neuen Link.",
       "linkOtherAddress": "Dieser Link gilt für eine andere Adresse",
-      "linkOtherAddressDesc": "Sie sind mit einem Konto angemeldet, dessen E-Mail-Adresse nicht die ist, für die diese Einladung ausgestellt wurde. Melden Sie sich ab und öffnen Sie den Link erneut mit der eingeladenen Adresse.",
+      "linkOtherAddressDesc": "Sie sind als {{email}} angemeldet. Diese Einladung wurde für eine andere Adresse ausgestellt. Melden Sie sich ab, um sie als eingeladene Person anzunehmen.",
       "moduleData": {
         "title": "Moduldaten in allgemeinen Listen",
         "description": "Daten, die ein Modul für sich führt — etwa Geräte — erscheinen nicht in den allgemeinen Produkt- und Ortslisten. Einschalten, um alles in einer Liste zu sehen; nur so kommt man auch an Daten eines abgeschalteten Moduls.",
@@ -446,6 +446,10 @@
         "cost_line_added": "Kostenposition hinzugefügt",
         "cost_line_removed": "Kostenposition entfernt",
         "cost_removed": "Entfernte Kosten",
+        "cost_layers_split": "Bestandskosten aufgeteilt",
+        "kept_quantity": "Menge in diesem Datensatz",
+        "whole_quantity": "Menge vor der Aufteilung",
+        "remainder_item_id": "Datensatz mit der Restmenge",
         "counted_items": "Gezählte Positionen",
         "created_at": "Erstellt",
         "currency": "Währung",
@@ -1185,7 +1189,6 @@
   "messages": {
     "loading": "Wird geladen …",
     "error": "Ein Fehler ist aufgetreten",
-    "success": "Erfolg",
     "confirmDelete": "Sind Sie sicher, dass Sie diesen Eintrag löschen möchten?",
     "saved": "Gespeichert"
   },

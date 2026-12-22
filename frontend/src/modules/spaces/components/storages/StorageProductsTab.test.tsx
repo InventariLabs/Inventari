@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { http, HttpResponse } from "msw";
 
@@ -60,12 +61,14 @@ describe("StorageProductsTab — include locations inside", () => {
     });
     render(
       <QueryClientProvider client={client}>
-        <StorageProductsTab
-          storage={zone}
-          summary={zoneRow}
-          isArchived={false}
-          canWriteItems
-        />
+        <MemoryRouter>
+          <StorageProductsTab
+            storage={zone}
+            summary={zoneRow}
+            isArchived={false}
+            canWriteItems
+          />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
     await screen.findByText("On the zone");
@@ -95,13 +98,15 @@ describe("StorageProductsTab — module data hidden", () => {
     });
     render(
       <QueryClientProvider client={client}>
-        <StorageProductsTab
-          storage={zone}
-          summary={zoneRow}
-          isArchived={false}
-          canWriteItems
-          excludeModuleContexts
-        />
+        <MemoryRouter>
+          <StorageProductsTab
+            storage={zone}
+            summary={zoneRow}
+            isArchived={false}
+            canWriteItems
+            excludeModuleContexts
+          />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
     await screen.findByText("On the zone");
@@ -133,12 +138,14 @@ describe("StorageProductsTab — a location whose records are all inside it", ()
     });
     render(
       <QueryClientProvider client={client}>
-        <StorageProductsTab
-          storage={zone}
-          summary={warehouse}
-          isArchived={false}
-          canWriteItems
-        />
+        <MemoryRouter>
+          <StorageProductsTab
+            storage={zone}
+            summary={warehouse}
+            isArchived={false}
+            canWriteItems
+          />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
     return asked;

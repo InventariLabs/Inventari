@@ -86,9 +86,6 @@ test.describe("Registration & Org Joining — flow", () => {
     await openInvitation(page);
 
     await page
-      .getByLabel(/email|e-mail/i)
-      .fill(`mismatch-${Date.now()}@example.com`);
-    await page
       .getByLabel(/^password|hasło/i)
       .first()
       .fill("SecurePass123!");
@@ -107,30 +104,16 @@ test.describe("Registration & Org Joining — flow", () => {
     ).toBeVisible({ timeout: 5000 });
   });
 
-  test("registration with invalid email shows validation error", async ({
+  test("invitation form locks the invited address and explains why", async ({
     page,
   }) => {
     await openInvitation(page);
 
     const emailInput = page.getByLabel(/email|e-mail/i);
-    await emailInput.fill("not-an-email");
-    await page
-      .getByLabel(/^password|hasło/i)
-      .first()
-      .fill("SecurePass123!");
-    await page
-      .getByLabel(/confirm|repeat|powtórz|password again/i)
-      .fill("SecurePass123!");
-
-    await page
-      .getByRole("button", {
-        name: /register|sign up|sign in|rejestracja|załóż|create/i,
-      })
-      .click();
-
-    // Said under the field, in the app's language rather than the browser's.
+    await expect(emailInput).toHaveAttribute("readonly", "");
+    await expect(emailInput).toHaveValue(invitedEmail);
     await expect(emailInput).toHaveAccessibleDescription(
-      /This does not look like an e-mail address|To nie wygląda na adres e-mail/,
+      /issued for|wystawiono na ten adres/i,
     );
   });
 
@@ -144,7 +127,6 @@ test.describe("Registration & Org Joining — flow", () => {
     registeredEmail = uniqueEmail;
     registeredPassword = password;
 
-    await page.getByLabel(/email|e-mail/i).fill(uniqueEmail);
     await page
       .getByLabel(/^password|hasło/i)
       .first()
@@ -184,5 +166,15 @@ test.describe("Registration & Org Joining — flow", () => {
 
     await loginLink.click();
     await expect(page).toHaveURL(/\/login/);
+    // The sign-in page keeps the invitation visible and keeps its code on
+    // the way back to creating the invited account.
+    await expect(
+      page.getByText(
+        /Sign in to accept your invitation to|zaloguj się, aby przyjąć zaproszenie/i,
+      ),
+    ).toBeVisible({ timeout: 10000 });
+    await expect(
+      page.getByRole("link", { name: /create new account|utwórz nowe konto/i }),
+    ).toHaveAttribute("href", `/register?invite=${invite.invite_code}`);
   });
 });

@@ -649,6 +649,53 @@ describe("ItemMobileCard — a used-up record", () => {
     expect(screen.getByText("Consumed")).toBeInTheDocument();
     expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
   });
+
+  it("names the shelf the record left before it was emptied", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({
+          quantity: "0",
+          location_id: "consumed",
+          metadata: { emptied_from: "pantry" },
+        } as Partial<Item>)}
+        {...baseProps()}
+        storages={[
+          makeStorageSummary({ id: "pantry", name: "Pantry" }),
+          makeStorageSummary({
+            id: "consumed",
+            name: "Consumed (Virtual)",
+            usage: "customer",
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Consumed")).toBeInTheDocument();
+    expect(screen.getByText("Previously: Pantry")).toBeInTheDocument();
+  });
+
+  it("does not name an emptied shelf while the record stands on a real shelf", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({
+          quantity: "3",
+          location_id: "pantry",
+          metadata: { emptied_from: "pantry" },
+        } as Partial<Item>)}
+        {...baseProps()}
+        storages={[
+          makeStorageSummary({ id: "pantry", name: "Pantry" }),
+          makeStorageSummary({
+            id: "consumed",
+            name: "Consumed (Virtual)",
+            usage: "customer",
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.queryByText(/Previously:/)).not.toBeInTheDocument();
+  });
 });
 
 describe("ItemMobileCard — the places are still on their way", () => {

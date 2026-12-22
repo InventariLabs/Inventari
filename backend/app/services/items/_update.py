@@ -26,7 +26,7 @@ from app.models.item_history import ItemAction
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMoveReferenceType
-from app.models.storage_location import StorageLocation
+from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.uom import Uom
 from app.schemas._common import keyed_by_column
 from app.schemas.item import (
@@ -42,10 +42,13 @@ from app.services.audit_service import (
     log_action_async,
     quantity_unit_of,
 )
+from app.services.valuation_service import ValuationService
 
 from ._consumed_place import (
     bring_back_from_consumed_async,
+    clear_emptied_from,
     file_under_consumed_async,
+    refuse_a_raise_in_virtual_place_async,
 )
 from ._loaded import load_weight_unit, settle_category
 from ._module_owner import resolve_module_owner
@@ -135,6 +138,18 @@ async def update_item(
     chosen_uom_id = update_data.get('uom_id')
     entered_quantity = update_data.get('quantity')
     await keep_record_in_card_unit_async(db, item, update_data, template_uom_id)
+    # A record that was used up stands in a virtual place and keeps the
+    # shelf it left. Raising its quantity brings it back there before the
+    # stock lock is taken, so the shelf and the virtual place are locked
+    # together, in one order, before the record row.
+    if (
+        'quantity' in update_data
+        and (update_data.get('quantity') or Decimal('0')) > 0
+        and (item.quantity or Decimal('0')) <= 0
+        and 'storage_location_id' not in update_data
+    ):
+        await bring_back_from_consumed_async(db, item)
+        await db.flush()
     # The number the delta is measured from is read under the lock, the same
     # rule the scan path follows: two edits of one record both read the old
     # number before either locked, so each posted its delta against it — the
@@ -164,6 +179,14 @@ async def update_item(
     if 'expiry_date' in update_data:
         await _restate_the_batch_date_async(db, item, update_data['expiry_date'], user)
     _apply_field_updates(item, update_data)
+    if 'quantity' in update_data and (update_data.get('quantity') or Decimal('0')) > (
+        old_quantity or Decimal('0')
+    ):
+        await refuse_a_raise_in_virtual_place_async(db, item)
+    if item.storage_location_id != old_location_id:
+        target = await db.get(StorageLocation, item.storage_location_id)
+        if target is not None and target.usage == LocationUsage.INTERNAL:
+            clear_emptied_from(item)
     # The stock goes to the new shelf first, as the record held it there,
     # and a quantity changed in the same request is then posted where the
     # record now stands — the order a person would do it in, and the only
@@ -174,6 +197,14 @@ async def update_item(
         from_location_id=old_location_id,
         quantity=old_quantity,
         user_id=user.id,
+    )
+    await restate_stock_cost_for_price_change_async(
+        db,
+        item,
+        old_values.get('purchase_price'),
+        update_data.get('purchase_price'),
+        held=old_quantity,
+        organization_id=user.organization_id,
     )
     await _handle_quantity_change(db, item, update_data, old_values, user)
     # Ownership follows the namespaces the record actually carries, so a
@@ -252,6 +283,50 @@ async def _validate_uniqueness(
             update_data['barcode'],
             exclude_item_id=item.id,
         )
+
+
+async def restate_stock_cost_for_price_change_async(
+    db: AsyncSession,
+    item: Item,
+    old_price: Decimal | None,
+    new_price: Decimal | None,
+    *,
+    held: Decimal | None,
+    organization_id: UUID | None,
+) -> None:
+    """Carry a corrected purchase price to the stock its own record holds.
+
+    A priced arrival opens a cost layer at the record's price; changing that
+    price afterwards moves that record's open layers by the difference so
+    stock value and every estimate read from the layers (recipes, batches,
+    production) follow the correction, while any freight or other cost
+    already on a layer stays and other records of the same product keep
+    their own value. A layer opened when the record had no price
+    takes the new price itself. What already left stock keeps its cost in
+    the outgoing layer, and the change is dated now, so a report about an
+    earlier instant reads the layer as it was. Clearing the price restates
+    nothing: a receipt's cost does not become zero because the form did.
+
+    *held* is the quantity before the edit: one that changes price and
+    quantity together posts the quantity afterwards.
+    """
+    if (
+        organization_id is None
+        or item.template_id is None
+        or new_price is None
+        or old_price == new_price
+    ):
+        return
+    await ValuationService.restate_open_layers_for_price_change_async(
+        db,
+        organization_id,
+        item.template_id,
+        item.id,
+        Decimal(old_price) if old_price is not None else None,
+        Decimal(new_price),
+        held=held or Decimal('0'),
+        currency=item.currency,
+    )
 
 
 def _build_context(db: AsyncSession, user: UserContextDTO) -> ModuleContext:
@@ -1014,6 +1089,8 @@ async def update_quantity(
     if quantity_update.quantity > 0 and (item.quantity or Decimal('0')) <= 0:
         # Before the posting: the movement lands on the shelf the stock is on.
         await bring_back_from_consumed_async(db, item)
+    if quantity_update.quantity > (item.quantity or Decimal('0')):
+        await refuse_a_raise_in_virtual_place_async(db, item)
 
     old_quantity = await apply_quantity_change_async(
         db,
@@ -1114,6 +1191,9 @@ async def add_to_quantity(
     record's group, ``core_api.items.get_for_update_async`` to read the
     number under the lock, ``update_quantity_async`` to write the figure.
     """
+    if (item.quantity or Decimal('0')) <= 0:
+        await bring_back_from_consumed_async(db, item)
+        await db.flush()
     await lock_record_stock_async(db, item)
     return await update_quantity(
         db,

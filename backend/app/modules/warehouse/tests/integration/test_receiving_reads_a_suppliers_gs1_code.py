@@ -143,45 +143,19 @@ def test_another_lot_is_a_further_lot_of_the_line(
     assert [part['batch_number'] for part in line['parts']] == ['LOT-7', 'LOT-8']
 
 
-def test_the_phones_scan_answers_with_the_lot_and_counts_nothing(
+def test_the_phones_scan_asks_to_confirm_the_lot_before_counting(
     client: TestClient,
     doc_auth_headers: dict[str, str],
     receipt: tuple[str, str],
 ) -> None:
     code = _dated(ELEMENT_STRING)
 
-    answer = _scan(client, doc_auth_headers, receipt, code, identify=True)
+    answer = _scan(client, doc_auth_headers, receipt, code)
 
-    assert answer['status'] == 'identified'
+    assert answer['status'] == 'confirm_lot'
     expiry = _expiry().isoformat()
     assert (answer['lot_name'], answer['expiry_date']) == ('LOT-7', expiry)
     assert answer['lot_known'] is False
-    assert answer['received_quantity'] == 0
-
-
-def test_the_identifying_scan_flags_a_lot_already_on_record(
-    client: TestClient,
-    db_session: Session,
-    doc_auth_headers: dict[str, str],
-    product: ProductTemplate,
-    receipt: tuple[str, str],
-) -> None:
-    db_session.add(
-        StockLot(
-            organization_id=product.organization_id,
-            product_template_id=product.id,
-            name='LOT-7',
-            expiry_date=_expiry(),
-        )
-    )
-    db_session.commit()
-
-    answer = _scan(
-        client, doc_auth_headers, receipt, f'010{GTIN13}10LOT-7', identify=True
-    )
-
-    assert answer['status'] == 'identified'
-    assert answer['lot_known'] is True
     assert answer['received_quantity'] == 0
 
 

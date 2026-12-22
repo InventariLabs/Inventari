@@ -79,7 +79,7 @@
     },
     "phone": {
       "clicks": 8,
-      "fields": 3,
+      "fields": 4,
       "screens": 3
     }
   },
@@ -91,7 +91,7 @@
     },
     "phone": {
       "clicks": 5,
-      "fields": 1,
+      "fields": 2,
       "screens": 3
     }
   },

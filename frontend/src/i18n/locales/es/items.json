@@ -49,6 +49,7 @@
   "purgeReasonLabel": "Razón para la eliminación permanente",
   "purgeReasonPlaceholder": "ej. Limpieza de datos de prueba",
   "confirmRestore": "¿Restaurar este producto?",
+  "confirmRestoreDetails": "{{name}} — ubicación: {{location}}, cantidad: {{quantity}}",
   "itemRestored": "Producto restaurado",
   "itemPurged": "Producto eliminado permanentemente",
   "noArchivedItems": "Sin productos archivados",
@@ -139,6 +140,7 @@
     "addOneUnitFor": "Añadir {{amount}} a {{name}}",
     "editFor": "Editar {{name}}",
     "deleteFor": "Eliminar {{name}}",
+    "bringBackFor": "Devolver {{name}} a su ubicación",
     "openAssetPage": "Abrir la página del activo"
   },
   "import": {
@@ -352,7 +354,7 @@
     "location": "Ubicación",
     "category": "Categoría",
     "price": "Precio",
-    "priceValueHint": "El valor de las existencias no cambia: se calcula con los precios a los que se recibió la mercancía.",
+    "priceValueHint": "El stock disponible y su valor pasan a este precio.",
     "brand": "Marca",
     "expiryDate": "Fecha de vencimiento",
     "selectLocation": "Seleccionar ubicación…",
@@ -382,6 +384,7 @@
     "serial_number": "Número de serie",
     "purchasePriceUnitHint": "Por 1 {{unit}} — no el importe pagado por toda la cantidad.",
     "purchasePriceCurrencyHint": "El precio guardado está en {{stored}}. Un precio introducido aquí se guarda en {{current}}: los importes no se convierten.",
+    "purchasePriceStockHint": "Cambiar este precio también cambia el valor del stock disponible y el coste con que las recetas usan este producto.",
     "asset_tag": "N.º de inventario",
     "manufacturer": "Fabricante",
     "model": "Modelo",
@@ -584,7 +587,9 @@
     "removalStrategy": "Orden de salida",
     "batch": "Lote",
     "productionBatch": "Lote de producción",
-    "productionCost": "Coste de producción"
+    "productionCost": "Coste de producción",
+    "previousPlace": "Antes: {{lastLocation}}",
+    "virtualStorageHintUsedUp": "{{location}}: el sistema archivó este registro aquí cuando su stock se agotó — ya no cuenta para el stock. «Devolver» lo devuelve a {{lastLocation}}; después podrás añadir la cantidad."
   },
   "threshold": {
     "title": "Alerta de stock mínimo",
@@ -604,7 +609,6 @@
     "addOne": "Añadir {{amount}}",
     "move": "Mover",
     "delete": "Eliminar",
-    "consumedSuccess": "Retirado: {{removed}}",
     "finishedWithReason": "Producto retirado del stock — motivo: {{reason}}.",
     "consumedSuccessWithReason": "Anotado ({{reason}}): retirado {{removed}} — quedan {{remaining}}",
     "movePrompt": "Elija una nueva ubicación para {{name}}. Se mueve todo: {{quantity}}",
@@ -619,7 +623,14 @@
     "discardFailed": "No se pudo retirar del stock",
     "recordLeftList": "El registro salió de la lista de productos.",
     "openRecord": "Abrir registro",
-    "equipmentNote": "Este registro se devuelve y se desecha, no se consume ni se elimina."
+    "equipmentNote": "Este registro se devuelve y se desecha, no se consume ni se elimina.",
+    "consumeUndone": "Retirada deshecha — {{remaining}} en stock",
+    "undoConsumeFailed": "No se pudo deshacer la retirada",
+    "bringBack": "Devolver",
+    "broughtBack": "{{name}} está de vuelta en su ubicación",
+    "bringBackFailed": "No se pudo devolver el producto a su ubicación",
+    "movePromptEmpty": "Elige una nueva ubicación para {{name}}.",
+    "moveSuccessEmpty": "{{name}} movido"
   },
   "noArchivedItemsDescRestoreOnly": "Los productos eliminados aparecen aquí y se pueden restaurar.",
   "noArchivedItemsDescViewOnly": "Los productos eliminados aparecen aquí. Esta cuenta solo puede verlos.",

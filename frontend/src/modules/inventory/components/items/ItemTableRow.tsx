@@ -3,6 +3,7 @@ import {
   isVirtualUsage,
   virtualUsageLabel,
 } from "@/modules/shared/lib/storageUsage";
+import { emptiedFromId, emptiedFromPath } from "../../lib/emptiedFrom";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,6 +17,7 @@ import {
   Trash2,
   Hash,
   Plus,
+  RotateCcw,
   TrendingDown,
   Tag,
 } from "lucide-react";
@@ -57,6 +59,7 @@ interface ItemTableRowProps {
   onItemClick: (item: Item) => void;
   onConsume: (itemId: string) => void;
   onAddOne: (itemId: string) => void;
+  onBringBack?: (itemId: string) => void;
   onEdit: (itemId: string) => void;
   onDelete: (itemId: string) => void;
   onSetThreshold: (item: Item) => void;
@@ -135,9 +138,20 @@ function ItemLocation({
   const atPartner = useAtPartnerName();
   const storage = storages?.find((s) => s.id === item.location_id);
   if (storage && isVirtualUsage(storage.usage)) {
+    const previous = emptiedFromPath(item, storages);
     return (
-      <span className="text-sm text-on-muted">
-        {virtualUsageLabel(t, storage.usage ?? "")}
+      <span className="flex flex-col gap-0.5">
+        <span className="text-sm text-on-muted">
+          {virtualUsageLabel(t, storage.usage ?? "")}
+        </span>
+        {previous && (
+          <span
+            data-testid="item-previous-location"
+            className="text-xs text-on-muted"
+          >
+            {t("items:detail.previousPlace", { lastLocation: previous })}
+          </span>
+        )}
       </span>
     );
   }
@@ -160,26 +174,59 @@ function ItemLocation({
   );
 }
 
-/** "+1", where a unit can be added: not to a used-up record, an asset, or
- *  a record a serial number already names as one unit. */
+/**
+ * "+1", where a unit can be added: not to a used-up record, an asset, or
+ * a record a serial number already names as one unit. A record a used-up
+ * shelf still remembers offers the way back to that shelf instead.
+ */
 function AddOneButton({
   item,
   storages,
   label,
   name,
   onAddOne,
+  onBringBack,
+  bringBackLabel,
+  bringBackName,
 }: {
   item: Item;
   storages: StorageLocationSummary[] | undefined;
   label: string;
   name: string;
   onAddOne: (itemId: string) => void;
+  onBringBack?: (itemId: string) => void;
+  bringBackLabel: string;
+  bringBackName: string;
 }) {
-  if (
-    isInVirtualPlace(item.location_id, storages) ||
-    isEquipmentRecord(item) ||
-    item.serial_number
-  ) {
+  if (isInVirtualPlace(item.location_id, storages)) {
+    if (
+      onBringBack &&
+      (toAmount(item.quantity) ?? 0) <= 0 &&
+      emptiedFromId(item) !== null &&
+      !isEquipmentRecord(item)
+    ) {
+      return (
+        <Button
+          size="iconSm"
+          variant="ghost"
+          onClick={() => onBringBack(item.id)}
+          className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
+          aria-label={bringBackName}
+        >
+          <RotateCcw size={16} />
+          <Tooltip label={bringBackLabel} />
+        </Button>
+      );
+    }
+    return (
+      <span
+        aria-hidden="true"
+        data-testid="item-add-one-spacer"
+        className="inline-block h-8 w-8 shrink-0"
+      />
+    );
+  }
+  if (isEquipmentRecord(item) || item.serial_number) {
     return (
       <span
         aria-hidden="true"
@@ -282,6 +329,7 @@ function ItemTableRowBase({
   onItemClick,
   onConsume,
   onAddOne,
+  onBringBack,
   onEdit,
   onDelete,
   onSetThreshold,
@@ -321,6 +369,7 @@ function ItemTableRowBase({
   const oneUnit = oneUnitOf(t, item);
   const remove = removeTriggerWords(t, item);
   const addOneLabel = t("items:actions.addOneUnit", { amount: oneUnit });
+  const bringBackLabel = t("items:quickActions.bringBack");
   const editLabel = t("items:actions.edit");
   // Every row carries the same three words, so the accessible name adds the
   // product; it still starts with the tooltip's text (WCAG 2.5.3).
@@ -592,6 +641,11 @@ function ItemTableRowBase({
               label={addOneLabel}
               name={t("items:actions.addOneUnitFor", forProduct)}
               onAddOne={onAddOne}
+              onBringBack={onBringBack}
+              bringBackLabel={bringBackLabel}
+              bringBackName={t("items:actions.bringBackFor", {
+                name: item.name,
+              })}
             />
             <Button
               size="iconSm"
