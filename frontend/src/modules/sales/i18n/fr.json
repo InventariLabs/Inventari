@@ -439,7 +439,9 @@
     "seeOrders": "Voir les commandes qui vous attendent",
     "rowRefused": "Ligne {{row}} : {{reason}}",
     "analyzeFailed": "Ce fichier n'a pas pu être lu comme un tableur. Vérifiez qu'il s'agit d'un fichier .xlsx ou .csv valide, puis réessayez.",
-    "noRows": "Le fichier contient des noms de colonnes, mais aucune ligne à importer."
+    "noRows": "Le fichier contient des noms de colonnes, mais aucune ligne à importer.",
+    "needs": "La feuille doit contenir une colonne avec le nom du client, une avec la quantité, et le SKU ou le code-barres du produit.",
+    "guideLink": "Comment préparer la feuille"
   },
   "guide": {
     "heading": "Comment fonctionne la vente ici",

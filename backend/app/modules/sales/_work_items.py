@@ -62,7 +62,11 @@ async def list_work_items_async(
             else _due(w.order.promised_date, today),
             number=w.order.number,
             subject=names.get(w.order.partner_id) if w.order.partner_id else None,
-            sentence=_SENTENCE[w.kind].get(lang, _SENTENCE[w.kind]['en']),
+            sentence=_sentence(
+                w.kind,
+                lang,
+                names.get(w.order.partner_id) if w.order.partner_id else None,
+            ),
             action_label=_LABEL['reserve' if w.kind == 'arrived' else 'open'].get(
                 lang, 'Open'
             ),
@@ -75,6 +79,13 @@ async def list_work_items_async(
 
 def _due(promised: date | None, today: date) -> date:
     return promised or today
+
+
+def _sentence(kind: str, lang: str, customer: str | None) -> str:
+    """What the task says, ending in the customer's name: the list shows the
+    sentence alone, and a number does not say whose order it is."""
+    sentence = _SENTENCE[kind].get(lang, _SENTENCE[kind]['en'])
+    return f'{sentence} — {customer}' if customer else sentence
 
 
 _SENTENCE: dict[str, dict[str, str]] = {

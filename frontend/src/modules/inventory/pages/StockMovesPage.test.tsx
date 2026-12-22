@@ -568,12 +568,23 @@ describe("StockMovesPage", () => {
     await user.click(screen.getByRole("tab", { name: "Issued" }));
 
     expect(
-      await screen.findByText(
-        /No movement matches the filter you set \(direction: Issued\)/,
-      ),
+      await screen.findByText(/Filter set \(direction: Issued\)/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/dates:/)).toBeNull();
     expect(screen.queryByText(/location:/)).toBeNull();
+  });
+
+  it("offers to clear the filters that left the ledger empty", async () => {
+    searchParams = new URLSearchParams("direction=out&since=2026-01-01");
+    listState = { items: [], total: 0 };
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Clear filters" }),
+    );
+
+    await waitFor(() => expect(addressAfter()).toBe(""));
   });
 
   it("names the storage the ledger was narrowed to", async () => {
@@ -601,7 +612,7 @@ describe("StockMovesPage", () => {
     expect(
       await screen.findByText(/\(location: Fridge B\)/),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/filters you set \(\)/)).toBeNull();
+    expect(screen.queryByText(/Filters? set \(\)/)).toBeNull();
   });
 
   it("still names a storage the picker cannot resolve", async () => {
@@ -616,7 +627,7 @@ describe("StockMovesPage", () => {
     expect(
       await screen.findByText(/\(location: one location\)/),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/filters you set \(\)/)).toBeNull();
+    expect(screen.queryByText(/Filters? set \(\)/)).toBeNull();
   });
 });
 
@@ -663,7 +674,7 @@ describe("describeMoveFilters", () => {
 it("distinguishes equally named shelves by the way to them", async () => {
   renderPage();
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: /filter/i }));
+  await user.click(screen.getByRole("button", { name: /^filter/i }));
   await user.click(await screen.findByRole("combobox", { name: "Location" }));
   const rows = (await screen.findAllByText("Aisle 1")).map((title) =>
     title.closest("button"),
@@ -679,7 +690,7 @@ it("distinguishes equally named shelves by the way to them", async () => {
 it("never reads the organization's locations to draw the filter", async () => {
   renderPage();
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: /filter/i }));
+  await user.click(screen.getByRole("button", { name: /^filter/i }));
   await user.click(await screen.findByRole("combobox", { name: "Location" }));
   await screen.findAllByText("Aisle 1");
 

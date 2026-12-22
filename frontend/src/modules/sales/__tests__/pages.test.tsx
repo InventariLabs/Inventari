@@ -2458,6 +2458,25 @@ describe("the phone's sales navigation and tools", () => {
     }
   });
 
+  it("offers the import view only to an account that can write sales", () => {
+    signInWith(["sales:read"]);
+    renderPage(<SalesTabs />, "/sales");
+
+    expect(screen.getByRole("link", { name: "Orders" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Import" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says what an order sheet must carry, and where that is explained", () => {
+    renderPage(<ImportPage />, "/sales/import");
+
+    expect(screen.getByText(/SKU or barcode/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "How to prepare the sheet" }),
+    ).toHaveAttribute("href", "/sales/guide");
+  });
+
   it("offers a translated button for the sheet file, not the browser's own", async () => {
     const user = userEvent.setup();
     renderPage(<ImportPage />, "/sales/import");

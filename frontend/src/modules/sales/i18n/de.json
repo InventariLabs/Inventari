@@ -439,7 +439,9 @@
     "seeOrders": "Aufträge ansehen, die auf Sie warten",
     "rowRefused": "Zeile {{row}}: {{reason}}",
     "analyzeFailed": "Diese Datei konnte nicht als Tabelle gelesen werden. Prüfen Sie, ob es eine gültige .xlsx- oder .csv-Datei ist, und versuchen Sie es erneut.",
-    "noRows": "Die Datei enthält Spaltennamen, aber keine Zeilen zum Importieren."
+    "noRows": "Die Datei enthält Spaltennamen, aber keine Zeilen zum Importieren.",
+    "needs": "Die Tabelle braucht eine Spalte mit dem Kundennamen, eine mit der Menge sowie die SKU oder den Barcode des Produkts.",
+    "guideLink": "So bereiten Sie die Tabelle vor"
   },
   "guide": {
     "heading": "So funktioniert der Verkauf hier",

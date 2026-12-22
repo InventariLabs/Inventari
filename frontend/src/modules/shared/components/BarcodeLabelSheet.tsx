@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Download, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -131,6 +132,14 @@ function namesLeftOut(preview: {
 const MAX_COPIES = 20;
 const MAX_BATCH_COPIES = 200;
 
+/** The download button's words. With nothing to print it counts no label:
+ *  a count of one would contradict the message above it. */
+function downloadWord(t: TFunction, printable: number): string {
+  return printable > 0
+    ? t("labels:previewModal.downloadBatch", { count: printable })
+    : t("labels:previewModal.downloadNone");
+}
+
 /**
  * Labels with bars for a selection — products', shelves' with the code large
  * in Code 128, or batches' with the batch code in bars: the preview is the
@@ -173,7 +182,10 @@ export function BarcodeLabelSheet({
     fieldNames,
   );
   const resolvedWidth = resolvedWidthFor(options, preview.width);
-  const printable = (count - preview.withoutCode) * options.copies;
+  // A refused preview has no file behind it, so there is no label to count.
+  const printable = preview.error
+    ? 0
+    : (count - preview.withoutCode) * options.copies;
   // Spelled out, not built: the i18n gate reads the keys a file names.
   let title = t("labels:productLabel.title");
   let previewAlt = t("labels:productLabel.previewAlt");
@@ -392,10 +404,10 @@ export function BarcodeLabelSheet({
           <Button
             onClick={download}
             isLoading={downloading}
-            disabled={Boolean(preview.error) || printable <= 0}
+            disabled={printable <= 0}
             leftIcon={<Download size={16} />}
           >
-            {t("labels:previewModal.downloadBatch", { count: printable })}
+            {downloadWord(t, printable)}
           </Button>
         </SheetActions>
       </SheetFooter>

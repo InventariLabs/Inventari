@@ -129,7 +129,8 @@
       "potential": "Économies potentielles",
       "noBulk": "Aucune opportunité d'achat en gros identifiée",
       "noPatterns": "Historique d'achat insuffisant",
-      "seasonalityUnknown": "Trop peu de saisons"
+      "seasonalityUnknown": "Trop peu de saisons",
+      "noBulkHint": "Un produit apparaît ici après au moins trois achats en petites quantités à un prix au kilo élevé, quand un format plus grand pourrait coûter moins cher."
     }
   },
   "errors": {

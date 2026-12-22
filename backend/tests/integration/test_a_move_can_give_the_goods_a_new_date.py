@@ -90,7 +90,11 @@ def test_the_move_writes_the_new_date_and_says_so(
     ).first()
     assert entry is not None
     assert entry.snapshot['before']['expiry_date'] == _day(2)
-    assert entry.snapshot['after'] == {'location': 'Freezer', 'expiry_date': _day(90)}
+    assert entry.snapshot['after'] == {
+        'storage_location_id': str(freezer.id),
+        'storage_location_name': 'Freezer',
+        'expiry_date': _day(90),
+    }
 
 
 def test_a_move_without_a_date_keeps_the_records_own(
