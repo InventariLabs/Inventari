@@ -63,8 +63,8 @@ def _scrap(
     item: Item,
     shelf: StorageLocation,
     reason_code: str,
-) -> None:
-    _post(
+) -> str:
+    return _post(
         client,
         headers,
         {
@@ -83,6 +83,61 @@ def _advice(client: TestClient, headers: dict[str, str]) -> dict[str, Any]:
     return body
 
 
+def _received(
+    client: TestClient,
+    headers: dict[str, str],
+    shelf: StorageLocation,
+    template: ProductTemplate,
+    partner: Partner,
+    db: Session,
+) -> Item:
+    """Ten units on the shelf at 12.50 each, with stock value tracked."""
+    profile = client.get(f'{API}/profile', headers=headers).json()
+    client.put(
+        f'{API}/profile',
+        headers=headers,
+        json={
+            **{
+                k: v
+                for k, v in profile.items()
+                if k not in ('id', 'organization_id', 'created_at', 'updated_at')
+            },
+            'value_tracking_enabled': True,
+        },
+    ).raise_for_status()
+    _post(
+        client,
+        headers,
+        {
+            'type': 'IN',
+            'partner_id': str(partner.id),
+            'target_location_id': str(shelf.id),
+            'lines': [
+                {
+                    'product_template_id': str(template.id),
+                    'expected_quantity': 10,
+                    'done_quantity': 10,
+                    'unit_price': '12.50',
+                }
+            ],
+        },
+    )
+    return db.scalars(select(Item).where(Item.template_id == template.id)).one()
+
+
+def _as_before_damage_had_a_reason(db: Session) -> None:
+    """Give every layer the shape it had before damage had a reason of its own.
+
+    The outflow and the receipt that undid it both carried the generic one.
+    """
+    db.execute(
+        update(StockValuationLayer)
+        .where(StockValuationLayer.reason == 'DAMAGED')
+        .values(reason='DISPOSED')
+    )
+    db.commit()
+
+
 class TestDamagedLayersMigration:
     def test_old_damage_stays_out_of_the_advice_and_in_the_totals(
         self,
@@ -93,39 +148,14 @@ class TestDamagedLayersMigration:
         doc_partner: Partner,
         db_session: Session,
     ) -> None:
-        profile = client.get(f'{API}/profile', headers=doc_auth_headers).json()
-        client.put(
-            f'{API}/profile',
-            headers=doc_auth_headers,
-            json={
-                **{
-                    k: v
-                    for k, v in profile.items()
-                    if k not in ('id', 'organization_id', 'created_at', 'updated_at')
-                },
-                'value_tracking_enabled': True,
-            },
-        ).raise_for_status()
-        _post(
+        item = _received(
             client,
             doc_auth_headers,
-            {
-                'type': 'IN',
-                'partner_id': str(doc_partner.id),
-                'target_location_id': str(doc_target_location.id),
-                'lines': [
-                    {
-                        'product_template_id': str(doc_template.id),
-                        'expected_quantity': 10,
-                        'done_quantity': 10,
-                        'unit_price': '12.50',
-                    }
-                ],
-            },
+            doc_target_location,
+            doc_template,
+            doc_partner,
+            db_session,
         )
-        item = db_session.scalars(
-            select(Item).where(Item.template_id == doc_template.id)
-        ).one()
 
         # Two write-offs (damaged, expired) and one damaged discard, 25.00 each.
         _scrap(client, doc_auth_headers, item, doc_target_location, 'DAMAGED')
@@ -137,16 +167,7 @@ class TestDamagedLayersMigration:
         )
         assert discarded.status_code == 200, discarded.text
 
-        # The shape every layer had before damage had a reason of its own.
-        db_session.execute(
-            update(StockValuationLayer)
-            .where(
-                StockValuationLayer.direction == 'OUT',
-                StockValuationLayer.reason == 'DAMAGED',
-            )
-            .values(reason='DISPOSED')
-        )
-        db_session.commit()
+        _as_before_damage_had_a_reason(db_session)
         before = _advice(client, doc_auth_headers)
         assert before['savings_opportunities'][0]['wasted_amount'] == pytest.approx(
             75.0, abs=0.01
@@ -169,3 +190,47 @@ class TestDamagedLayersMigration:
             )
         )
         assert reasons == ['DAMAGED', 'DAMAGED', 'DISPOSED']
+
+    def test_an_undone_old_damage_does_not_cancel_other_waste(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+        db_session: Session,
+    ) -> None:
+        item = _received(
+            client,
+            doc_auth_headers,
+            doc_target_location,
+            doc_template,
+            doc_partner,
+            db_session,
+        )
+        # A damaged write-off taken back, then an expired one, 25.00 each.
+        damaged = _scrap(client, doc_auth_headers, item, doc_target_location, 'DAMAGED')
+        undone = client.post(
+            f'{API}/documents/{damaged}/undo', headers=doc_auth_headers
+        )
+        assert undone.status_code == 200, undone.text
+        _scrap(client, doc_auth_headers, item, doc_target_location, 'EXPIRED')
+        _as_before_damage_had_a_reason(db_session)
+
+        _load_migration().relabel(db_session.connection())
+        db_session.commit()
+
+        after = _advice(client, doc_auth_headers)
+        assert after['total_wasted'] == pytest.approx(25.0, abs=0.01)
+        assert [o['wasted_amount'] for o in after['savings_opportunities']] == [
+            pytest.approx(25.0, abs=0.01)
+        ]
+        reasons = sorted(
+            f'{direction} {reason}'
+            for direction, reason in db_session.execute(
+                select(StockValuationLayer.direction, StockValuationLayer.reason).where(
+                    StockValuationLayer.reason.is_not(None)
+                )
+            )
+        )
+        assert reasons == ['IN DAMAGED', 'OUT DAMAGED', 'OUT DISPOSED']
