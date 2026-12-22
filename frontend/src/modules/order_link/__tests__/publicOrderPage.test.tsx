@@ -312,7 +312,8 @@ describe("the customer's order page", () => {
       await within(row).findByText(/^2 pcs\. × PLN\s90\.00 = PLN\s180\.00$/),
     ).toBeInTheDocument();
     expect(screen.getByText("Total", { selector: "form dt" })).toBeVisible();
-    expect(document.body.textContent).not.toMatch(/\b(net|gross|tax)\b/i);
+    // Element by element: the body's joined text glues words to neighbours.
+    expect(screen.queryAllByText(/\b(net|gross|tax)\b/i)).toEqual([]);
   });
 
   it("sends the token in its own header, prices on the server and sends the order", async () => {
