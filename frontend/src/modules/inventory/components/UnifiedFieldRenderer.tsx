@@ -143,6 +143,16 @@ export default function UnifiedFieldRenderer({
 
   if (visibleFields.length === 0) return null;
 
+  // A price is a rate, so its label names the unit it is per once one is
+  // picked: "per unit" beside a millilitre reads as a price per millilitre
+  // while the field takes one per litre.
+  const labelOf = (field: FieldDefinition) =>
+    field.key === "purchase_price" && priceUnit
+      ? t("items:fields.purchasePricePer", {
+          unit: unitLabel(t, priceUnit.symbol) || priceUnit.name,
+        })
+      : getLabel(field, tDyn);
+
   // Custom logic to group quantity and unit
   const hasQuantity = visibleFields.some((f) => f.key === "quantity");
   const hasUnit = visibleFields.some((f) => f.key === "unit");
@@ -314,6 +324,7 @@ export default function UnifiedFieldRenderer({
       <DefaultInputField
         id={id}
         field={field}
+        label={labelOf(field)}
         value={value}
         quantity={fdQuantity}
         uomId={fdUomId}
@@ -426,7 +437,7 @@ export default function UnifiedFieldRenderer({
               htmlFor={takesFieldId(field) ? fieldId(field) : undefined}
               className={FIELD_LABEL_CLASS}
             >
-              {getLabel(field, tDyn)}
+              {labelOf(field)}
               {field.required && <RequiredStar />}
             </label>
 
@@ -434,9 +445,7 @@ export default function UnifiedFieldRenderer({
 
             {field.key === "purchase_price" && priceUnit && (
               <p className="text-xs text-on-muted">
-                {t("items:fields.purchasePriceUnitHint", {
-                  unit: unitLabel(t, priceUnit.symbol) || priceUnit.name,
-                })}
+                {t("items:fields.purchasePriceUnitHint")}
               </p>
             )}
 

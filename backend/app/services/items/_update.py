@@ -871,6 +871,32 @@ async def _reference_names(db: AsyncSession, values: dict[str, Any]) -> dict[str
     return names
 
 
+async def _price_terms(
+    db: AsyncSession,
+    item: Item,
+    changed: dict[str, tuple[Any, Any]],
+    old_values: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """What each side of a price change is stated in: its money and its unit.
+
+    A price is per the record's own unit, and neither that unit nor the
+    currency has to move with the figure, so the entry would name neither.
+    Both are empty when the price did not change.
+    """
+    if 'purchase_price' not in changed:
+        return {}, {}
+    before = {'currency': old_values.get('currency', item.currency)}
+    after = {'currency': item.currency}
+    old_uom_id = old_values.get(
+        'uom_id', changed['uom_id'][0] if 'uom_id' in changed else item.uom_id
+    )
+    for side, uom_id in ((before, old_uom_id), (after, item.uom_id)):
+        unit = await db.get(Uom, uom_id) if uom_id else None
+        if unit is not None:
+            side['price_unit'] = unit.symbol
+    return before, after
+
+
 async def _log_and_emit(
     db: AsyncSession,
     item: Item,
@@ -902,11 +928,9 @@ async def _log_and_emit(
             db, {f: update_data.get(f, changed[f][1]) for f in changed}
         )
     )
-    # An amount reads as money only beside its currency, and an edit of the
-    # price alone does not move the currency, so it would not be named.
-    if 'purchase_price' in changed:
-        before['currency'] = old_values.get('currency', item.currency)
-        after['currency'] = item.currency
+    price_before, price_after = await _price_terms(db, item, changed, old_values)
+    before |= price_before
+    after |= price_after
     # An update that changed nothing is not an event, on the card's history
     # or in the journal. Logging it anyway is how the log filled up with
     # entries whose every field read `x → x`, and a log nobody can read for

@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/Badge";
 import { DateInput } from "@/components/ui/DateInput";
 import Pagination from "@/components/ui/Pagination";
 import { useListedPermissionLabel } from "@/modules/shared/hooks/permissionLabel";
+import { useUoms } from "@/modules/shared/hooks/useUoms";
 import { useKeysetPaging } from "@/hooks/useKeysetPaging";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -395,8 +396,16 @@ export default function AuditLogPage() {
     };
   }, [members, rows, organization, permissionLabel]);
 
+  const { data: units } = useUoms();
   const changesOf = (row: AuditLogEntry): AuditChange[] =>
-    auditChanges(row.snapshot, row.action, resolveId, t, row.target_type);
+    auditChanges(
+      row.snapshot,
+      row.action,
+      resolveId,
+      t,
+      row.target_type,
+      units,
+    );
 
   // The names a module gives its own settings, for the rows that changed one.
   const moduleTitles = useModuleSettingTitles(rows.map(moduleOf));

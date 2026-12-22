@@ -108,6 +108,36 @@ describe("historyChanges UPDATED", () => {
     expect(line).toBe("Unit: szt. → kg");
   });
 
+  it("quotes a price edit per the unit people buy in", () => {
+    const units = [
+      {
+        id: "v",
+        name: "Volume",
+        uoms: [
+          { id: "ml", category_id: "v", symbol: "ml", factor: 1 },
+          { id: "l", category_id: "v", symbol: "l", factor: 1000 },
+        ],
+      },
+    ] as unknown as Parameters<typeof parseChanges>[5];
+    const side = (price: string) => ({
+      purchase_price: price,
+      currency: "EUR",
+      price_unit: "ml",
+    });
+
+    const line = parseChanges(
+      "UPDATED",
+      { old: side("0.00016"), new: side("0.16") },
+      t,
+      undefined,
+      undefined,
+      units,
+    );
+
+    expect(line).toContain("€0.16 / l → €160.00 / l");
+    expect(line).not.toContain("price_unit");
+  });
+
   it("reads a cleared reference as the dash, never as a truncated id", () => {
     const line = parseChanges(
       "UPDATED",

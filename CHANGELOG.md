@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The purchase price field names the unit its figure is per, such as
+  "Purchase price per 1 l" for a product kept in millilitres. The audit log and
+  a product's history show a purchase price per that same unit, as the product
+  page does, instead of the bare stored figure per millilitre or gram. A price
+  edit recorded before this release does not say its unit and shows the figure
+  as it was.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

@@ -2432,6 +2432,71 @@ describe("a quantity and a typed price in the journal", () => {
     ]);
   });
 
+  // Millilitre and litre: a price stored per the first is quoted per the second.
+  const volume = [
+    {
+      id: "v",
+      name: "Volume",
+      uoms: [
+        { id: "ml", category_id: "v", name: "Millilitre", symbol: "ml" },
+        { id: "l", category_id: "v", name: "Litre", symbol: "l" },
+      ].map((uom, index) => ({ ...uom, factor: index ? 1000 : 1 })),
+    },
+  ] as unknown as Parameters<typeof auditChanges>[5];
+  const priceLine = (snapshot: unknown) =>
+    auditChanges(snapshot, "UPDATE", undefined, t, "item", volume).filter(
+      (change) => change.path !== "name",
+    );
+
+  it("quotes a new product's millilitre price per litre", () => {
+    expect(
+      priceLine({
+        purchase_price: "0.160000",
+        currency: "EUR",
+        quantity_unit: "ml",
+      }),
+    ).toEqual([{ path: "purchase_price", from: null, to: "€160.00 / l" }]);
+  });
+
+  it("quotes both sides of a price edit per litre", () => {
+    expect(
+      priceLine({
+        before: {
+          purchase_price: "0.00016",
+          currency: "EUR",
+          price_unit: "ml",
+        },
+        after: { purchase_price: "0.16", currency: "EUR", price_unit: "ml" },
+      }),
+    ).toEqual([
+      { path: "purchase_price", from: "€0.16 / l", to: "€160.00 / l" },
+    ]);
+  });
+
+  it("reads each side in its own unit, with no line for the unit of a price", () => {
+    expect(
+      priceLine({
+        before: {
+          purchase_price: "0.00016",
+          currency: "EUR",
+          price_unit: "ml",
+        },
+        after: { purchase_price: "150", currency: "EUR", price_unit: "l" },
+      }),
+    ).toEqual([
+      { path: "purchase_price", from: "€0.16 / l", to: "€150.00 / l" },
+    ]);
+  });
+
+  it("guesses no unit for an edit that recorded none", () => {
+    expect(
+      priceLine({
+        before: { purchase_price: "0.00016", currency: "EUR" },
+        after: { purchase_price: "0.16", currency: "EUR" },
+      }),
+    ).toEqual([{ path: "purchase_price", from: "€0.00016", to: "€0.16" }]);
+  });
+
   it("writes a batch's total cost with its currency, not the currency as a line", () => {
     const changes = auditChanges(
       {

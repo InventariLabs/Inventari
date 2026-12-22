@@ -38,6 +38,7 @@ from ._update import (
     _capture_old_values,
     _changed_fields,
     _prepare_update_async,
+    _price_terms,
     _reference_names,
     _restate_the_batch_date_async,
     _sync_template_fields,
@@ -443,9 +444,9 @@ async def _trace_async(
     after_names = await _reference_names(
         db, {f: data.get(f, changed[f][1]) for f in changed}
     )
-    if 'purchase_price' in changed:
-        before_names['currency'] = old_values.get('currency', item.currency)
-        after_names['currency'] = item.currency
+    price_before, price_after = await _price_terms(db, item, changed, old_values)
+    before_names |= price_before
+    after_names |= price_after
     await log_history_async(
         db,
         item,

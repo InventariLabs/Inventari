@@ -1,6 +1,6 @@
 import { SYSTEM_FIELDS } from "@/config/systemFields";
 import { auditChanges } from "@/modules/settings/utils/auditChanges";
-import type { FieldDefinition } from "@/types";
+import type { FieldDefinition, UomCategory } from "@/types";
 import type { TranslateFn } from "@/types/i18n";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 
@@ -19,6 +19,8 @@ interface ReadContext {
   locationName?: (id: string) => string | undefined;
   /** The record's own unit; a row's numbers are written in it. */
   unit?: HistoryUnit;
+  /** The unit catalogue, to quote a price per the unit people buy in. */
+  units?: UomCategory[];
 }
 
 /** The unit of the record the timeline belongs to. */
@@ -325,7 +327,7 @@ function readCreatedViaScan(
  */
 function readUpdated(
   changes: Record<string, unknown>,
-  { t, locationName }: ReadContext,
+  { t, locationName, units }: ReadContext,
 ): string {
   const oldValues = changes.old as Record<string, unknown> | null;
   const newValues = changes.new as Record<string, unknown> | null;
@@ -340,6 +342,8 @@ function readUpdated(
     "UPDATED",
     resolve,
     t,
+    undefined,
+    units,
   )
     .map(
       (change) =>
@@ -444,7 +448,13 @@ export function parseChanges(
   t: Translate,
   locationName?: (id: string) => string | undefined,
   unit?: HistoryUnit,
+  units?: UomCategory[],
 ): string {
   if (!changes) return "";
-  return (READERS[action] ?? readUnknown)(changes, { t, locationName, unit });
+  return (READERS[action] ?? readUnknown)(changes, {
+    t,
+    locationName,
+    unit,
+    units,
+  });
 }
