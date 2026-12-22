@@ -340,7 +340,6 @@ export function DocumentsFilters({
           </div>
         )}
       </div>
-      {/* Not on a phone, where no scanner sits beside the screen. */}
       <ScannerReadyHint className="mt-2" />
     </>
   );

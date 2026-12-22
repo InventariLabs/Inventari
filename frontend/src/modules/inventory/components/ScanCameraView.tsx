@@ -197,7 +197,6 @@ function ManualCodeEntry({
       </p>
       {/* The view listens for a USB or Bluetooth scanner, so a code it reads
           needs no field at all. */}
-      {/* Not on a phone, where no scanner sits beside the screen. */}
       <ScannerReadyHint className="mt-2 text-center" />
     </div>
   );
