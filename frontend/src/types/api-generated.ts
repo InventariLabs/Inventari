@@ -24489,6 +24489,8 @@ export interface components {
         PageLastOrder: {
             /** Number */
             number: string;
+            /** Day */
+            day: string | null;
             /** Note */
             note: string | null;
             /** Lines */

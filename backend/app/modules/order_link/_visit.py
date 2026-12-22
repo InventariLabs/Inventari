@@ -21,7 +21,12 @@ from app.core.contracts import PartnerDTO
 from app.core.module_sdk import catalogue_status_refusal, product_profile_theme
 from app.core.public_api import core_api
 from app.modules.sales.sales_api import sales_api
-from app.modules.sales.schemas import CustomerOffer, CustomerOrder, OrderLineInput
+from app.modules.sales.schemas import (
+    CustomerLastLine,
+    CustomerOffer,
+    CustomerOrder,
+    OrderLineInput,
+)
 
 from . import _mails
 from ._days import latest_day
@@ -231,6 +236,45 @@ async def _products(
     return products
 
 
+def _last_order(
+    confirmed: list[CustomerLastLine], orders: list[CustomerOrder]
+) -> PageLastOrder | None:
+    """What "as last time" repeats: the latest confirmed order, else the newest."""
+
+    if confirmed:
+        return PageLastOrder(
+            number=confirmed[0].order_number,
+            day=confirmed[0].day,
+            note=confirmed[0].note,
+            lines=[
+                PageLastLine(
+                    product_id=line.product_template_id,
+                    name=line.name,
+                    quantity=line.quantity,
+                )
+                for line in confirmed
+            ],
+        )
+    for order in orders:
+        lines = [
+            PageLastLine(
+                product_id=line.product_template_id,
+                name=line.name,
+                quantity=line.quantity,
+            )
+            for line in order.lines
+            if line.product_template_id is not None and line.quantity
+        ]
+        if lines:
+            return PageLastOrder(
+                number=order.number,
+                day=order.promised_date or order.wanted_date,
+                note=order.note,
+                lines=lines,
+            )
+    return None
+
+
 async def _content(db: AsyncSession, found: Visit) -> PageContent:
     org_id, partner_id = found.org_id, found.partner.id
     settings = await read_settings(db, org_id)
@@ -241,7 +285,7 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
     )
     units = await _units(db, org_id, orders)
     currency = await own_currency(db, org_id)
-    last = await sales_api.last_confirmed_lines_async(db, org_id, partner_id)
+    confirmed = await sales_api.last_confirmed_lines_async(db, org_id, partner_id)
     earliest = earliest_for(settings, now)
     return PageContent(
         customer_name=found.partner.name,
@@ -258,20 +302,7 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
         cutoff_hour=settings.cutoff_hour,
         delivery_days=settings.delivery_days,
         orders=[_order(order, units, currency) for order in orders],
-        last_order=PageLastOrder(
-            number=last[0].order_number,
-            note=last[0].note,
-            lines=[
-                PageLastLine(
-                    product_id=line.product_template_id,
-                    name=line.name,
-                    quantity=line.quantity,
-                )
-                for line in last
-            ],
-        )
-        if last
-        else None,
+        last_order=_last_order(confirmed, orders),
         waiting=waiting_of(await link_orders(db, org_id, partner_id)),
     )
 

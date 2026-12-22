@@ -7,7 +7,7 @@ import re
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 import time_machine
@@ -696,6 +696,35 @@ class TestAsLastTime:
         assert last['number'] == first.json()['number']
         assert last['note'] == 'bez rodzynek'
         assert [line['quantity'] for line in last['lines']] == ['2.000']
+        assert last['day'] == read(client, token)['content']['orders'][1]['wanted_date']
+
+    def test_with_nothing_confirmed_the_newest_order_is_the_last_one(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        send(client, token, (syrup, '2'), note='starsze')
+        newest = send(client, token, (syrup, '3'), note='bez rodzynek')
+        # The test clock stands still, so "newest" needs a later time of its own.
+        order = h.db.get(SalesOrder, UUID(newest.json()['order_id']))
+        assert order is not None
+        order.created_at += timedelta(minutes=1)
+        h.db.commit()
+        withdrawn = client.post(
+            f'{PUBLIC}/orders/{newest.json()["order_id"]}/withdraw',
+            headers=bearer(token),
+        )
+        assert withdrawn.status_code == 200, withdrawn.text
+
+        content = read(client, token)['content']
+        last = content['last_order']
+
+        assert last['number'] == newest.json()['number']
+        assert last['day'] == content['orders'][0]['wanted_date']
+        assert last['note'] == 'bez rodzynek'
+        assert [line['quantity'] for line in last['lines']] == ['3.000']
 
 
 class TestPublicAnswersListTheirFields:
@@ -787,7 +816,7 @@ class TestPublicAnswersListTheirFields:
             'asked_quantity',
             'line_gross',
         }
-        assert set(content['last_order']) == {'number', 'note', 'lines'}
+        assert set(content['last_order']) == {'number', 'day', 'note', 'lines'}
         assert content['last_order']['note'] is None
         assert set(content['last_order']['lines'][0]) == {
             'product_id',
