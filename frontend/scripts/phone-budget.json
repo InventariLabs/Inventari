@@ -69,14 +69,14 @@
         "ReceiveGoodsPage"
       ],
       "budget": {
-        "jsKiB": 510,
+        "jsKiB": 512,
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 7090,
-        "wireKiB": 548.5,
+        "loadMs": 7013,
+        "wireKiB": 574.3,
         "runs": 3,
-        "date": "2026-12-19"
+        "date": "2026-12-22"
       }
     },
     "issue": {

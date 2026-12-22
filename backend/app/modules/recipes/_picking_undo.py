@@ -84,6 +84,7 @@ async def _restore_single_item(
                 consumed,
                 rate,
                 internal=True,
+                item_id=item.id,
             )
         else:
             await core_api.valuation.record_unpriced_receipt_async(
@@ -91,6 +92,7 @@ async def _restore_single_item(
                 item.organization_id,
                 item.template_id,
                 consumed,
+                item_id=item.id,
             )
 
 

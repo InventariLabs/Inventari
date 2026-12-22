@@ -297,14 +297,19 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   );
   const quickActions = quickActionsFor(enabledModules, query, t, canAddItems);
 
+  const nothingListed =
+    visibleModules.length === 0 &&
+    visibleRecent.length === 0 &&
+    quickActions.length === 0;
+  // Records are searched from two characters on: under that, "No results"
+  // would answer a search that was never made.
+  const showTooShort = query.length === 1 && nothingListed;
   const showEmpty =
     query.length >= 2 &&
     !isSearching &&
     !searchFailed &&
     searchResults.length === 0 &&
-    visibleModules.length === 0 &&
-    visibleRecent.length === 0 &&
-    quickActions.length === 0;
+    nothingListed;
 
   // The palette opens from anywhere, over whatever is on screen — a sheet on
   // the confirm tier, a fullscreen wizard. On the modal tier it opened under
@@ -373,6 +378,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   {showEmpty && (
                     <Command.Empty className="py-8 text-center text-sm text-on-muted">
                       {t("commandPalette.noResults", "No results")}
+                    </Command.Empty>
+                  )}
+                  {showTooShort && (
+                    <Command.Empty className="py-8 text-center text-sm text-on-muted">
+                      {t("commandPalette.typeMore")}
                     </Command.Empty>
                   )}
 

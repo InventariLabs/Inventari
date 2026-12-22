@@ -383,5 +383,7 @@ describe("UnlinkedIngredientsPage", () => {
     expect(
       screen.queryByText("Every ingredient is linked"),
     ).not.toBeInTheDocument();
+    // Nothing to match, so matching is not on offer as something to press.
+    expect(screen.getByRole("button", { name: "Find matches" })).toBeDisabled();
   });
 });
