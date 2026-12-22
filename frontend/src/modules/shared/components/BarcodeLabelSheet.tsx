@@ -17,6 +17,9 @@ import { downloadBlob } from "@/utils/helpers";
 import { SendToPrinterButton } from "@/modules/shared/components/SendToPrinterButton";
 import {
   fetchBarcodeLabels,
+  LABEL_SIZE_LIMITS,
+  labelSideInRange,
+  labelSizeInRange,
   useBarcodeLabelPreview,
   type BarcodeLabelOptions,
   type BarcodeLabelTarget,
@@ -101,6 +104,46 @@ function optionsWithSize(
   };
 }
 
+interface LabelSideInputProps {
+  side: keyof typeof LABEL_SIZE_LIMITS;
+  label: string;
+  value: number;
+  onChange: (raw: string) => void;
+}
+
+/** One side of the label, with the range it takes under the field. A value
+ *  outside it is an error once the reader leaves the field: "5" on the way
+ *  to "50" is not one. */
+function LabelSideInput({ side, label, value, onChange }: LabelSideInputProps) {
+  const { t } = useTranslation("common");
+  const [typing, setTyping] = useState(false);
+  const { min, max } = LABEL_SIZE_LIMITS[side];
+  const refused = !typing && !labelSideInRange(side, value);
+  return (
+    <Input
+      label={
+        <>
+          {label} <span className="normal-case">(mm)</span>
+        </>
+      }
+      type="number"
+      min={min}
+      max={max}
+      step="any"
+      value={value}
+      description={refused ? undefined : `${min}–${max} mm`}
+      error={
+        refused
+          ? t("settings.moduleSettings.outOfRangeBetween", { min, max })
+          : undefined
+      }
+      onFocus={() => setTyping(true)}
+      onBlur={() => setTyping(false)}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
 interface BarcodeLabelSheetProps {
   target: BarcodeLabelTarget;
   onClose: () => void;
@@ -125,6 +168,15 @@ function namesLeftOut(preview: {
   return preview.withoutCode > preview.namesWithoutCode.length
     ? `${named}, …`
     : named;
+}
+
+/** The server would refuse these labels: it said so of the preview, or it
+ *  does not take the size. */
+function printIsBlocked(
+  previewError: string | null,
+  options: BarcodeLabelOptions,
+): boolean {
+  return Boolean(previewError) || !labelSizeInRange(options);
 }
 
 /** Copies of one label: a batch prints one per unit a run made. */
@@ -173,6 +225,7 @@ export function BarcodeLabelSheet({
     fieldNames,
   );
   const resolvedWidth = resolvedWidthFor(options, preview.width);
+  const blocked = printIsBlocked(preview.error, options);
   const printable = (count - preview.withoutCode) * options.copies;
   // Spelled out, not built: the i18n gate reads the keys a file names.
   let title = t("labels:productLabel.title");
@@ -240,27 +293,17 @@ export function BarcodeLabelSheet({
           )}
         </div>
         <div className="field-row grid grid-cols-3 gap-3">
-          <Input
-            label={
-              <>
-                {t("labels:previewModal.width")}{" "}
-                <span className="normal-case">(mm)</span>
-              </>
-            }
-            type="number"
+          <LabelSideInput
+            side="width"
+            label={t("labels:previewModal.width")}
             value={resolvedWidth}
-            onChange={(e) => setSize("width", e.target.value)}
+            onChange={(raw) => setSize("width", raw)}
           />
-          <Input
-            label={
-              <>
-                {t("labels:previewModal.height")}{" "}
-                <span className="normal-case">(mm)</span>
-              </>
-            }
-            type="number"
+          <LabelSideInput
+            side="height"
+            label={t("labels:previewModal.height")}
             value={options.height}
-            onChange={(e) => setSize("height", e.target.value)}
+            onChange={(raw) => setSize("height", raw)}
           />
           <Input
             label={t("labels:previewModal.copies")}
@@ -375,7 +418,7 @@ export function BarcodeLabelSheet({
             {t("common:actions.close")}
           </Button>
           <SendToPrinterButton
-            target={preview.error ? null : target}
+            target={blocked ? null : target}
             options={{
               copies: options.copies,
               width: resolvedWidth,
@@ -392,7 +435,7 @@ export function BarcodeLabelSheet({
           <Button
             onClick={download}
             isLoading={downloading}
-            disabled={Boolean(preview.error) || printable <= 0}
+            disabled={blocked || printable <= 0}
             leftIcon={<Download size={16} />}
           >
             {t("labels:previewModal.downloadBatch", { count: printable })}

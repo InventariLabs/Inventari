@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The label window for products, batches and shelves shows the size range each
+  field takes and waits for a size in it: typing 50 no longer asks for a 5 mm
+  label on the way. A size left out of range is marked on its field, and
+  Download and Send to printer wait until it is corrected.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
