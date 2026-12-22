@@ -14,6 +14,7 @@ import userEvent from "@testing-library/user-event";
 import { render as renderPlain } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
+import { toast } from "sonner";
 import {
   MemoryRouter,
   Route,
@@ -38,6 +39,7 @@ const state = vi.hoisted(() => ({
   postNew: vi.fn(),
   createDraft: vi.fn(),
   confirm: vi.fn(),
+  confirmDraft: vi.fn(),
   assign: vi.fn(),
   undo: vi.fn(),
   search: vi.fn(),
@@ -52,10 +54,12 @@ const state = vi.hoisted(() => ({
   taxHandling: "NONE",
 }));
 
-const rights = vi.hoisted(() => ({ write: true, items: true }));
+const rights = vi.hoisted(() => ({ write: true, items: true, orders: true }));
 const ordersHook = vi.hoisted(() => vi.fn());
 const supplierHook = vi.hoisted(() => vi.fn());
 const openReceiptsHook = vi.hoisted(() => vi.fn());
+const confirmDraftHook = vi.hoisted(() => vi.fn());
+const confirmRefusedHook = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/warehouse/hooks/useWorkItems", () => ({
   useAssignWorkItem: () => ({ mutate: state.assign }),
@@ -75,7 +79,11 @@ vi.mock("@/store/authStore", async (importOriginal) => {
 
 vi.mock("@/hooks/useCanWrite", () => ({
   useCanWrite: (moduleName: string) =>
-    moduleName === "items" ? rights.items : rights.write,
+    moduleName === "items"
+      ? rights.items
+      : moduleName === "purchase_orders"
+        ? rights.orders
+        : rights.write,
   useCanManage: () => true,
 }));
 
@@ -99,6 +107,8 @@ vi.mock("@/hooks/useOpenPurchaseOrders", () => ({
   useOpenPurchaseOrders: ordersHook,
   useOrderSupplier: supplierHook,
   useOrderOpenReceipts: openReceiptsHook,
+  useConfirmDraftPurchaseOrder: confirmDraftHook,
+  useDraftConfirmRefused: confirmRefusedHook,
 }));
 
 // The catalogue a line typed by hand on the order is named from.
@@ -619,8 +629,14 @@ describe("ReceiveGoodsPage", () => {
   beforeEach(() => {
     rights.write = true;
     rights.items = true;
+    rights.orders = true;
     state.valueShown = false;
     state.taxHandling = "NONE";
+    confirmDraftHook.mockReturnValue({
+      mutateAsync: state.confirmDraft,
+      isPending: false,
+    });
+    confirmRefusedHook.mockReturnValue(false);
     openReceiptsHook.mockReturnValue({
       receipts: [],
       error: null,
@@ -653,6 +669,7 @@ describe("ReceiveGoodsPage", () => {
     }));
     state.postNew.mockReset().mockResolvedValue(posted());
     state.createDraft.mockReset();
+    state.confirmDraft.mockReset();
     state.undo
       .mockReset()
       .mockImplementation(
@@ -730,6 +747,296 @@ describe("ReceiveGoodsPage", () => {
     expect(
       screen.getByText("→ Shelf A · rule: Jasmine Rice"),
     ).toBeInTheDocument();
+  });
+
+  it("names a supplier's draft order and offers to open it", async () => {
+    const user = userEvent.setup();
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: partnerId
+        ? [{ id: "po-draft", number: "PO/2026/004", status: "DRAFT" }]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    expect(
+      await screen.findByText(
+        "PO/2026/004 is still a draft order. Open it, or confirm it to receive against it.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("No order from this supplier is waiting."),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open PO/2026/004" }));
+    // The supplier chosen by hand is work: opening the order asks first.
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Leave anyway",
+      }),
+    );
+    expect(await screen.findByText("Order po-draft")).toBeInTheDocument();
+  });
+
+  it("keeps the sheet when the reader declines to leave it for a draft order", async () => {
+    const user = userEvent.setup();
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: partnerId
+        ? [{ id: "po-draft", number: "PO/2026/004", status: "DRAFT" }]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Open PO/2026/004" }),
+    );
+
+    // The supplier chosen by hand is work: declining keeps the sheet.
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText("Order po-draft")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("From")).toHaveValue("partner-1");
+  });
+
+  it("leaves the confirmation of a draft to its own screen when the server would refuse it for want of an approval workflow", async () => {
+    const user = userEvent.setup();
+    confirmRefusedHook.mockReturnValue(true);
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: partnerId
+        ? [{ id: "po-draft", number: "PO/2026/004", status: "DRAFT" }]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    expect(
+      await screen.findByRole("button", { name: "Open PO/2026/004" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Confirm PO/2026/004" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the confirmation of a draft the rules exempt from approval when no workflow exists", async () => {
+    const user = userEvent.setup();
+    // Only the order that needs an approval is refused by the server.
+    confirmRefusedHook.mockImplementation((id: string) => id === "po-big");
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: partnerId
+        ? [
+            { id: "po-big", number: "PO/2026/005", status: "DRAFT" },
+            { id: "po-small", number: "PO/2026/004", status: "DRAFT" },
+          ]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    expect(
+      await screen.findByRole("button", { name: "Confirm PO/2026/004" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Confirm PO/2026/005" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not say that no order is waiting while the drafts are still being read", async () => {
+    const user = userEvent.setup();
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: [],
+      isLoading: false,
+      unconfirmedLoading: Boolean(partnerId),
+      error: null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    expect(
+      await screen.findByText("Looking for a waiting order…"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("No order from this supplier is waiting."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not say that no order is waiting when reading the orders failed", async () => {
+    const user = userEvent.setup();
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: [],
+      isLoading: false,
+      error: partnerId ? new Error("boom") : null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    expect(
+      await screen.findByRole("button", { name: /Try again|Retry/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("No order from this supplier is waiting."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("confirms a draft order after asking, and says it was confirmed", async () => {
+    const user = userEvent.setup();
+    const success = vi.spyOn(toast, "success").mockImplementation(() => "");
+    state.confirmDraft.mockResolvedValue({
+      id: "po-draft",
+      number: "PO/2026/004",
+      status: "CONFIRMED",
+    });
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: partnerId
+        ? [{ id: "po-draft", number: "PO/2026/004", status: "DRAFT" }]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    await user.click(
+      screen.getByRole("button", { name: "Confirm PO/2026/004" }),
+    );
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Confirm order PO/2026/004?",
+    });
+    expect(dialog).toHaveTextContent(
+      "Receiving opens once the order is confirmed.",
+    );
+    expect(state.confirmDraft).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(state.confirmDraft).toHaveBeenCalledWith("po-draft"),
+    );
+    expect(success).toHaveBeenCalledWith("Order PO/2026/004 confirmed.");
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    success.mockRestore();
+  });
+
+  it("says an order went for approval when confirming parks it", async () => {
+    const user = userEvent.setup();
+    const success = vi.spyOn(toast, "success").mockImplementation(() => "");
+    state.confirmDraft.mockResolvedValue({
+      id: "po-draft",
+      number: "PO/2026/004",
+      status: "PENDING_APPROVAL",
+    });
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: partnerId
+        ? [{ id: "po-draft", number: "PO/2026/004", status: "DRAFT" }]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    await user.click(
+      screen.getByRole("button", { name: "Confirm PO/2026/004" }),
+    );
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Confirm order PO/2026/004?",
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(state.confirmDraft).toHaveBeenCalledWith("po-draft"),
+    );
+    expect(success).toHaveBeenCalledWith(
+      "Order PO/2026/004 was sent for approval. Receiving opens once it is approved.",
+    );
+    success.mockRestore();
+  });
+
+  it("names an order waiting for approval without offering to confirm it", async () => {
+    const user = userEvent.setup();
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: partnerId
+        ? [{ id: "po-wait", number: "PO/2026/005", status: "PENDING_APPROVAL" }]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    expect(
+      await screen.findByText(
+        "PO/2026/005 is waiting for approval. It can be received once approved.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Open PO/2026/005" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Confirm PO/2026/005" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets someone without purchase-order write open a draft but not confirm it", async () => {
+    const user = userEvent.setup();
+    rights.orders = false;
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: partnerId
+        ? [{ id: "po-draft", number: "PO/2026/004", status: "DRAFT" }]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    expect(
+      await screen.findByText(/PO\/2026\/004 is still a draft order/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Open PO/2026/004" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Confirm PO/2026/004" }),
+    ).not.toBeInTheDocument();
   });
 
   it("receives a customer's return as a receipt naming the customer", async () => {

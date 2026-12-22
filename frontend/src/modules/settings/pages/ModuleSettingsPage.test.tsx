@@ -92,6 +92,30 @@ describe("ModuleSettingsPage — auto-UI for module settings", () => {
     );
   });
 
+  it("says so when the module it configures is switched off", async () => {
+    server.use(
+      http.get("/api/v1/modules/my", () => HttpResponse.json(["core"])),
+    );
+    renderPage("webhooks");
+
+    expect(await screen.findByText("Module Not Enabled")).toBeInTheDocument();
+    expect(screen.getByTestId("field-enabled")).toBeInTheDocument();
+  });
+
+  it("says nothing of the kind for a module that is on", async () => {
+    server.use(
+      http.get("/api/v1/modules/my", () =>
+        HttpResponse.json(["core", "webhooks"]),
+      ),
+    );
+    renderPage("webhooks");
+
+    await screen.findByTestId("field-enabled");
+    await waitFor(() =>
+      expect(screen.queryByText("Module Not Enabled")).not.toBeInTheDocument(),
+    );
+  });
+
   it("renders fields for each schema property", async () => {
     renderPage("webhooks");
     await waitFor(() => {

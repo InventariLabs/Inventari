@@ -2445,6 +2445,17 @@
     "orderAwaits_many": "{{number}} oczekuje {{count}} pozycji.",
     "orderAwaits_other": "{{number}} oczekuje {{count}} pozycji.",
     "noOrderWaiting": "Żadne zamówienie od tego dostawcy nie czeka.",
+    "unconfirmedOrders": {
+      "draft": "{{number}} jest jeszcze szkicem zamówienia. Otwórz je albo potwierdź, aby przyjąć na nie towar.",
+      "pendingApproval": "{{number}} czeka na akceptację. Przyjęcie będzie możliwe po akceptacji.",
+      "open": "Otwórz {{number}}",
+      "confirm": "Potwierdź {{number}}",
+      "confirmTitle": "Potwierdzić zamówienie {{number}}?",
+      "confirmMessage": "Przyjęcie będzie możliwe po potwierdzeniu zamówienia. Jeśli wymaga akceptacji, najpierw trafi do kolejki akceptacji. Nadal możesz je później anulować.",
+      "confirmed": "Zamówienie {{number}} zostało potwierdzone.",
+      "sentForApproval": "Zamówienie {{number}} trafiło do akceptacji. Przyjęcie będzie możliwe po akceptacji.",
+      "confirmFailed": "Nie udało się potwierdzić zamówienia."
+    },
     "orderSelect": "Zamówienie do przyjęcia",
     "orderOption_one": "{{number}} · 1 poz.",
     "orderOption_few": "{{number}} · {{count}} poz.",

@@ -129,7 +129,8 @@
       "potential": "Economia potencial",
       "noBulk": "Nenhuma oportunidade de compra em volume identificada",
       "noPatterns": "Histórico de compras insuficiente",
-      "seasonalityUnknown": "Poucas estações"
+      "seasonalityUnknown": "Poucas estações",
+      "noBulkHint": "Um produto aparece aqui após pelo menos três compras em pequenas quantidades a um preço alto por quilo, quando uma embalagem maior poderia sair mais barata."
     }
   },
   "errors": {

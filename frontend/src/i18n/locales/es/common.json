@@ -318,7 +318,8 @@
       "logoUpload": "Subir logo",
       "logoRemove": "Eliminar logo",
       "logoHint": "PNG, JPG, GIF o WebP de hasta 5 MB. Se muestra en los documentos impresos.",
-      "joinRequestFailed": "La solicitud falló, por lo que no sabemos si la invitación se usó. Inténtalo de nuevo."
+      "joinRequestFailed": "La solicitud falló, por lo que no sabemos si la invitación se usó. Inténtalo de nuevo.",
+      "readOnlyHint": "Solo un administrador puede cambiarlos."
     },
     "tabs": {
       "general": "General",
@@ -383,7 +384,7 @@
       "unknownUser": "Usuario desconocido",
       "allUsers": "Todos los usuarios",
       "actor": {
-        "label": "Actor",
+        "label": "Tipo de autor",
         "everyone": "Todos",
         "people": "Personas",
         "apiKeys": "Claves de API",
@@ -445,6 +446,10 @@
         "cost_line_added": "Línea de coste añadida",
         "cost_line_removed": "Línea de coste eliminada",
         "cost_removed": "Coste eliminado",
+        "cost_layers_split": "Coste del stock repartido",
+        "kept_quantity": "Cantidad en este registro",
+        "whole_quantity": "Cantidad antes del reparto",
+        "remainder_item_id": "Registro con el resto",
         "counted_items": "Líneas contadas",
         "created_at": "Creado",
         "currency": "Moneda",
@@ -973,7 +978,15 @@
       "subjects": {
         "pricelist": "Precio del proveedor",
         "reorderRule": "Regla de reposición",
-        "workflow": "Flujo de trabajo de aprobación: {{target}}"
+        "workflow": "Flujo de trabajo de aprobación: {{target}}",
+        "settings": "Ajustes del módulo",
+        "documentProfile": "Ajustes de documentos",
+        "profilePreset": "Plantilla de documentos: {{name}}",
+        "putawayRule": "Regla de ubicación",
+        "putawayCapacity": "Capacidad de la ubicación",
+        "putawayLocation": "Ubicación de almacenaje",
+        "documentType": "Tipo de documento: {{name}}",
+        "taxRate": "Tipo impositivo: {{name}}"
       },
       "salesActions": {
         "create": "Creado",
@@ -1004,7 +1017,10 @@
         "order_withdrawn": "Pedido retirado"
       },
       "loadFailed": "No se pudo cargar el registro de auditoría.",
-      "filtersLoadFailed": "No se pudieron cargar las listas de usuarios y tipos de registro, así que a los filtros pueden faltar opciones."
+      "filtersLoadFailed": "No se pudieron cargar las listas de usuarios y tipos de registro, así que a los filtros pueden faltar opciones.",
+      "copyId": "Copiar el ID",
+      "moduleEnabled": "Módulo activado",
+      "moduleDisabled": "Módulo desactivado"
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1086,7 +1102,8 @@
       "open": "Ajustes del módulo",
       "saved": "Ajustes guardados",
       "guardName": "Los ajustes del módulo",
-      "saveFailed": "No se pudieron guardar los ajustes."
+      "saveFailed": "No se pudieron guardar los ajustes.",
+      "offHint": "Mientras no esté activado, nada de esto tiene efecto."
     },
     "modules": {
       "openAppStore": "Abrir Módulos"
@@ -1413,7 +1430,8 @@
     "productTotal_one": "{{amount}} en {{count}} registro",
     "productTotal_other": "{{amount}} en {{count}} registros",
     "searchFailed": "La búsqueda falló, así que la lista puede estar incompleta. Inténtalo de nuevo.",
-    "searchForbidden": "Tu cuenta no puede buscar en todo esto, así que la lista puede estar incompleta. Solicita acceso a un administrador de tu organización."
+    "searchForbidden": "Tu cuenta no puede buscar en todo esto, así que la lista puede estar incompleta. Solicita acceso a un administrador de tu organización.",
+    "typeMore": "Escribe al menos 2 caracteres para buscar"
   },
   "profiles": {
     "food_home": {
