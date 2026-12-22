@@ -1740,7 +1740,8 @@ says what the release does rather than what changed since them.
   a product were added at once. The usual frequency is counted from distinct
   days, and a product added on a single day has none yet.
 - Production speaks to any trade: the examples in the recipe forms are no
-  longer about curing meat, a planned run heads its column "Planned qty" and a
+  longer about curing meat, an ingredient class is no longer worded as a class
+  of meat, a planned run heads its column "Planned qty" and a
   run taken back "Taken qty" instead of "Consumed qty", and the new-run sheet
   no longer says the costs stand beside the form, which on a phone they do not.
 - Stock movements name a production run by its number, so the movements of two
