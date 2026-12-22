@@ -29,6 +29,7 @@ export function ImportRowsList({ rows }: { rows: Row[] }) {
       {OUTCOMES.map((outcome) => (
         <RowsOfOneOutcome
           key={outcome}
+          // i18n-keys: joined | updated | skipped | added
           heading={t(`items:import.rows.outcome.${outcome}`)}
           rows={rows.filter((row) => row.outcome === outcome)}
         />
@@ -73,7 +74,9 @@ function RowReason({ row }: { row: Row }) {
   const { name, product, matched_by, added_because, outcome } = row;
   if (!matched_by || !product) return null;
   const sentences = [
+    // i18n-keys: record_id | label_code | sku | barcode | name
     t(`items:import.rows.matchedBy.${matched_by}`, { product }),
+    // i18n-keys: new_location | records_written
     added_because ? t(`items:import.rows.because.${added_because}`) : null,
     outcome === "joined" && name !== product
       ? t("items:import.rows.nameNotUsed", { product })
