@@ -6,7 +6,7 @@ import { QueryWrapper } from "@/test/queryWrapper";
 import type { components } from "@/types/api-generated";
 import {
   openPurchaseOrders,
-  useApprovalWorkflowMissing,
+  useDraftConfirmRefused,
   useConfirmDraftPurchaseOrder,
   useOpenPurchaseOrders,
   useOrderOpenReceipts,
@@ -303,36 +303,61 @@ describe("useOpenPurchaseOrders", () => {
   });
 });
 
-describe("useApprovalWorkflowMissing", () => {
-  it("is true only when the server says no workflow is configured", async () => {
-    modules.enabled = true;
-    let configured = false;
+describe("useDraftConfirmRefused", () => {
+  let workflowAsked = 0;
+  let requirementAsked = 0;
+  function answer(configured: boolean, approvalRequired: boolean) {
+    workflowAsked = 0;
+    requirementAsked = 0;
     server.use(
       http.get("/api/v1/approvals/workflows/configured", ({ request }) => {
+        workflowAsked += 1;
         expect(new URL(request.url).searchParams.get("target_type")).toBe(
           "purchase_order",
         );
         return HttpResponse.json({ configured });
       }),
+      http.get("/api/v1/purchase-orders/po-1/approval-requirement", () => {
+        requirementAsked += 1;
+        return HttpResponse.json({
+          approval_required: approvalRequired,
+          approval_solvable: true,
+        });
+      }),
     );
-
-    const missing = renderHook(() => useApprovalWorkflowMissing(), {
+  }
+  const render = () =>
+    renderHook(() => useDraftConfirmRefused("po-1"), {
       wrapper: QueryWrapper,
     });
-    await waitFor(() => expect(missing.result.current).toBe(true));
 
-    configured = true;
-    const present = renderHook(() => useApprovalWorkflowMissing(), {
-      wrapper: QueryWrapper,
-    });
-    await waitFor(() => expect(present.result.current).toBe(false));
+  it("is true for a draft that needs approval where no workflow exists", async () => {
+    modules.enabled = true;
+    answer(false, true);
+    const { result } = render();
+    await waitFor(() => expect(result.current).toBe(true));
+  });
+
+  it("is false for a draft the rules exempt from approval, even with no workflow", async () => {
+    modules.enabled = true;
+    answer(false, false);
+    const { result } = render();
+    await waitFor(() => expect(requirementAsked).toBe(1));
+    await waitFor(() => expect(result.current).toBe(false));
+  });
+
+  it("is false where a workflow exists", async () => {
+    modules.enabled = true;
+    answer(true, true);
+    const { result } = render();
+    await waitFor(() => expect(workflowAsked).toBe(1));
+    expect(requirementAsked).toBe(0);
+    expect(result.current).toBe(false);
   });
 
   it("asks nothing and is false while the approvals module is off", () => {
     modules.enabled = false;
-    const { result } = renderHook(() => useApprovalWorkflowMissing(), {
-      wrapper: QueryWrapper,
-    });
+    const { result } = render();
     expect(result.current).toBe(false);
   });
 });

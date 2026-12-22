@@ -59,7 +59,7 @@ const ordersHook = vi.hoisted(() => vi.fn());
 const supplierHook = vi.hoisted(() => vi.fn());
 const openReceiptsHook = vi.hoisted(() => vi.fn());
 const confirmDraftHook = vi.hoisted(() => vi.fn());
-const workflowMissingHook = vi.hoisted(() => vi.fn());
+const confirmRefusedHook = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/warehouse/hooks/useWorkItems", () => ({
   useAssignWorkItem: () => ({ mutate: state.assign }),
@@ -108,7 +108,7 @@ vi.mock("@/hooks/useOpenPurchaseOrders", () => ({
   useOrderSupplier: supplierHook,
   useOrderOpenReceipts: openReceiptsHook,
   useConfirmDraftPurchaseOrder: confirmDraftHook,
-  useApprovalWorkflowMissing: workflowMissingHook,
+  useDraftConfirmRefused: confirmRefusedHook,
 }));
 
 // The catalogue a line typed by hand on the order is named from.
@@ -636,7 +636,7 @@ describe("ReceiveGoodsPage", () => {
       mutateAsync: state.confirmDraft,
       isPending: false,
     });
-    workflowMissingHook.mockReturnValue(false);
+    confirmRefusedHook.mockReturnValue(false);
     openReceiptsHook.mockReturnValue({
       receipts: [],
       error: null,
@@ -810,9 +810,9 @@ describe("ReceiveGoodsPage", () => {
     expect(screen.getByLabelText("From")).toHaveValue("partner-1");
   });
 
-  it("leaves the confirmation of a draft to its own screen when no approval workflow exists", async () => {
+  it("leaves the confirmation of a draft to its own screen when the server would refuse it for want of an approval workflow", async () => {
     const user = userEvent.setup();
-    workflowMissingHook.mockReturnValue(true);
+    confirmRefusedHook.mockReturnValue(true);
     ordersHook.mockImplementation((partnerId: string | null) => ({
       orders: [],
       unconfirmedOrders: partnerId
@@ -831,6 +831,34 @@ describe("ReceiveGoodsPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Confirm PO/2026/004" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the confirmation of a draft the rules exempt from approval when no workflow exists", async () => {
+    const user = userEvent.setup();
+    // Only the order that needs an approval is refused by the server.
+    confirmRefusedHook.mockImplementation((id: string) => id === "po-big");
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: [],
+      unconfirmedOrders: partnerId
+        ? [
+            { id: "po-big", number: "PO/2026/005", status: "DRAFT" },
+            { id: "po-small", number: "PO/2026/004", status: "DRAFT" },
+          ]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    renderAt("/warehouse/receive");
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+
+    expect(
+      await screen.findByRole("button", { name: "Confirm PO/2026/004" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Confirm PO/2026/005" }),
     ).not.toBeInTheDocument();
   });
 

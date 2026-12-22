@@ -150,29 +150,46 @@ function unconfirmedPurchaseOrders(
 }
 
 /**
- * Whether the organization has no approval workflow for purchase orders.
+ * Whether confirming this draft would be refused for want of an approval
+ * workflow.
  *
- * Confirming a draft that needs an approval is refused then, so the receive
- * screen leaves the confirmation to the order's own screen, which explains
- * what is missing. Read from the approvals module's public HTTP contract,
- * under the key the purchase-orders screens share; unknown until answered.
+ * The server refuses only an order that needs an approval while no workflow
+ * can take it; a draft the organization's rules exempt (below the approval
+ * threshold, say) is confirmed as usual. So the receive screen leaves the
+ * confirmation to the order's own screen, which explains what is missing,
+ * only for an order the server says needs approval, and until it has said
+ * so. Read from the approvals and purchase-orders public HTTP contracts,
+ * under the keys the purchase-orders screens share.
  */
-export function useApprovalWorkflowMissing(): boolean {
-  const { data } = useModuleQuery<components["schemas"]["WorkflowConfigured"]>(
-    "approvals",
-    {
-      queryKey: queryKeys.approvals.workflowConfigured("purchase_order"),
-      queryFn: async () => {
-        const response = await api.get<
-          components["schemas"]["WorkflowConfigured"]
-        >("/approvals/workflows/configured", {
-          params: { target_type: "purchase_order" },
-        });
-        return response.data;
-      },
+export function useDraftConfirmRefused(poId: string): boolean {
+  const { data: workflow } = useModuleQuery<
+    components["schemas"]["WorkflowConfigured"]
+  >("approvals", {
+    queryKey: queryKeys.approvals.workflowConfigured("purchase_order"),
+    queryFn: async () => {
+      const response = await api.get<
+        components["schemas"]["WorkflowConfigured"]
+      >("/approvals/workflows/configured", {
+        params: { target_type: "purchase_order" },
+      });
+      return response.data;
     },
-  );
-  return data?.configured === false;
+  });
+  const workflowMissing = workflow?.configured === false;
+  const { data: requirement } = useModuleQuery<
+    components["schemas"]["PurchaseOrderApprovalRequirement"]
+  >("approvals", {
+    queryKey: queryKeys.purchaseOrders.approvalRequirement(poId),
+    queryFn: async () => {
+      const response = await api.get<
+        components["schemas"]["PurchaseOrderApprovalRequirement"]
+      >(`/purchase-orders/${poId}/approval-requirement`);
+      return response.data;
+    },
+    extraEnabled: workflowMissing,
+    staleTime: 15_000,
+  });
+  return workflowMissing && requirement?.approval_required !== false;
 }
 
 /** Confirming a supplier's draft order through the purchase-orders contract. */

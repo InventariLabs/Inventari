@@ -7,10 +7,31 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useNavLeaveGuard } from "@/module-sdk";
 import {
-  useApprovalWorkflowMissing,
+  useDraftConfirmRefused,
   useConfirmDraftPurchaseOrder,
   type UnconfirmedPurchaseOrder,
 } from "@/hooks/useOpenPurchaseOrders";
+
+/**
+ * Confirm a draft in place, unless the server would refuse it for want of an
+ * approval workflow: the order's own screen says what is missing then.
+ */
+function ConfirmDraftButton({
+  order,
+  onConfirm,
+}: {
+  order: UnconfirmedPurchaseOrder;
+  onConfirm: (order: UnconfirmedPurchaseOrder) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  const refused = useDraftConfirmRefused(order.id);
+  if (refused) return null;
+  return (
+    <Button variant="outline" size="sm" onClick={() => onConfirm(order)}>
+      {t("receive.unconfirmedOrders.confirm", { number: order.number })}
+    </Button>
+  );
+}
 
 /** Draft and approval-waiting orders named in place of the waiting note. */
 export default function UnconfirmedOrdersNotice({
@@ -22,10 +43,7 @@ export default function UnconfirmedOrdersNotice({
   const navigate = useNavigate();
   // Choosing the supplier already holds the sheet: leaving it asks first.
   const { guardNavigate, confirmDialogProps } = useNavLeaveGuard();
-  // Where no workflow could take an order that needs approval, confirming is
-  // refused; the order's own screen says what is missing.
-  const workflowMissing = useApprovalWorkflowMissing();
-  const canConfirm = useCanWrite("purchase_orders") && !workflowMissing;
+  const canWrite = useCanWrite("purchase_orders");
   const confirmDraftOrder = useConfirmDraftPurchaseOrder();
   const [draftToConfirm, setDraftToConfirm] =
     useState<UnconfirmedPurchaseOrder | null>(null);
@@ -58,16 +76,11 @@ export default function UnconfirmedOrdersNotice({
               >
                 {t("receive.unconfirmedOrders.open", { number: order.number })}
               </Button>
-              {order.status === "DRAFT" && canConfirm && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setDraftToConfirm(order)}
-                >
-                  {t("receive.unconfirmedOrders.confirm", {
-                    number: order.number,
-                  })}
-                </Button>
+              {order.status === "DRAFT" && canWrite && (
+                <ConfirmDraftButton
+                  order={order}
+                  onConfirm={setDraftToConfirm}
+                />
               )}
             </div>
           </div>
