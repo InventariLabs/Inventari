@@ -41,6 +41,12 @@ says what the release does rather than what changed since them.
   Nothing tells the app whether one is connected, and someone with only a
   camera went looking for hardware they did not have. A connected scanner
   still works there; wider screens keep the hint.
+- Picking and confirming several documents say what really happens. Confirming
+  the selected drafts no longer says stock is booked, and drafts sent for
+  approval are counted apart from confirmed ones. A dispatch already picked is
+  not offered for picking again, the summary of a finished round leaves out
+  documents already completed or cancelled, and "Resume" gives you the task
+  only once the session is yours.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.
