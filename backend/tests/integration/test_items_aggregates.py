@@ -480,7 +480,8 @@ class TestTheFooterNamesItsSource:
 
     The list stands on the module's front screen, beside "Stock on a date"
     and "Statistics" — both of which read the cost ledger. The footer reads the price from the ledger, not from the record: a delivery posted
-    by document moves the footer, and a price corrected on a card does not.
+    by document moves the footer, and correcting a record's price moves
+    the open layer behind it too.
 
     That holds for the whole organization. A filtered slice gets no ledger
     figure at all — the layers know products, not shelves.
@@ -679,13 +680,13 @@ class TestTheFooterNamesItsSource:
         # The receipt posted a layer: 3 x 4.50 = 13.50 on the shelf.
         assert _aggregates(client, auth_headers)['total_value'] == pytest.approx(13.5)
 
-        # Correcting the card's price is not a purchase, so it does not
-        # change what the stock cost.
+        # Correcting the record's price moves the open layer it opened,
+        # so the ledger's value of the stock follows the corrected price.
         _reprice(client, auth_headers, item, '100.00')
 
         data = _aggregates(client, auth_headers)
         assert data['value_source'] == 'valuation_layers'
-        assert data['total_value'] == pytest.approx(13.5)
+        assert data['total_value'] == pytest.approx(300.0)
         assert data['unpriced_count'] == 0
 
     def test_records_without_a_cost_history_are_counted_out_loud(
