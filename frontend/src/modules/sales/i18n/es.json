@@ -436,7 +436,9 @@
     "seeOrders": "Ver los pedidos que le esperan",
     "rowRefused": "Fila {{row}}: {{reason}}",
     "analyzeFailed": "No se pudo leer este archivo como hoja de cálculo. Compruebe que sea un archivo .xlsx o .csv válido e inténtelo de nuevo.",
-    "noRows": "El archivo tiene nombres de columnas, pero ninguna fila que importar."
+    "noRows": "El archivo tiene nombres de columnas, pero ninguna fila que importar.",
+    "needs": "La hoja necesita una columna con el nombre del cliente, otra con la cantidad y el SKU o el código de barras del producto.",
+    "guideLink": "Cómo preparar la hoja"
   },
   "guide": {
     "heading": "Cómo funciona la venta aquí",

@@ -103,7 +103,8 @@
       "square": "Square",
       "tape": "Tape",
       "tapeWithoutDescription": "Tape without description"
-    }
+    },
+    "downloadNone": "Download labels"
   },
   "quickAdd": {
     "title": "New Product",
