@@ -165,10 +165,10 @@
     "added_few": "Dodano {{count}} produkty.",
     "added_many": "Dodano {{count}} produktów.",
     "added_other": "Dodano {{count}} produktu.",
-    "addedToExisting_one": "{{count}} rekord dodany do produktu, który już masz. Widać go w liście jako osobny wiersz pod tą samą nazwą.",
-    "addedToExisting_few": "{{count}} rekordy dodane do produktów, które już masz. Każdy widać w liście jako osobny wiersz pod tą samą nazwą.",
-    "addedToExisting_many": "{{count}} rekordów dodanych do produktów, które już masz. Każdy widać w liście jako osobny wiersz pod tą samą nazwą.",
-    "addedToExisting_other": "{{count}} rekordu dodanego do produktów, które już masz. Każdy widać w liście jako osobny wiersz pod tą samą nazwą.",
+    "addedToExisting_one": "{{count}} rekord dodany do produktu, który już masz. Widać go w liście jako osobny wiersz pod nazwą tego produktu.",
+    "addedToExisting_few": "{{count}} rekordy dodane do produktów, które już masz. Każdy widać w liście jako osobny wiersz pod nazwą tego produktu.",
+    "addedToExisting_many": "{{count}} rekordów dodanych do produktów, które już masz. Każdy widać w liście jako osobny wiersz pod nazwą tego produktu.",
+    "addedToExisting_other": "{{count}} rekordu dodanego do produktów, które już masz. Każdy widać w liście jako osobny wiersz pod nazwą tego produktu.",
     "fields": {
       "name": "Nazwa produktu",
       "quantity": "Ilość",
@@ -223,7 +223,7 @@
       },
       "notes": {
         "add": "Każdy wiersz zostaje dodany, więc istniejące stany rosną.",
-        "skip": "Wiersz wskazujący istniejący stan jest pomijany. Pozostałe są dodawane.",
+        "skip": "Wiersz wskazujący istniejący stan jest pomijany. Pozostałe są dodawane, także wiersz z miejscem, w którym produktu jeszcze nie ma.",
         "overwrite": "Wiersz wskazujący istniejący stan nadpisuje swoimi kolumnami ten zapis, a kolumną ilości ustawia jego stan ruchem korekty magazynowej."
       },
       "noCodesInFile": "Żaden wiersz nie ma identyfikatora rekordu, kodu etykiety, SKU ani kodu kreskowego, więc wiersze dopasują się do istniejącego stanu tylko po nazwie i marce.",
@@ -236,10 +236,32 @@
     "matchedUpdated_few": "Zaktualizowano {{count}} produkty",
     "matchedUpdated_many": "Zaktualizowano {{count}} produktów",
     "matchedUpdated_other": "Zaktualizowano {{count}} produktów",
-    "matchedSkipped_one": "Pominięto {{count}} produkt",
-    "matchedSkipped_few": "Pominięto {{count}} produkty",
-    "matchedSkipped_many": "Pominięto {{count}} produktów",
-    "matchedSkipped_other": "Pominięto {{count}} produktów",
+    "matchedSkipped_one": "Pominięto {{count}} wiersz",
+    "matchedSkipped_few": "Pominięto {{count}} wiersze",
+    "matchedSkipped_many": "Pominięto {{count}} wierszy",
+    "matchedSkipped_other": "Pominięto {{count}} wiersza",
+    "rows": {
+      "title": "Co stało się z każdym wierszem",
+      "outcome": {
+        "joined": "Dodane do produktu, który już jest",
+        "updated": "Zaktualizowane",
+        "skipped": "Pominięte",
+        "added": "Dodane, bez dopasowania do produktu, który już był"
+      },
+      "matchedBy": {
+        "record_id": "Dopasowany do „{{product}}” po identyfikatorze rekordu.",
+        "label_code": "Dopasowany do „{{product}}” po kodzie etykiety.",
+        "sku": "Dopasowany do „{{product}}” po SKU.",
+        "barcode": "Dopasowany do „{{product}}” po kodzie kreskowym.",
+        "name": "Dopasowany do „{{product}}” po nazwie."
+      },
+      "nameNotUsed": "Rekord nosi nazwę „{{product}}”; nazwa z wiersza nie została użyta.",
+      "renamed": "Nazwa to teraz „{{name}}”.",
+      "because": {
+        "new_location": "Tego produktu nie było jeszcze w tym miejscu.",
+        "records_written": "Wcześniejsze wiersze zaktualizowały już wszystkie rekordy tego produktu, więc ten został dodany."
+      }
+    },
     "grocyMove": {
       "pickBody": "Grocy trzyma wszystko w jednym pliku, grocy.db, w swoim folderze data. W instalacji w Dockerze to wolumen podpięty pod /config/data albo /var/www/data. Skopiuj plik przy zatrzymanym Grocy albo weź go z kopii zapasowej Grocy.",
       "inFile": "W tym pliku",

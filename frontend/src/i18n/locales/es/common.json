@@ -1576,6 +1576,8 @@
     "complete": "Importación completada",
     "statsTotal": "Total",
     "statsImported": "Importados",
+    "statsUpdated": "Actualizados",
+    "statsSkipped": "Sin cambios",
     "statsFailed": "Fallidos",
     "firstErrors": "Primeros errores",
     "rowsCountedNote": "Las filas se numeran desde la primera fila de datos, bajo el encabezado.",

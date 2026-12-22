@@ -1574,6 +1574,8 @@
     "complete": "Import complete",
     "statsTotal": "Total",
     "statsImported": "Imported",
+    "statsUpdated": "Updated",
+    "statsSkipped": "Left alone",
     "statsFailed": "Failed",
     "firstErrors": "First few errors",
     "rowsCountedNote": "Rows are numbered from the first row of data, below the header.",

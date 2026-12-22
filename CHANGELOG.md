@@ -76,6 +76,12 @@ says what the release does rather than what changed since them.
   sight after it is switched back on; they are still not sent. Each log row
   shows the attempt number and the product or document and quantity it is
   about.
+- An import's result lists every row that was added, filed under a product
+  already here, updated or left alone, with the product it was matched to and
+  what matched it: a barcode, say, or the name. A row filed by its barcode
+  under a product of another name says so, rows updated and left alone have
+  their own counts beside the total, and the exported Read me and the guide
+  say what a barcode on a product does.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.

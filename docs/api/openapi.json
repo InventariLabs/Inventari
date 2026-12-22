@@ -67955,6 +67955,80 @@
         "title": "ImportPreviewRow",
         "description": "A single row from the import preview.\n\nColumns are dynamic (driven by the source file's headers), so the row is\nrepresented as a flat dict mapping column name \u2192 primitive value. The model\nserialises back to the underlying dict, preserving the wire format the\nfrontend already expects."
       },
+      "ImportRowOutcome": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "added",
+              "joined",
+              "updated",
+              "skipped"
+            ],
+            "title": "Outcome"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "matched_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "record_id",
+                  "label_code",
+                  "sku",
+                  "barcode",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched By"
+          },
+          "added_because": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "new_location",
+                  "records_written"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added Because"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "name",
+          "outcome"
+        ],
+        "title": "ImportRowOutcome",
+        "description": "What became of one row of a sheet that was not refused, and why."
+      },
       "InRepairItem": {
         "properties": {
           "item_id": {
@@ -71691,6 +71765,11 @@
             "title": "Joined Existing",
             "default": 0
           },
+          "joined_earlier": {
+            "type": "integer",
+            "title": "Joined Earlier",
+            "default": 0
+          },
           "updated": {
             "type": "integer",
             "title": "Updated",
@@ -71712,6 +71791,14 @@
             },
             "type": "array",
             "title": "Errors",
+            "default": []
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRowOutcome"
+            },
+            "type": "array",
+            "title": "Rows",
             "default": []
           },
           "refused_file": {
@@ -71772,7 +71859,7 @@
           "failed"
         ],
         "title": "ItemImportResponse",
-        "description": "What one import did \u2014 including the org data it founded on the way.\n\nA sheet may name locations and categories the organization does not\nhave yet; with auto-create on, the importer founds them. Their names\ntravel back so the reader learns what the file added beside the\nproducts, instead of finding new tiles in the storage tree later.\n\n``updated`` and ``skipped`` count the rows whose Label Code named a\nproduct the organization already had, under the update mode the reader\nchose; both stay zero when the import only adds.\n\nA row of a sheet with a quantity column per location counts once for every\nlocation it puts stock into, in ``total`` as in ``imported``.\n\n``joined_existing`` counts the imported rows filed under a product that\nalready existed \u2014 by its barcode, or by its name and brand \u2014 and so added\nstock to it rather than making a new product. A product two rows of one\nsheet make together counts its second row here.\n\nA Grocy database file answers in the same shape, its products and\nbatches standing for rows: ``skipped`` then counts what an earlier run of\nthe file already brought, ``created_suppliers`` the stores it founded,\nand ``left_behind`` what the file holds that the move did not bring. A\nsheet leaves both empty."
+        "description": "What one import did \u2014 including the org data it founded on the way.\n\nA sheet may name locations and categories the organization does not\nhave yet; with auto-create on, the importer founds them. Their names\ntravel back so the reader learns what the file added beside the\nproducts, instead of finding new tiles in the storage tree later.\n\n``updated`` and ``skipped`` count the rows that named stock the\norganization already had, under the mode the reader chose; a product\nwithout stock that is already here counts as skipped in every mode.\n``rows`` says of every row that was not refused what became of it and\nwhich product it was matched to; the refused ones are in ``errors``.\n\nA row of a sheet with a quantity column per location counts once for every\nlocation it puts stock into, in ``total`` as in ``imported``.\n\n``joined_existing`` counts the imported rows filed under a product that\nalready existed \u2014 by its barcode, or by its name and brand \u2014 and so added\nstock to it rather than making a new product. A product two rows of one\nsheet make together counts its second row here, and ``joined_earlier``\nsays how many of these joined a product the file itself made, not one the\norganization had before it.\n\nA Grocy database file answers in the same shape, its products and\nbatches standing for rows: ``skipped`` then counts what an earlier run of\nthe file already brought, ``created_suppliers`` the stores it founded,\nand ``left_behind`` what the file holds that the move did not bring. A\nsheet leaves both empty, and a move leaves ``rows`` empty."
       },
       "ItemListResponse": {
         "properties": {
