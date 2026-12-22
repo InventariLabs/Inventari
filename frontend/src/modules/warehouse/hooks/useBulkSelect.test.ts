@@ -259,9 +259,11 @@ describe("useBulkSelect", () => {
     });
     // Only drafts are tried, in list order; the confirmed one is left alone.
     expect(confirm.mock.calls.map((c) => c[0])).toEqual(["1", "3", "4"]);
-    expect(onConfirmed).toHaveBeenCalledWith(2, [
-      { doc: docs[2], error: refusal },
-    ]);
+    expect(onConfirmed).toHaveBeenCalledWith(
+      2,
+      [{ doc: docs[2], error: refusal }],
+      0,
+    );
     // The refused draft stays selected so it can be fixed and retried.
     expect([...result.current.selectedIds]).toEqual(["3"]);
   });

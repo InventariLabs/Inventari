@@ -28,11 +28,17 @@ const order: Order = {
   confirmed_at: null,
   ended_at: null,
   shipped_on: null,
+  payment_state: "unpaid",
+  paid: "0.00",
+  owed_now: "0.00",
+  balance_to_return: "0.00",
+  due_on: null,
   customer_reference: null,
   note: null,
   reason: null,
   lines: [
     {
+      product_id: "p-1",
       name: "Jam",
       unit: "pcs",
       quantity: "2.000",
@@ -558,6 +564,86 @@ describe("the customer's order page", () => {
     await user.click(await screen.findByRole("button", { name: /^Set / }));
     expect(screen.getByRole("button", { name: "Send order" })).toBeEnabled();
   });
+
+  it.each<[string, Partial<Order>, string[]]>([
+    [
+      "an order not handed over yet",
+      {},
+      ["Nothing to pay yet. Payment falls due once the goods are handed over."],
+    ],
+    [
+      "money owed after the handover",
+      { state: "shipped", owed_now: "26.10", due_on: "2026-12-14" },
+      [
+        "To pay: PLN 26.10, by Mon, 12/14",
+        "Arrange how to pay with Zofia Preserves.",
+      ],
+    ],
+    [
+      "a part already paid",
+      {
+        state: "shipped",
+        payment_state: "partly_paid",
+        paid: "10.00",
+        owed_now: "16.10",
+      },
+      ["To pay: PLN 16.10", "Paid so far: PLN 10.00"],
+    ],
+    [
+      "an order paid for",
+      { state: "shipped", payment_state: "paid", paid: "26.10" },
+      ["Paid"],
+    ],
+    [
+      "an advance on an order still to come",
+      { state: "confirmed", payment_state: "advance", paid: "5.00" },
+      [
+        "Nothing to pay yet. Payment falls due once the goods are handed over.",
+        "Paid so far: PLN 5.00",
+      ],
+    ],
+    [
+      "goods handed over and all returned",
+      { state: "closed" },
+      ["Nothing to pay"],
+    ],
+    [
+      "money to give back",
+      {
+        state: "cancelled",
+        payment_state: "paid",
+        paid: "26.10",
+        balance_to_return: "26.10",
+      },
+      ["To be returned to you: PLN 26.10. Arrange it with Zofia Preserves."],
+    ],
+  ])("says what the money is for %s", async (_name, changes, lines) => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ orders: [{ ...order, ...changes }] })),
+      ),
+    );
+    open();
+
+    for (const line of lines) {
+      expect(await screen.findByText(line)).toBeVisible();
+    }
+  });
+
+  it.each(["refused", "withdrawn", "cancelled"] as const)(
+    "says nothing about money on a %s order that holds none",
+    async (state) => {
+      server.use(
+        http.get(`${ROOT}/page`, () =>
+          HttpResponse.json(live({ orders: [{ ...order, state }] })),
+        ),
+      );
+      open();
+
+      expect(await screen.findByText("ZK/1")).toBeInTheDocument();
+      expect(screen.queryByText(/to pay|paid/i)).not.toBeInTheDocument();
+    },
+  );
 
   it("keeps the asked value beside what was confirmed differently", async () => {
     server.use(
@@ -1149,5 +1235,272 @@ describe("the customer's order page", () => {
     expect(
       await screen.findByText("We do not know this link"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("an order still waiting on the customer's page", () => {
+  const mine: Order = {
+    ...order,
+    wanted_date: "2026-12-04",
+    customer_reference: "PO-7",
+    note: "No raisins",
+  };
+
+  /** The page over `orders`, with whatever is sent recorded. */
+  function serve(orders: () => Order[], changes: Partial<Content> = {}) {
+    const sends: Record<string, unknown>[] = [];
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ ...changes, orders: orders() })),
+      ),
+      http.post(`${ROOT}/basket`, priced),
+      http.post(`${ROOT}/orders`, async ({ request }) => {
+        sends.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json(
+          { order_id: "o-2", number: "ZK/2", receipt_mailed: false },
+          { status: 201 },
+        );
+      }),
+    );
+    return sends;
+  }
+
+  const change = async (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(await screen.findByRole("button", { name: "Change order" }));
+
+  const precedes = (first: Element, second: Element) =>
+    Boolean(
+      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+  it("stands above the offer, and the answered orders below it", async () => {
+    serve(() => [
+      mine,
+      { ...order, id: "o-0", number: "ZK/0", state: "shipped" },
+    ]);
+    open();
+
+    const offer = await screen.findByRole("heading", { name: "Offer" });
+    expect(precedes(screen.getByText("ZK/1"), offer)).toBe(true);
+    expect(precedes(offer, screen.getByText("ZK/0"))).toBe(true);
+    expect(
+      screen.getByRole("heading", { name: "Other orders" }),
+    ).toBeInTheDocument();
+  });
+
+  it("is changed with its quantities, day and notes, as one order replacing it", async () => {
+    let orders = [mine];
+    const sends = serve(() => orders);
+    const user = userEvent.setup();
+    open();
+
+    await change(user);
+
+    expect(
+      screen.getByRole("heading", { name: "Changing order ZK/1" }),
+    ).toHaveFocus();
+    expect(await quantity()).toHaveValue("2");
+    expect(screen.getByRole("combobox", { name: "Wanted day" })).toHaveValue(
+      "2026-12-04",
+    );
+    expect(screen.getByDisplayValue("PO-7")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("No raisins")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Still waiting for confirmation/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Change order" }),
+    ).not.toBeInTheDocument();
+
+    orders = [
+      { ...mine, id: "o-2", number: "ZK/2" },
+      { ...mine, state: "withdrawn" },
+    ];
+    await user.click(
+      screen.getByRole("button", { name: "Send the changed order" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "It replaces order ZK/1, which is now withdrawn.",
+      ),
+    ).toBeInTheDocument();
+    expect(sends).toEqual([
+      {
+        key: expect.any(String),
+        replaces: "o-1",
+        wanted_date: "2026-12-04",
+        customer_reference: "PO-7",
+        note: "No raisins",
+        lines: [{ product_id: "p-1", quantity: "2" }],
+      },
+    ]);
+  });
+
+  it("is named before a second order is sent on top of it", async () => {
+    const sends = serve(() => [mine]);
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "1");
+
+    expect(
+      screen.getByText(/Still waiting for confirmation: ZK\/1 \(.*4/),
+    ).toHaveTextContent("What you send now comes on top of it.");
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+    await waitFor(() => expect(sends).toHaveLength(1));
+    expect(sends[0]).not.toHaveProperty("replaces");
+  });
+
+  it("stays as it was when the change is dropped", async () => {
+    serve(() => [mine]);
+    const user = userEvent.setup();
+    open();
+
+    await change(user);
+    await user.click(
+      screen.getByRole("button", { name: "Keep the order as it was" }),
+    );
+
+    expect(await quantity()).toHaveValue("");
+    expect(screen.queryByDisplayValue("No raisins")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Offer" })).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "Change order" }),
+    ).toBeInTheDocument();
+  });
+
+  it("answered meanwhile is not doubled unless the customer asks for a new order", async () => {
+    let state: Order["state"] = "waiting";
+    const sends = serve(() => [{ ...mine, state }]);
+    server.use(
+      http.post(
+        `${ROOT}/orders`,
+        () => {
+          state = "confirmed";
+          return HttpResponse.json(
+            {
+              detail: {
+                code: "ORDER_LINK_ORDER_CONFIRMED",
+                message:
+                  "The order is already confirmed, so it cannot be withdrawn",
+              },
+            },
+            { status: 409 },
+          );
+        },
+        { once: true },
+      ),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await change(user);
+    await user.click(
+      screen.getByRole("button", { name: "Send the changed order" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Order ZK/1 cannot be changed",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send order" })).toBeDisabled();
+    expect(
+      screen.queryByText(/so it cannot be withdrawn/),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Continue as a new order" }),
+    );
+    expect(await quantity()).toHaveValue("2");
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+
+    await waitFor(() => expect(sends).toHaveLength(1));
+    expect(sends[0]).not.toHaveProperty("replaces");
+    expect(sends[0]).toMatchObject({ note: "No raisins" });
+  });
+
+  it("says what of it the offer no longer holds, and that its day has gone", async () => {
+    serve(() => [
+      {
+        ...mine,
+        wanted_date: "2026-11-27",
+        lines: [
+          ...mine.lines,
+          { ...mine.lines[0], product_id: "p-gone", name: "Honey" },
+        ],
+      },
+    ]);
+    const user = userEvent.setup();
+    open();
+
+    await change(user);
+
+    expect(
+      screen.getByText("Left out, because it is not on offer now: Honey."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "cannot be chosen any more. Pick another day.",
+    );
+    expect(
+      screen.queryByText("Your order was not sent"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Send the changed order" }),
+    ).toBeDisabled();
+  });
+
+  it("keeps the reason a withdrawal was refused above the offer", async () => {
+    let state: Order["state"] = "waiting";
+    serve(() => [{ ...mine, state }]);
+    server.use(
+      http.post(`${ROOT}/orders/o-1/withdraw`, () => {
+        state = "confirmed";
+        return HttpResponse.json(
+          {
+            detail: {
+              code: "ORDER_LINK_ORDER_CONFIRMED",
+              message: "Already confirmed",
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Withdraw order" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Yes, withdraw" }));
+
+    expect(await screen.findByText("Confirmed")).toBeInTheDocument();
+    expect(
+      precedes(
+        screen.getByRole("alert"),
+        screen.getByRole("heading", { name: "Offer" }),
+      ),
+    ).toBe(true);
+  });
+
+  it("can be changed from the card shown right after sending", async () => {
+    let orders: Order[] = [];
+    serve(() => orders);
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "2");
+    orders = [{ ...mine, id: "o-2", number: "ZK/2" }];
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+    await screen.findByText("We have your order ZK/2");
+    await change(user);
+
+    expect(
+      screen.getByRole("heading", { name: "Changing order ZK/2" }),
+    ).toHaveFocus();
+    expect(await quantity()).toHaveValue("2");
+    expect(screen.getByDisplayValue("No raisins")).toBeInTheDocument();
   });
 });

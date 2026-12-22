@@ -103,7 +103,8 @@
       "square": "Quadratisch",
       "tape": "Band",
       "tapeWithoutDescription": "Band ohne Beschreibung"
-    }
+    },
+    "downloadNone": "Etiketten herunterladen"
   },
   "quickAdd": {
     "title": "Neues Produkt",

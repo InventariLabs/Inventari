@@ -111,7 +111,8 @@
       "square": "Kwadratowa",
       "tape": "Taśma",
       "tapeWithoutDescription": "Taśma bez opisu"
-    }
+    },
+    "downloadNone": "Pobierz etykiety"
   },
   "quickAdd": {
     "title": "Nowy produkt",

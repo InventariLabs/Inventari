@@ -84,7 +84,11 @@
     "noMatchHint": "The search reads what a card shows — a name, a number or a type — on this tab only. Try another word, or another tab.",
     "checkoutFor": "For {{holder}}",
     "checkoutUntil": "until {{date}}",
-    "checkoutAnyone": "The request names nobody: the approval covers the next checkout, whoever it goes to."
+    "checkoutAnyone": "The request names nobody: the approval covers the next checkout, whoever it goes to.",
+    "noWorkflow": "No approval workflow is switched on",
+    "noWorkflowHint": "Nothing can be sent for approval until a workflow is active. Set one up or switch one on under Workflows.",
+    "noWorkflowHintReadOnly": "Nothing can be sent for approval until a workflow is active. Ask someone who may configure approvals to set one up.",
+    "openWorkflows": "Open workflows"
   },
   "workflows": {
     "title": "Approval Workflows",

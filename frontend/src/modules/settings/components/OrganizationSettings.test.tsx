@@ -103,6 +103,18 @@ describe("OrganizationSettings — a viewer", () => {
     expect(await screen.findByText("Test Org")).toBeInTheDocument();
     expect(screen.queryByText("Document issuer")).toBeNull();
   });
+
+  it("reads the currency and the zone under the organization's name", async () => {
+    authState.user.role = "viewer";
+    renderSettings();
+
+    expect(await screen.findByText(/^PLN — /)).toBeInTheDocument();
+    expect(screen.getByText("Timezone")).toBeInTheDocument();
+    expect(
+      screen.getByText("Only an administrator can change these."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
 });
 
 describe("OrganizationSettings — currency", () => {

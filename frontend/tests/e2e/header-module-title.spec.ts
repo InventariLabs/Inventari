@@ -4,11 +4,11 @@ import { test, expect } from "./fixtures/auth";
  * The module switcher sits in the phone header beside the search, the
  * notification and the account buttons, and takes the room they leave.
  *
- * The name stays on one line there, whatever the language: a name with a
- * space in it wrapped onto two lines at phone width, and an unbroken word
- * such as the German "Geräteverfolgung" ran under the search button. Where
- * the name is wider than the room, the trigger cuts it short with an
- * ellipsis instead of covering the buttons beside it.
+ * The name may take up to two lines inside the switch, whatever the language:
+ * a name wider than the room wraps instead of ending in an ellipsis, and an
+ * unbroken word such as the German "Geräteverfolgung" breaks inside itself
+ * rather than run under the search button. The switch still ends before the
+ * search button, and the name stays inside both its switch and the header.
  */
 test.describe("the header's module name stays in its own box", () => {
   for (const { width, language } of [
@@ -57,26 +57,32 @@ test.describe("the header's module name stays in its own box", () => {
       const name = switcher.locator("span").first();
       const nameBox = (await name.boundingBox())!;
       const headerBox = (await header.boundingBox())!;
+      expect(nameBox.x).toBeGreaterThanOrEqual(switchBox.x - 0.5);
+      expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(
+        switchBox.x + switchBox.width + 0.5,
+      );
+      expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(searchBox.x + 0.5);
+      expect(nameBox.y).toBeGreaterThanOrEqual(switchBox.y - 0.5);
+      expect(nameBox.y + nameBox.height).toBeLessThanOrEqual(
+        switchBox.y + switchBox.height + 0.5,
+      );
       expect(nameBox.y).toBeGreaterThanOrEqual(headerBox.y - 0.5);
       expect(nameBox.y + nameBox.height).toBeLessThanOrEqual(
         headerBox.y + headerBox.height + 0.5,
       );
-      // One line of text: the trigger and its name cannot grow into the
-      // actions, so the name is cut where it is wider than the room.
-      expect(nameBox.height).toBeLessThan(28);
+      // Two lines of the trigger's own leading, not a clipped one-line name.
+      const nameStyle = await name.evaluate((el) => {
+        const computed = getComputedStyle(el);
+        return {
+          lineHeight: parseFloat(computed.lineHeight),
+          textOverflow: computed.textOverflow,
+        };
+      });
+      expect(nameBox.height).toBeLessThanOrEqual(nameStyle.lineHeight * 2 + 1);
+      expect(nameStyle.textOverflow).not.toBe("ellipsis");
       expect(
-        await name.evaluate(
-          (el) => getComputedStyle(el).textOverflow === "ellipsis",
-        ),
+        await name.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
-      if (width === 390) {
-        // The Polish name with a space fits whole at this width; the
-        // ellipsis is only the stop for a name the actions leave no room
-        // for.
-        expect(
-          await name.evaluate((el) => el.scrollWidth <= el.clientWidth),
-        ).toBe(true);
-      }
 
       expect(
         await page.evaluate(

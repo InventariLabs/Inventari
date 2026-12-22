@@ -37,6 +37,7 @@ from ._service_crud import (
 from ._service_crud import (
     update_purchase_order as _update_po,
 )
+from ._service_po_completion import held_on_arrival
 from ._service_workflow import POHasOpenReceiptsError
 from ._service_workflow import close_purchase_order as _close_po
 from ._update_canon import refuse_named_nulls
@@ -150,7 +151,13 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
         po = await _get_po(db, org_id, po_id)
         if not po:
             raise NotFoundException('purchase_order', get_current_lang())
-        return PurchaseOrderSchema.model_validate(po)
+        answer = PurchaseOrderSchema.model_validate(po)
+        held = await held_on_arrival(db, org_id, po)
+        answer.lines = [
+            line.model_copy(update={'quantity_held': held.get(line.id, Decimal('0'))})
+            for line in answer.lines
+        ]
+        return answer
 
     @router.patch('/{po_id}', response_model=PurchaseOrderSchema)
     async def update_purchase_order(

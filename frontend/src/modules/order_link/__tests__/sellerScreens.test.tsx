@@ -260,6 +260,74 @@ describe("the order links screen", () => {
     expect(search()).toContain("tab=");
   });
 
+  it("adds a customer in the dialog, then issues and copies their link there", async () => {
+    server.use(
+      http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),
+      http.get("*/partners", () => HttpResponse.json(onePage([]))),
+      http.get("*/partners/partner-1", () => HttpResponse.json(partner)),
+      http.post("*/partners", () =>
+        HttpResponse.json(partner, { status: 201 }),
+      ),
+      http.get("*/order-link/partners/partner-1/link", () =>
+        HttpResponse.json(none),
+      ),
+      http.post("*/order-link/partners/partner-1/link", () =>
+        HttpResponse.json({ url: "https://shop.example/public/order#new" }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <LinksPage />
+      </PageHeaderContext.Provider>,
+    );
+    const copied = vi.spyOn(navigator.clipboard, "writeText");
+    await user.click(
+      await screen.findByRole("button", { name: "Issue a link" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Issue a link" });
+    expect(
+      within(dialog).getByRole("button", { name: "Issue and copy" }),
+    ).toBeDisabled();
+    const openAdding = async () => {
+      await user.click(
+        within(dialog).getByRole("combobox", { name: "Customer" }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Add customer" }),
+      );
+    };
+
+    // Escape closes the form inside the dialog first, not the dialog.
+    await openAdding();
+    expect(
+      within(dialog).getByRole("textbox", { name: "Name" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(
+      within(dialog).queryByRole("textbox", { name: "Name" }),
+    ).not.toBeInTheDocument();
+    expect(dialog).toBeInTheDocument();
+
+    await openAdding();
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "Name" }),
+      partner.name,
+    );
+    await user.click(
+      within(dialog).getByTestId("partner-inline-create-submit"),
+    );
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Issue and copy" }),
+    );
+
+    await waitFor(() =>
+      expect(copied).toHaveBeenCalledWith(
+        "https://shop.example/public/order#new",
+      ),
+    );
+  });
+
   it("says no customer matches, not no link matches, in the issue-a-link customer picker", async () => {
     server.use(
       http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),

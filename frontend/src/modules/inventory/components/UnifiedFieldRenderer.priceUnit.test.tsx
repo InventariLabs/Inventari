@@ -62,8 +62,11 @@ describe("purchase price says which unit it is per", () => {
     renderPrice({ purchase_price: "45", uom_id: "2" });
 
     await waitFor(() =>
-      expect(screen.getByText(/per 1 kg/i)).toBeInTheDocument(),
+      expect(
+        screen.getByLabelText("Purchase price per 1 kg"),
+      ).toBeInTheDocument(),
     );
+    expect(screen.getByText("Purchase price per 1 kg")).toBeInTheDocument();
   });
 
   it("asks a gram product for the price of a kilogram", async () => {
@@ -87,6 +90,16 @@ describe("purchase price says which unit it is per", () => {
     );
   });
 
+  it("says a correction also moves the stock on hand and recipe costs", async () => {
+    renderPrice({ purchase_price: "45", uom_id: "2" });
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(/also changes the value of the stock on hand/i),
+      ).toBeInTheDocument(),
+    );
+  });
+
   it("stays quiet when no unit has been chosen", async () => {
     renderPrice({ purchase_price: "45" });
 
@@ -105,11 +118,11 @@ describe("the unit in the hint is named the way the unit picker names it", () =>
 
   // "3" is the Piece in the mocked catalogue, whose symbol is the raw "pcs".
   it.each([
-    ["pl", /Za 1 szt\./],
-    ["de", /Pro 1 Stk\./],
-    ["es", /Por 1 uds\./],
-    ["fr", /Pour 1 pcs\./],
-    ["en", /Per 1 pcs\./],
+    ["pl", /za 1 szt\./],
+    ["de", /pro 1 Stk\./],
+    ["es", /por 1 uds\./],
+    ["fr", /pour 1 pcs/],
+    ["en", /per 1 pcs/],
   ])("in %s", async (language, hint) => {
     await i18n.changeLanguage(language);
     renderPrice({ purchase_price: "45", uom_id: "3" });

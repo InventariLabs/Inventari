@@ -7,8 +7,9 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  *
  * The place's label appends the partner's whole name ("Stoisko · u partnera
  * …"), and QA saw a record at a long-named partner wrap its place to four
- * lines plus the road at 1920 px, seven at 1440 px. The cell now limits the
- * leaf to two lines and keeps the whole path in the link's tooltip.
+ * lines plus the road at 1920 px, seven at 1440 px. The cell limits the leaf
+ * and the road to two lines each and keeps the whole path in the link's
+ * tooltip.
  */
 const PARTNER =
   "E2E-Hurtownia Zdrowej Żywności i Napojów Naturalnych Sp. z o.o. Oddział Białystok";
@@ -78,7 +79,8 @@ for (const width of [1920, 1440]) {
       expect(leafMetrics.lines).toBeLessThanOrEqual(2.1);
       expect(leafMetrics.clipped).toBe(true);
 
-      // Leaf plus the road to it, and no more: the row keeps its height.
+      // Leaf plus the road to it, and no more: the leaf keeps two lines and
+      // the road two, so the row holds at most four of the link's lines.
       const cellMetrics = await link.evaluate((el) => {
         const cell = el.closest("td")!;
         const style = getComputedStyle(cell);
@@ -91,7 +93,7 @@ for (const width of [1920, 1440]) {
       });
       expect(
         (cellMetrics.height - cellMetrics.padding) / cellMetrics.lineHeight,
-      ).toBeLessThanOrEqual(3.1);
+      ).toBeLessThanOrEqual(4.1);
     } finally {
       if (itemId) await api.deleteItem(token, itemId);
       for (const id of locationIds.reverse())

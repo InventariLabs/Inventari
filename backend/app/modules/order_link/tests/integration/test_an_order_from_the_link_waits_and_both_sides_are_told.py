@@ -713,12 +713,18 @@ class TestPublicAnswersListTheirFields:
             'confirmed_at',
             'ended_at',
             'shipped_on',
+            'payment_state',
+            'paid',
+            'owed_now',
+            'balance_to_return',
+            'due_on',
             'customer_reference',
             'note',
             'reason',
             'lines',
         }
         assert set(content['orders'][0]['lines'][0]) == {
+            'product_id',
             'name',
             'unit',
             'quantity',

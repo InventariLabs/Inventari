@@ -296,7 +296,10 @@
     "selection_all_matching_one": "Alles, was den Filtern entspricht, ist ausgewählt ({{count}} Gerät) — Ausmustern und Archivieren wirken auf das Ganze.",
     "selection_all_matching_other": "Alles, was den Filtern entspricht, ist ausgewählt ({{count}} Geräte) — Ausmustern und Archivieren wirken auf das Ganze.",
     "narrowed_to_location": "Nach Lagerort gefiltert: {{name}}",
-    "clear_narrowed": "Lagerortfilter aufheben"
+    "clear_narrowed": "Lagerortfilter aufheben",
+    "export_nothing": "Es gibt noch keine Geräte zum Exportieren.",
+    "bulk_assigned_one": "{{count}} Gerät an {{name}} ausgegeben",
+    "bulk_assigned_other": "{{count}} Geräte an {{name}} ausgegeben"
   },
   "table": {
     "columns": {
@@ -451,6 +454,7 @@
     "issued_by": "Ausgegeben von",
     "status_changed": "Status geändert",
     "type_status_changed": "Status",
+    "type_record_changed": "Änderung",
     "attestation_disputed": "Problem gemeldet von {{name}}",
     "type_disputed": "Problem gemeldet"
   },

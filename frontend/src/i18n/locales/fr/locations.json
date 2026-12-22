@@ -296,7 +296,7 @@
   },
   "usage": {
     "internal": "Ordinaire",
-    "customer": "Consommé",
+    "customer": "Épuisé",
     "inventory": "Perte",
     "production": "Production",
     "virtualNotice": "Emplacement système — son contenu ne compte pas dans les niveaux de stock."

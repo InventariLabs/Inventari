@@ -307,6 +307,19 @@ describe("ApiKeysPage", () => {
       screen.getByRole("link", { name: "Open the audit log" }),
     ).toHaveAttribute("href", "/settings/audit-log");
   });
+
+  it("keeps saying it once the last key is revoked and the list is empty", async () => {
+    server.use(
+      http.get("/api/v1/api-keys", () => HttpResponse.json(onePage([]))),
+    );
+    renderPage();
+
+    expect(await screen.findByText("No active API keys")).toBeInTheDocument();
+    expect(screen.getByText(/recorded in the audit log/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open the audit log" }),
+    ).toHaveAttribute("href", "/settings/audit-log");
+  });
 });
 
 /**

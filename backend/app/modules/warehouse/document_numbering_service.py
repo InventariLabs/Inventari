@@ -22,11 +22,17 @@ def _get_type_label(doc_type: str, type_labels: dict[str, str] | None) -> str:
     ``{TYPE_LABEL}`` promises what the profile's label table shows. The
     table may name some types and skip others, and the skipped one falls back
     to the short code, so a number never reads ``INTERNAL_OUT`` beside a screen
-    reading ``II``. The fallback is the same short code ``{TYPE}``
-    writes, so no path out of here can put an enum name on paper.
+    reading ``II``. A blank label is the same as a skipped one, and a legacy
+    spelling reads its canonical type's label. The fallback is the same short
+    code ``{TYPE}`` writes, so no path out of here can put an enum name on
+    paper.
     """
-    if type_labels and doc_type in type_labels:
-        return cast(str, type_labels[doc_type])
+    if type_labels:
+        label = type_labels.get(doc_type)
+        if label is None:
+            label = type_labels.get(dt.normalize(doc_type))
+        if isinstance(label, str) and label.strip():
+            return label.strip()
     return dt.short_code(doc_type)
 
 

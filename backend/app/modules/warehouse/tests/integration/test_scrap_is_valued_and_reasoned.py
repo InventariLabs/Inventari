@@ -314,6 +314,98 @@ class TestScrapReachesTheWasteReport:
 
 
 @pytest.mark.integration
+class TestAScrapNamesItsPlace:
+    def test_a_scrap_without_a_source_place_is_refused(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        received_item: Item,
+    ) -> None:
+        """The chosen place is part of every write-off, not a guess from a line."""
+        resp = client.post(
+            f'{API}/documents',
+            headers=doc_auth_headers,
+            json={
+                'type': 'SCRAP',
+                'reason_code': 'DAMAGED',
+                'lines': [
+                    {
+                        'item_id': str(received_item.id),
+                        'expected_quantity': 1,
+                    }
+                ],
+            },
+        )
+        assert resp.status_code == 400, resp.text
+        assert resp.json()['detail']['code'] == 'DOCUMENT_TYPE_REQUIRES_SOURCE_LOCATION'
+
+
+@pytest.mark.integration
+class TestDamageStaysOutOfTheSavingsAdvice:
+    def _cost_analysis(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Any,
+    ) -> dict[str, Any]:
+        org.enabled_modules = [*org.enabled_modules, 'stats']
+        db_session.add(org)
+        db_session.commit()
+        response = client.get('/api/v1/stats/cost-analysis', headers=headers)
+        assert response.status_code == 200, response.text
+        return cast(dict[str, Any], response.json())
+
+    def test_a_damaged_write_off_is_waste_but_earns_no_savings_suggestion(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Any,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        received_item: Item,
+        db_session: Session,
+    ) -> None:
+        _post(
+            client,
+            doc_auth_headers,
+            _scrap_body(received_item, doc_target_location, reason_code='DAMAGED'),
+        )
+
+        data = self._cost_analysis(client, doc_auth_headers, db_session, doc_org)
+
+        assert data['total_wasted'] == 25.0
+        assert data['savings_opportunities'] == []
+
+    def test_an_expired_write_off_still_earns_a_savings_suggestion(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Any,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        received_item: Item,
+        db_session: Session,
+    ) -> None:
+        _post(
+            client,
+            doc_auth_headers,
+            _scrap_body(received_item, doc_target_location, reason_code='EXPIRED'),
+        )
+
+        data = self._cost_analysis(client, doc_auth_headers, db_session, doc_org)
+
+        assert data['total_wasted'] == 25.0
+        opportunity = next(
+            o
+            for o in data['savings_opportunities']
+            if o['product_name'] == doc_template.name
+        )
+        assert opportunity['wasted_amount'] == 25.0
+
+
+@pytest.mark.integration
 class TestScrapReason:
     def test_a_reason_outside_the_list_is_refused(
         self,

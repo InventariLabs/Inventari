@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDocumentTypeFormats } from "@/modules/warehouse/hooks/useDocumentProfile";
+import { numberingSeriesWouldChange } from "@/modules/warehouse/lib/exampleNumber";
 import type {
   DocumentProfile,
   DocumentProfileUpdate,
@@ -9,6 +11,19 @@ const toString = (v: string | number | null | undefined): string => {
   if (v === null || v === undefined) return "";
   return String(v);
 };
+
+/** Labels the screen has a field for; anything else in the saved table (the
+ *  sales order's `SO` label, for one) is carried through a save untouched. */
+const EDITABLE_TYPE_LABELS = new Set([
+  "IN",
+  "OUT",
+  "INT",
+  "INTERNAL_IN",
+  "INTERNAL_OUT",
+  "CORRECTION",
+  "SCRAP",
+  "ADJUSTMENT",
+]);
 
 /** The profile screen's whole draft — every field it holds state for. */
 export interface ProfileDraft {
@@ -82,8 +97,16 @@ function draftDiffers(draft: ProfileDraft, profile: DocumentProfile): boolean {
   ]);
 }
 
-export function buildProfileUpdate(draft: ProfileDraft): DocumentProfileUpdate {
+export function buildProfileUpdate(
+  draft: ProfileDraft,
+  existingTypeLabels?: Record<string, string> | null,
+): DocumentProfileUpdate {
   const typeLabels: Record<string, string> = {};
+  for (const [key, value] of Object.entries(existingTypeLabels ?? {})) {
+    if (!EDITABLE_TYPE_LABELS.has(key) && value.trim()) {
+      typeLabels[key] = value.trim();
+    }
+  }
   if (draft.typeLabelIN.trim()) typeLabels.IN = draft.typeLabelIN.trim();
   if (draft.typeLabelOUT.trim()) typeLabels.OUT = draft.typeLabelOUT.trim();
   if (draft.typeLabelINT.trim()) typeLabels.INT = draft.typeLabelINT.trim();
@@ -132,6 +155,12 @@ export function buildProfileUpdate(draft: ProfileDraft): DocumentProfileUpdate {
  */
 export function useDocumentProfileDraft(profile: DocumentProfile | undefined) {
   const [selectedPreset, setSelectedPreset] = useState("");
+  // A type with a format of its own is numbered by it whatever the profile's
+  // format says, so the warning and the example read it too.
+  const { data: sequenceFormats } = useDocumentTypeFormats();
+  // Before the formats have answered, or when they cannot be read, the
+  // comparison cannot tell which prefixes a label reaches.
+  const sequenceFormatsUnknown = sequenceFormats === undefined;
   const profileSyncedRef = useRef(false);
   // The draft starts as empty defaults and takes the profile's values in an
   // effect, so for one render a loaded profile differs from it. Nothing has
@@ -225,6 +254,23 @@ export function useDocumentProfileDraft(profile: DocumentProfile | undefined) {
     approvalRequiredTypes,
   };
   const isDirty = synced && !!profile && draftDiffers(draft, profile);
+  const update = buildProfileUpdate(draft, profile?.type_labels);
+  const numberingSeriesChange =
+    isDirty &&
+    !!profile &&
+    numberingSeriesWouldChange(
+      {
+        numberingFormat: profile.numbering_format,
+        typeLabels: profile.type_labels,
+        sequenceFormats,
+      },
+      {
+        numberingFormat: update.numbering_format ?? profile.numbering_format,
+        typeLabels: update.type_labels ?? null,
+        sequenceFormats,
+        sequenceFormatsUnknown,
+      },
+    );
 
   return {
     selectedPreset,
@@ -271,6 +317,8 @@ export function useDocumentProfileDraft(profile: DocumentProfile | undefined) {
     setApprovalRequiredTypes,
     draft,
     isDirty,
+    numberingSeriesChange,
+    receiptSequenceFormat: sequenceFormats?.IN,
     syncLocalState,
   };
 }

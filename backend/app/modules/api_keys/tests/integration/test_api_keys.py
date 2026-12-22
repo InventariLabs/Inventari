@@ -19,10 +19,12 @@ from uuid import uuid4
 import pytest
 from fastapi import status
 from httpx import AsyncClient, Response
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from app.core.testing import auth_headers_for, bearer
+from app.models.audit_log import AuditLog
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
@@ -363,12 +365,17 @@ class TestRevokeApiKey:
         await real_async_client.delete(
             f'{API_KEYS_URL}/{key_id}', headers=admin_headers
         )
+        journal = select(func.count()).select_from(AuditLog)
+        entries_before = await real_async_db_session.scalar(journal)
 
         auth_resp = await real_async_client.get(
             API_KEYS_URL, headers={'X-API-Key': raw_key}
         )
         assert auth_resp.status_code == status.HTTP_401_UNAUTHORIZED
         assert 'revoked' in auth_resp.json()['detail']['message']
+        # A refusal changes no record: the answer to the caller says why, and
+        # a dead key cannot grow a journal nothing prunes.
+        assert await real_async_db_session.scalar(journal) == entries_before
 
 
 # ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDecimalQty } from "@/utils/formatters";
 import type { DocumentMetaData, SetMetaData } from "@/lib/moduleRegistry";
 import {
@@ -16,6 +16,7 @@ import type { ScrapReasonCode } from "@/modules/warehouse/reasonCodes";
 import type {
   DocumentCreate,
   DocumentType,
+  DocumentDiscrepancyCode,
   DocumentLineCreate,
   DocumentUpdate,
   WarehouseDocument,
@@ -118,8 +119,33 @@ type LineSource = Pick<SavedLine, "quantity"> &
       | "unit_price"
       | "tax_rate"
       | "meta_data"
+      | "held_quantity"
+      | "discrepancy_code"
+      | "discrepancy_reason"
     >
   >;
+
+function heldOf(line: LineSource): ReceiptDraftLine["held"] {
+  const quantity = Number(line.held_quantity ?? 0);
+  if (!(quantity > 0)) return undefined;
+  return {
+    quantity,
+    code: line.discrepancy_code as DocumentDiscrepancyCode,
+    reason: line.discrepancy_reason ?? undefined,
+  };
+}
+
+/** A line whose quantity was lowered below the held part holds all of it. */
+function heldPayload(line: ReceiptDraftLine): Partial<DocumentLineCreate> {
+  const quantity = Math.min(line.held?.quantity ?? 0, Number(line.quantity));
+  return line.held && quantity > 0
+    ? {
+        held_quantity: quantity,
+        discrepancy_code: line.held.code,
+        discrepancy_reason: line.held.reason,
+      }
+    : {};
+}
 
 function mapDocumentLineToReceiptLine(line: LineSource): ReceiptDraftLine {
   return {
@@ -149,6 +175,7 @@ function mapDocumentLineToReceiptLine(line: LineSource): ReceiptDraftLine {
     tax_rate: formatDecimalQty(line.tax_rate),
     // Other modules' fields ride along, or saving the draft would erase them.
     meta_data: line.meta_data ?? undefined,
+    held: heldOf(line),
   };
 }
 
@@ -169,6 +196,7 @@ function mapReceiptLineToPayload(line: ReceiptDraftLine): DocumentLineCreate {
     unit_price: line.unit_price || undefined,
     tax_rate: line.tax_rate || undefined,
     meta_data: sentMetaData(line.meta_data),
+    ...heldPayload(line),
   };
 }
 
@@ -212,6 +240,8 @@ function consolidatesWith(kept: ReceiptDraftLine, line: ReceiptDraftLine) {
   if (!sameItem && !sameTemplate && !sameName) return false;
 
   return (
+    !kept.held &&
+    !line.held &&
     kept.batch_number === line.batch_number &&
     kept.expiry_date === line.expiry_date &&
     kept.unit_price === line.unit_price &&
@@ -228,6 +258,21 @@ function consolidatesWith(kept: ReceiptDraftLine, line: ReceiptDraftLine) {
  */
 const RECEIPT_TYPES: ReadonlySet<string> = new Set(["IN", "INTERNAL_IN"]);
 
+/**
+ * *line* with *updates* on it. What a draft holds back is of the goods it was
+ * written for, so it goes when the line names other goods.
+ */
+function withLineUpdates(
+  line: ReceiptDraftLine,
+  updates: Partial<ReceiptDraftLine>,
+): ReceiptDraftLine {
+  const next = { ...line, ...updates };
+  const sameGoods =
+    next.product_template_id === line.product_template_id &&
+    next.item_id === line.item_id;
+  return sameGoods ? next : { ...next, held: undefined };
+}
+
 /** A line made a product takes the typed line's place and keeps its price. */
 function withLineReplaced(
   lines: ReceiptDraftLine[],
@@ -241,9 +286,37 @@ function withLineReplaced(
           _key: key,
           unit_price: line.unit_price,
           tax_rate: line.tax_rate,
+          // Kept for goods typed by hand that now get their product; a line
+          // that named a product before stands for other goods now.
+          held:
+            line.product_template_id || line.item_id ? undefined : line.held,
         }
       : line,
   );
+}
+
+/**
+ * The line with the source place it was picked under, when it names the
+ * shelf its stock stands on; any other line as it is.
+ */
+function stampedWith(line: ReceiptDraftLine, source: string): ReceiptDraftLine {
+  return line.onHand?.location_id ? { ...line, pickedUnder: source } : line;
+}
+
+/**
+ * True when the line's record stands on a shelf other than *source*.
+ *
+ * A dispatch or a scrap takes its product from the document's source, not
+ * from the shelf of the record its line names: a line picked on one shelf
+ * and kept after the place changed showed that shelf's stock while the
+ * movement emptied the other. A line whose shelf is unknown (a saved or
+ * imported one) is nobody's disagreement, and neither is one picked under
+ * the source it still has — a zone's search offers the shelves below it.
+ */
+function standsOffSource(line: ReceiptDraftLine, source: string): boolean {
+  const shelf = line.onHand?.location_id;
+  if (!line.item_id || !shelf || !source) return false;
+  return shelf !== source && line.pickedUnder !== source;
 }
 
 export function useDocumentWorkspaceState({
@@ -281,10 +354,14 @@ export function useDocumentWorkspaceState({
   const [lines, setLines] = useState<ReceiptDraftLine[]>(() =>
     startingLines(document, initialLines),
   );
+  // The source as the setters below read it: a row is stamped with the place
+  // its search was narrowed to when it lands on a line.
+  const sourceAtPick = useRef(sourceLocationId);
+  useEffect(() => {
+    sourceAtPick.current = sourceLocationId;
+  }, [sourceLocationId]);
   const { metaData, setMetaData } = useDocumentMetaData(document);
 
-  const requiresSource =
-    docType === "OUT" || docType === "INT" || docType === "INTERNAL_OUT";
   const requiresTarget =
     docType === "IN" || docType === "INT" || docType === "INTERNAL_IN";
   const requiresPartner =
@@ -302,6 +379,8 @@ export function useDocumentWorkspaceState({
     docType === "INTERNAL_OUT" ||
     docType === "INT" ||
     docType === "SCRAP";
+  // The record stands somewhere, so the same types ask where it leaves from.
+  const requiresSource = requiresItemId;
 
   const linesNameAProduct = RECEIPT_TYPES.has(docType);
 
@@ -314,7 +393,7 @@ export function useDocumentWorkspaceState({
   const appendLine = useCallback((line: ReceiptDraftLine) => {
     setLines((prev) => [
       ...(isPlaceholderLine(line) ? prev : withoutPlaceholders(prev)),
-      line,
+      stampedWith(line, sourceAtPick.current),
     ]);
   }, []);
 
@@ -339,7 +418,10 @@ export function useDocumentWorkspaceState({
       });
 
       if (existingIndex < 0) {
-        return [...withoutPlaceholders(prev), line];
+        return [
+          ...withoutPlaceholders(prev),
+          stampedWith(line, sourceAtPick.current),
+        ];
       }
 
       return prev.map((currentLine, index) =>
@@ -387,9 +469,14 @@ export function useDocumentWorkspaceState({
   const updateLine = useCallback(
     (index: number, updates: Partial<ReceiptDraftLine>) => {
       setLines((prev) =>
-        prev.map((line, lineIndex) =>
-          lineIndex === index ? { ...line, ...updates } : line,
-        ),
+        prev.map((line, lineIndex) => {
+          if (lineIndex !== index) return line;
+          const next = withLineUpdates(line, updates);
+          // A new row picked into the line is picked under today's source.
+          return "onHand" in updates
+            ? stampedWith(next, sourceAtPick.current)
+            : next;
+        }),
       );
     },
     [],
@@ -397,9 +484,27 @@ export function useDocumentWorkspaceState({
 
   const replaceLine = useCallback(
     (key: string, made: ReceiptDraftLine) =>
-      setLines((prev) => withLineReplaced(prev, key, made)),
+      setLines((prev) =>
+        withLineReplaced(prev, key, stampedWith(made, sourceAtPick.current)),
+      ),
     [],
   );
+
+  /**
+   * The lines whose record stands off the source, each under its line's
+   * record field. Shown as soon as the place changes, not after a press:
+   * the line went on reading the other shelf's stock.
+   */
+  const placeErrors = useMemo(() => {
+    const errors: Record<string, string> = {};
+    if (!requiresSource) return errors;
+    for (const line of lines) {
+      if (standsOffSource(line, sourceLocationId)) {
+        errors[`line.${line._key}.item_id`] = "errors.recordStandsElsewhere";
+      }
+    }
+    return errors;
+  }, [lines, requiresSource, sourceLocationId]);
 
   const toCreatePayload = useCallback((): DocumentCreate => {
     const cleanLines = lines.map(mapReceiptLineToPayload);
@@ -491,6 +596,10 @@ export function useDocumentWorkspaceState({
             "errors.itemIdRequiredForDispatch";
           return;
         }
+        const offSource = placeErrors[`line.${line._key}.item_id`];
+        if (offSource) {
+          errors[`line.${line._key}.item_id`] = offSource;
+        }
         if (!line.item_id && !line.name.trim()) {
           errors[`line.${line._key}.name`] = "errors.lineNameRequired";
         } else if (
@@ -515,6 +624,7 @@ export function useDocumentWorkspaceState({
       linesNameAProduct,
       notes,
       partnerId,
+      placeErrors,
       reasonCode,
       requiresItemId,
       requiresPartner,
@@ -608,6 +718,7 @@ export function useDocumentWorkspaceState({
     requiresTarget,
     requiresPartner,
     requiresItemId,
+    placeErrors,
     splitsAcrossRecords,
     linesNameAProduct,
     replaceLine,

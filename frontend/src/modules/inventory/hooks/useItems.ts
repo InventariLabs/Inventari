@@ -17,7 +17,7 @@ export type ItemsParams = {
   /**
    * Also return records with nothing left, wherever they sit. Consuming the
    * last unit files one under the virtual Consumed location, which the
-   * internal-usage default hides; the "show used up" chip asks for them
+   * internal-usage default hides; the "show out of stock" chip asks for them
    * without the reader naming a location.
    */
   include_empty?: boolean;

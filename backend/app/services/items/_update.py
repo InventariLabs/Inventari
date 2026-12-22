@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -42,6 +43,7 @@ from app.services.audit_service import (
     log_action_async,
     quantity_unit_of,
 )
+from app.services.valuation_service import ValuationService
 
 from ._consumed_place import (
     bring_back_from_consumed_async,
@@ -197,6 +199,14 @@ async def update_item(
         quantity=old_quantity,
         user_id=user.id,
     )
+    await restate_stock_cost_for_price_change_async(
+        db,
+        item,
+        old_values.get('purchase_price'),
+        update_data.get('purchase_price'),
+        held=old_quantity,
+        organization_id=user.organization_id,
+    )
     await _handle_quantity_change(db, item, update_data, old_values, user)
     # Ownership follows the namespaces the record actually carries, so a
     # module namespace added or dropped by this update is reflected rather
@@ -274,6 +284,50 @@ async def _validate_uniqueness(
             update_data['barcode'],
             exclude_item_id=item.id,
         )
+
+
+async def restate_stock_cost_for_price_change_async(
+    db: AsyncSession,
+    item: Item,
+    old_price: Decimal | None,
+    new_price: Decimal | None,
+    *,
+    held: Decimal | None,
+    organization_id: UUID | None,
+) -> None:
+    """Carry a corrected purchase price to the stock its own record holds.
+
+    A priced arrival opens a cost layer at the record's price; changing that
+    price afterwards moves that record's open layers by the difference so
+    stock value and every estimate read from the layers (recipes, batches,
+    production) follow the correction, while any freight or other cost
+    already on a layer stays and other records of the same product keep
+    their own value. A layer opened when the record had no price
+    takes the new price itself. What already left stock keeps its cost in
+    the outgoing layer, and the change is dated now, so a report about an
+    earlier instant reads the layer as it was. Clearing the price restates
+    nothing: a receipt's cost does not become zero because the form did.
+
+    *held* is the quantity before the edit: one that changes price and
+    quantity together posts the quantity afterwards.
+    """
+    if (
+        organization_id is None
+        or item.template_id is None
+        or new_price is None
+        or old_price == new_price
+    ):
+        return
+    await ValuationService.restate_open_layers_for_price_change_async(
+        db,
+        organization_id,
+        item.template_id,
+        item.id,
+        Decimal(old_price) if old_price is not None else None,
+        Decimal(new_price),
+        held=held or Decimal('0'),
+        currency=item.currency,
+    )
 
 
 def _build_context(db: AsyncSession, user: UserContextDTO) -> ModuleContext:
@@ -871,6 +925,32 @@ async def _reference_names(db: AsyncSession, values: dict[str, Any]) -> dict[str
     return names
 
 
+async def _price_terms(
+    db: AsyncSession,
+    item: Item,
+    changed: Mapping[str, tuple[object, object]],
+    old_values: Mapping[str, object],
+) -> tuple[dict[str, object], dict[str, object]]:
+    """What each side of a price change is stated in: its money and its unit.
+
+    A price is per the record's own unit, and neither that unit nor the
+    currency has to move with the figure, so the entry would name neither.
+    Both are empty when the price did not change.
+    """
+    if 'purchase_price' not in changed:
+        return {}, {}
+    before: dict[str, object] = {'currency': old_values.get('currency', item.currency)}
+    after: dict[str, object] = {'currency': item.currency}
+    old_uom_id = old_values.get(
+        'uom_id', changed['uom_id'][0] if 'uom_id' in changed else item.uom_id
+    )
+    for side, uom_id in ((before, old_uom_id), (after, item.uom_id)):
+        unit = await db.get(Uom, uom_id) if uom_id else None
+        if unit is not None:
+            side['price_unit'] = unit.symbol
+    return before, after
+
+
 async def _log_and_emit(
     db: AsyncSession,
     item: Item,
@@ -902,11 +982,9 @@ async def _log_and_emit(
             db, {f: update_data.get(f, changed[f][1]) for f in changed}
         )
     )
-    # An amount reads as money only beside its currency, and an edit of the
-    # price alone does not move the currency, so it would not be named.
-    if 'purchase_price' in changed:
-        before['currency'] = old_values.get('currency', item.currency)
-        after['currency'] = item.currency
+    price_before, price_after = await _price_terms(db, item, changed, old_values)
+    before |= price_before
+    after |= price_after
     # An update that changed nothing is not an event, on the card's history
     # or in the journal. Logging it anyway is how the log filled up with
     # entries whose every field read `x → x`, and a log nobody can read for
