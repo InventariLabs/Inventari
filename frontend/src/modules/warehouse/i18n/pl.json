@@ -1530,6 +1530,8 @@
       "progress_few": "{{count}} z {{total}}",
       "progress_many": "{{count}} z {{total}}",
       "progress_other": "{{count}} z {{total}}",
+      "documentNumber": "Dokument {{number}}",
+      "lines": "Pozycje",
       "scanPrompt": "Skanuj dowolny produkt",
       "scanLocation": "Zeskanuj etykietę miejsca",
       "scanned": "Zeskanowano",

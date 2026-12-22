@@ -485,6 +485,23 @@ describe("usePickingSession — the stock views behind the sheet", () => {
     expectEveryStockViewInvalidated(client, "recipe-1");
   });
 
+  it("has the recipe and the meal plans read again once a session opens", async () => {
+    const { result, client } = renderPicking();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+
+    await act(async () => {
+      await result.current.startSession(2);
+    });
+
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: queryKeys.recipes.detail("recipe-1"),
+      exact: true,
+    });
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: queryKeys.mealPlans.all(),
+    });
+  });
+
   it("leaves them alone when the scan was refused", async () => {
     server.use(
       http.post("/api/v1/recipes/:id/picking/:sessionId/scan", () =>

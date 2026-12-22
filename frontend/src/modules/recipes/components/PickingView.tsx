@@ -15,6 +15,7 @@ import {
 } from "../utils";
 import PickingIdlePhase from "./PickingIdlePhase";
 import PickingActivePhase from "./PickingActivePhase";
+import PickingSummary from "./PickingSummary";
 import { formatQuantityValue, toAmount } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 
@@ -190,26 +191,22 @@ export default function PickingView({
   // effect below may answer it beside the handler that asked for the close.
   const closed = useRef(false);
   const finishSheet = useCallback(
-    (completed: boolean, sessionId?: string, items: PickingItem[] = []) => {
+    (
+      completed: boolean,
+      sessionId?: string,
+      items: PickingItem[] = [],
+      nothingTaken = false,
+    ) => {
       if (closed.current) return;
       closed.current = true;
       if (completed) toast.success(finishedMessage(t, items));
+      else if (nothingTaken) toast(t("picking.nothing_taken"));
       else toast(t("picking.cancelled"));
       reset();
       onClose(completed, sessionId);
     },
     [onClose, reset, t],
   );
-
-  const handleComplete = async () => {
-    // Capture before completeSession() drops the session from state — the
-    // cook and the meal plan need the run the pick closed.
-    const run = state.phase === "active" ? state : undefined;
-    // A refused completion leaves the session open: no toast, no close, and
-    // the error stays above the checklist for the retry.
-    if (!(await completeSession())) return;
-    finishSheet(true, run?.session.picking_session_id, run?.items);
-  };
 
   const handleCancel = async () => {
     // Nothing went back to the shelf until the server says so.
@@ -227,14 +224,12 @@ export default function PickingView({
     onClose();
   };
 
-  // A session the database closes on its own — the last ingredient — reaches
-  // the sheet here rather than through a button. It says the pick finished and
-  // carries the session id, or the cook offers to take the same ingredients a
-  // second time and the meal plan asks nothing afterwards.
+  // A run that ends without being recorded has nothing to show: a cancel, or
+  // a finish that found nothing off the shelf.
   useEffect(() => {
-    if (state.phase === "complete") {
-      finishSheet(true, state.sessionId, state.items);
-    } else if (state.phase === "cancelled") finishSheet(false);
+    if (state.phase === "cancelled") {
+      finishSheet(false, undefined, [], state.nothingTaken);
+    }
   }, [state, finishSheet]);
 
   if (state.phase === "idle") {
@@ -255,8 +250,20 @@ export default function PickingView({
     );
   }
 
-  if (state.phase === "complete" || state.phase === "cancelled") {
-    return null;
+  if (state.phase === "cancelled") return null;
+
+  // A finished run, whether the finish button or the last ingredient closed
+  // it: what left the shelf is shown before the caller moves on. The session id
+  // goes back with the close, or the cook offers to take the same ingredients
+  // a second time and the meal plan asks nothing afterwards.
+  if (state.phase === "complete") {
+    return (
+      <PickingSummary
+        recipeName={recipeName}
+        items={state.items}
+        onDone={() => finishSheet(true, state.sessionId, state.items)}
+      />
+    );
   }
 
   return (
@@ -276,7 +283,7 @@ export default function PickingView({
       onTakeAmount={handleTakeAmount}
       recipeId={recipeId}
       onLinked={refreshSession}
-      onComplete={handleComplete}
+      onComplete={completeSession}
       onCancel={handleCancel}
       onClose={handleClose}
       resolveDisambiguation={resolveDisambiguation}
