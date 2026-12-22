@@ -932,6 +932,67 @@ describe("DocumentFormModal", () => {
     );
   });
 
+  it("says on the line when the place changes away from the shelf it was picked on", async () => {
+    // The movement takes from the document's place: a line still reading
+    // the first shelf's stock would empty the other one unannounced.
+    const user = userEvent.setup();
+
+    vi.mocked(productSearchHooks.useProductSearch).mockReturnValue({
+      results: [
+        {
+          product_template_id: "tpl-1",
+          item_id: "item-9",
+          available_quantity: 7,
+          uom_symbol: "pcs",
+          name: "Bolt M8 crate",
+          brand: null,
+          barcode: null,
+          sku: null,
+          image_url: null,
+          uom_id: null,
+          location_id: "loc-1",
+          location_name: "Receiving",
+        },
+      ],
+      isLoading: false,
+      error: null,
+      search: vi.fn(),
+      selectResult: vi.fn(),
+      clearSearch: vi.fn(),
+      query: "",
+      setQuery: vi.fn(),
+    } as unknown as ReturnType<typeof productSearchHooks.useProductSearch>);
+
+    await act(async () => {
+      render(<DocumentFormModal initialType="OUT" onClose={vi.fn()} />);
+    });
+
+    const [partnerSelect, sourceSelect] = screen.getAllByRole("combobox");
+    await placesLoaded();
+    await act(async () => {
+      await user.selectOptions(partnerSelect, "partner-1");
+      await user.selectOptions(sourceSelect, "loc-1");
+    });
+    await act(async () => {
+      await user.type(screen.getAllByPlaceholderText("Item")[0], "Bol");
+    });
+    await act(async () => {
+      await user.click(await screen.findByText("Bolt M8 crate"));
+    });
+    const elsewhere = /stands in another location than the chosen one/;
+    expect(screen.queryByText(elsewhere)).not.toBeInTheDocument();
+
+    await act(async () => {
+      await user.selectOptions(sourceSelect, "loc-2");
+    });
+    expect(screen.getByText(elsewhere)).toBeInTheDocument();
+
+    await act(async () => {
+      await user.click(screen.getByRole("button", { name: "Create dispatch" }));
+    });
+    expect(createMutate).not.toHaveBeenCalled();
+  });
+
   it("does not submit OUT document without required partner and source location", async () => {
     const user = userEvent.setup();
 

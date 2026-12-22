@@ -719,12 +719,14 @@ describe("IssueGoodsPage", () => {
       "5901234123457{Enter}",
     );
 
-    expect(await screen.findByText("In stock: 20 pcs.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("In stock at Shelf A: 20 pcs."),
+    ).toBeInTheDocument();
     const quantity = screen.getByLabelText(/^Quantity/);
     await user.clear(quantity);
     await user.type(quantity, "500");
     expect(
-      screen.getByText("More than the 20 pcs. in stock"),
+      screen.getByText("More than the 20 pcs. in stock at Shelf A"),
     ).toBeInTheDocument();
   });
 
@@ -741,9 +743,13 @@ describe("IssueGoodsPage", () => {
     );
 
     const card = await screen.findByRole("region", { name: "Sweetcorn" });
-    expect(within(card).getByText("In stock: 20 pcs.")).toBeInTheDocument();
+    expect(
+      within(card).getByText("In stock at Shelf A: 20 pcs."),
+    ).toBeInTheDocument();
     await user.click(within(card).getByRole("button", { name: "Add" }));
-    expect(screen.getByText("In stock: 20 pcs.")).toBeInTheDocument();
+    expect(
+      screen.getByText("In stock at Shelf A: 20 pcs."),
+    ).toBeInTheDocument();
   });
 
   it("on a phone takes the goods one by one, counted with big buttons", async () => {

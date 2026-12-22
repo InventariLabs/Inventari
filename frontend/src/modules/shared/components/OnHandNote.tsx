@@ -11,6 +11,8 @@ export interface OnHand {
   uom_symbol: string | null;
   /** The shelf the picked row stands on, when the hit named one. */
   location_name?: string | null;
+  /** The same shelf by id: what the form compares with its source place. */
+  location_id?: string | null;
 }
 
 /** The figure a search hit carries; none for a hit from the catalogue. */
@@ -19,6 +21,7 @@ export function onHandOf(hit: {
   uom_id?: string | null;
   uom_symbol?: string | null;
   location_name?: string | null;
+  location_id?: string | null;
 }): OnHand | undefined {
   if (hit.available_quantity == null) return undefined;
   return {
@@ -26,6 +29,7 @@ export function onHandOf(hit: {
     uom_id: hit.uom_id ?? null,
     uom_symbol: hit.uom_symbol ?? null,
     ...(hit.location_name ? { location_name: hit.location_name } : {}),
+    ...(hit.location_id ? { location_id: hit.location_id } : {}),
   };
 }
 
@@ -33,6 +37,7 @@ export function onHandOf(hit: {
 export function onHandOfRecord(
   item: Pick<Item, "quantity" | "uom_id" | "uom"> & {
     location_name?: string | null;
+    location_id?: string | null;
   },
 ): OnHand | undefined {
   return onHandOf({
@@ -40,6 +45,7 @@ export function onHandOfRecord(
     uom_id: item.uom_id,
     uom_symbol: item.uom?.symbol,
     location_name: item.location_name,
+    location_id: item.location_id,
   });
 }
 

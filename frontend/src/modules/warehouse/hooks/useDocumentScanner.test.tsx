@@ -343,6 +343,7 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
         uom_id: null,
         uom_symbol: "pcs",
         location_name: "Shelf loc-a",
+        location_id: "loc-a",
       });
     },
   );

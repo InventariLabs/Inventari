@@ -382,6 +382,7 @@
     "targetLocationRequired": "To location is required for this document type",
     "lineNameRequired": "Each manual line requires an item name",
     "itemIdRequiredForDispatch": "This line has to name the stock it comes from — pick it from the source location",
+    "recordStandsElsewhere": "This stock stands in another location than the chosen one — pick the line again from the chosen location, or change the location",
     "createFailed": "Failed to create document",
     "changedMeanwhile": "Someone else saved this document while you were editing it. Refresh to open what they saved; what you entered in this form is not saved.",
     "updateFailed": "Failed to update document",

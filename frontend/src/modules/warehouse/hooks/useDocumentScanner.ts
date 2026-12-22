@@ -79,6 +79,7 @@ function onHandForScan(
     uom_id: summary.template?.uom_id ?? null,
     uom_symbol: summary.unit ?? null,
     ...(record.location ? { location_name: record.location } : {}),
+    ...(record.location_id ? { location_id: record.location_id } : {}),
   };
 }
 

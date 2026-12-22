@@ -22,7 +22,11 @@ says what the release does rather than what changed since them.
   deleted as damaged, but no longer earns a smaller-packs or planning
   suggestion; the upgrade marks the damage already on file the same way.
   Scanning a product or a record's label into a write-off names the place
-  its stock stands, as picking it from the search does. **Breaking** for
+  its stock stands, as picking it from the search does. A line picked
+  from one place says so at once when the document's place is changed,
+  and the document is not saved until the line is picked again, instead
+  of showing one shelf's stock while the goods leave from another. This
+  holds for dispatches and transfers too. **Breaking** for
   API clients and modules that create write-offs: `source_location_id` is
   now required.
 - Taking a product off stock now offers Undo beside the confirmation. The

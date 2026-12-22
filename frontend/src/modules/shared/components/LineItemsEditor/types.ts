@@ -27,6 +27,8 @@ export interface LineItemProduct {
   merged?: boolean | null;
   /** The shelf a hit stands on — a zone's search covers the shelves below it. */
   location_name?: string | null;
+  /** The same shelf by id, for the check against the document's source. */
+  location_id?: string | null;
   uom_symbol?: string | null;
   name: string;
   sku?: string | null;

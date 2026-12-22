@@ -382,6 +382,7 @@
     "targetLocationRequired": "L'emplacement cible est requis pour ce type de document",
     "lineNameRequired": "Chaque ligne manuelle nécessite un nom d'article",
     "itemIdRequiredForDispatch": "Cette ligne doit nommer le stock d’où elle sort — choisissez-le dans l’emplacement source",
+    "recordStandsElsewhere": "Ce stock se trouve dans un autre emplacement que celui choisi — choisissez de nouveau la ligne dans l’emplacement choisi ou changez d’emplacement",
     "createFailed": "Échec de création du document",
     "changedMeanwhile": "Quelqu’un d’autre a enregistré ce document pendant que vous le modifiiez. Actualisez pour ouvrir sa version ; ce que vous avez saisi dans ce formulaire n’est pas enregistré.",
     "updateFailed": "Échec de mise à jour du document",
