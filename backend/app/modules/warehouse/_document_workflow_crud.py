@@ -45,7 +45,7 @@ from ._stock_executor_helpers import (
 )
 from ._stock_executor_outbound import refuse_another_partners_place
 from ._types import Shortfall
-from .document_line_resolver import build_document_line
+from .document_line_resolver import build_document_line, quantities_already_stored
 from .document_line_split import insert_sibling_lines_async
 from .document_numbering_service import (
     is_temporary_number,
@@ -1493,6 +1493,7 @@ async def update_document(
         # A return's lines give back lines of its original, and the form
         # does not send that link: read it before the lines are rewritten.
         links = return_links(doc.lines) if getattr(doc, 'return_of_id', None) else []
+        are_stored = quantities_already_stored(doc.lines, data.lines)
         doc.lines.clear()
         await db.flush()
         profile = await get_or_create_profile(db, org_id)
@@ -1505,7 +1506,9 @@ async def update_document(
             db, org_id, profile
         )
         currency = doc.currency
-        for i, line_data in enumerate(data.lines, 1):
+        for i, (line_data, is_stored) in enumerate(
+            zip(data.lines, are_stored, strict=True), 1
+        ):
             doc.lines.append(
                 await build_document_line(
                     line_data,
@@ -1515,6 +1518,7 @@ async def update_document(
                     db=db,
                     org_id=org_id,
                     document_type=doc.type,
+                    quantity_is_stored=is_stored,
                 )
             )
         await _apply_line_tax_rates(db, org_id, profile, doc.lines)

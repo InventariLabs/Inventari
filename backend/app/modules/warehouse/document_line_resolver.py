@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -43,6 +45,34 @@ async def _build_product_snapshot(
     }
 
 
+def _stated(line: DocumentLine | DocumentLineCreate) -> tuple[object, ...]:
+    return (
+        line.item_id,
+        line.product_template_id,
+        line.uom_id,
+        line.expected_quantity,
+    )
+
+
+def quantities_already_stored(
+    stored: Iterable[DocumentLine], sent: Iterable[DocumentLineCreate]
+) -> list[bool]:
+    """Which of the *sent* lines only repeat a quantity the draft holds.
+
+    An edit sends a draft's lines back whole, so a changed date or note brings
+    every quantity along. One is stored when the draft has a line of the same
+    goods in the same unit and amount; each stored line answers for one sent
+    line, so a second one added beside it is a typed quantity.
+    """
+    free = Counter(_stated(line) for line in stored)
+    answers = []
+    for line in sent:
+        key = _stated(line)
+        answers.append(free[key] > 0)
+        free[key] -= 1
+    return answers
+
+
 async def build_document_line(
     line_data: DocumentLineCreate,
     line_number: int,
@@ -54,9 +84,10 @@ async def build_document_line(
     document_type: str | None = None,
     quantity_is_stored: bool = False,
 ) -> DocumentLine:
-    # ``quantity_is_stored`` says the quantity is copied from a document's own
-    # line, not typed: it is carried as it stands, since the opened package
-    # that explains a posted 0.8 of a piece may be used up by now.
+    # ``quantity_is_stored`` says the quantity stands on a document's line
+    # already, copied or saved again, not typed: it is carried as it stands,
+    # since the opened package that explains a posted 0.8 of a piece may be
+    # used up by now.
     # ``source_po_line_id`` is an id from the request body: the scoped
     # session filters the tables it selects, not the foreign keys a line
     # stores. Every document line is built here, so the order line is asked

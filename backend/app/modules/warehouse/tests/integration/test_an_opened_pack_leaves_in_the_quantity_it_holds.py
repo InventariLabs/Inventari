@@ -9,6 +9,7 @@ that figure again, whether or not the pack is still there.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -217,24 +218,97 @@ def test_a_copy_plans_the_quantity_an_opened_pack_left_in(
     [line] = copy.json()['lines']
     assert Decimal(str(line['expected_quantity'])) == Decimal('0.8')
 
-    # The draft is a plan: issuing it still asks for goods that are there,
-    # and a quantity typed into it is held to the unit.
+    # The draft is a plan: issuing it still asks for goods that are there.
     refused = ask_to_confirm(client, doc_auth_headers, copy.json()['id'])
     assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
     assert 'UOM_QUANTITY' not in refused.text
-    typed = client.put(
-        f'{documents}/{copy.json()["id"]}',
-        headers=doc_auth_headers,
+
+    _saves_as_it_stands_and_holds_a_typed_quantity(
+        client, doc_auth_headers, copy.json()
+    )
+
+
+def _saves_as_it_stands_and_holds_a_typed_quantity(
+    client: Any, headers: dict[str, str], draft: dict[str, Any]
+) -> None:
+    """Save *draft* the way the form does: every line sent back with the header."""
+    path = f'/api/v1/warehouse/documents/{draft["id"]}'
+    [line] = draft['lines']
+    sent = {
+        key: line[key]
+        for key in ('item_id', 'product_template_id', 'name', 'uom_id')
+        if line[key] is not None
+    } | {'expected_quantity': float(line['expected_quantity'])}
+    new_date = (date.today() + timedelta(days=1)).isoformat()
+
+    saved = client.put(
+        path,
+        headers=headers,
         json={
-            'lines': [
-                {
-                    'product_template_id': line['product_template_id'],
-                    'name': line['name'],
-                    'uom_id': line['uom_id'],
-                    'expected_quantity': 0.8,
-                }
-            ]
+            'scheduled_date': new_date,
+            'lines': [sent | {'batch_number': 'B-1', 'notes': 'Half used'}],
         },
     )
-    assert typed.status_code == status.HTTP_400_BAD_REQUEST, typed.text
-    assert typed.json()['detail']['code'] == 'UOM_QUANTITY_REQUIRES_WHOLE_NUMBER'
+    assert saved.status_code == status.HTTP_200_OK, saved.text
+    assert saved.json()['scheduled_date'] == new_date
+    [kept] = saved.json()['lines']
+    assert Decimal(str(kept['expected_quantity'])) == Decimal('0.8')
+
+    # Another quantity, and the same one on a line added beside it, are typed.
+    for lines in ([sent | {'expected_quantity': 1.7}], [sent, sent]):
+        typed = client.put(path, headers=headers, json={'lines': lines})
+        assert typed.status_code == status.HTTP_400_BAD_REQUEST, typed.text
+        assert typed.json()['detail']['code'] == 'UOM_QUANTITY_REQUIRES_WHOLE_NUMBER'
+
+
+def test_a_return_draft_of_an_opened_pack_can_be_saved_again(
+    client: Any,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    doc_source_location: StorageLocation,
+    doc_target_location: StorageLocation,
+    doc_uom_pcs: Uom,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    record = _opened_pack(
+        client,
+        doc_auth_headers,
+        ModuleTestHelper(db_session),
+        db_session,
+        async_engine_fixture,
+        doc_org,
+        doc_source_location,
+        doc_uom_pcs,
+    )
+    document = create_document(
+        client,
+        doc_auth_headers,
+        {
+            'type': 'INT',
+            'source_location_id': str(doc_source_location.id),
+            'target_location_id': str(doc_target_location.id),
+            'lines': [{'item_id': record['id'], 'expected_quantity': 0.8}],
+        },
+    )
+    confirm_document(client, doc_auth_headers, document['id'])
+    complete_document(client, doc_auth_headers, document['id'])
+    answer = client.post(
+        f'/api/v1/warehouse/documents/{document["id"]}/return',
+        headers=doc_auth_headers,
+        json={
+            'reason_code': 'NOT_NEEDED',
+            'lines': [{'original_line_number': 1, 'return_quantity': 0.8}],
+        },
+    )
+    assert answer.status_code == status.HTTP_201_CREATED, answer.text
+    # The pack is used up on its new shelf before the draft is opened again.
+    db_session.expire_all()
+    used_up = db_session.get(Item, UUID(record['id']))
+    assert used_up is not None
+    used_up.quantity = Decimal('0')
+    db_session.commit()
+
+    _saves_as_it_stands_and_holds_a_typed_quantity(
+        client, doc_auth_headers, answer.json()
+    )
