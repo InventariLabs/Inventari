@@ -124,7 +124,7 @@ describe("ApprovalDecisionButtons", () => {
     });
     fireEvent.click(screen.getByText("Approve"));
     const input = await screen.findByPlaceholderText(
-      "Add a note for the audit trail (optional)",
+      "Goes into the audit trail",
     );
     fireEvent.change(input, { target: { value: "Budget confirmed" } });
     fireEvent.click(screen.getByText("Approve request"));
@@ -143,14 +143,14 @@ describe("ApprovalDecisionButtons", () => {
     });
     fireEvent.click(screen.getByText("Approve"));
     const input = await screen.findByPlaceholderText(
-      "Add a note for the audit trail (optional)",
+      "Goes into the audit trail",
     );
     fireEvent.change(input, { target: { value: "Budget confirmed" } });
     fireEvent.click(screen.getByText("Approve request"));
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(
-      screen.getByPlaceholderText("Add a note for the audit trail (optional)"),
+      screen.getByPlaceholderText("Goes into the audit trail"),
     ).toHaveValue("Budget confirmed");
     expect(screen.getByText("Approve request")).toBeInTheDocument();
   });

@@ -31,7 +31,6 @@ import type {
   KitMemberIn,
   ModelOption,
 } from "../api/rentals";
-import { RentalsTabs } from "../components/RentalsTabs";
 import {
   useCreateKit,
   useDeleteKit,
@@ -112,7 +111,6 @@ export default function KitsPage() {
 
   useEffect(() => {
     setHeader({
-      beforeHeader: <RentalsTabs />,
       title: t("title"),
       actions: canWrite ? (
         <Button

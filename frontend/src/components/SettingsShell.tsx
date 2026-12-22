@@ -414,6 +414,7 @@ export default function SettingsShell() {
           <PageHeader
             title={headerData.title}
             subtitle={headerData.subtitle}
+            subtitleOnPhone={headerData.subtitleOnPhone}
             actions={headerData.actions}
             backTo={headerData.backTo}
             statusBadge={headerData.statusBadge}

@@ -35,6 +35,15 @@ says what the release does rather than what changed since them.
   field takes and waits for a size in it: typing 50 no longer asks for a 5 mm
   label on the way. A size left out of range is marked on its field, and
   Download and Send to printer wait until it is corrected.
+- Text on a phone is no longer cut off, squeezed or out of reach. Names of
+  categories, places, assets and holders wrap in full, launcher tiles show
+  their whole description, figures keep their units, and tables, dialogs and
+  card headings fit the screen. Sales and Rentals reach their views from the
+  bottom bar instead of a second row of tabs, a tab strip scrolls to the open
+  tab, and a document layout preview can be opened at paper size. On a wide
+  screen, long location paths, movement dates and names read in full too, and
+  a location's product list names the category and shelf under each product, so
+  the row's actions are no longer cut off.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.

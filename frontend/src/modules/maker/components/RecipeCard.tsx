@@ -97,13 +97,15 @@ export function RecipeCard({
             })}
           </span>
         </div>
-        <div className="text-right">
+        {/* A row of its own: in half a card the label broke into a column
+            beside the ingredient count. */}
+        <div className="col-span-2">
           <RecipeUnitCost recipe={recipe} />
         </div>
         {hasStock && (
           <div className="text-on-muted">
             {t("catalog.stock")}:{" "}
-            <span className="text-on font-medium tabular-nums">
+            <span className="text-on font-medium tabular-nums whitespace-nowrap">
               {formatQuantityLocalized(
                 t,
                 recipe.stock_qty,

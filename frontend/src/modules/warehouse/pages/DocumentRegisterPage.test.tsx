@@ -656,6 +656,11 @@ describe("DocumentRegisterPage — totals columns", () => {
     expect(receipts).toHaveLength(3);
     expect(issues).toHaveLength(3);
     expect(other).toHaveLength(3);
+    // On a phone every card stacks a side's name over its amount, so the
+    // three read the same whatever their figures' width.
+    for (const name of receipts) {
+      expect(name.parentElement).toHaveClass("max-sm:flex-col");
+    }
     expect(receipts[0].parentElement).toHaveTextContent("$60.00");
     expect(issues[0].parentElement).toHaveTextContent("$30.00");
     expect(other[0].parentElement).toHaveTextContent("$10.00");

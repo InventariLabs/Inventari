@@ -49,7 +49,7 @@ const NutritionSummary: React.FC<Props> = ({ data }) => {
 
   return (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-top-2 duration-500">
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
         {/* Main Stats with Tiles */}
         {fields.map((f) => (
           <div

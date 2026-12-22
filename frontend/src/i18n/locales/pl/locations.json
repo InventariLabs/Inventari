@@ -49,7 +49,6 @@
     "records_other": "Rekordów ({{count}})",
     "table": {
       "product": "Produkt",
-      "category": "Kategoria",
       "quantity": "Ilość",
       "freezeDate": "Data mrożenia",
       "storageDate": "Dodano",

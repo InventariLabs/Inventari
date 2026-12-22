@@ -99,6 +99,14 @@ describe("CategoriesPage", () => {
     });
   });
 
+  it("shows a long category name whole on its narrow card", async () => {
+    renderPage(queryClient);
+
+    const name = await screen.findByRole("heading", { name: "Frozen Goods" });
+    expect(name).toHaveClass("break-words");
+    expect(name).not.toHaveClass("truncate");
+  });
+
   it("shows loading spinner initially", () => {
     renderPage(queryClient);
     // Loading spinner rendered before data arrives

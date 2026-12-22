@@ -54,8 +54,6 @@ export function StorageItemsTable({
   getCategoryName,
 }: Props) {
   const isFreezing = behaviorMode === "FREEZING";
-  // A column of dashes takes the width the product names wrap for.
-  const hasShelves = filteredItems.some((item) => item.shelf_location);
 
   return (
     <div className="bg-surface-card rounded-xl shadow-sm border overflow-hidden">
@@ -63,32 +61,24 @@ export function StorageItemsTable({
         <table className="w-full">
           <thead className="bg-surface border-b">
             {/* The products list fixes its header row on the row, not on
-                seven cells — the same one class, read once (§1.2). */}
+                every cell — the same one class, read once (§1.2). */}
             <tr className="text-xs font-medium uppercase tracking-wider text-on-muted whitespace-nowrap">
               {/* Spare width goes to the names, not to the figures. */}
-              <th className="w-full px-4 py-3 text-left">
+              <th className="w-full px-3 py-3 text-left">
                 {t("locations:detail.table.product")}
               </th>
-              <th className="px-4 py-3 text-left">
-                {t("locations:detail.table.category")}
-              </th>
-              <th className="px-4 py-3 text-left">
+              <th className="px-3 py-3 text-left">
                 {t("locations:detail.table.quantity")}
               </th>
-              <th className="px-4 py-3 text-left">
+              <th className="px-3 py-3 text-left">
                 {isFreezing
                   ? t("locations:detail.table.freezeDate")
                   : t("locations:detail.table.storageDate")}
               </th>
-              <th className="px-4 py-3 text-left">
+              <th className="px-3 py-3 text-left">
                 {t("locations:detail.table.expiryDate")}
               </th>
-              {hasShelves && (
-                <th className="px-4 py-3 text-left">
-                  {t("locations:detail.table.location")}
-                </th>
-              )}
-              <th className="px-4 py-3 text-right">
+              <th className="px-3 py-3 text-right">
                 {t("locations:detail.table.actions")}
               </th>
             </tr>
@@ -96,7 +86,7 @@ export function StorageItemsTable({
           <tbody className="divide-y">
             {filteredItems.map((item: Item) => (
               <tr key={item.id} className="hover:bg-surface">
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   <div className="flex items-center gap-3">
                     {item.image_url ? (
                       <img
@@ -127,16 +117,25 @@ export function StorageItemsTable({
                           {item.brand}
                         </p>
                       )}
+                      {/* Under the name, as in the products list: columns of
+                          their own push the row's actions out of the card
+                          beside the location tree. */}
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-on-secondary">
+                        <span className="inline-flex items-center gap-1 rounded bg-surface-raised px-1.5 py-0.5">
+                          <Tag size={12} className="shrink-0" />
+                          {getCategoryName(item.category, item.category_id)}
+                        </span>
+                        {item.shelf_location && (
+                          <span>
+                            {t("locations:detail.table.location")}:{" "}
+                            {item.shelf_location}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3">
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 bg-surface-raised rounded text-sm">
-                    <Tag size={14} />
-                    {getCategoryName(item.category, item.category_id)}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   {/* The unit slot says "—" for a product that records no
                       unit, the way the products list does. Standing "pcs"
                       in for a missing unit reads 500 g of something as 500
@@ -157,7 +156,7 @@ export function StorageItemsTable({
                     </span>
                   </div>
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   {(() => {
                     // The header above says what this column is; the cell has
                     // to agree with it. Outside a freezer the column is
@@ -176,7 +175,7 @@ export function StorageItemsTable({
                     );
                   })()}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   {effectiveExpiry(item) ? (
                     <div
                       className={`flex items-center gap-1 whitespace-nowrap text-xs ${
@@ -207,12 +206,7 @@ export function StorageItemsTable({
                     <span className="text-xs text-on-muted">-</span>
                   )}
                 </td>
-                {hasShelves && (
-                  <td className="px-4 py-3 text-xs text-on-secondary">
-                    {item.shelf_location || "-"}
-                  </td>
-                )}
-                <td className="px-4 py-3 text-right">
+                <td className="px-3 py-3 text-right">
                   {canWriteItems && (
                     <div className="flex justify-end gap-2">
                       <Button

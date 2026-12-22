@@ -38,7 +38,6 @@ import type { PriceLine } from "../api/sales";
 import { PartnersOffNotice } from "../components/PartnersOffNotice";
 import { PriceLists } from "../components/PriceLists";
 import { PriceSource } from "../components/OrderStateBadge";
-import { SalesTabs } from "../components/SalesTabs";
 import { SettingsCard } from "../components/SettingsCard";
 import {
   usePriceLists,
@@ -128,7 +127,6 @@ export default function PricesPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <SalesTabs />
       <ReadOnlyNotice module="sales" right="manage" />
       <Card className="flex flex-wrap items-end gap-3 p-4 print:hidden">
         <NativeSelect

@@ -116,6 +116,8 @@ describe("ProductionIngredientsTable — a phone reads each ingredient as a card
     const name = within(row).getByText(longName);
     expect(name).toHaveClass("col-span-3", "break-words", "sm:col-span-1");
     expect(name).not.toHaveClass("truncate");
+    // Three equal columns are narrower than a rate with its unit.
+    expect(row.className).toContain("minmax(0,5fr)");
     // The header row is a desktop thing, so each figure names itself there.
     for (const key of ["detail.line.qty", UNIT_HEADER, LINE_HEADER]) {
       expect(within(row).getByText(t(key))).toHaveClass("sm:hidden");

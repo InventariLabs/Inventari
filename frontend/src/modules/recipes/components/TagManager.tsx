@@ -134,10 +134,13 @@ function TagRow({
       </InlinePopover>
 
       {/* Tag name + count */}
+      {/* `content`: a long name takes as many lines as it needs and the
+          row grows with it. */}
       <Button
         variant="ghost"
+        size="content"
         onClick={() => onTagClick?.(tag.name)}
-        className="flex-1 justify-start text-left text-sm text-on-secondary font-medium hover:text-on transition"
+        className="min-h-11 min-w-0 flex-1 justify-start py-2 text-left [overflow-wrap:anywhere] text-on-secondary font-medium hover:text-on transition md:min-h-10"
       >
         {tag.name}
       </Button>

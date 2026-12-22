@@ -43,7 +43,6 @@
     "records_other": "Datensätze ({{count}})",
     "table": {
       "product": "Produkt",
-      "category": "Kategorie",
       "quantity": "Menge",
       "freezeDate": "Einfrierdatum",
       "storageDate": "Hinzugefügt",

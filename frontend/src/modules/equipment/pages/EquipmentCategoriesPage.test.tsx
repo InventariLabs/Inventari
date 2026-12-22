@@ -96,6 +96,14 @@ describe("EquipmentCategoriesPage", () => {
     expect(screen.queryByText("Dairy")).not.toBeInTheDocument();
   });
 
+  it("wraps a category name instead of cutting it off", async () => {
+    renderPage();
+    for (const name of await screen.findAllByText("Monitors")) {
+      expect(name).toHaveClass("row-name");
+      expect(name).not.toHaveClass("truncate");
+    }
+  });
+
   it("deletes a category only once the confirmation is accepted", async () => {
     const deleted = vi.fn();
     server.use(

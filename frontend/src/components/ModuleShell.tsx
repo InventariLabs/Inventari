@@ -203,8 +203,6 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         </nav>
       ) : null}
 
-      {headerData.beforeHeader}
-
       <PageHeader
         title={
           headerData.title ||
@@ -223,6 +221,9 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
           ) : (
             headerData.actions
           )
+        }
+        subtitleOnPhone={
+          headerData.subtitleOnPhone ?? exactItem?.subtitleOnPhone
         }
         backTo={headerData.backTo}
         statusBadge={headerData.statusBadge}

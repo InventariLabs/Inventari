@@ -166,6 +166,8 @@ export default function ProductionDetailPage() {
         ? t("detail.titleNumbered", { name, number: order.number })
         : name,
       subtitle: order ? summary : t("detail.subtitle"),
+      // How many pieces the batch is for is said nowhere else on the page.
+      subtitleOnPhone: !!order,
       backTo: "/maker/production",
     });
   }, [order, t, setHeader]);

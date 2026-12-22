@@ -18,7 +18,6 @@ import {
 } from "@/module-sdk";
 
 import { BookingStateBadge } from "../components/BookingStateBadge";
-import { RentalsTabs } from "../components/RentalsTabs";
 import { useBookings } from "../hooks/useRentals";
 
 const PAGE_SIZE = 25;
@@ -46,7 +45,6 @@ export default function BookingsPage() {
 
   useEffect(() => {
     setHeader({
-      beforeHeader: <RentalsTabs />,
       title: t("title"),
       actions: canWrite ? (
         <Link

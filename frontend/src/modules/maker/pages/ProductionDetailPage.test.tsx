@@ -749,6 +749,10 @@ describe("ProductionDetailPage — one quantity convention per screen", () => {
         .join(" ");
       expect(subtitle).toContain("Planowano 10 szt.");
       expect(subtitle).not.toMatch(/pcs/);
+      // The count is said nowhere else, so a phone keeps the line.
+      expect(setHeader).toHaveBeenCalledWith(
+        expect.objectContaining({ subtitleOnPhone: true }),
+      );
 
       fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
       const input = screen.getByTestId("maker-complete-actual-qty-input");

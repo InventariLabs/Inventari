@@ -20,9 +20,6 @@ interface SendToPrinterButtonProps {
   variant?: ButtonProps["variant"];
   size?: ButtonProps["size"];
   className?: string;
-  /** Classes for the text beside the icon — `hidden sm:inline` in a header
-   *  whose other buttons show only their icon on a phone. */
-  textClassName?: string;
   /** After the job is queued — a bulk bar clears its selection here. */
   onSent?: () => void;
 }
@@ -48,7 +45,6 @@ export function SendToPrinterButton({
   variant = "outline",
   size,
   className,
-  textClassName,
   onSent,
 }: SendToPrinterButtonProps) {
   const { t } = useTranslation("labels");
@@ -94,7 +90,7 @@ export function SendToPrinterButton({
       isLoading={queue.isPending}
       onClick={agents.length === 1 ? () => send(agents[0]) : undefined}
     >
-      <span className={textClassName}>{t("printQueue.send")}</span>
+      {t("printQueue.send")}
     </Button>
   );
 

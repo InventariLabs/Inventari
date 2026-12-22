@@ -539,7 +539,7 @@ function DashedTile({
     <Link
       to={to}
       className={cn(
-        "relative block rounded-2xl md:rounded-xl",
+        "relative block rounded-2xl md:h-full md:rounded-xl",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
       )}
     >
@@ -561,7 +561,7 @@ function DashedTile({
       {/* Desktop */}
       <div
         className={cn(
-          "hidden md:flex flex-col items-center text-center p-5 rounded-xl min-h-[180px] justify-center gap-3",
+          "hidden md:flex h-full flex-col items-center text-center p-5 rounded-xl min-h-[180px] justify-center gap-3",
           "bg-surface-card border border-dashed border-border",
           "hover:bg-surface-raised hover:border-primary-300",
           "active:scale-[0.98] transition-all duration-200",

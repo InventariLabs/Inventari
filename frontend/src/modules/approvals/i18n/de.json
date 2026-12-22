@@ -277,7 +277,7 @@
     "autoPassed": "Automatisch bestanden — die antragstellende Person ist die einzige Genehmigungsperson dieser Stufe",
     "approvedBy": "{{name}} hat genehmigt",
     "approveNoteLabel": "Notiz (optional)",
-    "approveNotePlaceholder": "Notiz für den Prüfpfad hinzufügen (optional)",
+    "approveNotePlaceholder": "Kommt in den Prüfpfad",
     "noPermissionToDecide": "Sie haben keine Berechtigung, über Genehmigungsanfragen zu entscheiden.",
     "deadEndCauseNamed": "Diese Stufe nennt {{names}}, und diese haben keinen Zugriff auf Genehmigungen.",
     "deadEndCauseNamedUnknown": "Diese Stufe nennt genehmigende Personen ohne Zugriff auf Genehmigungen.",

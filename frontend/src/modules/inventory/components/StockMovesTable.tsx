@@ -12,7 +12,7 @@ import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Table, Th } from "@/module-sdk";
 import { momentLines } from "@/modules/shared/lib/momentLines";
-import { formatDateMedium } from "@/utils/formatters";
+import { formatDate } from "@/utils/helpers";
 import {
   moveQuantityText,
   moveSourceKind,
@@ -171,7 +171,7 @@ export function StockMovesTable({
                     {move.expiry_date && (
                       <span className="block text-xs text-on-muted">
                         {t("inventory:moves.expires", {
-                          date: formatDateMedium(move.expiry_date),
+                          date: formatDate(move.expiry_date),
                         })}
                       </span>
                     )}
@@ -208,7 +208,7 @@ export function StockMovesTable({
                       </p>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-on-secondary">
+                  <td className="px-4 py-2.5 text-on-secondary whitespace-nowrap">
                     {move.user_name ?? "—"}
                     {move.api_key_name && (
                       <span className="block">
