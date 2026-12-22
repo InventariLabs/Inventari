@@ -57,6 +57,12 @@ says what the release does rather than what changed since them.
   the line already holds, and creating or editing a receipt stores
   `held_quantity` and refuses one that cannot be. A document waiting for
   approval because none of its lines has a price now says so.
+- A move's "Everything in" now loads only the free quantity of each record,
+  leaving stock other documents reserve for themselves, and carries the
+  record's batch and date onto the line. A refused move names every short line
+  at once and says how much of the shelf is reserved; the phone's list of
+  goods offers a quantity stepper on each line, so a loaded line can be cut
+  down instead of deleted.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

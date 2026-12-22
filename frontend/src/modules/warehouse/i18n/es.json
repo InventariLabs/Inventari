@@ -2117,7 +2117,10 @@
       "listTitle_one": "{{count}} producto en la lista",
       "listTitle_other": "{{count}} productos en la lista",
       "lineQuantity": "Cantidad: {{quantity}}",
-      "remove": "Quitar {{name}}"
+      "remove": "Quitar {{name}}",
+      "lineDecrease": "Disminuir {{name}}",
+      "lineIncrease": "Aumentar {{name}}",
+      "lineQuantityLabel": "Cantidad de {{name}}"
     }
   },
   "configuration": {

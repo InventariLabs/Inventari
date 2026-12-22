@@ -13434,6 +13434,18 @@
             "description": "Leave out the records of a vertical module, the way the general lists do, so the place's count and its list agree."
           },
           {
+            "name": "include_availability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also say, on each record, how much of it other documents reserve and how much of it can still be taken.",
+              "default": false,
+              "title": "Include Availability"
+            },
+            "description": "Also say, on each record, how much of it other documents reserve and how much of it can still be taken."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -65461,6 +65473,28 @@
             ],
             "title": "Lot Name"
           },
+          "reserved_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Quantity"
+          },
+          "available_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Quantity"
+          },
           "production_order_number": {
             "anyOf": [
               {
@@ -70527,6 +70561,28 @@
               }
             ],
             "title": "Lot Name"
+          },
+          "reserved_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Quantity"
+          },
+          "available_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Quantity"
           },
           "production_order_number": {
             "anyOf": [
