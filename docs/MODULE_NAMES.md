@@ -59,7 +59,7 @@ and must name each key from this catalog, not from a vocabulary of its own.
 | `purchase_orders` | Purchase Orders | Zamówienia zakupu | Einkaufsbestellungen | Bons de commande | Órdenes de compra | Pedidos de compra | Create and track purchase orders with suppliers. |
 | `rentals` | Rentals | Wypożyczenia | Verleih | Locations de matériel | Alquileres | Aluguéis | Reserve equipment for a window, hand it out and take it back. The calendar shows what is free, and the today view what is late. |
 | `recipes` | Recipes | Przepisy | Rezepte | Recettes | Recetas | Receitas | You cook at home and plan the shopping: recipes with ingredients from your pantry. |
-| `sales` | Sales | Sprzedaż | Verkauf | Ventes | Ventas | Vendas | Offers and orders that hold the goods through a WZ, customer prices, partial shipping and payments. |
+| `sales` | Sales | Sprzedaż | Verkauf | Ventes | Ventas | Vendas | Offers and orders that reserve the goods for delivery, customer prices, partial shipping and payments. |
 | `order_link` | Order link | Zamówienia przez link | Bestelllink | Commandes par lien | Pedidos por enlace | Encomendas por ligação | A private page for each customer to order from at their own prices; you confirm every order. |
 | `shopping_lists` | Shopping Lists | Listy zakupów | Einkaufslisten | Listes de courses | Listas de compras | Listas de compras | Create and manage shopping lists with automatic suggestions. |
 | `stats` | Statistics | Statystyki | Statistiken | Statistiques | Estadísticas | Estatísticas | Advanced consumption analysis and waste tracking. |

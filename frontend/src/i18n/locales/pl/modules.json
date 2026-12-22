@@ -45,7 +45,7 @@
     },
     "sales": {
       "name": "Sprzedaż",
-      "description": "Oferty i zamówienia, które trzymają towar przez WZ, ceny klientów, wysyłki częściowe i płatności."
+      "description": "Oferty i zamówienia, które rezerwują towar na wydanie, ceny klientów, wysyłki częściowe i płatności."
     },
     "order_link": {
       "name": "Zamówienia przez link",

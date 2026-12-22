@@ -1385,7 +1385,7 @@
     "placeCount_other": "{{count}} miejsc",
     "attention": {
       "partial": "Wymaga uwagi",
-      "all": "wszystkich",
+      "all": "łącznie",
       "lowProducts_one": "{{count}} produkt z niskim stanem",
       "lowProducts_few": "{{count}} produkty z niskim stanem",
       "lowProducts_many": "{{count}} produktów z niskim stanem",

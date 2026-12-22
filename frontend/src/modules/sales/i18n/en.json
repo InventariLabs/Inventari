@@ -1,6 +1,6 @@
 {
   "title": "Sales",
-  "description": "Offers and orders that hold the goods through a delivery, customer prices, partial shipping and payments.",
+  "description": "Offers and orders that reserve the goods for delivery, customer prices, partial shipping and payments.",
   "navigation": {
     "title": "Sales"
   },
