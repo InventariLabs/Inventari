@@ -62,6 +62,7 @@ moduleRegistry.register({
 
 const navigateMock = vi.hoisted(() => vi.fn());
 const duplicateMutateAsyncMock = vi.hoisted(() => vi.fn());
+const confirmMutateMock = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router-dom", async () => {
   const actual =
@@ -112,7 +113,7 @@ vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({
   // The edit form reads the whole document; the row has no lines.
   useDocument: vi.fn(() => ({ data: undefined })),
   useDocumentWorkflow: vi.fn(() => ({
-    confirmDocument: { mutate: vi.fn(), isPending: false },
+    confirmDocument: { mutate: confirmMutateMock, isPending: false },
     postDocumentNow: { mutate: vi.fn(), isPending: false },
     completeDocument: { mutate: vi.fn(), isPending: false },
     cancelDocument: { mutate: vi.fn(), isPending: false },
@@ -1175,7 +1176,7 @@ describe("DocumentsPage", () => {
 
     it("confirms the selected drafts once and names every refusal", async () => {
       const user = userEvent.setup();
-      const confirmMutate = vi.fn(
+      confirmMutateMock.mockImplementation(
         (
           id: string,
           opts?: { onSuccess?: () => void; onError?: (e: unknown) => void },
@@ -1192,16 +1193,6 @@ describe("DocumentsPage", () => {
               )
             : opts?.onSuccess?.(),
       );
-      vi.mocked(documentsHooks.useDocumentWorkflow).mockReturnValue({
-        confirmDocument: { mutate: confirmMutate, isPending: false },
-        postDocumentNow: { mutate: vi.fn(), isPending: false },
-        completeDocument: { mutate: vi.fn(), isPending: false },
-        cancelDocument: { mutate: vi.fn(), isPending: false },
-        deleteDocument: { mutate: vi.fn(), isPending: false },
-        undoDocument: { mutate: vi.fn(), isPending: false },
-        isSavingDraft: false,
-        isTransitionPending: false,
-      } as unknown as ReturnType<typeof documentsHooks.useDocumentWorkflow>);
       rows(
         buildRow({ id: "d1", number: "PZ/1" }),
         buildRow({ id: "d2", number: "PZ/2" }),
@@ -1224,7 +1215,7 @@ describe("DocumentsPage", () => {
         );
       });
 
-      await waitFor(() => expect(confirmMutate).toHaveBeenCalledTimes(3));
+      await waitFor(() => expect(confirmMutateMock).toHaveBeenCalledTimes(3));
       expect(toast.success).toHaveBeenCalledWith("Confirmed 2 drafts");
       const [title, options] = vi.mocked(toast.error).mock.calls[0];
       expect(title).toBe("1 draft was not confirmed");
@@ -1236,22 +1227,12 @@ describe("DocumentsPage", () => {
 
     it("says the stock waits and counts the drafts sent for approval apart", async () => {
       const user = userEvent.setup();
-      const confirmMutate = vi.fn(
+      confirmMutateMock.mockImplementation(
         (id: string, opts?: { onSuccess?: (d: { status: string }) => void }) =>
           opts?.onSuccess?.({
             status: id === "d1" ? "CONFIRMED" : "PENDING_APPROVAL",
           }),
       );
-      vi.mocked(documentsHooks.useDocumentWorkflow).mockReturnValue({
-        confirmDocument: { mutate: confirmMutate, isPending: false },
-        postDocumentNow: { mutate: vi.fn(), isPending: false },
-        completeDocument: { mutate: vi.fn(), isPending: false },
-        cancelDocument: { mutate: vi.fn(), isPending: false },
-        deleteDocument: { mutate: vi.fn(), isPending: false },
-        undoDocument: { mutate: vi.fn(), isPending: false },
-        isSavingDraft: false,
-        isTransitionPending: false,
-      } as unknown as ReturnType<typeof documentsHooks.useDocumentWorkflow>);
       rows(
         buildRow({ id: "d1", number: "PZ/1" }),
         buildRow({ id: "d2", number: "PZ/2" }),
