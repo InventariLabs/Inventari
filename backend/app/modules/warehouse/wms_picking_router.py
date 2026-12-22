@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -41,6 +40,7 @@ from .pick_list_service import dispatch_pick_list_async, session_pick_list_async
 from .wms_picking_schemas import (
     WmsPickCoverageOut,
     WmsPickDocumentProgressOut,
+    WmsPickHandCount,
     WmsPickLineOut,
     WmsPickScanRequest,
     WmsPickScanResponse,
@@ -68,15 +68,13 @@ router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
 
 def _hand_count(
     line: WmsPickLine, row: tuple[DocumentLine, Document] | None
-) -> dict[str, Any]:
-    said: dict[str, Any] = {'unscanned_quantity': float(line.unscanned_quantity)}
+) -> WmsPickHandCount:
+    said = WmsPickHandCount(unscanned_quantity=float(line.unscanned_quantity))
     if row is not None and line.status == 'short':
         doc_line, doc = row
-        said |= {
-            'discrepancy_code': doc_line.discrepancy_code,
-            'discrepancy_reason': doc_line.discrepancy_reason,
-            'remainder': shortfall_remainder(doc.type, doc_line),
-        }
+        said.discrepancy_code = doc_line.discrepancy_code
+        said.discrepancy_reason = doc_line.discrepancy_reason
+        said.remainder = shortfall_remainder(doc.type, doc_line)
     return said
 
 
@@ -100,7 +98,7 @@ def _line_to_out(
 ) -> WmsPickLineOut:
     doc = row[1] if row else None
     return WmsPickLineOut(
-        **_hand_count(line, row),
+        **_hand_count(line, row).model_dump(),
         id=line.id,
         document_line_id=line.document_line_id,
         document_id=doc.id if doc else None,
@@ -406,7 +404,7 @@ async def short_pick(
     session_obj = await get_pick_session_async(db, session_id, org_id)
     rows = await _document_lines_of_async(db, [updated])
     return WmsPickScanResponse(
-        **_hand_count(updated, rows.get(updated.document_line_id)),
+        **_hand_count(updated, rows.get(updated.document_line_id)).model_dump(),
         status='short_pick_confirmed',
         line_id=updated.id,
         product_name=updated.product_name,
