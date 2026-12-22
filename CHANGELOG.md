@@ -31,6 +31,10 @@ says what the release does rather than what changed since them.
   movement export gains `API key` and `Note` columns. Changes made before the
   upgrade do not name the key there; the audit log shows which key made them,
   by its name or its prefix.
+- The label window for products, batches and shelves shows the size range each
+  field takes and waits for a size in it: typing 50 no longer asks for a 5 mm
+  label on the way. A size left out of range is marked on its field, and
+  Download and Send to printer wait until it is corrected.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
