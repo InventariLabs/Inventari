@@ -43,7 +43,6 @@
     "records_other": "Records ({{count}})",
     "table": {
       "product": "Product",
-      "category": "Category",
       "quantity": "Quantity",
       "freezeDate": "Freezing Date",
       "storageDate": "Added",

@@ -24,7 +24,6 @@ import { salesApi, type OrderCreate, type OrderDraft } from "../api/sales";
 import { MessageEntry } from "../components/MessageEntry";
 import { OrderLinesEditor } from "../components/OrderLinesEditor";
 import { PartnersOffNotice } from "../components/PartnersOffNotice";
-import { SalesTabs } from "../components/SalesTabs";
 import { UrgentField } from "../components/Urgent";
 import { useOrderRefusal } from "../hooks/useOrderRefusal";
 import { useCreateOrder, useRate, useTerms } from "../hooks/useSales";
@@ -321,7 +320,6 @@ export default function NewOrderPage() {
   if (!canWrite) {
     return (
       <div className="flex flex-col gap-5">
-        <SalesTabs />
         <ReadOnlyNotice
           module="sales"
           instead={{ to: "/sales/orders", label: t("tabs.orders") }}
@@ -332,7 +330,6 @@ export default function NewOrderPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <SalesTabs />
       {lines.some((line) => line.written !== undefined) ? (
         <p role="status" className="m-0 text-sm text-on-secondary">
           {t("new.fromMessage")}

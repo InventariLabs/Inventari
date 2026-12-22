@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { ZoomIn, ZoomOut } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { queryKeys } from "@/hooks/queries/keys";
@@ -26,6 +27,8 @@ const SHEET_WIDTH_PX = 794;
  * the issuer block. Given only a phone-wide viewport they cannot shrink — the
  * codes then run over the name and past the right edge. Scaling the whole
  * sheet keeps those positions as the paper has them and shows all of it.
+ * Scaled to a phone, though, its print is too small to read, so a frame
+ * narrower than the paper offers the full size, scrolled sideways.
  */
 function ScaledSheet({
   srcDoc,
@@ -37,7 +40,10 @@ function ScaledSheet({
   className: string;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const { t } = useTranslation("common");
+  const [fit, setFit] = useState(1);
+  const [fullSize, setFullSize] = useState(false);
+  const scale = fullSize ? 1 : fit;
 
   useLayoutEffect(() => {
     const frame = frameRef.current;
@@ -46,7 +52,7 @@ function ScaledSheet({
       const width = frame.clientWidth;
       // jsdom reports no box; keep the sheet at scale 1 there rather than
       // collapsing the frame to nothing.
-      if (width > 0) setScale(Math.min(1, width / SHEET_WIDTH_PX));
+      if (width > 0) setFit(Math.min(1, width / SHEET_WIDTH_PX));
     };
     fit();
     const observer = new ResizeObserver(fit);
@@ -55,21 +61,41 @@ function ScaledSheet({
   }, []);
 
   return (
-    <div ref={frameRef} className={`overflow-hidden ${className}`}>
-      <iframe
-        srcDoc={srcDoc}
-        title={title}
-        sandbox=""
-        style={{
-          display: "block",
-          width: SHEET_WIDTH_PX,
-          height: `${100 / scale}%`,
-          margin: "0 auto",
-          border: 0,
-          transform: `scale(${scale})`,
-          transformOrigin: "top left",
-        }}
-      />
+    <div className="space-y-2">
+      {fit < 1 && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          leftIcon={fullSize ? <ZoomOut size={14} /> : <ZoomIn size={14} />}
+          onClick={() => setFullSize((now) => !now)}
+        >
+          {t(
+            fullSize
+              ? "templates.preview_fit_width"
+              : "templates.preview_full_size",
+          )}
+        </Button>
+      )}
+      <div
+        ref={frameRef}
+        className={`${fullSize ? "overflow-auto" : "overflow-hidden"} ${className}`}
+      >
+        <iframe
+          srcDoc={srcDoc}
+          title={title}
+          sandbox=""
+          style={{
+            display: "block",
+            width: SHEET_WIDTH_PX,
+            height: `${100 / scale}%`,
+            margin: "0 auto",
+            border: 0,
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+          }}
+        />
+      </div>
     </div>
   );
 }

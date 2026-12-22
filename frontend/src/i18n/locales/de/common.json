@@ -121,7 +121,9 @@
     "import": "Vorlage importieren",
     "imported": "Vorlage „{{name}}“ importiert.",
     "preview_unavailable": "Die Vorschau konnte wegen eines Serverproblems nicht erstellt werden. Das Layout selbst ist möglicherweise in Ordnung.",
-    "noneTitle": "Noch keine Vorlagen"
+    "noneTitle": "Noch keine Vorlagen",
+    "preview_full_size": "In voller Größe anzeigen",
+    "preview_fit_width": "An die Breite anpassen"
   },
   "navigation": {
     "allModules": "Alle Module",

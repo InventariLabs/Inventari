@@ -144,6 +144,9 @@ function readQuantityChanged(
       }),
     );
   }
+  // What the caller wrote about why, beside the code for how it was written.
+  const reasonWords = changes.reason_text as string | undefined;
+  if (reasonWords) parts.push(`„${reasonWords}"`);
   return parts.join(" · ");
 }
 
@@ -281,12 +284,19 @@ function readCreated(
     Amount | undefined;
   // `count` still picks the plural form; the number itself is printed with
   // the record's unit, in the reader's format.
-  return qty !== undefined
-    ? ctx.t("items:history.createdWith", {
+  const parts: string[] = [];
+  if (qty !== undefined) {
+    parts.push(
+      ctx.t("items:history.createdWith", {
         count: Number(qty),
         amount: amountText(qty, ctx),
-      })
-    : "";
+      }),
+    );
+  }
+  if (changes.reason === "mcp_create") {
+    parts.push(ctx.t("common:settings.audit.reasons.mcp_create"));
+  }
+  return parts.join(" · ");
 }
 
 /**

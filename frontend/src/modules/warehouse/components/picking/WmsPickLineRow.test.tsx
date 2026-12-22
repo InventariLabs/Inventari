@@ -186,9 +186,9 @@ describe("WmsPickLineRow's text", () => {
 });
 
 /**
- * At 320px the name shared one row with the quantity, the status badge and
- * three icons and was left 14px. jsdom has no layout, so the wrap is pinned by
- * its classes.
+ * The name takes a line of its own on a phone and shares one with the figures
+ * on a wider sheet, so every row of a list puts its buttons in the same place.
+ * jsdom has no layout, so the wrap is pinned by its classes.
  */
 describe("WmsPickLineRow on a narrow sheet", () => {
   it("lets the row wrap and drops the figures under the name", () => {
@@ -208,7 +208,7 @@ describe("WmsPickLineRow on a narrow sheet", () => {
     const nameGroup = nameBlock.parentElement as HTMLElement;
     const row = nameGroup.parentElement as HTMLElement;
     expect(row.className).toContain("flex-wrap");
-    expect(nameGroup.className).toContain("basis-40");
+    expect(nameGroup).toHaveClass("basis-full", "sm:basis-0");
 
     const figures = screen.getByText(/5\s*pcs/).parentElement as HTMLElement;
     expect(figures.className).toContain("ml-auto");

@@ -5,6 +5,7 @@ import { Mail, Phone } from "lucide-react";
 import { CardTitle } from "@/module-public-sdk";
 
 import type { PageContent, PageOrder, PageSeller } from "../../api/publicOrder";
+import { addsTax } from "../../lib/wanted";
 import { OrderForm } from "./OrderForm";
 import { OrderHistory } from "./OrderHistory";
 import { SentView } from "./SentView";
@@ -50,6 +51,7 @@ export function LivePage({
   const others = content.orders.filter((order) => !onTop.has(order.id));
   const sentOrder = content.orders.find((order) => order.id === sent?.id);
   const sentShown = Boolean(sent && sentOrder);
+  const taxed = addsTax(content.products);
   const topRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousView = useRef<boolean | null>(null);
@@ -145,6 +147,7 @@ export function LivePage({
                   token={token}
                   seller={seller.name}
                   orders={content.orders}
+                  taxed={taxed}
                   shownAbove={sentOrder.id}
                   onChange={openForm}
                 />
@@ -156,6 +159,7 @@ export function LivePage({
                 token={token}
                 seller={seller.name}
                 orders={top}
+                taxed={taxed}
                 onChange={openForm}
                 changing={form.replaces?.id}
               />
@@ -183,6 +187,7 @@ export function LivePage({
                 token={token}
                 seller={seller.name}
                 orders={others}
+                taxed={taxed}
                 title={top.length ? t("orders.other") : undefined}
                 onChange={openForm}
               />

@@ -277,7 +277,7 @@
     "autoPassed": "Passée automatiquement — le demandeur est le seul approbateur de cette étape",
     "approvedBy": "{{name}} a approuvé",
     "approveNoteLabel": "Note (facultatif)",
-    "approveNotePlaceholder": "Ajouter une note pour la piste d'audit (facultatif)",
+    "approveNotePlaceholder": "Figurera dans la piste d'audit",
     "noPermissionToDecide": "Vous n'avez pas l'autorisation de décider des demandes d'approbation.",
     "deadEndCauseNamed": "Cette étape nomme {{names}}, qui n'ont pas accès aux approbations.",
     "deadEndCauseNamedUnknown": "Cette étape nomme des approbateurs qui n'ont pas accès aux approbations.",

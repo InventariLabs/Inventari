@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { Package } from "lucide-react";
 import type { FrontendModule } from "@/lib/moduleRegistry";
@@ -99,22 +99,36 @@ describe("ModuleTile phone label", () => {
     return screen.getAllByText(displayName)[0];
   };
 
-  it("keeps a long single word whole by stepping it down a size", () => {
-    // 12px puts "Zatwierdzenia" a letter wider than the tile where the browser
-    // has no hyphenation dictionary, and the fallback leaves a lone "a".
-    expect(labelOf("Zatwierdzenia")).toHaveClass("text-[10px]");
+  /**
+   * jsdom lays nothing out, so the two widths are stated: the longest word's,
+   * measured with the label at the regular size, and the label box's.
+   */
+  const labelWidths = (word: number, tile: number) => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const measuring = (this as HTMLElement).style.fontSize !== "";
+        return { width: measuring ? word : tile } as DOMRect;
+      },
+    );
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it("steps a twelve-letter name down too", () => {
-    // It broke as "Wypożyczeni|a" on a 390px phone.
+  it("steps a label with a word wider than its tile down a size", () => {
+    labelWidths(99, 81);
+    expect(labelOf("Geräteverfolgung")).toHaveClass("text-[10px]");
+  });
+
+  it("steps down for a word over by a fraction of a pixel", () => {
+    labelWidths(85.3, 85);
     expect(labelOf("Wypożyczenia")).toHaveClass("text-[10px]");
   });
 
-  it("keeps a long word whole inside a longer name", () => {
-    // The launcher's longest Portuguese name, "Controle de equipamentos",
-    // needs its twelve-letter word at the micro size to stay inside the
-    // two lines a phone tile shows.
-    expect(labelOf("Controle de equipamentos")).toHaveClass("text-[10px]");
+  it("keeps a long word that fits at the size of its neighbours", () => {
+    labelWidths(84.6, 85);
+    expect(labelOf("Wypożyczenia")).toHaveClass("text-xs");
   });
 
   it("leaves a short name at the regular size", () => {

@@ -78,6 +78,17 @@ describe("PageHeader long names", () => {
     expect(screen.getByText(`${long}B`).className).toContain("break-words");
   });
 
+  it("keeps a metric unit on the line of its number", () => {
+    render(
+      <MemoryRouter>
+        <PageHeader title="Candle 200 ml, 3 lids" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading").textContent).toBe(
+      "Candle 200\u00a0ml, 3 lids",
+    );
+  });
+
   // jsdom lays nothing out, so the classes that decide the wrap are pinned:
   // the actions give up the line before the title gives up its own.
   it("asks for the title's own width, so the actions wrap before it does", () => {

@@ -31,7 +31,7 @@ vi.mock("@/modules/inventory/hooks/useItems", () => ({
             {
               id: "h-2",
               action: "USED",
-              changes: { qty: 1, old: 2 },
+              changes: { qty: 1, old: 2, api_key_name: "Pantry assistant" },
               created_at: new Date().toISOString(),
               user_name: "Reader",
             },
@@ -619,5 +619,14 @@ describe("parseChanges (unit)", () => {
     );
     expect(line).toBe("Restored from the archive · Test / erroneous data");
     expect(line).not.toContain("2026-08-28T");
+  });
+});
+
+describe("ItemHistoryTimeline — a change an API key made", () => {
+  it("names the key under the person who owns it", () => {
+    renderTimeline();
+
+    expect(screen.getByText("Pantry assistant")).toBeInTheDocument();
+    expect(screen.getByText("API key")).toBeInTheDocument();
   });
 });

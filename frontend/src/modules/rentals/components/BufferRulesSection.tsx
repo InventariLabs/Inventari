@@ -119,7 +119,8 @@ export function BufferRulesSection({
               <option value="category">{t("buffers.category")}</option>
             </NativeSelect>
           </div>
-          <div className="min-w-0 flex-1 basis-40">
+          {/* A whole row on a phone: a model's name is cut in half a row. */}
+          <div className="min-w-0 flex-1 basis-full sm:basis-40">
             <NativeSelect
               label={t("buffers.which")}
               value={value}

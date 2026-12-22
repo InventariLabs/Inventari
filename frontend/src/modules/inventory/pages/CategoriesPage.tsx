@@ -372,7 +372,7 @@ export default function CategoriesPage() {
                     />
                   </div>
                   <div className="min-w-0 w-full">
-                    <h3 className="truncate text-sm font-semibold text-on">
+                    <h3 className="break-words text-sm font-semibold text-on">
                       {categoryLabel(t, category.code, category.name)}
                     </h3>
                     {category.items_count != null && (

@@ -187,6 +187,22 @@ describe("a correction names the shelf and the removal names its reason", () => 
 });
 
 describe("the batch column carries the date of the goods that left", () => {
+  it("writes the date as the column of when does, and keeps a name whole", () => {
+    registerAnswer.data = {};
+    renderWithProviders(
+      <StockMovesTable
+        moves={[
+          move({ expiry_date: "2026-10-25", user_name: "Ada Many Admin" }),
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText(`Expires ${formatDate("2026-10-25")}`),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ada Many Admin")).toHaveClass("whitespace-nowrap");
+  });
+
   it("shows the date under the batch", () => {
     registerAnswer.data = {};
     renderWithProviders(
@@ -310,5 +326,20 @@ describe("the date of a movement its document files under another day", () => {
       screen.getByText(formatDateTime("2026-09-01T08:00:00Z")),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Document date/)).not.toBeInTheDocument();
+  });
+});
+
+describe("a movement an API key made", () => {
+  it("names the key under its owner, with the words given for it", () => {
+    renderWithProviders(
+      <StockMovesTable
+        moves={[
+          move({ api_key_name: "Pantry assistant", note: "Two jars broke" }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Pantry assistant")).toBeInTheDocument();
+    expect(screen.getByText('„Two jars broke"')).toBeInTheDocument();
   });
 });

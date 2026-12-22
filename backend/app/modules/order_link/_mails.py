@@ -54,13 +54,14 @@ _TEXT: dict[str, dict[str, str]] = {
         'password is needed.',
         'link_button': 'Open the order page',
         'fallback': 'If the button does not work, copy this address into your browser:',
-        'link_keep': 'The link works until we replace it. It is for your company '
-        'only: bookmark it and do not pass it on.',
+        'link_keep': 'The link works until we replace it. It is for you only: '
+        'bookmark it and do not pass it on.',
         'received_subject': 'We have your order {number}; it waits for confirmation',
         'received_body': 'Thank you. Your order has arrived and waits for '
         'confirmation. Nothing is reserved until then: we will confirm the '
         'quantities and the day in a separate message.',
         'total': 'Total with tax',
+        'total_plain': 'Total',
         'wanted': 'For: {day}',
         'note': 'Note: {note}',
         'reference': 'Your order number: {reference}',
@@ -74,7 +75,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'open_order': 'Open the order',
         'footer_next': 'You can place your next order on your page, at any time:',
         'footer_button': 'Your order page',
-        'footer_keep': 'The link is for your company only. Do not pass it on.',
+        'footer_keep': 'The link is for you only. Do not pass it on.',
         'notice_title': 'New order from {customer}',
         'notice_body': '{number} waits for your confirmation.',
         'notice_body_replaces': '{number} replaces {replaced} and waits for your confirmation.',
@@ -88,13 +89,14 @@ _TEXT: dict[str, dict[str, str]] = {
         'nie są potrzebne.',
         'link_button': 'Otwórz stronę zamówień',
         'fallback': 'Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:',
-        'link_keep': 'Link działa, dopóki go nie wymienimy. Jest tylko dla Twojej '
-        'firmy: zapisz go w zakładkach i nie przekazuj dalej.',
+        'link_keep': 'Link działa, dopóki go nie wymienimy. Jest tylko dla Ciebie: '
+        'zapisz go w zakładkach i nie przekazuj dalej.',
         'received_subject': 'Przyjęliśmy zamówienie {number}, czeka na potwierdzenie',
         'received_body': 'Dziękujemy. Zamówienie dotarło i czeka na potwierdzenie. '
         'Do tego czasu nic nie jest zarezerwowane: potwierdzimy ilości i dzień '
         'osobnym mailem.',
         'total': 'Razem brutto',
+        'total_plain': 'Razem',
         'wanted': 'Na kiedy: {day}',
         'note': 'Uwagi: {note}',
         'reference': 'Twój numer zamówienia: {reference}',
@@ -109,7 +111,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'footer_next': 'Następne zamówienie możesz złożyć na swojej stronie, o każdej '
         'porze:',
         'footer_button': 'Twoja strona zamówień',
-        'footer_keep': 'Link jest tylko dla Twojej firmy. Nie przekazuj go dalej.',
+        'footer_keep': 'Link jest tylko dla Ciebie. Nie przekazuj go dalej.',
         'notice_title': 'Nowe zamówienie: {customer}',
         'notice_body': '{number} czeka na Twoje potwierdzenie.',
         'notice_body_replaces': '{number} zastępuje {replaced} i czeka na Twoje potwierdzenie.',
@@ -124,7 +126,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'link_button': 'Bestellseite öffnen',
         'fallback': 'Falls die Schaltfläche nicht funktioniert, kopieren Sie diese '
         'Adresse in Ihren Browser:',
-        'link_keep': 'Der Link gilt, bis wir ihn ersetzen. Er ist nur für Ihre Firma: '
+        'link_keep': 'Der Link gilt, bis wir ihn ersetzen. Er ist nur für Sie: '
         'speichern Sie ihn als Lesezeichen und geben Sie ihn nicht weiter.',
         'received_subject': 'Ihre Bestellung {number} ist da und wartet auf '
         'Bestätigung',
@@ -132,6 +134,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'Bestätigung. Bis dahin ist nichts reserviert: Mengen und Termin bestätigen '
         'wir in einer eigenen Nachricht.',
         'total': 'Summe brutto',
+        'total_plain': 'Summe',
         'wanted': 'Wunschtermin: {day}',
         'note': 'Anmerkung: {note}',
         'reference': 'Ihre Bestellnummer: {reference}',
@@ -146,7 +149,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'footer_next': 'Ihre nächste Bestellung können Sie jederzeit auf Ihrer Seite '
         'aufgeben:',
         'footer_button': 'Ihre Bestellseite',
-        'footer_keep': 'Der Link ist nur für Ihre Firma. Geben Sie ihn nicht weiter.',
+        'footer_keep': 'Der Link ist nur für Sie. Geben Sie ihn nicht weiter.',
         'notice_title': 'Neue Bestellung von {customer}',
         'notice_body': '{number} wartet auf Ihre Bestätigung.',
         'notice_body_replaces': '{number} ersetzt {replaced} und wartet auf Ihre Bestätigung.',
@@ -161,8 +164,8 @@ _TEXT: dict[str, dict[str, str]] = {
         'link_button': 'Ouvrir la page de commande',
         'fallback': 'Si le bouton ne fonctionne pas, copiez cette adresse dans votre '
         'navigateur :',
-        'link_keep': 'Le lien fonctionne tant que nous ne le remplaçons pas. Il est '
-        'réservé à votre entreprise : ajoutez-le à vos favoris et ne le transmettez '
+        'link_keep': 'Le lien fonctionne tant que nous ne le remplaçons pas. Il vous '
+        'est réservé : ajoutez-le à vos favoris et ne le transmettez '
         'pas.',
         'received_subject': 'Nous avons reçu la commande {number}, elle attend la '
         'confirmation',
@@ -170,6 +173,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'confirmation. Rien n’est réservé jusque-là : nous confirmerons les '
         'quantités et le jour par un message séparé.',
         'total': 'Total TTC',
+        'total_plain': 'Total',
         'wanted': 'Pour le : {day}',
         'note': 'Remarque : {note}',
         'reference': 'Votre numéro de commande : {reference}',
@@ -184,7 +188,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'footer_next': 'Vous pouvez passer votre prochaine commande sur votre page, à '
         'tout moment :',
         'footer_button': 'Votre page de commande',
-        'footer_keep': 'Le lien est réservé à votre entreprise. Ne le transmettez pas.',
+        'footer_keep': 'Le lien vous est réservé. Ne le transmettez pas.',
         'notice_title': 'Nouvelle commande de {customer}',
         'notice_body': '{number} attend votre confirmation.',
         'notice_body_replaces': '{number} remplace {replaced} et attend votre confirmation.',
@@ -198,13 +202,14 @@ _TEXT: dict[str, dict[str, str]] = {
         'falta cuenta ni contraseña.',
         'link_button': 'Abrir la página de pedidos',
         'fallback': 'Si el botón no funciona, copie esta dirección en su navegador:',
-        'link_keep': 'El enlace funciona hasta que lo sustituyamos. Es solo para su '
-        'empresa: guárdelo en marcadores y no lo comparta.',
+        'link_keep': 'El enlace funciona hasta que lo sustituyamos. Es solo para usted: '
+        'guárdelo en marcadores y no lo comparta.',
         'received_subject': 'Hemos recibido el pedido {number}; espera confirmación',
         'received_body': 'Gracias. Su pedido ha llegado y espera confirmación. Hasta '
         'entonces no hay nada reservado: confirmaremos las cantidades y el día en '
         'otro mensaje.',
         'total': 'Total con impuestos',
+        'total_plain': 'Total',
         'wanted': 'Para el: {day}',
         'note': 'Observaciones: {note}',
         'reference': 'Su número de pedido: {reference}',
@@ -218,7 +223,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'open_order': 'Abrir el pedido',
         'footer_next': 'Puede hacer el próximo pedido en su página, cuando quiera:',
         'footer_button': 'Su página de pedidos',
-        'footer_keep': 'El enlace es solo para su empresa. No lo comparta.',
+        'footer_keep': 'El enlace es solo para usted. No lo comparta.',
         'notice_title': 'Nuevo pedido de {customer}',
         'notice_body': '{number} espera su confirmación.',
         'notice_body_replaces': '{number} sustituye a {replaced} y espera su confirmación.',
@@ -232,12 +237,13 @@ _TEXT: dict[str, dict[str, str]] = {
         'conta nem de palavra-passe.',
         'link_button': 'Abrir a página de pedidos',
         'fallback': 'Se o botão não funcionar, copie este endereço para o navegador:',
-        'link_keep': 'O link funciona até o substituirmos. É só para a sua empresa: '
+        'link_keep': 'O link funciona até o substituirmos. É só para si: '
         'guarde-o nos favoritos e não o passe a outros.',
         'received_subject': 'Recebemos o pedido {number}; aguarda confirmação',
         'received_body': 'Obrigado. O pedido chegou e aguarda confirmação. Até lá '
         'nada fica reservado: confirmaremos as quantidades e o dia noutra mensagem.',
         'total': 'Total com impostos',
+        'total_plain': 'Total',
         'wanted': 'Para: {day}',
         'note': 'Observações: {note}',
         'reference': 'O seu número de pedido: {reference}',
@@ -250,7 +256,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'open_order': 'Abrir o pedido',
         'footer_next': 'Pode fazer o próximo pedido na sua página, a qualquer hora:',
         'footer_button': 'A sua página de pedidos',
-        'footer_keep': 'O link é só para a sua empresa. Não o passe a outros.',
+        'footer_keep': 'O link é só para si. Não o passe a outros.',
         'notice_title': 'Novo pedido de {customer}',
         'notice_body': '{number} aguarda a sua confirmação.',
         'notice_body_replaces': '{number} substitui {replaced} e aguarda a sua confirmação.',
@@ -282,6 +288,8 @@ class OrderedSummary:
     number: str
     lines: list[OrderedLine]
     total_gross: Decimal
+    #: False where no tax is charged: the total is then not called gross.
+    taxed: bool
     currency: str
     wanted_date: date | None
     reference: str | None
@@ -314,7 +322,8 @@ def _lines_html(order: OrderedSummary, lang: str, text: dict[str, str]) -> str:
         f'{html.escape(money(line.gross))}</li>'
         for line in order.lines
     )
-    after = [f'{text["total"]}: {money(order.total_gross)}']
+    total = text['total' if order.taxed else 'total_plain']
+    after = [f'{total}: {money(order.total_gross)}']
     if order.wanted_date:
         after.append(
             text['wanted'].format(day=format_date_for(lang, order.wanted_date))

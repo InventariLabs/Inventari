@@ -280,7 +280,7 @@ function CategoryForm({
               shape="circle"
             />
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-on">
+              <p className="break-words text-sm font-medium text-on">
                 {formData.name || t("modal.nameLabel")}
               </p>
               <p className="text-xs text-on-secondary">

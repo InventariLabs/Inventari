@@ -121,7 +121,9 @@
     "import": "Import template",
     "imported": "Imported \"{{name}}\".",
     "preview_unavailable": "The preview could not be rendered because of a server problem. The layout itself may be fine.",
-    "noneTitle": "No templates yet"
+    "noneTitle": "No templates yet",
+    "preview_full_size": "Show at full size",
+    "preview_fit_width": "Fit to width"
   },
   "navigation": {
     "allModules": "All modules",

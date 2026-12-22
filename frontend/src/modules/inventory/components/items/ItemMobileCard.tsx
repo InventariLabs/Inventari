@@ -29,6 +29,7 @@ import { itemSku, productCode } from "@/types";
 import BatchName from "./BatchName";
 import ExpiryChip from "./ExpiryChip";
 import { toAmount } from "@/utils/formatters";
+import { getStorageLocationPath, splitLocationPath } from "@/utils/helpers";
 import { useAtPartnerName } from "@/module-sdk";
 import {
   badgeQuantity,
@@ -155,6 +156,20 @@ function QuantityBadge({
   );
 }
 
+/** Where the record stands: the place itself, and under it what holds it. */
+function PlaceLine({ place }: { place: string }) {
+  const { leaf, parents } = splitLocationPath(place);
+  return (
+    <div className="flex min-w-0 max-w-full items-start gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
+      <MapPin size={10} className="mt-0.5 shrink-0 text-on-muted" />
+      <span className="min-w-0 break-words" title={place}>
+        <span className="block">{leaf}</span>
+        {parents && <span className="block normal-case">{parents}</span>}
+      </span>
+    </div>
+  );
+}
+
 export default memo(function ItemMobileCard({
   item,
   storages,
@@ -269,14 +284,18 @@ export default memo(function ItemMobileCard({
       return virtualUsageLabel(t, storage.usage ?? "");
     }
 
-    // Show leaf name only (+ shelf if present), and the partner a place
-    // stands at: its goods are offered to nobody else.
-    const name = shelfLocation
-      ? `${storage.name} · ${shelfLocation}`
-      : storage.name;
+    // The whole path, as on the desktop row: two places of one name are told
+    // apart by what holds them. A place at a partner says so: its goods are
+    // offered to nobody else.
+    const path = getStorageLocationPath(
+      storage,
+      shelfLocation,
+      undefined,
+      storages,
+    );
     return storage.at_partner_name
-      ? atPartner(name, storage.at_partner_name)
-      : name;
+      ? atPartner(path, storage.at_partner_name)
+      : path;
   };
 
   const previousPlace = emptiedFromPath(item, storages);
@@ -402,21 +421,15 @@ export default memo(function ItemMobileCard({
           <ItemIdentifiers item={item} t={t} />
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <div className="flex min-w-0 max-w-full items-center gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
-              <MapPin size={10} className="shrink-0 text-on-muted" />
-              <span
-                className="min-w-0 truncate"
-                title={getStorageName(item.location_id, item.shelf_location)}
-              >
-                {getStorageName(item.location_id, item.shelf_location)}
-              </span>
-            </div>
+            <PlaceLine
+              place={getStorageName(item.location_id, item.shelf_location)}
+            />
             {previousPlace && (
               <div
                 data-testid="item-previous-location"
                 className="flex min-w-0 max-w-full items-center text-[10px] font-medium text-on-muted"
               >
-                <span className="min-w-0 truncate">
+                <span className="min-w-0 break-words">
                   {t("items:detail.previousPlace", {
                     lastLocation: previousPlace,
                   })}

@@ -240,6 +240,8 @@ class PageLastOrder(BaseModel):
 
 class PageContent(BaseModel):
     customer_name: str
+    #: A private person: the page asks them for no order number of their own.
+    is_consumer: bool
     #: Whether a confirmation can reach the customer by mail.
     can_email: bool
     delivery_address: str | None

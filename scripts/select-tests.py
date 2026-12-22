@@ -34,8 +34,13 @@ a deleted test helper, a backend file no test names. Otherwise it picks:
 Frontend. Vitest's own `related` picks the test files whose imports reach a
 changed file; to it are added the tests that name a changed file and the tests
 that read files from disk. The build and test configuration, and a deleted
-source file, run the whole suite. The browser specs have their own picker,
-`frontend/scripts/select-e2e-specs.mjs`.
+source file or translation catalog, run the whole suite. The browser specs have
+their own picker, `frontend/scripts/select-e2e-specs.mjs`.
+
+A changed translation catalog is not handed to `related`: the test setup loads
+every catalog, so it relates to every test. It picks the tests of its module
+(a core catalog: the tests that name its namespace), the tests that import or
+glob the file, and the tests that check the catalogs.
 """
 
 from __future__ import annotations
@@ -44,6 +49,7 @@ import argparse
 import ast
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -80,6 +86,18 @@ READS_THE_REPOSITORY = re.compile(
 READS_FROM_DISK = re.compile(
     r'\b(readFileSync|readdirSync|readFile|readdir|globSync)\('
 )
+
+#: A translation catalog: a namespace of the core, or one language of a module.
+CATALOG = re.compile(
+    r'^frontend/src/(?:i18n/locales/[^/]+/(?P<namespace>[^/]+)'
+    r'|modules/(?P<module>[^/]+)/i18n/[^/]+)\.json$'
+)
+#: The tests whose subject is the catalogs: parity, plural forms, key scans.
+CHECKS_THE_CATALOGS = re.compile(
+    r'^frontend/src/(i18n/|(?!modules/).*([iI]18n|[cC]atalog)[^/]*\.test\.)'
+)
+#: A JSON file as a test imports or globs it.
+JSON_SPECIFIER = re.compile(r'[\'"]((?:\.{1,2}|@|/src)/[^\'"\n]*\.json)[\'"]')
 
 #: File names several directories have: a test names such a file by its
 #: directory too.
@@ -314,6 +332,30 @@ def _name_pattern(path: str, names: Counter[str]) -> re.Pattern[str]:
     return re.compile(rf'(?<![\w.-]){text}(?![\w-])')
 
 
+def _loads(test: str, text: str, path: str) -> bool:
+    """Whether an import or a glob written in `test` reaches `path`."""
+    for specifier in JSON_SPECIFIER.findall(text):
+        if specifier.startswith('@/'):
+            target = 'frontend/src/' + specifier[2:]
+        elif specifier.startswith('/'):
+            target = 'frontend' + specifier
+        else:
+            target = posixpath.normpath(
+                posixpath.join(posixpath.dirname(test), specifier)
+            )
+        if re.fullmatch(re.escape(target).replace(r'\*', '[^/]*'), path):
+            return True
+    return False
+
+
+def _names_namespace(namespace: str) -> re.Pattern[str]:
+    """A key with its namespace, or a translator bound to it."""
+    return re.compile(
+        rf'[\'"`]{namespace}:\w'
+        rf'|\b(tFor|useTranslation)\(\s*[\'"]{namespace}[\'"]'
+    )
+
+
 class _Picker:
     """One selection: the changed files are sorted into the plan's refusals and
     into what the rules then follow."""
@@ -334,6 +376,7 @@ class _Picker:
         self.roots: list[str] = []  # Python files whose importers' tests run
         self.modules: set[str] = set()  # modules with a changed file
         self.named: list[str] = []  # changed files the tests may name
+        self.catalogs: dict[str, re.Match[str]] = {}  # changed, still there
         # Backend files nothing places unless a test imports or names them.
         self.must_be_named: set[str] = set()
         self.frontend_changed = False
@@ -415,7 +458,10 @@ class _Picker:
             self.frontend_changed = True
             if path.endswith('.md'):
                 return
-            if path in self.present:
+            catalog = CATALOG.match(path)
+            if catalog and path in self.present:
+                self.catalogs[path] = catalog
+            elif path in self.present:
                 self.plan.frontend[path] = (
                     'changed test' if _is_frontend_test(path) else 'changed file'
                 )
@@ -447,14 +493,43 @@ class _Picker:
                     why = f'tests of {dependent}, which requires {root}'
                     self.plan.backend.setdefault(test, why)
 
+    def follow_catalogs(self) -> None:
+        """The tests a changed catalog can affect, in place of `related`."""
+        namespaces: set[str] = set()
+        for path, catalog in self.catalogs.items():
+            module, namespace = catalog['module'], catalog['namespace']
+            named = _names_namespace(namespace) if namespace else None
+            for test, text in self.frontend_tests.items():
+                if module and test.startswith(f'frontend/src/modules/{module}/'):
+                    why = f'tests of {module}, whose translations changed'
+                elif CHECKS_THE_CATALOGS.match(test):
+                    why = 'checks the translations'
+                elif _loads(test, text, path):
+                    why = 'loads a changed translation'
+                elif named and named.search(text):
+                    why = f'names the namespace {namespace}'
+                else:
+                    continue
+                self.plan.frontend.setdefault(test, why)
+            if namespace:
+                namespaces.add(namespace)
+        for namespace in sorted(namespaces):
+            self.plan.notes.append(
+                f'core translations `{namespace}`: a test that shows their text'
+                ' without naming the namespace runs only in the full suite'
+            )
+
     def follow_names(self) -> None:
         for path in [*self.named, *sorted(self.must_be_named - set(self.named))]:
             name = PurePosixPath(path).name
             pattern = _name_pattern(path, self.names)
             found = False
+            # Every module has an `i18n/en.json`: `follow_catalogs` knows which
+            # frontend test means this one.
+            frontend = {} if path in self.catalogs else self.frontend_tests
             for tests, picked in (
                 (self.backend_tests, self.plan.backend),
-                (self.frontend_tests, self.plan.frontend),
+                (frontend, self.plan.frontend),
             ):
                 for test, text in tests.items():
                     # The substring check first: most tests say nothing of it.
@@ -494,6 +569,7 @@ def select(changed: list[str], tree: Tree) -> Plan:
         picker.sort(path)
     picker.follow_imports()
     picker.follow_modules()
+    picker.follow_catalogs()
     picker.follow_names()
     picker.add_the_readers()
     plan = picker.plan

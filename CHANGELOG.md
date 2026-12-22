@@ -35,6 +35,32 @@ says what the release does rather than what changed since them.
   and names the products already past their date instead of only counting
   them. The location list now answers real places unless it is asked for the
   virtual ones.
+- A change made with an API key, by an AI assistant over MCP included, names
+  the key in the product's history and stock movements instead of showing only
+  its owner, and both show the reason the assistant gave for a correction. The
+  movement export gains `API key` and `Note` columns. Changes made before the
+  upgrade do not name the key there; the audit log shows which key made them,
+  by its name or its prefix.
+- The label window for products, batches and shelves shows the size range each
+  field takes and waits for a size in it: typing 50 no longer asks for a 5 mm
+  label on the way. A size left out of range is marked on its field, and
+  Download and Send to printer wait until it is corrected.
+- Text on a phone is no longer cut off, squeezed or out of reach. Names of
+  categories, places, assets and holders wrap in full, launcher tiles show
+  their whole description, figures keep their units, and tables, dialogs and
+  card headings fit the screen. Sales and Rentals reach their views from the
+  bottom bar instead of a second row of tabs, a tab strip scrolls to the open
+  tab, and a document layout preview can be opened at paper size. On a wide
+  screen, long location paths, movement dates and names read in full too, and
+  a location's product list names the category and shelf under each product, so
+  the row's actions are no longer cut off.
+- The customer's order page reads plainly. Where no tax is charged it shows one
+  price, with no net, gross or tax lines, and its mails call the total just
+  "Total". The instruction stands above the offer, every quantity box is
+  labelled, and a lone category has no heading. A customer marked as a private
+  person is not asked for an order number of their own. The wanted day is no
+  longer filled in: the customer chooses it before sending. The link's texts
+  no longer assume the customer is a company.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
@@ -1716,6 +1742,13 @@ says what the release does rather than what changed since them.
   including a virtual Consumed, Inventory Loss or Production place a seeded
   stock move opens after the walk was numbered, so the Spaces list has a place
   in the walk for every location.
+- The production list's creation-date filter takes whole days on the
+  organization's clock. A "to" date includes the runs of that day instead of
+  stopping at its first midnight, and a "from" date starts where the
+  organization's day does.
+- The "missing staple" alert no longer fires the day after several records of
+  a product were added at once. The usual frequency is counted from distinct
+  days, and a product added on a single day has none yet.
 
 ### Added
 
@@ -2213,6 +2246,12 @@ says what the release does rather than what changed since them.
   values that were sent are not written to the log. A tool that reads the
   line by its status keeps working: the new words follow the status and
   nothing else moves.
+
+### Removed
+
+- The `low_stock_threshold` query parameter of `GET /items`, which was
+  documented and had no effect: low stock is decided by each product's own
+  threshold. A client that still sends it is answered as before.
 
 ## v0.14.0 - 2026-12-09
 

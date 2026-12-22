@@ -260,6 +260,8 @@ moduleRegistry.register({
         labelKey: "warehouse:periods.title",
         titleKey: "warehouse:periods.title",
         subtitleKey: "warehouse:periods.subtitle",
+        // What closing a month does, said before a padlock is pressed.
+        subtitleOnPhone: true,
         order: 82,
         showOnDesktop: false,
         showOnMobile: false,
@@ -302,7 +304,9 @@ moduleRegistry.register({
       // After the purchases: a partner's orders lead to the documents.
       slot: "partner_tab",
       component: slotComponent(PartnerDocumentsTab),
-      priority: 30,
+      // Its own number: two tabs on one would stand in whichever order the
+      // modules happened to load.
+      priority: 25,
       tab: {
         key: "documents",
         label: "warehouse:partnerTab.label",

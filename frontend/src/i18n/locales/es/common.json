@@ -121,7 +121,9 @@
     "import": "Importar plantilla",
     "imported": "Plantilla «{{name}}» importada.",
     "preview_unavailable": "No se pudo generar la vista previa por un problema del servidor. El diseño en sí puede estar bien.",
-    "noneTitle": "Todavía no hay plantillas"
+    "noneTitle": "Todavía no hay plantillas",
+    "preview_full_size": "Ver a tamaño real",
+    "preview_fit_width": "Ajustar al ancho"
   },
   "navigation": {
     "allModules": "Todos los módulos",

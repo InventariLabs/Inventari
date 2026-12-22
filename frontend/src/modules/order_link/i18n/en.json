@@ -19,7 +19,6 @@
     "asLastTimeHint": "fills in the lines of {{number}} at today's prices",
     "offer": "Offer",
     "offerHint": "Prices include tax; net shown beside each",
-    "offerHintNoTax": "Net prices; no tax is added",
     "searchOffer": "Search products",
     "noMatch": "No product matches.",
     "noProducts": "There is nothing to order yet. Contact the seller.",
@@ -32,12 +31,14 @@
     "onOrder": "on order",
     "short": "Not all at once. We will confirm the day.",
     "lineSum": "{{quantity}} × {{price}} net · {{gross}} gross",
+    "lineSumPlain": "{{quantity}} × {{price}} = {{gross}}",
     "netPrice": "net {{price}}",
     "quantityOf": "Quantity: {{name}}",
     "badQuantity": "Enter a number",
     "belowMinimum": "Below the minimum",
     "termsTitle": "Day and notes",
     "wantedDay": "Wanted day",
+    "chooseDay": "Choose a day",
     "earliest": "Earliest: {{day}}.",
     "cutoff": "An order placed after {{hour}}:00 counts from the next day.",
     "deliveryDays": "We deliver on: {{days}}.",
@@ -63,9 +64,11 @@
     "columns": {
       "product": "Product",
       "grossPrice": "Gross price",
+      "price": "Price",
       "availability": "Availability",
       "quantity": "Quantity",
-      "grossValue": "Gross value"
+      "grossValue": "Gross value",
+      "value": "Value"
     },
     "changingTitle": "Changing order {{number}}",
     "changingBody": "The changed order gets a new number and replaces this one. Until you send it, order {{number}} stays as it is.",
@@ -152,10 +155,10 @@
     "offTitle": "This link does not work",
     "offBody": "To order, contact {{seller}}. They can send you a new link.",
     "replacedTitle": "This link no longer works",
-    "replacedBody": "{{seller}} has issued your company a new order link.",
+    "replacedBody": "{{seller}} has issued you a new order link.",
     "resend": "Send the current link",
-    "resendHint": "We will send it to the e-mail address {{seller}} has for your company. There is nothing to type.",
-    "resent": "Sent. Check your company's inbox."
+    "resendHint": "We will send it to the e-mail address {{seller}} has for you. There is nothing to type.",
+    "resent": "Sent. Check your inbox."
   },
   "footer": {
     "onlyFor": "This page is only for {{customer}}. Do not pass the link on. If it reaches a stranger, ask {{seller}} for a new one.",
@@ -168,10 +171,10 @@
   },
   "tab": {
     "title": "Order link",
-    "intro": "With a link the customer orders on a page with their own prices, and you confirm. The link is for the customer's whole company.",
+    "intro": "With a link the customer orders on a page with their own prices, and you confirm. Each customer has one link.",
     "partnerInactive": "This customer is switched off, so their link does not work.",
-    "seenBy": "Whoever has this link sees the customer's prices and orders and can order in the company's name. “New link” cancels the current one at once.",
-    "noEmail": "Cannot send: the customer has no e-mail address. Add it in the Details tab or copy the link.",
+    "seenBy": "Whoever has this link sees the customer's prices and orders and can order in the customer's name. “New link” cancels the current one at once.",
+    "noEmail": "Cannot send: the customer has no e-mail address. Add it in the Details tab, or copy the link into a text message or a messenger.",
     "noMail": "Cannot send: this installation sends no e-mail. Copy the link into a text message or a messenger; an administrator can set up e-mail.",
     "switchOff": "Switch off",
     "newLink": "New link",

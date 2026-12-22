@@ -24438,6 +24438,8 @@ export interface components {
         PageContent: {
             /** Customer Name */
             customer_name: string;
+            /** Is Consumer */
+            is_consumer: boolean;
             /** Can Email */
             can_email: boolean;
             /** Delivery Address */
@@ -33265,6 +33267,10 @@ export interface components {
             lot_name?: string | null;
             /** User Name */
             user_name?: string | null;
+            /** Api Key Name */
+            api_key_name?: string | null;
+            /** Note */
+            note?: string | null;
             /** Relocated Location Name */
             relocated_location_name?: string | null;
             /** Relocated From Path */
@@ -41528,12 +41534,10 @@ export interface operations {
                 expiring_days?: number | null;
                 /** @description Show only expired items */
                 only_expired?: boolean;
-                /** @description Show only low stock items */
+                /** @description Show only records of products running low: each product is measured against its own low-stock threshold */
                 only_low_stock?: boolean;
                 /** @description Records that need attention: expired, expiring within the expiry horizon, or of a product at its low-stock threshold — the records behind GET /items/attention-counts */
                 needs_attention?: boolean;
-                /** @description Threshold for low stock */
-                low_stock_threshold?: number;
                 /** @description Only products whose history names this document: any receipt, issue, transfer or count that touched the product, not only the one that created it */
                 source_document_id?: string | null;
                 /** @description Comma-separated product template UUIDs. Narrows the list to items built on those templates; a module supplies the set (e.g. the templates that have a formula). Empty means no filter. */

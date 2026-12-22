@@ -125,10 +125,7 @@ export default function MyAssetsPage() {
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="mb-1 flex flex-wrap items-center gap-2">
-                      <h4
-                        className="row-name line-clamp-2 min-w-0 grow basis-40 text-sm font-medium"
-                        title={asset.item_name}
-                      >
+                      <h4 className="row-name grow basis-40 text-sm font-medium">
                         {asset.item_name}
                       </h4>
                       <span className="shrink-0">
@@ -150,7 +147,7 @@ export default function MyAssetsPage() {
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-4 mt-2 text-xs text-on-muted">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-on-muted">
                       <span className="flex items-center gap-1">
                         <Clock size={12} />
                         {t("my_assets.checked_out", "Checked out")}{" "}

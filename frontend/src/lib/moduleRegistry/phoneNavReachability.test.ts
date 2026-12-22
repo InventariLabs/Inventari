@@ -22,21 +22,8 @@ const HIDDEN_ON_PURPOSE: Record<string, string> = {
   // The board is the desk's view; a phone's Start screen is the same work,
   // and /warehouse/board redirects there.
   "/warehouse/board": "redirects to the to-do screen on a phone",
-  // The rentals pages draw their own row of views below the module bar's
-  // width (`RentalsTabs`); the phone's one rentals entry opens the first.
-  "/rentals/calendar": "linked from the row of views on /rentals",
-  "/rentals/bookings": "linked from the row of views on /rentals",
-  "/rentals/kits": "linked from the row of views on /rentals",
-  "/rentals/blocks": "linked from the row of views on /rentals",
-  "/rentals/settings": "linked from the row of views on /rentals",
-  // The sales pages draw the same row (`SalesTabs`); the phone's one sales
-  // entry opens the first, and the row names the rest.
-  "/sales/orders": "linked from the row of views on /sales",
-  "/sales/prices": "linked from the row of views on /sales",
-  "/sales/report": "linked from the row of views on /sales",
-  "/sales/import": "linked from the row of views on /sales",
-  // The order link pages draw the same row (`OrderLinkTabs`); the phone's one
-  // order link entry opens the first, and the row names Settings.
+  // The order link pages draw their own row of views below the module bar's
+  // width (`OrderLinkTabs`); the phone's one entry opens the first.
   "/order-link/settings": "linked from the row of views on /order-link",
 };
 

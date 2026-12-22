@@ -394,6 +394,10 @@ class StockMoveRowDTO(StockMoveDTO):
     to_location_path: str | None = None
     lot_name: str | None = None
     user_name: str | None = None
+    #: The API key that made the change, when one did, and what its caller
+    #: wrote about why. ``user_name`` is then the key's owner.
+    api_key_name: str | None = None
+    note: str | None = None
     #: A movement of a location that physically moved (``reference_type``
     #: ``location_relocation``): its name and the paths it left and reached,
     #: which the shelf on both ends of the row cannot say.

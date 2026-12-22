@@ -19,7 +19,6 @@ import {
 
 import type { Start, StartTodo } from "../api/sales";
 import { PromiseText } from "../components/Promises";
-import { SalesTabs } from "../components/SalesTabs";
 import { UrgentBadge } from "../components/Urgent";
 import { useDraftInputs, useStart } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
@@ -107,7 +106,6 @@ export default function StartPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <SalesTabs />
       <ReadOnlyNotice module="sales" />
       <QueryResult query={start}>
         {(data) => (

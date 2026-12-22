@@ -1,3 +1,4 @@
+import { startTransition } from "react";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useIsFetching } from "@tanstack/react-query";
@@ -333,5 +334,77 @@ describe("useItemForm — the unit the catalogue counts the product in", () => {
     const payload = onSubmit.mock.calls[0][0] as Record<string, unknown>;
     expect(payload.uom_id).toBe(GRAM);
     expect(payload.unit_confirmed_over_template).toBe(true);
+  });
+});
+
+describe("useItemForm — what a unit change says about the quantity", () => {
+  beforeEach(() => {
+    vi.mocked(toast.info).mockClear();
+  });
+
+  /** StrictMode runs every state updater twice, as the dev build does. */
+  async function renderStrictForm(quantity: string, uomId: string) {
+    const rendered = renderHook(
+      () =>
+        useItemForm({
+          onSubmit: vi.fn(),
+          form: "item_edit",
+          initialData: {
+            name: "Sugar",
+            location_id: "loc-1",
+            quantity,
+            uom_id: uomId,
+          },
+        }),
+      { wrapper: QueryWrapper, reactStrictMode: true },
+    );
+    // Without the unit catalogue nothing converts.
+    await waitFor(() =>
+      expect(rendered.result.current.uomCategoryName).toBeTruthy(),
+    );
+    return rendered;
+  }
+
+  it("says once that the quantity was cleared", async () => {
+    const { result } = await renderStrictForm("5", KILOGRAM);
+
+    act(() => {
+      result.current.handleInputChange("uom_id", PIECE);
+    });
+
+    expect(result.current.formData.quantity).toBe("");
+    expect(toast.info).toHaveBeenCalledTimes(1);
+    expect(toast.info).toHaveBeenCalledWith(
+      "Quantity cleared — the new unit measures something else.",
+    );
+  });
+
+  it("converts from the unit the form holds, before it has rendered", async () => {
+    const { result } = await renderStrictForm("500", GRAM);
+
+    act(() => {
+      result.current.handleInputChange("uom_id", KILOGRAM);
+      result.current.handleInputChange("uom_id", GRAM);
+    });
+
+    expect(result.current.formData.quantity).toBe("500");
+    // One notice for each of the two changes.
+    expect(toast.info).toHaveBeenCalledTimes(2);
+  });
+
+  it("says it when another edit renders before the unit change does", async () => {
+    const { result } = await renderStrictForm("5", KILOGRAM);
+
+    act(() => {
+      result.current.handleInputChange("name", "Brown sugar");
+      // React renders the name first, and the transition in a later pass.
+      startTransition(() => {
+        result.current.handleInputChange("uom_id", PIECE);
+      });
+    });
+
+    expect(result.current.formData.name).toBe("Brown sugar");
+    expect(result.current.formData.quantity).toBe("");
+    expect(toast.info).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,10 +2,22 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { cn } from "@/lib/utils";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { hasHistoryToPop } from "@/hooks/useShellBack";
 import type { PageHeaderData } from "@/hooks/useModulePageHeader";
+
+/**
+ * A number and the metric unit after it stay on one line: a name ending in
+ * "200 ml" that breaks between the two reads as two things.
+ */
+function keepAmounts(title: string) {
+  return title.replace(
+    /(\d) (?=(?:mg|g|kg|ml|l|mm|cm|m)(?!\p{L}))/gu,
+    "$1\u00a0",
+  );
+}
 
 interface PageHeaderProps extends PageHeaderData {
   className?: string;
@@ -14,6 +26,7 @@ interface PageHeaderProps extends PageHeaderData {
 export function PageHeader({
   title,
   subtitle,
+  subtitleOnPhone = false,
   actions,
   backTo,
   statusBadge,
@@ -76,14 +89,19 @@ export function PageHeader({
                 // line under it break inside the word instead of running past
                 // the edge over the actions.
                 <h1 className="min-w-0 break-words text-lg md:text-xl font-semibold text-on text-balance">
-                  {title}
+                  {typeof title === "string" ? keepAmounts(title) : title}
                 </h1>
               )}
               {statusBadge}
             </div>
             {subtitle && (
               // Fills the title block, and asks for no width of its own.
-              <p className="text-sm text-on-muted mt-0.5 hidden sm:block w-0 min-w-full break-words">
+              <p
+                className={cn(
+                  "text-sm text-on-muted mt-0.5 w-0 min-w-full break-words",
+                  !subtitleOnPhone && "hidden sm:block",
+                )}
+              >
                 {subtitle}
               </p>
             )}

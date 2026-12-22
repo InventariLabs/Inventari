@@ -20,7 +20,6 @@ import {
 } from "@/module-sdk";
 
 import type { CalendarBar, CalendarGroup } from "../api/rentals";
-import { RentalsTabs } from "../components/RentalsTabs";
 import {
   useCalendar,
   useRentalCategories,
@@ -118,7 +117,6 @@ export default function CalendarPage() {
 
   useEffect(() => {
     setHeader({
-      beforeHeader: <RentalsTabs />,
       title: t("title"),
       actions: canWrite ? (
         <Link

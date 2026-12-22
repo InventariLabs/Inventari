@@ -7608,11 +7608,11 @@
             "required": false,
             "schema": {
               "type": "boolean",
-              "description": "Show only low stock items",
+              "description": "Show only records of products running low: each product is measured against its own low-stock threshold",
               "default": false,
               "title": "Only Low Stock"
             },
-            "description": "Show only low stock items"
+            "description": "Show only records of products running low: each product is measured against its own low-stock threshold"
           },
           {
             "name": "needs_attention",
@@ -7625,18 +7625,6 @@
               "title": "Needs Attention"
             },
             "description": "Records that need attention: expired, expiring within the expiry horizon, or of a product at its low-stock threshold \u2014 the records behind GET /items/attention-counts"
-          },
-          {
-            "name": "low_stock_threshold",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "number",
-              "description": "Threshold for low stock",
-              "default": 1.0,
-              "title": "Low Stock Threshold"
-            },
-            "description": "Threshold for low stock"
           },
           {
             "name": "source_document_id",
@@ -81738,6 +81726,10 @@
             "type": "string",
             "title": "Customer Name"
           },
+          "is_consumer": {
+            "type": "boolean",
+            "title": "Is Consumer"
+          },
           "can_email": {
             "type": "boolean",
             "title": "Can Email"
@@ -81829,6 +81821,7 @@
         "type": "object",
         "required": [
           "customer_name",
+          "is_consumer",
           "can_email",
           "delivery_address",
           "currency",
@@ -106124,6 +106117,28 @@
               }
             ],
             "title": "User Name"
+          },
+          "api_key_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key Name"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           },
           "relocated_location_name": {
             "anyOf": [

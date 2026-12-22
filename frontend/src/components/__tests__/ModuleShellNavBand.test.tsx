@@ -1,10 +1,8 @@
-import { useEffect } from "react";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Package } from "lucide-react";
 import ModuleShell from "@/components/ModuleShell";
-import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 
 /**
  * The nav bar appears from two items up — a tab that selects the module's only
@@ -71,48 +69,5 @@ describe("module nav band", () => {
 
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
     expect(container.querySelector('[aria-hidden="true"].h-11')).toBeNull();
-  });
-
-  it("draws a page's own view row above its title and actions", async () => {
-    getModuleNav.mockReturnValue(navWith(3));
-
-    function Page() {
-      const { setHeader } = useModulePageHeader();
-      useEffect(() => {
-        setHeader({
-          title: "Today",
-          beforeHeader: <nav aria-label="Views">Views</nav>,
-          actions: <button type="button">New</button>,
-        });
-      }, [setHeader]);
-      return <p>Body</p>;
-    }
-
-    render(
-      <MemoryRouter initialEntries={["/warehouse/documents/tab0"]}>
-        <Routes>
-          <Route
-            path="/warehouse/documents/tab0"
-            element={<ModuleShell moduleName="warehouse" />}
-          >
-            <Route index element={<Page />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    const views = await screen.findByRole("navigation", { name: "Views" });
-    const heading = screen.getByRole("heading", { name: "Today" });
-    const action = screen.getByRole("button", { name: "New" });
-    const body = screen.getByText("Body");
-    const order = views.compareDocumentPosition(heading);
-    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(
-      heading.compareDocumentPosition(action) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      action.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 });

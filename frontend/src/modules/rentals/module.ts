@@ -28,16 +28,15 @@ moduleRegistry.register({
   },
   moduleNav: {
     basePath: "/rentals",
-    // The phone's bottom bar keeps the module's one entry; the other views are
-    // reached there through the row the pages draw (`RentalsTabs`).
+    // A phone's bottom bar takes the first three views; the rest open from
+    // its More sheet.
     items: RENTALS_VIEWS.map((view, index) => ({
       path: view.to,
       icon: view.icon,
       labelKey: `rentals:${view.key}`,
       titleKey: "rentals:title",
       order: (index + 1) * 10,
-      mobileBar: index === 0,
-      showOnMobile: index === 0,
+      mobileBar: index < 3,
     })),
   },
   routes: [

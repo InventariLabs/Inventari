@@ -121,7 +121,9 @@
     "import": "Importer un modèle",
     "imported": "Modèle « {{name}} » importé.",
     "preview_unavailable": "L'aperçu n'a pas pu être généré à cause d'un problème de serveur. La mise en page elle-même est peut-être correcte.",
-    "noneTitle": "Aucun modèle pour l'instant"
+    "noneTitle": "Aucun modèle pour l'instant",
+    "preview_full_size": "Afficher en taille réelle",
+    "preview_fit_width": "Ajuster à la largeur"
   },
   "navigation": {
     "allModules": "Tous les modules",

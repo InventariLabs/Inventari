@@ -1157,6 +1157,7 @@ async def update_quantity(
         # This door states a number; the goods were already the
         # organization's, unless the caller says it bought them.
         internal=not declares_a_purchase(history_changes),
+        move_note=(history_changes or {}).get('reason_text'),
     )
     if file_when_emptied and item.quantity <= 0 and (old_quantity or Decimal('0')) > 0:
         await file_under_consumed_async(db, item, user_id)
