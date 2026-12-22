@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Production: a product created from a search, on a new recipe, on an
+  ingredient line or for a new batch, no longer starts in kilograms. Its unit
+  is chosen before it can be added, so a counted product is not left in
+  kilograms, which stock then locks. Where the search already asks for a
+  counted product it still offers pieces.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
