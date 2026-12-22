@@ -16,6 +16,7 @@ import {
 import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 import { ApprovalsQueueBadge } from "./components/ApprovalsQueueBadge";
 import { useDocumentsStatusBadge } from "./hooks/useDocumentsStatusBadge";
+import { searchDocumentsByNumber } from "./lib/searchDocuments";
 
 const CostVariancesPage = lazy(() => import("./pages/CostVariancesPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
@@ -93,6 +94,7 @@ moduleRegistry.register({
   },
   useStatusBadge: useDocumentsStatusBadge,
   statusBadgePermission: "warehouse:read",
+  searchProvider: searchDocumentsByNumber,
   routes: [
     // The list this module opens on lives in History; the address of the former
     // list keeps working for bookmarks, query string included.

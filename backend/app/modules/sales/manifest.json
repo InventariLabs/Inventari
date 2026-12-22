@@ -13,7 +13,8 @@
   "requires": [
     "items",
     "locations",
-    "warehouse"
+    "warehouse",
+    "partners"
   ],
   "permissions": [
     {

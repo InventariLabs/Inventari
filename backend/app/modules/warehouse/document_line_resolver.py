@@ -10,6 +10,7 @@ from app.core.module_sdk import is_open_remainder
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_workflow_helpers import refuse_a_held_quantity_the_line_cannot_mean
 from ._order_side import order_side_async
 from .models import DocumentLine
 from .schemas import DocumentLineCreate
@@ -113,6 +114,16 @@ async def build_document_line(
     # is the template's authoritative name — never a stale search query. Free-text
     # names are only valid for ad-hoc lines without a product_template_id.
     name = line_data.name or item_name
+    # A draft keeps what the delivery holds back, under the rules a completion
+    # applies, so saving it never turns held goods into ordinary stock.
+    held = line_data.held_quantity or Decimal('0')
+    if held:
+        refuse_a_held_quantity_the_line_cannot_mean(
+            document_type,
+            line_data.expected_quantity,
+            held,
+            line_data.discrepancy_code,
+        )
     if product_snapshot is not None and product_snapshot.get('name'):
         name = product_snapshot['name']
     line = DocumentLine(
@@ -125,6 +136,9 @@ async def build_document_line(
         quantity=line_data.expected_quantity,
         expected_quantity=line_data.expected_quantity,
         done_quantity=Decimal('0.000'),
+        held_quantity=held,
+        discrepancy_code=line_data.discrepancy_code if held else None,
+        discrepancy_reason=line_data.discrepancy_reason if held else None,
         uom_id=uom_id,
         batch_number=line_data.batch_number,
         serial_number=line_data.serial_number,

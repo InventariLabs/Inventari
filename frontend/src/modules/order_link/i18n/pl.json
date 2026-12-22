@@ -71,7 +71,17 @@
       "quantity": "Ilość",
       "grossValue": "Wartość brutto",
       "value": "Wartość"
-    }
+    },
+    "changingTitle": "Zmieniasz zamówienie {{number}}",
+    "changingBody": "Zmienione zamówienie dostanie nowy numer i zastąpi to. Dopóki go nie wyślesz, zamówienie {{number}} zostaje bez zmian.",
+    "keepAsWas": "Zostaw zamówienie, jak było",
+    "notWaitingTitle": "Zamówienia {{number}} nie można już zmienić",
+    "notWaitingBody": "Nie czeka już na potwierdzenie. To, co wpisano, można nadal wysłać jako nowe zamówienie.",
+    "sendSeparately": "Dalej jako nowe zamówienie",
+    "leftOut": "Pominięte, bo nie ma tego teraz w ofercie: {{names}}.",
+    "changeDayPassed": "{{day}} nie można już wybrać. Wybierz inny dzień.",
+    "alsoWaiting": "Nadal czeka na potwierdzenie: {{orders}}. To, co teraz wyślesz, będzie zamówione dodatkowo. Żeby zmienić czekające zamówienie, naciśnij przy nim „Zmień zamówienie”.",
+    "sendChange": "Wyślij zmienione zamówienie"
   },
   "sent": {
     "title": "Przyjęliśmy zamówienie {{number}}",
@@ -87,7 +97,8 @@
     "nothingReserved": "Do tego czasu nic nie jest zarezerwowane.",
     "receiptMailed": "Wysłaliśmy też mail, że zamówienie dotarło.",
     "yourOrder": "Twoje zamówienie",
-    "another": "Złóż kolejne zamówienie"
+    "another": "Złóż kolejne zamówienie",
+    "replaces": "Zastępuje zamówienie {{number}}, które zostało wycofane."
   },
   "orders": {
     "title": "Twoje zamówienia",
@@ -101,7 +112,16 @@
     "withdrawQuestion": "Wycofać to zamówienie?",
     "withdrawYes": "Tak, wycofaj",
     "keep": "Zostaw",
-    "canWithdraw": "Można je wycofać, dopóki czeka na potwierdzenie.",
+    "payment": {
+      "due": "Do zapłaty: {{amount}}",
+      "dueBy": "Do zapłaty: {{amount}}, termin: {{day}}",
+      "how": "Sposób płatności ustal z firmą {{seller}}.",
+      "paid": "Opłacone",
+      "paidSoFar": "Wpłacono dotąd: {{amount}}",
+      "notYet": "Jeszcze nic do zapłaty. Należność powstaje po wydaniu towaru.",
+      "nothing": "Nic do zapłaty",
+      "toReturn": "Do zwrotu dla Ciebie: {{amount}}. Ustal zwrot z firmą {{seller}}."
+    },
     "states": {
       "waiting": "Czeka na potwierdzenie",
       "confirmed": "Potwierdzone",
@@ -125,7 +145,10 @@
       "day": "Termin",
       "state": "Stan",
       "value": "Wartość"
-    }
+    },
+    "change": "Zmień zamówienie",
+    "canChange": "Można je zmienić lub wycofać, dopóki czeka na potwierdzenie.",
+    "other": "Pozostałe zamówienia"
   },
   "dead": {
     "unknownHeader": "Zamówienia",
@@ -218,7 +241,6 @@
     },
     "noMatch": "Żaden link nie pasuje",
     "noMatchHint": "Zmień wyszukiwanie albo stan.",
-    "noCustomer": "Nie ma takiego klienta — na liście pojawiają się tylko aktywni partnerzy z typem Klient lub Dostawca i Klient.",
     "empty": "Żaden klient nie ma jeszcze linku",
     "emptyHint": "Wydaj link, a klient sam złoży zamówienie po swoich cenach; każde potwierdzasz.",
     "footnote": "Link wysyłasz, wymieniasz i wyłączasz na stronie klienta, w zakładce „Link do zamówień”. Tutaj widać wszystkie naraz.",

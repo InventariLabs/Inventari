@@ -92,6 +92,24 @@ class TestTheEndpointAnswersWithAJobPastTheLimit:
         )
         assert unfinished.status_code == 404, 'a running job has no file yet'
 
+    def test_the_job_is_told_the_language_of_the_request(
+        self,
+        client: TestClient,
+        auth_headers: dict,
+        test_items_batch: list[Item],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        spawned: list[partial] = []
+        monkeypatch.setattr(export_jobs, 'INLINE_ROW_LIMIT', 4)
+        monkeypatch.setattr(
+            export_jobs, 'spawn', lambda job_id, factory, write: spawned.append(write)
+        )
+
+        long = client.get(EXPORT, headers={**auth_headers, 'Accept-Language': 'pl'})
+
+        assert long.status_code == 202, long.text
+        assert spawned[0].keywords == {'lang': 'pl'}
+
     def test_only_a_testing_stack_lets_a_request_ask_for_the_job(
         self,
         client: TestClient,
@@ -180,6 +198,29 @@ class TestTheJobWritesTheWorkbookInAProcessOfItsOwn:
         workbook, _ = await export_jobs.read_file_async(db, user, job.id)
         sheet = pd.read_excel(workbook, sheet_name='Inventory')
         assert list(sheet['Name']) == [async_test_item.name]
+
+    async def test_the_process_writes_the_language_it_is_given(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+        async_test_item,
+    ) -> None:
+        db = real_async_db_session
+        user = _user(async_test_user)
+        job = await export_jobs.start_job_async(db, user, 1)
+        await db.commit()
+
+        await export_jobs.run_job_async(
+            job.id,
+            _factory(db),
+            partial(export_service.write_workbook_file, user, {}, {}, None, lang='pl'),
+        )
+
+        await db.refresh(job)
+        assert (job.status, job.error) == ('done', None)
+        workbook, _ = await export_jobs.read_file_async(db, user, job.id)
+        sheet = pd.read_excel(workbook, sheet_name='Produkty')
+        assert list(sheet['Nazwa produktu']) == [async_test_item.name]
 
     async def test_each_record_is_read_once_for_the_progress_it_reports(
         self,

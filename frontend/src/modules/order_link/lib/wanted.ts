@@ -1,6 +1,7 @@
-import type { components } from "@/module-public-sdk";
+import { decimalForInput, type components } from "@/module-public-sdk";
 
 type Product = components["schemas"]["PageProduct"];
+type Order = components["schemas"]["PageOrder"];
 
 export type WantedLine = components["schemas"]["WantedLine"];
 
@@ -47,6 +48,42 @@ export function wantedLines(
       ? [{ product_id: product.product_id, quantity }]
       : [];
   });
+}
+
+/**
+ * What the form opens with: empty, or a sent order's own fields together with
+ * what of that order is not on offer now.
+ */
+export function draftOf(order: Order | null, content: { products: Product[] }) {
+  const offered = new Set(
+    content.products.map((product) => product.product_id),
+  );
+  const quantities = new Map<string, number>();
+  const leftOut: string[] = [];
+  for (const line of order?.lines ?? []) {
+    // A line the seller took off stays listed, with nothing ordered on it.
+    if (!Number(line.quantity)) continue;
+    const id = line.product_id;
+    if (id && offered.has(id)) {
+      quantities.set(id, (quantities.get(id) ?? 0) + Number(line.quantity));
+    } else {
+      leftOut.push(line.name);
+    }
+  }
+  const typed: Record<string, string> = Object.fromEntries(
+    [...quantities].map(([id, quantity]) => [
+      id,
+      decimalForInput(String(Number(quantity.toFixed(3)))),
+    ]),
+  );
+  return {
+    typed,
+    leftOut,
+    // A new order starts with none: a filled-in day is sent without being read.
+    day: order?.promised_date ?? order?.wanted_date ?? "",
+    reference: order?.customer_reference ?? "",
+    note: order?.note ?? "",
+  };
 }
 
 /** The next `count` delivery days from `earliest`, never past `latest`. */

@@ -279,20 +279,25 @@ class ModuleRegistry:
         normal case, not a load error, and the registry does not track
         per-organization enablement at all.
         """
-        from app.core.module_safety import ALWAYS_ON_MODULES
+        from app.core.module_safety import (
+            ALWAYS_ON_MODULES,
+            VIRTUAL_TOGGLEABLE_MODULES,
+        )
 
         # The raw policy set, not ``is_always_on``: this runs while modules are
         # still being discovered, and a requirement only skips the "must be
         # registered" check here. It grants nothing — an always-on name a
         # dropped directory wears still has to register as a module to load,
         # and ``is_always_on`` decides at request time whether it is switched on.
+        # A virtual module has no registration either, and is switched on per
+        # organization like any other.
         while True:
             changed = False
             registered = set(self._modules.keys())
             for name in list(self._modules.keys()):
                 module = self._modules[name]
                 for req in module.metadata.requires:
-                    if req in ALWAYS_ON_MODULES:
+                    if req in ALWAYS_ON_MODULES | VIRTUAL_TOGGLEABLE_MODULES:
                         continue
                     if req not in registered:
                         reason = f'Missing required module or dependency failed: {req}'

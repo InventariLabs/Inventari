@@ -1,4 +1,4 @@
-import { AlertTriangle, ChefHat, Clock, Sparkles } from "lucide-react";
+import { CalendarClock, ChefHat, Clock, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { QueryFailure } from "@/components/ui/QueryResult";
@@ -63,8 +63,8 @@ function ExpiryBadge({ score, label }: { score: number; label: string }) {
         color,
       )}
     >
-      <AlertTriangle size={16} aria-hidden="true" />
-      <span className="sr-only">{label}</span>
+      <CalendarClock size={16} aria-hidden="true" />
+      {label}
     </span>
   );
 }
@@ -119,7 +119,7 @@ export function SuggestedRecipes({
           )}
           <div className="flex-1 min-w-0">
             <p className="row-name text-sm font-medium">{recipe.name}</p>
-            <div className="flex items-center gap-2 mt-0.5">
+            <div className="flex flex-wrap items-center gap-2 mt-0.5">
               {recipe.prep_time_minutes && (
                 <span className="flex items-center gap-0.5 text-xs text-on-muted">
                   <Clock size={16} />

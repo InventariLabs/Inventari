@@ -739,6 +739,7 @@ ERRORS_PT: ErrorMessages = {
     'po_import_not_draft': 'Só é possível importar linhas para pedidos de compra DRAFT',
     'document_insufficient_stock': '"{product}": estoque insuficiente para confirmar: {available} de {needed} disponíveis, faltam {missing}',
     'document_insufficient_stock_expired': '"{product}": estoque insuficiente para confirmar: {available} de {needed} disponíveis, faltam {missing} — estoque vencido não pode ser expedido',
+    'document_insufficient_stock_reserved': '"{product}": estoque insuficiente para confirmar: {available} de {needed} disponíveis, faltam {missing} — {reserved} reservados para outros documentos',
     'document_zone_split_needs_stock_unit': 'A linha de "{item_name}" está escrita em uma unidade diferente da unidade de estoque do produto e não pode ser dividida entre várias prateleiras — escreva-a na unidade de estoque ou retire de uma única prateleira',
     'document_record_stands_elsewhere': 'O registro "{item_name}" está em "{record_shelf}", mas o documento retira de "{document_shelf}" — aponte o documento para a prateleira em que o registro está ou mova o registro primeiro',
     'document_record_on_a_module_place': 'O registro "{item_name}" está em "{record_shelf}", mas o documento retira de "{document_shelf}". Um documento de armazém não pode retirar de "{record_shelf}" — escolha uma prateleira do armazém para o documento e mova primeiro o registro para lá',

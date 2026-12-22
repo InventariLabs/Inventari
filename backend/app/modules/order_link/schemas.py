@@ -183,6 +183,8 @@ class PageProduct(BaseModel):
 
 
 class PageOrderLine(BaseModel):
+    #: None for a line that is not a product.
+    product_id: UUID | None
     name: str
     unit: str | None
     quantity: Qty
@@ -212,6 +214,12 @@ class PageOrder(BaseModel):
     confirmed_at: datetime | None
     ended_at: datetime | None
     shipped_on: date | None
+    #: What the seller's records say was paid and is owed on this order.
+    payment_state: str
+    paid: Money
+    owed_now: Money
+    balance_to_return: Money
+    due_on: date | None
     customer_reference: str | None
     note: str | None
     reason: str | None
@@ -285,6 +293,8 @@ class SendOrder(BasketRequest):
     wanted_date: date
     customer_reference: str | None = Field(default=None, max_length=100)
     note: str | None = Field(default=None, max_length=1000)
+    #: A waiting order of this customer, withdrawn as this one is written.
+    replaces: UUID | None = None
 
 
 class PageBasketLine(BaseModel):

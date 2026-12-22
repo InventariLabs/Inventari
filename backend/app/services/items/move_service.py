@@ -17,7 +17,7 @@ from app.core.logging import get_logger
 from app.core.money import quantise
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.item import Item
-from app.models.item_history import ItemAction
+from app.models.item_history import DAMAGE_REASON, ItemAction
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest, ItemMove
 from app.services.audit_service import audit_value, log_action_async
@@ -29,18 +29,20 @@ from .history import log_history_async
 logger = get_logger(__name__)
 
 
-async def _location_name_async(db: AsyncSession, storage_id: UUID | None) -> str:
-    """A human-readable name for the journal's before/after of a move.
+async def _place_reference_async(
+    db: AsyncSession, storage_id: UUID | None
+) -> dict[str, str | None]:
+    """A place as one side of a move's journal entry: its id and its name.
 
-    A row reading `storage_location_id: 4c3d… → 8f2a…` answers nothing at a
-    glance; the reader is owed the names the map uses. The raw id is the
-    fallback for a deleted location — the journal stays
-    precise even when the tree has moved on.
+    The name is what the place was called when the goods moved; the id is what
+    tells two places of one name apart on the screen. A place that is gone
+    keeps the id alone.
     """
-    if storage_id is None:
-        return '—'
-    storage = await db.get(StorageLocation, storage_id)
-    return storage.name if storage else str(storage_id)
+    storage = None if storage_id is None else await db.get(StorageLocation, storage_id)
+    return {
+        'storage_location_id': None if storage_id is None else str(storage_id),
+        'storage_location_name': storage.name if storage else None,
+    }
 
 
 async def _reduce_quantity(
@@ -91,16 +93,28 @@ async def _reduce_quantity(
 
     # The action is the reason, and this is the only place that knows it:
     # further down, the ledger sees a quantity going away and nothing else.
-    # The hand travels with it — a movement without its author reads as "—"
-    # in the journal while every other door signs its rows.
+    # Accidental damage carries its own layer reason so the savings advice
+    # leaves it out; the movement still says the generic disposal.
+    outflow_reason = (
+        DAMAGE_REASON
+        if action == ItemAction.DISPOSED and reason == DAMAGE_REASON
+        else action.value
+    )
+    if reason == 'OTHER':
+        stated_reason = 'OTHER'
+    elif outflow_reason != action.value:
+        stated_reason = action.value
+    else:
+        stated_reason = None
     old_q = await _apply_async(
         db,
         item,
         item.quantity - quantity,
-        outflow_reason=action.value,
+        outflow_reason=outflow_reason,
         # "Other" is costed under the action, but the register must not
-        # claim the goods were used.
-        stated_reason='OTHER' if reason == 'OTHER' else None,
+        # claim the goods were used; damage keeps the generic disposal on
+        # the movement while its layer says what it is.
+        stated_reason=stated_reason,
         user_id=user.id,
     )
 
@@ -299,11 +313,11 @@ async def move_item(
         snapshot={
             'name': item.name,
             'before': {
-                'location': await _location_name_async(db, old_storage_id),
+                **await _place_reference_async(db, old_storage_id),
                 **({'expiry_date': audit_value(expiry_before)} if redated else {}),
             },
             'after': {
-                'location': target_storage.name,
+                **await _place_reference_async(db, target_storage.id),
                 **({'expiry_date': audit_value(item.expiry_date)} if redated else {}),
             },
         },

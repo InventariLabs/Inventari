@@ -75,8 +75,8 @@
     "empty": {
       "title": "Nothing has moved yet",
       "description": "Movements are recorded when goods are received, issued or moved between locations.",
-      "filtered_one": "No movement matches the filter you set ({{filters}}). Clear it to widen the ledger.",
-      "filtered_other": "No movement matches the filters you set ({{filters}}). Clear one to widen the ledger.",
+      "filtered_one": "Filter set ({{filters}}). Clear it to widen the ledger.",
+      "filtered_other": "Filters set ({{filters}}). Clear them to widen the ledger.",
       "filterNames": {
         "direction": "direction: {{value}}",
         "location": "location: {{value}}",
@@ -182,9 +182,9 @@
     "empty": {
       "title": "No stock recorded yet",
       "description": "Stock appears here once goods are received, counted or produced.",
-      "filteredTitle": "Nothing here matches",
-      "filtered_one": "Nothing matches the filter you set ({{filters}}). Clear it to widen the list.",
-      "filtered_other": "Nothing matches the filters you set ({{filters}}). Clear one to widen the list.",
+      "filteredTitle": "No matching products",
+      "filtered_one": "Filter set ({{filters}}). Clear it to widen the list.",
+      "filtered_other": "Filters set ({{filters}}). Clear them to widen the list.",
       "filterNames": {
         "location": "location: {{value}}",
         "product": "product: {{value}}",
@@ -323,5 +323,6 @@
     },
     "openStatsSettings": "Open Statistics settings",
     "askAdministrator": "An administrator of your organization can turn it on."
-  }
+  },
+  "clearFilters": "Clear filters"
 }

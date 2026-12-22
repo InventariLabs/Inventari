@@ -290,7 +290,7 @@
   },
   "usage": {
     "internal": "Regulär",
-    "customer": "Verbraucht",
+    "customer": "Nicht vorrätig",
     "inventory": "Inventarverlust",
     "production": "Produktion",
     "virtualNotice": "Systemlagerort — sein Inhalt zählt nicht zu den Lagerbeständen."

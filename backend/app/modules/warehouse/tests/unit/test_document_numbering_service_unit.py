@@ -40,6 +40,16 @@ class TestGetTypeLabel:
     def test_falls_back_to_the_short_code_when_labels_are_empty(self) -> None:
         assert _get_type_label('INTERNAL_OUT', {}) == 'II'
 
+    def test_a_blank_label_falls_back_to_the_short_code(self) -> None:
+        """A label cleared to nothing names no word; the short code stands."""
+        assert _get_type_label('IN', {'IN': '  '}) == 'IN'
+
+    def test_trims_the_label_the_table_holds(self) -> None:
+        assert _get_type_label('IN', {'IN': ' PZ '}) == 'PZ'
+
+    def test_a_legacy_spelling_reads_its_canonical_types_label(self) -> None:
+        assert _get_type_label('PZ', {'IN': 'PZ'}) == 'PZ'
+
 
 @pytest.mark.unit
 class TestIsTemporaryNumber:

@@ -21,6 +21,10 @@ const BASE: WebhookEndpoint = {
   auto_disabled_at: null,
   events_all_module_disabled: false,
   events_unknown: false,
+  disable_after_failures: 10,
+  next_retry_at: null,
+  missed_events: 0,
+  last_error: null,
   created_at: "2026-08-01T10:00:00Z",
   updated_at: "2026-08-01T10:00:00Z",
 };
@@ -68,7 +72,9 @@ describe("WebhookCard status", () => {
     expect(screen.getByText("Switched off after failures")).toBeInTheDocument();
     expect(screen.getByText(/automatically after 10/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/not delivered, queued or logged/i),
+      screen.getByText(
+        /are not sent, and Reactivate does not send them later/i,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -213,6 +219,55 @@ describe("WebhookCard status", () => {
     renderCard({ consecutive_failures: 2 });
 
     expect(screen.getByText("Failing")).toBeInTheDocument();
+  });
+
+  it("says why a failing endpoint fails, that it is retrying and when it gives up", () => {
+    renderCard({
+      consecutive_failures: 3,
+      last_error: "Could not connect to example.test.",
+      last_error_cause: "connect_failed",
+      next_retry_at: "2026-08-01T10:05:00Z",
+    });
+
+    expect(
+      screen.getByText(/last attempt: could not connect to the target/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/retrying automatically\. next attempt:/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/failure number 10 in a row/i)).toBeInTheDocument();
+  });
+
+  it("names the status a receiver answered, and says when nothing waits", () => {
+    renderCard({
+      consecutive_failures: 1,
+      last_status_code: 500,
+      disable_after_failures: 3,
+    });
+
+    expect(
+      screen.getByText("Last attempt: The receiver answered HTTP 500."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/no retry is waiting/i)).toBeInTheDocument();
+    expect(screen.getByText(/failure number 3 in a row/i)).toBeInTheDocument();
+  });
+
+  it("keeps the events missed while off in sight once it is back on", () => {
+    const onLogs = vi.fn();
+    renderCard({ missed_events: 4 }, onLogs);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Not sent while switched off: 4" }),
+    );
+
+    expect(onLogs).toHaveBeenCalledTimes(1);
+  });
+
+  it("says nothing about retries or a gap on a healthy endpoint", () => {
+    renderCard({});
+
+    expect(screen.queryByText(/retry/i)).toBeNull();
+    expect(screen.queryByText(/not sent/i)).toBeNull();
   });
 
   it("points the Test button at the page's warning that a failed test counts toward the breaker", () => {

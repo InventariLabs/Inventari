@@ -174,6 +174,8 @@ export function useActionDraft(initialType: DocumentType) {
   );
   const errors: Record<string, string> = {
     ...shortLines,
+    // A line whose record stands off the chosen place says so at once.
+    ...workspace.placeErrors,
     ...(attempted ? workspace.validateForm(picker.selectedPartnerOffered) : {}),
   };
 

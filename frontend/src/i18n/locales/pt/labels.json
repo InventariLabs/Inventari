@@ -103,7 +103,8 @@
       "square": "Quadrada",
       "tape": "Fita",
       "tapeWithoutDescription": "Fita sem descrição"
-    }
+    },
+    "downloadNone": "Baixar etiquetas"
   },
   "quickAdd": {
     "title": "Novo produto",

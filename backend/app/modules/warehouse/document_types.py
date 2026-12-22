@@ -277,10 +277,11 @@ _DISPATCH_LIKE = {OUT, 'WZ', INTERNAL_OUT, 'RW', SCRAP}
 
 # Location requirements (includes legacy codes)
 _REQUIRES_TARGET = {IN, INT, INTERNAL_IN, 'PZ', 'MM', 'PW'}
-# Scrap is absent on purpose: its line names a stock record (see
-# requires_stock_row) and the record already says which shelf it stands on,
-# so asking for the shelf twice only creates a second answer to disagree with.
-_REQUIRES_SOURCE = {OUT, INT, INTERNAL_OUT, 'WZ', 'MM', 'RW'}
+# A write-off names the place its stock comes from, like any other document
+# that takes goods off a shelf: the person choosing what to scrap must see
+# which shelf's stock is about to leave. The line still names a stock record
+# (see requires_stock_row), and the two have to agree at confirmation.
+_REQUIRES_SOURCE = {OUT, INT, INTERNAL_OUT, SCRAP, 'WZ', 'MM', 'RW'}
 
 # Lines that must name a stock record (see requires_stock_row).
 _REQUIRES_STOCK_ROW = {OUT, INTERNAL_OUT, INT, SCRAP, 'WZ', 'MM', 'RW'}

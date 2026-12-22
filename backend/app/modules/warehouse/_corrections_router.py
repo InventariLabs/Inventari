@@ -16,6 +16,7 @@ from .document_correction_service import (
     get_corrections_for_document,
     undo_document,
 )
+from .document_query_service import document_answer_async
 from .document_return_service import create_return
 from .schemas import (
     CorrectionCreate,
@@ -57,7 +58,7 @@ async def create_correction_document(
             'warehouse:receive_over_tolerance'
         ),
     )
-    return DocumentSchema.model_validate(correction)
+    return await document_answer_async(db, org_id, correction)
 
 
 @router.get(
@@ -108,17 +109,16 @@ async def undo_document_endpoint(
     Where an approval stands in front of the correction, the reversal waits at
     PENDING_APPROVAL and posts when the approval is granted.
     """
-    return DocumentSchema.model_validate(
-        await undo_document(
-            db,
-            org_id,
-            doc_id,
-            current_user.id,
-            may_exceed_over_receipt=current_user.has_permission(
-                'warehouse:receive_over_tolerance'
-            ),
-        )
+    doc = await undo_document(
+        db,
+        org_id,
+        doc_id,
+        current_user.id,
+        may_exceed_over_receipt=current_user.has_permission(
+            'warehouse:receive_over_tolerance'
+        ),
     )
+    return await document_answer_async(db, org_id, doc)
 
 
 @router.post(
@@ -133,21 +133,20 @@ async def create_return_document(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentSchema:
-    return DocumentSchema.model_validate(
-        await create_return(
-            db,
-            original_id=document_id,
-            lines=[
-                {
-                    'original_line_number': line.original_line_number,
-                    'return_quantity': line.return_quantity,
-                    'reason': line.reason,
-                }
-                for line in data.lines
-            ],
-            org_id=org_id,
-            user_id=current_user.id,
-            notes=data.notes,
-            reason_code=data.reason_code,
-        )
+    doc = await create_return(
+        db,
+        original_id=document_id,
+        lines=[
+            {
+                'original_line_number': line.original_line_number,
+                'return_quantity': line.return_quantity,
+                'reason': line.reason,
+            }
+            for line in data.lines
+        ],
+        org_id=org_id,
+        user_id=current_user.id,
+        notes=data.notes,
+        reason_code=data.reason_code,
     )
+    return await document_answer_async(db, org_id, doc)

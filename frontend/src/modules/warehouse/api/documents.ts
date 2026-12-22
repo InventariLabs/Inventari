@@ -50,6 +50,8 @@ type PutawayDone = components["schemas"]["PutawayDone"];
 
 export interface DocumentsListParams {
   search?: string;
+  /** Only documents whose number holds this text. */
+  number?: string;
   /** Only these documents, organization-scoped — a trail naming its sources. */
   ids?: string[];
   /** One type, or several joined by commas ("IN,OUT") for a mixed list. */
@@ -563,6 +565,20 @@ export const documentProfileApi = {
       "/warehouse/profile/pick-order-strategies",
     );
     return response.data;
+  },
+
+  /** The per-type formats: a type that has one is numbered by it, ahead of
+   *  the profile's. */
+  getTypeConfigs: async (): Promise<
+    Array<{
+      document_type: string;
+      sequence_format: string;
+    }>
+  > => {
+    const response = await api.get<{
+      items: Array<{ document_type: string; sequence_format: string }>;
+    }>("/warehouse/settings/type-configs", { params: { limit: 200 } });
+    return response.data.items;
   },
 
   getPresetValues: async (name: string): Promise<DocumentProfileUpdate> => {

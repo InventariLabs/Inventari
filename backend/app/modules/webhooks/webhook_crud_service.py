@@ -4,15 +4,24 @@ All DB write logic is isolated here so the router stays thin
 (HTTP concerns only: deps, status codes, response_model).
 """
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import get_org_owned_or_404_async
 from app.modules.webhooks.models import WebhookDeliveryLog, WebhookEndpoint
 from app.modules.webhooks.schemas import WebhookEndpointResponse
+
+from ._webhook_constants import (
+    _DELIVERY_STATUS_MISSED,
+    _DELIVERY_STATUS_PENDING_RETRY,
+    _DELIVERY_STATUS_RETRYING,
+    DEFAULT_CIRCUIT_BREAKER_THRESHOLD,
+)
 
 # Sentinel value the client can send to clear an existing secret
 CLEAR_SECRET_SENTINEL = '__CLEAR__'
@@ -24,12 +33,83 @@ def _org_uuid(organization_id: str | UUID) -> UUID:
     return UUID(str(organization_id))
 
 
+@dataclass(frozen=True)
+class DeliveryState:
+    """What an endpoint's delivery history says about it now."""
+
+    missed_events: int = 0
+    next_retry_at: datetime | None = None
+    last_error: str | None = None
+
+
+async def delivery_states_async(
+    db: AsyncSession, org_id: UUID, endpoints: Sequence[WebhookEndpoint]
+) -> dict[UUID, DeliveryState]:
+    """The :class:`DeliveryState` of each endpoint, in a fixed number of reads."""
+    ids = [endpoint.id for endpoint in endpoints]
+    log = WebhookDeliveryLog
+    mine = (log.organization_id == org_id, log.webhook_endpoint_id.in_(ids))
+
+    missed = dict(
+        (
+            await db.execute(
+                select(log.webhook_endpoint_id, func.count())
+                .where(*mine, log.delivery_status == _DELIVERY_STATUS_MISSED)
+                .group_by(log.webhook_endpoint_id)
+            )
+        )
+        .tuples()
+        .all()
+    )
+    retries = dict(
+        (
+            await db.execute(
+                select(log.webhook_endpoint_id, func.min(log.next_retry_at))
+                .where(
+                    *mine,
+                    log.delivery_status.in_(
+                        [_DELIVERY_STATUS_PENDING_RETRY, _DELIVERY_STATUS_RETRYING]
+                    ),
+                )
+                .group_by(log.webhook_endpoint_id)
+            )
+        )
+        .tuples()
+        .all()
+    )
+    # The newest attempt of each endpoint; a status code there means the target
+    # answered, and then there is no cause of our own to tell.
+    errors = {
+        endpoint_id: error
+        for endpoint_id, status_code, error in (
+            await db.execute(
+                select(log.webhook_endpoint_id, log.status_code, log.error_message)
+                .where(*mine, log.last_attempt_at.is_not(None))
+                .order_by(log.webhook_endpoint_id, log.last_attempt_at.desc())
+                .distinct(log.webhook_endpoint_id)
+            )
+        ).tuples()
+        if status_code is None
+    }
+    return {
+        endpoint_id: DeliveryState(
+            missed_events=missed.get(endpoint_id, 0),
+            next_retry_at=retries.get(endpoint_id),
+            last_error=errors.get(endpoint_id),
+        )
+        for endpoint_id in ids
+    }
+
+
 def to_response(
     endpoint: WebhookEndpoint,
     *,
+    state: DeliveryState | None = None,
+    disable_after_failures: int = DEFAULT_CIRCUIT_BREAKER_THRESHOLD,
     events_all_module_disabled: bool = False,
     events_unknown: bool = False,
 ) -> WebhookEndpointResponse:
+    state = state or DeliveryState()
     return WebhookEndpointResponse(
         id=endpoint.id,
         name=endpoint.name,
@@ -47,6 +127,10 @@ def to_response(
         auto_disabled_at=endpoint.auto_disabled_at,
         events_all_module_disabled=events_all_module_disabled,
         events_unknown=events_unknown,
+        disable_after_failures=disable_after_failures,
+        next_retry_at=state.next_retry_at,
+        missed_events=state.missed_events,
+        last_error=state.last_error,
         created_at=endpoint.created_at,
         updated_at=endpoint.updated_at,
     )

@@ -159,5 +159,9 @@
     "value": "Wert",
     "total": "Gesamtwert"
   },
-  "inlineCreateSuccessAddress": "Partner „{{name}}“ wurde erstellt. Ergänzen Sie die Adresse, bevor Sie ein Dokument mit Adresse ausstellen."
+  "inlineCreateSuccessAddress": "Partner „{{name}}“ wurde erstellt. Ergänzen Sie die Adresse, bevor Sie ein Dokument mit Adresse ausstellen.",
+  "picker": {
+    "noCustomersYet": "Noch keine Kunden — in dieser Liste erscheinen nur aktive Partner mit dem Typ Kunde oder Lieferant & Kunde.",
+    "noSuchCustomer": "Kein solcher Kunde — in dieser Liste erscheinen nur aktive Partner mit dem Typ Kunde oder Lieferant & Kunde."
+  }
 }

@@ -5,13 +5,11 @@ import { useTranslation } from "react-i18next";
 import {
   Button,
   CURRENCY_CODES,
-  CUSTOMER_ROLE_TYPES,
   Card,
   DateInput,
   Input,
   NativeSelect,
   ReadOnlyNotice,
-  SearchableCombobox,
   Textarea,
   currencyLabel,
   useCanWrite,
@@ -19,8 +17,8 @@ import {
   useModulePageHeader,
   useModules,
   useOrganizationCurrency,
-  usePartnerPicker,
 } from "@/module-sdk";
+import { CustomerPicker } from "@/modules/partners/moduleApi";
 
 import { salesApi, type OrderCreate, type OrderDraft } from "../api/sales";
 import { MessageEntry } from "../components/MessageEntry";
@@ -206,7 +204,6 @@ export default function NewOrderPage() {
   const initialPartner = useRef(params.get("partner_id") ?? "");
   const { handleRefusal, refusalSheet } = useOrderRefusal(partnerId);
 
-  const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
   const terms = useTerms(partnerId || undefined);
   const ownCurrency = useOrganizationCurrency();
   const lastRate = useRate(currency.trim().toUpperCase());
@@ -351,19 +348,13 @@ export default function NewOrderPage() {
         <Card className="flex flex-col gap-4 p-4">
           <MessageEntry partnerId={partnerId} onDraft={applyDraft} />
           {partnersEnabled ? (
-            <SearchableCombobox
+            <CustomerPicker
               id="sales-new-customer"
               label={t("new.customerLabel")}
-              options={picker.options}
-              onSearchChange={picker.setSearch}
-              loading={picker.loading}
-              failure={picker.failure}
               value={partnerId}
               onChange={setPartnerId}
               placeholder={t("new.chooseCustomer")}
               searchPlaceholder={t("new.searchCustomer")}
-              emptyMessage={t("new.noCustomer")}
-              title={t("new.customerLabel")}
             />
           ) : (
             <PartnersOffNotice label={t("new.customerLabel")} />

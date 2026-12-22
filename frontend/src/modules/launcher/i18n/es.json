@@ -17,7 +17,8 @@
       "subtitle": "En esta lista: {{count}}",
       "subtitle_one": "En esta lista: {{count}}",
       "subtitle_other": "En esta lista: {{count}}"
-    }
+    },
+    "takeOrder": "Tomar un pedido"
   },
   "sections": {
     "core": "Esenciales",

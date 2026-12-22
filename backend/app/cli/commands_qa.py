@@ -44,6 +44,7 @@ from app.cli import guard_disposable_install
 from app.core.contracts import UserContextDTO
 from app.core.currencies import default_currency_for
 from app.core.module_registry import module_registry
+from app.core.module_safety import VIRTUAL_TOGGLEABLE_MODULES
 from app.core.public_api import core_api
 from app.models.ai_connection import AiConnection
 from app.services.module_lifecycle_service import enable_modules_async
@@ -327,6 +328,8 @@ async def _enable_qa_modules(
         seen.add(name)
         module = module_registry.get(name)
         if module is None:
+            if name in VIRTUAL_TOGGLEABLE_MODULES:
+                ordered.append(name)
             return
         for required in getattr(module.metadata, 'requires', ()):
             visit(required)

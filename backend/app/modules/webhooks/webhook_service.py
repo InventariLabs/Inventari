@@ -24,6 +24,7 @@ from app.modules.webhooks.models import WebhookDeliveryLog, WebhookEndpoint
 from ._module_gate import announces_own_switch_off, webhooks_enabled_async
 from ._webhook_constants import (
     _DELIVERY_STATUS_FAILED,
+    _DELIVERY_STATUS_MISSED,
     _DELIVERY_STATUS_PENDING,
     _DELIVERY_STATUS_PENDING_RETRY,
     _DELIVERY_STATUS_SUCCESS,
@@ -123,10 +124,7 @@ async def dispatch_event(
 
             stmt = (
                 select(WebhookEndpoint)
-                .where(
-                    WebhookEndpoint.organization_id == organization_id,
-                    WebhookEndpoint.is_active.is_(True),
-                )
+                .where(WebhookEndpoint.organization_id == organization_id)
                 # Lock the matched rows for the short pending-insert
                 # transaction: delivery stats are mutated from this read
                 # later in the dispatch.
@@ -137,12 +135,21 @@ async def dispatch_event(
             # Filter by event type (JSONB contains check done in Python to
             # remain DB-agnostic)
             name = event_name(event)
-            matching = [wh for wh in endpoints if name in (wh.event_types or [])]
+            subscribed = [wh for wh in endpoints if name in (wh.event_types or [])]
 
-            if not matching:
+            if not subscribed:
                 return
 
             outbound = _serialize_payload(build_outbound_payload(event, payload))
+
+            # An endpoint that is off hears nothing, and its history says what
+            # it did not hear.
+            session.add_all(
+                _missed_delivery(wh, outbound) for wh in subscribed if not wh.is_active
+            )
+            matching = [wh for wh in subscribed if wh.is_active]
+            if not matching:
+                return
 
             # Each endpoint gets its own copy of the payload carrying ITS
             # delivery id: the id is minted once with the delivery row, so
@@ -208,6 +215,23 @@ async def dispatch_event(
                 await _update_stats_after_delivery(
                     session, wh, outcome[0], outcome[1], threshold
                 )
+
+
+def _missed_delivery(
+    webhook: WebhookEndpoint, outbound: dict[str, object]
+) -> WebhookDeliveryLog:
+    """The history row of an event that was never attempted.
+
+    It carries no delivery id: no receiver ever saw one.
+    """
+    return WebhookDeliveryLog(
+        webhook_endpoint_id=webhook.id,
+        organization_id=webhook.organization_id,
+        event_type=outbound['event'],
+        payload_json=outbound,
+        attempt_number=0,
+        delivery_status=_DELIVERY_STATUS_MISSED,
+    )
 
 
 def _apply_delivery_outcome(

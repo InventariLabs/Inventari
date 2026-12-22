@@ -93,30 +93,28 @@ describe("ModuleSwitcher", () => {
 
   /**
    * jsdom has no line boxes, so the guard is on the classes that decide the
-   * layout: a module name with a space in it wrapped onto two lines inside
-   * the 390 px header. The name now stays on one line and shortens only when
-   * the room the header actions leave is narrower than the name itself.
+   * layout: a module name wider than the room the header actions leave is read
+   * whole on a second line, not cut with an ellipsis.
    */
-  it("keeps a module name with a space on one line in the trigger", () => {
-    const polishEquipment = makeModule("equipment", "Śledzenie sprzętu", {
+  it("shows a module name in the trigger on up to two lines", () => {
+    const orderLink = makeModule("equipment", "Zamówienia przez link", {
       basePath: "/equipment",
     });
-    renderSwitcher("/equipment", polishEquipment);
+    renderSwitcher("/equipment", orderLink);
 
     const trigger = screen.getByRole("button", { name: /switch module/i });
-    const name = within(trigger).getByText("Śledzenie sprzętu");
+    const name = within(trigger).getByText("Zamówienia przez link");
 
     expect(trigger.parentElement).toHaveClass("min-w-0");
     expect(trigger).toHaveClass("min-w-0");
-    expect(name).toHaveClass("truncate");
-    expect(name).not.toHaveClass("line-clamp-2");
+    expect(name).toHaveClass("line-clamp-2");
+    expect(name).not.toHaveClass("truncate");
   });
 
   /**
    * A word with no space in it — the German equipment title is sixteen
-   * letters — has nowhere to wrap at a space and would run under the search
-   * button if the trigger kept its content width. The trigger shrinks into
-   * the room the actions leave and cuts the name short instead of covering
+   * letters — has nowhere to wrap at a space. The trigger shrinks into the
+   * room the actions leave and the word breaks inside it instead of covering
    * them.
    */
   it("keeps a long unbroken module name inside the trigger", () => {
@@ -130,7 +128,7 @@ describe("ModuleSwitcher", () => {
 
     expect(trigger.parentElement).toHaveClass("min-w-0");
     expect(trigger).toHaveClass("min-w-0");
-    expect(name).toHaveClass("truncate");
+    expect(name).toHaveClass("break-words");
   });
 
   it("lists visible modules sorted by display name", async () => {
@@ -256,9 +254,7 @@ describe("ModuleSwitcher", () => {
     const user = userEvent.setup();
     renderSwitcher();
     await user.click(screen.getByRole("button", { name: /switch module/i }));
-    await user.click(
-      screen.getByRole("menuitem", { name: /organization modules/i }),
-    );
+    await user.click(screen.getByRole("menuitem", { name: /workspace mode/i }));
 
     expect(screen.getByTestId("location")).toHaveTextContent(
       "/settings/my-modules",

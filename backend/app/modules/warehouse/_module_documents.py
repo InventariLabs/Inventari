@@ -45,6 +45,7 @@ from app.core.public_api import core_api
 
 from . import document_types as dt
 from ._document_day import document_day_async
+from ._document_status_history import record_status_change
 from ._document_workflow_crud import (
     _apply_line_tax_rates,
     _check_document_period_open,
@@ -168,6 +169,13 @@ async def change_document_lines_async(
         if holder is not None:
             doc.status = DocumentStatus.PENDING_APPROVAL.value
             doc.held_by = holder
+            record_status_change(
+                db,
+                doc,
+                DocumentStatus.PENDING_APPROVAL.value,
+                old_status=DocumentStatus.CONFIRMED.value,
+                changed_by=user_id,
+            )
         await core_api.audit_log.log_action_async(
             db,
             organization_id=org_id,

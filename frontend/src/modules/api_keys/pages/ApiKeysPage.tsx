@@ -127,7 +127,17 @@ export default function ApiKeysPage() {
         <EmptyState
           icon={KeyRound}
           title={t("noKeys")}
-          description={t("noKeysDescription")}
+          // The list holds active keys only, so it is empty after the last
+          // one is revoked too: the screen says where that one went.
+          description={`${t("noKeysDescription")} ${t("table.revokedTrace")}`}
+          secondaryAction={
+            <Link
+              to="/settings/audit-log"
+              className="inline-flex min-h-6 items-center text-sm text-on-primary hover:underline"
+            >
+              {t("table.revokedTraceLink")}
+            </Link>
+          }
           primaryAction={
             canWrite ? (
               <EmptyStateAction

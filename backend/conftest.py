@@ -1367,12 +1367,33 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
 pytest_plugins = ['app.core.module_test_plugin']
 
 
+_STRESS_MARKER_HELP = (
+    'stress: loads the database the way a load test does; left out of every '
+    'run unless asked for with -m stress (make test-stress)'
+)
+
+
+def pytest_collection_modifyitems(config, items):
+    """Leave the stress tests out of every run that does not name their marker.
+
+    The rule is here and not in ``addopts``: a ``-m`` on the command line
+    replaces the one in ``addopts``, so ``make test-fast`` would bring them back.
+    """
+    if 'stress' in (config.getoption('markexpr') or ''):
+        return
+    left_out = [item for item in items if item.get_closest_marker('stress')]
+    if left_out:
+        config.hook.pytest_deselected(items=left_out)
+        items[:] = [item for item in items if item not in left_out]
+
+
 # Pytest configuration
 def pytest_configure(config):
     """Pytest configuration."""
     config.addinivalue_line('markers', 'unit: unit tests')
     config.addinivalue_line('markers', 'integration: integration tests')
     config.addinivalue_line('markers', 'slow: slow tests')
+    config.addinivalue_line('markers', _STRESS_MARKER_HELP)
     config.addinivalue_line(
         'markers', 'async_db: tests that exercise real AsyncSession + asyncpg'
     )

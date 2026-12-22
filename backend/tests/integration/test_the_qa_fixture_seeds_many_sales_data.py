@@ -80,3 +80,4 @@ async def test_blank_turns_sales_and_the_order_link_on(
 
     assert 'sales' in org.enabled_modules
     assert 'order_link' in org.enabled_modules
+    assert 'partners' in org.enabled_modules

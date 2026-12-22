@@ -369,6 +369,7 @@
   },
   "overdue": "En retard",
   "overdueHint": "Échéance du {{date}} dépassée, commande pas encore entièrement reçue",
+  "receivedHeld": "Endommagé ou retenu à la réception : {{quantity}} {{unit}}",
   "receivedProgress": "{{received}} reçus sur {{ordered}}",
   "receivedProgressPerUnit": "Reçu : {{progress}}",
   "backToList": "Retour aux commandes",
@@ -383,5 +384,12 @@
     "emptyTitle": "Aucune commande d'achat chez ce partenaire",
     "emptyDescription": "Les commandes passées chez ce partenaire apparaissent ici.",
     "showAll": "Toutes les commandes d'achat"
+  },
+  "noReceipts": {
+    "title": "Rien n'a encore été reçu",
+    "confirmFirst": "Confirmez d'abord la commande. La marchandise pourra ensuite être reçue.",
+    "receive": "Réceptionnez la livraison depuis la commande et la réception apparaîtra ici.",
+    "closed": "Aucune marchandise n'a été reçue pour cette commande.",
+    "openOrder": "Ouvrir la commande"
   }
 }

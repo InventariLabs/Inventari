@@ -7,7 +7,7 @@ allowed by default per the architecture linter.
 
 import secrets
 from collections.abc import Mapping
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from uuid import UUID
 
 from sqlalchemy import Select, false, select
@@ -34,7 +34,7 @@ from app.modules.equipment.models import (
     EquipmentAssignment,
 )
 
-from ._org_day import pin_org_day_end
+from ._org_day import org_day, pin_org_day_end
 from ._schemas_attestation import CampaignCreate
 from ._serial import serial_of
 from ._types import (
@@ -51,12 +51,12 @@ _TOKEN_BYTES = 64
 _DEFAULT_TOKEN_TTL_DAYS = 30
 
 
-def _campaign_snapshot(campaign: AuditCampaign) -> CampaignSnapshot:
+def _campaign_snapshot(campaign: AuditCampaign, tz: tzinfo) -> CampaignSnapshot:
     """A campaign as the organization log names it."""
     return {
         'name': campaign.name,
         'scope_type': campaign.scope_type,
-        'deadline': campaign.deadline.isoformat() if campaign.deadline else None,
+        'deadline': org_day(campaign.deadline, tz) if campaign.deadline else None,
         'status': campaign.status,
     }
 
@@ -137,7 +137,7 @@ async def create_campaign(
         org_id=org_id,
         user_id=user_id,
         action=AuditAction.CREATE,
-        snapshot={'event': 'CAMPAIGN_CREATED', **_campaign_snapshot(campaign)},
+        snapshot={'event': 'CAMPAIGN_CREATED', **_campaign_snapshot(campaign, tz)},
     )
     await db.flush()
     await db.refresh(campaign)
@@ -673,13 +673,14 @@ async def delete_campaign(
             ),
             details={'lang': get_current_lang()},
         )
+    tz = await core_api.organizations.timezone_async(db, org_id)
     await _log_campaign_async(
         db,
         campaign,
         org_id=org_id,
         user_id=user_id,
         action=AuditAction.HARD_DELETE,
-        snapshot={'event': 'CAMPAIGN_DELETED', **_campaign_snapshot(campaign)},
+        snapshot={'event': 'CAMPAIGN_DELETED', **_campaign_snapshot(campaign, tz)},
     )
     await db.delete(campaign)
     await db.flush()

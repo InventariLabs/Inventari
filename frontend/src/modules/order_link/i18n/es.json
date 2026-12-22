@@ -70,7 +70,17 @@
       "quantity": "Cantidad",
       "grossValue": "Importe con impuestos",
       "value": "Valor"
-    }
+    },
+    "changingTitle": "Cambiando el pedido {{number}}",
+    "changingBody": "El pedido cambiado recibe un número nuevo y sustituye a este. Mientras no lo envíe, el pedido {{number}} sigue igual.",
+    "keepAsWas": "Dejar el pedido como estaba",
+    "notWaitingTitle": "El pedido {{number}} ya no se puede cambiar",
+    "notWaitingBody": "Ya no espera confirmación. Lo que ha rellenado aún puede enviarse como pedido nuevo.",
+    "sendSeparately": "Seguir como pedido nuevo",
+    "leftOut": "No se incluye, porque ahora no está en la oferta: {{names}}.",
+    "changeDayPassed": "El {{day}} ya no se puede elegir. Elija otro día.",
+    "alsoWaiting": "Sigue esperando confirmación: {{orders}}. Lo que envíe ahora se suma. Para cambiar un pedido en espera, pulse «Cambiar el pedido» junto a él.",
+    "sendChange": "Enviar el pedido cambiado"
   },
   "sent": {
     "title": "Hemos recibido tu pedido {{number}}",
@@ -86,7 +96,8 @@
     "nothingReserved": "Hasta entonces no hay nada reservado.",
     "receiptMailed": "También te hemos enviado un correo avisando de que el pedido ha llegado.",
     "yourOrder": "Tu pedido",
-    "another": "Hacer otro pedido"
+    "another": "Hacer otro pedido",
+    "replaces": "Sustituye al pedido {{number}}, que queda retirado."
   },
   "orders": {
     "title": "Tus pedidos",
@@ -100,7 +111,16 @@
     "withdrawQuestion": "¿Retirar este pedido?",
     "withdrawYes": "Sí, retirar",
     "keep": "Mantener",
-    "canWithdraw": "Puedes retirarlo mientras esté pendiente de confirmación.",
+    "payment": {
+      "due": "A pagar: {{amount}}",
+      "dueBy": "A pagar: {{amount}}, hasta {{day}}",
+      "how": "Acuerda la forma de pago con {{seller}}.",
+      "paid": "Pagado",
+      "paidSoFar": "Pagado hasta ahora: {{amount}}",
+      "notYet": "Todavía no hay nada que pagar. El pago corresponde cuando se entregue la mercancía.",
+      "nothing": "Nada que pagar",
+      "toReturn": "Se te devolverán {{amount}}. Acuérdalo con {{seller}}."
+    },
     "states": {
       "waiting": "Pendiente de confirmación",
       "confirmed": "Confirmado",
@@ -124,7 +144,10 @@
       "day": "Día",
       "state": "Estado",
       "value": "Importe"
-    }
+    },
+    "change": "Cambiar el pedido",
+    "canChange": "Puede cambiarlo o retirarlo mientras espera confirmación.",
+    "other": "Otros pedidos"
   },
   "dead": {
     "unknownHeader": "Pedidos",
@@ -216,7 +239,6 @@
     },
     "noMatch": "Ningún enlace coincide",
     "noMatchHint": "Cambia la búsqueda o el estado.",
-    "noCustomer": "Ningún cliente así — en esta lista solo aparecen socios activos de tipo Cliente o Proveedor y Cliente.",
     "empty": "Ningún cliente tiene enlace todavía",
     "emptyHint": "Emite un enlace y el cliente pide por su cuenta a sus precios; tú confirmas cada pedido.",
     "footnote": "Un enlace se envía, se sustituye y se desactiva en la página del cliente, en la pestaña «Enlace de pedidos». Aquí los ves todos a la vez.",

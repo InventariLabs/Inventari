@@ -1,6 +1,6 @@
 /**
- * A movement trail names its document sources by number, asked of the
- * warehouse register in one request for the rows on screen.
+ * A movement trail names its document sources by number and date, asked of
+ * the warehouse register in one request for the rows on screen.
  */
 import { describe, it, expect } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
@@ -24,14 +24,18 @@ function renderNumbers(ids: (string | null)[], enabled = true) {
 }
 
 describe("useDocumentNumbers", () => {
-  it("asks for the page's documents by repeated id and names each by number", async () => {
+  it("asks for the page's documents by repeated id and answers each by id", async () => {
     let asked: string[] = [];
     server.use(
       http.get("/api/v1/warehouse/documents", ({ request }) => {
         asked = new URL(request.url).searchParams.getAll("ids");
         return HttpResponse.json(
           onePage([
-            { id: "doc-1", number: "IN/2026/0001" },
+            {
+              id: "doc-1",
+              number: "IN/2026/0001",
+              document_date: "2026-11-20",
+            },
             { id: "doc-2", number: "OUT/2026/0007" },
           ]),
         );
@@ -42,9 +46,9 @@ describe("useDocumentNumbers", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(asked).toEqual(["doc-1", "doc-2"]);
-    expect(result.current.data).toEqual({
-      "doc-1": "IN/2026/0001",
-      "doc-2": "OUT/2026/0007",
+    expect(result.current.data).toMatchObject({
+      "doc-1": { number: "IN/2026/0001", document_date: "2026-11-20" },
+      "doc-2": { number: "OUT/2026/0007" },
     });
   });
 

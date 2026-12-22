@@ -29,7 +29,6 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
 from . import document_types as dt
-from ._lot_parts import forget_parts
 from ._over_receipt import SURPLUS_CODE, is_surplus
 from ._po_receipt_guard import assert_line_over_receipt_allowed_async
 from ._status_words import status_word
@@ -46,6 +45,8 @@ from ._wms_line_utils import (
 from ._wms_session_close import (
     DESTINATION_KEY,
     RESOLVED_STATUSES,
+    STATED_HELD_KEY,
+    clear_line_answer,
     close_session_if_complete_async,
     destination_awaited,
     forget_lot_tallies_async,
@@ -53,6 +54,7 @@ from ._wms_session_close import (
     lock_session_documents_async,
     pin_picked_lots_async,
     rollback_session_lines_async,
+    stated_held,
 )
 from ._wms_session_release import session_released_async
 from ._wms_shelf import CONFIRM_KEY
@@ -230,6 +232,45 @@ def _refuse_a_shortfall_nobody_chose(
         raise ServiceRejectionError('wms_short_pick_needs_outcome')
 
 
+def _held_answer(
+    direction: WmsDirection,
+    doc_line: DocumentLine | None,
+    quantity: Decimal,
+    held_quantity: Decimal | None,
+    discrepancy_code: str | None,
+    discrepancy_reason: str | None,
+) -> tuple[Decimal, str | None, str | None]:
+    """How much of a count is held back, and under which reason.
+
+    A count that says nothing about held goods keeps what the line already
+    holds, as far as the count reaches, and its reason. One that does is held
+    to the rules a completion applies.
+    """
+    if held_quantity is None:
+        if direction.kind != RECEIVING.kind or doc_line is None:
+            return Decimal('0'), discrepancy_code, discrepancy_reason
+        held_quantity = min(doc_line.held_quantity or Decimal('0'), quantity)
+        if held_quantity and discrepancy_code not in QUARANTINE_CODES:
+            discrepancy_code = doc_line.discrepancy_code
+            discrepancy_reason = doc_line.discrepancy_reason
+    if held_quantity < 0:
+        raise ServiceRejectionError(
+            'document_held_quantity_negative', quantity=held_quantity
+        )
+    if held_quantity > quantity:
+        raise ServiceRejectionError(
+            'document_held_quantity_above_received',
+            quantity=held_quantity,
+            received=quantity,
+        )
+    if held_quantity:
+        if direction.kind != RECEIVING.kind:
+            raise ServiceRejectionError('document_held_quantity_needs_receipt')
+        if discrepancy_code not in QUARANTINE_CODES:
+            raise ServiceRejectionError('document_held_quantity_needs_code')
+    return held_quantity, discrepancy_code, discrepancy_reason
+
+
 async def confirm_short_async(
     db: AsyncSession,
     direction: WmsDirection,
@@ -242,7 +283,7 @@ async def confirm_short_async(
     may_exceed_over_receipt: bool | None = None,
     *,
     replace_scans: bool = False,
-    held_quantity: Decimal = Decimal('0'),
+    held_quantity: Decimal | None = None,
 ) -> WmsPickLine:
     """Confirm a line with the final quantity that was actually handled.
 
@@ -301,26 +342,19 @@ async def confirm_short_async(
             'wms_short_below_scanned', scanned=line.picked_quantity
         )
 
-    if held_quantity < 0:
-        raise ServiceRejectionError(
-            'document_held_quantity_negative', quantity=held_quantity
-        )
-    if held_quantity > quantity:
-        raise ServiceRejectionError(
-            'document_held_quantity_above_received',
-            quantity=held_quantity,
-            received=quantity,
-        )
-    if held_quantity:
-        if direction.kind != RECEIVING.kind:
-            raise ServiceRejectionError('document_held_quantity_needs_receipt')
-        if discrepancy_code not in QUARANTINE_CODES:
-            raise ServiceRejectionError('document_held_quantity_needs_code')
-
     doc_line = await db.scalar(
         select(DocumentLine).where(
             DocumentLine.id == line.document_line_id,
         )
+    )
+
+    held_quantity, discrepancy_code, discrepancy_reason = _held_answer(
+        direction,
+        doc_line,
+        quantity,
+        held_quantity,
+        discrepancy_code,
+        discrepancy_reason,
     )
 
     _refuse_a_shortfall_nobody_chose(direction, line, quantity, discrepancy_code)
@@ -509,7 +543,7 @@ async def undo_line_async(
         # The close was journalled on each document; without this entry the
         # last word on the dispatch would be a session that is not over.
         await journal_session_async(db, reopened, user_id)
-    await _get_active_session_async(db, session_id, org_id)
+    session = await _get_active_session_async(db, session_id, org_id)
     await _refuse_unless_line_document_open_async(db, session_id, line_id)
 
     line = await db.scalar(
@@ -540,11 +574,7 @@ async def undo_line_async(
     await forget_lot_tallies_async(db, [line.id])
 
     if doc_line:
-        doc_line.done_quantity = Decimal('0')
-        doc_line.held_quantity = Decimal('0')
-        doc_line.discrepancy_code = None
-        doc_line.discrepancy_reason = None
-        forget_parts(doc_line)
+        clear_line_answer(session, doc_line)
 
     await db.flush()
     await db.refresh(line)
@@ -587,13 +617,9 @@ async def skip_line_async(
     await forget_lot_tallies_async(db, [line.id])
 
     if doc_line:
-        doc_line.done_quantity = Decimal('0')
-        doc_line.held_quantity = Decimal('0')
-        forget_parts(doc_line)
         # A skip is put off, not declared short, on either side: the summary
         # asks what it becomes, so nothing is written until somebody answers.
-        doc_line.discrepancy_code = None
-        doc_line.discrepancy_reason = None
+        clear_line_answer(session, doc_line)
 
     # skipping the last pending line ends the session; its summary can still
     # take the skip back (``_reopen_for_skipped_line_async``).
@@ -624,7 +650,7 @@ async def cancel_session_async(
     ``rollback_session_lines_async``).
     """
     session = await _get_active_session_async(db, session_id, org_id)
-    dropped = await rollback_session_lines_async(db, session_id)
+    dropped = await rollback_session_lines_async(db, session)
     session.status = 'cancelled'
     await db.flush()
     await journal_session_async(
@@ -833,12 +859,19 @@ async def _session_meta_async(
 
     The profile is read once, here: a session keeps the rule it started
     under (see ``_wms_shelf``). A transfer picked under it also keeps the
-    shelf its goods are taken to, whose label ends the session.
+    shelf its goods are taken to, whose label ends the session. A receipt
+    that already states held goods has them kept beside the session, so
+    taking back a count gives them back.
     """
+    held = stated_held(line for doc in docs for line in doc.lines)
+    own = {
+        **(direction.session_meta or {}),
+        **({STATED_HELD_KEY: held} if held else {}),
+    }
     profile = await get_profile(db, org_id)
     if profile is None or not profile.confirm_shelf_by_scan:
-        return direction.session_meta
-    meta = {**(direction.session_meta or {}), CONFIRM_KEY: True}
+        return own or None
+    meta = {**own, CONFIRM_KEY: True}
     if (
         direction.kind == PICKING.kind
         and len(docs) == 1

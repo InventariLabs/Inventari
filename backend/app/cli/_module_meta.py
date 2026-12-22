@@ -71,14 +71,18 @@ def _unmet_requirements(
     always-on feature (``items``, ``locations``, …): it is part of the
     platform, has no directory to find, and discovery skips it the same way
     (``ModuleRegistry._validate_dependencies``) — an installer that asked for
-    a directory refused a package the next start would have loaded.
+    a directory refused a package the next start would have loaded. A virtual
+    module has no directory either.
     """
-    from app.core.module_safety import ALWAYS_ON_MODULES
+    from app.core.module_safety import (
+        ALWAYS_ON_MODULES,
+        VIRTUAL_TOGGLEABLE_MODULES,
+    )
 
     return [
         dep
         for dep in requires
-        if dep not in ALWAYS_ON_MODULES
+        if dep not in ALWAYS_ON_MODULES | VIRTUAL_TOGGLEABLE_MODULES
         and not (modules_dir / dep).exists()
         and dep not in tracking
     ]

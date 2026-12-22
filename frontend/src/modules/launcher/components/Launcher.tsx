@@ -8,6 +8,7 @@ import {
   Briefcase,
   BarChart3,
   Plug,
+  Receipt,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -30,6 +31,7 @@ import { useLauncherGreeting } from "../hooks/useLauncherGreeting";
 import { useTileOrder, useSavedTileOrder } from "../hooks/useTileOrder";
 import { resolveProfileCategories } from "../hooks/useProfileCategories";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
+import { useOrderEntry } from "@/modules/settings/hooks/useOrderEntry";
 import { WorkspaceModeUnread } from "@/modules/settings/components/WorkspaceModeUnread";
 import { useProfiles } from "@/modules/onboarding/moduleApi";
 import type { LauncherCategory } from "@/types";
@@ -340,11 +342,7 @@ export default function Launcher() {
               {mobileModules.map((mod) => (
                 <StaticTile key={mod.name} module={mod} />
               ))}
-              {isAdmin && (
-                <li>
-                  <BrowseAppsTile />
-                </li>
-              )}
+              {isAdmin && <AdminTiles />}
             </ul>
           </div>
 
@@ -487,11 +485,7 @@ function CategorySection({
             {ordered.map((mod) => (
               <SortableTile key={mod.name} module={mod} />
             ))}
-            {renderBrowseAtEnd && (
-              <li>
-                <BrowseAppsTile />
-              </li>
-            )}
+            {renderBrowseAtEnd && <AdminTiles />}
           </ul>
         </SortableContext>
       </DndContext>
@@ -500,14 +494,50 @@ function CategorySection({
 }
 
 /**
- * BrowseAppsTile — non-sortable tile that sits at the end of the module grid.
+ * AdminTiles — what closes an administrator's module grid: the way to take an
+ * order while Sales is still off, and the module store.
+ */
+function AdminTiles() {
+  const { t } = useTranslation("launcher");
+  const order = useOrderEntry();
+  return (
+    <>
+      {order?.switchOn && (
+        <li>
+          <DashedTile
+            to={order.to}
+            icon={Receipt}
+            label={t("launcher:launcher.takeOrder")}
+          />
+        </li>
+      )}
+      <li>
+        <DashedTile
+          to="/apps"
+          icon={LayoutGrid}
+          label={t("launcher:launcher.browseApps")}
+        />
+      </li>
+    </>
+  );
+}
+
+/**
+ * DashedTile — non-sortable tile that sits at the end of the module grid.
  * Uses a dashed border to visually signal "this is different".
  */
-function BrowseAppsTile() {
-  const { t } = useTranslation("launcher");
+function DashedTile({
+  to,
+  icon: Icon,
+  label,
+}: {
+  to: string;
+  icon: LucideIcon;
+  label: string;
+}) {
   return (
     <Link
-      to="/apps"
+      to={to}
       className={cn(
         "relative block rounded-2xl md:rounded-xl",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
@@ -521,10 +551,10 @@ function BrowseAppsTile() {
         )}
       >
         <div className="w-14 h-14 rounded-[18px] flex items-center justify-center">
-          <LayoutGrid size={26} strokeWidth={1.75} className="text-on-muted" />
+          <Icon size={26} strokeWidth={1.75} className="text-on-muted" />
         </div>
         <span className="text-xs font-medium text-center leading-tight line-clamp-2 w-full hyphens-auto break-words text-on-muted">
-          {t("launcher:launcher.browseApps")}
+          {label}
         </span>
       </div>
 
@@ -538,10 +568,10 @@ function BrowseAppsTile() {
         )}
       >
         <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-surface-raised border border-dashed border-border">
-          <LayoutGrid size={28} strokeWidth={1.75} className="text-on-muted" />
+          <Icon size={28} strokeWidth={1.75} className="text-on-muted" />
         </div>
         <span className="text-sm font-semibold text-on leading-tight">
-          {t("launcher:launcher.browseApps")}
+          {label}
         </span>
       </div>
     </Link>

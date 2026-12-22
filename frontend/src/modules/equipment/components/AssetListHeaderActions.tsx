@@ -10,6 +10,8 @@ import { AssetMobileActionsSheet } from "@/modules/equipment/components/AssetMob
 
 interface AssetListHeaderActionsProps {
   canWrite: boolean;
+  /** No asset is registered: the file would hold its header row alone. */
+  registerEmpty: boolean;
   onExport: () => void;
   onImport: () => void;
 }
@@ -27,13 +29,19 @@ interface AssetListHeaderActionsProps {
  */
 export function AssetListHeaderActions({
   canWrite,
+  registerEmpty,
   onExport,
   onImport,
 }: AssetListHeaderActionsProps) {
   const { t } = useTranslation("equipment");
   // The export runs through the Core items export, which checks `items:read`.
-  const canExport = useHasPermission("items:read");
-  const disabledReason = t("list.export_needs_read");
+  const mayExport = useHasPermission("items:read");
+  const disabledReason = !mayExport
+    ? t("list.export_needs_read")
+    : registerEmpty
+      ? t("list.export_nothing")
+      : null;
+  const canExport = disabledReason === null;
   const exporting = useExportPreparing("eq-export");
   const [showMobileActions, setShowMobileActions] = useState(false);
 
@@ -61,7 +69,7 @@ export function AssetListHeaderActions({
       {/* A disabled button takes no pointer events, so the reason rides on
           the wrapper. */}
       <span
-        title={canExport ? t("common:actions.export") : disabledReason}
+        title={disabledReason ?? t("common:actions.export")}
         className="hidden sm:inline-flex"
       >
         <Button
@@ -98,7 +106,7 @@ export function AssetListHeaderActions({
       <AssetMobileActionsSheet
         open={showMobileActions}
         canWrite={canWrite}
-        canExport={canExport}
+        exportDisabledReason={disabledReason}
         onClose={() => setShowMobileActions(false)}
         onImport={onImport}
         onExport={onExport}
