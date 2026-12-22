@@ -516,7 +516,7 @@ describe("historyChanges unit chosen over the product's own", () => {
 
 describe("a change an assistant made over MCP", () => {
   const read = (action: string, changes: Record<string, unknown>) =>
-    parseChanges(action, changes, i18n.t.bind(i18n) as unknown as typeof t);
+    parseChanges(action, changes, i18n.getFixedT(null, "items"));
 
   it("shows the words given for a correction", () => {
     const line = read("QUANTITY_CHANGED", {
