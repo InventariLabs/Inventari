@@ -416,3 +416,29 @@ class TestItemServiceLayer:
             matched.min_quantity,
             matched.weight_value,
         )
+
+
+@pytest.mark.integration
+class TestItemsListThresholds:
+    """Low stock on the items list is decided by each product's threshold."""
+
+    def test_the_list_declares_no_threshold_of_its_own(self):
+        from app.main import app
+
+        op = app.openapi()['paths']['/api/v1/items']['get']
+
+        assert 'low_stock_threshold' not in {p['name'] for p in op['parameters']}
+
+    def test_a_client_sending_one_is_answered_as_without_it(
+        self, client, auth_headers, test_item
+    ):
+        plain = client.get('/api/v1/items', headers=auth_headers)
+        sent = client.get(
+            '/api/v1/items',
+            headers=auth_headers,
+            params={'low_stock_threshold': '99'},
+        )
+
+        assert sent.status_code == 200
+        assert sent.json() == plain.json()
+        assert sent.json()['total'] >= 1

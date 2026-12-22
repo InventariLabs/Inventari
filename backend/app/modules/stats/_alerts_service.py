@@ -167,6 +167,8 @@ async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
 
     if regular_products:
         regular_names = [p.name for p in regular_products]
+        # A purchase belongs to the day it was made where the organization is.
+        tz = await core_api.organizations.timezone_async(db, organization_id)
 
         latest_items = (
             await db.scalars(
@@ -201,30 +203,28 @@ async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
                 .limit(MAX_ANALYTICS_ROWS)
             )
         ).all()
-        dates_by_name: dict[str, list[date]] = {}
+        # Days, not records: several records added on one day are one purchase.
+        dates_by_name: dict[str, set[date]] = {}
         for h in history_records:
             if h.item:
                 name = h.item.name
-                dates_by_name.setdefault(name, []).append(h.created_at.date())
+                day = h.created_at.astimezone(tz).date()
+                dates_by_name.setdefault(name, set()).add(day)
 
         for product_name in regular_names:
             current = latest_by_name.get(product_name)
             if not current:
                 continue
 
-            dates = sorted(dates_by_name.get(product_name, []))
+            dates = sorted(dates_by_name.get(product_name, ()))
+            # One day of purchases states no rhythm.
             if len(dates) >= 2:
                 intervals = [
                     (dates[i] - dates[i - 1]).days for i in range(1, len(dates))
                 ]
-                avg_frequency = int(statistics.mean(intervals)) if intervals else 7
+                avg_frequency = int(statistics.mean(intervals))
                 days_since_purchase = (
-                    today
-                    - (
-                        current.created_at.date()
-                        if hasattr(current.created_at, 'date')
-                        else current.created_at
-                    )
+                    today - current.created_at.astimezone(tz).date()
                 ).days
 
                 if days_since_purchase > avg_frequency * 2:
