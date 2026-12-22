@@ -11,20 +11,10 @@ catalogue and check that the import dialog maps every header.
 import functools
 import json
 from pathlib import Path
-from typing import TypedDict
 
-from app.i18n._types import MAINTAINED_LANGUAGES
+from app.i18n._types import MAINTAINED_LANGUAGES, WorkbookWords
 
 _DIRECTORY = Path(__file__).parent / 'workbook_words'
-
-
-class WorkbookWords(TypedDict):
-    """One language's file, section by section."""
-
-    sheets: dict[str, str]
-    columns: dict[str, str]
-    readMe: dict[str, str]
-    categories: dict[str, str]
 
 
 @functools.cache
