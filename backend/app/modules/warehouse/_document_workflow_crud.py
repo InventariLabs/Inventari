@@ -958,6 +958,7 @@ async def create_document(
     stock_already_applied: bool = False,
     post_key: str | None = None,
     created_by_module: str | None = None,
+    quantities_are_stored: bool = False,
 ) -> Document:
     """Create a DRAFT document.
 
@@ -979,6 +980,9 @@ async def create_document(
     ``created_by_module`` names the module creating the document through
     ``warehouse_api``; the document keeps it, and only that module may later
     change its lines or cancel it through the module API.
+
+    ``quantities_are_stored`` is for a copy of a document: its quantities were
+    checked when they were typed and are not held to the unit's step again.
     """
     from . import document_types as dt
     from .document_type_config_service import get_type_config
@@ -1082,6 +1086,7 @@ async def create_document(
                 db=db,
                 org_id=org_id,
                 document_type=data.type,
+                quantity_is_stored=quantities_are_stored,
             )
         )
     await _apply_line_tax_rates(db, org_id, profile, doc.lines)
@@ -1225,7 +1230,14 @@ async def duplicate_document(
         reason_code=source.reason_code if dt.is_scrap(source.type) else None,
         meta_data=source.meta_data,
     )
-    copy = await create_document(db, org_id, data, user_id, currency=source.currency)
+    copy = await create_document(
+        db,
+        org_id,
+        data,
+        user_id,
+        currency=source.currency,
+        quantities_are_stored=True,
+    )
     if source.reason_code and not dt.is_scrap(source.type):
         copy.reason_code = source.reason_code
         await db.flush()

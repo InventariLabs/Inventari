@@ -3,7 +3,8 @@
 A package opened by cooking holds 0.8 pcs, and a document carries that
 remainder like any other stock: the internal issue uses it up, the transfer
 carries the record to its new shelf, and the posted figure can be taken back
-as it is, by Undo or by a return of all of it.
+as it is, by Undo or by a return of all of it. A copy of the document plans
+that figure again, whether or not the pack is still there.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.modules.warehouse.tests.integration._documents import (
+    ask_to_confirm,
     complete_document,
     confirm_document,
     create_document,
@@ -164,3 +166,75 @@ def test_an_opened_pack_comes_back_in_the_quantity_it_left_in(
     assert back is not None
     assert back.storage_location_id == doc_source_location.id
     assert back.quantity == Decimal('0.800')
+
+
+@pytest.mark.parametrize('record_left', ['used_up', 'deleted'])
+def test_a_copy_plans_the_quantity_an_opened_pack_left_in(
+    client: Any,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    doc_source_location: StorageLocation,
+    doc_uom_pcs: Uom,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+    record_left: str,
+) -> None:
+    record = _opened_pack(
+        client,
+        doc_auth_headers,
+        ModuleTestHelper(db_session),
+        db_session,
+        async_engine_fixture,
+        doc_org,
+        doc_source_location,
+        doc_uom_pcs,
+    )
+    document = create_document(
+        client,
+        doc_auth_headers,
+        {
+            'type': 'INTERNAL_OUT',
+            'source_location_id': str(doc_source_location.id),
+            'lines': [{'item_id': record['id'], 'expected_quantity': 0.8}],
+        },
+    )
+    confirm_document(client, doc_auth_headers, document['id'])
+    complete_document(client, doc_auth_headers, document['id'])
+    if record_left == 'deleted':
+        db_session.expire_all()
+        used_up = db_session.get(Item, UUID(record['id']))
+        assert used_up is not None
+        used_up.is_deleted = True
+        db_session.commit()
+
+    documents = '/api/v1/warehouse/documents'
+    copy = client.post(
+        f'{documents}/{document["id"]}/duplicate', headers=doc_auth_headers
+    )
+
+    assert copy.status_code == status.HTTP_201_CREATED, copy.text
+    assert copy.json()['status'] == 'DRAFT'
+    [line] = copy.json()['lines']
+    assert Decimal(str(line['expected_quantity'])) == Decimal('0.8')
+
+    # The draft is a plan: issuing it still asks for goods that are there,
+    # and a quantity typed into it is held to the unit.
+    refused = ask_to_confirm(client, doc_auth_headers, copy.json()['id'])
+    assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+    assert 'UOM_QUANTITY' not in refused.text
+    typed = client.put(
+        f'{documents}/{copy.json()["id"]}',
+        headers=doc_auth_headers,
+        json={
+            'lines': [
+                {
+                    'product_template_id': line['product_template_id'],
+                    'name': line['name'],
+                    'uom_id': line['uom_id'],
+                    'expected_quantity': 0.8,
+                }
+            ]
+        },
+    )
+    assert typed.status_code == status.HTTP_400_BAD_REQUEST, typed.text
+    assert typed.json()['detail']['code'] == 'UOM_QUANTITY_REQUIRES_WHOLE_NUMBER'

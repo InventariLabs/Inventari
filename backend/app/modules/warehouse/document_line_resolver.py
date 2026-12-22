@@ -52,7 +52,11 @@ async def build_document_line(
     db: AsyncSession | None = None,
     org_id: UUID | None = None,
     document_type: str | None = None,
+    quantity_is_stored: bool = False,
 ) -> DocumentLine:
+    # ``quantity_is_stored`` says the quantity is copied from a document's own
+    # line, not typed: it is carried as it stands, since the opened package
+    # that explains a posted 0.8 of a piece may be used up by now.
     # ``source_po_line_id`` is an id from the request body: the scoped
     # session filters the tables it selects, not the foreign keys a line
     # stores. Every document line is built here, so the order line is asked
@@ -100,7 +104,12 @@ async def build_document_line(
             item_name = item.name
             if uom_id is None:
                 uom_id = item.uom_id
-    if db is not None and uom_id is not None and org_id is not None:
+    if (
+        db is not None
+        and uom_id is not None
+        and org_id is not None
+        and not quantity_is_stored
+    ):
         await core_api.uoms.validate_quantity_precision_async(
             db,
             uom_id,

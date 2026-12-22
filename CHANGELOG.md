@@ -16,7 +16,9 @@ says what the release does rather than what changed since them.
 
 - A document dated in a closed month can be duplicated: the copy takes
   today's date. Where the current month is closed too, the refusal asks for the
-  period to be reopened instead of naming a date to change.
+  period to be reopened instead of naming a date to change. A copy also keeps
+  the quantity of an opened package that has been used up since (0.8 of a
+  piece) instead of asking for it to be rounded.
 - Undo, and a return of everything left on a line, take back the posted
   quantity as it is, so an issue or a move of an opened package (0.8 of a
   piece) is no longer refused with advice to round a quantity nobody can edit.
