@@ -154,6 +154,7 @@ class TestTheLogSeesAnAttestation:
         assert removed.snapshot['deadline'] is not None
         assert removed.snapshot['event'] == 'CAMPAIGN_DELETED'
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_the_deadline_is_the_day_that_was_entered(
         self,
         client: TestClient,

@@ -101,6 +101,7 @@ class TestTheLogSeesAHandover:
             assert entry.snapshot['name'] == 'ThinkPad X1 Carbon'
             assert entry.snapshot['serial_number'] == 'SN-001'
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_the_planned_return_is_the_day_that_was_entered(
         self,
         client: TestClient,
