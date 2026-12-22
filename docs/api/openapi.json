@@ -46419,10 +46419,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by status, default COMPLETED",
+              "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones.",
               "title": "Status"
             },
-            "description": "Filter by status, default COMPLETED"
+            "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones."
           },
           {
             "name": "partner_id",
@@ -46571,10 +46571,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by status, default COMPLETED",
+              "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones.",
               "title": "Status"
             },
-            "description": "Filter by status, default COMPLETED"
+            "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones."
           },
           {
             "name": "partner_id",
@@ -46772,10 +46772,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by status, default COMPLETED",
+              "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones.",
               "title": "Status"
             },
-            "description": "Filter by status, default COMPLETED"
+            "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones."
           },
           {
             "name": "partner_id",

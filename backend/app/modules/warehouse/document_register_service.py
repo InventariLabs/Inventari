@@ -30,7 +30,7 @@ from .schemas import (
 from .shipment_service import attach_shipments_async
 
 _VALID_GROUP_BY = ('type', 'partner', 'location', 'month')
-_VALID_STATUSES = frozenset({'DRAFT', 'CONFIRMED', 'COMPLETED', 'CANCELLED'})
+_VALID_STATUSES = frozenset(status.value for status in DocumentStatus)
 # Grouping key for documents with no partner / no location. Only ever an
 # identity — the group's ``label`` is None so the reader names it.
 _NO_VALUE_KEY = ''

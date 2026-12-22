@@ -61419,7 +61419,7 @@ export interface operations {
                 date_to: string;
                 /** @description Filter by document type */
                 type?: string | null;
-                /** @description Filter by status, default COMPLETED */
+                /** @description List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones. */
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;
@@ -61461,7 +61461,7 @@ export interface operations {
                 date_to: string;
                 /** @description Filter by document type */
                 type?: string | null;
-                /** @description Filter by status, default COMPLETED */
+                /** @description List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones. */
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;
@@ -61509,7 +61509,7 @@ export interface operations {
                 date_to: string;
                 /** @description Filter by document type */
                 type?: string | null;
-                /** @description Filter by status, default COMPLETED */
+                /** @description List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones. */
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;
