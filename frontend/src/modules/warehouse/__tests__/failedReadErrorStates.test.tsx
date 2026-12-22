@@ -310,6 +310,14 @@ describe("approval queues — an empty state that can never fill", () => {
 
   it("does not promise other people's requests on the approvals dashboard", async () => {
     signInWith(READER);
+    // A workflow is switched on, so requests can arrive.
+    server.use(
+      http.get("/api/v1/approvals/workflows", () =>
+        HttpResponse.json(
+          onePage([{ id: "wf-1", is_active: true, stages: [{ id: "st-1" }] }]),
+        ),
+      ),
+    );
     renderAt("/approvals", "/approvals", <ApprovalsDashboard />);
 
     expect(

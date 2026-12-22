@@ -2276,6 +2276,17 @@
     "orderAwaits_one": "{{number}} attend {{count}} ligne.",
     "orderAwaits_other": "{{number}} attend {{count}} lignes.",
     "noOrderWaiting": "Aucune commande de ce fournisseur n’est en attente.",
+    "unconfirmedOrders": {
+      "draft": "{{number}} est encore un brouillon de commande. Ouvrez-le ou confirmez-le pour réceptionner contre cette commande.",
+      "pendingApproval": "{{number}} attend une validation. La réception sera possible après validation.",
+      "open": "Ouvrir {{number}}",
+      "confirm": "Confirmer {{number}}",
+      "confirmTitle": "Confirmer la commande {{number}} ?",
+      "confirmMessage": "La réception s’ouvre une fois la commande confirmée. Si elle doit être validée, elle passe d’abord par la file de validation. Vous pouvez encore l’annuler ensuite.",
+      "confirmed": "Commande {{number}} confirmée.",
+      "sentForApproval": "La commande {{number}} a été envoyée pour validation. La réception s’ouvre après validation.",
+      "confirmFailed": "Impossible de confirmer la commande."
+    },
     "orderSelect": "Commande à réceptionner",
     "orderOption_one": "{{number}} · {{count}} ligne",
     "orderOption_other": "{{number}} · {{count}} lignes",

@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
@@ -6,6 +6,8 @@ import { QueryWrapper } from "@/test/queryWrapper";
 import type { components } from "@/types/api-generated";
 import {
   openPurchaseOrders,
+  useDraftConfirmRefused,
+  useConfirmDraftPurchaseOrder,
   useOpenPurchaseOrders,
   useOrderOpenReceipts,
   useOrderSupplier,
@@ -110,17 +112,22 @@ describe("useOpenPurchaseOrders", () => {
     const seen: URLSearchParams[] = [];
     server.use(
       http.get("/api/v1/purchase-orders", ({ request }) => {
-        seen.push(new URL(request.url).searchParams);
-        return HttpResponse.json({
-          items: [
-            order({ id: "po-a", lines: [line({ quantity_received: "15" })] }),
-            order({
-              id: "po-b",
-              lines: [line({ quantity_received: "40" })],
-            }),
-          ],
-          total: 2,
-        });
+        const params = new URL(request.url).searchParams;
+        seen.push(params);
+        const items =
+          params.get("status") === "CONFIRMED"
+            ? [
+                order({
+                  id: "po-a",
+                  lines: [line({ quantity_received: "15" })],
+                }),
+                order({
+                  id: "po-b",
+                  lines: [line({ quantity_received: "40" })],
+                }),
+              ]
+            : [];
+        return HttpResponse.json({ items, total: items.length });
       }),
     );
 
@@ -130,9 +137,131 @@ describe("useOpenPurchaseOrders", () => {
 
     await waitFor(() => expect(result.current.orders).toHaveLength(1));
     expect(result.current.orders[0].lines[0].outstanding).toBe("25");
-    expect(seen[0].get("partner_id")).toBe("partner-1");
-    expect(seen[0].get("status")).toBe("CONFIRMED");
-    expect(seen[0].get("with_lines")).toBe("true");
+    const confirmed = seen.find(
+      (params) => params.get("status") === "CONFIRMED",
+    );
+    expect(confirmed?.get("partner_id")).toBe("partner-1");
+    expect(confirmed?.get("with_lines")).toBe("true");
+  });
+
+  it("names the supplier's draft orders and orders waiting for approval", async () => {
+    modules.enabled = true;
+    const statuses: string[] = [];
+    server.use(
+      http.get("/api/v1/purchase-orders", ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const status = params.get("status") ?? "";
+        statuses.push(status);
+        const items =
+          status === "DRAFT"
+            ? [
+                order({
+                  id: "po-draft",
+                  number: "PO/2026/004",
+                  status: "DRAFT",
+                  created_at: "2026-10-02T00:00:00Z",
+                }),
+              ]
+            : status === "PENDING_APPROVAL"
+              ? [
+                  order({
+                    id: "po-wait",
+                    number: "PO/2026/005",
+                    status: "PENDING_APPROVAL",
+                    created_at: "2026-10-03T00:00:00Z",
+                  }),
+                ]
+              : [];
+        return HttpResponse.json({ items, total: items.length });
+      }),
+    );
+
+    const { result } = renderHook(() => useOpenPurchaseOrders("partner-1"), {
+      wrapper: QueryWrapper,
+    });
+
+    await waitFor(() =>
+      expect(result.current.unconfirmedOrders).toHaveLength(2),
+    );
+    expect(result.current.orders).toEqual([]);
+    expect(result.current.unconfirmedOrders).toEqual([
+      { id: "po-draft", number: "PO/2026/004", status: "DRAFT" },
+      { id: "po-wait", number: "PO/2026/005", status: "PENDING_APPROVAL" },
+    ]);
+    expect(statuses.sort()).toEqual(["CONFIRMED", "DRAFT", "PENDING_APPROVAL"]);
+  });
+
+  it("is done reading once the confirmed orders arrive, whatever the slower draft read does", async () => {
+    modules.enabled = true;
+    let releaseDrafts: () => void = () => {};
+    const draftsHeld = new Promise<void>((resolve) => {
+      releaseDrafts = resolve;
+    });
+    server.use(
+      http.get("/api/v1/purchase-orders", async ({ request }) => {
+        const status = new URL(request.url).searchParams.get("status");
+        if (status === "DRAFT") await draftsHeld;
+        const items = status === "CONFIRMED" ? [order()] : [];
+        return HttpResponse.json({ items, total: items.length });
+      }),
+    );
+
+    const { result } = renderHook(() => useOpenPurchaseOrders("partner-1"), {
+      wrapper: QueryWrapper,
+    });
+
+    // The sheet is filled from the confirmed read alone: it must not wait on
+    // the drafts, nor take its orders for lineless while they are read.
+    await waitFor(() => expect(result.current.orders).toHaveLength(1));
+    expect(result.current.isFetching).toBe(false);
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.unconfirmedLoading).toBe(true);
+
+    releaseDrafts();
+    await waitFor(() => expect(result.current.unconfirmedLoading).toBe(false));
+  });
+
+  it("reports a failed order read from any of the three lists", async () => {
+    modules.enabled = true;
+    server.use(
+      http.get("/api/v1/purchase-orders", ({ request }) => {
+        const status = new URL(request.url).searchParams.get("status");
+        if (status === "DRAFT") {
+          return HttpResponse.json({ detail: "boom" }, { status: 500 });
+        }
+        return HttpResponse.json({ items: [], total: 0 });
+      }),
+    );
+
+    const { result } = renderHook(() => useOpenPurchaseOrders("partner-1"), {
+      wrapper: QueryWrapper,
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBeTruthy();
+    expect(result.current.unconfirmedOrders).toEqual([]);
+  });
+
+  it("retries all three order reads together", async () => {
+    modules.enabled = true;
+    let calls = 0;
+    server.use(
+      http.get("/api/v1/purchase-orders", () => {
+        calls += 1;
+        return HttpResponse.json({ items: [], total: 0 });
+      }),
+    );
+
+    const { result } = renderHook(() => useOpenPurchaseOrders("partner-1"), {
+      wrapper: QueryWrapper,
+    });
+
+    await waitFor(() => expect(calls).toBe(3));
+    calls = 0;
+    await act(async () => {
+      await result.current.refetch();
+    });
+    await waitFor(() => expect(calls).toBe(3));
   });
 
   it("sends no request until a supplier is named", () => {
@@ -171,6 +300,95 @@ describe("useOpenPurchaseOrders", () => {
     expect(result.current.fetchStatus).toBe("idle");
     expect(calls).toBe(0);
     modules.enabled = true;
+  });
+});
+
+describe("useDraftConfirmRefused", () => {
+  let workflowAsked = 0;
+  let requirementAsked = 0;
+  function answer(configured: boolean, approvalRequired: boolean) {
+    workflowAsked = 0;
+    requirementAsked = 0;
+    server.use(
+      http.get("/api/v1/approvals/workflows/configured", ({ request }) => {
+        workflowAsked += 1;
+        expect(new URL(request.url).searchParams.get("target_type")).toBe(
+          "purchase_order",
+        );
+        return HttpResponse.json({ configured });
+      }),
+      http.get("/api/v1/purchase-orders/po-1/approval-requirement", () => {
+        requirementAsked += 1;
+        return HttpResponse.json({
+          approval_required: approvalRequired,
+          approval_solvable: true,
+        });
+      }),
+    );
+  }
+  const render = () =>
+    renderHook(() => useDraftConfirmRefused("po-1"), {
+      wrapper: QueryWrapper,
+    });
+
+  it("is true for a draft that needs approval where no workflow exists", async () => {
+    modules.enabled = true;
+    answer(false, true);
+    const { result } = render();
+    await waitFor(() => expect(result.current).toBe(true));
+  });
+
+  it("is false for a draft the rules exempt from approval, even with no workflow", async () => {
+    modules.enabled = true;
+    answer(false, false);
+    const { result } = render();
+    await waitFor(() => expect(requirementAsked).toBe(1));
+    await waitFor(() => expect(result.current).toBe(false));
+  });
+
+  it("is false where a workflow exists", async () => {
+    modules.enabled = true;
+    answer(true, true);
+    const { result } = render();
+    await waitFor(() => expect(workflowAsked).toBe(1));
+    expect(requirementAsked).toBe(0);
+    expect(result.current).toBe(false);
+  });
+
+  it("asks nothing and is false while the approvals module is off", () => {
+    modules.enabled = false;
+    const { result } = render();
+    expect(result.current).toBe(false);
+  });
+});
+
+describe("useConfirmDraftPurchaseOrder", () => {
+  it("confirms a draft through the purchase-orders contract", async () => {
+    modules.enabled = true;
+    let method = "";
+    let path = "";
+    server.use(
+      http.post("/api/v1/purchase-orders/po-draft/confirm", ({ request }) => {
+        method = request.method;
+        path = new URL(request.url).pathname;
+        return HttpResponse.json(
+          order({
+            id: "po-draft",
+            number: "PO/2026/004",
+            status: "CONFIRMED",
+          }),
+        );
+      }),
+    );
+
+    const { result } = renderHook(() => useConfirmDraftPurchaseOrder(), {
+      wrapper: QueryWrapper,
+    });
+    const confirmed = await result.current.mutateAsync("po-draft");
+
+    expect(confirmed.status).toBe("CONFIRMED");
+    expect(method).toBe("POST");
+    expect(path).toBe("/api/v1/purchase-orders/po-draft/confirm");
   });
 });
 

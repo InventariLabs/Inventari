@@ -1824,7 +1824,9 @@ Two limits are worth knowing. Where a document's own fields are edited, or a
 module writes its fields on a document before completion, the log keeps the
 names of the fields that changed, not the old and new values; status changes,
 line destinations and the records listed above carry the values. And what a
-person only looked at is not recorded. The movement journal (6, *Movements*) is the
+person only looked at is not recorded, nor is a request that was refused: a
+script whose API key was revoked or has expired is told so in the answer to
+its call. The movement journal (6, *Movements*) is the
 second record: every change of stock, with the document or other source
 behind it, and who did it.
 

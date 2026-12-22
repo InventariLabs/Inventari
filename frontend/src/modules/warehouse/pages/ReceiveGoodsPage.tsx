@@ -1363,6 +1363,10 @@ export default function ReceiveGoodsPage() {
     source === "supplier",
   );
   const { orders, chosenOrder, setChosenOrderId, forgetOrder } = delivery;
+  const unconfirmedOrders = orders.unconfirmedOrders ?? [];
+  // The note and the phone's door wait for the drafts too, so "nothing is
+  // waiting" is never said before they answered.
+  const ordersLoading = orders.isLoading || Boolean(orders.unconfirmedLoading);
   const holdsWork = useSheetGuard({
     lines,
     externalReference,
@@ -1608,7 +1612,7 @@ export default function ReceiveGoodsPage() {
           locationsFailed={locationsFailed}
           externalReference={externalReference}
           onExternalReferenceChange={setExternalReference}
-          ordersLoading={orders.isLoading}
+          ordersLoading={ordersLoading}
           ordersError={orders.error}
           onRetryOrders={() => void orders.refetch()}
           orderCount={orders.orders.length}
@@ -1617,6 +1621,7 @@ export default function ReceiveGoodsPage() {
           chosenLineCount={chosenOrder?.lines.length ?? 0}
           orderOptions={orderOptions(orders.orders)}
           onOrderChange={setChosenOrderId}
+          unconfirmedOrders={unconfirmedOrders}
         />
       </Card>
 
@@ -1637,7 +1642,7 @@ export default function ReceiveGoodsPage() {
         <ReceivePhoneStart
           door={phoneDoor}
           hasOrder={chosenOrder !== null}
-          ordersLoading={orders.isLoading}
+          ordersLoading={ordersLoading}
           goods={goods}
           error={looseProblem(t, refusals, source) ?? postError}
         />

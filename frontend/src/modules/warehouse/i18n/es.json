@@ -2276,6 +2276,17 @@
     "orderAwaits_one": "{{number}} espera {{count}} línea.",
     "orderAwaits_other": "{{number}} espera {{count}} líneas.",
     "noOrderWaiting": "No hay ningún pedido de este proveedor pendiente.",
+    "unconfirmedOrders": {
+      "draft": "{{number}} todavía es un borrador de pedido. Ábrelo o confírmalo para recibir contra él.",
+      "pendingApproval": "{{number}} está esperando aprobación. Se podrá recibir cuando se apruebe.",
+      "open": "Abrir {{number}}",
+      "confirm": "Confirmar {{number}}",
+      "confirmTitle": "¿Confirmar pedido {{number}}?",
+      "confirmMessage": "La recepción se abre cuando se confirma el pedido. Si necesita aprobación, primero pasa a la cola de aprobación. Puedes cancelarlo después.",
+      "confirmed": "Pedido {{number}} confirmado.",
+      "sentForApproval": "El pedido {{number}} se envió para aprobación. La recepción se abre cuando se apruebe.",
+      "confirmFailed": "No se pudo confirmar el pedido."
+    },
     "orderSelect": "Pedido a recibir",
     "orderOption_one": "{{number}} · {{count}} línea",
     "orderOption_other": "{{number}} · {{count}} líneas",

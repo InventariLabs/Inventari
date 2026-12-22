@@ -318,7 +318,8 @@
       "logoUpload": "Logo hochladen",
       "logoRemove": "Logo entfernen",
       "logoHint": "PNG, JPG, GIF oder WebP bis 5 MB. Wird auf Dokumentdrucken angezeigt.",
-      "joinRequestFailed": "Die Anfrage ist fehlgeschlagen, daher ist unklar, ob die Einladung verwendet wurde. Versuchen Sie es erneut."
+      "joinRequestFailed": "Die Anfrage ist fehlgeschlagen, daher ist unklar, ob die Einladung verwendet wurde. Versuchen Sie es erneut.",
+      "readOnlyHint": "Nur ein Administrator kann diese Angaben ändern."
     },
     "tabs": {
       "general": "Allgemein",
@@ -383,7 +384,7 @@
       "unknownUser": "Unbekannter Benutzer",
       "allUsers": "Alle Benutzer",
       "actor": {
-        "label": "Akteur",
+        "label": "Art des Urhebers",
         "everyone": "Alle",
         "people": "Personen",
         "apiKeys": "API-Schlüssel",
@@ -445,6 +446,10 @@
         "cost_line_added": "Kostenposition hinzugefügt",
         "cost_line_removed": "Kostenposition entfernt",
         "cost_removed": "Entfernte Kosten",
+        "cost_layers_split": "Bestandskosten aufgeteilt",
+        "kept_quantity": "Menge in diesem Datensatz",
+        "whole_quantity": "Menge vor der Aufteilung",
+        "remainder_item_id": "Datensatz mit der Restmenge",
         "counted_items": "Gezählte Positionen",
         "created_at": "Erstellt",
         "currency": "Währung",
@@ -973,7 +978,15 @@
       "subjects": {
         "pricelist": "Lieferantenpreis",
         "reorderRule": "Nachbestellregel",
-        "workflow": "Freigabe-Workflow: {{target}}"
+        "workflow": "Freigabe-Workflow: {{target}}",
+        "settings": "Moduleinstellungen",
+        "documentProfile": "Belegeinstellungen",
+        "profilePreset": "Belegvorlage: {{name}}",
+        "putawayRule": "Einlagerungsregel",
+        "putawayCapacity": "Lagerplatzkapazität",
+        "putawayLocation": "Einlagerungsplatz",
+        "documentType": "Belegart: {{name}}",
+        "taxRate": "Steuersatz: {{name}}"
       },
       "salesActions": {
         "create": "Erstellt",
@@ -1004,7 +1017,10 @@
         "order_withdrawn": "Bestellung zurückgezogen"
       },
       "loadFailed": "Das Auditprotokoll konnte nicht geladen werden.",
-      "filtersLoadFailed": "Die Listen der Benutzer und Datensatztypen konnten nicht geladen werden, daher können den Filtern Optionen fehlen."
+      "filtersLoadFailed": "Die Listen der Benutzer und Datensatztypen konnten nicht geladen werden, daher können den Filtern Optionen fehlen.",
+      "copyId": "ID kopieren",
+      "moduleEnabled": "Modul aktiviert",
+      "moduleDisabled": "Modul deaktiviert"
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1086,7 +1102,8 @@
       "open": "Moduleinstellungen",
       "saved": "Einstellungen gespeichert",
       "guardName": "Die Moduleinstellungen",
-      "saveFailed": "Die Einstellungen konnten nicht gespeichert werden."
+      "saveFailed": "Die Einstellungen konnten nicht gespeichert werden.",
+      "offHint": "Solange es nicht aktiviert ist, wirkt sich hier nichts aus."
     },
     "modules": {
       "openAppStore": "Module öffnen"
@@ -1411,7 +1428,8 @@
     "productTotal_one": "{{amount}} in {{count}} Datensatz",
     "productTotal_other": "{{amount}} in {{count}} Datensätzen",
     "searchFailed": "Die Suche ist fehlgeschlagen, daher kann die Liste unvollständig sein. Versuchen Sie es erneut.",
-    "searchForbidden": "Ihr Konto kann nicht alles durchsuchen, daher kann die Liste unvollständig sein. Bitten Sie eine Administratorin oder einen Administrator Ihrer Organisation um Zugriff."
+    "searchForbidden": "Ihr Konto kann nicht alles durchsuchen, daher kann die Liste unvollständig sein. Bitten Sie eine Administratorin oder einen Administrator Ihrer Organisation um Zugriff.",
+    "typeMore": "Geben Sie mindestens 2 Zeichen ein, um zu suchen"
   },
   "profiles": {
     "food_home": {
