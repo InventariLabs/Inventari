@@ -325,7 +325,7 @@
       "general": "Geral",
       "people": "Pessoas",
       "modules": "Módulos",
-      "myModules": "Módulos da organização",
+      "myModules": "Modo de trabalho",
       "auditLog": "Registro de auditoria",
       "roles": "Acesso e funções",
       "email": "E-mail",
@@ -1338,10 +1338,10 @@
   "user": "Usuário",
   "focusLock": {
     "title": "Só um módulo está sendo exibido",
-    "body": "Este espaço de trabalho mostra um módulo, então o menu de aplicativos e a página Módulos ficam de lado. Abra Módulos da organização para mostrar todos novamente.",
-    "exit": "Abrir Módulos da organização",
+    "body": "Este espaço de trabalho mostra um módulo, então o menu de aplicativos e a página Módulos ficam de lado. Abra Modo de trabalho para mostrar todos novamente.",
+    "exit": "Abrir Modo de trabalho",
     "unknownTitle": "Não foi possível verificar quais módulos estão sendo exibidos",
-    "unknownBody": "Não foi possível ler quais módulos este espaço de trabalho mostra, então o menu de aplicativos e a página Módulos não são exibidos. Tente novamente ou abra Módulos da organização.",
+    "unknownBody": "Não foi possível ler quais módulos este espaço de trabalho mostra, então o menu de aplicativos e a página Módulos não são exibidos. Tente novamente ou abra Modo de trabalho.",
     "retry": "Tentar novamente"
   },
   "focusMarker": {
@@ -1413,7 +1413,9 @@
     "trust_core": "Núcleo",
     "trust_official": "Oficial",
     "unsignedPackage": "Pacote não assinado",
-    "unsignedPackageHint": "O autor e a licença são o que o pacote diz sobre si mesmo — ninguém os atesta."
+    "unsignedPackageHint": "O autor e a licença são o que o pacote diz sobre si mesmo — ninguém os atesta.",
+    "requiresConfirm": "{{name}} também precisa de: {{names}}. Todos serão ativados juntos.",
+    "requiresConfirmAction": "Ativar todos"
   },
   "commandPalette": {
     "title": "Paleta de comandos",
@@ -1433,7 +1435,10 @@
     "productTotal_other": "{{amount}} em {{count}} registros",
     "searchFailed": "A busca falhou, então esta lista pode estar incompleta. Tente novamente.",
     "searchForbidden": "Sua conta não pode pesquisar tudo isto, então esta lista pode estar incompleta. Peça acesso a um administrador da sua organização.",
-    "typeMore": "Digite pelo menos 2 caracteres para pesquisar"
+    "typeMore": "Digite pelo menos 2 caracteres para pesquisar",
+    "newOrder": "Novo pedido",
+    "takeOrderSwitchOn": "Anotar um pedido: ativar {{module}}",
+    "orderKeywords": "pedido pedidos encomenda encomendas cliente venda vendas orçamento"
   },
   "profiles": {
     "food_home": {
@@ -1573,6 +1578,8 @@
     "complete": "Importação concluída",
     "statsTotal": "Total",
     "statsImported": "Importados",
+    "statsUpdated": "Atualizados",
+    "statsSkipped": "Inalterados",
     "statsFailed": "Com falha",
     "firstErrors": "Primeiros erros",
     "rowsCountedNote": "As linhas são numeradas a partir da primeira linha de dados, abaixo do cabeçalho.",

@@ -3,9 +3,7 @@ import { AlertTriangle, Copy, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
-import { useWebhookAvailableEvents } from "@/modules/webhooks/hooks/useWebhooks";
 import { Input } from "@/components/ui/Input";
-import { Checkbox } from "@/components/ui/Checkbox";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import {
   Sheet,
@@ -14,137 +12,24 @@ import {
   SheetFooter,
   SheetHeader,
 } from "@/components/ui/Sheet";
-import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 import {
   extractApiError,
   extractApiErrorField,
   extractFieldValidationError,
 } from "@/lib/errors";
-import { useModuleLabels } from "@/hooks/useModuleLabels";
 import {
   copyTextOrExplain,
   DiscardDraftDialog,
   useDiscardGuard,
 } from "@/module-sdk";
-import { QueryFailure } from "@/components/ui/QueryResult";
+import { EventPicker } from "./EventPicker";
 import type {
-  WebhookAvailableEvent,
   WebhookEndpoint,
   WebhookEndpointCreate,
   WebhookEndpointUpdate,
 } from "@/modules/webhooks/types/webhooks";
 
 const MASKED = "**********";
-
-/**
- * The subscriptions the catalogue no longer lists, kept fixable.
- *
- * They still sit in `event_types` (those rows are not migrated), but the
- * list below renders the catalogue alone — so without this block the field
- * shows "1 selected" with nothing ticked, and every save answers 422 with
- * the name it refused. Rendering the name, ticked, is what lets the
- * administrator remove it.
- */
-function WithdrawnEvents({
-  events,
-  onToggle,
-}: {
-  events: string[];
-  onToggle: (value: string) => void;
-}) {
-  const { t } = useTranslation("webhooks");
-  if (events.length === 0) return null;
-  return (
-    <div className="mb-1 space-y-1 border-b border-border pb-2">
-      <p className="px-2 text-xs font-medium text-on-warning">
-        {t("form.withdrawnEvents")}
-      </p>
-      <p className="px-2 text-xs text-on-muted">
-        {t("form.withdrawnEventsHint")}
-      </p>
-      {events.map((value) => (
-        <label
-          key={value}
-          className="flex min-h-11 items-center gap-2 cursor-pointer hover:bg-surface px-2 py-1 rounded md:min-h-0"
-        >
-          <Checkbox checked onChange={() => onToggle(value)} />
-          <span className="text-xs font-mono text-on-warning">{value}</span>
-        </label>
-      ))}
-    </div>
-  );
-}
-
-/** One subscribable event: its translated sentence, its name, and whether it needs a module. */
-function EventRow({
-  event,
-  checked,
-  onToggle,
-}: {
-  event: WebhookAvailableEvent;
-  checked: boolean;
-  onToggle: (value: string) => void;
-}) {
-  const { t } = useTranslation("webhooks");
-  const moduleLabels = useModuleLabels();
-  return (
-    <label className="flex min-h-11 items-start gap-2 cursor-pointer hover:bg-surface px-2 py-1 rounded md:min-h-0">
-      <Checkbox
-        className="mt-0.5 shrink-0"
-        checked={checked}
-        onChange={() => onToggle(event.event_type)}
-      />
-      <span className="min-w-0">
-        {/* The sentence comes from the module that registered the event, in
-            the language of the request. The name under it is what arrives in
-            the payload. */}
-        <span className="block text-sm text-on">{event.description}</span>
-        <span className="block break-all text-xs font-mono text-on-muted">
-          {event.event_type}
-        </span>
-        {!event.available && event.source_module && (
-          <span className="inline-block text-[10px] text-on-muted border border-border rounded px-1.5 py-0.5">
-            {t("form.eventNeedsModule", {
-              module: moduleLabels({
-                name: event.source_module,
-                display_name: event.source_module,
-                description: "",
-              }).name,
-            })}
-          </span>
-        )}
-      </span>
-    </label>
-  );
-}
-
-/** The events of modules this organization has not enabled, apart from the ones that can fire. */
-function NeedModuleEvents({ children }: { children: React.ReactNode[] }) {
-  const { t } = useTranslation("webhooks");
-  if (children.length === 0) return null;
-  return (
-    <div
-      role="group"
-      aria-label={t("form.eventsNeedModulesGroup")}
-      className="mt-2 space-y-1 border-t border-border pt-2"
-    >
-      <p className="px-2 text-xs font-medium text-on-muted">
-        {t("form.eventsNeedModulesGroup")}
-      </p>
-      {children}
-    </div>
-  );
-}
-
-/** Events that can fire now, apart from those of modules the organization has not enabled. */
-function splitByModule(events: WebhookAvailableEvent[]) {
-  const needsModule = (ev: WebhookAvailableEvent) =>
-    !ev.available && Boolean(ev.source_module);
-  return {
-    ready: events.filter((ev) => !needsModule(ev)),
-    needModule: events.filter(needsModule),
-  };
-}
 
 /**
  * The signing secret, typed or generated. A generated one is shown and can be
@@ -283,7 +168,6 @@ export default function WebhookForm({
   const { t } = useTranslation(["webhooks", "common"]);
 
   const isEdit = !!webhook;
-  const eventsLabelId = useId();
   const activeLabelId = useId();
 
   const [name, setName] = useState(webhook?.name ?? "");
@@ -341,45 +225,11 @@ export default function WebhookForm({
     input.focus({ preventScroll: true });
   }, [saveError]);
 
-  const {
-    data: availableEvents = [],
-    isPending: eventsLoading,
-    isError: eventsFailed,
-    error: eventsError,
-    refetch: refetchEvents,
-  } = useWebhookAvailableEvents();
-
-  // A subscription the catalogue no longer lists still sits in `event_types`
-  // (those rows are not migrated), but it has no checkbox of its own — the
-  // list renders the catalogue alone — so the field could never be
-  // unchecked: "1 selected" with nothing ticked, and Save answered 422 with
-  // the name it refused. Rendering it here is what makes the field fixable.
-  // Only once the catalogue has arrived: during the first fetch every
-  // selection would look withdrawn.
-  const withdrawnEvents =
-    !eventsLoading && !eventsFailed
-      ? selectedEvents.filter(
-          (value) => !availableEvents.some((ev) => ev.event_type === value),
-        )
-      : [];
-
   const toggleEvent = (value: string) => {
     setSelectedEvents((prev) =>
       prev.includes(value) ? prev.filter((e) => e !== value) : [...prev, value],
     );
   };
-
-  const { ready: readyEvents, needModule: needModuleEvents } =
-    splitByModule(availableEvents);
-
-  const eventRow = (ev: WebhookAvailableEvent) => (
-    <EventRow
-      key={ev.event_type}
-      event={ev}
-      checked={selectedEvents.includes(ev.event_type)}
-      onToggle={toggleEvent}
-    />
-  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -417,7 +267,7 @@ export default function WebhookForm({
   };
 
   return (
-    // The fields scroll, the actions do not: with forty-two events on offer
+    // The fields scroll, the actions do not: with every event on offer
     // the form is taller than a 900px window, and Save stays within the
     // bottom edge of the dialog.
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
@@ -473,45 +323,7 @@ export default function WebhookForm({
           onChange={(id) => setHttpMethod(id as "POST" | "PUT")}
         />
 
-        {/* Event types */}
-        <div className="space-y-1.5">
-          <p id={eventsLabelId} className={FIELD_LABEL_CLASS}>
-            {t("form.eventTypes")}
-            {selectedEvents.length > 0 && (
-              <span className="ml-2 normal-case text-on-primary">
-                {t("form.eventsSelected", { count: selectedEvents.length })}
-              </span>
-            )}
-          </p>
-          <div
-            role="group"
-            aria-labelledby={eventsLabelId}
-            className="border border-border rounded-lg p-3 space-y-1"
-          >
-            {/* "No event types" and "the list did not arrive" send the
-                reader different places: the first to an administrator, the
-                second back to this button. */}
-            {eventsFailed ? (
-              <QueryFailure
-                error={eventsError}
-                onRetry={() => refetchEvents()}
-              />
-            ) : (
-              availableEvents.length === 0 && (
-                <p className="text-sm text-on-muted">
-                  {t("form.eventTypesPlaceholder")}
-                </p>
-              )
-            )}
-            <WithdrawnEvents events={withdrawnEvents} onToggle={toggleEvent} />
-            {readyEvents.map(eventRow)}
-            {/* Events of modules this organization has not enabled would fire
-                nothing; they stay subscribable, but apart from the ones that do. */}
-            <NeedModuleEvents>
-              {needModuleEvents.map(eventRow)}
-            </NeedModuleEvents>
-          </div>
-        </div>
+        <EventPicker selected={selectedEvents} onToggle={toggleEvent} />
 
         {/* Retries + Timeout */}
         <div className="field-row grid grid-cols-2 gap-4">

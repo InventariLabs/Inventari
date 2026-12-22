@@ -185,8 +185,9 @@ test.describe("Webhooks — management & testing", () => {
       .first();
     await expect(webhookRow).toBeVisible({ timeout: 10000 });
 
+    // By the webhook's name: a failing card also links to its log in the warning.
     const historyBtn = webhookRow.getByRole("button", {
-      name: /history|logs|delivery|historia/i,
+      name: `Delivery log ${seedWebhookName}`,
     });
 
     await expect(historyBtn).toBeVisible({ timeout: 10000 });

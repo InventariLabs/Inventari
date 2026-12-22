@@ -312,6 +312,7 @@ function importResponse(created: {
     total: 1,
     imported: 1,
     joined_existing: 0,
+    joined_earlier: 0,
     updated: 0,
     skipped: 0,
     failed: 0,

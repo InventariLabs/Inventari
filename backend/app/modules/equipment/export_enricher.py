@@ -21,12 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # re-execute models.py under that alias and register every SQLAlchemy class
 # twice ("Multiple classes found for path 'AuditResponse'"). The absolute
 # path always resolves to the single canonical module object.
+from app.i18n.service import get_module_error_message
 from app.modules.equipment._holder import holder_of_assignment
 from app.modules.equipment.models import EquipmentAssignment
-
-#: Column header used in the export sheet. English, like every core header
-#: (Name, Quantity, …) — the import analyzer matches it back to the field.
-ASSIGNED_TO_COLUMN = 'Assigned To'
 
 
 async def get_active_assignments_map_async(
@@ -43,9 +40,11 @@ async def get_active_assignments_map_async(
             EquipmentAssignment.checked_in_at.is_(None),
         )
     )
+    # In the reader's language, like every core header of the sheet.
+    column = get_module_error_message('equipment', 'export_assigned_to')
     holders: dict[UUID, dict[str, object]] = {}
     for assignment in result.scalars().all():
         holder = holder_of_assignment(assignment)
         if holder is not None:
-            holders[assignment.item_id] = {ASSIGNED_TO_COLUMN: holder.name}
+            holders[assignment.item_id] = {column: holder.name}
     return holders

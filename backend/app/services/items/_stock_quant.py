@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError, StockUnavailableError
 from app.core.logging import get_logger
+from app.core.money import quantise
 from app.core.txn_memo import records_locked
 from app.models.item import Item
 from app.models.item_history import ItemAction
@@ -19,6 +20,7 @@ from app.services._stock_draw import free_in_grain_async, records_by_grain_async
 from app.services._stock_quant_ops import _refuse, lock_stock_async
 from app.services._stock_quant_query import assert_lot_consumable_async
 from app.services.storage._defaults import get_virtual_location_async
+from app.services.uom_service import STOCK_PLACES
 
 logger = get_logger(__name__)
 
@@ -474,6 +476,22 @@ async def _refuse_what_the_grain_cannot_give_async(
             available=max(left + take, Decimal('0')),
             requested=take,
         )
+
+
+def stock_figures(previous: Decimal | None, new: Decimal | None) -> dict[str, Decimal]:
+    """The before, after and difference an item event carries.
+
+    Written with the places the column keeps, so one quantity reads the same
+    in every event. A record not read back since it was built still holds the
+    number it was given, which may be a plain ``int``.
+    """
+    before = quantise(Decimal(str(previous or 0)), STOCK_PLACES)
+    after = quantise(Decimal(str(new or 0)), STOCK_PLACES)
+    return {
+        'previous_quantity': before,
+        'new_quantity': after,
+        'quantity_change': after - before,
+    }
 
 
 async def apply_quantity_change_async(

@@ -12,6 +12,7 @@ Fields typed ``Any`` marked "transitional" carry an ORM object (or a
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from pydantic import Field
@@ -21,18 +22,30 @@ from ._base import EventPayload, TenantEventPayload
 # ── Items ────────────────────────────────────────────────────────────────────
 
 
-class ItemCreatedPayload(TenantEventPayload):
+class _StockFigures(TenantEventPayload):
+    """What the record held before the event and after it.
+
+    ``quantity_change`` is ``new_quantity - previous_quantity``: negative when
+    stock left, zero when the event changed something else about the record.
+    """
+
+    previous_quantity: Decimal | None = None
+    new_quantity: Decimal | None = None
+    quantity_change: Decimal | None = None
+
+
+class ItemCreatedPayload(_StockFigures):
     item: Any = None  # transitional: ORM Item
     user_id: str | None = None  # the actor, one key on every item event
 
 
-class ItemUpdatedPayload(TenantEventPayload):
+class ItemUpdatedPayload(_StockFigures):
     item: Any = None  # transitional: ORM Item
     changes: dict[str, Any] = Field(default_factory=dict)
     user_id: str | None = None
 
 
-class ItemDeletedPayload(TenantEventPayload):
+class ItemDeletedPayload(_StockFigures):
     item_id: str
     user_id: str | None = None
 
@@ -43,10 +56,10 @@ class ItemMovedPayload(TenantEventPayload):
     user_id: str | None = None
 
 
-class ItemQuantityEventPayload(TenantEventPayload):
+class ItemQuantityEventPayload(_StockFigures):
     """Shared shape for item.used / item.disposed."""
 
-    item: Any = None  # transitional: jsonable_encoder dict of ORM Item
+    item: Any = None  # transitional: ORM Item
     quantity: float
     user_id: str
 

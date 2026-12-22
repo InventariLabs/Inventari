@@ -17,7 +17,8 @@
       "subtitle": "Waiting in this list: {{count}}",
       "subtitle_one": "Waiting in this list: {{count}}",
       "subtitle_other": "Waiting in this list: {{count}}"
-    }
+    },
+    "takeOrder": "Take an order"
   },
   "sections": {
     "core": "Essentials",

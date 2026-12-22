@@ -96,7 +96,7 @@ recognition, API keys or webhooks. **Get started** applies everything.
 
 Nothing here is final. Modules can be switched at any time (**Settings →
 Modules**), and the whole choice can be changed later in **Settings →
-Organization modules** (chapter 14).
+Workspace mode** (chapter 14).
 
 ### 1.3 Finding your way around
 
@@ -113,7 +113,10 @@ Organization modules** (chapter 14).
   by name, brand, barcode, label code or serial number, and recipes and
   equipment when those modules are on. It also lists every module under
   **Switch to**, and has **Quick actions**: **Add new product** and
-  **Scan barcode** — and, with the Warehouse module on, **Scan document**.
+  **Scan barcode** — and, with the Warehouse module on, **Scan document**, and
+  with Sales on, **New order**. While Sales is off, an administrator who
+  searches for an order is offered to switch it on, and the start screen shows
+  them a **Take an order** tile that leads to the same place.
 - **The bell** holds your notifications. Unless your administrator has changed
   it, one you have read goes after 90 days and one you have not after a year.
 - **The screen icon** switches between **Light**, **Dark** and **Follow system**.
@@ -224,7 +227,7 @@ focus mode never leaves the module:
   the image; **Send to printer** goes to the print agent (chapter 5).
 
 **From home to business.** Switching your way of working from *Food & Home*
-to a business mode (**Settings → Organization modules → Modules the organization
+to a business mode (**Settings → Workspace mode → Modules the organization
 sees**, chapter 14) keeps every code, and every sticker keeps scanning.
 The switch says that renumbering is available; nothing is renumbered until
 you choose **Renumber by template**.
@@ -326,9 +329,11 @@ Good to know:
   barcode, or the name and brand, match a product you already have, the new
   record is filed under that same product, so stock levels and history add up.
   Import works the same way: a row whose barcode, or name and brand, matches
-  an existing product becomes another record of it. A row is refused when its
-  serial number is already on a record you have, or when its barcode is worn
-  by a live record of a different product. To leave records you already have
+  an existing product becomes another record of it. A barcode on a product
+  names that product whatever name the row gives: the record takes the
+  product's name, and the import's result says so. A row is refused when its
+  serial number is already on a record you have, or when no product carries its
+  barcode but a live record of a different product wears it. To leave records you already have
   alone, or to write the rows onto them, import with a match mode on (see
   *Importing a sheet* below).
 
@@ -380,9 +385,12 @@ would have your browser tell that server what you scanned — so add your own in
   product's is refused with both units named. **Export** downloads what the
   list currently shows as XLSX, with the SKU, description, stock alert, the
   values of the category's custom fields and each location as its full path;
-  its second sheet says which columns an import reads back. An export of more
-  than 5,000 records is prepared in the background: a notice says how far it
-  has got, and the file downloads by itself when it is ready.
+  its second sheet says which columns an import reads back. Headings, units,
+  built-in category names and that sheet are in your language (English where
+  the language is a community translation), and a partly used package is
+  written as the list shows it, in weight or volume with its **Package size**.
+  An export of more than 5,000 records is prepared in the background: a notice
+  says how far it has got, and the file downloads by itself when it is ready.
 
 **Importing a sheet.** After the file is chosen, each product field is matched
 to a column; the dialog suggests the columns of this app's own export and of
@@ -412,7 +420,8 @@ alert** and a **Sublocation**.
   missing levels are created one inside the other. Set **A slash in a
   location** to **Part of the name** when your names hold slashes.
 - A category written as a path, such as `All / Saleable / Food`, takes its last
-  step.
+  step. A built-in category is also recognised by the name the screens show for
+  it.
 - A unit is read by its symbol, by common spellings such as `Units`, `ea` or
   `each`, and by the name the app gives it in any of its languages.
 - **Rows about stock already here** decides what happens to a row that names
@@ -440,6 +449,9 @@ alert** and a **Sublocation**.
   record. In **Add anyway** mode, a file with any row that finds stock already
   here says how many of its rows will add their quantities again before it is
   imported.
+- The result lists every row that was added, filed under a product already
+  here, updated or left alone, with the product it was matched to and what
+  matched it: a barcode, say, or the name.
 - The result counts every refused row and lists the first few.
   **Download refused rows** gives all of them back in the format you uploaded,
   with your columns and the reason beside each: correct them and upload that
@@ -2360,7 +2372,7 @@ a link to the source code; the rest is for administrators.
   products and **Import** adds products in bulk.
 - **My profile** — your name, the language the app speaks to you and your
   password.
-- **Organization modules** — the one place that decides which modules the workspace
+- **Workspace mode** — the one place that decides which modules the workspace
   shows. Changing the choice made at setup: **What will change** lists the
   modules to be switched on and off before you **Apply**; modules you switched
   on yourself are kept, and existing data is never overwritten. Every module
@@ -2368,7 +2380,8 @@ a link to the source code; the rest is for administrators.
   it narrows the whole workspace to that module and switches the others off,
   and turning it off again shows all of them.
 - **Modules** — every module with **Activate** and **Deactivate**, except
-  Statistics and Label Printing, which are always on. Switching a module off
+  Statistics and Label Printing, which are always on. Activating a module that
+  needs others offers to switch them all on together. Switching a module off
   hides its screens; its data stays.
 - **Email** — the SMTP server for invitations, purchase orders and
   notifications, with **Send Test Email** and a list of mail that never

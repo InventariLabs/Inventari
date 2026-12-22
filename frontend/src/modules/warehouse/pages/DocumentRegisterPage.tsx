@@ -447,24 +447,27 @@ function firstOfMonth(): string {
   return `${d.getFullYear()}-${month}-01`;
 }
 
-/** The place a row is named by: where the goods went, else where they left. */
-function rowPlace(doc: RegisterDocumentRow) {
-  return doc.target_location_name
-    ? { id: doc.target_location_id, name: doc.target_location_name }
-    : { id: doc.source_location_id, name: doc.source_location_name };
-}
-
 /**
- * What names a row beside its number: the partner, else the place by its path.
- * Only the places of the rows no partner names are looked up.
+ * What names a row beside its number: the partner, else its places by path,
+ * saying which side of the movement each one is. A count moves nothing to or
+ * from its place, so that one is named bare.
  */
 function useRowSubject(rows: RegisterDocumentRow[]) {
+  const { t } = useTranslation("warehouse");
   const placeName = useStorageLocationLabels(
-    rows.map((doc) => (doc.partner_name ? null : rowPlace(doc).id)),
+    rows.flatMap((doc) =>
+      doc.partner_name ? [] : [doc.source_location_id, doc.target_location_id],
+    ),
   );
   return (doc: RegisterDocumentRow) => {
-    const place = rowPlace(doc);
-    return doc.partner_name || placeName(place.id, place.name) || "—";
+    if (doc.partner_name) return doc.partner_name;
+    const from = placeName(doc.source_location_id, doc.source_location_name);
+    const to = placeName(doc.target_location_id, doc.target_location_name);
+    if (from && to) return `${from} → ${to}`;
+    if (doc.type === "ADJUSTMENT") return to || from || "—";
+    if (from) return t("register.placeFrom", { location: from });
+    if (to) return t("register.placeTo", { location: to });
+    return "—";
   };
 }
 

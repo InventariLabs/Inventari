@@ -254,9 +254,7 @@ describe("ModuleSwitcher", () => {
     const user = userEvent.setup();
     renderSwitcher();
     await user.click(screen.getByRole("button", { name: /switch module/i }));
-    await user.click(
-      screen.getByRole("menuitem", { name: /organization modules/i }),
-    );
+    await user.click(screen.getByRole("menuitem", { name: /workspace mode/i }));
 
     expect(screen.getByTestId("location")).toHaveTextContent(
       "/settings/my-modules",

@@ -40,6 +40,24 @@
     "urlHint": "Precisa estar acessível pela internet. Endereços privados e locais são rejeitados, a menos que o operador desta instalação os permita.",
     "insecureUrlWarning": "Sem HTTPS, o conteúdo trafega em texto puro e pode ser lido por qualquer um no caminho.",
     "noSecretWarning": "Sem um segredo, o destinatário não consegue distinguir seus envios dos de qualquer outra pessoa.",
+    "eventSearch": "Buscar eventos",
+    "eventNoMatch": "Nenhum evento corresponde à busca.",
+    "stockHint": "Nenhum evento sozinho cobre todas as mudanças de estoque. Uma entrada envia um destes: {{added}}; uma saída envia um destes: {{removed}}. Para acompanhar o estoque, marque os cinco.",
+    "eventGroup": {
+      "document": "Documentos de armazém",
+      "equipment": "Equipamentos",
+      "partner": "Parceiros",
+      "purchaseOrder": "Pedidos de compra",
+      "recipe": "Receitas",
+      "rentals": "Locações",
+      "item": "Registros de estoque",
+      "category": "Categorias",
+      "location": "Locais",
+      "organization": "Organização",
+      "user": "Usuários",
+      "module": "Módulos",
+      "label": "Etiquetas"
+    },
     "eventNeedsModule": "requer o módulo {{module}}",
     "eventsNeedModulesGroup": "Eventos de módulos que esta organização não ativou",
     "withdrawnEvents": "Não estão mais no catálogo",
@@ -86,6 +104,14 @@
       "urlMalformed": "Este não é um endereço web válido. Informe um endereço completo, por exemplo https://example.com/hook.",
       "urlScheme": "Para webhooks só são permitidos endereços http e https.",
       "urlNoHostname": "O endereço do webhook deve incluir um nome de host, por exemplo https://example.com/hook."
+    },
+    "missed": "Não enviado",
+    "missedReason": "O webhook estava desativado nesse momento, por isso o evento nunca foi enviado.",
+    "attempt": "Tentativa {{number}}",
+    "change": {
+      "amount": "Quantidade: {{quantity}}",
+      "quantityNow": "Quantidade atual: {{quantity}}",
+      "fields": "Alterado: {{fields}}"
     }
   },
   "testResult": {
@@ -112,7 +138,7 @@
   "circuitBreakerWarning_one": "Desativado automaticamente após 1 tentativa com falha. A causa está indicada no log de entrega.",
   "circuitBreakerWarning_other": "Desativado automaticamente após {{count}} tentativas seguidas com falha. A causa da última está indicada no log de entrega.",
   "circuitBreakerWarning_many": "Desativado automaticamente após {{count}} tentativas seguidas com falha. A causa da última está indicada no log de entrega.",
-  "eventsWhileOff": "Os eventos que ocorrem enquanto está desativado não são entregues, enfileirados nem registrados, e Reativar não os reenvia. As entregas que aguardavam uma nova tentativa quando foi desativado são marcadas como falhas.",
+  "eventsWhileOff": "Os eventos que ocorrem enquanto está desativado não são enviados, e Reativar não os envia depois. O log de entrega os mostra como “Não enviado”. As entregas que aguardavam uma nova tentativa quando foi desativado são marcadas como falhas.",
   "settings": {
     "logRetentionDays": "Retenção de logs (dias)",
     "logRetentionDaysDescription": "Por quanto tempo manter as entradas do log de entrega dos webhooks.",
@@ -122,5 +148,13 @@
   "pagination": {
     "prev": "‹ Anterior",
     "next": "Próxima ›"
+  },
+  "missedEvents": "Não enviados enquanto estava desativado: {{total}}",
+  "health": {
+    "lastAttempt": "Última tentativa: {{cause}}",
+    "answered": "O destinatário respondeu HTTP {{status}}.",
+    "retrying": "Tentando novamente de forma automática. Próxima tentativa: {{when}}.",
+    "noRetry": "Nenhuma nova tentativa está pendente. O próximo evento é enviado normalmente.",
+    "switchOffAt": "Será desativado automaticamente na falha consecutiva nº {{limit}}."
   }
 }

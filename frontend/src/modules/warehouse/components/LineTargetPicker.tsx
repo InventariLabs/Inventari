@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { InlineQueryError } from "@/components/ui/QueryResult";
+import { useCanWrite } from "@/hooks/useCanWrite";
 import { useLocationsById } from "@/module-sdk";
 import {
   locationOption,
@@ -49,7 +50,9 @@ export function LineTargetPicker({
   disabled?: boolean;
   onChange: (lineId: string, target: string | null) => void;
 }) {
+  const canWrite = useCanWrite("warehouse");
   const canPick =
+    canWrite &&
     RECEIPT_TYPES.includes(document.type) &&
     OPEN_STATUSES.includes(document.status) &&
     !line.executed_location_id;

@@ -9,6 +9,7 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.db_utils import acquire_advisory_lock, in_ids
 from app.core.logging import get_logger
+from app.core.module_ownership import general_places, general_rows
 from app.models.item import Item
 from app.models.label_pool import LabelPool
 from app.models.stock_quants_from_records import stock_quants_from_records
@@ -381,6 +382,7 @@ async def expiring_counts_by_location_async(
     organization_id: UUID | None,
     storage_ids: list[UUID],
     days: int = 7,
+    hidden_tags: set[str] | None = None,
 ) -> dict[UUID, int]:
     """Count non-deleted items expiring within *days*, per storage location.
 
@@ -404,6 +406,7 @@ async def expiring_counts_by_location_async(
                 Item.is_deleted.is_(False),
                 in_ids(Item.storage_location_id, storage_ids),
                 is_expiring_soon(today, days),
+                general_rows(hidden_tags),
             )
             .group_by(Item.storage_location_id)
         )
@@ -412,7 +415,12 @@ async def expiring_counts_by_location_async(
 
 
 async def count_expiring_soon_async(
-    db: AsyncSession, organization_id: UUID, storage_id: UUID, *, days: int = 7
+    db: AsyncSession,
+    organization_id: UUID,
+    storage_id: UUID,
+    *,
+    days: int = 7,
+    hidden_tags: set[str] | None = None,
 ) -> int:
     """Count non-deleted items in *storage_id* expiring within *days*.
 
@@ -420,7 +428,7 @@ async def count_expiring_soon_async(
     screen and the list can never draw different windows.
     """
     counts = await expiring_counts_by_location_async(
-        db, organization_id, [storage_id], days
+        db, organization_id, [storage_id], days, hidden_tags
     )
     return counts.get(storage_id, 0)
 
@@ -476,11 +484,13 @@ async def list_storages_async(
     usage: str | None = None,
     limit: int = 200,
     offset: int = 0,
+    hidden_tags: set[str] | None = None,
 ) -> list[StorageLocation]:
     """Async: return storage locations for *organization_id* with optional filters."""
     query = select(StorageLocation).where(
         StorageLocation.organization_id == organization_id,
         not_archived_condition(),
+        general_places(hidden_tags),
     )
     if context_tag:
         query = query.where(StorageLocation.context_tag == context_tag)

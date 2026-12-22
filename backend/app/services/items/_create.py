@@ -36,7 +36,7 @@ from ._loaded import read_back_a_new_record, settle_category
 from ._module_owner import resolve_module_owner
 from ._product_code import place_product_code_async
 from ._quota import check_item_quota_async
-from ._stock_quant import apply_quantity_change_async
+from ._stock_quant import apply_quantity_change_async, stock_figures
 from ._template import resolve_template_for_create_async
 from ._unit_choice import (
     keep_in_card_unit_async,
@@ -699,6 +699,7 @@ async def create_item_async(
                 'organization_id': str(org_id),
                 'item': item,
                 'user_id': str(user.id),
+                **stock_figures(Decimal('0'), item.quantity),
             }
         ),
     )

@@ -19,5 +19,13 @@
   "quantity_not_negative": "Uma quantidade de estoque não pode ser negativa.",
   "unit_not_found": "Não existe nenhuma unidade com o símbolo «{unit}» neste espaço de trabalho. Use um símbolo do catálogo de unidades, por exemplo g, kg, ml, l ou pcs.",
   "allowed_host_invalid": "O host permitido na linha {line}, '{value}', não é um nome de host. Informe apenas o nome como o cabeçalho Host o traz, por exemplo magazyn.example.com.",
-  "allowed_origin_invalid": "O endereço permitido na linha {line}, '{value}', não é um endereço. Informe o protocolo e o host como o cliente os envia, por exemplo https://example.com, sem caminho."
+  "allowed_origin_invalid": "O endereço permitido na linha {line}, '{value}', não é um endereço. Informe o protocolo e o host como o cliente os envia, por exemplo https://example.com, sem caminho.",
+  "hidden_by_setting": "Ocultos porque “Dados de módulos nas listas gerais” está desativado, e fora desta resposta — locais: {places}, registros: {records}.",
+  "location_hidden": "O local {location_id} está oculto porque “Dados de módulos nas listas gerais” está desativado.",
+  "period_expired": "Vencidos",
+  "period_today": "Hoje",
+  "period_tomorrow": "Amanhã",
+  "period_this_week": "Esta semana",
+  "period_next_2_weeks": "Próximas 2 semanas",
+  "period_this_month": "Este mês"
 }

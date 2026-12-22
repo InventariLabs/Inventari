@@ -14,6 +14,10 @@ export interface ImportRowError {
 export interface ImportOutcome {
   total: number;
   imported: number;
+  /** Rows written onto a record already here, and rows left alone: only an
+   *  import that matches rows to records reports them. */
+  updated?: number;
+  skipped?: number;
   failed: number;
   errors: ImportRowError[];
   refused_file?: components["schemas"]["RefusedRowsFile"] | null;

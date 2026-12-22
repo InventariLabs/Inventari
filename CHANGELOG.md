@@ -20,6 +20,17 @@ says what the release does rather than what changed since them.
   the work no longer grows with each one. A module can ask the core the same
   way: several locations, the shelves several zones draw from, the batches of
   several products and the stock free for several draws, each in one call.
+- The document register shows both ends of a transfer, as "from → to", where it
+  showed only the destination. Where a row names a single place it says "From"
+  or "To", so the shelf goods were issued from no longer reads like one they
+  were moved to.
+- An assistant connected over MCP now answers what the screens show. It leaves
+  out the places and stock that “Module data in general lists” hides and says
+  how much it left out, gives each unit and label in the request’s language,
+  writes quantities without trailing zeros and each place with its full path,
+  and names the products already past their date instead of only counting
+  them. The location list now answers real places unless it is asked for the
+  virtual ones.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
@@ -59,6 +70,34 @@ says what the release does rather than what changed since them.
   partner. Stock movements and History show the document date beside the
   moment the work was done, each labelled, when the two fall on different
   days.
+- A warehouse document no longer offers an account that can only view it the
+  partner picker, a correction's notes field, the shelf picker on a receipt
+  line, the delivery cost form, "Edit and re-submit" on a rejection, or the
+  editing and scanning sheets a link would open. The delivery cost form and its
+  remove buttons now also wait for the right to manage the warehouse, which the
+  server already asked for.
+- The product export is written in the words and units the screens use: column
+  headings, units, the built-in category names and the explanatory sheet come
+  in English, Polish, German, Spanish, Portuguese or French, and a partly used
+  package reads "225 g" with its package size instead of 4.5 pieces. The
+  file imports back as it stands, and a built-in category typed by the name on
+  screen is recognised instead of being created a second time.
+- A failing webhook says where it stands. While it is on, its card names the
+  cause of the last attempt, the time of the next retry and the number of
+  failures that switches it off. Events raised while it is off are listed in
+  the delivery log as "Not sent" and counted on the card, so the gap stays in
+  sight after it is switched back on; they are still not sent. Each log row
+  shows the attempt number and the product or document and quantity it is
+  about.
+- An import's result lists every row that was added, filed under a product
+  already here, updated or left alone, with the product it was matched to and
+  what matched it: a barcode, say, or the name. A row filed by its barcode
+  under a product of another name says so, rows updated and left alone have
+  their own counts beside the total, and the exported Read me and the guide
+  say what a barcode on a product does.
+- Opening one package out of several now sends `item.updated` for the record
+  it came from. Only the new record was announced, so a receiver counted the
+  package twice.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.
@@ -154,6 +193,10 @@ says what the release does rather than what changed since them.
   approval's time, a rejected draft still shows when it was submitted and
   when it was rejected, and a cancelled document keeps the confirmation it
   followed.
+- Taking an order can be found. While Sales is off an administrator sees “Take
+  an order” on the start screen and in search, and search answers “order” with
+  the new order form once it is on. Activating a module that needs others
+  offers to switch them all on in one step instead of refusing.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
@@ -1672,6 +1715,15 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Every item event that can change stock carries `previous_quantity`,
+  `new_quantity` and `quantity_change`, in the webhook body and in the event
+  payload a module receives.
+- For module authors: the item, stock and location reads of `core_api` that
+  answer a general list take `hidden_tags`, the organization's hide setting as
+  `hidden_module_tags_async` reads it; `core_api.locations.paths_async` gives
+  each place's full path and
+  `core_api.queries.count_hidden_from_general_lists_async` counts what the
+  setting leaves out.
 - For module authors: `@/module-sdk` exports `AuthLayout`, the frame of a page
   a visitor reaches without the app shell, with the product name, the language
   choice and the privacy link.
@@ -1969,6 +2021,18 @@ says what the release does rather than what changed since them.
   **Used up**, on the product list, the product's page and in search, and the
   chip that brings such records back is **Show out of stock**. Goods that were
   sold no longer read as if they had been used up.
+- The Settings screen called “Organization modules” is now “Workspace mode”, so
+  it is no longer mistaken for the “Modules” store.
+- Sales requires Partners, the register its orders are addressed to.
+- **Breaking:** quantities in the body of an item webhook are now strings with
+  three decimal places everywhere, where `item.used` and `item.disposed` sent
+  numbers, and `data.item` and `data.changes` no longer carry
+  `organization_id`, `deleted_by` or `uom_id`. A receiver reads quantities as
+  decimal strings and takes the organization from the `organization_id` of the
+  envelope.
+- The events of a webhook are grouped by subject, can be searched and say in
+  plain words what raises them, with a note that following stock takes more
+  than one of them.
 - Inventory overview: what needs attention is one compact strip with a chip
   per cause and a total, each opening the products list filtered to that
   cause, beside the reorder button (the low-stock chip counts products and

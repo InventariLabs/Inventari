@@ -19,5 +19,13 @@
   "quantity_not_negative": "A stock quantity cannot be negative.",
   "unit_not_found": "No unit with the symbol '{unit}' exists in this workspace. Use a symbol from the unit catalogue, such as g, kg, ml, l or pcs.",
   "allowed_host_invalid": "The allowed host on line {line}, '{value}', is not a host name. Enter only the name as the Host header carries it, for example magazyn.example.com.",
-  "allowed_origin_invalid": "The allowed address on line {line}, '{value}', is not an address. Enter the protocol and host as the client sends them, for example https://example.com, without a path."
+  "allowed_origin_invalid": "The allowed address on line {line}, '{value}', is not an address. Enter the protocol and host as the client sends them, for example https://example.com, without a path.",
+  "hidden_by_setting": "Hidden in this workspace because “Module data in general lists” is off, and left out here — places: {places}, records: {records}.",
+  "location_hidden": "The location {location_id} is hidden because “Module data in general lists” is off.",
+  "period_expired": "Expired",
+  "period_today": "Today",
+  "period_tomorrow": "Tomorrow",
+  "period_this_week": "This week",
+  "period_next_2_weeks": "Next 2 weeks",
+  "period_this_month": "This month"
 }

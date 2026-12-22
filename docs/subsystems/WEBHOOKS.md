@@ -33,7 +33,7 @@ WebhookDeliveryLog  (payload_json JSONB, status_code, response_body, error_messa
 | Table | Key columns |
 |-------|-------------|
 | `webhook_endpoints` | id, organization_id, name, url, secret (Fernet-encrypted), http_method (`POST` or `PUT`), event_types (JSONB array), max_retries, consecutive_failures, is_active, auto_disabled_at (set only by the circuit breaker) |
-| `webhook_delivery_logs` | id, webhook_endpoint_id, event_type, payload_json (JSONB), delivery_id, delivery_status (`pending`, `pending_retry`, `retrying`, `success`, `failed`), attempt_number, next_retry_at, claimed_at, abandon_reason |
+| `webhook_delivery_logs` | id, webhook_endpoint_id, event_type, payload_json (JSONB), delivery_id, delivery_status (`pending`, `pending_retry`, `retrying`, `success`, `failed`, `missed`), attempt_number, next_retry_at, claimed_at, abandon_reason |
 
 ## Security
 
@@ -62,6 +62,10 @@ WebhookDeliveryLog  (payload_json JSONB, status_code, response_body, error_messa
 ## Circuit Breaker
 
 After `consecutive_failures >= circuit_breaker_threshold` (default 10, a per-organization module setting between 3 and 100), the endpoint is automatically set `is_active = False`. Admins receive a notification and must reactivate manually via `POST /api/v1/webhooks/endpoints/{id}/reactivate`. Deliveries still waiting for a retry when the endpoint goes off are abandoned by the retry worker (`failed`, with an `abandon_reason`) and are not replayed on reactivation; the row keeps the status code and body of the last real attempt next to the reason.
+
+An event raised while an endpoint is off, whether the breaker or a person switched it off, is written to its delivery history as `missed`: the payload, `attempt_number` 0 and no `delivery_id`. Nothing ever sends it. The rows age out with the rest of the log. While the whole module is off, nothing is written.
+
+The endpoint response carries what the card shows: `disable_after_failures` (the organization's threshold), `next_retry_at`, `missed_events`, and, when the last attempt got no answer, `last_error` with `last_error_cause`.
 
 ## Retry Worker
 
@@ -99,9 +103,42 @@ reads as well, because an endpoint's URL is itself a credential at most receiver
   "timestamp": "2026-03-10T12:34:56.789123+00:00",
   "delivery_id": "550e8400-e29b-41d4-a716-446655440000",
   "organization_id": "org-uuid",
-  "data": { "item": { "...": "the full item snapshot" }, "quantity": 2, "user_id": "user-uuid" }
+  "data": {
+    "item": { "quantity": "3.000", "...": "the rest of the record" },
+    "previous_quantity": "5.000",
+    "new_quantity": "3.000",
+    "quantity_change": "-2.000",
+    "quantity": "2.000",
+    "user_id": "user-uuid"
+  }
 }
 ```
+
+### Following stock levels
+
+No single event covers every change of quantity, so a receiver that keeps a
+level in step subscribes to all of these:
+
+| Event | When the quantity changes |
+|---|---|
+| `item.created` | stock arrives as a new record |
+| `item.updated` | a record is added to, corrected, counted, moved by a document, restored, or gives up the unit of a package being opened |
+| `item.used` | stock is used, part or all |
+| `item.disposed` | stock is thrown away or written off, part or all |
+| `item.deleted` | a record is removed with what it holds |
+
+These five carry the record's `previous_quantity`, its `new_quantity` and
+`quantity_change` (new minus previous: negative when stock left, zero when the
+event is about something else, such as a rename). Add up `quantity_change`, or
+store `new_quantity` under `data.item.id`; `item.deleted` carries no record and
+names it by `item_id` alone. On `item.used` and `item.disposed`, `data.quantity`
+is the amount taken.
+
+Every quantity in an item event's `data` — these three, `data.quantity`,
+`data.item.quantity` and `data.changes.quantity` — is a string with three
+decimal places. `data.item` and `data.changes` leave out the record's internal
+columns `organization_id`, `deleted_by` and `uom_id`; the organization is the
+envelope's `organization_id`.
 
 ### Delivery identity
 
@@ -304,8 +341,9 @@ pages/
   WebhooksPage.tsx        — CRUD list page
   WebhooksPage.test.tsx
 components/
-  WebhookForm.tsx         — Create/edit form with event type selector
+  WebhookForm.tsx         — Create/edit form
   WebhookForm.test.tsx
+  EventPicker.tsx         — Event types grouped by subject, with search
   WebhookDeliveryLogs.tsx — Paginated delivery log with payload inspector
   WebhookDeliveryLogs.test.tsx
   WebhookCard.tsx

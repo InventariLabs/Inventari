@@ -131,7 +131,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `inherited_category_async` | `(db: AsyncSession, organization_id: UUID, *, source_category_id: UUID \| None=None, template_id: UUID \| None=None) -> UUID \| None` | READ | The category a new record of this product is filed under. |
 | `latest_purchase_prices_async` | `(db: AsyncSession, organization_id: UUID, template_ids: list[UUID]) -> dict[UUID, Decimal]` | READ | The newest recorded purchase price of each product that has one. |
 | `list_async` | `(db: AsyncSession, organization_id: UUID, *, storage_location_id: UUID \| None=None, template_id: UUID \| None=None, storage_usage: str \| None=None, category_id: UUID \| None=None, context_tag: str \| None=None, limit: int=100, offset: int=0) -> list[ItemDTO]` | READ | List items using an AsyncSession. |
-| `list_by_expiry_async` | `(db: AsyncSession, organization_id: UUID, *, template_ids: list[UUID] \| None=None, location_id: UUID \| None=None, storage_usage: str \| None=None, order: str='asc', expiry_after: date \| None=None, expiry_before: date \| None=None, limit: int=500) -> list[ItemDTO]` | READ | List active items sorted by ``expiry_date`` (FEFO picking order). |
+| `list_by_expiry_async` | `(db: AsyncSession, organization_id: UUID, *, template_ids: list[UUID] \| None=None, location_id: UUID \| None=None, storage_usage: str \| None=None, order: str='asc', expiry_after: date \| None=None, expiry_before: date \| None=None, limit: int=500, hidden_tags: set[str] \| None=None) -> list[ItemDTO]` | READ | List active items sorted by ``expiry_date`` (FEFO picking order). |
 | `list_existing_serials_async` | `(db: AsyncSession, organization_id: UUID, serial_numbers: set[str]) -> set[str]` | READ | — |
 | `list_expiring_by_template_async` | `(db: AsyncSession, organization_id: UUID, *, template_ids: set[UUID], expiry_after: date, expiry_before: date) -> dict[UUID, list[ItemDTO]]` | READ | Load items expiring within a date range, grouped by template_id. |
 | `list_with_template_async` | `(db: AsyncSession, organization_id: UUID, template_ids: list[UUID]) -> dict[UUID, list[ItemDTO]]` | READ | Batch-load active items grouped by template_id. |
@@ -139,8 +139,8 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `open_to_take_part_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, *, user_id: UUID) -> ItemDTO \| None` | WRITE | Open the package a part is about to be taken from (writes the opening). |
 | `post_opening_balance_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, *, template_id: UUID, holding: Decimal, user_id: UUID \| None, location_id: UUID \| None=None) -> None` | WRITE | Post what a record held before it had a card as its opening balance. |
 | `purge_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, user: UserContextDTO, reason: str \| None=None) -> bool` | WRITE | — |
-| `search_cursor_paginated_async` | `(db: AsyncSession, organization_id: UUID, *, storage_ids: list[UUID] \| None=None, storage_id: UUID \| None=None, search: str \| None=None, quantity_above: Decimal \| None=None, cursor_ts: datetime \| None=None, cursor_id: UUID \| None=None, limit: int=50) -> CursorPaginatedDTO[ItemDTO]` | READ | Cursor-paginated items list using keyset pagination on created_at. |
-| `search_stock_summary_async` | `(db: AsyncSession, organization_id: UUID, *, storage_ids: list[UUID] \| None=None, search: str \| None=None, quantity_above: Decimal \| None=None, limit: int=50) -> list[tuple[ItemDTO, Decimal, bool]]` | READ | Stock rows for a picker: distinguishable ones individually, interchangeable ones summed per (product, shelf). |
+| `search_cursor_paginated_async` | `(db: AsyncSession, organization_id: UUID, *, storage_ids: list[UUID] \| None=None, storage_id: UUID \| None=None, search: str \| None=None, quantity_above: Decimal \| None=None, cursor_ts: datetime \| None=None, cursor_id: UUID \| None=None, limit: int=50, hidden_tags: set[str] \| None=None) -> CursorPaginatedDTO[ItemDTO]` | READ | Cursor-paginated items list using keyset pagination on created_at. |
+| `search_stock_summary_async` | `(db: AsyncSession, organization_id: UUID, *, storage_ids: list[UUID] \| None=None, search: str \| None=None, quantity_above: Decimal \| None=None, limit: int=50, hidden_tags: set[str] \| None=None) -> list[tuple[ItemDTO, Decimal, bool]]` | READ | Stock rows for a picker: distinguishable ones individually, interchangeable ones summed per (product, shelf). |
 | `soft_delete_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, user: UserContextDTO, reason: str \| None=None, notes: str \| None=None) -> bool` | WRITE | — |
 | `transfer_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, to_storage_location_id: UUID, *, user_id: UUID, source_document_id: UUID \| None=None, notes: str \| None=None, history_changes: dict[str, Any] \| None=None, history_action: ItemAction=ItemAction.MOVED, post_the_change: bool=True) -> ItemDTO \| None` | WRITE | — |
 | `update_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, data: ItemUpdateDTO, user: UserContextDTO, *, bulk: bool=False) -> ItemDTO \| None` | WRITE | Update one item. ``bulk=True`` marks the edit as one of a batch, so its journal entry carries ``meta_data.bulk`` like the core's own batch edits. |
@@ -254,7 +254,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
-| `count_expiring_soon_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID, *, days: int=7) -> int` | READ | Count non-deleted items in *storage_id* expiring within *days*. |
+| `count_expiring_soon_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID, *, days: int=7, hidden_tags: set[str] \| None=None) -> int` | READ | Count non-deleted items in *storage_id* expiring within *days*. |
 | `count_items_in_location_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID, *, claimed_tags: set[str] \| None=None) -> int` | READ | Count non-deleted items in *storage_id* (minus ``claimed_tags``' records). |
 | `count_items_in_subtree_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID, *, claimed_tags: set[str] \| None=None) -> int` | READ | Count non-deleted items in *storage_id* and all its descendants. |
 | `create_async` | `(db: AsyncSession, organization_id: UUID, *, name: str, user_id: UUID, description: str \| None=None, behavior_mode: str \| None=None, context_tag: str \| None=None, usage: str \| None=None, parent_id: UUID \| None=None) -> StorageDTO` | WRITE | Create a storage location. Runs interceptors and emits events. |
@@ -268,13 +268,14 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `item_counts_by_location_async` | `(db: AsyncSession, organization_id: UUID, storage_ids: list[UUID]) -> dict[UUID, int]` | READ | Return {storage_id: count} for non-deleted items in those storages. |
 | `item_counts_naming_locations_async` | `(db: AsyncSession, organization_id: UUID, storage_ids: list[UUID]) -> dict[UUID, int]` | READ | Return {storage_id: count} for the records that name that location. |
 | `label_caption` | `(storage: StorageDTO) -> str \| None` | READ | The text under the QR code of this location's label. |
-| `list_async` | `(db: AsyncSession, organization_id: UUID, *, context_tag: str \| None=None, usage: str \| None=None, limit: int=200, offset: int=0) -> list[StorageDTO]` | READ | — |
+| `list_async` | `(db: AsyncSession, organization_id: UUID, *, context_tag: str \| None=None, usage: str \| None=None, limit: int=200, offset: int=0, hidden_tags: set[str] \| None=None) -> list[StorageDTO]` | READ | One page of the locations in name order, archived ones left out. |
 | `list_by_ids_async` | `(db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]) -> list[StorageDTO]` | READ | The named locations that exist and are not archived, ordered by name. |
 | `list_holding_stock_with_ancestors_async` | `(db: AsyncSession, organization_id: UUID, *, usage: str='internal') -> list[StorageDTO]` | READ | The locations of *usage* holding a live record, with the chains above them. |
 | `list_items_in_location_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID, *, include_inside: bool=False, limit: int \| None=None, offset: int=0, claimed_tags: set[str] \| None=None, with_availability: bool=False) -> list[ItemDTO]` | READ | List non-deleted items in *storage_id* ordered by expiry ascending. |
 | `list_storage_ids_async` | `(db: AsyncSession, organization_id: UUID) -> list[UUID]` | READ | Return just the IDs of storage locations for *organization_id*. |
 | `partner_by_place_async` | `(db: AsyncSession, organization_id: UUID) -> dict[UUID, UUID]` | READ | Every place of the organization at a partner, and the partner it is at. |
 | `partner_of_place_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> UUID \| None` | READ | The partner *storage_id* stands at — its own or the nearest above — or None. |
+| `paths_async` | `(db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]) -> dict[UUID, str]` | READ | Each named location's full path, as the screens write it. |
 | `places_of_partner_async` | `(db: AsyncSession, organization_id: UUID, partner_id: UUID) -> list[UUID]` | READ | The places at *partner_id*: those that name it and every place below. |
 | `scannable_code_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> str \| None` | READ | The code that names *storage_id* when scanned — its own, or its label's. |
 | `shelves_of_zones_async` | `(db: AsyncSession, organization_id: UUID, draws: Collection[tuple[UUID, UUID \| None]]) -> dict[tuple[UUID, UUID \| None], list[UUID]]` | READ | :meth:`zone_shelves_async` for many draws at once. |
@@ -470,6 +471,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
+| `count_hidden_from_general_lists_async` | `(db: AsyncSession, organization_id: UUID, hidden_tags: set[str] \| None) -> tuple[int, int]` | READ | ``(places, records)`` of stock a general list leaves out. |
 | `count_low_stock_products_async` | `(db: AsyncSession, organization_id: UUID, exclude_module_contexts: bool=False) -> int` | READ | How many products :meth:`get_low_stock_products_async` pages through. |
 | `get_consumption_stats_async` | `(db: AsyncSession, organization_id: UUID, *, days: int=30) -> ConsumptionStatsDTO` | READ | Usage and disposal aggregates over a time window. |
 | `get_cost_summary_async` | `(db: AsyncSession, organization_id: UUID, *, period: str='month') -> CostSummaryDTO` | READ | Cost analysis: spent, wasted, trends, savings opportunities. |
@@ -549,12 +551,12 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `list_lot_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, status: str \| None=None, limit: int=200, offset: int=0) -> tuple[list[StockLotDetailDTO], int]` | READ | — |
 | `list_lots_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, product_template_ids: Collection[UUID] \| None=None) -> list[StockLotDTO]` | READ | Every batch of the organization, or of the products named, in one list. |
 | `list_quant_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, location_id: UUID \| None=None, lot_id: UUID \| None=None, include_empty: bool=False, search: str \| None=None, limit: int=200, offset: int=0, count_cap: int \| None=None) -> tuple[list[StockQuantRowDTO], int]` | READ | A page of the stock list, and its count (stopped at ``count_cap``). |
-| `list_quants_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, storage_location_id: UUID \| None=None, product_template_ids: list[UUID] \| None=None, storage_location_ids: list[UUID] \| None=None, drawable_only: bool=False) -> list[StockQuantDTO]` | READ | The quants of the shelves; ``drawable_only`` leaves out the batches a draw would refuse (held, quarantined, recalled, expired). |
+| `list_quants_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, storage_location_id: UUID \| None=None, product_template_ids: list[UUID] \| None=None, storage_location_ids: list[UUID] \| None=None, drawable_only: bool=False, hidden_tags: set[str] \| None=None) -> list[StockQuantDTO]` | READ | The quants of the shelves; ``drawable_only`` leaves out the batches a draw would refuse (held, quarantined, recalled, expired). |
 | `lock_async` | `(db: AsyncSession, organization_id: UUID, *, keys: Iterable[tuple[UUID, UUID \| None]]=(), reserved_for_document_id: UUID \| None=None) -> None` | WRITE | Lock every group of stock an operation will write, before the first write. |
 | `plan_draw_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, storage_location_id: UUID \| None, quantity: Decimal \| None, *, removal_strategy: str \| None=None, owner_id: UUID \| None=None, any_owner: bool=False, lot_id: UUID \| None=None, batchless: bool=False, undated: bool=False, require_active_lot: bool=True, by_record: bool=False, except_document_id: UUID \| None=None, among_shelves: Sequence[UUID] \| None=None, expires_from: date \| None=None) -> list[QuantConsumptionDTO]` | READ | Plan the draw ``take_from_the_records_async`` would make, read-only. |
 | `post_movement_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, quantity: Decimal, *, from_location_id: UUID \| None=None, to_location_id: UUID \| None=None, lot_id: UUID \| None=None, owner_id: UUID \| None=None, require_active_lot: bool=True, reference_type: str, reference_id: UUID, created_by: UUID \| None=None, records: Sequence[RecordPostDTO]=()) -> list[QuantConsumptionDTO]` | WRITE | State the records a movement is and write the movement, together. |
 | `posting_scope_async` | `(db: AsyncSession) -> AsyncIterator[None]` | WRITE | The scope an operation that posts many lines runs in. |
-| `quantities_by_shelf_async` | `(db: AsyncSession, organization_id: UUID, storage_location_ids: list[UUID] \| None=None) -> dict[UUID, dict[UUID, Decimal]]` | READ | Shelf -> product -> quantity, batches and owners summed together. |
+| `quantities_by_shelf_async` | `(db: AsyncSession, organization_id: UUID, storage_location_ids: list[UUID] \| None=None, hidden_tags: set[str] \| None=None) -> dict[UUID, dict[UUID, Decimal]]` | READ | Shelf -> product -> quantity, batches and owners summed together. |
 | `quarantine_lot_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, reason: str \| None=None, *, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | Set a lot's status to QUARANTINED — blocks consumption/reservation. |
 | `release_for_document_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID) -> None` | WRITE | Release all reservations for a specific document. |
 | `release_for_document_line_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID, document_line_id: UUID, *, keep: Decimal=Decimal('0')) -> Decimal` | WRITE | Release one document line's hold down to *keep*, newest rows first. |
@@ -625,9 +627,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 342
+- **Total methods:** 344
 - **Namespaces:** 33
-- **Documented methods:** 342 (100%)
-- **READ methods:** 244 (71%)
-- **WRITE methods:** 98 (29%)
+- **Documented methods:** 344 (100%)
+- **READ methods:** 246 (72%)
+- **WRITE methods:** 98 (28%)
 

@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { DocumentApprovalRejectedBanner } from "../components/DocumentApprovalRejectedBanner";
 import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
 import { formatDateTime } from "@/utils/formatters";
+import { signInWith } from "@/test/auth";
 
 const baseApproval: ApprovalRequest = {
   id: "req-1",
@@ -38,6 +39,7 @@ const renderWithRouter = (ui: React.ReactNode) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  signInWith(["warehouse:read", "warehouse:write"]);
 });
 
 describe("DocumentApprovalRejectedBanner", () => {
@@ -75,6 +77,18 @@ describe("DocumentApprovalRejectedBanner", () => {
       name: "Edit and re-submit",
     });
     expect(link).toHaveAttribute("href", "/warehouse/documents/doc-42#edit");
+  });
+
+  it("tells a reader why it was rejected and offers no edit", () => {
+    signInWith(["warehouse:read"]);
+    renderWithRouter(
+      <DocumentApprovalRejectedBanner
+        approval={baseApproval}
+        documentId="doc-42"
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Numbers don't add up");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("renders nothing when it is handed no request", () => {

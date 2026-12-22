@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { Textarea } from "@/components/ui/Textarea";
+import { useCanWrite } from "@/hooks/useCanWrite";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { useDocumentReference } from "@/modules/warehouse/lib/documentReference";
@@ -298,6 +299,12 @@ function ExternalReference({
   );
 }
 
+/** A draft's fields open for editing only to an account that may write. */
+function useEditableDraft(isDraft: boolean): boolean {
+  const canWrite = useCanWrite("warehouse");
+  return canWrite && isDraft;
+}
+
 export function DocumentMetadataGrid({
   doc,
   isDraft,
@@ -315,7 +322,8 @@ export function DocumentMetadataGrid({
   const partnerName =
     (doc.partner_snapshot?.name as string | undefined) ??
     partners.find((p) => p.id === doc.partner_id)?.name;
-  const pickingPartner = offersPartnerPicker(doc, isDraft);
+  const editable = useEditableDraft(isDraft);
+  const pickingPartner = offersPartnerPicker(doc, editable);
   const target = targetPlace(doc);
 
   // The form refused to save without a reason; a card that never showed it
@@ -367,7 +375,7 @@ export function DocumentMetadataGrid({
             <p className="text-on">{formatDate(doc.scheduled_date)}</p>
           </div>
         )}
-        {(partnerName || (isDraft && doc.type !== "CORRECTION")) && (
+        {(partnerName || (editable && doc.type !== "CORRECTION")) && (
           // The picker takes the row below `sm:`; squeezed into half of a
           // phone grid its placeholder had no room to read.
           <div
@@ -492,12 +500,12 @@ export function DocumentMetadataGrid({
         )}
       </div>
 
-      {(doc.notes || (isDraft && doc.type === "CORRECTION")) && (
+      {(doc.notes || (editable && doc.type === "CORRECTION")) && (
         <div className="pt-2 border-t border-border">
           <p className="text-xs text-on-muted mb-0.5">
             {t("warehouse:fields.notes")}
           </p>
-          {isDraft && doc.type === "CORRECTION" ? (
+          {editable && doc.type === "CORRECTION" ? (
             <Textarea
               aria-label={t("warehouse:fields.notes")}
               className="w-full text-sm text-on bg-surface border border-border rounded-md p-2 resize-none focus:outline-none focus:border-primary-500 transition-colors"
@@ -508,7 +516,7 @@ export function DocumentMetadataGrid({
               onBlur={() => onNotesBlur(notesEditValue ?? "")}
             />
           ) : (
-            <p className="text-sm text-on">{doc.notes}</p>
+            <p className="text-sm text-on whitespace-pre-wrap">{doc.notes}</p>
           )}
         </div>
       )}

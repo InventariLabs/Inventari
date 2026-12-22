@@ -325,7 +325,7 @@
       "general": "Allgemein",
       "people": "Personen",
       "modules": "Module",
-      "myModules": "Module der Organisation",
+      "myModules": "Arbeitsbereich",
       "auditLog": "Auditprotokoll",
       "roles": "Rollen & Rechte",
       "email": "E-Mail",
@@ -1334,10 +1334,10 @@
   "user": "Benutzer",
   "focusLock": {
     "title": "Es wird nur ein Modul angezeigt",
-    "body": "Dieser Arbeitsbereich zeigt ein Modul, daher sind der App-Start und die Seite „Module“ beiseitegelegt. Öffnen Sie „Module der Organisation“, um alle wieder zu zeigen.",
-    "exit": "„Module der Organisation“ öffnen",
+    "body": "Dieser Arbeitsbereich zeigt ein Modul, daher sind der App-Start und die Seite „Module“ beiseitegelegt. Öffnen Sie „Arbeitsbereich“, um alle wieder zu zeigen.",
+    "exit": "„Arbeitsbereich“ öffnen",
     "unknownTitle": "Angezeigte Module konnten nicht geprüft werden",
-    "unknownBody": "Welche Module dieser Arbeitsbereich zeigt, konnte nicht gelesen werden, daher wird der App-Start nicht angezeigt. Versuchen Sie es erneut oder öffnen Sie „Module der Organisation“.",
+    "unknownBody": "Welche Module dieser Arbeitsbereich zeigt, konnte nicht gelesen werden, daher wird der App-Start nicht angezeigt. Versuchen Sie es erneut oder öffnen Sie „Arbeitsbereich“.",
     "retry": "Erneut versuchen"
   },
   "focusMarker": {
@@ -1409,7 +1409,9 @@
     "trust_core": "Kern",
     "trust_official": "Offiziell",
     "unsignedPackage": "Unsigniertes Paket",
-    "unsignedPackageHint": "Autor und Lizenz sind Angaben des Pakets über sich selbst — niemand bürgt dafür."
+    "unsignedPackageHint": "Autor und Lizenz sind Angaben des Pakets über sich selbst — niemand bürgt dafür.",
+    "requiresConfirm": "{{name}} benötigt außerdem: {{names}}. Alle werden zusammen eingeschaltet.",
+    "requiresConfirmAction": "Alle einschalten"
   },
   "commandPalette": {
     "title": "Befehlspalette",
@@ -1429,7 +1431,10 @@
     "productTotal_other": "{{amount}} in {{count}} Datensätzen",
     "searchFailed": "Die Suche ist fehlgeschlagen, daher kann die Liste unvollständig sein. Versuchen Sie es erneut.",
     "searchForbidden": "Ihr Konto kann nicht alles durchsuchen, daher kann die Liste unvollständig sein. Bitten Sie eine Administratorin oder einen Administrator Ihrer Organisation um Zugriff.",
-    "typeMore": "Geben Sie mindestens 2 Zeichen ein, um zu suchen"
+    "typeMore": "Geben Sie mindestens 2 Zeichen ein, um zu suchen",
+    "newOrder": "Neuer Auftrag",
+    "takeOrderSwitchOn": "Auftrag annehmen: {{module}} einschalten",
+    "orderKeywords": "Auftrag Aufträge Bestellung Bestellungen Kunde Verkauf Angebot"
   },
   "profiles": {
     "food_home": {
@@ -1569,6 +1574,8 @@
     "complete": "Import abgeschlossen",
     "statsTotal": "Gesamt",
     "statsImported": "Importiert",
+    "statsUpdated": "Aktualisiert",
+    "statsSkipped": "Unverändert",
     "statsFailed": "Fehlgeschlagen",
     "firstErrors": "Erste Fehler",
     "rowsCountedNote": "Die Zeilen werden ab der ersten Datenzeile unter der Kopfzeile nummeriert.",

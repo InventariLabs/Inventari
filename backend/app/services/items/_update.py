@@ -58,6 +58,7 @@ from ._stock_quant import (
     adopt_card_with_opening_async,
     apply_quantity_change_async,
     lock_record_stock_async,
+    stock_figures,
 )
 from ._stock_relocation import carry_record_stock_async, lock_shelf_change_async
 from ._template import (
@@ -85,6 +86,7 @@ async def update_item(
     *,
     bulk: bool = False,
     if_match: str | None = None,
+    measured_quantity: bool = False,
 ) -> Item:
     """Update item dynamically.
 
@@ -96,6 +98,11 @@ async def update_item(
     moved past is refused before anything is written. The caller reads the
     record under its row lock when it passes one, so nobody moves it between
     this comparison and the write.
+
+    ``measured_quantity`` says the quantity was restated from the weight or
+    volume left in a partly used package, so a counted unit takes its
+    fraction: the caller has checked the number against the unit it was
+    measured in.
     """
     if not if_match_holds(if_match, item.version):
         raise await _stale_edit_refusal_async(db, item)
@@ -135,6 +142,7 @@ async def update_item(
         user,
         context,
         quantity_as_named=item_in.quantity_as_named,
+        measured_quantity=measured_quantity,
     )
     chosen_uom_id = update_data.get('uom_id')
     entered_quantity = update_data.get('quantity')
@@ -352,6 +360,7 @@ async def _prepare_update_async(
     context: ModuleContext,
     *,
     quantity_as_named: Decimal | None = None,
+    measured_quantity: bool = False,
 ) -> tuple[dict[str, Any], bool, UUID | None]:
     """The opening steps of an edit, for one record or for each of a batch.
 
@@ -378,6 +387,7 @@ async def _prepare_update_async(
         user,
         confirmed=confirmed_unit,
         quantity_as_named=quantity_as_named,
+        measured_quantity=measured_quantity,
     )
     return update_data, confirmed_unit, template_uom_id
 
@@ -515,6 +525,7 @@ async def _validate_quantity_and_currency(
     *,
     confirmed: bool = False,
     quantity_as_named: Decimal | None = None,
+    measured_quantity: bool = False,
 ) -> UUID | None:
     """Enforce UoM quantity precision, and settle the price's currency.
 
@@ -558,7 +569,13 @@ async def _validate_quantity_and_currency(
         if 'quantity' in update_data and update_data['quantity'] is not None
         else item.quantity
     )
-    if effective_uom_id and effective_quantity is not None:
+    # The number a record already holds, in the unit it already has, states
+    # nothing new: a partly used package stays editable, and a sheet saying
+    # what is there is accepted back.
+    states_quantity = (
+        effective_uom_id != item.uom_id or effective_quantity != item.quantity
+    ) and not measured_quantity
+    if states_quantity and effective_uom_id and effective_quantity is not None:
         from app.services.items._open_package import is_open
         from app.services.uom_service import validate_quantity_precision_async
 
@@ -1020,7 +1037,14 @@ async def _log_and_emit(
             },
             meta_data={'bulk': True} if bulk else None,
         )
-    await _announce_update_async(db, item, update_data, user, context)
+    await _announce_update_async(
+        db,
+        item,
+        update_data,
+        user,
+        context,
+        previous_quantity=old_values.get('quantity', item.quantity),
+    )
 
 
 async def _announce_update_async(
@@ -1029,6 +1053,8 @@ async def _announce_update_async(
     update_data: dict[str, Any],
     user: UserContextDTO,
     context: ModuleContext,
+    *,
+    previous_quantity: Decimal | None,
 ) -> None:
     """Announce an edit to every listener and run the after hooks.
 
@@ -1046,6 +1072,7 @@ async def _announce_update_async(
                 'item': item,
                 'changes': update_data,
                 'user_id': str(user.id),
+                **stock_figures(previous_quantity, item.quantity),
             }
         ),
     )
@@ -1188,6 +1215,7 @@ async def update_quantity(
                 'item': item,
                 'changes': {'quantity': float(item.quantity)},
                 'user_id': str(user_id) if user_id else None,
+                **stock_figures(old_quantity, item.quantity),
             }
         ),
     )

@@ -1891,9 +1891,21 @@
           "required": false,
           "type": "typing.Any"
         },
+        "new_quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
         "organization_id": {
           "required": true,
           "type": "<class 'str'>"
+        },
+        "previous_quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "quantity_change": {
+          "required": false,
+          "type": "decimal.Decimal | None"
         },
         "user_id": {
           "required": false,
@@ -2033,9 +2045,21 @@
           "required": true,
           "type": "<class 'str'>"
         },
+        "new_quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
         "organization_id": {
           "required": true,
           "type": "<class 'str'>"
+        },
+        "previous_quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "quantity_change": {
+          "required": false,
+          "type": "decimal.Decimal | None"
         },
         "user_id": {
           "required": false,
@@ -2108,13 +2132,25 @@
           "required": false,
           "type": "typing.Any"
         },
+        "new_quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
         "organization_id": {
           "required": true,
           "type": "<class 'str'>"
         },
+        "previous_quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
         "quantity": {
           "required": true,
           "type": "<class 'float'>"
+        },
+        "quantity_change": {
+          "required": false,
+          "type": "decimal.Decimal | None"
         },
         "user_id": {
           "required": true,
@@ -2206,9 +2242,21 @@
           "required": false,
           "type": "typing.Any"
         },
+        "new_quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
         "organization_id": {
           "required": true,
           "type": "<class 'str'>"
+        },
+        "previous_quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "quantity_change": {
+          "required": false,
+          "type": "decimal.Decimal | None"
         },
         "user_id": {
           "required": false,

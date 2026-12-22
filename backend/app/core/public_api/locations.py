@@ -10,7 +10,11 @@ from app.core.contracts import ItemDTO, StorageDTO
 from app.core.public_api._access import reads, writes
 from app.services._stock_quant_query import record_availability_async
 from app.services.storage._partners import shelves_of_zones_async
-from app.services.storage._queries import get_storages_async
+from app.services.storage._queries import (
+    get_storages_async,
+    list_storages_by_ids_async,
+)
+from app.services.storage_query_service import location_paths_async
 
 
 class CoreStoragesAPI:
@@ -99,7 +103,13 @@ class CoreStoragesAPI:
         usage: str | None = None,
         limit: int = 200,
         offset: int = 0,
+        hidden_tags: set[str] | None = None,
     ) -> list[StorageDTO]:
+        """One page of the locations in name order, archived ones left out.
+
+        ``hidden_tags`` (``module_sdk.hidden_module_tags_async``) leaves out
+        the places a general list hides.
+        """
         from app.services.storage._queries import list_storages_async
 
         storages = await list_storages_async(
@@ -109,6 +119,7 @@ class CoreStoragesAPI:
             usage=usage,
             limit=limit,
             offset=offset,
+            hidden_tags=hidden_tags,
         )
         return [StorageDTO.model_validate(s) for s in storages]
 
@@ -432,10 +443,19 @@ class CoreStoragesAPI:
         self, db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]
     ) -> list[StorageDTO]:
         """The named locations that exist and are not archived, ordered by name."""
-        from app.services.storage._queries import list_storages_by_ids_async
-
         rows = await list_storages_by_ids_async(db, organization_id, storage_ids)
         return [StorageDTO.model_validate(s) for s in rows]
+
+    @reads
+    async def paths_async(
+        self, db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]
+    ) -> dict[UUID, str]:
+        """Each named location's full path, as the screens write it.
+
+        Ids of archived locations, and of another organization's, are absent.
+        """
+        rows = await list_storages_by_ids_async(db, organization_id, storage_ids)
+        return await location_paths_async(db, organization_id, rows)
 
     @reads
     async def subtree_and_ancestors_async(
@@ -466,6 +486,7 @@ class CoreStoragesAPI:
         storage_id: UUID,
         *,
         days: int = 7,
+        hidden_tags: set[str] | None = None,
     ) -> int:
         """Count non-deleted items in *storage_id* expiring within *days*.
 
@@ -477,5 +498,5 @@ class CoreStoragesAPI:
         from app.services.storage._queries import count_expiring_soon_async
 
         return await count_expiring_soon_async(
-            db, organization_id, storage_id, days=days
+            db, organization_id, storage_id, days=days, hidden_tags=hidden_tags
         )

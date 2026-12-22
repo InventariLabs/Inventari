@@ -40,6 +40,24 @@
     "urlHint": "Must be reachable from the internet. Private and local addresses are rejected unless the operator of this installation allows them.",
     "insecureUrlWarning": "Without HTTPS the payload travels in clear text, readable by anything on the way.",
     "noSecretWarning": "Without a secret the receiver cannot tell your payloads from anyone else's.",
+    "eventSearch": "Search events",
+    "eventNoMatch": "No event matches the search.",
+    "stockHint": "No single event covers every stock change. Adding stock sends one of {{added}}; removing it sends one of {{removed}}. To follow stock levels, select all five.",
+    "eventGroup": {
+      "document": "Warehouse documents",
+      "equipment": "Equipment",
+      "partner": "Partners",
+      "purchaseOrder": "Purchase orders",
+      "recipe": "Recipes",
+      "rentals": "Rentals",
+      "item": "Stock records",
+      "category": "Categories",
+      "location": "Locations",
+      "organization": "Organization",
+      "user": "Users",
+      "module": "Modules",
+      "label": "Labels"
+    },
     "eventNeedsModule": "needs the {{module}} module",
     "eventsNeedModulesGroup": "Events of modules this organization has not enabled",
     "withdrawnEvents": "No longer in the catalogue",
@@ -86,6 +104,14 @@
       "urlMalformed": "The address is not a valid web address. Enter a full address such as https://example.com/hook.",
       "urlScheme": "Only http and https addresses are allowed for webhooks.",
       "urlNoHostname": "The webhook address must include a host name, for example https://example.com/hook."
+    },
+    "missed": "Not sent",
+    "missedReason": "The webhook was switched off when this happened, so it was never sent.",
+    "attempt": "Attempt {{number}}",
+    "change": {
+      "amount": "Quantity: {{quantity}}",
+      "quantityNow": "Quantity now: {{quantity}}",
+      "fields": "Changed: {{fields}}"
     }
   },
   "testResult": {
@@ -111,7 +137,7 @@
   },
   "circuitBreakerWarning_one": "Switched off automatically after 1 failed attempt. The delivery log names its cause.",
   "circuitBreakerWarning_other": "Switched off automatically after {{count}} failed attempts in a row. The delivery log names the cause of the last one.",
-  "eventsWhileOff": "Events that happen while it is off are not delivered, queued or logged, and Reactivate does not replay them. Deliveries still waiting for a retry when it went off are marked as failed.",
+  "eventsWhileOff": "Events that happen while it is off are not sent, and Reactivate does not send them later. The delivery log lists them as “Not sent”. Deliveries still waiting for a retry when it went off are marked as failed.",
   "settings": {
     "logRetentionDays": "Log retention (days)",
     "logRetentionDaysDescription": "How long to keep entries in the webhook delivery log.",
@@ -121,5 +147,13 @@
   "pagination": {
     "prev": "‹ Prev",
     "next": "Next ›"
+  },
+  "missedEvents": "Not sent while switched off: {{total}}",
+  "health": {
+    "lastAttempt": "Last attempt: {{cause}}",
+    "answered": "The receiver answered HTTP {{status}}.",
+    "retrying": "Retrying automatically. Next attempt: {{when}}.",
+    "noRetry": "No retry is waiting. The next event is sent as usual.",
+    "switchOffAt": "It is switched off automatically at failure number {{limit}} in a row."
   }
 }

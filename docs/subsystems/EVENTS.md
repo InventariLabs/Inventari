@@ -27,15 +27,15 @@ Regenerate: `docker compose exec -T backend python scripts/generate_event_catalo
 | `document.shipped` | `DocumentShippedPayload` | `document_id`: str, `document_number`: str, `document_type`: str, `carrier`: str, `tracking_number?`: str \| None, `tracking_url?`: str \| None, `package_count?`: int, `shipped_at`: str, `lines?`: list[dict[str, Any]] | yes | module |
 | `equipment.checkin` | `EquipmentCheckinPayload` | `assignment_id`: str, `item_id`: str, `item_name?`: str, `assigned_to_name?`: str, `checkin_condition?`: str \| None, `new_status?`: str \| None, `user_id?`: str \| None | yes | module |
 | `equipment.checkout` | `EquipmentCheckoutPayload` | `assignment_id`: str, `item_id`: str, `item_name?`: str, `assigned_to_name?`: str, `user_id?`: str \| None | yes | module |
-| `item.created` | `ItemCreatedPayload` | `item?`: Any, `user_id?`: str \| None | yes | core |
+| `item.created` | `ItemCreatedPayload` | `previous_quantity?`: decimal.Decimal \| None, `new_quantity?`: decimal.Decimal \| None, `quantity_change?`: decimal.Decimal \| None, `item?`: Any, `user_id?`: str \| None | yes | core |
 | `item.deactivated` | `TenantEventPayload` | — | yes | core |
-| `item.deleted` | `ItemDeletedPayload` | `item_id`: str, `user_id?`: str \| None | yes | core |
-| `item.disposed` | `ItemQuantityEventPayload` | `item?`: Any, `quantity`: float, `user_id`: str | yes | core |
+| `item.deleted` | `ItemDeletedPayload` | `previous_quantity?`: decimal.Decimal \| None, `new_quantity?`: decimal.Decimal \| None, `quantity_change?`: decimal.Decimal \| None, `item_id`: str, `user_id?`: str \| None | yes | core |
+| `item.disposed` | `ItemQuantityEventPayload` | `previous_quantity?`: decimal.Decimal \| None, `new_quantity?`: decimal.Decimal \| None, `quantity_change?`: decimal.Decimal \| None, `item?`: Any, `quantity`: float, `user_id`: str | yes | core |
 | `item.moved` | `ItemMovedPayload` | `item?`: Any, `changes?`: dict[str, Any], `user_id?`: str \| None | yes | core |
 | `item.status_changed` | `TenantEventPayload` | — | yes | core |
 | `item.transferred` | `TenantEventPayload` | — | yes | core |
-| `item.updated` | `ItemUpdatedPayload` | `item?`: Any, `changes?`: dict[str, Any], `user_id?`: str \| None | yes | core |
-| `item.used` | `ItemQuantityEventPayload` | `item?`: Any, `quantity`: float, `user_id`: str | yes | core |
+| `item.updated` | `ItemUpdatedPayload` | `previous_quantity?`: decimal.Decimal \| None, `new_quantity?`: decimal.Decimal \| None, `quantity_change?`: decimal.Decimal \| None, `item?`: Any, `changes?`: dict[str, Any], `user_id?`: str \| None | yes | core |
+| `item.used` | `ItemQuantityEventPayload` | `previous_quantity?`: decimal.Decimal \| None, `new_quantity?`: decimal.Decimal \| None, `quantity_change?`: decimal.Decimal \| None, `item?`: Any, `quantity`: float, `user_id`: str | yes | core |
 | `label.assigned` | `TenantEventPayload` | — | yes | core |
 | `label.batch_exported` | `LabelBatchExportedPayload` | `count`: int, `label_ids?`: list[str], `width_mm?`: float \| None, `height_mm?`: float \| None | yes | core |
 | `label.batch_generated` | `LabelBatchGeneratedPayload` | `count`: int, `label_ids?`: list[str], `label_type?`: str \| None, `prefix?`: str \| None, `created_by?`: str \| None | yes | core |

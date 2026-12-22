@@ -19,5 +19,13 @@
   "quantity_not_negative": "Ilość na stanie nie może być ujemna.",
   "unit_not_found": "W tej przestrzeni nie ma jednostki o symbolu '{unit}'. Użyj symbolu z katalogu jednostek, np. g, kg, ml, l albo pcs.",
   "allowed_host_invalid": "Dozwolony host w wierszu {line}, '{value}', nie jest nazwą hosta. Wpisz samą nazwę tak, jak niesie ją nagłówek Host, na przykład magazyn.example.com.",
-  "allowed_origin_invalid": "Dozwolony adres w wierszu {line}, '{value}', nie jest adresem. Wpisz protokół i host tak, jak wysyła je klient, na przykład https://example.com, bez ścieżki."
+  "allowed_origin_invalid": "Dozwolony adres w wierszu {line}, '{value}', nie jest adresem. Wpisz protokół i host tak, jak wysyła je klient, na przykład https://example.com, bez ścieżki.",
+  "hidden_by_setting": "Ukryte, bo „Dane modułów na ogólnych listach” są wyłączone, i pominięte w tej odpowiedzi — miejsca: {places}, wpisy: {records}.",
+  "location_hidden": "Lokalizacja {location_id} jest ukryta, bo „Dane modułów na ogólnych listach” są wyłączone.",
+  "period_expired": "Przeterminowane",
+  "period_today": "Dzisiaj",
+  "period_tomorrow": "Jutro",
+  "period_this_week": "Ten tydzień",
+  "period_next_2_weeks": "Najbliższe 2 tygodnie",
+  "period_this_month": "Ten miesiąc"
 }

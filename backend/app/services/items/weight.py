@@ -14,6 +14,15 @@ the quant table it cached.
 from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
+from typing import TYPE_CHECKING, NamedTuple
+
+from app.core.money import quantise
+from app.models.uom import PIECE_CATEGORY
+from app.schemas.validators import PRICE_SCALE
+
+if TYPE_CHECKING:
+    from app.models.product_template import ProductTemplate
+    from app.models.uom import Uom
 
 # UoM factors are relative to a category's reference unit (gram, millilitre),
 # while a stored weight is expressed in kilograms or litres.
@@ -100,6 +109,47 @@ def line_measure(
     if measure is None:
         return None
     return measure, 'l' if category == VOLUME_UOM_CATEGORY else 'kg'
+
+
+class PartialPackage(NamedTuple):
+    """A partly used package, restated the way the screen shows it."""
+
+    #: What is left, in the measure's unit: 225 for 4.5 packets of 50 g.
+    amount: Decimal
+    measure: Uom
+    #: What one full package holds, in the same unit.
+    size: Decimal
+
+    def price_per_measure(self, price_per_piece: Decimal) -> Decimal:
+        """The price of one measure unit, so the value stays what it was."""
+        return quantise(price_per_piece / self.size, PRICE_SCALE)
+
+
+def partial_package(
+    quantity: Decimal | None,
+    uom_category: str | None,
+    card: ProductTemplate | None,
+) -> PartialPackage | None:
+    """A fraction of pieces as the weight or volume its card records.
+
+    The same answer the screen gives (``utils/partialPackage.ts``): ``None``
+    for a whole number, a record not counted in pieces and a card with no
+    size per piece; weight wins when a card records both.
+    """
+    if card is None or uom_category != PIECE_CATEGORY:
+        return None
+    if quantity is None or quantity <= 0 or quantity == quantity.to_integral_value():
+        return None
+    for size, measure in (
+        (card.weight_value, card.weight_uom),
+        (card.volume_value, card.volume_uom),
+    ):
+        if size and size > 0 and measure is not None:
+            # Rounded to the unit's own step, so the number can be typed back.
+            step = Decimal(str(measure.rounding)).normalize()
+            amount = (quantity * size).quantize(step, rounding=ROUND_HALF_UP)
+            return PartialPackage(amount, measure, size)
+    return None
 
 
 def _to_stored_unit(value: Decimal) -> Decimal:

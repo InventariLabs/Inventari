@@ -64,6 +64,31 @@ describe("ImportProgressStep", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
+  it("gives the rows updated and left alone a tile, so the tiles add up", () => {
+    const result: ImportOutcome = {
+      total: 7,
+      imported: 1,
+      updated: 1,
+      skipped: 3,
+      failed: 2,
+      errors: [],
+    };
+    render(
+      <ImportProgressStep
+        isProcessing={false}
+        importResult={result}
+        {...texts}
+      />,
+    );
+    const tile = (label: string) =>
+      Number(screen.getByText(label).nextSibling?.textContent);
+    expect(tile("Updated")).toBe(1);
+    expect(tile("Left alone")).toBe(3);
+    expect(
+      tile("Imported") + tile("Updated") + tile("Left alone") + tile("Failed"),
+    ).toBe(tile("Total"));
+  });
+
   it("renders completed result with the server's numbers", () => {
     const mockResult: ImportOutcome = {
       total: 5,

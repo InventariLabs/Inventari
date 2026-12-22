@@ -23,6 +23,7 @@ from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest, ItemMove
 from app.services.audit_service import audit_value, log_action_async
 
 from ._consumed_place import clear_emptied_from, file_under_consumed_async
+from ._stock_quant import stock_figures
 from ._stock_relocation import carry_record_stock_async, lock_shelf_change_async
 from .history import log_history_async
 
@@ -162,13 +163,12 @@ async def _reduce_quantity(
         meta_data={'notes': notes} if notes else None,
     )
 
-    from fastapi.encoders import jsonable_encoder
-
     event_payload_dict = {
         'organization_id': str(user.organization_id),
-        'item': jsonable_encoder(item),
+        'item': item,
         'quantity': float(quantity),
         'user_id': str(user.id),
+        **stock_figures(old_q, item.quantity),
     }
     await event_bus.emit_transactional(
         db, event, TenantEventPayload.model_validate(event_payload_dict)
@@ -340,6 +340,7 @@ async def move_item(
                     ),
                 },
                 'user_id': str(user.id),
+                **stock_figures(item.quantity, item.quantity),
             }
         ),
     )

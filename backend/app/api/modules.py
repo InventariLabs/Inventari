@@ -384,6 +384,8 @@ def _display_name(module_name: str) -> str:
     first.") asks the administrator to find a card the store titles
     "Warehouse".
     """
+    if module_name == 'partners':
+        return 'Partners'
     module = module_registry.get(module_name)
     return (module.metadata.display_name if module else None) or module_name
 

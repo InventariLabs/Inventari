@@ -20,6 +20,7 @@ from app.models.stock_move import StockMoveReferenceType
 from app.services.audit_service import log_action_async
 
 from ._stock_quant import apply_quantity_change_async as apply_quantity_change
+from ._stock_quant import stock_figures
 from .history import log_history_async
 
 logger = get_logger(__name__)
@@ -153,6 +154,7 @@ async def delete_item(
                 'organization_id': str(item.organization_id),
                 'item_id': str(item.id),
                 'user_id': str(user.id),
+                **stock_figures(old_quantity, item.quantity),
             }
         ),
     )
@@ -211,6 +213,7 @@ async def restore_item(
     restore_qty = Decimal(str(old_qty))
 
     deleted_reason = item.deletion_reason
+    archived_quantity = item.quantity
     item.is_deleted = False
     item.deleted_at = None
     item.deleted_by = None
@@ -256,6 +259,7 @@ async def restore_item(
                 'item': item,
                 'changes': {'restored': True},
                 'user_id': str(user.id),
+                **stock_figures(archived_quantity, item.quantity),
             }
         ),
     )
@@ -344,6 +348,7 @@ async def purge_item(
         },
     )
 
+    purged_quantity = item.quantity
     await db.delete(item)
     await db.flush()
 
@@ -355,6 +360,7 @@ async def purge_item(
                 'organization_id': organization_id,
                 'item_id': str(item_id),
                 'user_id': str(user.id) if user is not None else None,
+                **stock_figures(purged_quantity, Decimal('0')),
             }
         ),
     )
