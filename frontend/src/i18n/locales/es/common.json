@@ -119,7 +119,9 @@
     "export": "Exportar plantilla",
     "import": "Importar plantilla",
     "imported": "Plantilla «{{name}}» importada.",
-    "preview_unavailable": "No se pudo generar la vista previa por un problema del servidor. El diseño en sí puede estar bien."
+    "preview_unavailable": "No se pudo generar la vista previa por un problema del servidor. El diseño en sí puede estar bien.",
+    "zoom_in": "Ampliar",
+    "fit_width": "Ajustar al ancho"
   },
   "navigation": {
     "allModules": "Todos los módulos",

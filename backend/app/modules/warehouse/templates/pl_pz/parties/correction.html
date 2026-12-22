@@ -1,11 +1,11 @@
 <div class="party-box">
   <h3>Korygowany dokument</h3>
-  {% if corrected_doc_number or document.external_reference %}
+  {% if corrected_doc_number or printed_reference %}
   {% if corrected_doc_number %}
   <div class="party-name">{{ corrected_doc_number }}</div>
   {% endif %}
-  {% if document.external_reference %}
-  <div class="party-detail">Referencja: {{ document.external_reference }}</div>
+  {% if printed_reference %}
+  <div class="party-detail">Referencja: {{ printed_reference }}</div>
   {% endif %}
   {% else %}
   <div style="color:#aaa; font-style:italic;">—</div>

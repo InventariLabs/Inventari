@@ -307,8 +307,18 @@ _PLACEHOLDER_META: dict[str, dict[str, Any]] = {
         'possibly_empty': True,
         'document_types': _types(_IN, ['CORRECTION']),
     },
+    'planned_date': {
+        'description': (
+            'Scheduled date as the header writes dates; empty once the document '
+            'is completed, where the header states it'
+        ),
+        'possibly_empty': True,
+    },
     'printed_reference': {
-        'description': 'External reference, left empty when it only repeats the order number',
+        'description': (
+            'External reference, left empty when it only repeats the order number '
+            'or the corrected document'
+        ),
         'possibly_empty': True,
     },
     'doc_type': {

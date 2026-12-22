@@ -206,9 +206,6 @@
      family. -->
 {% include 'print_header.html' %}
 
-{% if corrected_doc_number %}
-<div class="correction-ref">Korekta dokumentu: <strong>{{ corrected_doc_number }}</strong></div>
-{% endif %}
 {% if applied_corrections %}
 <div class="correction-ref">Skorygowano: <strong>{{ applied_corrections | join(', ') }}</strong></div>
 {% endif %}
@@ -236,12 +233,12 @@
 <!-- What is specific to this document and not already in the header: the
      header carries the status and the date stamps, so repeating them
      here would print the same fact twice on one page. -->
-{% if not is_correction and (document.scheduled_date or printed_reference) %}
+{% if not is_correction and (planned_date or printed_reference) %}
 <div class="meta-bar">
-  {% if document.scheduled_date %}
+  {% if planned_date %}
   <div class="meta-item">
-    <span class="meta-label">{% if document.status == 'COMPLETED' %}Data dokumentu{% else %}Planowana data{% endif %}</span>
-    <span class="meta-value">{{ document.scheduled_date }}</span>
+    <span class="meta-label">{{ labels.scheduled }}</span>
+    <span class="meta-value">{{ planned_date }}</span>
   </div>
   {% endif %}
   {% if printed_reference %}
@@ -279,9 +276,11 @@
       <th>Nazwa towaru</th>
       {% if is_correction %}
       <th class="right" style="width:70px">Delta (+/-)</th>
+      {% elif is_adjustment %}
+      <th class="right" style="width:70px">{{ labels.done }}</th>
       {% else %}
-      <th class="right" style="width:55px">{% if is_external_in %}Zamówiono{% elif is_external_out %}Zamówiono{% elif is_internal_in %}Plan{% elif is_internal_out %}Plan{% else %}Plan{% endif %}</th>
-      <th class="right" style="width:55px">{% if is_external_in %}Przyjęto{% elif is_external_out %}Wydano{% elif is_internal_in %}Przyjęto{% elif is_internal_out %}Wydano{% else %}Przeniesiono{% endif %}</th>
+      <th class="right" style="width:55px">{{ labels.expected }}</th>
+      <th class="right" style="width:55px">{{ labels.done }}</th>
       {% endif %}
       <th style="width:40px">J.m.</th>
       {% if show_value_columns %}
@@ -319,6 +318,8 @@
       <td class="right {% if line.expected_quantity >= 0 %}delta-positive{% else %}delta-negative{% endif %}">
         {% if line.expected_quantity >= 0 %}+{% endif %}{{ qty_val }}
       </td>
+      {% elif is_adjustment %}
+      <td class="right"><strong>{{ (line.done_quantity if document.status == 'COMPLETED' else line.expected_quantity) | format_qty }}</strong></td>
       {% else %}
       <td class="right">{% if line.ordered_quantity is defined and line.ordered_quantity is not none %}{{ line.ordered_quantity | format_qty }}{% elif has_ordered_lines %}—{% else %}{{ line.expected_quantity | format_qty }}{% endif %}</td>
       <td class="right"><strong>{{ line.done_quantity | format_qty }}</strong></td>
@@ -350,7 +351,7 @@
     {% if line.discrepancy_code and not is_correction %}
     <tr style="background:#fff0f0;">
       <td></td>
-      <td colspan="{{ 3 + (4 if show_tax_column else (2 if show_value_columns else 0)) + (1 if show_line_status else 0) }}" style="font-size:8pt; color:#dc2626; padding:3px 5px;">
+      <td colspan="{{ (2 if is_adjustment else 3) + (4 if show_tax_column else (2 if show_value_columns else 0)) + (1 if show_line_status else 0) }}" style="font-size:8pt; color:#dc2626; padding:3px 5px;">
         ⚠ Odchylenie: {{ discrepancy_map.get(line.discrepancy_code, line.discrepancy_code) }}{% if line.discrepancy_reason %} — {{ line.discrepancy_reason }}{% endif %}
       </td>
     </tr>
@@ -361,12 +362,13 @@
   <tfoot>
     <tr>
       <td colspan="2"></td>
-      {% if (is_external_in or is_external_out) and has_ordered_lines %}
+      {% if is_adjustment %}
+      {% elif (is_external_in or is_external_out) and has_ordered_lines %}
       <td class="right">{{ quantity_total('ordered', total_ordered) }}</td>
       {% else %}
       <td class="right">{{ quantity_total('expected', total_expected) }}</td>
       {% endif %}
-      <td class="right">{{ quantity_total('done', total_done) }}</td>
+      <td class="right">{% if is_adjustment and document.status != 'COMPLETED' %}{{ quantity_total('expected', total_expected) }}{% else %}{{ quantity_total('done', total_done) }}{% endif %}</td>
       <td></td>
       {% if show_value_columns %}
       <td></td>

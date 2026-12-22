@@ -119,7 +119,9 @@
     "export": "Exporter le modèle",
     "import": "Importer un modèle",
     "imported": "Modèle « {{name}} » importé.",
-    "preview_unavailable": "L'aperçu n'a pas pu être généré à cause d'un problème de serveur. La mise en page elle-même est peut-être correcte."
+    "preview_unavailable": "L'aperçu n'a pas pu être généré à cause d'un problème de serveur. La mise en page elle-même est peut-être correcte.",
+    "zoom_in": "Agrandir",
+    "fit_width": "Ajuster à la largeur"
   },
   "navigation": {
     "allModules": "Tous les modules",

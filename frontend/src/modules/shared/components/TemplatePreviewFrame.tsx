@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ZoomIn, ZoomOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/Button";
@@ -26,6 +27,8 @@ const SHEET_WIDTH_PX = 794;
  * the issuer block. Given only a phone-wide viewport they cannot shrink — the
  * codes then run over the name and past the right edge. Scaling the whole
  * sheet keeps those positions as the paper has them and shows all of it.
+ * On a phone that is too small to read, so a narrow frame also offers the
+ * sheet at its own size, to scroll across.
  */
 function ScaledSheet({
   srcDoc,
@@ -38,6 +41,10 @@ function ScaledSheet({
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const [zoomed, setZoomed] = useState(false);
+  const { t } = useTranslation(["common"]);
+  const actualSize = zoomed && scale < 1;
+  const shown = actualSize ? 1 : scale;
 
   useLayoutEffect(() => {
     const frame = frameRef.current;
@@ -55,21 +62,39 @@ function ScaledSheet({
   }, []);
 
   return (
-    <div ref={frameRef} className={`overflow-hidden ${className}`}>
-      <iframe
-        srcDoc={srcDoc}
-        title={title}
-        sandbox=""
-        style={{
-          display: "block",
-          width: SHEET_WIDTH_PX,
-          height: `${100 / scale}%`,
-          margin: "0 auto",
-          border: 0,
-          transform: `scale(${scale})`,
-          transformOrigin: "top left",
-        }}
-      />
+    <div className="space-y-2">
+      {scale < 1 && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          leftIcon={zoomed ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
+          onClick={() => setZoomed(!zoomed)}
+        >
+          {zoomed
+            ? t("common:templates.fit_width")
+            : t("common:templates.zoom_in")}
+        </Button>
+      )}
+      <div
+        ref={frameRef}
+        className={`${actualSize ? "overflow-x-auto overflow-y-hidden" : "overflow-hidden"} ${className}`}
+      >
+        <iframe
+          srcDoc={srcDoc}
+          title={title}
+          sandbox=""
+          style={{
+            display: "block",
+            width: SHEET_WIDTH_PX,
+            height: `${100 / shown}%`,
+            margin: "0 auto",
+            border: 0,
+            transform: `scale(${shown})`,
+            transformOrigin: "top left",
+          }}
+        />
+      </div>
     </div>
   );
 }

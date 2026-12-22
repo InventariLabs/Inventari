@@ -119,7 +119,9 @@
     "export": "Vorlage exportieren",
     "import": "Vorlage importieren",
     "imported": "Vorlage „{{name}}“ importiert.",
-    "preview_unavailable": "Die Vorschau konnte wegen eines Serverproblems nicht erstellt werden. Das Layout selbst ist möglicherweise in Ordnung."
+    "preview_unavailable": "Die Vorschau konnte wegen eines Serverproblems nicht erstellt werden. Das Layout selbst ist möglicherweise in Ordnung.",
+    "zoom_in": "Vergrößern",
+    "fit_width": "An Breite anpassen"
   },
   "navigation": {
     "allModules": "Alle Module",

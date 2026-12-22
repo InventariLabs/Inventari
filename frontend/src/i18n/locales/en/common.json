@@ -119,7 +119,9 @@
     "export": "Export template",
     "import": "Import template",
     "imported": "Imported \"{{name}}\".",
-    "preview_unavailable": "The preview could not be rendered because of a server problem. The layout itself may be fine."
+    "preview_unavailable": "The preview could not be rendered because of a server problem. The layout itself may be fine.",
+    "zoom_in": "Zoom in",
+    "fit_width": "Fit to width"
   },
   "navigation": {
     "allModules": "All modules",
