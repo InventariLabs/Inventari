@@ -25,7 +25,10 @@ from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.approvals.models import ApprovalWorkflow
-from app.modules.warehouse.tests.integration._documents import create_document
+from app.modules.warehouse.tests.integration._documents import (
+    confirm_document,
+    create_document,
+)
 
 
 def _detail(client: TestClient, headers: dict[str, str], doc_id: str) -> dict[str, Any]:
@@ -80,17 +83,6 @@ def _draft(
     return str(created['id'])
 
 
-def _confirm(
-    client: TestClient, headers: dict[str, str], doc_id: str
-) -> dict[str, Any]:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=headers
-    )
-    assert resp.status_code == status.HTTP_200_OK, resp.text
-    body: dict[str, Any] = resp.json()
-    return body
-
-
 def _at(value: str) -> datetime:
     return datetime.fromisoformat(value)
 
@@ -113,7 +105,7 @@ class TestDocumentStatusTimelineRecordsEveryStep:
         doc_id = _draft(
             client, doc_auth_headers, doc_partner, doc_target_location, doc_item
         )
-        submitted = _confirm(client, doc_auth_headers, doc_id)
+        submitted = confirm_document(client, doc_auth_headers, doc_id)
         assert submitted['status'] == 'PENDING_APPROVAL'
         assert submitted['confirmed_at'] is not None
         assert [step['status'] for step in submitted['status_history']] == [
@@ -168,7 +160,7 @@ class TestDocumentStatusTimelineRecordsEveryStep:
         doc_id = _draft(
             client, doc_auth_headers, doc_partner, doc_target_location, doc_item
         )
-        submitted = _confirm(client, doc_auth_headers, doc_id)
+        submitted = confirm_document(client, doc_auth_headers, doc_id)
         approver = h.create_user(doc_org, email='timeline-rejecter@example.com')
         reject = client.post(
             f'/api/v1/approvals/documents/{doc_id}/reject',
@@ -210,7 +202,7 @@ class TestDocumentStatusTimelineRecordsEveryStep:
         doc_id = _draft(
             client, doc_auth_headers, doc_partner, doc_target_location, doc_item
         )
-        confirmed = _confirm(client, doc_auth_headers, doc_id)
+        confirmed = confirm_document(client, doc_auth_headers, doc_id)
         assert confirmed['status'] == 'CONFIRMED'
 
         canceller = h.create_user(doc_org, email='timeline-canceller@example.com')
@@ -262,7 +254,7 @@ class TestDocumentStatusTimelineRecordsEveryStep:
         doc_id = _draft(
             client, doc_auth_headers, doc_partner, doc_target_location, doc_item
         )
-        _confirm(client, doc_auth_headers, doc_id)
+        confirm_document(client, doc_auth_headers, doc_id)
         approver = h.create_user(doc_org, email='timeline-round@example.com')
         reject = client.post(
             f'/api/v1/approvals/documents/{doc_id}/reject',
@@ -270,7 +262,7 @@ class TestDocumentStatusTimelineRecordsEveryStep:
         )
         assert reject.status_code == status.HTTP_200_OK, reject.text
 
-        second = _confirm(client, doc_auth_headers, doc_id)
+        second = confirm_document(client, doc_auth_headers, doc_id)
         assert second['status'] == 'PENDING_APPROVAL'
         approve = client.post(
             f'/api/v1/approvals/documents/{doc_id}/approve',
