@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The stock list no longer shows one expiry date as if it held for the whole
+  row. Where part of a row's quantity has a later date or none, the date reads
+  "Earliest expiry …, not for the whole quantity", and records that are used
+  up no longer set it. The stock API says the same in `expiry_date_varies`.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they

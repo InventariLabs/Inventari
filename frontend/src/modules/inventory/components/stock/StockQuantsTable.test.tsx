@@ -18,6 +18,7 @@ const row = (overrides: Partial<StockQuantRow>): StockQuantRow => ({
   lot_name: null,
   lot_status: null,
   expiry_date: null,
+  expiry_date_varies: false,
   at_partner_name: null,
   ...overrides,
 });
@@ -77,5 +78,24 @@ describe("two records of one product on one shelf that name no batch", () => {
     expect(await screen.findAllByText(/^Expires /)).toHaveLength(2);
     expect(screen.getByText(/Mar 15, 2024/)).toBeInTheDocument();
     expect(screen.getByText(/Jun 30, 2024/)).toBeInTheDocument();
+  });
+});
+
+describe("a row whose date does not hold for all of it", () => {
+  it("says the date is the earliest, not the whole quantity's", async () => {
+    serveLocations([{ id: "home", name: "Shelf A", parent_id: null }]);
+
+    render(
+      <StockQuantsTable
+        rows={[row({ expiry_date: "2027-01-23", expiry_date_varies: true })]}
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        "Earliest expiry Jan 23, 2027, not for the whole quantity",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Expires /)).not.toBeInTheDocument();
   });
 });
