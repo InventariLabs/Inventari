@@ -16,6 +16,7 @@ from app.core.public_api import core_api
 from . import document_types as dt
 from ._document_current import attach_current_figures_async
 from ._document_day import zone_name
+from ._document_status_history import attach_status_history_async
 from ._line_reversals import (
     applied_correction_deltas_async,
     correctable_quantities_async,
@@ -228,6 +229,14 @@ async def _attach_corrected_types(
             doc.corrects_document_type = types.get(doc.corrects_document_id)  # type: ignore[attr-defined]
 
 
+async def document_answer_async(
+    db: AsyncSession, org_id: UUID, document: Document
+) -> DocumentSchema:
+    """A document as a mutation answers with it, timeline included."""
+    await attach_status_history_async(db, org_id, document)
+    return DocumentSchema.model_validate(document)
+
+
 async def get_document(
     db: AsyncSession,
     org_id: UUID,
@@ -263,6 +272,7 @@ async def get_document(
         await _attach_stock_used_since(db, org_id, doc)
         await _attach_source_orders(db, org_id, doc)
         await attach_current_figures_async(db, org_id, doc)
+        await attach_status_history_async(db, org_id, doc)
         doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
             db, org_id, doc.partner_id
         )

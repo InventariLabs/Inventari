@@ -23,6 +23,7 @@ from app.i18n import Language
 from app.i18n.service import get_unit_label, stated_quantity
 
 from . import document_types as dt
+from ._document_status_history import record_status_change
 from ._document_workflow_helpers import (  # noqa: F401
     _apply_execution_quantities,
     _apply_line_tax_rates,
@@ -1088,6 +1089,13 @@ async def create_document(
     doc.number = temporary_number()
     db.add(doc)
     await db.flush()
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.DRAFT.value,
+        changed_by=user_id,
+        changed_at=doc.created_at,
+    )
     recompute_document_values(doc)
     await core_api.audit_log.log_action_async(
         db,

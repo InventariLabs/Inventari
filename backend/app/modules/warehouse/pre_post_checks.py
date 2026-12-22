@@ -31,6 +31,7 @@ from app.core.contracts import (
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
+from ._document_status_history import record_status_change
 from .models import DocumentStatus
 
 if TYPE_CHECKING:
@@ -216,6 +217,13 @@ async def lift_a_stood_down_hold_async(
         return False
     doc.status = DocumentStatus.CONFIRMED.value
     doc.held_by = None
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.CONFIRMED.value,
+        old_status=DocumentStatus.PENDING_APPROVAL.value,
+        changed_by=user_id,
+    )
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,

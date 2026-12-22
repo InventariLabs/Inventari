@@ -14010,6 +14010,10 @@ export interface components {
             total_stages?: number | null;
             /** Created At */
             created_at?: string | null;
+            /** Created By */
+            created_by?: string | null;
+            /** Created By Name */
+            created_by_name?: string | null;
             /**
              * Decisions
              * @default []
@@ -18315,6 +18319,8 @@ export interface components {
             /** Currency */
             currency: string | null;
             approval?: components["schemas"]["ApprovalSnapshot"] | null;
+            /** Status History */
+            status_history?: components["schemas"]["DocumentStatusChangeSchema"][];
             /**
              * Hold Stood Down
              * @default false
@@ -18383,6 +18389,30 @@ export interface components {
          * @enum {string}
          */
         DocumentStatus: "DRAFT" | "PENDING_APPROVAL" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+        /**
+         * DocumentStatusChangeSchema
+         * @description One step on a document's status timeline.
+         */
+        DocumentStatusChangeSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Old Status */
+            old_status?: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed By */
+            changed_by?: string | null;
+            /** Changed By Name */
+            changed_by_name?: string | null;
+        };
         /**
          * DocumentSummary
          * @description Minimal document summary used in correction references.
@@ -29271,6 +29301,8 @@ export interface components {
             /** Currency */
             currency: string | null;
             approval?: components["schemas"]["ApprovalSnapshot"] | null;
+            /** Status History */
+            status_history?: components["schemas"]["DocumentStatusChangeSchema"][];
             /**
              * Hold Stood Down
              * @default false

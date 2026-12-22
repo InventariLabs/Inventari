@@ -17,6 +17,7 @@ from app.core.contracts.dtos import UserContextDTO
 from app.core.deps import get_async_db, get_current_user_context, require_org
 from app.core.exceptions import ServiceRejectionError, map_service_errors
 
+from .document_query_service import document_answer_async
 from .partner_settlement import (
     PartnerSettlementCreate,
     PartnerSold,
@@ -48,11 +49,10 @@ async def settle_with_partner(
     the price given, posted in one press; the rest stays. ``Idempotency-Key``
     names the press, as on ``POST /documents/post``.
     """
-    return DocumentSchema.model_validate(
-        await settle_with_partner_async(
-            db, org_id, data, current_user.id, post_key=idempotency_key
-        )
+    doc = await settle_with_partner_async(
+        db, org_id, data, current_user.id, post_key=idempotency_key
     )
+    return await document_answer_async(db, org_id, doc)
 
 
 @router.get('/partner-settlements/sold', response_model=PartnerSold)
