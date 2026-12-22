@@ -1404,6 +1404,8 @@
       "title": "Lieferung von {{partner}}",
       "progress_one": "{{count}} von {{total}}",
       "progress_other": "{{count}} von {{total}}",
+      "documentNumber": "Dokument {{number}}",
+      "lines": "Positionen",
       "scanPrompt": "Beliebiges Produkt scannen",
       "scanLocation": "Etikett des Lagerorts scannen",
       "scanned": "Gescannt",

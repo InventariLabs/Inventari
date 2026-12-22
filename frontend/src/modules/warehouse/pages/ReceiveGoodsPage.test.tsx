@@ -3305,8 +3305,15 @@ describe("ReceiveGoodsPage", () => {
 
       // The first confirmed count makes the receipt; its own page opens the
       // receiving session — the camera, the stepper, the location.
+      const card = await screen.findByRole("region", {
+        name: "Jasmine Rice",
+      });
+      const count = within(card).getByRole("spinbutton");
+      expect(count).toHaveValue(0);
+      await user.clear(count);
+      await user.type(count, "40");
       await user.click(
-        await screen.findByRole("button", {
+        screen.getByRole("button", {
           name: "Correct, finish receiving",
         }),
       );
