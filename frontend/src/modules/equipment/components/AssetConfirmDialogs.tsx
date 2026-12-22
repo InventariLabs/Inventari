@@ -52,7 +52,7 @@ export function AssetConfirmDialogs({
       <ConfirmDialog
         open={showBulkRetireConfirm}
         title={t("list.confirm_bulk_retire", { count: selectedCount })}
-        message={t("list.confirm_bulk_retire_msg")}
+        message={t("list.confirm_bulk_retire_msg", { count: selectedCount })}
         confirmLabel={t("actions.bulk_retire")}
         cancelLabel={t("common:actions.cancel", "Cancel")}
         variant="default"
@@ -63,7 +63,7 @@ export function AssetConfirmDialogs({
       <ConfirmDialog
         open={showBulkArchiveConfirm}
         title={t("list.confirm_bulk_archive", { count: selectedCount })}
-        message={t("list.confirm_bulk_archive_msg")}
+        message={t("list.confirm_bulk_archive_msg", { count: selectedCount })}
         confirmLabel={t("actions.bulk_archive", "Archive")}
         cancelLabel={t("common:actions.cancel", "Cancel")}
         variant="warning"

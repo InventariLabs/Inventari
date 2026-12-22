@@ -77,7 +77,7 @@
       "categories_read": "Odczyt listy kategorii",
       "locations_read": "Odczyt miejsc",
       "org_read": "Odczyt danych organizacji",
-      "org_settings_write": "Administrowanie organizacją: połączenia AI, szablony dokumentów sprzętu, nazewnictwo SKU w całej organizacji i rejestr kluczy API"
+      "org_settings_write": "Zmiana ustawień organizacji: połączenia AI, szablony dokumentów sprzętu, nazewnictwo SKU w całej organizacji i rejestr kluczy API"
     },
     "loadFailed": "Nie udało się wczytać, co może klucz."
   },

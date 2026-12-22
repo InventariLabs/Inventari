@@ -31,7 +31,7 @@
   "emptyFilteredDescription": "Borre la búsqueda o el filtro de estado.",
   "noOrders": "Aún no hay órdenes de compra",
   "noOrdersDescription": "Cree su primera orden de compra para comenzar.",
-  "noOrdersDescriptionReadOnly": "Los pedidos de compra aparecerán aquí cuando alguien los haga.",
+  "noOrdersDescriptionReadOnly": "Las órdenes de compra aparecerán aquí cuando alguien las haga.",
   "notFound": "Orden de compra no encontrada",
   "scheduled": "Programado",
   "downloadPdf": "Descargar PDF",
@@ -362,7 +362,7 @@
     "status": "Estado",
     "supplier": "Proveedor",
     "lines": "Líneas",
-    "scheduled": "Fecha prevista",
+    "scheduled": "Programado",
     "received": "Recibido",
     "total": "Total (bruto)",
     "actions": "Acciones"

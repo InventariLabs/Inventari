@@ -348,7 +348,7 @@ export function DocumentMetadataGrid({
 
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-border text-sm">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
         <div>
           <p className="text-xs text-on-muted mb-0.5">
             {t("warehouse:fields.createdAt")}

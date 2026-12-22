@@ -122,16 +122,16 @@
     "newTitle": "Nowa rezerwacja",
     "who": "Kto bierze",
     "whoKinds": {
-      "partner": "Kontrahent",
+      "partner": "Partner",
       "member": "Pracownik",
       "external": "Ktoś spoza systemu"
     },
-    "partner": "Kontrahent",
-    "choosePartner": "Wybierz kontrahenta",
+    "partner": "Partner",
+    "choosePartner": "Wybierz partnera",
     "createNewPartner": "Utwórz nowego partnera",
-    "searchPartner": "Szukaj kontrahenta",
-    "noPartnersFound": "Nie znaleziono kontrahentów",
-    "cannotCreatePartner": "Twoje konto nie może dodawać kontrahentów. Poproś administratora o dodanie tego kontrahenta.",
+    "searchPartner": "Szukaj partnera",
+    "noPartnersFound": "Nie znaleziono partnerów",
+    "cannotCreatePartner": "Twoje konto nie może dodawać partnerów. Poproś administratora o dodanie tego partnera.",
     "member": "Pracownik",
     "chooseMember": "Wybierz pracownika",
     "name": "Imię i nazwisko",
@@ -347,7 +347,7 @@
       },
       "borrower": {
         "title": "Biorący bez konta",
-        "body": "Rezerwację można zrobić na kontrahenta, członka organizacji albo inną osobę. Imię z adresem e-mail zapisuje się jako kontrahent, jeśli możesz ich dodawać, i zbiera jej historię."
+        "body": "Rezerwację można zrobić na partnera, członka organizacji albo inną osobę. Imię z adresem e-mail zapisuje się jako partner, jeśli możesz ich dodawać, i zbiera jej historię."
       }
     },
     "rulesTitle": "Zasady, których moduł pilnuje",

@@ -53,7 +53,7 @@
   "itemRestored": "Produkt przywrócony",
   "itemPurged": "Produkt trwale usunięty",
   "noArchivedItems": "Brak zarchiwizowanych produktów",
-  "noArchivedItemsDesc": "Usunięte produkty pojawią się tutaj. Możesz je przywrócić lub trwale usunąć.",
+  "noArchivedItemsDesc": "Zarchiwizowane produkty pojawią się tutaj. Możesz je przywrócić lub trwale usunąć.",
   "swipeExit": {
     "title": "Zużyte czy wyrzucone?",
     "used": "Zużyte",
@@ -706,8 +706,8 @@
     "movePromptEmpty": "Wybierz nowe miejsce dla produktu {{name}}.",
     "moveSuccessEmpty": "Przeniesiono {{name}}"
   },
-  "noArchivedItemsDescRestoreOnly": "Usunięte produkty trafiają tutaj i można je przywrócić.",
-  "noArchivedItemsDescViewOnly": "Usunięte produkty trafiają tutaj. To konto może je tylko oglądać.",
+  "noArchivedItemsDescRestoreOnly": "Zarchiwizowane produkty trafiają tutaj i można je przywrócić.",
+  "noArchivedItemsDescViewOnly": "Zarchiwizowane produkty trafiają tutaj. To konto może je tylko oglądać.",
   "archivedSearchPlaceholder": "Szukaj w archiwum…",
   "archivedNoMatches": "Żaden zarchiwizowany produkt nie pasuje do tej nazwy.",
   "archivedNoMatchesDesc": "Sprawdź pisownię albo wyczyść wyszukiwanie, żeby zobaczyć całe archiwum.",

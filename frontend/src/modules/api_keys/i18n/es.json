@@ -77,7 +77,7 @@
       "categories_read": "Leer la lista de categorías",
       "locations_read": "Leer las ubicaciones",
       "org_read": "Leer los datos de la organización",
-      "org_settings_write": "Administrar la organización: conexiones de IA, plantillas de documentos de equipos, la nomenclatura de SKU de toda la organización y el registro de claves API"
+      "org_settings_write": "Cambiar ajustes de la organización: conexiones de IA, plantillas de documentos de equipos, la nomenclatura de SKU de toda la organización y el registro de claves API"
     },
     "loadFailed": "No se pudo cargar lo que puede hacer una clave."
   },

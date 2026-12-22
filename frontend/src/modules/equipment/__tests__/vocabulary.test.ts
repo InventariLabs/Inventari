@@ -130,7 +130,7 @@ describe("equipment vocabulary (the naming decision, as a measure)", () => {
     }
   });
 
-  it("a location's contents are counted in the cross-module word, never the module's own", () => {
+  it("a count that can span modules uses the cross-module word, never the module's own", () => {
     const exempt = new Set(Object.keys(map.recordExempt));
     for (const prefix of map.recordKeyPrefixes) {
       for (const lang of languages) {

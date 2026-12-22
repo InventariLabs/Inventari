@@ -47,7 +47,7 @@ _PO_SPECIFIC_EN: dict[str, str] = {
 }
 
 _PO_SPECIFIC_PL: dict[str, str] = {
-    'document': 'Zamówienie zakupowe',
+    'document': 'Zamówienie zakupu',
     'number': 'Numer',
     'date': 'Data',
     'partner': 'Dostawca',

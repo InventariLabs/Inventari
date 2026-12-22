@@ -229,7 +229,7 @@
         "readOnly": "lecture seule"
       },
       "memberRoleGroups": {
-        "builtin": "Niveaux intégrés",
+        "builtin": "Rôles intégrés",
         "custom": "Rôles personnalisés",
         "customBadge": "Personnalisé"
       },
@@ -1030,7 +1030,7 @@
     },
     "rbac": {
       "builtInBadge": "Intégré",
-      "builtInNote": "Les niveaux intégrés sont les mêmes dans chaque organisation ; leurs autorisations ne peuvent donc pas être modifiées. Pour accorder un autre ensemble, créez votre propre rôle :",
+      "builtInNote": "Les rôles intégrés sont les mêmes dans chaque organisation ; leurs autorisations ne peuvent donc pas être modifiées. Pour accorder un autre ensemble, créez votre propre rôle :",
       "carriedPermissions": "Ce rôle détient aussi {{n}} autorisations de modules désactivés. Elles sont conservées telles quelles.",
       "missingReads": "Ce rôle accorde des actions dans des modules dont il ne peut pas lire les listes : ajoutez « {{permissions}} », sinon un membre verra ces modules et un refus sur chaque liste. Vous pouvez tout de même l’enregistrer tel quel.",
       "countColumn": "Autorisations",
@@ -1038,7 +1038,7 @@
       "createHint": "Vous choisirez les autorisations à l'étape suivante.",
       "createRole": "Créer un rôle",
       "createSuccess": "Rôle créé.",
-      "deleteBlocked": "Ces personnes détiennent encore ce rôle. Donnez-leur d'abord un autre rôle depuis la liste des membres — le supprimer maintenant les ramènerait à leur niveau intégré, ce qui pour un rôle restrictif signifie plus d'accès, pas moins.",
+      "deleteBlocked": "Ces personnes détiennent encore ce rôle. Donnez-leur d'abord un autre rôle depuis la liste des membres — le supprimer maintenant les ramènerait à leur rôle intégré, ce qui pour un rôle restrictif signifie plus d'accès, pas moins.",
       "deleteError": "Échec de la suppression du rôle.",
       "deleteMessage": "Personne ne détient ce rôle, rien ne change pour qui que ce soit.",
       "deleteSuccess": "Rôle supprimé.",
@@ -1274,8 +1274,8 @@
     "locationCount_other": "{{count}} emplacements",
     "recordCount_one": "{{count}} enregistrement",
     "recordCount_other": "{{count}} enregistrements",
-    "recordCountMore_one": "plus de {{count}} enregistrement",
-    "recordCountMore_other": "plus de {{count}} enregistrements",
+    "productCount_other": "{{count}} produits",
+    "productCount_one": "{{count}} produit",
     "journal": {
       "title": "Derniers mouvements",
       "link": "Journal",

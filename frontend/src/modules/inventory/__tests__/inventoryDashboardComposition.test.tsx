@@ -178,6 +178,14 @@ function serve({
       }),
     ),
     http.get("*/shopping-lists", () => HttpResponse.json(onePage([]))),
+    http.get("/api/v1/items/aggregates", () =>
+      HttpResponse.json({
+        count: total,
+        product_count: total,
+        total_weight: 0,
+        total_value: 0,
+      }),
+    ),
     http.post("*/shopping-lists", () => {
       shoppingListPosts += 1;
       return HttpResponse.json({ id: "new" });
@@ -196,7 +204,7 @@ function serve({
       const limit = Number(p.get("limit") ?? items.length);
       return HttpResponse.json({
         items: items.slice(0, limit),
-        total: p.get("limit") === "1" ? total : items.length,
+        total: items.length,
         offset: 0,
         limit,
         has_more: items.length > limit,
@@ -284,7 +292,7 @@ describe("the inventory overview", () => {
       await screen.findByRole("heading", { name: "All under control" }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText("In all: 76 records in 2 locations"),
+      await screen.findByText("In all: 76 products in 2 locations"),
     ).toBeInTheDocument();
     await settle();
   });
@@ -299,7 +307,7 @@ describe("the inventory overview", () => {
         if (p.get("only_expired")) await held;
         return HttpResponse.json({
           items: [],
-          total: p.get("limit") === "1" ? 76 : 0,
+          total: 0,
           offset: 0,
           limit: Number(p.get("limit")),
           has_more: false,
@@ -446,7 +454,7 @@ describe("the inventory overview", () => {
         }
         return HttpResponse.json({
           items: [],
-          total: p.get("limit") === "1" ? 76 : 0,
+          total: 0,
           offset: 0,
           limit: Number(p.get("limit")),
           has_more: false,

@@ -38,9 +38,9 @@
     "storageRestored": "Location restored"
   },
   "detail": {
-    "records": "Records ({{count}})",
-    "records_one": "Record ({{count}})",
-    "records_other": "Records ({{count}})",
+    "products": "Products ({{count}})",
+    "products_one": "Product ({{count}})",
+    "products_other": "Products ({{count}})",
     "table": {
       "product": "Product",
       "quantity": "Quantity",
@@ -351,9 +351,8 @@
   },
   "contents": {
     "emptyTitle": "Nothing inside this location",
-    "emptyDescriptionNone": "It holds no records and has no locations inside.",
-    "emptyDescription_one": "Its {{count}} record is on the Products tab.",
-    "emptyDescription_other": "Its {{count}} records are on the Products tab.",
+    "emptyDescriptionNone": "It holds no products and has no locations inside.",
+    "emptyDescription": "Its products are on the Products tab.",
     "noLocationsInside": "No locations inside",
     "showProducts": "Show products",
     "selected_one": "{{count}} location selected",
@@ -369,9 +368,8 @@
   },
   "products": {
     "includeInside": "Include locations inside",
-    "noneHere": "No records directly here",
-    "insideDescription_one": "{{count}} record is in the locations inside.",
-    "insideDescription_other": "{{count}} records are in the locations inside.",
+    "noneHere": "No products directly here",
+    "insideDescription": "There are products in the locations inside.",
     "includingInside_one": "Including 1 location inside",
     "includingInside_other": "Including {{count}} locations inside"
   },

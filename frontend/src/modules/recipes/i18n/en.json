@@ -20,7 +20,7 @@
     "clear_tags": "Clear",
     "show_more_tags": "Show all tags",
     "show_less_tags": "Show less",
-    "ready_to_cook": "Ready to cook ({{total}})",
+    "ready_to_cook": "I can cook ({{total}})",
     "almost_ready": "Nearly there ({{total}})",
     "sort_newest": "Recently changed",
     "sort_name": "Name A-Z",

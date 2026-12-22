@@ -871,7 +871,7 @@
     "minDelta": "Можно списать не более {{max}}",
     "lineNotesPlaceholder": "Причина для этой строки",
     "creating": "Создание…",
-    "created": "Создана корректировка {{number}}",
+    "created": "Создано: {{number}}",
     "createButton": "Создать корректировку (строк: {{count}})",
     "createButton_one": "Создать корректировку ({{count}} строка)",
     "createButton_few": "Создать корректировку (строк: {{count}})",
@@ -2054,7 +2054,6 @@
     "phone": {
       "greeting": "Здравствуйте, {{name}}",
       "tasksTitle": "Мои задачи на сегодня",
-      "allTasksTitle": "Задачи на сегодня",
       "tasksOrder": "по порядку"
     },
     "todo": {

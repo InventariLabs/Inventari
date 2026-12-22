@@ -20,7 +20,7 @@
     "clear_tags": "Wyczyść",
     "show_more_tags": "Pokaż wszystkie tagi",
     "show_less_tags": "Pokaż mniej",
-    "ready_to_cook": "Można ugotować ({{total}})",
+    "ready_to_cook": "Mogę ugotować ({{total}})",
     "almost_ready": "Brakuje niewiele ({{total}})",
     "sort_newest": "Ostatnio zmienione",
     "sort_name": "Nazwa A-Z",

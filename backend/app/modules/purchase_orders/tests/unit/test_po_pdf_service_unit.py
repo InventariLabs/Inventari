@@ -286,13 +286,13 @@ class TestGeneratePoPdf:
             lines=[],
         )
         context = build_po_context(po, lang='pl')
-        assert context['labels']['document'] == 'Zamówienie zakupowe'
+        assert context['labels']['document'] == 'Zamówienie zakupu'
         assert context['labels']['partner'] == 'Dostawca'
         assert context['doc_status_map']['DRAFT'] == 'Projekt'
         # follow-up: po_title is the localized label, not an English
         # literal — and tax_pct rides every line so the template's VAT column
         # prints the line rate instead of 0.00%.
-        assert context['po_title'] == 'Zamówienie zakupowe'
+        assert context['po_title'] == 'Zamówienie zakupu'
 
     def test_build_po_context_lines_carry_tax_pct(self) -> None:
         """The VAT column needs tax_pct per line, or it renders 0.00%."""

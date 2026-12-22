@@ -110,7 +110,7 @@ describe("MaintenanceTab — the service entries", () => {
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Failed to delete the service entry",
+      "Failed to delete the maintenance entry",
     );
     expect(dialog).toBeInTheDocument();
   });

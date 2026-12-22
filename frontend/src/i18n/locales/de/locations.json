@@ -38,9 +38,9 @@
     "storageRestored": "Lagerort wiederhergestellt"
   },
   "detail": {
-    "records": "Datensätze ({{count}})",
-    "records_one": "Datensatz ({{count}})",
-    "records_other": "Datensätze ({{count}})",
+    "products": "Produkte ({{count}})",
+    "products_one": "Produkt ({{count}})",
+    "products_other": "Produkte ({{count}})",
     "table": {
       "product": "Produkt",
       "quantity": "Menge",
@@ -345,9 +345,8 @@
   },
   "contents": {
     "emptyTitle": "In diesem Lagerort ist nichts",
-    "emptyDescriptionNone": "Hier sind keine Datensätze und keine Lagerorte darin.",
-    "emptyDescription_one": "Sein {{count}} Datensatz ist auf der Registerkarte Produkte.",
-    "emptyDescription_other": "Seine {{count}} Datensätze sind auf der Registerkarte Produkte.",
+    "emptyDescriptionNone": "Hier sind keine Produkte und keine Lagerorte darin.",
+    "emptyDescription": "Seine Produkte sind auf der Registerkarte Produkte.",
     "noLocationsInside": "Keine Lagerorte darin",
     "showProducts": "Produkte anzeigen",
     "selected_one": "{{count}} Lagerort ausgewählt",
@@ -363,9 +362,8 @@
   },
   "products": {
     "includeInside": "Lagerorte darin einschließen",
-    "noneHere": "Hier direkt keine Datensätze",
-    "insideDescription_one": "{{count}} Datensatz liegt in den Lagerorten darin.",
-    "insideDescription_other": "{{count}} Datensätze liegen in den Lagerorten darin.",
+    "noneHere": "Hier direkt keine Produkte",
+    "insideDescription": "In den Lagerorten darin liegen Produkte.",
     "includingInside_one": "Einschließlich 1 Lagerort darin",
     "includingInside_other": "Einschließlich {{count}} Lagerorten darin"
   },

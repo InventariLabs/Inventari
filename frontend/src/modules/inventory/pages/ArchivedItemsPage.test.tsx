@@ -518,7 +518,7 @@ describe("ArchivedItemsPage", () => {
     expect(screen.queryByText(/switched off/i)).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        "Deleted products appear here. This account can only view them.",
+        "Archived products appear here. This account can only view them.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Products you delete/i)).not.toBeInTheDocument();

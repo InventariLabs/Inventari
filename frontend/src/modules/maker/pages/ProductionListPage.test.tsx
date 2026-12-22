@@ -142,7 +142,7 @@ describe("ProductionListPage tools over an empty list", () => {
       screen.queryByPlaceholderText("Search by what is made…"),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Draft" }),
+      screen.queryByRole("button", { name: "Planned" }),
     ).not.toBeInTheDocument();
     // The empty state keeps its own way of putting something in the list.
     expect(screen.getByText("No batches yet")).toBeInTheDocument();

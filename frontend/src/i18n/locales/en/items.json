@@ -53,7 +53,7 @@
   "itemRestored": "Product restored",
   "itemPurged": "Product permanently deleted",
   "noArchivedItems": "No archived products",
-  "noArchivedItemsDesc": "Products you delete will appear here. You can restore or permanently remove them.",
+  "noArchivedItemsDesc": "Archived products appear here. You can restore or permanently remove them.",
   "swipeExit": {
     "title": "Consumed or thrown away?",
     "used": "Consumed",
@@ -654,8 +654,8 @@
     "movePromptEmpty": "Choose a new location for {{name}}.",
     "moveSuccessEmpty": "Moved {{name}}"
   },
-  "noArchivedItemsDescRestoreOnly": "Products you delete will appear here, and you can put them back.",
-  "noArchivedItemsDescViewOnly": "Deleted products appear here. This account can only view them.",
+  "noArchivedItemsDescRestoreOnly": "Archived products appear here, and you can put them back.",
+  "noArchivedItemsDescViewOnly": "Archived products appear here. This account can only view them.",
   "archivedSearchPlaceholder": "Search archived products…",
   "archivedNoMatches": "No archived product matches that name.",
   "archivedNoMatchesDesc": "Check the spelling or clear the search to see the whole archive.",

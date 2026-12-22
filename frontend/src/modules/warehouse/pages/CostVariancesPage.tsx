@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ReceiptText } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination, TableOrCards } from "@/module-sdk";
 import { ScrollRow } from "@/components/ui/ScrollRow";
 import { QueryFailure } from "@/components/ui/QueryResult";
@@ -181,9 +183,11 @@ export default function CostVariancesPage() {
       </p>
 
       {data.items.length === 0 ? (
-        <Card className="p-6 text-sm text-on-secondary">
-          {t("costVariances.empty")}
-        </Card>
+        <EmptyState
+          icon={ReceiptText}
+          title={t("costVariances.empty")}
+          description={t("costVariances.emptyHint")}
+        />
       ) : (
         <Card className="p-4 sm:p-5">
           <TableOrCards

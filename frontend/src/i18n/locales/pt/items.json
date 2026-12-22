@@ -53,7 +53,7 @@
   "itemRestored": "Produto restaurado",
   "itemPurged": "Produto excluído permanentemente",
   "noArchivedItems": "Nenhum produto arquivado",
-  "noArchivedItemsDesc": "Os produtos que você excluir aparecerão aqui. Você pode restaurá-los ou removê-los permanentemente.",
+  "noArchivedItemsDesc": "Os produtos arquivados aparecerão aqui. Você pode restaurá-los ou removê-los permanentemente.",
   "swipeExit": {
     "title": "Consumido ou jogado fora?",
     "used": "Consumido",
@@ -655,8 +655,8 @@
     "movePromptEmpty": "Escolha um novo local para {{name}}.",
     "moveSuccessEmpty": "{{name}} movido"
   },
-  "noArchivedItemsDescRestoreOnly": "Os produtos que você excluir aparecerão aqui, e você pode trazê-los de volta.",
-  "noArchivedItemsDescViewOnly": "Os produtos excluídos aparecem aqui. Esta conta só pode visualizá-los.",
+  "noArchivedItemsDescRestoreOnly": "Os produtos arquivados aparecem aqui, e você pode trazê-los de volta.",
+  "noArchivedItemsDescViewOnly": "Os produtos arquivados aparecem aqui. Esta conta só pode visualizá-los.",
   "archivedSearchPlaceholder": "Buscar produtos arquivados…",
   "archivedNoMatches": "Nenhum produto arquivado corresponde a esse nome.",
   "archivedNoMatchesDesc": "Verifique a grafia ou limpe a busca para ver todo o arquivo.",

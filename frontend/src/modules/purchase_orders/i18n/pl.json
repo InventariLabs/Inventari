@@ -29,8 +29,8 @@
   },
   "emptyFilteredTitle": "Brak zamówień pasujących do filtrów",
   "emptyFilteredDescription": "Wyczyść wyszukiwanie lub filtr statusu.",
-  "noOrders": "Brak zamówień zakupowych",
-  "noOrdersDescription": "Utwórz pierwsze zamówienie zakupowe.",
+  "noOrders": "Brak zamówień zakupu",
+  "noOrdersDescription": "Utwórz pierwsze zamówienie zakupu.",
   "noOrdersDescriptionReadOnly": "Zamówienia zakupu pojawią się tutaj, gdy ktoś je złoży.",
   "notFound": "Nie znaleziono zamówienia",
   "scheduled": "Planowana data",
@@ -41,7 +41,7 @@
   "send": "Wyślij",
   "emailSent": "Email wysłany do dostawcy",
   "sendEmailDescription": "Wyślij PDF zamówienia na {{email}}?",
-  "sendEmailNoEmail": "Ten dostawca nie ma adresu email. Dodaj go w ustawieniach kontrahenta.",
+  "sendEmailNoEmail": "Ten dostawca nie ma adresu email. Dodaj go w ustawieniach partnera.",
   "linkedReceipts": "Powiązane przyjęcia",
   "viewLinkedReceipts": "Zobacz przyjęcia",
   "noReceiptsYet": "Nie utworzono jeszcze żadnych przyjęć",
@@ -73,14 +73,14 @@
   "cancelOrder": "Anulować zamówienie {{number}}?",
   "confirmOrderDescription": "Przyjęcie będzie możliwe po potwierdzeniu zamówienia. Nadal możesz je później anulować.",
   "confirmOrderDescriptionThreshold": "Ta organizacja kieruje do kolejki akceptacji zamówienia powyżej {{threshold}}; pozostałe można przyjąć zaraz po potwierdzeniu. Nadal możesz je później anulować.",
-  "cancelOrderDescription": "Spowoduje to anulowanie zamówienia zakupowego. Tej operacji nie można cofnąć.",
+  "cancelOrderDescription": "Spowoduje to anulowanie zamówienia zakupu. Tej operacji nie można cofnąć.",
   "closeOrder": "Zamknąć zamówienie {{number}}?",
   "closeOrderDescription": "Zamknięcie zamówienia z tym, co już przyjęto. Pozostałe ilości nie będą już oczekiwane i nie będzie można ich później przyjąć. Tej operacji nie można cofnąć.",
   "confirm": "Potwierdź",
   "cancelOrderAction": "Anuluj zamówienie",
   "closeOrderAction": "Zamknij zamówienie",
   "keepOrderAction": "Zachowaj zamówienie",
-  "approvalWorkflowMissingForAdmin": "To zamówienie zakupowe wymaga akceptacji, ale nie ma jeszcze przepływu akceptacji. Utwórz go i potwierdź zamówienie ponownie.",
+  "approvalWorkflowMissingForAdmin": "To zamówienie zakupu wymaga akceptacji, ale nie ma jeszcze przepływu akceptacji. Utwórz go i potwierdź zamówienie ponownie.",
   "confirmOrderNoWorkflow": "To zamówienie wymaga akceptacji, a nie ma jeszcze przepływu akceptacji, więc nie da się go potwierdzić. Poproś administratora o jego utworzenie.",
   "receiveDelivery": "Przyjmij dostawę",
   "receiveDeliveryNoPartner": "Zamówienie nie ma dostawcy.",
@@ -93,7 +93,7 @@
   "form": {
     "titleCreate": "Nowe zamówienie",
     "titleEdit": "Edytuj zamówienie",
-    "subtitleCreate": "Utwórz nowe zamówienie zakupowe u dostawcy",
+    "subtitleCreate": "Utwórz nowe zamówienie zakupu u dostawcy",
     "subtitleEdit": "Zaktualizuj szczegóły zamówienia",
     "partner": "Dostawca",
     "partnerRequiredHint": "Do potwierdzenia zamówienia potrzebny jest dostawca — możesz go wskazać później.",
@@ -148,7 +148,7 @@
   },
   "templates": {
     "title": "Szablony zamówień zakupu",
-    "subtitle": "Zarządzaj szablonami PDF dla zamówień zakupowych",
+    "subtitle": "Zarządzaj szablonami PDF dla zamówień zakupu",
     "confirm_delete": "Usunąć szablon „{{name}}”?",
     "empty": "Brak własnych szablonów. Wbudowany szablon będzie używany do generowania PDF.",
     "type_standard": "Standard",
@@ -364,7 +364,7 @@
     "manageDesc": "Może anulować zamówienia zakupu"
   },
   "filters": {
-    "partnerFilter": "Zamówienia kontrahenta {{name}}"
+    "partnerFilter": "Zamówienia partnera {{name}}"
   },
   "detail": {
     "statusProgress": "Postęp statusu",
@@ -378,7 +378,7 @@
     "status": "Status",
     "supplier": "Dostawca",
     "lines": "Pozycje",
-    "scheduled": "Termin",
+    "scheduled": "Planowana data",
     "received": "Przyjęto",
     "total": "Suma (brutto)",
     "actions": "Akcje"

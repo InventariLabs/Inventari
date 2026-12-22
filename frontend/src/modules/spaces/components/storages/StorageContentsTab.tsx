@@ -77,8 +77,8 @@ export function StorageContentsTab({
     return (
       <EmptyState
         icon={PackageOpen}
-        // A place that holds records is not empty: it has no locations
-        // inside, and its records are on the Products tab.
+        // A place that holds products is not empty: it has no locations
+        // inside, and its products are on the Products tab.
         title={
           parent.items_count > 0
             ? t("locations:contents.noLocationsInside")
@@ -86,9 +86,7 @@ export function StorageContentsTab({
         }
         description={
           parent.items_count > 0
-            ? t("locations:contents.emptyDescription", {
-                count: parent.items_count,
-              })
+            ? t("locations:contents.emptyDescription")
             : t("locations:contents.emptyDescriptionNone")
         }
         // A button to a tab with nothing in it sends the reader nowhere.

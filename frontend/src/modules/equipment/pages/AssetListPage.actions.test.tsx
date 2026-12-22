@@ -250,6 +250,20 @@ describe("AssetListPage — handing out from the list", () => {
 });
 
 describe("AssetListPage — the archive tab", () => {
+  it("keeps the sort select's room, so the tabs stay where they were", async () => {
+    const user = renderList();
+    const sortRoom = () =>
+      screen
+        .getByRole("combobox", { name: "Sort assets", hidden: true })
+        .closest(".w-fit");
+    await screen.findByRole("tab", { name: /Archived/ });
+    expect(sortRoom()).not.toHaveClass("sm:invisible");
+
+    await user.click(screen.getByRole("tab", { name: /Archived/ }));
+
+    expect(sortRoom()).toHaveClass("sm:invisible");
+  });
+
   it("restores an archived asset after the confirmation", async () => {
     const restored = vi.fn();
     server.use(

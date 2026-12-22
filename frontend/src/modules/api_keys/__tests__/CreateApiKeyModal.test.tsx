@@ -205,7 +205,7 @@ describe("CreateApiKeyModal", () => {
     ).not.toBeInTheDocument();
     expect(within(sheet).getByText("Never on a key")).toBeInTheDocument();
     expect(
-      within(sheet).getByText(/Administer the organization/),
+      within(sheet).getByText(/Change organization settings/),
     ).toBeInTheDocument();
   });
 

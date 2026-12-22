@@ -16,7 +16,7 @@ logger = get_logger(__name__)
 _PO_EMAIL_CONTENT: dict[str, dict[str, str]] = {
     'pl': {
         'subject': 'Zamówienie {number} od {org}',
-        'body': 'W załączniku przesyłamy zamówienie zakupowe <b>{number}</b> od firmy {org}.',
+        'body': 'W załączniku przesyłamy zamówienie zakupu <b>{number}</b> od firmy {org}.',
         'footer': 'Wiadomość wygenerowana automatycznie przez system Inventari.',
     },
     'en': {

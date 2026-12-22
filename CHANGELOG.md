@@ -2044,6 +2044,17 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- One thing now has one name across screens, in every maintained language.
+  Counts say products or assets where that is what they count, a batch that is
+  planned reads “Planned” and no longer “Draft”, the batch the goods are filed
+  under is the “output batch”, and an empty task list is headed like the full
+  one. In Polish a stock take is “inwentaryzacja”, a document line “pozycja”,
+  a purchase order “zamówienie zakupu”, a business partner “partner”, and a
+  revoked API key “odwołany”.
+- A correction or write-off draft is named on screen by its short draft label,
+  not by its internal number.
+- In the equipment list the two filters have one width and type size, and the
+  Active and Archive tabs stay in place when you switch between them.
 - A record with nothing left reads **Out of stock** instead of **Consumed** or
   **Used up**, on the product list, the product's page and in search, and the
   chip that brings such records back is **Show out of stock**. Goods that were

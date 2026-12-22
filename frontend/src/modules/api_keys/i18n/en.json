@@ -77,7 +77,7 @@
       "categories_read": "Read the category list",
       "locations_read": "Read locations",
       "org_read": "Read the organization's details",
-      "org_settings_write": "Administer the organization: AI connections, equipment document templates, the organization-wide SKU naming and the API key register"
+      "org_settings_write": "Change organization settings: AI connections, equipment document templates, the organization-wide SKU naming and the API key register"
     },
     "loadFailed": "What a key can do could not be loaded."
   },

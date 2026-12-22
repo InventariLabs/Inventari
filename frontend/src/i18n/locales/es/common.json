@@ -229,7 +229,7 @@
         "readOnly": "solo lectura"
       },
       "memberRoleGroups": {
-        "builtin": "Niveles integrados",
+        "builtin": "Roles integrados",
         "custom": "Roles personalizados",
         "customBadge": "Personalizado"
       },
@@ -1030,7 +1030,7 @@
     },
     "rbac": {
       "builtInBadge": "Integrado",
-      "builtInNote": "Los niveles integrados son iguales en todas las organizaciones, por lo que sus permisos no se pueden cambiar. Para conceder otro conjunto, cree su propio rol:",
+      "builtInNote": "Los roles integrados son iguales en todas las organizaciones, por lo que sus permisos no se pueden cambiar. Para conceder otro conjunto, cree su propio rol:",
       "carriedPermissions": "Este rol también tiene {{n}} permisos de módulos desactivados. Se conservan tal cual.",
       "missingReads": "Este rol concede acciones en módulos cuyas listas no puede leer: añada «{{permissions}}», o un miembro verá esos módulos y un rechazo en cada lista. Aun así puede guardarlo tal cual.",
       "countColumn": "Permisos",
@@ -1038,7 +1038,7 @@
       "createHint": "Elegirás los permisos en el paso siguiente.",
       "createRole": "Crear rol",
       "createSuccess": "Rol creado.",
-      "deleteBlocked": "Estas personas todavía tienen este rol. Asígnales otro desde la lista de miembros primero: eliminarlo ahora las devolvería a su nivel integrado, lo que en un rol restrictivo significa más acceso, no menos.",
+      "deleteBlocked": "Estas personas todavía tienen este rol. Asígnales otro desde la lista de miembros primero: eliminarlo ahora las devolvería a su rol integrado, lo que en un rol restrictivo significa más acceso, no menos.",
       "deleteError": "No se pudo eliminar el rol.",
       "deleteMessage": "Nadie tiene este rol, así que no cambia nada para nadie.",
       "deleteSuccess": "Rol eliminado.",
@@ -1274,8 +1274,8 @@
     "locationCount_other": "{{count}} ubicaciones",
     "recordCount_one": "{{count}} registro",
     "recordCount_other": "{{count}} registros",
-    "recordCountMore_one": "más de {{count}} registro",
-    "recordCountMore_other": "más de {{count}} registros",
+    "productCount_other": "{{count}} productos",
+    "productCount_one": "{{count}} producto",
     "journal": {
       "title": "Últimos movimientos",
       "link": "Diario",

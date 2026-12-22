@@ -261,7 +261,7 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
 
   it("says the run was never enough when it was born over stock", async () => {
     // An order for 1000 candles against stock for 30 was never satisfiable —
-    // "ran out since the draft was created" sent the reader looking for a
+    // "ran out since the batch was planned" sent the reader looking for a
     // theft of wax that never happened.
     currentOrder = draftOrder;
     completeMutate.mockRejectedValueOnce(shortageError(true));
@@ -277,7 +277,7 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
       await screen.findByText(/never enough for this batch/i),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/ran out since the draft was created/i),
+      screen.queryByText(/ran out since the batch was planned/i),
     ).not.toBeInTheDocument();
   });
 
@@ -293,7 +293,7 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
     expect(
-      await screen.findByText(/ran out since the draft was created/i),
+      await screen.findByText(/ran out since the batch was planned/i),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/never enough for this batch/i),

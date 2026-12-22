@@ -47,7 +47,7 @@
     "resetFilters": "Réinitialiser",
     "status": {
       "all": "Tous",
-      "draft": "Brouillon",
+      "draft": "Planifié",
       "completed": "Terminé",
       "cancelled": "Annulé",
       "reversed": "Contrepassé",
@@ -177,7 +177,7 @@
     },
     "cancelConfirm": {
       "title": "Annuler le lot ?",
-      "description": "L'annulation marque le brouillon comme annulé. Aucun mouvement de stock.",
+      "description": "L'annulation marque le lot comme annulé. Aucun mouvement de stock.",
       "confirm": "Oui, annuler le lot",
       "keep": "Garder le lot"
     },
@@ -216,7 +216,7 @@
     "ingredients": "Ce qui est entré dans ce lot",
     "emptyLines": "Aucun ingrédient n'a été enregistré pour ce lot.",
     "plannedIngredients": "Consommation prévue",
-    "plannedIngredientsHint": "Ce que ce lot prendra. Rien n'est encore sorti du stock. Les quantités sont lues dans la formule à la clôture : modifier la formule change un brouillon ouvert.",
+    "plannedIngredientsHint": "Ce que ce lot prendra. Rien n'est encore sorti du stock. Les quantités sont lues dans la formule à la clôture : modifier la formule change un lot planifié.",
     "emptyLinesPlanned": "Ce lot ne consommerait rien — sa formule ne liste aucun ingrédient.",
     "cancelReason": "Motif d'annulation",
     "cancelReasonPlaceholder": "Motif (facultatif)…",
@@ -424,10 +424,10 @@
     "yieldConfirm": {
       "title": "Modifier ce que donne cette formule ?"
     },
-    "openDraftsChange": "Brouillons ouverts : {{number}}. La formule décide de ce qu'ils consomment à la clôture.",
-    "openDraftsUnknown": "Les brouillons ouverts consomment selon la formule à la clôture ; leur nombre n'est pas connu.",
-    "openDraftsKeepPlan": "Brouillons ouverts : {{number}}. Chacun garde la quantité prévue ; la formule est lue à la clôture.",
-    "openDraftsKeepPlanUnknown": "Les brouillons ouverts gardent la quantité prévue ; la formule est lue à la clôture. Leur nombre n'est pas connu.",
+    "openDraftsChange": "Lots planifiés : {{number}}. La formule décide de ce qu'ils consomment à la clôture.",
+    "openDraftsUnknown": "Les lots planifiés consomment selon la formule à la clôture ; leur nombre n'est pas connu.",
+    "openDraftsKeepPlan": "Lots planifiés : {{number}}. Chacun garde la quantité prévue ; la formule est lue à la clôture.",
+    "openDraftsKeepPlanUnknown": "Les lots planifiés gardent la quantité prévue ; la formule est lue à la clôture. Leur nombre n'est pas connu.",
     "perKgOfMeat": "{{qty}} par kg de viande",
     "classLabel": "Classe (facultatif)",
     "classPlaceholder": "p. ex. Viande de classe I",
@@ -576,12 +576,12 @@
     "blocked": "Création impossible — ingrédients manquants",
     "blockedHint": "Réapprovisionnez ces ingrédients ou modifiez la stratégie dans les paramètres.",
     "warnTitle": "Certains ingrédients manquent",
-    "warnHint": "Vous pouvez créer le brouillon — la disponibilité sera revérifiée à l'achèvement.",
-    "warnConfirm": "Créer quand même",
+    "warnHint": "Vous pouvez tout de même planifier le lot — la disponibilité sera revérifiée à l'achèvement.",
+    "warnConfirm": "Planifier quand même",
     "completeShortage": "Impossible de terminer le lot — stock insuffisant",
     "completeNeedsStock": "Seul « Déjà fabriqué » enregistre un lot sans cela, car il existe déjà.",
     "startShortage": "Démarrage impossible — ingrédients insuffisants",
-    "completeShortageHint": "Ces ingrédients sont épuisés depuis la création du brouillon.",
+    "completeShortageHint": "Ces ingrédients se sont épuisés depuis la planification du lot.",
     "unknown_one": "{{count}} ingrédient non comparable",
     "unknown_other": "{{count}} ingrédients non comparables",
     "shortUnknown": "inconnu",
@@ -711,7 +711,7 @@
     "portionQty": "Partie prête",
     "portionDay": "Jour",
     "pastDayNote": "Les états de stock et de valeur comptent les mouvements du lot le jour de son enregistrement, pas ce jour-là.",
-    "portionLot": "Lot (facultatif)",
+    "portionLot": "Lot de la production (facultatif)",
     "addPortion": "Ajouter une partie prête",
     "portionAdded": "Partie prête mise en stock",
     "portionFailed": "Impossible d’ajouter la partie prête",
@@ -1074,7 +1074,7 @@
     "expectedLoss": "Une perte de {{percent}}% était attendue"
   },
   "closing": {
-    "batch": "Lot",
+    "batch": "Lot de la production",
     "batchNamedAfterDay": "Laissé vide, le lot porte le nom du jour de fabrication, par exemple {{example}}."
   },
   "goodBatch": {

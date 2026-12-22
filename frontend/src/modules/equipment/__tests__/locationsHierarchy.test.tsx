@@ -170,7 +170,7 @@ describe("equipment locations and the hierarchy they live in", () => {
     // Two rows hold four records: the location itself, and the site counting
     // its subtree. Both refuse.
     const refused = await screen.findAllByRole("button", {
-      name: /Cannot delete: 4 records/,
+      name: /Cannot delete: 4 (assets|records)/,
     });
 
     expect(refused).toHaveLength(2);

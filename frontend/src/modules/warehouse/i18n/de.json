@@ -838,15 +838,14 @@
     "delta": "Änderung",
     "minDelta": "Sie können höchstens {{max}} abziehen",
     "overMinDelta": "Es können höchstens {{max}} abgezogen werden",
-    "limitByDraftCorrection": "Der Entwurf der Korrektur {{number}} belegt bereits einen Teil dieser Position — löschen Sie ihn, um mehr abziehen zu können.",
-    "limitByDraftReturn": "Der Entwurf der Rückgabe {{number}} belegt bereits einen Teil dieser Position — löschen Sie ihn, um mehr abziehen zu können.",
+    "limitByDraft": "„{{number}}“ belegt bereits einen Teil dieser Position — löschen Sie diesen Entwurf, um mehr abziehen zu können.",
     "limitByDocument": "Dokument {{number}} belegt bereits einen Teil dieser Position.",
     "limitOnShelf": "Im Bestand: {{quantity}}",
     "limitHeld": "Zurückgelegt und nicht im Bestand: {{quantity}}",
     "limitTaken": "Ein Teil dieser Position wurde bereits entnommen oder ist nicht mehr im Bestand.",
     "lineNotesPlaceholder": "Grund für diese Position",
     "creating": "Wird erstellt…",
-    "created": "Korrektur {{number}} erstellt",
+    "created": "Erstellt: {{number}}",
     "createButton": "Korrektur erstellen ({{count}} Positionen)",
     "createButton_one": "Korrektur erstellen (1 Position)",
     "createButton_other": "Korrektur erstellen ({{count}} Positionen)",
@@ -1177,14 +1176,14 @@
     },
     "match": {
       "section": "Übereinstimmungsbedingungen",
-      "any_hint": "Die Regel gilt, wenn eine der Bedingungen zutrifft; es müssen nicht alle zutreffen.",
+      "any_hint": "Die Regel erfasst Ware, die eine der Bedingungen erfüllt – jede weitere Bedingung erweitert sie.",
       "summary_prefix": "Diese Regel greift, wenn:",
       "or": "oder",
       "specificity": "Treffen mehrere zu, gewinnt die spezifischste: {{winner}}."
     },
     "hints": {
       "priority": "Niedrigere Zahl = höhere Priorität",
-      "priority_scope": "Die Priorität entscheidet nur zwischen Regeln, die gleich spezifisch zutreffen.",
+      "priority_scope": "Eine Produktregel geht vor Kategorie, dann Gruppe, dann Typ; die Zahl entscheidet nur zwischen Regeln mit derselben Art von Bedingung.",
       "location_order": "Ware geht auf das erste Regal, wo sie passt; volle Regale geben die Position an das nächste weiter."
     },
     "actions": {
@@ -1200,12 +1199,12 @@
       "priority": "Priorität",
       "status": "Status",
       "actions": "Aktionen",
-      "target": "Ziel"
+      "target": "Ziel-Lagerort"
     },
     "status": {
       "active": "Aktiv",
       "inactive": "Inaktiv",
-      "targetInactive": "Ziel inaktiv",
+      "targetInactive": "Lagerort inaktiv",
       "shelfHeld": {
         "archived": "Archiviert",
         "not_internal": "Virtueller Ort",
@@ -1682,10 +1681,10 @@
     }
   },
   "costVariances": {
-    "title": "Kosten, die kein Produkt erreicht haben",
-    "subtitle": "Als Abweichungen erfasste Beträge mit Grund und dem Tag, zu dem sie gehören",
+    "title": "Kostenabweichungen",
+    "subtitle": "Lieferkosten, die kein Produkt erreicht haben, jeweils mit Grund und Tag",
     "navLabel": "Kostenabweichungen",
-    "sectionTitle": "Kosten, die kein Produkt erreicht haben",
+    "sectionTitle": "Kostenabweichungen",
     "sectionSubtitle": "Ein Kostenbetrag, der nach der Buchung des Wareneingangs eintrifft, lässt sich nicht mehr auf die Ware verteilen — ein Teil kann bereits weg sein. Erfassen Sie ihn stattdessen hier: Er wird mit Grund aufgeführt und wird nie Teil des Lagerwerts.",
     "reasonLabel": "Grund",
     "dayLabel": "Zugehöriger Tag",
@@ -1694,8 +1693,9 @@
     "removeLabel": "Diese Abweichung entfernen",
     "total": "Summe",
     "loadFailed": "Die Kostenabweichungen konnten nicht geladen werden.",
-    "empty": "Es wurde noch keine Kostenabweichung erfasst.",
-    "notValued": "Diese Beträge gehören zu keinem Lagerwert: Kein Bericht rechnet sie zum Wert der Regale hinzu. Jeder ist die Zahl und der Grund, warum er nicht auf die Ware verteilt wurde.",
+    "empty": "Keine Kostenabweichungen",
+    "emptyHint": "Kosten, die nach dem Buchen eines Wareneingangs eintreffen, erfassen Sie an diesem Wareneingang.",
+    "notValued": "Diese Beträge gehören nicht zum Lagerwert.",
     "columns": {
       "date": "Datum",
       "document": "Wareneingang",
@@ -1832,7 +1832,7 @@
     "receiveDelivery": "Lieferung annehmen",
     "produce": "Herstellen",
     "count": "Zählen",
-    "unassigned": "Niemand",
+    "unassigned": "Nicht zugewiesen",
     "assignTo": "Jemandem zuweisen: {{task}}",
     "markDone": "Als erledigt markieren: {{task}}",
     "deleteTask": "Aufgabe löschen: {{task}}",
@@ -2049,7 +2049,6 @@
     "phone": {
       "greeting": "Hallo, {{name}}",
       "tasksTitle": "Meine Arbeit heute",
-      "allTasksTitle": "Arbeit heute",
       "tasksOrder": "der Reihe nach"
     },
     "todo": {
@@ -2065,7 +2064,7 @@
       "error": "Die heutigen Einträge konnten nicht geladen werden."
     },
     "readOnly": {
-      "title": "Arbeit heute",
+      "title": "Zu erledigen",
       "subtitle": "Was ansteht und was heute passiert ist."
     }
   },

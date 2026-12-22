@@ -362,7 +362,7 @@
     "status": "Status",
     "supplier": "Lieferant",
     "lines": "Positionen",
-    "scheduled": "Termin",
+    "scheduled": "Geplant",
     "received": "Erhalten",
     "total": "Summe (brutto)",
     "actions": "Aktionen"

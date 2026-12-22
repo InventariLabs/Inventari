@@ -280,6 +280,8 @@ Rules:
   order" and "production run" do not appear in `maker` copy; a newcomer stopped at each of
   them. The two modules are told apart by their names, *Production* and *Recipes*, and by the
   workspace-mode screen that describes each, not by a second noun for the same thing.
+- A dialog that closes a batch also names the batch the goods are filed under. That field is
+  the **output batch** (Polish **partia wyrobu**), so the two are told apart where they meet.
 - Polish `maker` UI uses **receptura** and **partia**, consistently; **receptura** stays in
   opposition to **przepis** (`recipes`). German, French, Spanish and Portuguese keep one term
   per module (Formel, formule, fórmula, fórmula), because there the kitchen module's word is
@@ -331,15 +333,17 @@ Rules:
   sentence kept its articles. The domain keeps Ausrüstung and the plural Geräte (as in
   Geräteverfolgung). Words retired this way are listed under `retiredWords` in the map and
   counted per catalog file, so none of them returns.
-- **A location's contents are counted as records**, because the count spans every
-  module's things, the equipment module's own included — renaming it to the module's word
-  would be narrow, and at a delete-refusal outright misleading (the locations-row unification settled this for
-  the row messages; this entry keeps it and writes the boundary down). The badge beside the
-  count still says the domain word: the count says *how much of everything*, the badge
-  says *which module this row's origin is*.
-- `locations.view_assets` ("Show the assets kept at this location") is the boundary in
-  action, not an exception: it links into the module's **own** filtered list, so it speaks
-  the module's individual word — the counts next to it speak "records".
+- **A count wears the word of the thing it counts.** Where a screen knows what it counts —
+  the products in one location or on the inventory start screen, the assets on a location
+  card of the equipment module — it says that word and counts that thing: one product held
+  as three records is one product. **Record** stays where the count spans every module's
+  things, the equipment module's own included (a mixed location's total and its
+  delete-refusal, where the module's word would be narrow and outright misleading), and
+  where rows have to be told apart from products (the product list, stock takes, imports).
+  The badge beside a cross-module count still says the domain word: the count says *how
+  much of everything*, the badge says *which module this row's origin is*.
+- `locations.view_assets` ("Show the assets kept at this location") links into the
+  module's **own** filtered list, so it speaks the module's individual word.
 - **Frozen feature names are not vocabulary**: the My-Assets screen is My Assets / Mój
   sprzęt / Meine Geräte / Mon matériel / Mi equipo / Meus equipamentos, and stays so — every
   other language chose the domain word for the screen a holder sees (German a plural, as
@@ -358,7 +362,7 @@ as the only defensible premise — `frontend/src/modules/equipment/vocabulary.js
 word stems, curated key lists, exemptions) — enforced by
 `frontend/src/modules/equipment/__tests__/vocabulary.test.ts`: curated individual keys
 carry the individual word and no other, feature-name references use the real screen name,
-location counters keep the cross-module word, and Polish says *przypis…* only on the
+counts that can span modules keep the cross-module word, and Polish says *przypis…* only on the
 curated holder-field labels and on a label (etykieta) assigned to an asset. Widening the measure means curating
 more keys into the map, not loosening a heuristic.
 

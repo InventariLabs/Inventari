@@ -289,7 +289,7 @@ describe("CorrectionFormModal", () => {
           returnable_quantity: "3",
           returnable_held_by: {
             id: "draft-1",
-            number: "DRAFT-123",
+            number: "DRAFT-3CB4B1BD5F1C",
             type: "CORRECTION",
             status: "DRAFT",
           },
@@ -300,7 +300,7 @@ describe("CorrectionFormModal", () => {
 
     expect(
       screen.getByText(
-        "The draft correction DRAFT-123 already holds part of this line — delete it to remove more.",
+        "Correction – draft 5F1C already holds part of this line — delete that draft to remove more.",
       ),
     ).toBeInTheDocument();
   });
@@ -315,7 +315,7 @@ describe("CorrectionFormModal", () => {
           returnable_quantity: "3",
           returnable_held_by: {
             id: "draft-2",
-            number: "DRAFT-456",
+            number: "DRAFT-7FFC907ABBAB",
             type: "OUT",
             status: "DRAFT",
           },
@@ -326,7 +326,7 @@ describe("CorrectionFormModal", () => {
 
     expect(
       screen.getByText(
-        "The draft return DRAFT-456 already holds part of this line — delete it to remove more.",
+        "Delivery – draft BBAB already holds part of this line — delete that draft to remove more.",
       ),
     ).toBeInTheDocument();
   });
@@ -342,7 +342,7 @@ describe("CorrectionFormModal", () => {
           returnable_on_shelf: "2.3",
           returnable_held_by: {
             id: "draft-1",
-            number: "DRAFT-123",
+            number: "DRAFT-3CB4B1BD5F1C",
             type: "CORRECTION",
             status: "DRAFT",
           },
@@ -356,7 +356,7 @@ describe("CorrectionFormModal", () => {
     expect(screen.getByText("On hand: 2.3")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The draft correction DRAFT-123 already holds part of this line — delete it to remove more.",
+        "Correction – draft 5F1C already holds part of this line — delete that draft to remove more.",
       ),
     ).toBeInTheDocument();
   });

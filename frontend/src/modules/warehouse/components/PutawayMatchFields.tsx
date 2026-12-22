@@ -135,7 +135,7 @@ export function PutawayMatchFields({
         <p className="mt-1 text-xs text-on-secondary">
           {t(
             "putaway.match.any_hint",
-            "The rule fires when any one of these matches — not when all of them do.",
+            "The rule takes goods that meet any one of the conditions, so each condition you add widens it.",
           )}
         </p>
       </div>

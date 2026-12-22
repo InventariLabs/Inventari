@@ -229,7 +229,7 @@
         "readOnly": "nur Lesen"
       },
       "memberRoleGroups": {
-        "builtin": "Standardstufen",
+        "builtin": "Integrierte Rollen",
         "custom": "Eigene Rollen",
         "customBadge": "Eigene"
       },
@@ -1030,7 +1030,7 @@
     },
     "rbac": {
       "builtInBadge": "Integriert",
-      "builtInNote": "Integrierte Stufen sind in jeder Organisation gleich, ihre Berechtigungen lassen sich daher nicht ändern. Für einen anderen Satz legen Sie eine eigene Rolle an:",
+      "builtInNote": "Integrierte Rollen sind in jeder Organisation gleich, ihre Berechtigungen lassen sich daher nicht ändern. Für einen anderen Satz legen Sie eine eigene Rolle an:",
       "carriedPermissions": "Diese Rolle hält außerdem {{n}} Berechtigungen aus abgeschalteten Modulen. Sie bleiben unverändert.",
       "missingReads": "Diese Rolle erlaubt Aktionen in Modulen, deren Listen sie nicht lesen darf: Fügen Sie „{{permissions}}“ hinzu, sonst sieht ein Mitglied diese Module und auf jeder Liste eine Ablehnung. Sie können sie trotzdem so speichern.",
       "countColumn": "Berechtigungen",
@@ -1038,7 +1038,7 @@
       "createHint": "Die Berechtigungen wählen Sie im nächsten Schritt.",
       "createRole": "Rolle erstellen",
       "createSuccess": "Rolle erstellt.",
-      "deleteBlocked": "Diese Personen haben die Rolle noch. Geben Sie ihnen zuerst in der Mitgliederliste eine andere — ein Löschen jetzt würde sie auf ihre integrierte Stufe zurückfallen lassen, was bei einer einschränkenden Rolle mehr statt weniger bedeutet.",
+      "deleteBlocked": "Diese Personen haben die Rolle noch. Geben Sie ihnen zuerst in der Mitgliederliste eine andere — ein Löschen jetzt würde sie auf ihre integrierte Rolle zurückfallen lassen, was bei einer einschränkenden Rolle mehr statt weniger bedeutet.",
       "deleteError": "Rolle konnte nicht gelöscht werden.",
       "deleteMessage": "Niemand hat diese Rolle, es ändert sich also für niemanden etwas.",
       "deleteSuccess": "Rolle gelöscht.",
@@ -1274,8 +1274,8 @@
     "locationCount_other": "{{count}} Lagerorte",
     "recordCount_one": "{{count}} Datensatz",
     "recordCount_other": "{{count}} Datensätze",
-    "recordCountMore_one": "mehr als {{count}} Datensatz",
-    "recordCountMore_other": "mehr als {{count}} Datensätze",
+    "productCount_other": "{{count}} Produkte",
+    "productCount_one": "{{count}} Produkt",
     "journal": {
       "title": "Letzte Bewegungen",
       "link": "Journal",
