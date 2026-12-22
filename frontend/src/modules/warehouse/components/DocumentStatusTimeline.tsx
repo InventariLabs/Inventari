@@ -224,7 +224,7 @@ function historyMoments(
   const sorted = [...history].sort((a, b) =>
     (a.changed_at ?? "") < (b.changed_at ?? "") ? -1 : 1,
   );
-  const moments: TimelineMoment[] = sorted.map((entry, index) => ({
+  const recorded: TimelineMoment[] = sorted.map((entry, index) => ({
     key: entry.id ?? `${entry.status}-${index}`,
     status: entry.status,
     date: entry.changed_at,
@@ -238,13 +238,17 @@ function historyMoments(
         context.approval,
       ),
   }));
+  // A document older than the record starts it part way up: the rungs below
+  // its first recorded step are read from the stamps the document carries.
+  const first = sorted[0];
+  const earlier = first?.old_status
+    ? fallbackMoments({ ...context, status: first.old_status }).filter(
+        (moment) => moment.status !== first.status,
+      )
+    : [];
+  const moments = [...earlier, ...recorded];
   if (!moments.some((moment) => moment.status === "DRAFT")) {
-    moments.unshift({
-      key: "draft",
-      status: "DRAFT",
-      date: context.createdAt,
-      actor: context.createdByName ?? null,
-    });
+    moments.unshift(draftMoment(context));
   }
   return moments;
 }

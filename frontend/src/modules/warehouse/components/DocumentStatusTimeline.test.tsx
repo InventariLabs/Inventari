@@ -331,4 +331,65 @@ describe("DocumentStatusTimeline — the ladder keeps the rungs it climbed", () 
     );
     expect(confirmedUpcoming).toBeUndefined();
   });
+
+  it.each([
+    {
+      moved: "cancelled",
+      from: "CONFIRMED",
+      to: "CANCELLED",
+      approval: null,
+      ladder: ["DRAFT", "CONFIRMED", "CANCELLED"],
+    },
+    {
+      moved: "completed",
+      from: "CONFIRMED",
+      to: "COMPLETED",
+      approval: null,
+      ladder: ["DRAFT", "CONFIRMED", "COMPLETED"],
+    },
+    {
+      moved: "approved",
+      from: "PENDING_APPROVAL",
+      to: "CONFIRMED",
+      approval: trace("APPROVED"),
+      ladder: ["DRAFT", "PENDING_APPROVAL", "CONFIRMED", "COMPLETED"],
+    },
+    {
+      moved: "held",
+      from: "CONFIRMED",
+      to: "PENDING_APPROVAL",
+      approval: trace("PENDING"),
+      ladder: [
+        "DRAFT",
+        "CONFIRMED",
+        "PENDING_APPROVAL",
+        "CONFIRMED",
+        "COMPLETED",
+      ],
+    },
+  ])(
+    "keeps the earlier rungs of an unrecorded document that is $moved",
+    ({ from, to, approval, ladder }) => {
+      render(
+        <DocumentStatusTimeline
+          {...doc(to as DocumentStatus)}
+          approval={approval}
+          statusHistory={[
+            {
+              status: to,
+              old_status: from,
+              changed_at: "2026-09-28T09:00:00Z",
+              changed_by_name: "QA Many Admin",
+            },
+          ]}
+          formatDate={(d) => d ?? "—"}
+        />,
+      );
+      const labels = rungs();
+      expect(labels).toHaveLength(ladder.length);
+      ladder.forEach((status, index) =>
+        expect(labels[index]).toContain(`status.${status}`),
+      );
+    },
+  );
 });
