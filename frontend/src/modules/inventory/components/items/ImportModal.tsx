@@ -259,6 +259,9 @@ export default function ImportModal({ onClose }: Props) {
    *  that was stock of a product the shop had called a new product one. */
   const summary = (result: ItemImportOutcome) => {
     const madeProducts = result.imported - result.joined_existing;
+    // Records a later row filed under a product the file itself made are not
+    // "a product you already had".
+    const joinedBefore = result.joined_existing - result.joined_earlier;
     const parts = [
       result.updated > 0
         ? t("items:import.matchedUpdated", { count: result.updated })
@@ -266,8 +269,8 @@ export default function ImportModal({ onClose }: Props) {
       madeProducts > 0
         ? t("items:import.added", { count: madeProducts })
         : null,
-      result.joined_existing > 0
-        ? t("items:import.addedToExisting", { count: result.joined_existing })
+      joinedBefore > 0
+        ? t("items:import.addedToExisting", { count: joinedBefore })
         : null,
       // A move from Grocy says it in its own words, below the tiles.
       result.skipped > 0 && !grocy.active

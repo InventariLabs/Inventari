@@ -165,3 +165,47 @@ class TestAnImportListsWhatBecameOfEachRow:
             (1, 'Something else', 'skipped', 'Baking Powder', 'barcode', None),
             (2, 'Rice', 'added', None, None, None),
         ]
+
+    @pytest.mark.parametrize(
+        ('mode', 'because'), [('add', None), ('skip', 'new_location')]
+    )
+    async def test_a_second_row_of_a_product_the_sheet_made_was_not_here_before(
+        self, real_async_db_session, async_test_user, stock, mode, because
+    ):
+        result = await _upload(
+            real_async_db_session,
+            async_test_user,
+            [
+                _row('Oats', 'Shelf A'),
+                _row('Oats', 'Shelf B'),
+                _row('Coffee', 'Shelf B'),
+            ],
+            mode,
+        )
+
+        assert _told(result) == [
+            (1, 'Oats', 'added', None, None, None),
+            (2, 'Oats', 'added', None, None, None),
+            (3, 'Coffee', 'joined', 'Coffee', 'name', because),
+        ]
+        # Three records, two under a product that is not the sheet's own.
+        assert (result.imported, result.joined_existing) == (3, 2)
+        assert result.joined_earlier == 1
+        assert _adds_up(result), result
+
+    async def test_a_row_under_a_product_without_stock_the_sheet_added_is_not_a_match(
+        self, real_async_db_session, async_test_user
+    ):
+        result = await _upload(
+            real_async_db_session,
+            async_test_user,
+            [
+                {'Name': 'Rice', 'Quantity': ''},
+                {'Name': 'Rice', 'Quantity': '4'},
+            ],
+            'add',
+            {'name': 'Name', 'quantity': 'Quantity'},
+        )
+
+        assert [r.row for r in result.rows if r.outcome == 'joined'] == []
+        assert result.joined_earlier == result.joined_existing

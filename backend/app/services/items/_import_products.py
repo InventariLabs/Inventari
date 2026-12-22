@@ -121,6 +121,9 @@ class RowProduct:
     #: What of the row named a product that existed before this record;
     #: ``None`` when the record brings a new one.
     matched_by: ImportMatchedBy | None
+    #: The product is one an earlier row of the same sheet made, not one the
+    #: organization had before the file.
+    made_by_sheet: bool = False
 
 
 async def product_of_a_record(
@@ -134,8 +137,13 @@ async def product_of_a_record(
     sku: str | None,
     description: str | None,
     uom_id: UUID | None,
+    made_by_sheet: set[UUID],
 ) -> RowProduct:
-    """The product a record of the row joins, founding a variant first."""
+    """The product a record of the row joins, founding a variant first.
+
+    *made_by_sheet* holds the products this sheet made so far, so a record
+    joining one is told apart from one joining a product that was here before.
+    """
     card, sku, varies = await match_product(
         db, org_id, name=name, barcode=barcode, brand=brand, sku=sku
     )
@@ -154,6 +162,7 @@ async def product_of_a_record(
                 user_id=user.id,
             ),
         )
+        made_by_sheet.add(variant.id)
         return RowProduct(name, sku, variant.id, matched_by=None)
     if card is None:
         return RowProduct(name, sku, None, matched_by=None)
@@ -161,7 +170,13 @@ async def product_of_a_record(
         db, org_id, name=card.name, barcode=barcode, brand=brand
     )
     named = None if found is not None and found.id == card.id else card.id
-    return RowProduct(card.name, sku, named, _matched_by(card, sku, barcode))
+    return RowProduct(
+        card.name,
+        sku,
+        named,
+        _matched_by(card, sku, barcode),
+        made_by_sheet=card.id in made_by_sheet,
+    )
 
 
 async def add_product_without_stock(
@@ -176,11 +191,12 @@ async def add_product_without_stock(
     description: str | None,
     uom_id: UUID | None,
     min_quantity: float | None,
+    made_by_sheet: set[UUID],
 ) -> tuple[str, ImportMatchedBy] | None:
     """Add the row's product to the catalogue, unless it is here already.
 
     One that is here is left as it is; its name comes back with what of the
-    row named it.
+    row named it. A product it adds is noted in *made_by_sheet*.
     """
     card, sku, varies = await match_product(
         db, org_id, name=name, barcode=barcode, brand=brand, sku=sku
@@ -191,16 +207,20 @@ async def add_product_without_stock(
         wearer = await live_record_wearing_async(db, org_id, barcode)
         if wearer is not None:
             return wearer.name, 'barcode'
-    await create_product_template_async(
-        db,
-        org_id,
-        name,
-        brand=brand,
-        barcode=barcode,
-        sku=sku,
-        description=description,
-        uom_id=uom_id,
-        min_quantity=min_quantity,
-        user_id=user.id,
+    made = cast(
+        ProductTemplate,
+        await create_product_template_async(
+            db,
+            org_id,
+            name,
+            brand=brand,
+            barcode=barcode,
+            sku=sku,
+            description=description,
+            uom_id=uom_id,
+            min_quantity=min_quantity,
+            user_id=user.id,
+        ),
     )
+    made_by_sheet.add(made.id)
     return None

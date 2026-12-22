@@ -246,7 +246,7 @@
         "joined": "Dodane do produktu, który już jest",
         "updated": "Zaktualizowane",
         "skipped": "Pominięte",
-        "added": "Dodane jako nowy produkt"
+        "added": "Dodane, bez dopasowania do produktu, który już był"
       },
       "matchedBy": {
         "record_id": "Dopasowany do „{{product}}” po identyfikatorze rekordu.",

@@ -225,7 +225,7 @@
         "joined": "Added to a product already here",
         "updated": "Updated",
         "skipped": "Left alone",
-        "added": "Added as a new product"
+        "added": "Added, matched to no product already here"
       },
       "matchedBy": {
         "record_id": "Matched to “{{product}}” by its Record ID.",

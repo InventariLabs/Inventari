@@ -145,6 +145,7 @@ async def import_items(
 
     imported = 0
     joined_existing = 0
+    joined_earlier = 0
     updated = 0
     skipped = 0
     failed = 0
@@ -166,6 +167,7 @@ async def import_items(
             if row_result.outcome == 'imported':
                 imported += row_result.records
                 joined_existing += row_result.joined_existing
+                joined_earlier += row_result.joined_earlier
                 extra_records += row_result.records - 1
             else:
                 updated += 1
@@ -179,6 +181,7 @@ async def import_items(
         'total': len(df) + extra_records,
         'imported': imported,
         'joined_existing': joined_existing,
+        'joined_earlier': joined_earlier,
         'updated': updated,
         'skipped': skipped,
         'failed': failed,
@@ -665,6 +668,7 @@ async def _build_item(
         sku=identity.sku,
         description=description,
         uom_id=uom_id,
+        made_by_sheet=ctx.made_by_sheet,
     )
     item_in = ItemCreate(
         name=product.name,
@@ -727,6 +731,9 @@ class _ImportContext:
     product_row_counts: dict[tuple[UUID, ...], int] = field(default_factory=dict)
     #: Records a labelled or Record-ID row claims before unlabelled rows pair.
     reserved_records: dict[UUID, int] = field(default_factory=dict)
+    #: Products the sheet itself made so far: a later row naming one joins a
+    #: product of the file, not one the organization had before it.
+    made_by_sheet: set[UUID] = field(default_factory=set)
     current_row: int = 0
 
     def begin_row(self, row_num: int = 0) -> None:
@@ -757,6 +764,7 @@ class _RowResult:
         'error',
         'records',
         'joined_existing',
+        'joined_earlier',
         'name',
         'product',
         'matched_by',
@@ -770,6 +778,7 @@ class _RowResult:
         error: dict[str, Any] | None = None,
         records: int = 1,
         joined_existing: int = 0,
+        joined_earlier: int = 0,
         name: str = '',
         product: str | None = None,
         matched_by: ImportMatchedBy | None = None,
@@ -781,6 +790,8 @@ class _RowResult:
         self.records = records
         #: How many of them joined a product that already existed.
         self.joined_existing = joined_existing
+        #: How many of those joined a product an earlier row of the sheet made.
+        self.joined_earlier = joined_earlier
         #: The name the row gives, and the product it was matched to.
         self.name = name
         self.product = product
@@ -1123,19 +1134,25 @@ async def _import_one_row(
         item_in, product = await _build_item(
             ctx, row, identity, storage_id, category_id, shelf.quantity
         )
-        await _file_the_record(ctx, item_in)
+        filed = await _file_the_record(ctx, item_in)
+        if product.matched_by is None and filed.template_id is not None:
+            ctx.made_by_sheet.add(filed.template_id)
         products.append(product)
     # A new product's second shelf joins the one its first shelf made, so the
     # first says whether the row met a product that was here before it.
     met = products[0]
+    # A product an earlier row of the sheet made was not here before the file:
+    # the row is listed as added, with nothing it was matched to.
+    matched = met.matched_by if not met.made_by_sheet else None
     return _RowResult(
         outcome='imported',
         records=len(shelves),
         joined_existing=sum(p.matched_by is not None for p in products),
+        joined_earlier=sum(p.made_by_sheet for p in products),
         name=name,
-        product=met.name if met.matched_by else None,
-        matched_by=met.matched_by,
-        added_because=added_because if met.matched_by else None,
+        product=met.name if matched else None,
+        matched_by=matched,
+        added_because=added_because if matched else None,
     )
 
 
@@ -1161,6 +1178,7 @@ async def _import_product_alone(
         description=_description_from_cell(row, ctx.mapping),
         uom_id=await _resolve_unit(ctx, row),
         min_quantity=_min_quantity_from_cell(row, ctx.mapping, ctx.sheet),
+        made_by_sheet=ctx.made_by_sheet,
     )
     if here is None:
         return _RowResult(outcome='imported', name=identity.name)
@@ -1170,7 +1188,7 @@ async def _import_product_alone(
     )
 
 
-async def _file_the_record(ctx: _ImportContext, item_in: ItemCreate) -> None:
+async def _file_the_record(ctx: _ImportContext, item_in: ItemCreate) -> Item:
     """Create one record through the door the form uses."""
     from app.core.period_guard import check_period_not_closed
     from app.services.analytics._common import org_today_async
@@ -1197,7 +1215,7 @@ async def _file_the_record(ctx: _ImportContext, item_in: ItemCreate) -> None:
     # collects a confirmation for. The create path records it in the record's
     # history only where it actually differs from the matched template's unit —
     # a flag spent on a row that agrees is not a choice and writes no row.
-    await create_item_async(
+    return await create_item_async(
         ctx.db,
         item_in,
         ctx.user,

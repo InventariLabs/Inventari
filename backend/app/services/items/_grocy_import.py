@@ -404,6 +404,10 @@ class _Run:
     default_location: UUID | None = None
     imported: int = 0
     joined_existing: int = 0
+    joined_earlier: int = 0
+    #: Products this run minted, so a later batch of one is not counted as
+    #: joining a product the organization had before the move.
+    minted: set[UUID] = field(default_factory=set)
     skipped: int = 0
     failed: int = 0
     errors: list[dict[str, Any]] = field(default_factory=list)
@@ -585,6 +589,7 @@ class _Run:
                 ),
             )
             self.templates[str(product.id)] = created.id
+            self.minted.add(created.id)
             return True
 
         made = await self._attempt_async(step, product, work)
@@ -604,8 +609,9 @@ class _Run:
             self.skipped += 1
             return
 
-        async def work() -> bool:
+        async def work() -> tuple[bool, bool]:
             template_id, existed = await self._template_of_async(product)
+            earlier = template_id in self.minted
             whole, part = self._whole_and_part(product, entry.amount)
             if whole > 0:
                 await self._record_async(
@@ -614,19 +620,21 @@ class _Run:
                 template_id = self.templates.get(str(product.id), template_id)
             if part > 0:
                 await self._opened_remainder_async(product, entry, template_id, part)
-            return existed
+            return existed, earlier
 
-        joined = await self._attempt_async(step, product, work)
-        if joined is None:
+        told = await self._attempt_async(step, product, work)
+        if told is None:
             return
+        existed, earlier = told
         self.imported_stock.add(entry.stock_id)
         self.imported += 1
-        if joined:
+        if existed:
             self.joined_existing += 1
+            self.joined_earlier += earlier
 
-    async def _attempt_async(
-        self, step: int, product: GrocyProduct, work: Callable[[], Awaitable[bool]]
-    ) -> bool | None:
+    async def _attempt_async[T](
+        self, step: int, product: GrocyProduct, work: Callable[[], Awaitable[T]]
+    ) -> T | None:
         """Run one step in a savepoint; a refused step is reported, not fatal.
 
         ``None`` when the step was refused: its writes are rolled back, and
@@ -766,12 +774,14 @@ class _Run:
             template.description = product.description
         await self.db.flush()
         self.templates[str(product.id)] = template_id
+        self.minted.add(template_id)
 
     def result(self, total: int, moved: MoveOutcome) -> dict[str, Any]:
         return {
             'total': total,
             'imported': self.imported,
             'joined_existing': self.joined_existing,
+            'joined_earlier': self.joined_earlier,
             'updated': 0,
             'skipped': self.skipped,
             'failed': self.failed,

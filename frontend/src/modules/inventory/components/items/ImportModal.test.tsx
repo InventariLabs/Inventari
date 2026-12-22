@@ -93,6 +93,7 @@ describe("ImportModal (products)", () => {
     total: 1,
     imported: 1,
     joined_existing: 0,
+    joined_earlier: 0,
     updated: 0,
     skipped: 0,
     failed: 0,
@@ -381,6 +382,7 @@ describe("ImportModal (products)", () => {
         total: 31,
         imported: 31,
         joined_existing: 18,
+        joined_earlier: 0,
         updated: 0,
         skipped: 2,
         failed: 0,
@@ -439,6 +441,7 @@ describe("ImportModal (products)", () => {
         total: 2,
         imported: 1,
         joined_existing: 0,
+        joined_earlier: 0,
         updated: 0,
         skipped: 0,
         failed: 1,
@@ -592,6 +595,7 @@ describe("ImportModal (products)", () => {
       total: 1,
       imported: 1,
       joined_existing: 0,
+      joined_earlier: 0,
       updated: 0,
       skipped: 0,
       failed: 0,
@@ -781,6 +785,7 @@ describe("ImportModal (products)", () => {
       total: 2,
       imported: 0,
       joined_existing: 0,
+      joined_earlier: 0,
       updated: 1,
       skipped: 1,
       failed: 0,
@@ -824,6 +829,7 @@ describe("ImportModal (products)", () => {
       total: 3,
       imported: 1,
       joined_existing: 0,
+      joined_earlier: 0,
       updated: 2,
       skipped: 0,
       failed: 0,
@@ -856,6 +862,7 @@ describe("ImportModal (products)", () => {
       total: 2,
       imported: 2,
       joined_existing: 1,
+      joined_earlier: 0,
       updated: 0,
       skipped: 0,
       failed: 0,
@@ -874,6 +881,33 @@ describe("ImportModal (products)", () => {
     expect(
       await screen.findByText(
         "Added 1 product. · 1 record added to a product you already had. It is listed as its own row under that product's name.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("does not call a product the file made itself one you already had", async () => {
+    analyzeImport.mockResolvedValue({
+      headers: ["Name", "Quantity"],
+      preview_rows: [],
+      total_rows: 0,
+      filled_counts: {},
+    });
+    mutateAsync.mockResolvedValue({
+      ...imported,
+      total: 3,
+      imported: 3,
+      // Two rows filed under a product that was here, one under a product
+      // an earlier row of the file made.
+      joined_existing: 3,
+      joined_earlier: 1,
+    });
+    await reachMappingStep();
+
+    fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
+
+    expect(
+      await screen.findByText(
+        "2 records added to products you already had. Each is listed as its own row under that product's name.",
       ),
     ).toBeInTheDocument();
   });

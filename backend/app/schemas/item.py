@@ -418,7 +418,8 @@ class ImportRowOutcome(BaseModel):
     row: int
     #: The name the row gives; ``product`` keeps its own where the two differ.
     name: str
-    #: ``added`` made a new product, ``joined`` went under one already here.
+    #: ``joined`` went under a product that was here before the file; ``added``
+    #: did not, so it made a product or went under one an earlier row made.
     outcome: Literal['added', 'joined', 'updated', 'skipped']
     #: The product the row was matched to, named as it was before the row.
     product: str | None = None
@@ -446,7 +447,9 @@ class ItemImportResponse(BaseModel):
     ``joined_existing`` counts the imported rows filed under a product that
     already existed — by its barcode, or by its name and brand — and so added
     stock to it rather than making a new product. A product two rows of one
-    sheet make together counts its second row here.
+    sheet make together counts its second row here, and ``joined_earlier``
+    says how many of these joined a product the file itself made, not one the
+    organization had before it.
 
     A Grocy database file answers in the same shape, its products and
     batches standing for rows: ``skipped`` then counts what an earlier run of
@@ -458,6 +461,7 @@ class ItemImportResponse(BaseModel):
     total: int
     imported: int
     joined_existing: int = 0
+    joined_earlier: int = 0
     updated: int = 0
     skipped: int = 0
     failed: int

@@ -226,7 +226,7 @@
         "joined": "Ajoutées à un produit déjà présent",
         "updated": "Mises à jour",
         "skipped": "Laissées telles quelles",
-        "added": "Ajoutées comme nouveau produit"
+        "added": "Ajoutées, sans correspondre à un produit déjà présent"
       },
       "matchedBy": {
         "record_id": "Associée à « {{product}} » par son ID d’enregistrement.",

@@ -225,7 +225,7 @@
         "joined": "Zu einem vorhandenen Produkt hinzugefügt",
         "updated": "Aktualisiert",
         "skipped": "Unverändert gelassen",
-        "added": "Als neues Produkt hinzugefügt"
+        "added": "Hinzugefügt, keinem vorhandenen Produkt zugeordnet"
       },
       "matchedBy": {
         "record_id": "„{{product}}“ zugeordnet über die Datensatz-ID.",
