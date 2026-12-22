@@ -1,31 +1,41 @@
 """To do reads its documents and tasks together, not one document at a time.
 
-Each round adds, for products and a partner of its own, a receipt and a
-dispatch waiting to be worked, the reader's own draft, two backorder drafts
-(one naming its batch) and two deliveries waiting to be put away, one with a
-putaway rule and one without, counted in grams of a product kept in kilograms.
+Each round adds, for products, a partner, places and a colleague of its own, a
+receipt waiting to be worked, a dispatch the colleague is picking, the reader's
+own draft, two backorder drafts (one naming its batch) and two deliveries
+waiting to be put away, one that its category's rule sends to a rack with a
+limit and one without a rule, counted in grams of a product kept in kilograms.
 Three rounds and nine are answered with the same number of statements.
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
+from uuid import UUID
 
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
+from app.models.category import Category
+from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.models.user import User
-from app.modules.warehouse.models import Document, DocumentLine, DocumentStatus
+from app.modules.warehouse.models import (
+    Document,
+    DocumentLine,
+    DocumentStatus,
+    WmsPickSession,
+)
 from tests.integration._query_count import read_todo
 from tests.integration._shelf import post_on_shelf
 
@@ -54,25 +64,28 @@ def headers(h: ModuleTestHelper, user: User) -> dict[str, str]:
 
 @pytest.fixture
 def places(
-    h: ModuleTestHelper, db_session: Session, org: Organization, user: User
+    h: ModuleTestHelper, org: Organization, user: User
 ) -> dict[str, StorageLocation]:
     """A warehouse that receives in one step, and one that puts away afterwards."""
     storage_type: StorageType = h.create_storage_type(
         'Warehouse', 'WAREHOUSE', organization_id=org.id
     )
-    made: dict[str, StorageLocation] = {}
-    for key, parent in (
-        ('store', None),
-        ('shelf', 'store'),
-        ('dock', None),
-        ('rack', 'dock'),
-    ):
-        location = h.create_storage_location(org, storage_type, user, name=key.title())
-        if parent is not None:
-            location.parent_id = made[parent].id
-            db_session.commit()
-        made[key] = location
-    return made
+    return {
+        key: h.create_storage_location(org, storage_type, user, name=key.title())
+        for key in ('store', 'dock')
+    }
+
+
+def _place_in(
+    h: ModuleTestHelper,
+    org: Organization,
+    user: User,
+    parent: StorageLocation,
+    name: str,
+) -> StorageLocation:
+    return h.create_storage_location(
+        org, parent.storage_type, user, name=name, parent_id=parent.id
+    )
 
 
 def _draft_of_a_short_dispatch(
@@ -144,27 +157,43 @@ def test_more_documents_cost_to_do_no_more_statements(
         ruled = h.create_template(
             org, name=f'Ruled {number}', sku=f'R-{number}', uom_id=kilogram
         )
+        category = Category(name=f'Kind {number}', organization_id=org.id)
+        db_session.add(category)
+        db_session.commit()
+        zone = _place_in(h, org, user, places['store'], f'Zone {number}')
+        shelf = _place_in(h, org, user, zone, f'Shelf {number}')
+        rack = _place_in(h, org, user, places['dock'], f'Rack {number}')
         rule = client.post(
             '/api/v1/warehouse/putaway-rules',
             headers=headers,
             json={
-                'product_template_id': str(ruled.id),
-                'target_location_id': str(places['rack'].id),
+                'category_id': str(category.id),
+                'target_location_id': str(rack.id),
             },
         )
         assert rule.status_code == status.HTTP_201_CREATED, rule.text
+        limit = client.post(
+            '/api/v1/warehouse/putaway/capacity',
+            headers=headers,
+            json={
+                'location_id': str(rack.id),
+                'product_template_id': str(ruled.id),
+                'max_quantity': '40',
+            },
+        )
+        assert limit.status_code == status.HTTP_201_CREATED, limit.text
         partner = h.create_partner(org, user, name=f'Partner {number}', type='BOTH')
-        record = post_on_shelf(client, headers, product, places['shelf'].id, '50')
+        record = post_on_shelf(client, headers, product, shelf.id, '50')
         line = {'product_template_id': str(product.id), 'expected_quantity': 5}
         for body in (
             {
                 'type': 'IN',
-                'target_location_id': str(places['shelf'].id),
+                'target_location_id': str(shelf.id),
                 'lines': [line],
             },
             {
                 'type': 'OUT',
-                'source_location_id': str(places['shelf'].id),
+                'source_location_id': str(shelf.id),
                 'lines': [{**line, 'item_id': record['id']}],
             },
         ):
@@ -172,13 +201,25 @@ def test_more_documents_cost_to_do_no_more_statements(
                 client, headers, {**body, 'partner_id': str(partner.id)}
             )
             confirm_document(client, headers, document['id'])
+        # The dispatch, confirmed last, is being picked.
+        picker = h.create_user(org, email=f'picker{number}@example.com')
+        db_session.add(
+            WmsPickSession(
+                organization_id=org.id,
+                document_id=UUID(document['id']),
+                assigned_to=picker.id,
+                status='active',
+                started_at=datetime.now(UTC),
+            )
+        )
+        db_session.commit()
         create_document(
             client,
             headers,
             {
                 'type': 'IN',
                 'partner_id': str(partner.id),
-                'target_location_id': str(places['shelf'].id),
+                'target_location_id': str(shelf.id),
                 'lines': [line],
             },
         )
@@ -195,7 +236,7 @@ def test_more_documents_cost_to_do_no_more_statements(
                 org,
                 user,
                 product,
-                places['shelf'],
+                zone,
                 f'{number}{suffix}',
                 batch,
             )
@@ -217,6 +258,12 @@ def test_more_documents_cost_to_do_no_more_statements(
             },
         )
         assert received.status_code == status.HTTP_201_CREATED, received.text
+        db_session.execute(
+            update(Item)
+            .where(Item.template_id == ruled.id)
+            .values(category_id=category.id)
+        )
+        db_session.commit()
 
     for number in range(3):
         _round(number)
@@ -238,6 +285,13 @@ def test_more_documents_cost_to_do_no_more_statements(
             'receive': rounds,
             'ship': rounds,
         }
+    tasks = second['work_items']['items']
+    assert {item['place'] for item in tasks if item['place_source'] == 'rule'} == {
+        f'Rack {number}' for number in range(9)
+    }
+    assert {item['stage_holder_name'] for item in tasks if item['kind'] == 'ship'} == {
+        f'Picker{number}' for number in range(9)
+    }
     covers = {
         item['stock_cover']
         for item in second['work_items']['items']
@@ -245,3 +299,41 @@ def test_more_documents_cost_to_do_no_more_statements(
     }
     assert covers == {'full', 'none'}
     assert nine == three
+
+
+@pytest.mark.parametrize(
+    ('batches', 'covers'),
+    [
+        ((None, 'NOT-RECORDED'), ['full', 'full']),
+        (('NOT-RECORDED', None), ['none', 'none']),
+    ],
+)
+def test_a_batch_nobody_recorded_is_covered_as_the_older_draft_is(
+    client: TestClient,
+    headers: dict[str, str],
+    h: ModuleTestHelper,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+    org: Organization,
+    user: User,
+    places: dict[str, StorageLocation],
+    batches: tuple[str | None, str | None],
+    covers: list[str],
+) -> None:
+    """Two drafts of one product, one naming no batch and one naming an unknown
+    one, are answered together, by whichever was raised first."""
+    product = h.create_template(org, name='Rice', sku='RICE')
+    post_on_shelf(client, headers, product, places['store'].id, '50')
+    for number, batch in enumerate(batches):
+        _draft_of_a_short_dispatch(
+            db_session, org, user, product, places['store'], str(number), batch
+        )
+
+    _, body = read_todo(client, headers, async_engine_fixture, date.today())
+
+    by_number = {
+        item['number']: item['stock_cover']
+        for item in body['work_items']['items']
+        if item['kind'] == 'backorder'
+    }
+    assert [by_number[f'DRAFT-{number}'] for number in (0, 1)] == covers

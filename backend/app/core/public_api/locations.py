@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import datetime
 from uuid import UUID
 
@@ -350,6 +350,21 @@ class CoreStoragesAPI:
         return await zone_shelves_async(
             db, organization_id, zone_id, serving_partner_id=serving_partner_id
         )
+
+    @reads
+    async def shelves_of_zones_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        draws: Collection[tuple[UUID, UUID | None]],
+    ) -> dict[tuple[UUID, UUID | None], list[UUID]]:
+        """:meth:`zone_shelves_async` for many draws at once.
+
+        Each draw is its zone and the partner it serves, and keys its answer.
+        """
+        from app.services.storage._partners import shelves_of_zones_async
+
+        return await shelves_of_zones_async(db, organization_id, draws)
 
     @reads
     async def subtree_epochs_async(

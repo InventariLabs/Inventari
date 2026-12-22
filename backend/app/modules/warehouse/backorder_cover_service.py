@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from decimal import Decimal
-from typing import Literal, cast
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,7 +37,7 @@ _ZERO = Decimal('0')
 
 #: What a draw is asked for: the product, the shelves it may come from (``None``
 #: for every shelf) and the batch the line names, if any.
-_FreeKey = tuple[UUID, tuple[UUID, ...] | None, UUID | None, bool]
+_FreeKey = tuple[UUID, tuple[UUID, ...] | None, UUID | None]
 
 
 async def _not_issued_from_async(db: AsyncSession, org_id: UUID) -> set[UUID]:
@@ -80,36 +80,23 @@ def _free_key(
 ) -> _FreeKey:
     name = _lot_name(line)
     lot_id = lot_ids.get((template_id, name)) if name else None
-    # A batch the line names and nobody has recorded holds nothing.
-    unknown = bool(name) and lot_id is None
-    return (template_id, shelves_of.get(draft.id), lot_id, unknown)
+    return (template_id, shelves_of.get(draft.id), lot_id)
 
 
 async def _zone_shelves_async(
     db: AsyncSession, org_id: UUID, drafts: list[Document]
 ) -> dict[UUID, tuple[UUID, ...]]:
-    """The shelves each draft with a source zone draws from, read once a zone."""
-    sourced = [d for d in drafts if d.source_location_id is not None]
-    if not sourced:
-        return {}
-    # The zone's places at a partner count only for that partner; a partner
-    # with no place of their own changes nothing.
-    with_places = set(
-        (await core_api.locations.partner_by_place_async(db, org_id)).values()
+    """The shelves each draft with a source zone draws from."""
+    # The zone's places at a partner count only for that partner.
+    draws = {
+        draft.id: (draft.source_location_id, draft.partner_id)
+        for draft in drafts
+        if draft.source_location_id is not None
+    }
+    zones = await core_api.locations.shelves_of_zones_async(
+        db, org_id, set(draws.values())
     )
-    zones: dict[tuple[UUID, UUID | None], tuple[UUID, ...]] = {}
-    shelves: dict[UUID, tuple[UUID, ...]] = {}
-    for draft in sourced:
-        source = cast(UUID, draft.source_location_id)
-        partner = draft.partner_id if draft.partner_id in with_places else None
-        if (source, partner) not in zones:
-            zones[source, partner] = tuple(
-                await core_api.locations.zone_shelves_async(
-                    db, org_id, source, serving_partner_id=partner
-                )
-            )
-        shelves[draft.id] = zones[source, partner]
-    return shelves
+    return {draft_id: tuple(zones[draw]) for draft_id, draw in draws.items()}
 
 
 async def _named_lots_async(
@@ -138,13 +125,22 @@ async def _free_for_lines_async(
     lot_ids: dict[tuple[UUID, str], UUID],
     excluded: frozenset[UUID],
 ) -> dict[_FreeKey, Decimal]:
-    """What the shelves have free for every line of every draft, read at once."""
-    keys = {
-        _free_key(draft, line, template_id, shelves_of, lot_ids)
-        for draft in drafts
-        for line, template_id, _ in _short_lines(draft)
-    }
-    asked = [key for key in keys if not key[3]]
+    """What the shelves have free for every line of every draft, read at once.
+
+    A line naming a batch nobody has recorded shares its key with the lines
+    naming none. The first of them, in the drafts' order, answers for all:
+    nothing when it names a batch, the product's free stock when it does not.
+    """
+    free: dict[_FreeKey, Decimal] = {}
+    asked: list[_FreeKey] = []
+    for draft in drafts:
+        for line, template_id, _ in _short_lines(draft):
+            key = _free_key(draft, line, template_id, shelves_of, lot_ids)
+            if key in free:
+                continue
+            free[key] = _ZERO
+            if key[2] is not None or not _lot_name(line):
+                asked.append(key)
     answers = await core_api.stock.free_for_draws_async(
         db,
         org_id,
@@ -156,10 +152,10 @@ async def _free_for_lines_async(
                 lot_id=lot_id,
                 any_owner=True,
             )
-            for template_id, shelves, lot_id, _ in asked
+            for template_id, shelves, lot_id in asked
         ],
     )
-    return dict.fromkeys(keys, _ZERO) | dict(zip(asked, answers, strict=True))
+    return free | dict(zip(asked, answers, strict=True))
 
 
 async def backorder_cover_async(

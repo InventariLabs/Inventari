@@ -18,8 +18,8 @@ says what the release does rather than what changed since them.
   database again for every document, open order, waiting delivery, reorder
   rule or meal; they now read them together, so what they show is the same and
   the work no longer grows with each one. A module can ask the core the same
-  way: several locations, the batches of several products and the stock free
-  for several draws, each in one call.
+  way: several locations, the shelves several zones draw from, the batches of
+  several products and the stock free for several draws, each in one call.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.

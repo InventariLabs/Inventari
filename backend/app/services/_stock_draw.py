@@ -40,6 +40,7 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import DrawQuestionDTO
+from app.core.db_utils import in_ids
 from app.core.open_package import OPENED_KEY
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
@@ -307,7 +308,7 @@ def _standing_at(
     if storage_location_id is not None:
         conditions.append(Item.storage_location_id == storage_location_id)
     if among_shelves is not None:
-        conditions.append(Item.storage_location_id.in_(list(among_shelves)))
+        conditions.append(in_ids(Item.storage_location_id, among_shelves))
     if storage_location_id is None and among_shelves is None:
         conditions.append(not_at_a_partner(organization_id, Item.storage_location_id))
     return conditions
@@ -509,23 +510,30 @@ async def free_for_draws_async(
 ) -> list[Decimal]:
     """``plan_draw_async(...).free`` for many questions at once, in their order.
 
-    A fixed number of queries for all the questions that look at the same
-    shelves for the same owner, whatever products and batches they name.
+    A fixed number of queries, whatever products, batches and shelves the
+    questions name. The questions that name a place are read together, over
+    all their shelves; so are those that name none, which pass over the
+    places at a partner.
     """
     answers = [Decimal('0')] * len(questions)
     if not questions:
         return answers
     today = await org_today_async(db, organization_id)
-    groups: dict[tuple[UUID | None, tuple[UUID, ...] | None, bool], list[int]] = {}
+    shelves = [_shelves_asked(asked) for asked in questions]
+    groups: dict[tuple[bool, bool], list[int]] = {}
     for index, asked in enumerate(questions):
-        key = (asked.storage_location_id, asked.among_shelves, asked.any_owner)
+        key = (shelves[index] is not None, asked.any_owner)
         groups.setdefault(key, []).append(index)
-    for (shelf, among, any_owner), indices in groups.items():
+    for (names_a_place, any_owner), indices in groups.items():
+        among = (
+            list(set().union(*(shelves[i] or () for i in indices)))
+            if names_a_place
+            else None
+        )
         records = await _records_of_products_async(
             db,
             organization_id,
             list({questions[i].product_template_id for i in indices}),
-            shelf,
             among,
             any_owner=any_owner,
             today=today,
@@ -533,7 +541,7 @@ async def free_for_draws_async(
         if not records:
             continue
         held = await _held_by_product_and_grain_async(
-            db, organization_id, list(records), shelf
+            db, organization_id, list(records), None
         )
         named = [
             record.id
@@ -550,6 +558,7 @@ async def free_for_draws_async(
             product = questions[i].product_template_id
             answers[i] = _free_for(
                 questions[i],
+                shelves[i],
                 records.get(product, []),
                 held.get(product, {}),
                 spoken_for,
@@ -557,11 +566,18 @@ async def free_for_draws_async(
     return answers
 
 
+def _shelves_asked(asked: DrawQuestionDTO) -> frozenset[UUID] | None:
+    """The shelves a question names, or None for a draw that names no place."""
+    if asked.storage_location_id is None:
+        return None if asked.among_shelves is None else frozenset(asked.among_shelves)
+    named = frozenset({asked.storage_location_id})
+    return named if asked.among_shelves is None else named & set(asked.among_shelves)
+
+
 async def _records_of_products_async(
     db: AsyncSession,
     organization_id: UUID,
     product_template_ids: list[UUID],
-    storage_location_id: UUID | None,
     among_shelves: Sequence[UUID] | None,
     *,
     any_owner: bool,
@@ -581,7 +597,7 @@ async def _records_of_products_async(
         .outerjoin(StockLot, Item.lot_id == StockLot.id)
         .where(
             Item.template_id.in_(product_template_ids),
-            *_standing_at(organization_id, storage_location_id, among_shelves),
+            *_standing_at(organization_id, None, among_shelves),
             active_lot_predicate(Item.lot_id, today),
         )
     )
@@ -595,6 +611,7 @@ async def _records_of_products_async(
 
 def _free_for(
     asked: DrawQuestionDTO,
+    shelves: frozenset[UUID] | None,
     records: list[_Candidate],
     held: dict[Grain, Decimal],
     spoken_for: dict[UUID, Decimal],
@@ -602,7 +619,8 @@ def _free_for(
     records = [
         record
         for record in records
-        if record.storage_location_id not in asked.excluding_shelves
+        if (shelves is None or record.storage_location_id in shelves)
+        and record.storage_location_id not in asked.excluding_shelves
         and (asked.lot_id is None or record.lot_id == asked.lot_id)
     ]
     left = _free_to_draw(records, held)

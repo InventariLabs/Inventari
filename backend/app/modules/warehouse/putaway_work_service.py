@@ -339,9 +339,7 @@ async def _suggest_area_async(
     )
     suggestions: dict[UUID, _Suggestion] = {}
     unruled: list[_Waiting] = []
-    await planner.read_template_names(
-        {entry.item.template_id for entry in waiting if entry.item.template_id}
-    )
+    await planner.read_ahead((entry.item, entry.item.template_id) for entry in waiting)
     for entry in waiting:
         decision = await planner.decide(
             named=entry.item,

@@ -277,6 +277,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `partner_of_place_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> UUID \| None` | READ | The partner *storage_id* stands at — its own or the nearest above — or None. |
 | `places_of_partner_async` | `(db: AsyncSession, organization_id: UUID, partner_id: UUID) -> list[UUID]` | READ | The places at *partner_id*: those that name it and every place below. |
 | `scannable_code_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> str \| None` | READ | The code that names *storage_id* when scanned — its own, or its label's. |
+| `shelves_of_zones_async` | `(db: AsyncSession, organization_id: UUID, draws: Collection[tuple[UUID, UUID \| None]]) -> dict[tuple[UUID, UUID \| None], list[UUID]]` | READ | :meth:`zone_shelves_async` for many draws at once. |
 | `subtree_and_ancestors_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> tuple[list[StorageDTO], list[StorageDTO]]` | READ | ``(subtree, ancestors)`` of a location, without reading the rest of the tree. |
 | `subtree_epochs_async` | `(db: AsyncSession, organization_id: UUID, storage_id: UUID) -> list[tuple[datetime \| None, datetime \| None, list[UUID]]] \| None` | READ | What stood in and below *storage_id* over time, or None for always today's. |
 | `zone_shelves_async` | `(db: AsyncSession, organization_id: UUID, zone_id: UUID, *, serving_partner_id: UUID \| None=None) -> list[UUID]` | READ | The zone and the places below it a draw from the zone may take from. |
@@ -624,9 +625,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 341
+- **Total methods:** 342
 - **Namespaces:** 33
-- **Documented methods:** 341 (100%)
-- **READ methods:** 243 (71%)
+- **Documented methods:** 342 (100%)
+- **READ methods:** 244 (71%)
 - **WRITE methods:** 98 (29%)
 

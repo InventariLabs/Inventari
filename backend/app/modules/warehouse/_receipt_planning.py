@@ -12,6 +12,7 @@ moment a rule changed.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Any
@@ -21,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import PutawayCandidateDTO
+from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
@@ -96,18 +98,6 @@ class ReceiptLocationDecision:
     #: limited products share it — then this product's own pair alone
     #: cannot explain why the shelf is full.
     shelf_fill: int | None = None
-
-
-def _stock_by_product(quants: Any) -> dict[UUID, Decimal]:
-    """Sum stock quants into one quantity per product."""
-    totals: dict[UUID, Decimal] = {}
-    for quant in quants:
-        if quant.product_template_id is None:
-            continue
-        totals[quant.product_template_id] = totals.get(
-            quant.product_template_id, Decimal('0')
-        ) + (quant.quantity or Decimal('0'))
-    return totals
 
 
 @dataclass(frozen=True)
@@ -283,7 +273,7 @@ class ReceiptLocationPlanner:
             planner._targets = like._targets
             planner._held_back = like._held_back
             planner._location_names = like._location_names
-            await planner._load_target(doc.target_location_id)
+            await planner._load_targets([doc.target_location_id])
             planner._active_rules = like._active_rules
             return planner
         planner._rules = list(
@@ -298,8 +288,8 @@ class ReceiptLocationPlanner:
             .scalars()
             .all()
         )
-        # Every shelf on every rule's list, in walking order, then each
-        # shelf's name and state — one cached read each.
+        # Every shelf on every rule's list, in walking order, then the name
+        # and state of them all.
         rows = list(
             (
                 await db.execute(
@@ -321,8 +311,9 @@ class ReceiptLocationPlanner:
         planner._held_back = await held_back_locations_async(db, doc.organization_id)
         for row in rows:
             planner._rule_locations.setdefault(row.rule_id, []).append(row.location_id)
-            await planner._load_target(row.location_id)
-        await planner._load_target(doc.target_location_id)
+        await planner._load_targets(
+            [*(row.location_id for row in rows), doc.target_location_id]
+        )
         # A rule whose every location is archived, or one of the virtual
         # counterparts, cannot take goods: it is out of the running, and the
         # decision says why it stepped aside instead of quietly ignoring it.
@@ -359,13 +350,48 @@ class ReceiptLocationPlanner:
             return 'not_internal'
         return self._held_back.get(location_id)
 
-    async def _load_target(self, location_id: UUID | None) -> None:
-        if location_id is not None and location_id not in self._targets:
-            location = await core_api.locations.get_async(
-                self._db, self._doc.organization_id, location_id
-            )
+    async def _load_targets(self, location_ids: Iterable[UUID | None]) -> None:
+        missing = {loc for loc in location_ids if loc is not None} - (
+            self._targets.keys()
+        )
+        if not missing:
+            return
+        found = await core_api.locations.get_many_async(
+            self._db, self._doc.organization_id, missing
+        )
+        for location_id in missing:
+            location = found.get(location_id)
             self._targets[location_id] = location
             self._location_names[location_id] = location.name if location else None
+
+    async def read_ahead(self, lines: Iterable[tuple[Any, UUID | None]]) -> None:
+        """Read at once what ``decide`` will need for many lines.
+
+        Each line is its named record and its card. Only for a plan that posts
+        nothing between its lines: a shelf's stock is read here, once, and a
+        posting would change it.
+        """
+        asked = list(lines)
+        await self._load_template_names({card for _, card in asked if card is not None})
+        await self._load_categories(
+            {
+                named.category_id
+                for named, _ in asked
+                if named is not None and named.category_id is not None
+            }
+        )
+        shelves: set[UUID] = set()
+        for named, card in asked:
+            match = await self._best_match(
+                named=named, stock_template_id=card, rules=self._active_rules
+            )
+            if match is not None:
+                shelves.update(
+                    loc
+                    for loc in self._rule_locations.get(match.rule.id, [])
+                    if self._target_takes_goods(loc)
+                )
+        await self._load_shelves(shelves)
 
     async def decide(
         self,
@@ -553,43 +579,58 @@ class ReceiptLocationPlanner:
             shelf_fill=fill.percent if shared else None,
         )
 
-    async def _limits_of(self, location_id: UUID) -> dict[UUID, Decimal]:
-        """The shelf's limit per product; a product missing has no limit."""
-        if location_id not in self._limits_at:
-            rows = (
-                await self._db.execute(
-                    select(
-                        PutawayCapacity.product_template_id,
-                        PutawayCapacity.max_quantity,
-                    ).where(
-                        PutawayCapacity.organization_id == self._doc.organization_id,
-                        PutawayCapacity.location_id == location_id,
+    async def _load_shelves(self, location_ids: Iterable[UUID]) -> None:
+        """The limits, the single-product promise and the stock of these shelves."""
+        missing = set(location_ids) - self._stock_at.keys()
+        if not missing:
+            return
+        org_id = self._doc.organization_id
+        limits: dict[UUID, dict[UUID, Decimal]] = {}
+        for location_id, pid, cap in (
+            await self._db.execute(
+                select(
+                    PutawayCapacity.location_id,
+                    PutawayCapacity.product_template_id,
+                    PutawayCapacity.max_quantity,
+                ).where(
+                    PutawayCapacity.organization_id == org_id,
+                    in_ids(PutawayCapacity.location_id, missing),
+                )
+            )
+        ).all():
+            if cap:
+                limits.setdefault(location_id, {})[pid] = cap
+        single = set(
+            (
+                await self._db.scalars(
+                    select(PutawayLocationSetting.location_id).where(
+                        PutawayLocationSetting.organization_id == org_id,
+                        in_ids(PutawayLocationSetting.location_id, missing),
+                        PutawayLocationSetting.single_product.is_(True),
                     )
                 )
             ).all()
-            self._limits_at[location_id] = {pid: cap for pid, cap in rows if cap}
+        )
+        stock = await core_api.stock.quantities_by_shelf_async(
+            self._db, org_id, storage_location_ids=list(missing)
+        )
+        for location_id in missing:
+            self._limits_at[location_id] = limits.get(location_id, {})
+            self._single_product[location_id] = location_id in single
+            self._stock_at[location_id] = stock.get(location_id, {})
+
+    async def _limits_of(self, location_id: UUID) -> dict[UUID, Decimal]:
+        """The shelf's limit per product; a product missing has no limit."""
+        await self._load_shelves([location_id])
         return self._limits_at[location_id]
 
     async def _takes_single_product(self, location_id: UUID) -> bool:
-        if location_id not in self._single_product:
-            single = await self._db.scalar(
-                select(PutawayLocationSetting.single_product).where(
-                    PutawayLocationSetting.organization_id == self._doc.organization_id,
-                    PutawayLocationSetting.location_id == location_id,
-                )
-            )
-            self._single_product[location_id] = bool(single)
+        await self._load_shelves([location_id])
         return self._single_product[location_id]
 
     async def _standing_stock(self, location_id: UUID) -> dict[UUID, Decimal]:
         """Every product's stock standing on the shelf, in its stock unit."""
-        if location_id not in self._stock_at:
-            quants = await core_api.stock.list_quants_async(
-                self._db,
-                self._doc.organization_id,
-                storage_location_id=location_id,
-            )
-            self._stock_at[location_id] = _stock_by_product(quants)
+        await self._load_shelves([location_id])
         return self._stock_at[location_id]
 
     async def _quantities_at(self, location_id: UUID) -> dict[UUID, Decimal]:
@@ -722,8 +763,20 @@ class ReceiptLocationPlanner:
             )
         return self._categories[category_id]
 
-    async def read_template_names(self, template_ids: set[UUID]) -> None:
-        """Read at once the names a caller deciding many lines will need."""
+    async def _load_categories(self, category_ids: set[UUID]) -> None:
+        if not category_ids:
+            return
+        # An inactive category still names its goods, as the read of one does.
+        known = {
+            category.id: category
+            for category in await core_api.categories.list_with_filters_async(
+                self._db, self._doc.organization_id, include_inactive=True
+            )
+        }
+        for category_id in category_ids:
+            self._categories[category_id] = known.get(category_id)
+
+    async def _load_template_names(self, template_ids: set[UUID]) -> None:
         named = await core_api.product_templates.names_and_units_async(
             self._db, self._doc.organization_id, template_ids
         )
