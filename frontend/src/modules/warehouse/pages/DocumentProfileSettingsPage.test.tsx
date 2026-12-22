@@ -1177,6 +1177,62 @@ describe("DocumentProfileSettingsPage — a type's own format decides the warnin
   });
 });
 
+describe("DocumentProfileSettingsPage — a label edit before the type formats are known", () => {
+  function receiptLabelledPZ() {
+    server.use(
+      http.get("*/warehouse/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          numbering_format: "{TYPE}/{YEAR}/{SEQ:03d}",
+          number_padding: 3,
+          type_labels: { IN: "PZ" },
+        }),
+      ),
+    );
+  }
+
+  it("warns while the type formats are still loading", async () => {
+    receiptLabelledPZ();
+    server.use(
+      http.get("*/warehouse/settings/type-configs", async () => {
+        await new Promise(() => {});
+        return HttpResponse.json({ items: [], total: 0 });
+      }),
+    );
+    renderPage();
+    await screen.findByDisplayValue("{TYPE}/{YEAR}/{SEQ:03d}");
+    await openSection("Numbering and prices");
+
+    fireEvent.change(screen.getByLabelText("Label for Receipt"), {
+      target: { value: "PZ2" },
+    });
+
+    expect(
+      await screen.findByText(/starts a new series at 0001/i),
+    ).toBeInTheDocument();
+  });
+
+  it("warns when the type formats cannot be read", async () => {
+    receiptLabelledPZ();
+    server.use(
+      http.get("*/warehouse/settings/type-configs", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    renderPage();
+    await screen.findByDisplayValue("{TYPE}/{YEAR}/{SEQ:03d}");
+    await openSection("Numbering and prices");
+
+    fireEvent.change(screen.getByLabelText("Label for Receipt"), {
+      target: { value: "PZ2" },
+    });
+
+    expect(
+      await screen.findByText(/starts a new series at 0001/i),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("DocumentProfileSettingsPage — applying a preset names the numbering warning", () => {
   it("asks before a preset can restart a document series, saying so", async () => {
     server.use(

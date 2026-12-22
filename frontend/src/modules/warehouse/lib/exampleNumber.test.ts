@@ -185,3 +185,45 @@ describe("a type's own format", () => {
     ).toBe(false);
   });
 });
+
+describe("while a type's own format cannot be seen", () => {
+  const global = "{TYPE}/{YEAR}/{SEQ:03d}";
+
+  it("counts a label edit, since the type's own format may write the label", () => {
+    expect(
+      numberingSeriesWouldChange(
+        { numberingFormat: global, typeLabels: { IN: "PZ" } },
+        {
+          numberingFormat: global,
+          typeLabels: { IN: "PZ2" },
+          sequenceFormatsUnknown: true,
+        },
+      ),
+    ).toBe(true);
+  });
+
+  it("counts a change of the profile's format beyond its digits", () => {
+    expect(
+      numberingSeriesWouldChange(
+        { numberingFormat: global },
+        {
+          numberingFormat: "{TYPE}-{YEAR}-{SEQ:03d}",
+          sequenceFormatsUnknown: true,
+        },
+      ),
+    ).toBe(true);
+  });
+
+  it("says nothing about a padding rewrite or an untouched table", () => {
+    expect(
+      numberingSeriesWouldChange(
+        { numberingFormat: global, typeLabels: { IN: "PZ" } },
+        {
+          numberingFormat: "{TYPE}/{YEAR}/{SEQ:05d}",
+          typeLabels: { IN: "PZ" },
+          sequenceFormatsUnknown: true,
+        },
+      ),
+    ).toBe(false);
+  });
+});

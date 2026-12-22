@@ -158,6 +158,9 @@ export function useDocumentProfileDraft(profile: DocumentProfile | undefined) {
   // A type with a format of its own is numbered by it whatever the profile's
   // format says, so the warning and the example read it too.
   const { data: sequenceFormats } = useDocumentTypeFormats();
+  // Before the formats have answered, or when they cannot be read, the
+  // comparison cannot tell which prefixes a label reaches.
+  const sequenceFormatsUnknown = sequenceFormats === undefined;
   const profileSyncedRef = useRef(false);
   // The draft starts as empty defaults and takes the profile's values in an
   // effect, so for one render a loaded profile differs from it. Nothing has
@@ -265,6 +268,7 @@ export function useDocumentProfileDraft(profile: DocumentProfile | undefined) {
         numberingFormat: update.numbering_format ?? profile.numbering_format,
         typeLabels: update.type_labels ?? null,
         sequenceFormats,
+        sequenceFormatsUnknown,
       },
     );
 

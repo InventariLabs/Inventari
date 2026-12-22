@@ -41,6 +41,11 @@ export interface NumberingSettings {
    *  `numberingFormat` only when it has none, so a type with its own format
    *  keeps its prefix whatever the profile's format or labels say. */
   sequenceFormats?: Record<string, string | null | undefined> | null;
+  /** True while the per-type formats are not known (still loading, or the
+   *  read failed). A type may then be numbered by a format of its own that the
+   *  comparison cannot see, so it answers for every label and format change
+   *  that could reach a prefix. */
+  sequenceFormatsUnknown?: boolean;
 }
 
 /** The types whose series a profile's numbering and labels shape. Sales
@@ -170,6 +175,7 @@ export function numberingSeriesWouldChange(
   saved: NumberingSettings,
   next: NumberingSettings,
 ): boolean {
+  if (next.sequenceFormatsUnknown) return mightChangeSeries(saved, next);
   return NUMBERED_TYPES.some(
     (type) =>
       prefixTemplate(
@@ -184,5 +190,21 @@ export function numberingSeriesWouldChange(
         next.typeLabels,
         next.sequenceFormats,
       ),
+  );
+}
+
+/** The answer when the per-type formats are not known: any edit of a label, or
+ *  of the profile's format beyond its digits, may reach a type that is
+ *  numbered by a format of its own, so it counts. A warning the formats would
+ *  have spared is the lesser harm than a series split with no warning. */
+function mightChangeSeries(
+  saved: NumberingSettings,
+  next: NumberingSettings,
+): boolean {
+  return NUMBERED_TYPES.some(
+    (type) =>
+      typeLabel(type, saved.typeLabels) !== typeLabel(type, next.typeLabels) ||
+      prefixTemplate(saved.numberingFormat, type, null) !==
+        prefixTemplate(next.numberingFormat, type, null),
   );
 }
