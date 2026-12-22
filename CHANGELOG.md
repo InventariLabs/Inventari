@@ -12,12 +12,6 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
-### Changed
-
-- The Settings screen called “Organization modules” is now “Workspace mode”, so
-  it is no longer mistaken for the “Modules” store.
-- Sales requires Partners, the register its orders are addressed to.
-
 ### Fixed
 
 - Taking an order can be found. While Sales is off an administrator sees “Take
@@ -1830,6 +1824,9 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The Settings screen called “Organization modules” is now “Workspace mode”, so
+  it is no longer mistaken for the “Modules” store.
+- Sales requires Partners, the register its orders are addressed to.
 - Inventory overview: what needs attention is one compact strip with a chip
   per cause and a total, each opening the products list filtered to that
   cause, beside the reorder button (the low-stock chip counts products and
