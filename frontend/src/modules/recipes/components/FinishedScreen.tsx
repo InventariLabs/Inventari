@@ -126,7 +126,8 @@ function DeductionSection({
         reportFailure(null);
         setOutcome(result.outcome);
         setAnswer("taken");
-        onDeducted?.(result.outcome.sessionId);
+        // A run that took nothing was dropped, so the entry cannot name it.
+        if (result.outcome.taken > 0) onDeducted?.(result.outcome.sessionId);
         onSettled();
       } else if (result.kind === "blocked") {
         reportFailure(null);
