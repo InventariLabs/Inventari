@@ -82,6 +82,14 @@ function withoutPlaceholders(lines: ReceiptDraftLine[]): ReceiptDraftLine[] {
   return lines.filter((line) => !isPlaceholderLine(line));
 }
 
+/**
+ * How many lines the list holds: every row on it, blank ones included, except
+ * the untouched row a new form opens with while it stands alone.
+ */
+export function listedLineCount(lines: ReceiptDraftLine[]): number {
+  return lines.length === 1 && isPlaceholderLine(lines[0]) ? 0 : lines.length;
+}
+
 type SavedLine = WarehouseDocument["lines"][number];
 
 /** What a new form may start its lines with: the goods a decision names. */

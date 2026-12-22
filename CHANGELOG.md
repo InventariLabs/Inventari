@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Issue goods and Move goods count the rows added to the list, blank ones
+  included, where the footer said “0 lines” beside them. Pressing the button
+  then marks what each blank row lacks instead of saying no lines were added.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they

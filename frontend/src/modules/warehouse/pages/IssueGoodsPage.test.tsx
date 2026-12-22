@@ -497,6 +497,27 @@ describe("IssueGoodsPage", () => {
     expect(screen.getByText("0 lines")).toBeInTheDocument();
   });
 
+  it("counts the blank rows added to the list and says what each one lacks", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    expect(screen.getByText("0 lines")).toBeInTheDocument();
+
+    const addLine = await screen.findByRole("button", { name: "Add line" });
+    await user.click(addLine);
+    await user.click(addLine);
+    expect(screen.getByText("3 lines")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Issue to the customer" }),
+    );
+
+    expect(screen.queryByText("No lines added yet")).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("combobox", { name: /Item/, description: /./ }),
+    ).toHaveLength(3);
+    expect(postMutate).not.toHaveBeenCalled();
+  });
+
   it("drops the empty-list message from the footer once a line exists", async () => {
     const user = userEvent.setup();
     storagesTree.calls = serveLocations([

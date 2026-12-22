@@ -177,7 +177,7 @@ function MoveForm({
       </section>
 
       <ActionFooter
-        count={draft.entered.length}
+        count={draft.lineCount}
         error={draft.postError}
         pending={draft.isPosting}
         label={t("move.post")}
