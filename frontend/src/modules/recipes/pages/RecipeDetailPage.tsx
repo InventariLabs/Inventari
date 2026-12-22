@@ -27,6 +27,7 @@ import { InstructionsView } from "../components/InstructionsView";
 import { RecipeCookingFlow } from "../components/RecipeCookingFlow";
 import { RecipePrintView } from "../components/RecipePrintView";
 import { Card } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
 import { isNotFoundError } from "@/lib/errors";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
@@ -130,6 +131,9 @@ export default function RecipeDetailPage() {
       backTo: "/recipes",
       statusBadge: (
         <span className="flex items-center gap-2">
+          {recipe.picking_open && (
+            <Badge variant="warning">{t("picking.unfinished")}</Badge>
+          )}
           {/* No favourite star here: the header action bar renders one a few
               pixels away, filled when the recipe is a favourite. Two stars
               side by side read as two different states rather than one

@@ -826,8 +826,8 @@ function PhoneReceivingSheet(props: {
 }
 
 /**
- * The phone's line-by-line card, open over the sheet until its first count
- * makes the receipt. Nothing is saved before that count.
+ * The phone's line-by-line card, open over the sheet until its first scan or
+ * count makes the receipt. Nothing is saved before that.
  */
 function usePhoneSheetStart(args: {
   canWrite: boolean;

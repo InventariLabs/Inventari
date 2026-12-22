@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { faultKey, judgeFaults } from "./screen-layout.mjs";
+import { visitWithRetry } from "./screen-layout-retry.mjs";
 import {
   DIALOGS,
   SCREENS,
@@ -104,6 +105,99 @@ describe("the screens the check opens", () => {
   it("open each form from a screen that is opened", () => {
     const opened = new Set(SCREENS);
     expect(DIALOGS.filter(([path]) => !opened.has(path))).toEqual([]);
+  });
+});
+
+describe("visitWithRetry", () => {
+  const navigationFailure = () =>
+    new Error(
+      "page.evaluate: Execution context was destroyed, most likely because of a navigation",
+    );
+
+  it("waits for a navigation and retries the whole visit without reloading", async () => {
+    const events = [];
+    let releaseLoad;
+    const load = new Promise((resolve) => {
+      releaseLoad = resolve;
+    });
+    const page = {
+      waitForLoadState: async () => {
+        events.push("wait");
+        await load;
+      },
+      reload: async () => events.push("reload"),
+    };
+    let attempts = 0;
+    const faults = new Map([["/ @1440: row", "shifted"]]);
+    const pending = visitWithRetry({ page }, {}, async () => {
+      events.push("visit");
+      attempts += 1;
+      if (attempts === 1) throw navigationFailure();
+      return faults;
+    });
+
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(events).toEqual(["visit", "wait"]);
+    } finally {
+      releaseLoad();
+    }
+    await expect(pending).resolves.toBe(faults);
+    expect(attempts).toBe(2);
+    expect(events).toEqual(["visit", "wait", "visit"]);
+  });
+
+  it("recovers when an ordinary failure is followed by a navigation", async () => {
+    const events = [];
+    const page = {
+      waitForLoadState: async () => events.push("wait"),
+      reload: async () => events.push("reload"),
+    };
+    let attempts = 0;
+    const faults = await visitWithRetry({ page }, {}, async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("network changed");
+      if (attempts === 2) throw navigationFailure();
+      return new Map();
+    });
+
+    expect(faults).toEqual(new Map());
+    expect(attempts).toBe(3);
+    expect(events).toEqual(["reload", "wait"]);
+  });
+
+  it("keeps a persistent navigation failure bounded and fatal", async () => {
+    const events = [];
+    const page = {
+      waitForLoadState: async () => events.push("wait"),
+      reload: async () => events.push("reload"),
+    };
+    let attempts = 0;
+    const pending = visitWithRetry({ page }, {}, async () => {
+      attempts += 1;
+      throw navigationFailure();
+    });
+
+    await expect(pending).rejects.toThrow("Execution context was destroyed");
+    expect(attempts).toBe(3);
+    expect(events).toEqual(["wait", "reload", "reload"]);
+  });
+
+  it("keeps the existing two attempts for an ordinary browser failure", async () => {
+    const events = [];
+    const page = {
+      waitForLoadState: async () => events.push("wait"),
+      reload: async () => events.push("reload"),
+    };
+    let attempts = 0;
+    const pending = visitWithRetry({ page }, {}, async () => {
+      attempts += 1;
+      throw new Error("browser crashed");
+    });
+
+    await expect(pending).rejects.toThrow("browser crashed");
+    expect(attempts).toBe(2);
+    expect(events).toEqual(["reload", "reload"]);
   });
 });
 
