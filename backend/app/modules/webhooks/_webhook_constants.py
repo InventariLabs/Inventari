@@ -115,7 +115,7 @@ def build_outbound_payload(
     }
 
 
-def _outbound_data(name: str, data: dict[str, Any]) -> dict[str, Any]:
+def _outbound_data(name: str, data: dict[str, object]) -> dict[str, object]:
     """An item event's ``data`` as a receiver gets it; others pass unchanged.
 
     Every stock quantity in it is a string of one shape, whatever wrote it,
@@ -136,7 +136,7 @@ def _outbound_data(name: str, data: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def _quantities_as_strings(section: dict[str, Any]) -> dict[str, Any]:
+def _quantities_as_strings(section: dict[str, object]) -> dict[str, object]:
     return {
         key: str(Decimal(str(value)).quantize(_QUANTITY_STEP))
         if key in _ITEM_QUANTITY_KEYS and value is not None
