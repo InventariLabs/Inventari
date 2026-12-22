@@ -37,6 +37,10 @@ says what the release does rather than what changed since them.
 - The equipment list on a phone shows each asset's warranty end with the same
   Expired, Expiring or Active mark as the desktop table, so a warranty about
   to run out can be spotted without opening the record.
+- A phone no longer says that a barcode scanner can be used on the screen.
+  Nothing tells the app whether one is connected, and someone with only a
+  camera went looking for hardware they did not have. A connected scanner
+  still works there; wider screens keep the hint.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.

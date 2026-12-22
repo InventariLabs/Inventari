@@ -586,15 +586,16 @@ is one, otherwise from the earliest date; the oldest record settles a tie.
 **A USB or Bluetooth barcode scanner** is supported without any setup, as long
 as it acts as a keyboard — most do, and so do the scanning keyboards on
 Android phones. The phone's camera has been tried on these screens with a real
-phone; a hardware scanner has not yet been tried with real hardware. These screens listen for it and say *A barcode scanner can be used on this screen*:
-**Inventory → Scan**, **Warehouse → Scan document** (the phone's middle tab;
-on a desktop it opens from **Start** — **Scan a code** — and from inside an
-action), the **Scan picking** and **Scan
-receiving** sheets of a document, and the **Documents** list, where the code
-becomes the search. The code is taken wherever the cursor is, except inside
-another field you are typing in. A scanner has to end each code with Enter or
-Tab, which is how they come set up; prefixes and other endings cannot be set
-yet.
+phone; a hardware scanner has not yet been tried with real hardware. These
+screens listen for it — on a tablet or a computer they also say *A barcode
+scanner can be used on this screen*, on a phone they do not: **Inventory →
+Scan**, **Warehouse → Scan document** (the phone's middle tab; on a desktop it
+opens from **Start** — **Scan a code** — and from inside an action), the
+**Scan picking** and **Scan receiving** sheets of a document, and the
+**Documents** list, where the code becomes the search. The code is taken
+wherever the cursor is, except inside another field you are typing in. A
+scanner has to end each code with Enter or Tab, which is how they come set up;
+prefixes and other endings cannot be set yet.
 
 ---
 
@@ -1714,7 +1715,7 @@ After several, **Close** on the summary leaves each of them picked and still
 open, ready to pack; after a single one, the summary offers **Pack** beside
 **Complete and book**, which completes it at once.
 
-![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, with the note that a barcode scanner can be used, and the lines already picked with their shelf, batch and expiry date](images/picking-several.webp)
+![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, and the lines already picked with their shelf, batch and expiry date](images/picking-several.webp)
 
 **3. Pack.** A picked delivery shows a **Packing** step on its page (10.4).
 **Everything in one package** covers the common case in one tap; otherwise
