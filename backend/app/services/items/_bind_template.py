@@ -37,6 +37,7 @@ from app.models.uom import Uom
 from app.services._product_template_reads import get_template_for_org_async
 from app.services.audit_service import audit_value, log_action_async
 
+from ._stock_quant import apply_quantity_change_async
 from ._unit_choice import (
     keep_in_card_unit_async,
     log_unit_chosen_over_template_async,
@@ -79,7 +80,13 @@ async def _restate_record_into_card_unit_async(
     restated['factor'] = await keep_in_card_unit_async(
         db, restated, template, product_name=item.name
     )
-    item.quantity = restated['quantity']
+    await apply_quantity_change_async(
+        db,
+        item,
+        restated['quantity'],
+        old_quantity=item.quantity,
+        post_the_change=False,
+    )
     item.purchase_price = restated['purchase_price']
     item.uom_id = restated['uom_id']
     return restated
@@ -128,9 +135,6 @@ async def bind_item_to_template_async(
         product_name=item.name,
         confirmed=unit_confirmed_over_template,
     )
-    restated = await _restate_record_into_card_unit_async(
-        db, item, template, confirmed=unit_confirmed_over_template
-    )
 
     previous_template_id = item.template_id
     previous_name: str | None = None
@@ -153,6 +157,9 @@ async def bind_item_to_template_async(
     if previous_template_id is not None:
         keys.append((previous_template_id, item.storage_location_id))
     await lock_stock_async(db, organization_id, keys=keys)
+    restated = await _restate_record_into_card_unit_async(
+        db, item, template, confirmed=unit_confirmed_over_template
+    )
     item.template_id = template.id
     if item.uom_id is None and template.uom_id is not None:
         unit = await db.get(Uom, template.uom_id)

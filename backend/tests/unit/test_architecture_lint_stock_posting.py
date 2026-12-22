@@ -23,7 +23,7 @@ def _findings(tmp_path: Path, source: str, name: str = 'services/x.py') -> list[
     target = tmp_path / name
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(_IMPORT + source, encoding='utf-8')
-    return _check_stock_posting(tmp_path, granted=frozenset())
+    return _check_stock_posting(tmp_path)
 
 
 @pytest.mark.parametrize(
@@ -84,17 +84,51 @@ def test_a_test_sets_up_its_own_stock(tmp_path):
     assert _findings(tmp_path, body, name='modules/a/tests/test_x.py') == []
 
 
-def test_a_grant_covers_its_function_and_goes_stale_without_it(tmp_path):
-    source = tmp_path / 'x.py'
-    source.write_text(
-        _IMPORT + 'def f(item: Item):\n    item.quantity = 5\n', encoding='utf-8'
-    )
-    grant = frozenset({('x.py', 'f')})
-    assert _check_stock_posting(tmp_path, granted=grant) == []
+@pytest.mark.parametrize(
+    'body',
+    [
+        # Another record is posted, this one is not.
+        'async def f(db, item: Item, other: Item):\n'
+        '    item.quantity = 5\n'
+        '    await _post_the_change_async(db, other, 1, 5)\n',
+        # Only one of two assigned records is posted.
+        'async def f(db, a: Item, b: Item):\n'
+        '    a.quantity = 5\n'
+        '    b.quantity = 6\n'
+        '    await _post_the_change_async(db, a, 1, 5)\n',
+        # A posting that names no record in the call is not read as covering.
+        'async def f(db, item: Item, args):\n'
+        '    item.quantity = 5\n'
+        '    await _post_the_change_async(*args)\n',
+    ],
+)
+def test_a_posting_of_another_record_does_not_cover_the_write(tmp_path, body):
+    findings = _findings(tmp_path, body)
 
-    source.write_text(_IMPORT, encoding='utf-8')
-    (finding,) = _check_stock_posting(tmp_path, granted=grant)
-    assert 'stale stock posting grant' in finding
+    assert len(findings) == 1
+    assert 'stock changed without a posting' in findings[0]
+
+
+def test_a_posting_that_names_the_record_by_keyword_covers_it(tmp_path):
+    body = (
+        'async def f(db, item: Item):\n'
+        '    item.quantity = 5\n'
+        '    await _post_the_change_async(db, item=item, old_quantity=1)\n'
+    )
+
+    assert _findings(tmp_path, body) == []
+
+
+def test_a_second_write_in_a_function_is_judged_on_its_own(tmp_path):
+    body = (
+        'async def f(db, item: Item, other: Item):\n'
+        '    item.quantity = 5\n'
+        '    await _post_the_change_async(db, item, 1, 5)\n'
+        '    other.quantity = 6\n'
+    )
+
+    (finding,) = _findings(tmp_path, body)
+    assert 'other.quantity' in finding
 
 
 def test_the_tree_posts_every_change_it_makes():

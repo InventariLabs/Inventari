@@ -3,8 +3,8 @@
 Every change to ``Item.quantity`` writes its movement and its cost layer in
 the same transaction (``backend/AGENTS.md``, "Stock Posting Rules"). A bare
 ``item.quantity = ...`` moves the number and leaves the journal without a
-word about it, so the check refuses one in a function that does not call the
-posting itself.
+word about it, so the check refuses one unless the same function posts that very record
+(``_post_the_change_async(db, item, ...)``) and says nothing of any other.
 
 ``quantity`` is also a column of document lines, promises, cost layers and
 shopping lists, so an assignment is judged only when its receiver is known to
@@ -21,25 +21,10 @@ import ast
 from collections.abc import Iterator
 from pathlib import Path
 
-from ._constants import _is_test_file, _rel, _rel_parts
+from ._constants import _is_test_file, _rel
 
 #: The call that writes the movement and the cost layer.
 _POSTING = '_post_the_change_async'
-
-#: Functions that restate a record's number without moving any goods. Named
-#: one by one, so that adding one is a decision taken in review; an entry
-#: whose function assigns no quantity fails the check.
-GRANTED: frozenset[tuple[str, str]] = frozenset(
-    {
-        # The same stock counted in the card's unit instead of the record's,
-        # converted by the factor between the two, before the record joins
-        # the card's ledger.
-        (
-            'services/items/_bind_template.py',
-            '_restate_record_into_card_unit_async',
-        ),
-    }
-)
 
 #: What a statement or a result is chained through and still yields records.
 _CHAIN = frozenset(
@@ -134,13 +119,13 @@ def _record_quantity_writes(
     function: ast.FunctionDef | ast.AsyncFunctionDef,
     aliases: set[str],
     getters: set[str],
-) -> list[int]:
-    """Lines assigning ``.quantity`` of a record, read in source order.
+) -> list[tuple[int, str]]:
+    """Lines and names of the records whose ``.quantity`` is assigned, in source order.
 
     A name rebound to something else stops being a record there.
     """
     records: set[str] = set()
-    lines: list[int] = []
+    lines: list[tuple[int, str]] = []
     bindings = [
         node
         for node in ast.walk(function)
@@ -182,22 +167,30 @@ def _record_quantity_writes(
                 and isinstance(target.value, ast.Name)
                 and target.value.id in records
             ):
-                lines.append(target.lineno)
+                lines.append((target.lineno, target.value.id))
     return lines
 
 
-def _posts(function: ast.AST) -> bool:
-    return any(
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == _POSTING
-        for node in ast.walk(function)
-    )
+def _posted_records(function: ast.AST) -> set[str]:
+    """Names of the records the function hands to the posting."""
+    named: set[str] = set()
+    for node in ast.walk(function):
+        if not (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == _POSTING
+        ):
+            continue
+        record = node.args[1] if len(node.args) > 1 else None
+        record = record or next(
+            (kw.value for kw in node.keywords if kw.arg == 'item'), None
+        )
+        if isinstance(record, ast.Name):
+            named.add(record.id)
+    return named
 
 
-def _check_stock_posting(
-    app_root: Path, granted: frozenset[tuple[str, str]] = GRANTED
-) -> list[str]:
+def _check_stock_posting(app_root: Path) -> list[str]:
     """Emit ``::error`` for a record's quantity assigned without its posting."""
     trees: dict[Path, ast.Module] = {}
     assigning: set[Path] = set()
@@ -214,32 +207,20 @@ def _check_stock_posting(
     getters = _record_getters(trees)
 
     errors: list[str] = []
-    used: set[tuple[str, str]] = set()
     for py_file, tree in trees.items():
         aliases = _item_aliases(tree)
-        rel_path = '/'.join(_rel_parts(py_file, app_root))
         functions = _functions(tree) if py_file in assigning else ()
         for function in functions:
-            lines = _record_quantity_writes(function, aliases, getters)
-            if not lines or _posts(function):
-                continue
-            if (rel_path, function.name) in granted:
-                used.add((rel_path, function.name))
-                continue
+            posted = _posted_records(function)
             errors.extend(
                 f'::error file={_rel(py_file)},line={line},'
                 f'title=Architecture: stock changed without a posting::'
-                f"{function.name}() assigns a stock record's quantity and writes "
-                f'no movement for it. Change it through '
+                f'{function.name}() assigns {name}.quantity and does not post '
+                f'{name} to the journal. Change it through '
                 f'apply_quantity_change_async, or core_api.items / '
                 f'core_api.stock in a module (backend/AGENTS.md, "Stock '
                 f'Posting Rules").'
-                for line in lines
+                for line, name in _record_quantity_writes(function, aliases, getters)
+                if name not in posted
             )
-    errors.extend(
-        f'::error title=Architecture: stale stock posting grant::'
-        f"{path}::{name} no longer assigns a stock record's quantity; drop it "
-        f'from GRANTED in _quality_checks_stock_posting.py.'
-        for path, name in sorted(granted - used)
-    )
     return errors
