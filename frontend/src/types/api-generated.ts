@@ -22607,6 +22607,11 @@ export interface components {
             is_completed: boolean;
             /** Picking Session Id */
             picking_session_id?: string | null;
+            /**
+             * Picking Open
+             * @default false
+             */
+            picking_open: boolean;
         };
         /** MealPlanEntryUpdate */
         MealPlanEntryUpdate: {
@@ -30264,6 +30269,78 @@ export interface components {
             sort_order?: number | null;
         };
         /**
+         * RecipeDetail
+         * @description One recipe as its own page reads it.
+         */
+        RecipeDetail: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Instructions */
+            instructions?: string | null;
+            /**
+             * Servings
+             * @default 1
+             */
+            servings: number;
+            /** Prep Time Minutes */
+            prep_time_minutes?: number | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Tags */
+            tags?: string[] | null;
+            /**
+             * Is Favorite
+             * @default false
+             */
+            is_favorite: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Dish Template Id */
+            dish_template_id?: string | null;
+            /**
+             * Ingredients
+             * @default []
+             */
+            ingredients: components["schemas"]["RecipeIngredient"][];
+            /**
+             * Allergens
+             * @default []
+             */
+            allergens: string[];
+            /**
+             * Picking Open
+             * @default false
+             */
+            picking_open: boolean;
+        };
+        /**
          * RecipeFromCulinaryCreate
          * @description Input for POST /recipes/from-recipe — maker snapshot of a culinary recipe.
          *
@@ -36195,8 +36272,6 @@ export interface components {
             barcode?: string | null;
             /** Quantity */
             quantity?: number | string;
-            /** Identify */
-            identify?: boolean;
             /** Batch Number */
             batch_number?: string | null;
             /** Expiry Date */
@@ -51322,7 +51397,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Recipe"];
+                    "application/json": components["schemas"]["RecipeDetail"];
                 };
             };
             /** @description Validation Error */

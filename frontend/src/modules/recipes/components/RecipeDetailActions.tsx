@@ -31,7 +31,7 @@ import { useExportRecipe } from "../hooks/useRecipes";
 import type { Recipe } from "../types/core";
 
 interface RecipeDetailActionsProps {
-  recipe: Recipe;
+  recipe: Recipe & { picking_open?: boolean };
   justCompleted: boolean;
   hasInstructions: boolean;
   onToggleFavorite: () => void;
@@ -177,7 +177,9 @@ export function RecipeDetailActions({
           ) : (
             <>
               <PackageOpen size={16} />
-              {t("actions.start_picking")}
+              {recipe.picking_open
+                ? t("picking.resume")
+                : t("actions.start_picking")}
             </>
           )}
         </Button>

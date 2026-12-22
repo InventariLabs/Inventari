@@ -31,10 +31,19 @@ interface StoredFirstCount {
   at: number;
 }
 
+interface StoredScans {
+  codes: string[];
+  at: number;
+}
+
 const TTL_MS = 60 * 60 * 1000;
 
 function keyOf(documentId: string): string {
   return `wms-receiving-first-count:${documentId}`;
+}
+
+function scansKeyOf(documentId: string): string {
+  return `wms-receiving-first-scans:${documentId}`;
 }
 
 export function rememberPendingFirstCount(
@@ -47,8 +56,29 @@ export function rememberPendingFirstCount(
 export function takePendingFirstCount(
   documentId: string,
 ): PendingFirstCount | null {
-  const key = keyOf(documentId);
-  const stored = readSessionJson<StoredFirstCount | null>(key, null);
+  return takeFresh<StoredFirstCount>(keyOf(documentId))?.action ?? null;
+}
+
+/**
+ * A scan that opened a phone receipt, or was read while it was being made,
+ * waiting for the session screen to send it — in the order they were read.
+ */
+export function rememberPendingScan(documentId: string, code: string): void {
+  const key = scansKeyOf(documentId);
+  const stored = readSessionJson<StoredScans | null>(key, null);
+  writeSessionJson(key, {
+    codes: [...(stored?.codes ?? []), code],
+    at: Date.now(),
+  });
+}
+
+export function takePendingScans(documentId: string): string[] {
+  return takeFresh<StoredScans>(scansKeyOf(documentId))?.codes ?? [];
+}
+
+/** Read once: what is taken, or too old to act on, is dropped. */
+function takeFresh<T extends { at: number }>(key: string): T | null {
+  const stored = readSessionJson<T | null>(key, null);
   writeSessionJson(key, null);
   if (
     !stored ||
@@ -58,5 +88,5 @@ export function takePendingFirstCount(
   ) {
     return null;
   }
-  return stored.action;
+  return stored;
 }

@@ -17,6 +17,7 @@ import {
 import { useScanResolver } from "@/hooks/useScanResolver";
 import { useUomPrecisionBySymbol } from "@/hooks/useUomPrecision";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { cn } from "@/lib/utils";
 import { formatQuantityValue } from "@/utils/formatters";
 import type {
   WmsReceiveLine,
@@ -35,6 +36,7 @@ import ScanRefusal from "../ScanRefusal";
 import { readSessionJson, writeSessionJson } from "@/lib/localStorage";
 import { buzzRefusal } from "../refusalBuzz";
 import { receivingRefusal } from "./announceScanResult";
+import { takePendingScans } from "./pendingFirstCount";
 import {
   HeldBackNote,
   LotPartsNote,
@@ -62,8 +64,7 @@ interface Props {
   ) => Promise<boolean>;
   /** One scan of the product in hand; the answer names the line it matched. */
   onScan: (barcode: string) => Promise<WmsReceiveScanResult | null | undefined>;
-  /** The count on the card is what arrived of this line, in total, under the
-   *  lot and date the card shows. */
+  /** The count on the card is what arrived of this line, in total. */
   onConfirm: (
     line: WmsReceiveLine,
     quantity: number,
@@ -169,6 +170,59 @@ function GapReasonFields({
       onCodeChange={(code) => reason.change({ ...gap, code })}
       onNoteChange={(note) => reason.change({ ...gap, reason: note })}
     />
+  );
+}
+
+/** A saved scan is the server's total: a count typed before it is dropped. */
+function withoutCount(
+  counts: Record<string, number>,
+  lineId: string,
+): Record<string, number> {
+  if (!(lineId in counts)) return counts;
+  const next = { ...counts };
+  delete next[lineId];
+  return next;
+}
+
+/** Every line the delivery expects, in its order, with what is counted. */
+function ExpectedLines({
+  lines,
+  currentId,
+  counts,
+}: {
+  lines: WmsReceiveLine[];
+  currentId: string | null;
+  counts: Record<string, number>;
+}) {
+  const { t } = useTranslation("warehouse");
+  return (
+    // A long delivery scrolls here, so it never pushes the scan field away.
+    <ul
+      aria-label={t("receiving.phone.lines")}
+      className="max-h-[20dvh] space-y-0.5 overflow-y-auto pt-0.5"
+    >
+      {lines.map((ln) => {
+        const counted = counts[ln.id] ?? ln.received_quantity;
+        return (
+          <li
+            key={ln.id}
+            className={cn(
+              "flex items-baseline justify-between gap-2 text-xs",
+              ln.id === currentId ? "font-medium text-on" : "text-on-secondary",
+            )}
+          >
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {keepUnitsWithNumbers(ln.product_name)}
+            </span>
+            <span className="shrink-0 tabular-nums">
+              {formatQuantityValue(counted)}/
+              {formatQuantityValue(ln.expected_quantity)}{" "}
+              {unitLabel(t, ln.uom_symbol)}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -356,11 +410,6 @@ function CodeLotFields({
       />
     </div>
   );
-}
-
-/** What the card offers before anybody touches the buttons: all of it came. */
-function startingCount(line: WmsReceiveLine): number {
-  return Math.max(line.expected_quantity, line.received_quantity);
 }
 
 /**
@@ -714,6 +763,191 @@ function BookedAt({ line }: { line: WmsReceiveLine }) {
   );
 }
 
+/** The card of the line in hand, with the scan field and what the scan said. */
+function ReceivingCard({
+  line,
+  error,
+  refusal,
+  unrecorded,
+  elsewhereFor,
+  scanProduct,
+  scannedId,
+  quantity,
+  onQuantityChange,
+  note,
+  read,
+  onLotChange,
+  isLoading,
+  onSplitLots,
+  onHeld,
+  shelf,
+  session,
+  targetChangePending,
+  onElsewhere,
+  onTargetChange,
+  somethingAwaited,
+  onRest,
+  heldLines,
+  reason,
+}: {
+  line: WmsReceiveLine | null;
+  error: string | null;
+  refusal: string | null;
+  unrecorded: string[];
+  elsewhereFor: string | null;
+  scanProduct: (code: string) => void;
+  scannedId: string | null;
+  quantity: number;
+  onQuantityChange: (next: number) => void;
+  note: string | null;
+  read: CodeLot | undefined;
+  onLotChange: (read: CodeLot) => void;
+  isLoading: boolean;
+  onSplitLots: () => void;
+  onHeld: () => void;
+  shelf: CardShelf | null;
+  session: WmsReceiveSession;
+  targetChangePending: boolean;
+  onElsewhere: (open: boolean) => void;
+  onTargetChange: (line: WmsReceiveLine, target: string | null) => void;
+  somethingAwaited: boolean;
+  onRest: () => void;
+  heldLines: WmsReceiveLine[];
+  reason: ReturnType<typeof useGapReason>;
+}) {
+  const { t } = useTranslation(["warehouse", "common"]);
+  return (
+    <SheetBody className="space-y-4 bg-surface p-5">
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
+        >
+          {error}
+        </p>
+      )}
+
+      {line ? (
+        <>
+          {elsewhereFor !== line.id && (
+            <ScanField
+              prompt={t("receiving.phone.scanPrompt")}
+              onCode={scanProduct}
+            />
+          )}
+          {refusal && <ScanRefusal message={refusal} />}
+          {unrecorded.length > 0 && (
+            <p
+              role="alert"
+              className="rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
+            >
+              {t("receiving.phone.scansNotRecorded", {
+                codes: unrecorded.join(", "),
+              })}
+            </p>
+          )}
+          <Card
+            role="region"
+            aria-label={line.product_name ?? undefined}
+            className="space-y-4 p-4"
+          >
+            <div className="space-y-0.5">
+              {scannedId === line.id && (
+                <p className="text-xs font-medium text-on-success">
+                  {t("receiving.phone.scanned")}
+                </p>
+              )}
+              <h3 className="text-xl font-semibold text-on [overflow-wrap:anywhere]">
+                {keepUnitsWithNumbers(line.product_name)}
+              </h3>
+              {lineFigures(t, line) && (
+                <p className="text-sm text-on-secondary">
+                  {lineFigures(t, line)}
+                </p>
+              )}
+              <LotPartsNote line={line} />
+            </div>
+            {read && <CodeLotFields read={read} onChange={onLotChange} />}
+            <CountStepper
+              line={line}
+              quantity={quantity}
+              onChange={onQuantityChange}
+            />
+            {note && <p className="text-sm text-on-warning">{note}</p>}
+            <GapReasonFields reason={reason} />
+            <HeldBackNote line={line} />
+            <Button
+              variant="ghost"
+              className="w-full"
+              disabled={isLoading}
+              onClick={onSplitLots}
+            >
+              {t("receiving.lots.open")}
+            </Button>
+            <Button
+              variant="ghost"
+              className="w-full"
+              disabled={isLoading}
+              onClick={onHeld}
+            >
+              {t("receiving.phone.heldPart")}
+            </Button>
+            <PutawayBlock
+              // A shelf code still being looked up belongs to the line it
+              // was read for, never to the one that follows it.
+              key={line.id}
+              line={line}
+              shelf={shelf}
+              session={session}
+              pending={targetChangePending}
+              elsewhere={elsewhereFor === line.id}
+              onElsewhere={onElsewhere}
+              onTargetChange={onTargetChange}
+            />
+          </Card>
+          {somethingAwaited && (
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full"
+              disabled={isLoading}
+              onClick={onRest}
+            >
+              {t("receiving.phone.rest")}
+            </Button>
+          )}
+        </>
+      ) : (
+        <p className="text-sm text-on-secondary">
+          {t("receiving.phone.allCounted")}
+        </p>
+      )}
+      {/* A line leaves the card once it is counted, and with it the part
+          of it that went to quarantine: said here, so the worker sees
+          what was set aside and why without opening anything. */}
+      {heldLines.length > 0 && (
+        <ul className="space-y-1">
+          {heldLines.map((ln) => (
+            <li key={ln.id}>
+              <p className="flex justify-between gap-x-3 text-sm font-medium text-on">
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {ln.product_name}
+                </span>
+                <span className="shrink-0 text-xs text-on-secondary">
+                  {formatQuantityValue(ln.received_quantity)}/
+                  {formatQuantityValue(ln.expected_quantity)}{" "}
+                  {unitLabel(t, ln.uom_symbol)}
+                </span>
+              </p>
+              <HeldBackNote line={ln} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </SheetBody>
+  );
+}
+
 /**
  * Receiving a delivery on a phone, one item at a time: scan the product (or
  * take the next one), set how many arrived with big buttons, see where it
@@ -791,7 +1025,7 @@ export default function WmsReceivingPhone({
     (ln) => ln.from_order || !ln.expected_is_count,
   );
   const percent = lines.length ? Math.round((done / lines.length) * 100) : 0;
-  const quantity = line ? (counts[line.id] ?? startingCount(line)) : 0;
+  const quantity = line ? (counts[line.id] ?? line.received_quantity) : 0;
   const isLast = open.length === 1;
   const partner = document?.partner_snapshot?.name ?? partnerName;
   const title = partner
@@ -808,18 +1042,31 @@ export default function WmsReceivingPhone({
         return result ? rest : [...rest, code];
       });
       takeCodeLot.current(result, latest.current.lines);
-      const refused = receivingRefusal(t, result);
+      const refused = receivingRefusal(t, result, code);
       setRefusal(refused);
       if (refused) buzzRefusal();
       if (
         result?.line_id &&
         latest.current.lines.some((ln) => ln.id === result.line_id)
       ) {
-        setChosenId(result.line_id);
-        setScannedId(result.line_id);
+        const lineId = result.line_id;
+        setChosenId(lineId);
+        // A refused scan says why beside the field and counts nothing. Any
+        // other one is booked, at once or once its question is answered, so
+        // the server's total replaces a count typed before it.
+        if (!refused) setCounts((prev) => withoutCount(prev, lineId));
+        // Only a scan that recorded something marks the line as scanned.
+        if (result.status === "received") setScannedId(lineId);
       }
     });
   };
+
+  // The scans that opened this receipt, before it had a session to take them.
+  const send = useRef(scanProduct);
+  send.current = scanProduct;
+  useEffect(() => {
+    if (documentId) takePendingScans(documentId).forEach(send.current);
+  }, [documentId]);
 
   // What was read before the worker pressed Back is sent first.
   const leave = () => {
@@ -874,9 +1121,18 @@ export default function WmsReceivingPhone({
           </span>
         </div>
         <div className="space-y-1.5 px-2">
-          <h2 id={headingId} className="text-lg font-semibold text-on">
-            {title}
-          </h2>
+          <div className="space-y-0.5">
+            <h2 id={headingId} className="text-lg font-semibold text-on">
+              {title}
+            </h2>
+            {document?.number && (
+              <p className="text-sm text-on-secondary">
+                {t("receiving.phone.documentNumber", {
+                  number: document.number,
+                })}
+              </p>
+            )}
+          </div>
           <div className="flex items-center gap-3">
             <div
               role="progressbar"
@@ -901,144 +1157,48 @@ export default function WmsReceivingPhone({
               })}
             </span>
           </div>
+          <ExpectedLines
+            lines={lines}
+            currentId={line?.id ?? null}
+            counts={counts}
+          />
         </div>
       </div>
 
-      <SheetBody className="space-y-4 bg-surface p-5">
-        {error && (
-          <p
-            role="alert"
-            className="rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
-          >
-            {error}
-          </p>
-        )}
-
-        {line ? (
-          <>
-            {elsewhereFor !== line.id && (
-              <ScanField
-                prompt={t("receiving.phone.scanPrompt")}
-                onCode={scanProduct}
-              />
-            )}
-            {refusal && <ScanRefusal message={refusal} />}
-            {unrecorded.length > 0 && (
-              <p
-                role="alert"
-                className="rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
-              >
-                {t("receiving.phone.scansNotRecorded", {
-                  codes: unrecorded.join(", "),
-                })}
-              </p>
-            )}
-            <Card
-              role="region"
-              aria-label={line.product_name ?? undefined}
-              className="space-y-4 p-4"
-            >
-              <div className="space-y-0.5">
-                {scannedId === line.id && (
-                  <p className="text-xs font-medium text-on-success">
-                    {t("receiving.phone.scanned")}
-                  </p>
-                )}
-                <h3 className="text-xl font-semibold text-on [overflow-wrap:anywhere]">
-                  {keepUnitsWithNumbers(line.product_name)}
-                </h3>
-                {lineFigures(t, line) && (
-                  <p className="text-sm text-on-secondary">
-                    {lineFigures(t, line)}
-                  </p>
-                )}
-                <LotPartsNote line={line} />
-              </div>
-              {read && (
-                <CodeLotFields
-                  read={read}
-                  onChange={(next) => codeLots.fill(line.id, next)}
-                />
-              )}
-              <CountStepper
-                line={line}
-                quantity={quantity}
-                onChange={(next) =>
-                  setCounts((prev) => ({ ...prev, [line.id]: next }))
-                }
-              />
-              {note && <p className="text-sm text-on-warning">{note}</p>}
-              <GapReasonFields reason={reason} />
-              <HeldBackNote line={line} />
-              <Button
-                variant="ghost"
-                className="w-full"
-                disabled={isLoading}
-                onClick={() => void book(onSplitLots)}
-              >
-                {t("receiving.lots.open")}
-              </Button>
-              <Button
-                variant="ghost"
-                className="w-full"
-                disabled={isLoading}
-                onClick={() => onReportHeld(line, quantity, trackingOf(read))}
-              >
-                {t("receiving.phone.heldPart")}
-              </Button>
-              <PutawayBlock
-                // A shelf code still being looked up belongs to the line it
-                // was read for, never to the one that follows it.
-                key={line.id}
-                line={line}
-                shelf={shelf}
-                session={session}
-                pending={targetChangePending}
-                elsewhere={elsewhereFor === line.id}
-                onElsewhere={(open) => setElsewhereFor(open ? line.id : null)}
-                onTargetChange={(ln, target) => void onTargetChange(ln, target)}
-              />
-            </Card>
-            {somethingAwaited && (
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full"
-                disabled={isLoading}
-                onClick={() => setAskRest(true)}
-              >
-                {t("receiving.phone.rest")}
-              </Button>
-            )}
-          </>
-        ) : (
-          <p className="text-sm text-on-secondary">
-            {t("receiving.phone.allCounted")}
-          </p>
-        )}
-        {/* A line leaves the card once it is counted, and with it the part
-            of it that went to quarantine: said here, so the worker sees
-            what was set aside and why without opening anything. */}
-        {heldLines.length > 0 && (
-          <ul className="space-y-1">
-            {heldLines.map((ln) => (
-              <li key={ln.id}>
-                <p className="flex justify-between gap-x-3 text-sm font-medium text-on">
-                  <span className="min-w-0 [overflow-wrap:anywhere]">
-                    {ln.product_name}
-                  </span>
-                  <span className="shrink-0 text-xs text-on-secondary">
-                    {formatQuantityValue(ln.received_quantity)}/
-                    {formatQuantityValue(ln.expected_quantity)}{" "}
-                    {unitLabel(t, ln.uom_symbol)}
-                  </span>
-                </p>
-                <HeldBackNote line={ln} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </SheetBody>
+      <ReceivingCard
+        line={line}
+        error={error}
+        refusal={refusal}
+        unrecorded={unrecorded}
+        elsewhereFor={elsewhereFor}
+        scanProduct={scanProduct}
+        scannedId={scannedId}
+        quantity={quantity}
+        onQuantityChange={(next) =>
+          setCounts((prev) => (line ? { ...prev, [line.id]: next } : prev))
+        }
+        note={note}
+        read={read}
+        onLotChange={(next) => {
+          if (line) codeLots.fill(line.id, next);
+        }}
+        isLoading={isLoading}
+        onSplitLots={() => void book(onSplitLots)}
+        onHeld={() => {
+          if (line) onReportHeld(line, quantity, trackingOf(read));
+        }}
+        shelf={shelf}
+        session={session}
+        targetChangePending={targetChangePending}
+        onElsewhere={(open) =>
+          setElsewhereFor(open ? (line?.id ?? null) : null)
+        }
+        onTargetChange={(ln, target) => void onTargetChange(ln, target)}
+        somethingAwaited={somethingAwaited}
+        onRest={() => setAskRest(true)}
+        heldLines={heldLines}
+        reason={reason}
+      />
 
       <SheetFooter>
         <SheetActions>

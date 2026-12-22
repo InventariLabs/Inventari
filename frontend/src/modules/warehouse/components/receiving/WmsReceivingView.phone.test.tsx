@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { server } from "@/test/mocks/server";
 import { toast } from "sonner";
 import { serveLocations } from "@/test/serveLocations";
-import { scanIntoField } from "@/test/scanner";
+import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
 import { formatDate } from "@/utils/formatters";
 import WmsReceivingView from "./WmsReceivingView";
 import type {
@@ -14,7 +14,10 @@ import type {
   WmsReceiveSession,
 } from "@/modules/warehouse/api/documents_receiving";
 import { gate, nextTurn, settle, turns } from "@/test/time";
-import { rememberPendingFirstCount } from "./pendingFirstCount";
+import {
+  rememberPendingFirstCount,
+  rememberPendingScan,
+} from "./pendingFirstCount";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -151,12 +154,24 @@ describe("WmsReceivingView on a phone", () => {
 
     const card = await screen.findByRole("region", { name: "Damson Plums" });
     expect(within(card).getByText("Still due 10 pcs.")).toBeInTheDocument();
-    // The count starts at what was ordered: confirming says all of it came.
+    // The count starts at zero: confirming without counting records nothing.
     expect(
       within(card).getByRole("spinbutton", {
         name: "How many of Damson Plums arrived",
       }),
-    ).toHaveValue(10);
+    ).toHaveValue(0);
+    // The header names the document and every expected line, not only the
+    // card in hand.
+    expect(await screen.findByText("Document PZ/2026/015")).toBeInTheDocument();
+    const headerLines = screen.getByRole("list", { name: "Lines" });
+    const rows = within(headerLines).getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent("Jasmine Rice");
+    expect(rows[0]).toHaveTextContent("40/10 pcs.");
+    expect(rows[1]).toHaveTextContent("Damson Plums");
+    expect(rows[1]).toHaveTextContent("0/10 pcs.");
+    expect(rows[2]).toHaveTextContent("Gouda Cheese");
+    expect(rows[2]).toHaveTextContent("0/12 pcs.");
     expect(within(card).getByText("Put on")).toBeInTheDocument();
     expect(within(card).getByText("Fridge A")).toBeInTheDocument();
     expect(within(card).getByText(/Fruit/)).toBeInTheDocument();
@@ -243,13 +258,15 @@ describe("WmsReceivingView on a phone", () => {
     await screen.findByRole("region", { name: "Damson Plums" });
     // The received figure sits in the same entry as the quarantined part
     // and its reason, not on the next item's card.
-    const entry = screen.getByText("Butter Extra 82%").closest("li");
+    const entry = screen
+      .getByText("2 pcs. in quarantine — Damage")
+      .closest("li");
     expect(entry).not.toBeNull();
     expect(
-      within(entry as HTMLElement).getByText("10/12 pcs."),
+      within(entry as HTMLElement).getByText("Butter Extra 82%"),
     ).toBeInTheDocument();
     expect(
-      within(entry as HTMLElement).getByText("2 pcs. in quarantine — Damage"),
+      within(entry as HTMLElement).getByText("10/12 pcs."),
     ).toBeInTheDocument();
   });
 
@@ -281,7 +298,10 @@ describe("WmsReceivingView on a phone", () => {
     const card = await screen.findByRole("region", { name: `${name}-open` });
     const heading = within(card).getByRole("heading", { name: `${name}-open` });
     expect(heading).toHaveClass("[overflow-wrap:anywhere]");
-    const held = screen.getByText(`${name}-held`);
+    const heldEntry = screen
+      .getByText(/in quarantine/)
+      .closest("li") as HTMLElement;
+    const held = within(heldEntry).getByText(`${name}-held`);
     expect(held).toHaveClass("[overflow-wrap:anywhere]");
     expect(held).not.toHaveClass("truncate");
   });
@@ -329,8 +349,11 @@ describe("WmsReceivingView on a phone", () => {
 
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
     const card = await screen.findByRole("region", { name: "Damson Plums" });
-    await user.click(within(card).getByRole("button", { name: "Decrease" }));
-    await user.click(within(card).getByRole("button", { name: "Decrease" }));
+    const count = within(card).getByRole("spinbutton", {
+      name: "How many of Damson Plums arrived",
+    });
+    await user.clear(count);
+    await user.type(count, "8");
 
     expect(
       within(card).getByText("2 pcs. missing. It stays expected on the order."),
@@ -376,6 +399,12 @@ describe("WmsReceivingView on a phone", () => {
 
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
     const card = await screen.findByRole("region", { name: "Damson Plums" });
+    const count = within(card).getByRole("spinbutton", {
+      name: "How many of Damson Plums arrived",
+    });
+    await user.clear(count);
+    await user.type(count, "10");
+    // A full count leaves nothing to explain.
     expect(
       within(card).queryByRole("combobox", { name: "Discrepancy" }),
     ).not.toBeInTheDocument();
@@ -425,6 +454,11 @@ describe("WmsReceivingView on a phone", () => {
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
     const card = await screen.findByRole("region", { name: "Damson Plums" });
     expect(within(card).getByText(/Quality hold/)).toBeInTheDocument();
+    const count = within(card).getByRole("spinbutton", {
+      name: "How many of Damson Plums arrived",
+    });
+    await user.clear(count);
+    await user.type(count, "10");
     await user.click(
       screen.getByRole("button", { name: "Correct, finish receiving" }),
     );
@@ -458,6 +492,11 @@ describe("WmsReceivingView on a phone", () => {
 
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
     const card = await screen.findByRole("region", { name: "Damson Plums" });
+    const count = within(card).getByRole("spinbutton", {
+      name: "How many of Damson Plums arrived",
+    });
+    await user.clear(count);
+    await user.type(count, "10");
     await user.click(
       within(card).getByRole("button", {
         name: "Some of it is damaged or on hold",
@@ -506,9 +545,12 @@ describe("WmsReceivingView on a phone", () => {
 
     expect(within(card).getByText("Expected 3 pcs.")).toBeInTheDocument();
     expect(within(card).queryByText(/Still due/)).not.toBeInTheDocument();
-    await user.click(within(card).getByRole("button", { name: "Decrease" }));
     expect(
-      within(card).getByText("1 pcs. fewer than expected."),
+      within(card).getByText("3 pcs. fewer than expected."),
+    ).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Increase" }));
+    expect(
+      within(card).getByText("2 pcs. fewer than expected."),
     ).toBeInTheDocument();
   });
 
@@ -574,6 +616,7 @@ describe("WmsReceivingView on a phone", () => {
       render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
       const card = await screen.findByRole("region", { name: "Sugar" });
       await user.click(within(card).getByRole("button", { name: "Increase" }));
+      await user.click(within(card).getByRole("button", { name: "Increase" }));
 
       const note = within(card).queryByText("1 pcs. more than expected.");
       if (warns) expect(note).toBeInTheDocument();
@@ -590,10 +633,10 @@ describe("WmsReceivingView on a phone", () => {
       <WmsReceivingView documentId={DOC} onClose={vi.fn()} />,
     );
     let card = await screen.findByRole("region", { name: "Damson Plums" });
-    await user.click(within(card).getByRole("button", { name: "Decrease" }));
-    await user.click(within(card).getByRole("button", { name: "Decrease" }));
+    await user.click(within(card).getByRole("button", { name: "Increase" }));
+    await user.click(within(card).getByRole("button", { name: "Increase" }));
     expect(
-      within(card).getByText("2 pcs. missing. It stays expected on the order."),
+      within(card).getByText("8 pcs. missing. It stays expected on the order."),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Back" }));
@@ -602,7 +645,7 @@ describe("WmsReceivingView on a phone", () => {
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
     card = await screen.findByRole("region", { name: "Damson Plums" });
     expect(
-      within(card).getByText("2 pcs. missing. It stays expected on the order."),
+      within(card).getByText("8 pcs. missing. It stays expected on the order."),
     ).toBeInTheDocument();
   });
 
@@ -646,8 +689,11 @@ describe("WmsReceivingView on a phone", () => {
 
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
     const card = await screen.findByRole("region", { name: "Damson Plums" });
-    await user.click(within(card).getByRole("button", { name: "Increase" }));
-    await user.click(within(card).getByRole("button", { name: "Increase" }));
+    const count = within(card).getByRole("spinbutton", {
+      name: "How many of Damson Plums arrived",
+    });
+    await user.clear(count);
+    await user.type(count, "12");
     await user.click(screen.getByRole("button", { name: "Correct, next" }));
 
     const question = await screen.findByRole("alertdialog");
@@ -678,10 +724,10 @@ describe("WmsReceivingView on a phone", () => {
       http.post(`${BASE}/session-1/scan`, async ({ request }) => {
         body = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({
-          status: "identified",
+          status: "received",
           line_id: "gouda",
           product_name: "Gouda Cheese",
-          received_quantity: 0,
+          received_quantity: 1,
           expected_quantity: 12,
           uom_symbol: "pcs",
           message: "",
@@ -699,10 +745,11 @@ describe("WmsReceivingView on a phone", () => {
     );
 
     const card = await screen.findByRole("region", { name: "Gouda Cheese" });
-    // The scan only names the item; the count is the card's.
-    expect(body).toMatchObject({ barcode: "8710000000001", identify: true });
+    // The scan recorded one piece at once, with no identify-only mode.
+    expect(body).toMatchObject({ barcode: "8710000000001", quantity: 1 });
+    expect(body).not.toHaveProperty("identify");
     expect(within(card).getByText("Scanned")).toBeInTheDocument();
-    expect(within(card).getByRole("spinbutton")).toHaveValue(12);
+    expect(within(card).getByRole("spinbutton")).toHaveValue(1);
     // A plan no rule made still says why it chose the location.
     expect(within(card).getByText("Fridge B")).toBeInTheDocument();
     expect(
@@ -710,29 +757,168 @@ describe("WmsReceivingView on a phone", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps the card of a one-unit line after its scan, until the count is confirmed", async () => {
+  it("counts a piece per scan, saves each scan at once, and resumes with what was saved", async () => {
+    serveDocument();
+    const received: { plums: number } = { plums: 0 };
+    const scans: Record<string, unknown>[] = [];
+    const current = () =>
+      session([
+        line("plums", "Damson Plums", {
+          expected_quantity: 6,
+          received_quantity: received.plums,
+        }),
+      ]);
+    server.use(
+      http.post(`${BASE}/start`, () => HttpResponse.json(current())),
+      http.post(`${BASE}/session-1/scan`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        scans.push(body);
+        received.plums += Number(body.quantity ?? 1);
+        return HttpResponse.json({
+          status: "received",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          received_quantity: received.plums,
+          expected_quantity: 6,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        });
+      }),
+    );
+    const field = () =>
+      screen.getByRole("textbox", {
+        name: "Scan any product",
+      }) as HTMLInputElement;
+    const first = render(
+      <WmsReceivingView documentId={DOC} onClose={vi.fn()} />,
+    );
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    expect(
+      within(card).getByRole("spinbutton", {
+        name: "How many of Damson Plums arrived",
+      }),
+    ).toHaveValue(0);
+
+    scanIntoField("PLUMS-CODE", field());
+    await waitFor(() =>
+      expect(
+        within(card).getByRole("spinbutton", {
+          name: "How many of Damson Plums arrived",
+        }),
+      ).toHaveValue(1),
+    );
+    // A second deliberate scan, past the scanner's double-read window.
+    pauseBeforeScan(400);
+    scanIntoField("PLUMS-CODE", field());
+    await waitFor(() =>
+      expect(
+        within(card).getByRole("spinbutton", {
+          name: "How many of Damson Plums arrived",
+        }),
+      ).toHaveValue(2),
+    );
+
+    expect(scans).toEqual([
+      { barcode: "PLUMS-CODE", quantity: 1 },
+      { barcode: "PLUMS-CODE", quantity: 1 },
+    ]);
+    const rows = within(
+      screen.getByRole("list", { name: "Lines" }),
+    ).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("2/6 pcs.");
+
+    // Leaving the session keeps the two scans: the server already holds them.
+    const onClose = vi.fn();
+    first.unmount();
+    render(<WmsReceivingView documentId={DOC} onClose={onClose} />);
+    const resumed = await screen.findByRole("region", {
+      name: "Damson Plums",
+    });
+    expect(
+      within(resumed).getByRole("spinbutton", {
+        name: "How many of Damson Plums arrived",
+      }),
+    ).toHaveValue(2);
+    expect(
+      within(screen.getByRole("list", { name: "Lines" })).getByRole("listitem"),
+    ).toHaveTextContent("2/6 pcs.");
+  });
+
+  it("sends the scans that opened the receipt, once and in order", async () => {
+    serveDocument();
+    const scanned: string[] = [];
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(session([line("plums", "Damson Plums")])),
+      ),
+      http.post(`${BASE}/session-1/scan`, async ({ request }) => {
+        scanned.push(((await request.json()) as { barcode: string }).barcode);
+        return HttpResponse.json({
+          status: "received",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          received_quantity: scanned.length,
+          expected_quantity: 10,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        });
+      }),
+    );
+    rememberPendingScan(DOC, "FIRST");
+    rememberPendingScan(DOC, "SECOND");
+
+    const first = render(
+      <WmsReceivingView documentId={DOC} onClose={vi.fn()} />,
+    );
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    await waitFor(() =>
+      expect(within(card).getByRole("spinbutton")).toHaveValue(2),
+    );
+    expect(within(card).getByText("Scanned")).toBeInTheDocument();
+
+    first.unmount();
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    await screen.findByRole("region", { name: "Damson Plums" });
+    await settle();
+    expect(scanned).toEqual(["FIRST", "SECOND"]);
+  });
+
+  it("keeps the card after a scan that does not fill the line, until the count is confirmed", async () => {
     serveDocument();
     let shortReceived = false;
     let completed = false;
     server.use(
       http.post(`${BASE}/start`, () =>
         HttpResponse.json(
-          session([line("nut", "Hex Nut", { expected_quantity: 1 })]),
+          session([line("nut", "Hex Nut", { expected_quantity: 2 })]),
         ),
       ),
-      // As the server answers: a scan that does not only identify counts
-      // the unit, and the one-unit line closes the session.
+      // As the server answers: the scan counts one piece and the line still
+      // waits for the second.
+      http.get(`${BASE}/session-1`, () =>
+        HttpResponse.json(
+          session([
+            line("nut", "Hex Nut", {
+              expected_quantity: 2,
+              received_quantity: 1,
+            }),
+          ]),
+        ),
+      ),
       http.post(`${BASE}/session-1/scan`, async ({ request }) => {
-        const sent = (await request.json()) as { identify?: boolean };
+        const sent = (await request.json()) as Record<string, unknown>;
+        expect(sent).toMatchObject({ quantity: 1 });
         return HttpResponse.json({
-          status: sent.identify ? "identified" : "received",
+          status: "received",
           line_id: "nut",
           product_name: "Hex Nut",
-          received_quantity: sent.identify ? 0 : 1,
-          expected_quantity: 1,
+          received_quantity: 1,
+          expected_quantity: 2,
           uom_symbol: "pcs",
           message: "",
-          session_complete: !sent.identify,
+          session_complete: false,
         });
       }),
       http.post(`${BASE}/session-1/short-receive`, () => {
@@ -773,6 +959,7 @@ describe("WmsReceivingView on a phone", () => {
 
     const card = await screen.findByRole("region", { name: "Hex Nut" });
     expect(await within(card).findByText("Scanned")).toBeInTheDocument();
+    expect(within(card).getByRole("spinbutton")).toHaveValue(1);
     expect(shortReceived).toBe(false);
     expect(completed).toBe(false);
 
@@ -872,6 +1059,11 @@ describe("WmsReceivingView on a phone", () => {
       within(card).getByText("The product already lies here"),
     ).toBeInTheDocument();
     expect(within(card).queryByText(/Main Warehouse/)).not.toBeInTheDocument();
+    const count = within(card).getByRole("spinbutton", {
+      name: "How many of Hex Bolt M8 arrived",
+    });
+    await user.clear(count);
+    await user.type(count, "5");
 
     await user.click(
       screen.getByRole("button", { name: "Correct, finish receiving" }),
@@ -1643,15 +1835,20 @@ describe("a burst of scans on a phone", () => {
     { id: "plums", name: "Damson Plums", barcode: "8710000000028" },
     { id: "gouda", name: "Gouda Cheese", barcode: "8710000000035" },
   ];
-  const lines = () =>
-    session(PRODUCTS.map((product) => line(product.id, product.name)));
+  const lines = (expected = 10) =>
+    session(
+      PRODUCTS.map((product) =>
+        line(product.id, product.name, { expected_quantity: expected }),
+      ),
+    );
   const field = () =>
     screen.getByRole("textbox", {
       name: "Scan any product",
     }) as HTMLInputElement;
 
-  /** The server holds the counts; a scan that only identifies adds none. */
+  /** The server holds the counts; each scan adds one piece. */
   function serveScans({
+    expected = 10,
     answerAfter = () => nextTurn(2) as Promise<void>,
     refuse = [] as string[],
     onScanned = (_barcode: string) => {},
@@ -1659,12 +1856,9 @@ describe("a burst of scans on a phone", () => {
     const received: Record<string, number> = {};
     const barcodes: string[] = [];
     server.use(
-      http.post(`${BASE}/start`, () => HttpResponse.json(lines())),
+      http.post(`${BASE}/start`, () => HttpResponse.json(lines(expected))),
       http.post(`${BASE}/session-1/scan`, async ({ request }) => {
-        const body = (await request.json()) as {
-          barcode: string;
-          identify?: boolean;
-        };
+        const body = (await request.json()) as { barcode: string };
         barcodes.push(body.barcode);
         onScanned(body.barcode);
         await answerAfter();
@@ -1672,15 +1866,13 @@ describe("a burst of scans on a phone", () => {
           return HttpResponse.json({ detail: "down" }, { status: 500 });
         }
         const product = PRODUCTS.find((p) => p.barcode === body.barcode)!;
-        if (!body.identify) {
-          received[product.id] = (received[product.id] ?? 0) + 1;
-        }
+        received[product.id] = (received[product.id] ?? 0) + 1;
         return HttpResponse.json({
-          status: "identified",
+          status: "received",
           line_id: product.id,
           product_name: product.name,
           received_quantity: received[product.id] ?? 0,
-          expected_quantity: 10,
+          expected_quantity: expected,
           uom_symbol: "pcs",
           message: "",
           session_complete: false,
@@ -1692,7 +1884,7 @@ describe("a burst of scans on a phone", () => {
 
   it("takes every scan of 30 codes once, in order, and ends on the last card", async () => {
     serveDocument();
-    const { received, barcodes } = serveScans();
+    const { received, barcodes } = serveScans({ expected: 100 });
     const onClose = vi.fn();
     render(<WmsReceivingView documentId={DOC} onClose={onClose} />);
     await screen.findByRole("region", { name: "Jasmine Rice" });
@@ -1710,8 +1902,8 @@ describe("a burst of scans on a phone", () => {
     expect(
       await screen.findByRole("region", { name: "Gouda Cheese" }),
     ).toBeInTheDocument();
-    // Identifying counted nothing, however many times it was asked.
-    expect(received).toEqual({});
+    // Every scan counted once, on the line its code named.
+    expect(received).toEqual({ rice: 10, plums: 10, gouda: 10 });
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -1860,18 +2052,17 @@ describe("a scan the delivery does not take, on a phone", () => {
     expect(navigator.vibrate).toHaveBeenCalledWith([80, 60, 80]);
   });
 
-  it("keeps a code that matches no product as its own message, without the refusal", async () => {
+  it("keeps a code that matches no product on the screen, without a toast", async () => {
     serveAnswer({ status: "not_found" });
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
     await screen.findByRole("region", { name: "Damson Plums" });
 
     scanIntoField("0000000000000", field());
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(vi.mocked(toast.error).mock.calls[0][0]).toBe(
+    expect(await screen.findByRole("alert")).toHaveTextContent(
       "No product has the code 0000000000000",
     );
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
   });
 });
 
@@ -2029,37 +2220,51 @@ describe("the lots a line is in", () => {
 const EXPIRY = `${new Date().getFullYear() + 1}-12-31`;
 
 describe("a supplier's GS1 code on a phone", () => {
-  function serve() {
-    const booked: Record<string, unknown>[] = [];
+  /** As the server answers: it asks about the lot, and books the scan sent
+   *  again with the answer. */
+  function serve(
+    answer: Record<string, unknown> = { lot_name: "LOT-7" },
+    confirmed: Record<string, unknown> = {
+      status: "received",
+      received_quantity: 1,
+    },
+  ) {
+    const scans: Record<string, unknown>[] = [];
+    let booked = 0;
     serveDocument();
     server.use(
       http.post(`${BASE}/start`, () =>
         HttpResponse.json(session([line("plums", "Damson Plums")])),
       ),
-      http.post(`${BASE}/session-1/scan`, () =>
-        HttpResponse.json({
-          status: "identified",
+      http.get(`${BASE}/session-1`, () =>
+        HttpResponse.json(
+          session([
+            line("plums", "Damson Plums", { received_quantity: booked }),
+          ]),
+        ),
+      ),
+      http.post(`${BASE}/session-1/scan`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        scans.push(body);
+        const asking = body.batch_number === undefined;
+        if (!asking && confirmed.status === "received") booked += 1;
+        return HttpResponse.json({
           line_id: "plums",
           product_name: "Damson Plums",
-          lot_name: "LOT-7",
-          expiry_date: EXPIRY,
-          received_quantity: 0,
           expected_quantity: 10,
           session_complete: false,
-        }),
-      ),
-      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
-        booked.push((await request.json()) as Record<string, unknown>);
-        return HttpResponse.json({
-          status: "short_receive_confirmed",
-          line_id: "plums",
-          received_quantity: 10,
-          expected_quantity: 10,
-          session_complete: false,
+          ...(asking
+            ? {
+                status: "confirm_lot",
+                expiry_date: EXPIRY,
+                received_quantity: 0,
+                ...answer,
+              }
+            : confirmed),
         });
       }),
     );
-    return booked;
+    return scans;
   }
 
   async function scanned() {
@@ -2069,89 +2274,52 @@ describe("a supplier's GS1 code on a phone", () => {
       "0109506000134352",
       screen.getByRole("textbox", { name: "Scan any product" }),
     );
-    expect(await within(card).findByLabelText("Lot")).toHaveValue("LOT-7");
-    return card;
+    const question = await screen.findByRole("dialog", {
+      name: "Lot and expiry",
+    });
+    return { card, question };
   }
 
   beforeEach(() => sessionStorage.clear());
 
-  it("fills the card, and books what the fields say on confirming", async () => {
-    const booked = serve();
-    const card = await scanned();
-    expect(booked).toHaveLength(0);
-    await userEvent.type(within(card).getByLabelText("Lot"), "-B");
+  it("asks for the lot before it counts, then saves the scan under it", async () => {
+    const scans = serve();
+    const { card, question } = await scanned();
+    expect(within(question).getByLabelText("Lot")).toHaveValue("LOT-7");
+    expect(within(card).getByRole("spinbutton")).toHaveValue(0);
 
-    await userEvent.click(screen.getByRole("button", { name: /^Correct, / }));
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Receive" }),
+    );
 
-    await waitFor(() => expect(booked).toHaveLength(1));
-    expect(booked[0]).toMatchObject({
-      received_quantity: 10,
-      batch_number: "LOT-7-B",
+    await waitFor(() =>
+      expect(within(card).getByRole("spinbutton")).toHaveValue(1),
+    );
+    expect(scans[1]).toMatchObject({
+      batch_number: "LOT-7",
       expiry_date: EXPIRY,
     });
   });
 
-  it("starts the lots sheet from the scanned lot", async () => {
-    serve();
-    const card = await scanned();
+  it("says when the confirmed scan is refused", async () => {
+    serve(undefined, { status: "over_quantity", received_quantity: 10 });
+    const { question } = await scanned();
 
     await userEvent.click(
-      within(card).getByRole("button", { name: "Several lots" }),
+      within(question).getByRole("button", { name: "Receive" }),
     );
 
-    const sheet = await screen.findByRole("dialog", {
-      name: "Lots in this delivery",
-    });
-    const [first] = within(sheet).getAllByRole("group");
-    expect(within(first).getByLabelText("Lot")).toHaveValue("LOT-7");
+    await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalled());
   });
 
-  it("keeps the lot when part of the count is reported as held", async () => {
-    const booked = serve();
-    const card = await scanned();
-
-    await userEvent.click(
-      within(card).getByRole("button", { name: /damaged or on hold/ }),
-    );
-    const sheet = await screen.findByRole("dialog", {
-      name: "Record received quantity",
-    });
-    await userEvent.click(
-      within(sheet).getByRole("button", { name: "Confirm" }),
-    );
-
-    await waitFor(() => expect(booked).toHaveLength(1));
-    expect(booked[0]).toMatchObject({ batch_number: "LOT-7" });
-  });
-
-  it("says on the card why the lot is empty", async () => {
-    serve();
-    server.use(
-      http.post(`${BASE}/session-1/scan`, () =>
-        HttpResponse.json({
-          status: "identified",
-          line_id: "plums",
-          product_name: "Damson Plums",
-          lot_name: null,
-          expiry_date: null,
-          lot_unclear: true,
-          received_quantity: 0,
-          expected_quantity: 10,
-          session_complete: false,
-        }),
-      ),
-    );
-    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
-    const card = await screen.findByRole("region", { name: "Damson Plums" });
-    scanIntoField(
-      "010950600013435210ABC12317261231",
-      screen.getByRole("textbox", { name: "Scan any product" }),
-    );
+  it("says why the lot is empty", async () => {
+    serve({ lot_name: null, expiry_date: null, lot_unclear: true });
+    const { question } = await scanned();
 
     expect(
-      await within(card).findByText(/does not show where the lot number ends/),
+      within(question).getByText(/does not show where the lot number ends/),
     ).toBeInTheDocument();
-    expect(within(card).getByLabelText("Lot")).toHaveValue("");
+    expect(within(question).getByLabelText("Lot")).toHaveValue("");
   });
 });
 
@@ -2369,6 +2537,9 @@ describe("the lot and expiry fields on a phone card", () => {
     });
     const [first, second] = within(sheet).getAllByRole("group");
     await user.type(within(first).getByLabelText("Lot"), "B-7");
+    const quantity = within(first).getByLabelText("Quantity");
+    await user.clear(quantity);
+    await user.type(quantity, "10");
     await user.click(
       within(second).getByRole("button", { name: "Remove lot 2" }),
     );

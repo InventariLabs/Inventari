@@ -36,6 +36,7 @@ import {
   seed,
   SIGNED_OUT,
 } from "./screen-layout-screens.mjs";
+import { visitWithRetry } from "./screen-layout-retry.mjs";
 
 const scripts = dirname(fileURLToPath(import.meta.url));
 const dist = resolve(scripts, "..", "dist");
@@ -260,22 +261,12 @@ async function sweep(workers, jobs, found, broken) {
   await Promise.all(
     workers.map(async (worker) => {
       for (let job = queue.shift(); job; job = queue.shift()) {
-        let failure;
-        // A host network change aborts requests in flight; take it again.
-        for (let attempt = 0; attempt < 2; attempt++) {
-          try {
-            const faults = await visit(worker, job);
-            faults.forEach((detail, key) => found.set(key, detail));
-            failure = null;
-            break;
-          } catch (error) {
-            failure = error;
-            await worker.page.reload().catch(() => {});
-          }
-        }
-        if (failure) {
+        try {
+          const faults = await visitWithRetry(worker, job, visit);
+          faults.forEach((detail, key) => found.set(key, detail));
+        } catch (error) {
           broken.push(
-            `${job.screen} @${worker.width}: ${failure.message.split("\n")[0]}`,
+            `${job.screen} @${worker.width}: ${error.message.split("\n")[0]}`,
           );
         }
       }

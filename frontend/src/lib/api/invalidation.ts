@@ -385,6 +385,18 @@ export const invalidation = {
     }
   },
 
+  /** Invalidate what says a picking session is open or finished: the recipe's
+   * page and every meal plan. Opening a session moves no stock. */
+  pickingSession(queryClient: QueryClient, recipeId: string) {
+    // The recipe alone: availability and history hang under the same key and
+    // move only when stock does.
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.recipes.detail(recipeId),
+      exact: true,
+    });
+    this.mealPlans(queryClient);
+  },
+
   /** Invalidate what a picking session moved.
    *
    * A scan takes stock off the shelf; an undo, a cancel and the walk the
@@ -396,6 +408,7 @@ export const invalidation = {
    * availability opened before the pick kept the shelf from before it for
    * as long as the reader stayed on it. */
   picking(queryClient: QueryClient, recipeId?: string) {
+    if (recipeId) this.pickingSession(queryClient, recipeId);
     this.items(queryClient);
     queryClient.invalidateQueries({ queryKey: queryKeys.stockQuants.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.stockLots.all });

@@ -73,12 +73,10 @@ async def complete_picking_session(
     session = await _get_session_or_404(
         db, session_id, org_id, for_update=True, include_terminal=True
     )
-    if session.status == 'completed':
-        return {'status': 'completed', 'session_id': str(session_id)}
+    if session.status in ('completed', 'cancelled'):
+        return {'status': session.status, 'session_id': str(session_id)}
     if session.status != 'active':
         raise NotFoundException('picking_session')
-    session.status = 'completed'
-    session.completed_at = datetime.now(UTC)
 
     consumed_items = (
         await db.scalars(
@@ -90,6 +88,14 @@ async def complete_picking_session(
             .with_for_update()
         )
     ).all()
+    # Nothing left the shelf, so nothing was cooked: the run is dropped rather
+    # than entered in the history, where it would tick off a planned meal.
+    if not consumed_items:
+        session.status = 'cancelled'
+        await db.flush()
+        return {'status': 'cancelled', 'session_id': str(session_id)}
+    session.status = 'completed'
+    session.completed_at = datetime.now(UTC)
     await core_api.events.emit_transactional_async(
         db,
         RecipeEvent.PICKING_COMPLETED,
