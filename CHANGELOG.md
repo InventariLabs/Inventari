@@ -53,6 +53,15 @@ says what the release does rather than what changed since them.
   person is not asked for an order number of their own. The wanted day is no
   longer filled in: the customer chooses it before sending. The link's texts
   no longer assume the customer is a company.
+- A document dated in a closed month can be duplicated: the copy takes
+  today's date. Where the current month is closed too, the refusal asks for the
+  period to be reopened instead of naming a date to change. A copy also keeps
+  the quantity of an opened package that has been used up since (0.8 of a
+  piece) instead of asking for it to be rounded, and the copy, like a return
+  still in draft, can be saved with a new date or note without touching it.
+- Undo, and a return of everything left on a line, take back the posted
+  quantity as it is, so an issue or a move of an opened package (0.8 of a
+  piece) is no longer refused with advice to round a quantity nobody can edit.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.

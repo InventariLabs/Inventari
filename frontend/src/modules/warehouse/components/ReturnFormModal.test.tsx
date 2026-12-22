@@ -22,6 +22,12 @@ vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({
   }),
 }));
 
+vi.mock("@/modules/shared/hooks/useUoms", () => ({
+  useFlatUoms: () => ({
+    data: [{ id: "uom-pcs", symbol: "pcs", rounding: "1.000000" }],
+  }),
+}));
+
 function buildDocument(type: string): WarehouseDocument {
   return {
     id: "doc-1",
@@ -213,6 +219,71 @@ describe("ReturnFormModal", () => {
     expect(
       screen.getByRole("button", { name: /create return/i }),
     ).toBeDisabled();
+  });
+
+  describe("an opened package's remainder", () => {
+    const openedPackage = (line: object) => {
+      const document = buildDocument("INT");
+      Object.assign(document.lines[0], {
+        uom_id: "uom-pcs",
+        done_quantity: "0.800",
+        returnable_quantity: "0.800",
+        ...line,
+      });
+      return document;
+    };
+    const createButton = () =>
+      screen.getByRole("button", { name: /create return/i });
+
+    it("goes back whole, as it was posted", async () => {
+      const user = userEvent.setup();
+      mutateMock.mockClear();
+      render(
+        <ReturnFormModal document={openedPackage({})} onClose={vi.fn()} />,
+      );
+
+      await user.click(screen.getByRole("button", { name: "Increase" }));
+
+      expect(screen.getByRole("spinbutton")).toHaveValue(0.8);
+      expect(screen.getByRole("spinbutton")).not.toBeInvalid();
+      await user.selectOptions(
+        screen.getByTestId("return-reason-code"),
+        "DAMAGED",
+      );
+      await user.click(createButton());
+      expect(mutateMock.mock.calls[0][0].data.lines[0].return_quantity).toBe(
+        0.8,
+      );
+    });
+
+    it("is refused in part, with the reason under the field", () => {
+      render(
+        <ReturnFormModal document={openedPackage({})} onClose={vi.fn()} />,
+      );
+
+      fireEvent.change(screen.getByRole("spinbutton"), {
+        target: { value: "0.5" },
+      });
+
+      expect(screen.getByRole("spinbutton")).toBeInvalid();
+      expect(createButton()).toBeDisabled();
+    });
+
+    it("is not what a shelf holding less than the line leaves", () => {
+      const document = openedPackage({
+        done_quantity: "2",
+        returnable_quantity: "1.800",
+        returnable_on_shelf: "1.800",
+      });
+      render(<ReturnFormModal document={document} onClose={vi.fn()} />);
+
+      fireEvent.change(screen.getByRole("spinbutton"), {
+        target: { value: "1.8" },
+      });
+
+      expect(screen.getByRole("spinbutton")).toBeInvalid();
+      expect(createButton()).toBeDisabled();
+    });
   });
 
   it("reads a digit typed left of the zero as that digit", () => {

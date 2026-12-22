@@ -40396,7 +40396,7 @@
           "Warehouse"
         ],
         "summary": "Duplicate Document",
-        "description": "Create a new DRAFT document as a copy of ``doc_id``.\n\nCopies type, partner, locations, notes, external_reference, the currency\nthe prices were written in, a scrap's or a return's reason, and all lines\n(expected_quantity, template, name/brand/barcode, uom, batch, serial,\nexpiry, unit_price, tax_rate).\nThe duplicate always starts in DRAFT with an identifier of its own \u2014 even\nif the source is COMPLETED or CANCELLED \u2014 and takes a number when it is\nconfirmed. Done quantities are NOT copied. A copy of a return is a return\nof the same document and is refused when that has too little left to give\nback; a correction is refused (DOCUMENT_CORRECTION_NOT_DUPLICABLE).",
+        "description": "Create a new DRAFT document as a copy of ``doc_id``.\n\nCopies type, partner, locations, scheduled_date, notes, external_reference,\nthe currency the prices were written in, a scrap's or a return's reason,\nand all lines (expected_quantity, template, name/brand/barcode, uom,\nbatch, serial, expiry, unit_price, tax_rate). A scheduled_date in a closed\nmonth becomes today; a closed current month refuses (PERIOD_CLOSED).\nThe duplicate always starts in DRAFT with an identifier of its own \u2014 even\nif the source is COMPLETED or CANCELLED \u2014 and takes a number when it is\nconfirmed. Done quantities are NOT copied. A copy of a return is a return\nof the same document and is refused when that has too little left to give\nback; a correction is refused (DOCUMENT_CORRECTION_NOT_DUPLICABLE).",
         "operationId": "duplicate_document_api_v1_warehouse_documents__doc_id__duplicate_post",
         "security": [
           {
