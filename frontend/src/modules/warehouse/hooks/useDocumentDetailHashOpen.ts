@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useCanWrite } from "@/hooks/useCanWrite";
 
 /** The doc fields the hash effects read — structural on purpose, the way
  * `confirmDialogMessage` in the page takes its doc. */
@@ -14,7 +15,8 @@ interface HashOpenDoc {
  * on a CONFIRMED
  * document `#receive`, `#pick` and `#execute` open the floor flow straight
  * from a scanned printout — the same hashes the ScanPage derives from the
- * scan response's document_mode.
+ * scan response's document_mode. Every one of them writes, so an account
+ * that may not write gets the page alone.
  */
 export function useDocumentDetailHashOpen(
   hash: string,
@@ -24,43 +26,45 @@ export function useDocumentDetailHashOpen(
   setPickingOpen: (open: boolean) => void,
   setExecutionOpen: (open: boolean) => void,
 ): void {
+  const canWrite = useCanWrite("warehouse");
+  const openable = canWrite ? doc : undefined;
   useEffect(() => {
     if (
       hash === "#edit" &&
-      doc?.status === "DRAFT" &&
-      doc.type !== "CORRECTION"
+      openable?.status === "DRAFT" &&
+      openable.type !== "CORRECTION"
     ) {
       setEditOpen(true);
     }
-  }, [hash, doc?.status, doc?.type, setEditOpen]);
+  }, [hash, openable?.status, openable?.type, setEditOpen]);
 
   useEffect(() => {
     if (
       hash === "#receive" &&
-      doc?.status === "CONFIRMED" &&
-      ["IN", "INTERNAL_IN"].includes(doc.type)
+      openable?.status === "CONFIRMED" &&
+      ["IN", "INTERNAL_IN"].includes(openable.type)
     ) {
       setReceivingOpen(true);
     }
-  }, [hash, doc?.status, doc?.type, setReceivingOpen]);
+  }, [hash, openable?.status, openable?.type, setReceivingOpen]);
 
   useEffect(() => {
     if (
       hash === "#pick" &&
-      doc?.status === "CONFIRMED" &&
-      ["OUT", "INT", "INTERNAL_OUT"].includes(doc.type)
+      openable?.status === "CONFIRMED" &&
+      ["OUT", "INT", "INTERNAL_OUT"].includes(openable.type)
     ) {
       setPickingOpen(true);
     }
-  }, [hash, doc?.status, doc?.type, setPickingOpen]);
+  }, [hash, openable?.status, openable?.type, setPickingOpen]);
 
   useEffect(() => {
     if (
       hash === "#execute" &&
-      doc?.status === "CONFIRMED" &&
-      doc.type !== "CORRECTION"
+      openable?.status === "CONFIRMED" &&
+      openable.type !== "CORRECTION"
     ) {
       setExecutionOpen(true);
     }
-  }, [hash, doc?.status, doc?.type, setExecutionOpen]);
+  }, [hash, openable?.status, openable?.type, setExecutionOpen]);
 }

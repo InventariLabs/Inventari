@@ -53,6 +53,12 @@ says what the release does rather than what changed since them.
   partner. Stock movements and History show the document date beside the
   moment the work was done, each labelled, when the two fall on different
   days.
+- A warehouse document no longer offers an account that can only view it the
+  partner picker, a correction's notes field, the shelf picker on a receipt
+  line, the delivery cost form, "Edit and re-submit" on a rejection, or the
+  editing and scanning sheets a link would open. The delivery cost form and its
+  remove buttons now also wait for the right to manage the warehouse, which the
+  server already asked for.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.
