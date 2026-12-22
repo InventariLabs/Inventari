@@ -918,6 +918,8 @@
     "emptyGoToDocuments": "Zu den Belegen",
     "colDocument": "Beleg",
     "colPartner": "Partner oder Lagerort",
+    "placeFrom": "Von {{location}}",
+    "placeTo": "Nach {{location}}",
     "colDate": "Datum",
     "colTracking": "Sendungsverfolgung",
     "includesScrap": "Verschrottungsbelege in diesen Summen: {{total}}, jeweils mit den Kosten ihrer Ausbuchung bewertet.",

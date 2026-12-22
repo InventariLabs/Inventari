@@ -244,10 +244,10 @@ describe.each([
     await user.click(screen.getByTestId("register-group-IN"));
 
     expect(
-      await screen.findByText("Main Store › Room 1 › Shelf A"),
+      await screen.findByText("To Main Store › Room 1 › Shelf A"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Main Store › Room 2 › Shelf A"),
+      screen.getByText("From Main Store › Room 2 › Shelf A"),
     ).toBeInTheDocument();
     expect(screen.getByText("Acme")).toBeInTheDocument();
     expect(requests).toHaveLength(1);
