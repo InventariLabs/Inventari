@@ -26,6 +26,23 @@ says what the release does rather than what changed since them.
   and a move of a record holding nothing no longer says it moves 0 pieces.
   The archive points to Show used up, and its rows and restore question name
   the quantity and location that come back.
+- Finishing a picking says what it does. One that took nothing from stock is
+  no longer recorded as a cook: the warning says so, the planned meal stays to
+  be cooked and no rating is asked for. A finished one first lists what was
+  taken and what was not. A picking left halfway is marked on the recipe and
+  on its meal in the planner, where it can be resumed, and the week view marks
+  today. An integration that completes a picking with nothing taken now gets
+  `cancelled` back instead of `completed`.
+- Correcting a product's purchase price now reaches the stock on hand. Its
+  open cost layers move with the corrected price, keeping any freight already
+  on them, so stock value, its valuation rate, a recipe's "from stock" price
+  and the costs of batches made from it follow the correction instead of
+  keeping the old figure; another record of the same product keeps its own
+  value, stock split between shelves by a partial transfer or by opening one
+  package keeps its shares apart, and what already left stock keeps the cost it left at. Layers from
+  before the change and receipts posted by modules follow their record too.
+  Bulk edits and imports that change the price do the same, the product form
+  says so, and clearing the price leaves stock value alone.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without
@@ -126,11 +143,19 @@ says what the release does rather than what changed since them.
   names the month. Adding or removing it is recorded in the audit log as a
   change to the receipt's cost with the day it belongs to, not as creating or
   deleting the receipt.
+- Phone receiving counts one piece for every scan and saves it as it
+  happens, so scanning the same code again adds another and leaving the
+  session keeps what was scanned. Each line’s count starts at zero instead
+  of the expected amount, the session header names the document and lists
+  every expected line, and a scan the screen refuses — including a code no
+  product carries — stays beside the scan field instead of vanishing as a
+  toast. A receiving scan request always counts what it reads; the
+  count-nothing identification flag is gone.
 - Phone receiving: opening “Receive one product at a time” and going back no
   longer leaves a confirmed, numbered receipt with nothing counted that the
   order reads as in transit. The receipt is created and confirmed only when
-  the first count is confirmed, and the member who started an empty receipt
-  can cancel it without asking a manager.
+  the first piece is scanned or the first count is confirmed, and the member
+  who started an empty receipt can cancel it without asking a manager.
 - A completed document now shows what later corrections and write-offs
   left of it: its page and PDF carry the current quantities, value and line
   status, link to the correction or write-off that changed it, and a receipt

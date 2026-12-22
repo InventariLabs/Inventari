@@ -143,7 +143,8 @@ test.describe("Receiving on a phone", () => {
     // Second card: the beans arrived in full, and the confirmed shelf holds.
     await expect(dialog.getByText("1 of 2", { exact: true })).toBeVisible();
     await expect(dialog.getByText("Still due 6 pcs.")).toBeVisible();
-    await expect(countField(page, d.beans.name)).toHaveValue("6");
+    await expect(countField(page, d.beans.name)).toHaveValue("0");
+    await countField(page, d.beans.name).fill("6");
     await expect(
       dialog.getByText("Location confirmed", { exact: true }),
     ).toBeVisible();
@@ -192,6 +193,7 @@ test.describe("Receiving on a phone", () => {
     ).toBeVisible();
     await expect(session(page).getByText("Still due 4 pcs.")).toBeVisible();
     await scanShelf(page, d.shelf.code);
+    await countField(page, d.rice.name).fill("4");
     await session(page)
       .getByRole("button", { name: "Correct, finish receiving" })
       .click();
@@ -239,8 +241,10 @@ test.describe("Receiving on a phone", () => {
     const dialog = session(page);
     await expect(dialog.getByText("Still due 5 pcs.")).toBeVisible();
     await scanShelf(page, d.shelf.code);
+    await countField(page, d.rice.name).fill("5");
     await dialog.getByRole("button", { name: "Correct, next" }).click();
     await expect(dialog.getByText("Still due 3 pcs.")).toBeVisible();
+    await countField(page, d.beans.name).fill("3");
     await dialog
       .getByRole("button", { name: "Correct, finish receiving" })
       .click();
@@ -278,6 +282,7 @@ test.describe("Receiving on a phone", () => {
     const dialog = session(page);
 
     await scanShelf(page, d.shelf.code);
+    await countField(page, d.rice.name).fill("5");
     await dialog.getByRole("button", { name: "Correct, next" }).click();
     await expect(dialog.getByText("Still due 3 pcs.")).toBeVisible();
 
@@ -358,23 +363,23 @@ test.describe("Receiving on a phone", () => {
       .getByRole("button", { name: "Receive one product at a time" })
       .click();
     const dialog = session(page);
-    // No order to speak of: the card starts at the count somebody wrote
-    // down, and nothing calls that count expected.
-    await expect(
-      dialog.getByRole("spinbutton", {
-        name: `How many of ${rice.name} arrived`,
-      }),
-    ).toHaveValue("3");
+    // No order to speak of: the card starts at zero, and nothing calls the
+    // count the sheet was typed at expected.
+    const riceCard = dialog.getByRole("spinbutton", {
+      name: `How many of ${rice.name} arrived`,
+    });
+    await expect(riceCard).toHaveValue("0");
     await expect(dialog.getByText(/^Expected /)).toHaveCount(0);
     await expect(dialog.getByText(/^Still due /)).toHaveCount(0);
+    await countField(page, rice.name).fill("3");
     await scanShelf(page, shelf.code);
     await dialog.getByRole("button", { name: "Correct, next" }).click();
-    await expect(
-      dialog.getByRole("spinbutton", {
-        name: `How many of ${beans.name} arrived`,
-      }),
-    ).toHaveValue("1");
+    const beanCard = dialog.getByRole("spinbutton", {
+      name: `How many of ${beans.name} arrived`,
+    });
+    await expect(beanCard).toHaveValue("0");
     await expect(dialog.getByText(/^Expected /)).toHaveCount(0);
+    await countField(page, beans.name).fill("1");
     await dialog
       .getByRole("button", { name: "Correct, finish receiving" })
       .click();
@@ -455,6 +460,7 @@ test.describe("Receiving on a phone", () => {
     await expect(dialog.getByRole("region", { name: rice.name })).toBeVisible();
     await expect(dialog.getByText("Still due 4 pcs.")).toBeVisible();
     await scanShelf(page, shelf.code);
+    await countField(page, rice.name).fill("4");
     await dialog.getByRole("button", { name: "Correct, next" }).click();
 
     // Then the extra one, which nothing is due on.
@@ -479,7 +485,7 @@ test.describe("Receiving on a phone", () => {
     expect(await seed.orderStatus(order)).not.toBe("CONFIRMED");
   });
 
-  test("the camera in the session reads the next product", async ({
+  test("the camera counts the first piece and, opened again, the next product", async ({
     page,
     camera,
     playwright,
@@ -499,21 +505,31 @@ test.describe("Receiving on a phone", () => {
       dialog.getByRole("region", { name: d.rice.name }),
     ).toBeVisible();
 
-    await dialog.getByRole("button", { name: "Scan", exact: true }).click();
-    await expect(page.locator("#qr-reader video")).toBeVisible({
-      timeout: 15000,
-    });
+    await scanShelf(page, d.shelf.code);
+
+    const scan = dialog.getByRole("button", { name: "Scan", exact: true });
+    const video = page.locator("#qr-reader video");
+    await scan.click();
+    await expect(video).toBeVisible({ timeout: 15000 });
     await camera.showEan13(d.beans.barcode);
-    await expect(
-      dialog.getByRole("region", { name: d.beans.name }),
-    ).toBeVisible({
+    // The first piece makes the receipt and is saved on it; the session
+    // opens on the line it belongs to, with the camera put away.
+    await expect(countField(page, d.beans.name)).toHaveValue("1", {
       timeout: 20000,
     });
     await expect(dialog.getByText("Scanned", { exact: true })).toBeVisible();
+    await expect(video).toHaveCount(0);
+
+    await camera.showEan13(d.rice.barcode);
+    await scan.click();
+    await expect(countField(page, d.rice.name)).toHaveValue("1", {
+      timeout: 20000,
+    });
+    await camera.hide();
 
     // Closing the camera lets the phone have it back.
     await dialog.getByRole("button", { name: "Close", pressed: true }).click();
-    await expect(page.locator("#qr-reader video")).toHaveCount(0);
+    await expect(video).toHaveCount(0);
     await expect.poll(async () => (await camera.streams()).live).toBe(0);
   });
 
@@ -576,6 +592,7 @@ test.describe("Receiving on a phone", () => {
     );
 
     await scanShelf(page, other.code);
+    await countField(page, d.rice.name).fill("3");
     await dialog.getByRole("button", { name: "Correct, next" }).click();
 
     // The beans were planned for the delivery's shelf, which nobody has
@@ -584,6 +601,7 @@ test.describe("Receiving on a phone", () => {
       dialog.getByText("Scan the location to confirm"),
     ).toBeVisible();
     await scanShelf(page, d.shelf.code);
+    await countField(page, d.beans.name).fill("2");
     await dialog
       .getByRole("button", { name: "Correct, finish receiving" })
       .click();
@@ -616,6 +634,7 @@ test.describe("Receiving on a phone", () => {
     await countField(page, d.rice.name).fill("6");
     await scanShelf(page, d.shelf.code);
     await session(page).getByRole("button", { name: "Correct, next" }).click();
+    await countField(page, d.beans.name).fill("6");
     await session(page)
       .getByRole("button", { name: "Correct, finish receiving" })
       .click();
