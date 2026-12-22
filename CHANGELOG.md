@@ -62,6 +62,14 @@ says what the release does rather than what changed since them.
 - Undo, and a return of everything left on a line, take back the posted
   quantity as it is, so an issue or a move of an opened package (0.8 of a
   piece) is no longer refused with advice to round a quantity nobody can edit.
+- Document PDFs use the words of their type. An issue is headed "Issued" and
+  signed by the recipient, not the supplier; a write-off is headed "Scrapped",
+  names the place the goods left and asks for no supplier or driver; a stock
+  count adjustment shows one "Difference" column. A correction names the
+  corrected document once, and the scheduled date is printed once, written like
+  the other dates. A copied template picks up only part of this; copy the
+  current built-in layout again for the rest.
+- A print layout preview on a narrow screen can be zoomed in to read it.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
