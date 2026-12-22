@@ -1200,6 +1200,44 @@ describe("WmsPickingView", () => {
     expect(bodies).toHaveLength(0);
   });
 
+  it("keeps the fill question open with the reason when the server refuses it", async () => {
+    let refuse = true;
+    server.use(
+      http.post(START_PATH, () => HttpResponse.json(buildSession())),
+      http.post(
+        `/api/v1/warehouse/documents/${DOCUMENT_ID}/picking/:sessionId/short-pick`,
+        () =>
+          refuse
+            ? HttpResponse.json(
+                { detail: "A package already holds these goods" },
+                { status: 409 },
+              )
+            : HttpResponse.json({ status: "picked", message: "" }),
+      ),
+    );
+
+    render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pick full amount" }),
+    );
+    const question = await screen.findByRole("alertdialog");
+    const confirm = within(question).getByRole("button", {
+      name: "Confirm all",
+    });
+    await userEvent.click(confirm);
+
+    expect(await within(question).findByRole("alert")).toHaveTextContent(
+      "A package already holds these goods",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+
+    refuse = false;
+    await userEvent.click(confirm);
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+  });
+
   it("opens no shortfall sheet when a line itself is tapped", async () => {
     server.use(http.post(START_PATH, () => HttpResponse.json(buildSession())));
 

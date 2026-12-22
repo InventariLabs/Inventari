@@ -20,6 +20,7 @@ import type { WmsPickLine } from "@/modules/warehouse/api/documents";
 import type { ShipmentCreate } from "@/modules/warehouse/api/shipments";
 import { unitLabel } from "@/lib/i18nHelpers";
 import type { ShipmentDraft } from "../shipping/shipmentDraft";
+import ScanRefusal from "../ScanRefusal";
 import { buzzRefusal } from "../refusalBuzz";
 import { pickRefusal } from "./pickRefusal";
 import { stillOpen } from "./documentGroups";
@@ -155,17 +156,26 @@ function announceScan(
   }
 }
 
-/** Asked before a line is recorded in full over what nobody scanned. */
+/**
+ * Asked before a line is recorded in full over what nobody scanned. A refused
+ * quantity leaves the question open with the server's sentence in it.
+ */
 function FillQuestion({
   line,
+  error,
   onConfirm,
   onClose,
 }: {
   line: WmsPickLine | null;
-  onConfirm: (lineId: string, quantity: number) => Promise<unknown>;
+  error: string | null;
+  /** Resolves false when the server refused the quantity. */
+  onConfirm: (lineId: string, quantity: number) => Promise<boolean>;
   onClose: () => void;
 }) {
   const { t } = useTranslation("warehouse");
+  // The session's error may be left from an earlier action, so it is shown
+  // only once this question's own confirm was refused.
+  const [refused, setRefused] = useState(false);
   return (
     <ConfirmDialog
       open={line !== null}
@@ -178,13 +188,23 @@ function FillQuestion({
         uom: unitLabel(t, line?.uom_symbol),
       })}
       confirmLabel={t("picking.fill_confirm.confirm")}
-      onConfirm={() => {
+      onConfirm={async () => {
         if (!line) return;
-        onClose();
-        void onConfirm(line.id, Number(line.expected_quantity));
+        setRefused(false);
+        const recorded = await onConfirm(
+          line.id,
+          Number(line.expected_quantity),
+        );
+        if (recorded) onClose();
+        else setRefused(true);
       }}
-      onCancel={onClose}
-    />
+      onCancel={() => {
+        setRefused(false);
+        onClose();
+      }}
+    >
+      {refused && error && <ScanRefusal message={error} />}
+    </ConfirmDialog>
   );
 }
 
@@ -361,7 +381,7 @@ function WmsPickingView({
     // Nothing to announce when the server refused the quantity — the
     // success toast beside the error. And a full pick made through this dialog
     // reports what a scan would report, not a shortage nobody had.
-    if (!result) return;
+    if (!result) return false;
     if (result.status === "shelf_required") {
       toast.error(
         t("picking.toast.shelf_required", { location: result.shelf }),
@@ -371,6 +391,7 @@ function WmsPickingView({
     } else {
       toast(t("picking.toast.short_confirmed"));
     }
+    return true;
   };
 
   // The rest of a line without scanning it: the number is the document's own
@@ -574,6 +595,7 @@ function WmsPickingView({
 
       <FillQuestion
         line={fillAsk}
+        error={sessionError}
         onConfirm={handleShortPickConfirm}
         onClose={() => setFillAsk(null)}
       />
