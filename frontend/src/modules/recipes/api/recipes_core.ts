@@ -4,6 +4,7 @@ import { writeOnce } from "@/module-sdk";
 import { IMAGE_UPLOAD_MAX_BYTES, assertFileSize } from "@/utils/fileValidation";
 import type {
   Recipe,
+  RecipeDetail,
   RecipeList,
   RecipeCreateInput,
   RecipeUpdate,
@@ -55,8 +56,8 @@ export const recipesCoreApi = {
     >("/recipes/available", params);
   },
 
-  getById: async (id: string): Promise<Recipe> => {
-    const response = await api.get<Recipe>(`/recipes/${id}`);
+  getById: async (id: string): Promise<RecipeDetail> => {
+    const response = await api.get<RecipeDetail>(`/recipes/${id}`);
     return response.data;
   },
 
@@ -180,7 +181,7 @@ export const recipesCoreApi = {
   completePicking: async (
     recipeId: string,
     sessionId: string,
-  ): Promise<unknown> => {
+  ): Promise<{ status: "completed" | "cancelled" }> => {
     const response = await api.post(
       `/recipes/${recipeId}/picking/${sessionId}/complete`,
     );
