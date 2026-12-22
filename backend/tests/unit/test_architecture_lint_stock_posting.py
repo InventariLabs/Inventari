@@ -159,6 +159,32 @@ def test_a_second_write_in_a_function_is_judged_on_its_own(tmp_path):
         '    item.quantity = 5\n'
         '    async def later():\n'
         '        await _post_the_change_async(db, item, 1, 5)\n',
+        # Posted before the write, so the journal never hears of it.
+        'async def f(db, item: Item):\n'
+        '    await _post_the_change_async(db, item, 1, 5)\n'
+        '    item.quantity = 6\n',
+        'async def f(db, items: list[Item], flag):\n'
+        '    for item in items:\n'
+        '        item.quantity = 5\n'
+        '        if flag:\n'
+        '            continue\n'
+        '        await _post_the_change_async(db, item, 1, 5)\n',
+        'async def f(db, items: list[Item], flag):\n'
+        '    for item in items:\n'
+        '        item.quantity = 5\n'
+        '        if flag:\n'
+        '            break\n'
+        '        await _post_the_change_async(db, item, 1, 5)\n',
+        # The name means another record by the time it is posted.
+        'async def f(db, item: Item, other: Item):\n'
+        '    item.quantity = 5\n'
+        '    item = other\n'
+        '    await _post_the_change_async(db, item, 1, 5)\n',
+        # Every record is changed and only the last one posted.
+        'async def f(db, items: list[Item]):\n'
+        '    for item in items:\n'
+        '        item.quantity = 5\n'
+        '    await _post_the_change_async(db, item, 1, 5)\n',
     ],
 )
 def test_a_posting_the_write_can_miss_does_not_cover_it(tmp_path, body):
@@ -182,6 +208,15 @@ def test_a_posting_the_write_can_miss_does_not_cover_it(tmp_path, body):
         '    for item in items:\n'
         '        item.quantity = 5\n'
         '        await _post_the_change_async(db, item, 1, 5)\n',
+        # One record changed line by line, then posted once.
+        'async def f(db, item: Item, lines):\n'
+        '    for line in lines:\n'
+        '        if line.last:\n'
+        '            break\n'
+        '        item.quantity -= line.taken\n'
+        '        if not item.quantity:\n'
+        '            break\n'
+        '    await _post_the_change_async(db, item, 1, 5)\n',
     ],
 )
 def test_a_posting_reached_with_the_write_covers_it(tmp_path, body):

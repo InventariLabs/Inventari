@@ -4,8 +4,9 @@ Every change to ``Item.quantity`` writes its movement and its cost layer in
 the same transaction (``backend/AGENTS.md``, "Stock Posting Rules"). A bare
 ``item.quantity = ...`` moves the number and leaves the journal without a
 word about it, so the check refuses one unless the same function posts that
-very record (``_post_the_change_async(db, item, ...)``) on every way the write
-takes: no condition the write does not share and no ``return`` in between.
+very record (``_post_the_change_async(db, item, ...)``) after it, on every way
+the write takes: no condition the write does not share, and no ``return``,
+``break``, ``continue`` or rebinding of the name in between.
 ``if post_the_change:`` is the one exception, the shared writer's switch for a
 caller that posts for itself.
 
@@ -55,6 +56,10 @@ _CHAIN = frozenset(
 )  # fmt: skip
 
 _FUNCTION = (ast.FunctionDef, ast.AsyncFunctionDef)
+_LOOP = (ast.For, ast.AsyncFor, ast.While)
+
+#: The branches a node runs under, each as its owner and the owner's field.
+_Held = frozenset[tuple[ast.AST, str]]
 
 
 def _names_item(annotation: ast.expr | None, aliases: set[str]) -> bool:
@@ -191,8 +196,8 @@ def _record_quantity_writes(
 
 
 def _conditions(
-    node: ast.AST, held: frozenset[tuple[int, str]] = frozenset()
-) -> Iterator[tuple[ast.AST, frozenset[tuple[int, str]]]]:
+    node: ast.AST, held: _Held = frozenset()
+) -> Iterator[tuple[ast.AST, _Held]]:
     """Every node under *node* with the conditions its running hangs on."""
     yield node, held
     opted_out = (
@@ -205,7 +210,7 @@ def _conditions(
         if field in _SKIPPABLE.get(type(node), ()) and not (
             opted_out and field == 'body'
         ):
-            inner = held | {(id(node), field)}
+            inner = held | {(node, field)}
         for child in value if isinstance(value, list) else [value]:
             if isinstance(child, ast.AST):
                 yield from _conditions(child, inner)
@@ -226,6 +231,38 @@ def _posted_record(node: ast.AST) -> str | None:
     return record.id if isinstance(record, ast.Name) else None
 
 
+def _loops(held: _Held) -> set[ast.AST]:
+    return {node for node, field in held if field == 'body' and isinstance(node, _LOOP)}
+
+
+def _is_covered(
+    write: ast.Attribute, name: str, posting: ast.Call, held: dict[ast.AST, _Held]
+) -> bool:
+    """Whether *posting* is sure to run after *write*, on the record it changed."""
+    if posting.lineno <= write.lineno or not held[posting] <= held[write]:
+        return False
+    around = _loops(held[posting])
+    # A loop that repeats the write and not the posting must keep the record.
+    repeated = {
+        node for loop in _loops(held[write]) - around for node in ast.walk(loop)
+    }
+    for node, needed in held.items():
+        if isinstance(node, ast.Name):
+            if node.id != name or not isinstance(node.ctx, ast.Store):
+                continue
+            if node in repeated:
+                return False
+        elif isinstance(node, ast.Break | ast.Continue):
+            # Out of a loop the posting is not in, the way still leads to it.
+            if not _loops(needed) <= around:
+                continue
+        elif not isinstance(node, ast.Return):
+            continue
+        if write.lineno < node.lineno < posting.lineno:
+            return False
+    return True
+
+
 def _unposted_writes(
     function: ast.FunctionDef | ast.AsyncFunctionDef,
     aliases: set[str],
@@ -236,20 +273,17 @@ def _unposted_writes(
     if not writes:
         return []
     held = dict(_conditions(function))
-    returns = [node.lineno for node in held if isinstance(node, ast.Return)]
     postings = [
-        (name, node.lineno, needed)
-        for node, needed in held.items()
-        if isinstance(node, ast.Call) and (name := _posted_record(node))
+        (node, record)
+        for node in held
+        if isinstance(node, ast.Call) and (record := _posted_record(node))
     ]
     return [
-        (target.lineno, name)
-        for target, name in writes
+        (write.lineno, name)
+        for write, name in writes
         if not any(
-            record == name
-            and needed <= held[target]
-            and not any(target.lineno < left < posted for left in returns)
-            for record, posted, needed in postings
+            record == name and _is_covered(write, name, posting, held)
+            for posting, record in postings
         )
     ]
 
