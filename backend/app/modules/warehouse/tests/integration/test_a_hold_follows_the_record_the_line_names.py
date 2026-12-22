@@ -51,7 +51,7 @@ class TestAHoldFollowsTheRecordTheLineNames:
         db_session: Session,
         async_engine_fixture: AsyncEngine,
     ) -> None:
-        """No source shelf on the document: the record's shelf is the source.
+        """The document names the shelf its record stands on.
 
         The older stock stands on the other shelf. Holding by the product
         alone picked it — first in, first out across the organization — while
@@ -82,6 +82,7 @@ class TestAHoldFollowsTheRecordTheLineNames:
             {
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_source_location.id),
                 'lines': [
                     {
                         'item_id': str(record.id),

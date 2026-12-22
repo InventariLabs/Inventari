@@ -303,7 +303,10 @@
     "selection_all_matching_one": "Tout ce qui correspond aux filtres est sélectionné ({{count}} actif) — Retirer et Archiver agissent sur l’ensemble.",
     "selection_all_matching_other": "Tout ce qui correspond aux filtres est sélectionné ({{count}} actifs) — Retirer et Archiver agissent sur l’ensemble.",
     "narrowed_to_location": "Filtré par emplacement : {{name}}",
-    "clear_narrowed": "Retirer le filtre de cet emplacement"
+    "clear_narrowed": "Retirer le filtre de cet emplacement",
+    "export_nothing": "Il n'y a pas encore d'équipement à exporter.",
+    "bulk_assigned_one": "{{count}} équipement remis à {{name}}",
+    "bulk_assigned_other": "{{count}} équipements remis à {{name}}"
   },
   "table": {
     "columns": {
@@ -458,6 +461,7 @@
     "issued_by": "Remis par",
     "status_changed": "Changement de statut",
     "type_status_changed": "Statut",
+    "type_record_changed": "Modification",
     "attestation_disputed": "Problème signalé par {{name}}",
     "type_disputed": "Problème signalé"
   },

@@ -137,6 +137,8 @@ export function NumberingPanel({ d }: { d: ProfileDraftState }) {
         <DocumentFormatSettings
           numberingFormat={d.numberingFormat}
           numberPadding={d.numberPadding}
+          splitsSeries={d.numberingSeriesChange}
+          receiptSequenceFormat={d.receiptSequenceFormat}
           typeLabelIN={d.typeLabelIN}
           typeLabelOUT={d.typeLabelOUT}
           typeLabelINT={d.typeLabelINT}

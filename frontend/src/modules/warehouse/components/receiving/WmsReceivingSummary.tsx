@@ -192,19 +192,14 @@ export default function WmsReceivingSummary({
               {(ln.status === "skipped" ||
                 Number(ln.held_quantity ?? 0) > 0) && (
                 <div className="mt-1 flex flex-wrap gap-1">
-                  {ln.status === "skipped" && (
-                    <Badge variant="warning">
-                      {t("receiving.line.skipped")}
-                    </Badge>
-                  )}
-                  {Number(ln.held_quantity ?? 0) > 0 && (
-                    <Badge variant="warning">
-                      {t("detail.heldQuantitySummary", {
-                        quantity: formatQuantityValue(ln.held_quantity),
-                        unit: unitLabel(t, ln.uom_symbol),
-                      })}
-                    </Badge>
-                  )}
+                  <Badge variant="warning">
+                    {ln.status === "skipped"
+                      ? t("receiving.line.skipped")
+                      : t("detail.heldQuantitySummary", {
+                          quantity: formatQuantityValue(ln.held_quantity),
+                          unit: unitLabel(t, ln.uom_symbol),
+                        })}
+                  </Badge>
                 </div>
               )}
               {answersSkips && ln.status === "skipped" && (

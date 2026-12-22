@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Barcode,
   SearchX,
+  Workflow as WorkflowIcon,
 } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/Card";
@@ -23,7 +24,12 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import { useApprovalRequests } from "@/modules/approvals/hooks/useApprovalRequests";
-import { useCanDecideApprovals } from "@/modules/approvals/hooks/useApprovalPermissions";
+import {
+  useCanConfigureWorkflows,
+  useCanDecideApprovals,
+  useCanReadWorkflows,
+} from "@/modules/approvals/hooks/useApprovalPermissions";
+import { useApprovalWorkflows } from "@/modules/approvals/hooks/useApprovalWorkflows";
 import { ApprovalBadge } from "@/modules/approvals/components/ApprovalBadge";
 import { ApprovalStageStepper } from "@/modules/approvals/components/ApprovalStageStepper";
 import { ApprovalDecisionPanel } from "@/modules/approvals/components/ApprovalDecisionPanel";
@@ -36,7 +42,7 @@ import { OPEN_APPROVAL_STATES } from "@/modules/approvals/approvalStates";
 import { targetPath } from "@/modules/approvals/targetTypes";
 import { formatMoney, formatDate } from "@/utils/formatters";
 import { cn } from "@/lib/utils";
-import { useQueuedSearchParams } from "@/module-sdk";
+import { EmptyState, useQueuedSearchParams } from "@/module-sdk";
 
 // This is a decision queue, so it opens on the states that still need
 // a decision. Deleting a document cancels its request, and a cancelled
@@ -207,6 +213,41 @@ export default function ApprovalsDashboard() {
   );
 }
 
+/** Nothing can be sent for approval until a workflow is switched on. */
+function NoWorkflowState({
+  hasSavedWorkflows,
+}: {
+  hasSavedWorkflows: boolean;
+}) {
+  const { t } = useTranslation("approvals");
+  const canConfigure = useCanConfigureWorkflows();
+  return (
+    <EmptyState
+      icon={WorkflowIcon}
+      title={t("dashboard.noWorkflow")}
+      description={t(
+        canConfigure
+          ? "dashboard.noWorkflowHint"
+          : "dashboard.noWorkflowHintReadOnly",
+      )}
+      primaryAction={
+        canConfigure && (
+          <Link
+            to={
+              hasSavedWorkflows
+                ? "/approvals/workflows"
+                : "/approvals/workflows?new=1"
+            }
+            className={buttonVariants({ variant: "primary" })}
+          >
+            {t("dashboard.openWorkflows")}
+          </Link>
+        )
+      }
+    />
+  );
+}
+
 /**
  * Nothing on this tab. A search that matched nothing says so: "No requests
  * are waiting for approval" under a search box read as an empty queue while
@@ -222,6 +263,14 @@ function QueueEmptyState({
   statusFilter: string;
 }) {
   const { t } = useTranslation("approvals");
+  const canRead = useCanReadWorkflows();
+  const { data: workflows, isLoading, isError } = useApprovalWorkflows();
+  // Claimed only by an account that sees the list: anyone else is answered an
+  // empty one, which says nothing about the organization.
+  const nothingCanArrive =
+    canRead &&
+    !isError &&
+    workflows?.some((wf) => wf.is_active && wf.stages.length > 0) === false;
   if (search) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -234,6 +283,19 @@ function QueueEmptyState({
         </p>
       </div>
     );
+  }
+  // Which of the two empty states this is waits for the workflows.
+  if (canRead && isLoading) {
+    return (
+      <p className="py-12 text-center text-on-muted">
+        {t("common:messages.loading")}
+      </p>
+    );
+  }
+  // The server refuses a request no workflow covers, so without one the
+  // queue has a step to name and not requests to wait for.
+  if (nothingCanArrive && (statusFilter === OPEN_STATES || !statusFilter)) {
+    return <NoWorkflowState hasSavedWorkflows={Boolean(workflows?.length)} />;
   }
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">

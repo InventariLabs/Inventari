@@ -3,9 +3,10 @@
  *
  * The confirmation stamp is written when the document is confirmed and it
  * survives the approval: the hand that confirmed the document and the hand
- * that approved it are two different facts, and the card names both. Rows
- * written while the approval overwrote the confirmation are enriched by the
- * detail API from the original confirmation event in the audit journal.
+ * that approved it are two different facts, and the card names both at the
+ * moments each act happened. Rows written while the approval overwrote the
+ * confirmation are enriched by the detail API from the original confirmation
+ * event in the audit journal.
  */
 export interface DocumentApprovalDecision {
   status: string;
@@ -17,6 +18,7 @@ export interface DocumentApprovalDecision {
 export interface DocumentApprovalTrace {
   status?: string | null;
   created_at?: string | null;
+  created_by_name?: string | null;
   decisions?: DocumentApprovalDecision[];
 }
 
@@ -24,16 +26,6 @@ export interface DocumentConfirmation {
   at: string | null;
   by: string | null;
   byName: string | null;
-}
-
-/**
- * When the approval let the document through: the last approving
- * decision, failing that when the request was raised.
- */
-export function approvalDate(approval: DocumentApprovalTrace): string | null {
-  return (
-    lastApprovingDecision(approval)?.decided_at ?? approval.created_at ?? null
-  );
 }
 
 /**
@@ -72,19 +64,6 @@ export function documentConfirmation(doc: {
     byName: doc.confirmed_by_name ?? null,
   };
   if (!stamp.at && !stamp.by) return null;
-
-  const approval = doc.approval;
-  if (approval?.status === "APPROVED") {
-    const decidedAt = approvalDate(approval);
-    if (decidedAt && stamp.at) {
-      if (stamp.at < decidedAt) {
-        // The confirmation that sent the document into approval: its author
-        // confirmed it, and the moment is when it became confirmed — the
-        // approval letting it through.
-        return { at: decidedAt, by: stamp.by, byName: stamp.byName };
-      }
-    }
-  }
   return stamp;
 }
 

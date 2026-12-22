@@ -318,7 +318,8 @@
       "logoUpload": "Enviar logotipo",
       "logoRemove": "Remover logotipo",
       "logoHint": "PNG, JPG, GIF ou WebP de até 5 MB. Exibido nos documentos impressos.",
-      "joinRequestFailed": "A requisição falhou, então não sabemos se o convite foi usado. Tente novamente."
+      "joinRequestFailed": "A requisição falhou, então não sabemos se o convite foi usado. Tente novamente.",
+      "readOnlyHint": "Somente um administrador pode alterá-los."
     },
     "tabs": {
       "general": "Geral",
@@ -383,7 +384,7 @@
       "unknownUser": "Usuário desconhecido",
       "allUsers": "Todos os usuários",
       "actor": {
-        "label": "Autor",
+        "label": "Tipo de autor",
         "everyone": "Todos",
         "people": "Pessoas",
         "apiKeys": "Chaves de API",
@@ -445,6 +446,10 @@
         "cost_line_added": "Linha de custo adicionada",
         "cost_line_removed": "Linha de custo removida",
         "cost_removed": "Custo removido",
+        "cost_layers_split": "Custo do estoque dividido",
+        "kept_quantity": "Quantidade neste registro",
+        "whole_quantity": "Quantidade antes da divisão",
+        "remainder_item_id": "Registro com o restante",
         "counted_items": "Linhas contadas",
         "created_at": "Criado em",
         "currency": "Moeda",
@@ -973,7 +978,15 @@
       "subjects": {
         "pricelist": "Preço do fornecedor",
         "reorderRule": "Regra de reposição",
-        "workflow": "Fluxo de aprovação: {{target}}"
+        "workflow": "Fluxo de aprovação: {{target}}",
+        "settings": "Configurações do módulo",
+        "documentProfile": "Configurações de documentos",
+        "profilePreset": "Modelo de documentos: {{name}}",
+        "putawayRule": "Regra de armazenamento",
+        "putawayCapacity": "Capacidade do local",
+        "putawayLocation": "Local de armazenamento",
+        "documentType": "Tipo de documento: {{name}}",
+        "taxRate": "Taxa de imposto: {{name}}"
       },
       "salesActions": {
         "create": "Criado",
@@ -1004,7 +1017,10 @@
         "order_withdrawn": "Encomenda retirada"
       },
       "loadFailed": "Não foi possível carregar o registo de auditoria.",
-      "filtersLoadFailed": "Não foi possível carregar as listas de utilizadores e tipos de registo, por isso os filtros podem não ter todas as opções."
+      "filtersLoadFailed": "Não foi possível carregar as listas de utilizadores e tipos de registo, por isso os filtros podem não ter todas as opções.",
+      "copyId": "Copiar o ID",
+      "moduleEnabled": "Módulo ativado",
+      "moduleDisabled": "Módulo desativado"
     },
     "shell": {
       "groupAdmin": "Administração",
@@ -1086,7 +1102,8 @@
       "open": "Configurações do módulo",
       "saved": "Configurações guardadas",
       "guardName": "As configurações do módulo",
-      "saveFailed": "Não foi possível guardar as configurações."
+      "saveFailed": "Não foi possível guardar as configurações.",
+      "offHint": "Enquanto não estiver ativado, nada aqui tem efeito."
     },
     "modules": {
       "openAppStore": "Abrir Módulos"
@@ -1415,7 +1432,8 @@
     "productTotal_one": "{{amount}} em {{count}} registro",
     "productTotal_other": "{{amount}} em {{count}} registros",
     "searchFailed": "A busca falhou, então esta lista pode estar incompleta. Tente novamente.",
-    "searchForbidden": "Sua conta não pode pesquisar tudo isto, então esta lista pode estar incompleta. Peça acesso a um administrador da sua organização."
+    "searchForbidden": "Sua conta não pode pesquisar tudo isto, então esta lista pode estar incompleta. Peça acesso a um administrador da sua organização.",
+    "typeMore": "Digite pelo menos 2 caracteres para pesquisar"
   },
   "profiles": {
     "food_home": {
@@ -1708,7 +1726,9 @@
   },
   "onHand": {
     "inStock": "Em stock: {{quantity}}",
-    "over": "Mais do que há em stock ({{quantity}})"
+    "inStockAt": "Em stock em {{location}}: {{quantity}}",
+    "over": "Mais do que há em stock ({{quantity}})",
+    "overAt": "Mais do que há em stock em {{location}} ({{quantity}})"
   },
   "markdown": {
     "bold": "Negrito",
@@ -1724,5 +1744,10 @@
   "lengthLimit": {
     "reached": "Limite de {{max}} caracteres atingido; o que passar fica de fora.",
     "over": "Demasiado longo: no máximo {{max}} caracteres."
+  },
+  "moment": {
+    "done": "Realizado: {{moment}}",
+    "created": "Criado: {{moment}}",
+    "documentDate": "Data do documento: {{date}}"
   }
 }

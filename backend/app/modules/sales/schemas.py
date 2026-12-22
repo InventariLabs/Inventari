@@ -610,6 +610,12 @@ class CustomerOrder(BaseModel):
     #: When it was refused, withdrawn, cancelled or closed.
     ended_at: datetime | None = None
     shipped_on: date | None = None
+    #: The order's money as the seller's screens show it.
+    payment_state: str
+    paid: Money
+    owed_now: Money
+    balance_to_return: Money
+    due_on: date | None
     customer_reference: str | None
     note: str | None
     #: Why it was refused, or what the customer said on withdrawing it.

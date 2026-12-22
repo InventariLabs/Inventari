@@ -225,6 +225,7 @@ class TestUndoAPostedDocument:
         client: TestClient,
         db_session: Session,
         doc_auth_headers: dict[str, str],
+        doc_source_location: StorageLocation,
         doc_stock_item: Item,
     ) -> None:
         # "Damaged or expired" is one of the purposes of the issue screen,
@@ -235,6 +236,7 @@ class TestUndoAPostedDocument:
             {
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_source_location.id),
                 'lines': [
                     {
                         'item_id': str(doc_stock_item.id),

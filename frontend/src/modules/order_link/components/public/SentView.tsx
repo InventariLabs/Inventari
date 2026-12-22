@@ -5,7 +5,7 @@ import { CircleCheck, CircleX } from "lucide-react";
 import { Button, Card, cn } from "@/module-public-sdk";
 
 import type { PageOrder } from "../../api/publicOrder";
-import { OrderLines, Withdraw } from "./OrderHistory";
+import { OrderLines, WaitingActions } from "./OrderHistory";
 
 const TITLES: Record<PageOrder["state"], string> = {
   waiting: "sent.title",
@@ -32,6 +32,8 @@ export function SentView({
   seller,
   order,
   mailed,
+  replaced,
+  onChange,
   onAnother,
   headingRef,
 }: {
@@ -39,6 +41,9 @@ export function SentView({
   seller: string;
   order: PageOrder;
   mailed: boolean;
+  /** The number of the order this one took the place of. */
+  replaced?: string;
+  onChange: (order: PageOrder) => void;
   onAnother: () => void;
   headingRef?: Ref<HTMLHeadingElement>;
 }) {
@@ -77,6 +82,11 @@ export function SentView({
           >
             {t(TITLES[order.state], { number: order.number })}
           </h2>
+          {replaced ? (
+            <p className="m-0 text-on">
+              {t("sent.replaces", { number: replaced })}
+            </p>
+          ) : null}
           {order.state === "waiting" ? (
             <p className="m-0 text-on">
               {mailed
@@ -99,7 +109,7 @@ export function SentView({
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="m-0 text-base font-semibold">{t("sent.yourOrder")}</h2>
         <OrderLines order={order} />
-        <Withdraw token={token} order={order} />
+        <WaitingActions token={token} order={order} onChange={onChange} />
       </Card>
       <Button onClick={onAnother}>{t("sent.another")}</Button>
     </div>

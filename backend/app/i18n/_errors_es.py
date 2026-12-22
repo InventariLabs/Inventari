@@ -878,6 +878,7 @@ ERRORS_ES: ErrorMessages = {
     'po_import_not_draft': 'Las líneas solo se pueden importar en una orden de compra en estado borrador',
     'document_insufficient_stock': '«{product}»: stock insuficiente para confirmar: {available} de {needed} disponibles, faltan {missing}',
     'document_insufficient_stock_expired': '«{product}»: stock insuficiente para confirmar: {available} de {needed} disponibles, faltan {missing} — el stock caducado no puede sacarse',
+    'document_insufficient_stock_reserved': '«{product}»: stock insuficiente para confirmar: {available} de {needed} disponibles, faltan {missing} — {reserved} reservados para otros documentos',
     'document_zone_split_needs_stock_unit': 'La línea de "{item_name}" está escrita en una unidad distinta de la unidad de stock del producto y no puede repartirse entre varias estanterías; escríbala en la unidad de stock o sáquela de una sola estantería',
     'document_record_stands_elsewhere': 'El registro «{item_name}» está en «{record_shelf}», pero el documento retira de «{document_shelf}»: apunte el documento a «{record_shelf}» o mueva primero el registro',
     'document_record_on_a_module_place': 'El registro «{item_name}» está en «{record_shelf}», pero el documento retira de «{document_shelf}». Un documento de almacén no puede retirar de «{record_shelf}»: elija una ubicación de almacén para el documento y mueva primero allí el registro',

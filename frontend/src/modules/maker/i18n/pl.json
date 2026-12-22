@@ -714,7 +714,8 @@
     "have_one": "Masz {{have}} z {{count}} składnika",
     "have_few": "Masz {{have}} z {{count}} składników",
     "have_many": "Masz {{have}} z {{count}} składników",
-    "have_other": "Masz {{have}} z {{count}} składnika"
+    "have_other": "Masz {{have}} z {{count}} składnika",
+    "missingNames": "Brakuje: {{names}}"
   },
   "progress": {
     "start": "Zacznij partię",
@@ -1021,7 +1022,8 @@
       "hint": "Czego zażądają zamówienia stałe w ciągu najbliższych czterech tygodni.",
       "loadFailed": "Nie udało się wczytać oczekiwanego popytu w najbliższych tygodniach."
     },
-    "calendarLoadFailed": "Nie udało się wczytać partii w planie."
+    "calendarLoadFailed": "Nie udało się wczytać partii w planie.",
+    "today": "Dzisiaj"
   },
   "overproduction": {
     "warning": "To {{extra}} więcej niż zaplanowane {{planned}}. Jeśli nie zmienisz składników niżej, koszt jednostkowy wyjdzie dużo niższy niż w prawdziwej partii.",

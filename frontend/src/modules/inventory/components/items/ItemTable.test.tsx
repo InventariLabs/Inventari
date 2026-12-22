@@ -848,7 +848,7 @@ describe("ItemTable — the storage cell is one click target", () => {
     it("says used up, not the system place's name, nor Unknown", () => {
       renderUsedUp();
 
-      expect(screen.getByText("Consumed")).toBeInTheDocument();
+      expect(screen.getByText("Out of stock")).toBeInTheDocument();
       expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
       expect(screen.queryByText("Unknown")).not.toBeInTheDocument();
     });
@@ -877,7 +877,7 @@ describe("ItemTable — the storage cell is one click target", () => {
         />,
       );
 
-      expect(screen.getByText("Consumed")).toBeInTheDocument();
+      expect(screen.getByText("Out of stock")).toBeInTheDocument();
       expect(
         screen.getByText("Previously: Main Warehouse"),
       ).toBeInTheDocument();
@@ -905,7 +905,7 @@ describe("ItemTable — the storage cell is one click target", () => {
       );
 
       expect(screen.getByText("Inventory loss")).toBeInTheDocument();
-      expect(screen.queryByText("Consumed")).toBeNull();
+      expect(screen.queryByText("Out of stock")).toBeNull();
     });
 
     it("does not offer a unit the server would refuse", () => {

@@ -75,10 +75,13 @@ async def _connect_redis_services(
     logger.info('[Startup] Connecting EventBus to Redis...')
     try:
         await asyncio.wait_for(event_bus.connect(settings.REDIS_URL), timeout=5)
-        await event_bus.start_listener()
         logger.info('[Startup] EventBus connected.')
     except Exception as exc:  # noqa: BLE001 — Redis is optional
         logger.warning('[Startup] EventBus Redis skipped: %s', exc)
+    if event_bus.redis is not None:
+        # The listener retries until Redis answers and recreates a missing
+        # group, so it starts even when the first connect failed or timed out.
+        await event_bus.start_listener()
 
     logger.info('[Startup] Connecting TaskScheduler to Redis...')
     try:

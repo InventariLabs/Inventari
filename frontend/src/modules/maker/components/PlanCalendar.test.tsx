@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { PlanCalendar } from "./PlanCalendar";
-import { addWeeks } from "date-fns";
+import { addWeeks, format } from "date-fns";
 import { planPeriod } from "@/modules/maker/lib/planPeriod";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { productionOrder } from "@/test/factories/maker";
@@ -80,6 +80,41 @@ describe("PlanCalendar", () => {
     expect(
       within(screen.getByTestId(`maker-plan-day-${monday}`)).getByText(/^Mon/),
     ).toBeInTheDocument();
+  });
+
+  it("marks today and no other day", () => {
+    renderCalendar(true);
+    const marked = period.days.filter(
+      (day) =>
+        screen
+          .getByTestId(`maker-plan-day-${day}`)
+          .getAttribute("aria-current") === "date",
+    );
+    expect(marked).toEqual([format(new Date(), "yyyy-MM-dd")]);
+  });
+
+  it("names a month's columns Monday first", () => {
+    render(
+      <MemoryRouter>
+        <PlanCalendar
+          period={planPeriod("month", new Date(2026, 11, 9))}
+          canWrite={false}
+          orders={[]}
+        />
+      </MemoryRouter>,
+    );
+    const columns = screen
+      .getByTestId("maker-plan-calendar")
+      .querySelectorAll(":scope > li[aria-hidden].text-center");
+    expect([...columns].map((column) => column.textContent)).toEqual([
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun",
+    ]);
   });
 
   it("draws a started batch on every day it still takes", () => {

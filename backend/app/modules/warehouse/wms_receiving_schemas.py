@@ -172,9 +172,10 @@ class WmsReceiveShortRequest(BaseModel):
     discrepancy_code: DocumentDiscrepancyCode | None = None
     discrepancy_reason: str | None = None
     #: How much of *received_quantity* is received but not usable — damaged
-    #: or on a quality hold. Omitted or zero says the whole count is
-    #: ordinary stock; the code then only explains the gap, which is what a
-    #: delivery refused at the door means.
+    #: or on a quality hold. Zero says the whole count is ordinary stock; the
+    #: code then only explains the gap, which is what a delivery refused at
+    #: the door means. Omitted keeps what the line already holds (a draft
+    #: states it before anything is counted), as far as the count reaches.
     held_quantity: Decimal | None = Field(default=None, ge=0)
     #: True when that total is below the quantity already scanned and is
     #: meant to replace it — a count that supersedes a mistaken scan.

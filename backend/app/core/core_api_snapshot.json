@@ -3307,6 +3307,11 @@
               "kind": "KEYWORD_ONLY",
               "name": "claimed_tags",
               "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "with_availability",
+              "required": false
             }
           ]
         },
@@ -8336,6 +8341,11 @@
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "internal",
               "required": false
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "item_id",
+              "required": false
             }
           ]
         },
@@ -8359,6 +8369,55 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "quantity",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "item_id",
+              "required": false
+            }
+          ]
+        },
+        "split_open_layers_for_record_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "product_template_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "item_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "remainder_item_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "kept_quantity",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "whole_quantity",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "user",
               "required": true
             }
           ]

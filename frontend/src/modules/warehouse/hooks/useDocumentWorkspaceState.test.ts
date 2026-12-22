@@ -133,6 +133,15 @@ describe("useDocumentWorkspaceState", () => {
       expect(result.current.requiresTarget).toBe(false);
       expect(result.current.requiresPartner).toBe(false);
     });
+
+    it("scrap requires the source place and no partner or target", () => {
+      const { result } = renderHook(() =>
+        useDocumentWorkspaceState({ initialType: "SCRAP" }),
+      );
+      expect(result.current.requiresSource).toBe(true);
+      expect(result.current.requiresTarget).toBe(false);
+      expect(result.current.requiresPartner).toBe(false);
+    });
   });
 
   describe("line operations", () => {
@@ -796,5 +805,104 @@ describe("useDocumentWorkspaceState", () => {
         "line.typed.name",
       );
     });
+  });
+});
+
+describe("a picked record standing off the source place", () => {
+  const picked = (shelf: string | null) => ({
+    name: "Red Pesto",
+    item_id: `item-at-${shelf}`,
+    onHand: {
+      quantity: 3,
+      uom_id: null,
+      uom_symbol: null,
+      location_name: shelf ? `Shelf ${shelf}` : null,
+      ...(shelf ? { location_id: shelf } : {}),
+    },
+  });
+  const scrap = () =>
+    renderHook(() => useDocumentWorkspaceState({ initialType: "SCRAP" }));
+  const errorOf = (result: {
+    current: ReturnType<typeof useDocumentWorkspaceState>;
+  }) => {
+    const key = `line.${result.current.lines[0]._key}.item_id`;
+    return {
+      live: result.current.placeErrors[key],
+      onPost: result.current.validateForm()[key],
+    };
+  };
+
+  it("is flagged once the place changes after the pick", () => {
+    const { result } = scrap();
+    act(() => result.current.setSourceLocationId("B"));
+    act(() => result.current.updateLine(0, picked("B")));
+    expect(errorOf(result)).toEqual({ live: undefined, onPost: undefined });
+
+    act(() => result.current.setSourceLocationId("A"));
+    expect(errorOf(result)).toEqual({
+      live: "errors.recordStandsElsewhere",
+      onPost: "errors.recordStandsElsewhere",
+    });
+  });
+
+  it("clears when the line is picked again under the new place", () => {
+    const { result } = scrap();
+    act(() => result.current.setSourceLocationId("B"));
+    act(() => result.current.updateLine(0, picked("B")));
+    act(() => result.current.setSourceLocationId("A"));
+    act(() => result.current.updateLine(0, picked("A")));
+    expect(errorOf(result)).toEqual({ live: undefined, onPost: undefined });
+  });
+
+  it("is not flagged for a shelf below the zone it was picked under", () => {
+    const { result } = scrap();
+    act(() => result.current.setSourceLocationId("zone"));
+    act(() => result.current.updateLine(0, picked("zone-shelf")));
+    expect(errorOf(result)).toEqual({ live: undefined, onPost: undefined });
+  });
+
+  it.each([
+    ["the chosen place", "A", undefined],
+    ["another place", "B", "errors.recordStandsElsewhere"],
+  ])("picked before any place was chosen, at %s", (_where, shelf, expected) => {
+    const { result } = scrap();
+    act(() => result.current.updateLine(0, picked(shelf)));
+    act(() => result.current.setSourceLocationId("A"));
+    expect(errorOf(result)).toEqual({ live: expected, onPost: expected });
+  });
+
+  it("is flagged for a scanned line too", () => {
+    const { result } = scrap();
+    act(() => result.current.setSourceLocationId("B"));
+    act(() =>
+      result.current.addOrIncrementLine({
+        _key: "scanned",
+        batch_number: "",
+        expiry_date: "",
+        notes: "",
+        quantity: 1,
+        ...picked("B"),
+      }),
+    );
+    act(() => result.current.setSourceLocationId("A"));
+    expect(errorOf(result).live).toBe("errors.recordStandsElsewhere");
+  });
+
+  it("is not flagged for a line whose shelf is unknown", () => {
+    const { result } = scrap();
+    act(() => result.current.setSourceLocationId("B"));
+    act(() => result.current.updateLine(0, picked(null)));
+    act(() => result.current.setSourceLocationId("A"));
+    expect(errorOf(result)).toEqual({ live: undefined, onPost: undefined });
+  });
+
+  it("is not asked of a receipt, which takes nothing off a shelf", () => {
+    const { result } = renderHook(() =>
+      useDocumentWorkspaceState({ initialType: "IN" }),
+    );
+    act(() => result.current.setSourceLocationId("B"));
+    act(() => result.current.updateLine(0, picked("B")));
+    act(() => result.current.setSourceLocationId("A"));
+    expect(errorOf(result).live).toBeUndefined();
   });
 });

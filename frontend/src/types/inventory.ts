@@ -300,7 +300,8 @@ export interface LabelScanView {
     | "show_archived_info"
     | "show_stock_actions"
     | "open_document";
-  item?: Item;
+  /** The record a label names; `location_name` is the shelf it stands on. */
+  item?: Item & { location_name?: string | null };
   location?: {
     id: string;
     name: string;

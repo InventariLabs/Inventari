@@ -1,19 +1,38 @@
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
-import { Button, Card, InlineQueryError, LocationCombobox } from "@/module-sdk";
+import {
+  Card,
+  InlineQueryError,
+  LocationCombobox,
+  extractApiError,
+} from "@/module-sdk";
 
 import { useSalesSettings, useSaveSettings } from "../hooks/useSales";
 
-/** The place orders are dispatched from; empty means the warehouse's own default. */
+/**
+ * The place orders are dispatched from; empty means the warehouse's own default.
+ *
+ * It is saved as it is chosen: it sits on the prices screen, whose prices save
+ * as their fields are left, and a Save button there would read as theirs.
+ */
 export function SettingsCard() {
   const { t } = useTranslation("sales");
   const settings = useSalesSettings();
   const save = useSaveSettings();
-  const [value, setValue] = useState("");
-  useEffect(() => {
-    setValue(settings.data?.dispatch_location_id ?? "");
-  }, [settings.data?.dispatch_location_id]);
+  // A choice on its way is shown; a refused one gives way to the stored place.
+  const value =
+    (save.isPending ? save.variables : settings.data?.dispatch_location_id) ??
+    "";
+  const choose = async (next: string) => {
+    if (next === value) return;
+    try {
+      await save.mutateAsync(next || null);
+      toast.success(t("settings.saved"));
+    } catch (error) {
+      toast.error(extractApiError(error, t("common:errors.actionFailed")));
+    }
+  };
   return (
     <Card className="flex flex-wrap items-end gap-3 p-4">
       <div className="min-w-0 flex-[1_1_260px]">
@@ -27,30 +46,21 @@ export function SettingsCard() {
           onRetry={() => void settings.refetch()}
         />
       ) : (
-        <>
-          <div className="w-full sm:w-72">
-            <LocationCombobox
-              id="sales-dispatch-location"
-              label={t("settings.dispatch")}
-              title={t("settings.dispatch")}
-              value={value}
-              onChange={setValue}
-              placeholder={t("settings.default")}
-              searchPlaceholder={t("common.search")}
-              emptyMessage={t("common.noResults")}
-              clearable
-              clearLabel={t("settings.default")}
-            />
-          </div>
-          <Button
-            variant="primary"
-            isLoading={save.isPending}
+        <div className="w-full sm:w-72">
+          <LocationCombobox
+            id="sales-dispatch-location"
+            label={t("settings.dispatch")}
+            title={t("settings.dispatch")}
+            value={value}
+            onChange={(next) => void choose(next)}
             disabled={settings.data === undefined}
-            onClick={() => save.mutate(value || null)}
-          >
-            {t("common.save")}
-          </Button>
-        </>
+            placeholder={t("settings.default")}
+            searchPlaceholder={t("common.search")}
+            emptyMessage={t("common.noResults")}
+            clearable
+            clearLabel={t("settings.default")}
+          />
+        </div>
       )}
     </Card>
   );

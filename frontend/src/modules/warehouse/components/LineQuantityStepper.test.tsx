@@ -185,6 +185,33 @@ describe("LineQuantityStepper", () => {
     }
   });
 
+  // A list of opened records never holds zero. While the unit has not
+  // answered, the buttons move by one, so their floor is one too: a click
+  // on the minus must not turn one piece into 0.001.
+  it("stops a record list at one piece until the unit has answered", async () => {
+    catalogue.loaded = false;
+    try {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <LineQuantityStepper
+          value={1}
+          onChange={onChange}
+          uomId="uom-pcs"
+          label="Quantity"
+          allowOpenRemainder
+        />,
+      );
+
+      const decrease = screen.getByRole("button", { name: /decrease/i });
+      expect(decrease).toBeDisabled();
+      await user.click(decrease);
+      expect(onChange).not.toHaveBeenCalled();
+    } finally {
+      catalogue.loaded = true;
+    }
+  });
+
   it("moves by the unit's step, not by one", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
