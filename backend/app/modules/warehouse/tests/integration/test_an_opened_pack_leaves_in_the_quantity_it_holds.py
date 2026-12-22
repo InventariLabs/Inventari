@@ -1,8 +1,9 @@
 """An opened pack leaves a shelf in the quantity it holds.
 
 A package opened by cooking holds 0.8 pcs, and a document carries that
-remainder like any other stock: the internal issue uses it up, and the
-transfer carries the record to its new shelf.
+remainder like any other stock: the internal issue uses it up, the transfer
+carries the record to its new shelf, and the posted figure can be taken back
+as it is, by Undo or by a return of all of it.
 """
 
 from __future__ import annotations
@@ -102,3 +103,64 @@ def test_an_opened_pack_is_issued_and_moved_in_the_quantity_it_holds(
         assert moved.quantity == Decimal('0.800')
     else:
         assert moved.quantity == Decimal('0.000')
+
+
+@pytest.mark.parametrize(
+    ('doc_type', 'way_back'),
+    [('INTERNAL_OUT', 'undo'), ('INT', 'undo'), ('INT', 'return')],
+)
+def test_an_opened_pack_comes_back_in_the_quantity_it_left_in(
+    client: Any,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    doc_source_location: StorageLocation,
+    doc_target_location: StorageLocation,
+    doc_uom_pcs: Uom,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+    doc_type: str,
+    way_back: str,
+) -> None:
+    record = _opened_pack(
+        client,
+        doc_auth_headers,
+        ModuleTestHelper(db_session),
+        db_session,
+        async_engine_fixture,
+        doc_org,
+        doc_source_location,
+        doc_uom_pcs,
+    )
+    payload: dict[str, Any] = {
+        'type': doc_type,
+        'source_location_id': str(doc_source_location.id),
+        'lines': [{'item_id': record['id'], 'expected_quantity': 0.8}],
+    }
+    if doc_type == 'INT':
+        payload['target_location_id'] = str(doc_target_location.id)
+    document = create_document(client, doc_auth_headers, payload)
+    confirm_document(client, doc_auth_headers, document['id'])
+    complete_document(client, doc_auth_headers, document['id'])
+
+    documents = f'/api/v1/warehouse/documents/{document["id"]}'
+    if way_back == 'undo':
+        answer = client.post(f'{documents}/undo', headers=doc_auth_headers)
+        assert answer.status_code == status.HTTP_200_OK, answer.text
+    else:
+        answer = client.post(
+            f'{documents}/return',
+            headers=doc_auth_headers,
+            json={
+                'reason_code': 'NOT_NEEDED',
+                'lines': [{'original_line_number': 1, 'return_quantity': 0.8}],
+            },
+        )
+        assert answer.status_code == status.HTTP_201_CREATED, answer.text
+        confirm_document(client, doc_auth_headers, answer.json()['id'])
+        complete_document(client, doc_auth_headers, answer.json()['id'])
+
+    db_session.expire_all()
+    back = db_session.get(Item, UUID(record['id']))
+    assert back is not None
+    assert back.storage_location_id == doc_source_location.id
+    assert back.quantity == Decimal('0.800')

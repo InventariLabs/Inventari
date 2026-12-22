@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, NoReturn
 from uuid import UUID
@@ -68,7 +68,11 @@ from .document_validation_service import (
     validate_unit_prices_async,
 )
 from .document_value_service import compute_line_values, recompute_document_values
-from .inventory_period_service import check_period_not_closed_async
+from .inventory_period_service import (
+    check_period_not_closed_async,
+    check_stock_change_period_open_async,
+    is_period_closed,
+)
 from .models import FREE_TEXT_REASON_CODE, Document, DocumentLine, DocumentStatus
 from .pre_post_checks import notify_withdrawn_async
 from .schemas import DocumentCreate, DocumentUpdate
@@ -1119,6 +1123,22 @@ async def create_document(
     return doc
 
 
+async def _copy_date_async(
+    db: AsyncSession, org_id: UUID, planned: date | None
+) -> date | None:
+    """The date a copy carries: the original's, unless its month is closed.
+
+    Duplicating asks for no date, so one in a closed month gives way to today.
+    A closed current month leaves no date to offer: the refusal then sends the
+    reader to whoever may reopen it, never to a date to change.
+    """
+    if planned is not None and not await is_period_closed(db, org_id, planned):
+        return planned
+    today = await core_api.organizations.today_async(db, org_id)
+    await check_stock_change_period_open_async(db, org_id, today)
+    return today if planned is not None else None
+
+
 async def duplicate_document(
     db: AsyncSession,
     org_id: UUID,
@@ -1127,8 +1147,8 @@ async def duplicate_document(
 ) -> Document:
     """Create a new DRAFT document as a copy of ``source_doc_id``.
 
-    Copies type, partner, locations, scheduled_date, notes,
-    external_reference, the currency the prices were written in, the reason a
+    Copies type, partner, locations, scheduled_date (today when its month is
+    closed), notes, external_reference, the currency the prices were written in, the reason a
     scrap or a return was written with, the fields modules keep in
     ``meta_data`` and all lines (expected_quantity, template,
     name/brand/barcode, uom, batch, serial, expiry, unit_price, tax_rate,
@@ -1196,7 +1216,7 @@ async def duplicate_document(
         partner_id=source.partner_id,
         source_location_id=source.source_location_id,
         target_location_id=source.target_location_id,
-        scheduled_date=source.scheduled_date,
+        scheduled_date=await _copy_date_async(db, org_id, source.scheduled_date),
         notes=source.notes,
         external_reference=source.external_reference,
         lines=line_copies,

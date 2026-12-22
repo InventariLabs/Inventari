@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A document dated in a closed month can be duplicated: the copy takes
+  today's date. Where the current month is closed too, the refusal asks for the
+  period to be reopened instead of naming a date to change.
+- Undo, and a return of everything left on a line, take back the posted
+  quantity as it is, so an issue or a move of an opened package (0.8 of a
+  piece) is no longer refused with advice to round a quantity nobody can edit.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.

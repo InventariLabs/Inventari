@@ -179,18 +179,17 @@ async def create_correction(
         ln = _line_number_of(delta)
         original_line = original_lines_by_number[ln]
         qty_delta = Decimal(str(delta['quantity_delta']))
+        left = left_on_line[original_line.id].quantity
         # The unit's own step, the same question ``build_document_line`` asks
-        # of every line that comes in through the document form. This path
-        # builds its lines by hand and so asked nobody: a delta of 1.5 on a
-        # line counted in pieces was saved, confirmed and executed, and half
-        # a piece reached the record, the movement ledger and the valuation.
-        # The magnitude is what gets measured — a delta is signed by design,
-        # and the precision gate refuses a negative number outright.
-        if original_line.uom_id is not None:
+        # of every line that comes in through the document form; this path
+        # builds its lines by hand. Taking back all that is left is not a new
+        # figure but the posted one, such as an opened package's 0.8 of a
+        # piece, and nobody can edit it. The magnitude is measured: a delta is
+        # signed, and the precision gate refuses a negative number.
+        if original_line.uom_id is not None and qty_delta != -left:
             await core_api.uoms.validate_quantity_precision_async(
                 db, original_line.uom_id, abs(qty_delta), org_id
             )
-        left = left_on_line[original_line.id].quantity
         if left + qty_delta < 0:
             raise ServiceRejectionError(
                 'document_correction_below_zero',
