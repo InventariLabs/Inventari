@@ -71,18 +71,19 @@ export function LineQuantityStepper({
 }: Props) {
   const { t } = useTranslation(["common"]);
   const precision = useUomPrecision(uomId);
-  // A list of opened records has no line of zero: with no floor given, the
-  // buttons stop where the unit's smallest sealed quantity is, as the field's
-  // own message does, instead of walking a line down to 0 and below.
-  const floor = min ?? (allowOpenRemainder ? precision.min : undefined);
-  const clamp = (next: number) =>
-    Math.min(max ?? Infinity, Math.max(floor ?? -Infinity, next));
   // The buttons move by the same step the field accepts, so a click can
   // never land on a value the unit refuses. With no unit named, or none
   // read yet, there is no step to move by — the fallback is permissive
   // ("any"), which is not a number a button can add — so a click moves by
   // one, as it always did.
   const buttonStep = precision.stepString === "any" ? 1 : precision.step;
+  // A list of opened records has no line of zero: with no floor given, the
+  // buttons stop where their own step ends — the unit's smallest sealed
+  // quantity, or one piece while the unit is unknown — instead of walking a
+  // line down to 0, or to a fraction no step of theirs reached.
+  const floor = min ?? (allowOpenRemainder ? buttonStep : undefined);
+  const clamp = (next: number) =>
+    Math.min(max ?? Infinity, Math.max(floor ?? -Infinity, next));
   const byStep = (direction: 1 | -1) => {
     const next = value + direction * buttonStep;
     const onStep = Math.round(next / buttonStep) * buttonStep;
