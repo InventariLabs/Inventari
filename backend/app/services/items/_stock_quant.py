@@ -482,10 +482,11 @@ def stock_figures(previous: Decimal | None, new: Decimal | None) -> dict[str, De
     """The before, after and difference an item event carries.
 
     Written with the places the column keeps, so one quantity reads the same
-    in every event.
+    in every event. A record not read back since it was built still holds the
+    number it was given, which may be a plain ``int``.
     """
-    before = quantise(previous or Decimal('0'), STOCK_PLACES)
-    after = quantise(new or Decimal('0'), STOCK_PLACES)
+    before = quantise(Decimal(str(previous or 0)), STOCK_PLACES)
+    after = quantise(Decimal(str(new or 0)), STOCK_PLACES)
     return {
         'previous_quantity': before,
         'new_quantity': after,
