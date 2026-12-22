@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- On the period closure screen each month has a button that says what it does,
+  “Close period” or “Reopen period”, where it had a padlock alone. The month
+  lists every closing and reopening with its time and who did it, not only the
+  latest one, and `GET /api/v1/warehouse/periods` returns them as `history`.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they

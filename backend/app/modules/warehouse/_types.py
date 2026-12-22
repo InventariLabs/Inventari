@@ -111,6 +111,15 @@ class SiblingLine(TypedDict, total=False):
     discrepancy_code: str | None
 
 
+class PeriodEventData(TypedDict):
+    """One closing or reopening of a month."""
+
+    closed: bool
+    at: datetime
+    by: str | None
+    notes: str | None
+
+
 class PeriodData(TypedDict):
     """One inventory period and who closed or reopened it."""
 
@@ -123,6 +132,7 @@ class PeriodData(TypedDict):
     reopened_at: datetime | None
     reopened_by: str | None
     notes: str | None
+    history: list[PeriodEventData]
 
 
 class PickListRow(TypedDict):

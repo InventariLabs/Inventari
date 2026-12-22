@@ -20268,6 +20268,23 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /**
+         * InventoryPeriodEvent
+         * @description One closing or reopening of a month.
+         */
+        InventoryPeriodEvent: {
+            /** Closed */
+            closed: boolean;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string | null;
+            /** Notes */
+            notes: string | null;
+        };
         /** InventoryPeriodSchema */
         InventoryPeriodSchema: {
             /**
@@ -20291,6 +20308,8 @@ export interface components {
             reopened_by: string | null;
             /** Notes */
             notes: string | null;
+            /** History */
+            history: components["schemas"]["InventoryPeriodEvent"][];
         };
         /** InvitationCheckResponse */
         InvitationCheckResponse: {

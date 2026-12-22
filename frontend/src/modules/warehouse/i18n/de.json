@@ -819,8 +819,8 @@
     "closedTraceAnon": "Geschlossen am {{date}}",
     "reopenedTrace": "Wieder geöffnet von {{user}} am {{date}}",
     "reopenedTraceAnon": "Wieder geöffnet am {{date}}",
-    "closeAria": "{{month}} {{year}} schließen",
-    "reopenAria": "{{month}} {{year}} wieder öffnen",
+    "closeAria": "Zeitraum schließen: {{month}} {{year}}",
+    "reopenAria": "Zeitraum wieder öffnen: {{month}} {{year}}",
     "yearLabel": "Jahr"
   },
   "corrections": {

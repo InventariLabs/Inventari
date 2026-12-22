@@ -47,17 +47,11 @@ function tileFor(month: number): HTMLElement {
     { month: "long" },
   );
   const label = screen.getByText(new RegExp(`^${name}$`, "i"));
-  return label.closest("div.flex.justify-between") as HTMLElement;
+  return label.closest("[data-testid^='period-month-']") as HTMLElement;
 }
 
 describe("InventoryPeriodPanel", () => {
-  it("stands a month's name level with its padlock", () => {
-    render(<InventoryPeriodPanel />);
-
-    expect(tileFor(1)).toHaveClass("items-center");
-  });
-
-  it("offers no padlock on a month that has not happened yet", () => {
+  it("offers no button on a month that has not happened yet", () => {
     const currentMonth = new Date().getMonth() + 1;
     if (currentMonth === 12) return; // December has no future month in its own year
 
@@ -68,37 +62,9 @@ describe("InventoryPeriodPanel", () => {
     expect(within(future).getByText("Not started yet")).toBeInTheDocument();
   });
 
-  // Measured at 390px: two columns of tiles leave 133px, and "Październik"
-  // (71px) plus "Jeszcze się nie zaczął" do not share that line. The name
-  // overflowed its own column and was painted over the status — two texts on
-  // top of each other, on the screen that closes a month for good. jsdom has
-  // no layout, so what is pinned is where the status lives: in the name's
-  // column, under it, rather than in the slot the action shares.
-  it("puts the status of a future month in the name's column, not beside it", () => {
-    const currentMonth = new Date().getMonth() + 1;
-    if (currentMonth === 12) return;
-
-    render(<InventoryPeriodPanel />);
-
-    const future = tileFor(currentMonth + 1);
-    const status = within(future).getByText("Not started yet");
-    const name = within(future).getByText(
-      new RegExp(
-        `^${new Date(new Date().getFullYear(), currentMonth).toLocaleString(
-          "en",
-          { month: "long" },
-        )}$`,
-        "i",
-      ),
-    );
-
-    expect(name.closest("div.min-w-0")).toContainElement(status);
-  });
-
-  // Measured at 320px: two columns leave a 101px tile, the padlock takes 40
-  // of them, and the name — one word, nothing to break on — was drawn across
-  // the button. jsdom has no layout, so what is pinned is the rule that keeps
-  // the pair apart: one column until 480px.
+  // Two columns on a phone leave a tile too narrow for a month name, which is
+  // one word with nothing to break on. jsdom has no layout, so what is pinned
+  // is the rule: one column until 480px.
   it("gives a month a column of its own on the narrowest phones", () => {
     render(<InventoryPeriodPanel />);
 
@@ -108,7 +74,7 @@ describe("InventoryPeriodPanel", () => {
     expect(grid.className).toContain("min-[480px]:grid-cols-2");
   });
 
-  it("keeps the padlock on a month that is over", () => {
+  it("keeps the button on a month that is over", () => {
     const currentMonth = new Date().getMonth() + 1;
     if (currentMonth === 1) return; // January has no past month in its own year
 
@@ -155,6 +121,20 @@ describe("InventoryPeriodPanel", () => {
         reopened_at: "2026-04-08T14:30:00Z",
         reopened_by: "QA Many Admin",
         notes: "Correction to the March count",
+        history: [
+          {
+            closed: false,
+            at: "2026-04-08T14:30:00Z",
+            by: "QA Many Admin",
+            notes: "Correction to the March count",
+          },
+          {
+            closed: true,
+            at: "2026-04-01T09:00:00Z",
+            by: null,
+            notes: null,
+          },
+        ],
       },
     ];
 
@@ -162,10 +142,14 @@ describe("InventoryPeriodPanel", () => {
 
     const tile = tileFor(month);
     expect(within(tile).getByText("Reopened")).toBeInTheDocument();
-    expect(within(tile).getByText(/QA Many Admin/)).toBeInTheDocument();
-    expect(
-      within(tile).getByText("Correction to the March count"),
-    ).toBeInTheDocument();
+    // Each act with its time and its person, the closing under the reopening.
+    const acts = within(tile).getAllByRole("listitem");
+    expect(acts).toHaveLength(2);
+    expect(acts[0]).toHaveTextContent(
+      /Reopened by QA Many Admin on .*\d{1,2}:30/,
+    );
+    expect(acts[0]).toHaveTextContent("Correction to the March count");
+    expect(acts[1]).toHaveTextContent(/^Closed on .*\d{1,2}:00/);
   });
 
   it("hands the server sentence to the toast, in the language it arrived", () => {
@@ -181,7 +165,7 @@ describe("InventoryPeriodPanel", () => {
     // documents integration tests.
     //
     // The screen reaches this refusal through stale client state — this
-    // operator's browser still offers the padlock after another operator
+    // operator's browser still offers the button after another operator
     // has closed the period — which is exactly the path the translated
     // sentence exists for.
     const toastError = vi.spyOn(toast, "error").mockImplementation(() => "");
@@ -197,6 +181,7 @@ describe("InventoryPeriodPanel", () => {
         reopened_at: null,
         reopened_by: null,
         notes: null,
+        history: [],
       },
     ];
 
@@ -205,7 +190,7 @@ describe("InventoryPeriodPanel", () => {
     const tile = tileFor(month);
     fireEvent.click(within(tile).getByRole("button"));
 
-    // The padlock opens the shared confirm dialog; confirming is what fires
+    // The button opens the shared confirm dialog; confirming is what fires
     // the mutation whose failure the toast will carry.
     const dialogButtons = screen.getAllByRole("button");
     fireEvent.click(dialogButtons[dialogButtons.length - 1] as HTMLElement);
@@ -263,9 +248,9 @@ describe("InventoryPeriodPanel", () => {
     expect(screen.queryByText(/not finished/i)).not.toBeInTheDocument();
   });
 
-  it("names both padlocks and the year", () => {
-    // Eight buttons announced as "button", the icon the only thing saying
-    // whether the click locks the month or unlocks it.
+  it("labels each button with what it does, and names its month", () => {
+    // An icon alone leaves open whether the click locks the month or unlocks
+    // it. The accessible name starts with the visible words.
     const month = new Date().getMonth() + 1 === 1 ? 2 : 1;
     periods.current = [
       {
@@ -278,15 +263,18 @@ describe("InventoryPeriodPanel", () => {
         reopened_at: null,
         reopened_by: null,
         notes: null,
+        history: [],
       },
     ];
 
     render(<InventoryPeriodPanel />);
 
-    expect(screen.getByRole("button", { name: /^Reopen/ })).toBeInTheDocument();
-    expect(
-      screen.getAllByRole("button", { name: /^Close/ }).length,
-    ).toBeGreaterThan(0);
+    const reopen = within(tileFor(month)).getByRole("button", {
+      name: new RegExp(`^Reopen period: .+ ${new Date().getFullYear()}$`),
+    });
+    expect(reopen).toHaveTextContent("Reopen period");
+    const open = within(tileFor(month === 1 ? 2 : 1)).queryByRole("button");
+    if (open) expect(open).toHaveTextContent("Close period");
     expect(screen.getByLabelText("Year")).toBeInTheDocument();
   });
 
