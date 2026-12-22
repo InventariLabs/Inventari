@@ -92,7 +92,9 @@ class TestTheFooterMovesWithTheDelivery:
         assert after['total_value'] == pytest.approx(before + 65.0)
         assert after['value_source'] == 'valuation_layers'
 
-        # A price corrected on the card is not a purchase; the footer stands.
+        # Correcting the price moves the delivery's open layer by the same
+        # difference (99.00 - 5.00), keeping its 15.00 of freight:
+        # ten units land at 100.50 each, worth 1005.00.
         repriced = client.put(
             f'/api/v1/items/{item_id}',
             headers=doc_auth_headers,
@@ -100,5 +102,5 @@ class TestTheFooterMovesWithTheDelivery:
         )
         assert repriced.status_code == status.HTTP_200_OK, repriced.text
         assert _footer(client, doc_auth_headers)['total_value'] == pytest.approx(
-            before + 65.0
+            before + 1005.0
         )

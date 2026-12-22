@@ -94,6 +94,20 @@ describe("BarcodeLabelSheet — shelf labels", () => {
     expect(queued).not.toHaveProperty("details");
   });
 
+  it("counts no label on the button when there is nothing to print", async () => {
+    // The one chosen place has no code.
+    render(
+      <BarcodeLabelSheet target={{ storageIds: ["s-1"] }} onClose={vi.fn()} />,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Download labels" }),
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: /Download 1 label/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps the millimetre unit lower case on the size labels", async () => {
     render(
       <BarcodeLabelSheet target={{ storageIds: ["s-1"] }} onClose={vi.fn()} />,
@@ -126,7 +140,7 @@ describe("BarcodeLabelSheet — shelf labels", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The preview could not be rendered.");
     expect(
-      screen.getByRole("button", { name: /Download 1 label/i }),
+      screen.getByRole("button", { name: "Download labels" }),
     ).toBeDisabled();
 
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
