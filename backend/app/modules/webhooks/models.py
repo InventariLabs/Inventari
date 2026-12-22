@@ -118,7 +118,7 @@ class WebhookDeliveryLog(Base):
     # set while a worker owns the row for an in-flight HTTP attempt.
     claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    # "success" | "pending_retry" | "retrying" | "failed"
+    # "pending" | "success" | "pending_retry" | "retrying" | "failed" | "missed"
     delivery_status: Mapped[str] = mapped_column(String(20))
 
     created_at: Mapped[datetime] = mapped_column(

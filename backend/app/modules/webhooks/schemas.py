@@ -250,8 +250,30 @@ class WebhookEndpointResponse(BaseModel):
     #: fact is reported instead — a subscription that died with its catalogue
     #: entry must not be invisible while the card looks healthy.
     events_unknown: bool = False
+    #: The consecutive failures at which the circuit breaker switches an
+    #: endpoint of this organization off.
+    disable_after_failures: int
+    #: When the earliest delivery waiting for a retry is due; null when none is.
+    next_retry_at: datetime | None
+    #: Events raised while the endpoint was off and still in its history.
+    missed_events: int
+    #: Why the last attempt got no answer, as the stored sentence. Null when
+    #: the target answered: its status is ``last_status_code`` and its reply
+    #: belongs to the delivery log.
+    last_error: str | None
+    #: The code of that cause, and what it names, filled on every read.
+    last_error_cause: str | None = None
+    last_error_cause_values: dict[str, str] | None = None
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode='after')
+    def _name_the_cause(self) -> 'WebhookEndpointResponse':
+        self.last_error_cause = failure_cause(None, self.last_error)
+        self.last_error_cause_values = (
+            failure_cause_values(None, self.last_error) or None
+        )
+        return self
 
 
 class WebhookDeliveryResponse(BaseModel):

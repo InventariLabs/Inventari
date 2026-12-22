@@ -5,6 +5,7 @@ import {
   CheckCircle,
   XCircle,
   Clock,
+  MinusCircle,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { QueryError } from "@/components/ui/QueryResult";
 import type { WebhookDelivery } from "@/modules/webhooks/types/webhooks";
 import { formatDateTime, formatDateTimePrecise } from "@/utils/helpers";
+import { formatQuantityLocale } from "@/module-sdk";
 import { cn } from "@/lib/utils";
 
 /**
@@ -56,11 +58,20 @@ function StatusBadge({
       </Badge>
     );
   }
-  if (status === "pending_retry") {
+  // "retrying" is a retry in flight: still a delivery being retried.
+  if (status === "pending_retry" || status === "retrying") {
     return (
       <Badge variant="warning">
         <Clock className="w-3 h-3 mr-1 inline" />
         {t("delivery.pendingRetry")}
+      </Badge>
+    );
+  }
+  if (status === "missed") {
+    return (
+      <Badge variant="secondary">
+        <MinusCircle className="w-3 h-3 mr-1 inline" />
+        {t("delivery.missed")}
       </Badge>
     );
   }
@@ -138,6 +149,81 @@ export function causeText(
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function isAmount(value: unknown): value is number | string {
+  return typeof value === "number" || typeof value === "string";
+}
+
+/**
+ * What tells one row of an event type from the next: the record its payload
+ * names, for a stock change the number, and which try it is on. Empty for an
+ * event never tried whose payload names nothing.
+ */
+function rowDetail(
+  t: (key: string, values?: Record<string, string>) => string,
+  delivery: WebhookDelivery,
+): string {
+  const data = asRecord(delivery.payload_json.data);
+  const changes = asRecord(data.changes);
+  const name = [
+    asRecord(data.item).name,
+    data.item_name,
+    data.document_number,
+  ].find((value) => typeof value === "string" && value !== "");
+
+  let change: string | undefined;
+  if (isAmount(data.quantity)) {
+    change = t("delivery.change.amount", {
+      quantity: formatQuantityLocale(data.quantity),
+    });
+  } else if (isAmount(changes.quantity)) {
+    change = t("delivery.change.quantityNow", {
+      quantity: formatQuantityLocale(changes.quantity),
+    });
+  } else if (delivery.event_type === "item.updated") {
+    const fields = Object.keys(changes).join(", ");
+    if (fields) change = t("delivery.change.fields", { fields });
+  }
+
+  const attempt =
+    delivery.attempt_number > 0 &&
+    t("delivery.attempt", { number: String(delivery.attempt_number) });
+
+  return [name, change, attempt].filter(Boolean).join(" · ");
+}
+
+/** Why Inventari itself never sent this delivery, or stopped trying. */
+function NotSentByApp({ delivery }: { delivery: WebhookDelivery }) {
+  const { t } = useTranslation("webhooks");
+  if (delivery.delivery_status === "missed") {
+    return (
+      <p className="text-xs text-on-secondary">{t("delivery.missedReason")}</p>
+    );
+  }
+  if (!delivery.abandon_reason) return null;
+  return (
+    <div>
+      {/* An abandonment is Inventari's own stop and says so with a
+          translated reason. What the target answered to the last attempt
+          stays on the row (status badge, "Response from the target" below);
+          "never answered" is only true when no attempt got a status code. */}
+      <p className="text-xs font-medium text-red-600 dark:text-red-400 mb-1">
+        {delivery.status_code
+          ? t("delivery.abandonedByAppAnswered")
+          : t("delivery.abandonedByApp")}
+      </p>
+      <pre className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 rounded p-2 overflow-x-auto whitespace-pre-wrap">
+        {abandonReasonText(t, delivery.abandon_reason)}
+      </pre>
+    </div>
+  );
+}
+
 function DeliveryRow({ delivery }: { delivery: WebhookDelivery }) {
   const { t } = useTranslation("webhooks");
   const [expanded, setExpanded] = useState(false);
@@ -164,6 +250,7 @@ function DeliveryRow({ delivery }: { delivery: WebhookDelivery }) {
   const ts = formatDateTimePrecise(
     delivery.last_attempt_at ?? delivery.created_at,
   );
+  const detail = rowDetail(t, delivery);
 
   return (
     <div className="border border-border rounded-lg overflow-hidden">
@@ -193,27 +280,17 @@ function DeliveryRow({ delivery }: { delivery: WebhookDelivery }) {
         ) : (
           <ChevronDown className="w-4 h-4 text-on-muted shrink-0" />
         )}
+        {/* A line of its own under the status and the time. */}
+        {detail && (
+          <span className="w-full whitespace-normal text-left text-xs text-on-secondary [overflow-wrap:anywhere]">
+            {detail}
+          </span>
+        )}
       </Button>
 
       {expanded && (
         <div className="border-t border-border px-4 py-3 space-y-3 bg-surface">
-          {delivery.abandon_reason && (
-            <div>
-              {/* An abandonment is Inventari's own stop and says so with a
-                  translated reason. What the target answered to the last
-                  attempt stays on the row (status badge, "Response from the
-                  target" below); "never answered" is only true when no
-                  attempt got a status code. */}
-              <p className="text-xs font-medium text-red-600 dark:text-red-400 mb-1">
-                {delivery.status_code
-                  ? t("delivery.abandonedByAppAnswered")
-                  : t("delivery.abandonedByApp")}
-              </p>
-              <pre className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 rounded p-2 overflow-x-auto whitespace-pre-wrap">
-                {abandonReasonText(t, delivery.abandon_reason)}
-              </pre>
-            </div>
-          )}
+          <NotSentByApp delivery={delivery} />
           {delivery.delivery_id && (
             <p className="text-xs text-on-secondary dark:text-on-muted break-all">
               <span className="font-medium">{t("delivery.deliveryId")}: </span>

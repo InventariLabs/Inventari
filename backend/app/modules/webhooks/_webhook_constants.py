@@ -16,6 +16,11 @@ _DELIVERY_STATUS_FAILED = 'failed'
 # In-flight first attempt: row persisted BEFORE the HTTP call so a
 # crash mid-delivery leaves a trace the retry worker can requeue.
 _DELIVERY_STATUS_PENDING = 'pending'
+# Claimed by the retry worker, its attempt in flight.
+_DELIVERY_STATUS_RETRYING = 'retrying'
+# An event raised while the endpoint was off: the row is the history's record
+# of the gap. No worker claims it, so nothing ever sends it.
+_DELIVERY_STATUS_MISSED = 'missed'
 
 #: Why the application itself stopped trying — stable values stored on the
 #: delivery row and translated in the history view. The row keeps what the

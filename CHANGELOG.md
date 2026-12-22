@@ -65,6 +65,13 @@ says what the release does rather than what changed since them.
   package reads "225 g" with its package size instead of 4.5 pieces. The
   file imports back as it stands, and a built-in category typed by the name on
   screen is recognised instead of being created a second time.
+- A failing webhook says where it stands. While it is on, its card names the
+  cause of the last attempt, the time of the next retry and the number of
+  failures that switches it off. Events raised while it is off are listed in
+  the delivery log as "Not sent" and counted on the card, so the gap stays in
+  sight after it is switched back on; they are still not sent. Each log row
+  shows the attempt number and the product or document and quantity it is
+  about.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.

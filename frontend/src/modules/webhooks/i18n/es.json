@@ -86,6 +86,14 @@
       "urlMalformed": "No es una dirección web válida. Introduce una dirección completa, por ejemplo https://example.com/hook.",
       "urlScheme": "Para los webhooks solo se permiten direcciones http y https.",
       "urlNoHostname": "La dirección del webhook debe incluir un nombre de host, por ejemplo https://example.com/hook."
+    },
+    "missed": "No enviado",
+    "missedReason": "El webhook estaba desactivado en ese momento, así que el evento nunca se envió.",
+    "attempt": "Intento {{number}}",
+    "change": {
+      "amount": "Cantidad: {{quantity}}",
+      "quantityNow": "Cantidad actual: {{quantity}}",
+      "fields": "Cambiado: {{fields}}"
     }
   },
   "testResult": {
@@ -112,7 +120,7 @@
   "circuitBreakerWarning_one": "Desactivado automáticamente tras 1 intento fallido. Su causa consta en el registro de entregas.",
   "circuitBreakerWarning_other": "Desactivado automáticamente tras {{count}} intentos fallidos seguidos. La causa del último consta en el registro de entregas.",
   "circuitBreakerWarning_many": "Desactivado automáticamente tras {{count}} intentos fallidos seguidos. La causa del último consta en el registro de entregas.",
-  "eventsWhileOff": "Los eventos que ocurren mientras está desactivado no se entregan, no se ponen en cola ni se registran, y Reactivar no los reproduce. Las entregas que esperaban un reintento cuando se desactivó se marcan como fallidas.",
+  "eventsWhileOff": "Los eventos que ocurren mientras está desactivado no se envían, y Reactivar no los envía después. El registro de entregas los muestra como «No enviado». Las entregas que esperaban un reintento cuando se desactivó se marcan como fallidas.",
   "settings": {
     "logRetentionDays": "Retención de registros (días)",
     "logRetentionDaysDescription": "Cuánto tiempo conservar las entradas del registro de entregas de webhooks.",
@@ -122,5 +130,13 @@
   "pagination": {
     "prev": "‹ Anterior",
     "next": "Siguiente ›"
+  },
+  "missedEvents": "No enviados mientras estaba desactivado: {{total}}",
+  "health": {
+    "lastAttempt": "Último intento: {{cause}}",
+    "answered": "El receptor respondió HTTP {{status}}.",
+    "retrying": "Se está reintentando automáticamente. Próximo intento: {{when}}.",
+    "noRetry": "No hay ningún reintento pendiente. El próximo evento se envía como siempre.",
+    "switchOffAt": "Se desactivará automáticamente al llegar al fallo seguido número {{limit}}."
   }
 }
