@@ -470,11 +470,13 @@ async def _put_the_ingredient_back(
         return
     record = await _find_the_record_it_left(db, organization_id, move, shelf)
     posts: list[RecordPostDTO] = []
+    restored_item_id: UUID | None = None
     if record is not None:
         locked = await core_api.items.get_for_update_async(
             db, organization_id, record.id
         )
         if locked is not None:
+            restored_item_id = locked.id
             posts.append(
                 RecordPostDTO(
                     item_id=locked.id,
@@ -486,7 +488,7 @@ async def _put_the_ingredient_back(
         template = await core_api.product_templates.get_async(
             db, organization_id, move.product_template_id
         )
-        await core_api.items.create_async(
+        restored = await core_api.items.create_async(
             db,
             organization_id,
             ItemCreateDTO(
@@ -503,6 +505,7 @@ async def _put_the_ingredient_back(
             history_changes=history,
             post_the_change=False,
         )
+        restored_item_id = restored.id
     await core_api.stock.post_movement_async(
         db,
         organization_id,
@@ -526,4 +529,5 @@ async def _put_the_ingredient_back(
         move.quantity,
         rates.get(move.product_template_id),
         internal=True,
+        item_id=restored_item_id,
     )

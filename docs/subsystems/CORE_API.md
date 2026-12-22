@@ -613,16 +613,17 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `get_rates_batch_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: list[UUID]) -> dict[UUID, Decimal \| None]` | READ | Return ``{template_id: layer-average valuation rate}`` for *product_template_ids*. |
 | `lock_open_layers_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: Iterable[UUID]) -> None` | READ | Lock and read the cost layers of these products in one statement. |
 | `record_delivery_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, quantity: Decimal, document_line_id: UUID \| None=None, reason: str \| None=None, item_id: UUID \| None=None, reverses_line_id: UUID \| None=None, reverses_layer_id: UUID \| None=None) -> Decimal \| None` | WRITE | Take stock off the receipt layers and post what it was worth. |
-| `record_receipt_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, quantity: Decimal, unit_cost: Decimal \| None, document_line_id: UUID \| None=None, currency: str \| None=None, document_date: date \| None=None, reverses_line_id: UUID \| None=None, extra_unit_cost: Decimal=Decimal('0'), unpriced_stays_unknown: bool=False, internal: bool=False) -> UUID \| None` | WRITE | Record a receipt into the cost history; answers the layer it opened. |
-| `record_unpriced_receipt_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, quantity: Decimal) -> None` | WRITE | Record stock arriving with nobody having named a price. |
+| `record_receipt_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, quantity: Decimal, unit_cost: Decimal \| None, document_line_id: UUID \| None=None, currency: str \| None=None, document_date: date \| None=None, reverses_line_id: UUID \| None=None, extra_unit_cost: Decimal=Decimal('0'), unpriced_stays_unknown: bool=False, internal: bool=False, item_id: UUID \| None=None) -> UUID \| None` | WRITE | Record a receipt into the cost history; answers the layer it opened. |
+| `record_unpriced_receipt_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, quantity: Decimal, item_id: UUID \| None=None) -> None` | WRITE | Record stock arriving with nobody having named a price. |
+| `split_open_layers_for_record_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, item_id: UUID, remainder_item_id: UUID, kept_quantity: Decimal, whole_quantity: Decimal, *, user: UserContextDTO) -> bool` | WRITE | Split one record's open layers between it and its new remainder. |
 
 ---
 
 ## Statistics
 
-- **Total methods:** 337
+- **Total methods:** 338
 - **Namespaces:** 33
-- **Documented methods:** 337 (100%)
+- **Documented methods:** 338 (100%)
 - **READ methods:** 240 (71%)
-- **WRITE methods:** 97 (29%)
+- **WRITE methods:** 98 (29%)
 

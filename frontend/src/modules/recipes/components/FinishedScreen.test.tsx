@@ -419,6 +419,28 @@ describe("FinishedScreen — the shelf learns about the dinner", () => {
     expect(onDeducted).toHaveBeenCalledWith("sess-9");
   });
 
+  it("a walk that took nothing names no run for the dinner", async () => {
+    const user = userEvent.setup();
+    const onDeducted = vi.fn();
+    mocks.startPicking.mockResolvedValue({
+      picking_session_id: "sess-9",
+      recipe_name: "Jam",
+      servings: 4,
+      items_to_pick: [row({ status: "missing", recommended_item_id: null })],
+    } as PickingStartResponse);
+    mocks.completePicking.mockResolvedValue({ status: "cancelled" });
+    renderScreen(vi.fn(), undefined, {
+      canDeduct: true,
+      servings: 4,
+      onDeducted,
+    });
+
+    await user.click(screen.getByTestId("deduct-confirm"));
+
+    await screen.findByTestId("deduct-result");
+    expect(onDeducted).not.toHaveBeenCalled();
+  });
+
   it("an older open session blocks the walk instead of deducting it", async () => {
     const user = userEvent.setup();
     const onDeducted = vi.fn();

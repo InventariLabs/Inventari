@@ -2360,6 +2360,36 @@ describe("a quantity and a typed price in the journal", () => {
     expect(changes.map((change) => change.to)).toEqual(["DRAFT", "2 kg"]);
   });
 
+  it("words a record's divided stock cost, with units and the other record's name", () => {
+    const changes = auditChanges(
+      {
+        name: "Oil",
+        cost_layers_split: true,
+        kept_quantity: "3.000",
+        whole_quantity: "10.000",
+        quantity_unit: "kg",
+        remainder_item_id: "0b0e9a52-6a4b-4f0e-9a55-1c2d3e4f5a6b",
+        remainder_item_name: "Oil",
+      },
+      "UPDATE",
+      undefined,
+      namespacedT({ common: enCommon }),
+      "item",
+    );
+
+    expect(
+      changes.map(
+        ({ path, to }) =>
+          `${auditFieldLabel(path, catalogueT(enCommon))}: ${to}`,
+      ),
+    ).toEqual([
+      "Stock cost divided: Yes",
+      "Quantity in this record: 3 kg",
+      "Quantity before the split: 10 kg",
+      "Record with the remainder: Oil",
+    ]);
+  });
+
   it("carries the unit of an ingredient's quantity per batch", () => {
     const changes = auditChanges(
       {
