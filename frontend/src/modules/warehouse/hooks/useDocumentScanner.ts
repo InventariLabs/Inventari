@@ -10,6 +10,7 @@ import {
   type OnHand,
 } from "@/modules/shared/components/OnHandNote";
 import { storagesApi } from "@/lib/api/storages";
+import { formatQuantityLocale } from "@/utils/formatters";
 import { scanSubjectKind } from "@/lib/scan/scanSubject";
 import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
 import { itemSku, productCode, type Item, type LabelScanView } from "@/types";
@@ -157,7 +158,7 @@ function recordForLine(
         )
       : undefined,
     places: [...perPlace.values()]
-      .map((p) => `${p.name} (${p.quantity})`)
+      .map((p) => `${p.name} (${formatQuantityLocale(p.quantity)})`)
       .join(", "),
   };
 }
@@ -360,7 +361,7 @@ export function useDocumentScanner({
     toast.warning(
       t("warehouse:scan.notInSource", {
         name: item.name,
-        places: `${item.location_name ?? ""} (${item.quantity})`,
+        places: `${item.location_name ?? ""} (${formatQuantityLocale(item.quantity)})`,
       }),
     );
     return false;
