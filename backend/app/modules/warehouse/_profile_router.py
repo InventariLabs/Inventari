@@ -14,6 +14,7 @@ from app.core.deps import (
 )
 from app.core.exceptions import AppException
 from app.core.modules import require_module
+from app.core.public_api import core_api
 from app.core.settings_diff import journal_config_change, record_settings
 from app.i18n.service import get_current_lang, get_error_message
 
@@ -34,6 +35,15 @@ from .schemas import (
 AUDIT_PAYLOAD_SCHEMA = ('DocumentProfileUpdate', 'DocumentProfile')
 
 router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
+
+
+async def _currency(db: AsyncSession, org_id: UUID) -> str | None:
+    """What the profile's amounts are in."""
+    organization = await core_api.organizations.get_async(db, org_id)
+    return organization.currency if organization else None
+
+
+_MONEY_KEYS = frozenset({'approval_threshold'})
 
 
 async def _profile_answer(
@@ -79,6 +89,8 @@ async def update_profile(
         keys=keys,
         before=before,
         after=result,
+        currency=await _currency(db, org_id),
+        money_keys=_MONEY_KEYS,
     )
     return await _profile_answer(db, org_id, result)
 
@@ -145,6 +157,8 @@ async def apply_profile_preset(
         keys=keys,
         before=before,
         after=result,
+        currency=await _currency(db, org_id),
+        money_keys=_MONEY_KEYS,
     )
     return await _profile_answer(db, org_id, result)
 

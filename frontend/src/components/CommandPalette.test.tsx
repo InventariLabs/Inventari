@@ -173,6 +173,19 @@ describe("CommandPalette — search relevance", () => {
     expect(screen.queryByText("Switch to")).not.toBeInTheDocument();
   });
 
+  it("says why a single character that matches nothing lists nothing", async () => {
+    const user = userEvent.setup();
+    renderPalette(true);
+
+    const input = await screen.findAllByLabelText(/Search or jump to/i);
+    await user.type(input[0], "%");
+
+    expect(
+      await screen.findByText("Type at least 2 characters to search"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No results")).not.toBeInTheDocument();
+  });
+
   it("keeps navigation visible when query matches a module name", async () => {
     const user = userEvent.setup();
     renderPalette(true);

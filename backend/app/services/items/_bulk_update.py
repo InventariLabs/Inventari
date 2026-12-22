@@ -43,6 +43,7 @@ from ._update import (
     _sync_template_fields,
     _validate_quantity_and_currency,
     keep_record_in_card_unit_async,
+    restate_stock_cost_for_price_change_async,
     stamp_card_change_async,
 )
 from .history import log_history_async
@@ -374,6 +375,14 @@ async def _update_one_async(
             quantity=old_quantity,
             user_id=user.id,
         )
+    await restate_stock_cost_for_price_change_async(
+        db,
+        item,
+        old_values.get('purchase_price'),
+        data.get('purchase_price'),
+        held=old_quantity,
+        organization_id=user.organization_id,
+    )
     if 'quantity' in data:
         await apply_quantity_change_async(
             db,

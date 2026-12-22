@@ -90,7 +90,11 @@
     "noMatchHint": "Wyszukiwanie czyta to, co pokazuje karta — nazwę, numer albo typ — i tylko na tej zakładce. Spróbuj innego słowa albo innej zakładki.",
     "checkoutFor": "Dla: {{holder}}",
     "checkoutUntil": "do {{date}}",
-    "checkoutAnyone": "Wniosek nie wskazuje nikogo: akceptacja obejmie najbliższe wydanie, komukolwiek."
+    "checkoutAnyone": "Wniosek nie wskazuje nikogo: akceptacja obejmie najbliższe wydanie, komukolwiek.",
+    "noWorkflow": "Żaden przepływ akceptacji nie jest włączony",
+    "noWorkflowHint": "Niczego nie można wysłać do akceptacji, dopóki nie działa przepływ. Utwórz go lub włącz w zakładce Przepływy.",
+    "noWorkflowHintReadOnly": "Niczego nie można wysłać do akceptacji, dopóki nie działa przepływ. Poproś o jego ustawienie osobę uprawnioną do konfiguracji akceptacji.",
+    "openWorkflows": "Otwórz przepływy"
   },
   "workflows": {
     "title": "Przepływy akceptacji",

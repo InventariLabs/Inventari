@@ -629,6 +629,8 @@ async def create_item_async(
     # meta_data, the same way a quantity change's do.
     audit_extras = dict(history_changes or {})
     audit_reason = audit_extras.pop('reason', None)
+    if source_document_id is not None:
+        audit_extras['source_document_id'] = str(source_document_id)
     await log_action_async(
         db,
         organization_id=org_id,

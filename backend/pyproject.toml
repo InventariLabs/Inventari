@@ -89,6 +89,17 @@ mutation = [
     "mutmut>=3.8.0",
 ]
 
+# Read by `make audit` and CI's "Dependency audit" alike. An entry holds only
+# while its advisory has no fixed release: once one exists, `uv audit` reports
+# it again and the dependency is upgraded.
+[tool.uv.audit]
+ignore-until-fixed = [
+    # Pillow: ImageMath integer division or modulo by -1 can crash the process.
+    # Neither Inventari nor any of its dependencies calls ImageMath; code that
+    # starts to must not divide untrusted pixels while this entry is here.
+    "GHSA-rr9w-vmjp-9cg9",
+]
+
 [tool.pytest.ini_options]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",

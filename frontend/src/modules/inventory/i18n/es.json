@@ -75,8 +75,8 @@
     "empty": {
       "title": "Todavía no se ha movido nada",
       "description": "Los movimientos se registran al recibir, entregar o trasladar mercancía entre ubicaciones.",
-      "filtered_one": "Ningún movimiento coincide con el filtro aplicado ({{filters}}). Quítalo para ampliar el registro.",
-      "filtered_other": "Ningún movimiento coincide con los filtros aplicados ({{filters}}). Quita uno para ampliar el registro.",
+      "filtered_one": "Filtro activo ({{filters}}). Bórralo para ver más movimientos.",
+      "filtered_other": "Filtros activos ({{filters}}). Bórralos para ver más movimientos.",
       "filterNames": {
         "direction": "dirección: {{value}}",
         "location": "ubicación: {{value}}",
@@ -182,9 +182,9 @@
     "empty": {
       "title": "Todavía no hay stock registrado",
       "description": "El stock aparece aquí tras una entrada, un recuento o una producción.",
-      "filteredTitle": "Aquí no coincide nada",
-      "filtered_one": "Nada coincide con el filtro aplicado ({{filters}}). Quítalo para ampliar la lista.",
-      "filtered_other": "Nada coincide con los filtros aplicados ({{filters}}). Quita uno para ampliar la lista.",
+      "filteredTitle": "Sin productos que coincidan",
+      "filtered_one": "Filtro activo ({{filters}}). Bórralo para ver más filas.",
+      "filtered_other": "Filtros activos ({{filters}}). Bórralos para ver más filas.",
       "filterNames": {
         "location": "ubicación: {{value}}",
         "product": "producto: {{value}}",
@@ -323,5 +323,6 @@
     },
     "openStatsSettings": "Abrir los ajustes de Estadísticas",
     "askAdministrator": "La administración de tu organización puede activarlo."
-  }
+  },
+  "clearFilters": "Borrar filtros"
 }
