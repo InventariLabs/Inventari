@@ -954,4 +954,44 @@ describe("ApprovalsDashboard", () => {
       screen.getByText("Receiving \u2192 Cold Storage"),
     ).toBeInTheDocument();
   });
+
+  it("names the missing workflow instead of promising requests", async () => {
+    signInWith(["approvals:approve", "approvals:configure"]);
+    server.use(
+      http.get("/api/v1/approvals/requests", () =>
+        HttpResponse.json(envelope([])),
+      ),
+      http.get("/api/v1/approvals/workflows", () =>
+        HttpResponse.json(envelope([])),
+      ),
+    );
+    render(<ApprovalsDashboard />, { wrapper: createWrapper() });
+
+    expect(
+      await screen.findByText("No approval workflow is switched on"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open workflows" }),
+    ).toHaveAttribute("href", "/approvals/workflows?new=1");
+  });
+
+  it("says nothing about workflows to an account that cannot list them", async () => {
+    // The list answers such an account empty whatever the organization has.
+    server.use(
+      http.get("/api/v1/approvals/requests", () =>
+        HttpResponse.json(envelope([])),
+      ),
+      http.get("/api/v1/approvals/workflows", () =>
+        HttpResponse.json(envelope([])),
+      ),
+    );
+    render(<ApprovalsDashboard />, { wrapper: createWrapper() });
+
+    expect(
+      await screen.findByText("No requests are waiting for approval"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("No approval workflow is switched on"),
+    ).not.toBeInTheDocument();
+  });
 });

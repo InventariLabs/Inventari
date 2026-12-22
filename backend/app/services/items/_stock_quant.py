@@ -130,7 +130,12 @@ async def post_opening_balance_async(
     )
     if sync_valuation:
         await ValuationService.record_receipt_by_id_async(
-            db, item.organization_id, template_id, stock_quantity, None
+            db,
+            item.organization_id,
+            template_id,
+            stock_quantity,
+            None,
+            item_id=item.id,
         )
 
 
@@ -326,6 +331,7 @@ async def _post_the_change_async(
                 delta,
                 unit_cost if unit_cost is not None and unit_cost > 0 else None,
                 internal=internal,
+                item_id=item.id,
             )
         # The movement explains the change: analytics, FIFO/FEFO history,
         # aging and traceability read it.

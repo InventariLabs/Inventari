@@ -36,6 +36,7 @@ from ._service_settings import (
     upsert_po_settings,
 )
 from ._update_canon import refuse_named_nulls
+from .pricelist_service import house_currency_async
 from .schemas import POSettingsSchema, POSettingsUpdate
 
 
@@ -97,5 +98,7 @@ def register_settings_routes(router: APIRouter) -> None:
             keys={'approval_required', 'approval_threshold'},
             before=before,
             after=settings,
+            currency=await house_currency_async(db, org_id),
+            money_keys=frozenset({'approval_threshold'}),
         )
         return POSettingsSchema.model_validate(settings)

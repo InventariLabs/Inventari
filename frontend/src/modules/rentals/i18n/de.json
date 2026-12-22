@@ -143,8 +143,6 @@
     "units_other": "{{count}} Geräte",
     "asset": "Gerät",
     "chooseAsset": "Gerät wählen",
-    "less": "Weniger",
-    "more": "Mehr",
     "fits": "Verfügbar",
     "freeOf": "{{available}} von {{total}} verfügbar",
     "removeLine": "Position entfernen",

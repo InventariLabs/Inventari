@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Card } from "@/components/ui/Card";
@@ -21,6 +21,37 @@ import {
   formatQuantityValue,
 } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
+import type { PurchaseOrder } from "../types/purchase-orders";
+
+/** Why an order has no receipt, and where the next step is taken. */
+function NothingReceived({
+  orderId,
+  status,
+}: {
+  orderId: string;
+  status: PurchaseOrder["status"];
+}) {
+  const { t } = useTranslation("purchase_orders");
+  const waits = status === "DRAFT" || status === "PENDING_APPROVAL";
+  const canArrive = waits || status === "CONFIRMED";
+  let next = t("noReceipts.closed");
+  if (canArrive) next = t("noReceipts.receive");
+  if (waits) next = t("noReceipts.confirmFirst");
+  return (
+    <div className="space-y-1 text-sm text-on-secondary">
+      <p className="font-medium text-on">{t("noReceipts.title")}</p>
+      <p>{next}</p>
+      {canArrive && (
+        <Link
+          to={`/purchase-orders/${orderId}`}
+          className="inline-flex min-h-6 items-center text-on-primary hover:underline"
+        >
+          {t("noReceipts.openOrder")}
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export default function LinkedReceiptsPage() {
   const { id } = useParams<{ id: string }>();
@@ -116,7 +147,7 @@ export default function LinkedReceiptsPage() {
             ))}
           </div>
         ) : (
-          <div className="text-sm text-on-secondary">{t("noReceiptsYet")}</div>
+          <NothingReceived orderId={po.id} status={po.status} />
         )}
       </Card>
 

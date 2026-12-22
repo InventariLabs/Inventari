@@ -436,7 +436,9 @@
     "seeOrders": "See the orders waiting for you",
     "rowRefused": "Row {{row}}: {{reason}}",
     "analyzeFailed": "This file could not be read as a spreadsheet. Check that it is a valid .xlsx or .csv file and try again.",
-    "noRows": "The file has column names but no rows to import."
+    "noRows": "The file has column names but no rows to import.",
+    "needs": "The sheet needs a column with the customer’s name, one with the quantity, and the product’s SKU or barcode.",
+    "guideLink": "How to prepare the sheet"
   },
   "guide": {
     "heading": "How selling works here",
