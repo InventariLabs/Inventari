@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import ItemDTO, StorageDTO
 from app.core.public_api._access import reads, writes
 from app.services._stock_quant_query import record_availability_async
+from app.services.storage._partners import shelves_of_zones_async
 from app.services.storage._queries import get_storages_async
 
 
@@ -362,8 +363,6 @@ class CoreStoragesAPI:
 
         Each draw is its zone and the partner it serves, and keys its answer.
         """
-        from app.services.storage._partners import shelves_of_zones_async
-
         return await shelves_of_zones_async(db, organization_id, draws)
 
     @reads
