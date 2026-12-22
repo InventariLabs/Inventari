@@ -21,11 +21,11 @@ Deleted records need nothing: their layers carry no reason and the reports
 read the deletion's own.
 
 Each statement walks the layers by key, a batch at a time, and a finished
-layer no longer matches, so an interrupted run resumes where it stopped. The
+layer stops matching, so an interrupted run resumes where it stopped. The
 tables belong to the core, so each phase is guarded.
 
-Downgrade gives every damaged layer the generic reason again, which is all the
-earlier code knows.
+Downgrade gives every damaged layer the generic reason again, the only one a
+reader of the layers without this distinction knows.
 """
 
 from collections.abc import Sequence
