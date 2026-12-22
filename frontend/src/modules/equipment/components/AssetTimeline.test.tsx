@@ -418,7 +418,7 @@ describe("AssetTimeline", () => {
             changes: {
               old: {
                 serial_number: "SN-1",
-                meta_data: { equipment: { warranty_until: "2030-01-31" } },
+                meta_data: { equipment: { warranty_until: "2020-01-31" } },
               },
               new: {
                 serial_number: "SN-2",
@@ -434,7 +434,7 @@ describe("AssetTimeline", () => {
 
     expect(screen.getByText("Updated")).toBeInTheDocument();
     expect(screen.getByText(/SN-1 → SN-2/)).toBeInTheDocument();
-    expect(screen.getByText(/Jan 31, 2030 → —/)).toBeInTheDocument();
+    expect(screen.getByText(/Jan 31, 2020 → —/)).toBeInTheDocument();
   });
 
   it("names the places a move went between", async () => {

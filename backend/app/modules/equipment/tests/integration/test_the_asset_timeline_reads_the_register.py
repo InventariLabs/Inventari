@@ -177,7 +177,7 @@ class TestAssetTimeline:
     ) -> None:
         headers = auth_headers_for(tl_user)
         for serial, block in (
-            ('SN-TL', {'warranty_until': '2030-01-31'}),
+            ('SN-TL', {'warranty_until': '2020-01-31'}),
             ('SN-CORRECTED', {}),
         ):
             edited = await real_async_client.put(
@@ -201,7 +201,7 @@ class TestAssetTimeline:
         assert latest['changes']['new']['serial_number'] == 'SN-CORRECTED'
         old_block = latest['changes']['old']['meta_data']['equipment']
         new_block = latest['changes']['new']['meta_data']['equipment']
-        assert old_block['warranty_until'] == '2030-01-31'
+        assert old_block['warranty_until'] == '2020-01-31'
         assert not new_block.get('warranty_until')
         assert [e['kind'] for e in events].count('created') == 1
 

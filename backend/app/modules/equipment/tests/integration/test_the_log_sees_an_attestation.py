@@ -14,7 +14,7 @@ with it unless the log keeps it.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -163,11 +163,12 @@ class TestTheLogSeesAnAttestation:
     ) -> None:
         eq_org.timezone = 'Europe/Warsaw'
         db_session.commit()
+        day = (date.today() + timedelta(days=30)).isoformat()
 
         created = client.post(
             CAMPAIGNS_URL,
             headers=eq_auth_headers,
-            json={'name': 'Winter', 'deadline': '2030-12-22T12:00:00+01:00'},
+            json={'name': 'Winter', 'deadline': f'{day}T12:00:00+01:00'},
         )
         assert created.status_code == 201, created.text
         deleted = client.delete(
@@ -180,7 +181,7 @@ class TestTheLogSeesAnAttestation:
             entry.snapshot['deadline']
             for entry in _entries(db_session, eq_org.id)
             if entry.snapshot is not None
-        ] == ['2030-12-22', '2030-12-22']
+        ] == [day, day]
 
 
 def _holders_token(

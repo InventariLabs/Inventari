@@ -9,6 +9,7 @@ writes to both ledgers, and this one wrote to one.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from uuid import UUID
 
 import pytest
@@ -115,6 +116,7 @@ class TestTheLogSeesAHandover:
         """
         eq_org.timezone = 'Europe/Warsaw'
         db_session.commit()
+        day = (date.today() + timedelta(days=30)).isoformat()
 
         checkout = client.post(
             '/api/v1/equipment/assignments',
@@ -122,7 +124,7 @@ class TestTheLogSeesAHandover:
             json={
                 'item_id': str(eq_item.id),
                 'assigned_to_name': 'Alice',
-                'expected_return_at': '2030-12-22T12:00:00+01:00',
+                'expected_return_at': f'{day}T12:00:00+01:00',
             },
         )
         assert checkout.status_code == 201, checkout.text
@@ -130,4 +132,4 @@ class TestTheLogSeesAHandover:
         db_session.expire_all()
         snapshot = _entries(db_session, eq_org.id)[0].snapshot
         assert snapshot is not None
-        assert snapshot['after']['expected_return_at'] == '2030-12-22'
+        assert snapshot['after']['expected_return_at'] == day

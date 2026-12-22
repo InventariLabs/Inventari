@@ -109,10 +109,8 @@ def _entry_changes_analytics(target_type: str) -> bool:
     return target_type not in _ANALYTICS_NEUTRAL_TARGETS
 
 
-def _naming_the_owner(
-    db: AsyncSession, item_id: uuid.UUID, snapshot: dict[str, Any]
-) -> dict[str, Any]:
-    """*snapshot* with the module that owns the item, when one does.
+def _owner_of(db: AsyncSession, item_id: uuid.UUID) -> str | None:
+    """The module that owns the item, when one does.
 
     A module's record is journaled as ``item``, and the reader tells an asset
     from a product by the owner the entry names. An edit of one column, a move
@@ -120,8 +118,7 @@ def _naming_the_owner(
     only: every writer holds the record, and a posting must not pay a query.
     """
     record = db.sync_session.identity_map.get(identity_key(Item, item_id))
-    owner = record.__dict__.get('module_name') if isinstance(record, Item) else None
-    return snapshot if owner is None else {**snapshot, 'module_name': owner}
+    return record.__dict__.get('module_name') if isinstance(record, Item) else None
 
 
 async def log_action_async(
@@ -164,7 +161,8 @@ async def log_action_async(
     if actor is not None:
         meta_data = {**(meta_data or {}), ACTOR_KEY: actor}
     if target_type == AuditTargetType.ITEM and snapshot is not None:
-        snapshot = _naming_the_owner(db, target_id, snapshot)
+        if (owner := _owner_of(db, target_id)) is not None:
+            snapshot = {**snapshot, 'module_name': owner}
     entry = AuditLog(
         organization_id=organization_id,
         user_id=user_id,
