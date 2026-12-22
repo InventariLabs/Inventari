@@ -1166,12 +1166,15 @@ describe("rentals screens", () => {
     await screen.findByText("3 of 3 available");
 
     const model = screen.getByLabelText("Model");
-    const more = screen.getByRole("button", { name: "More" });
-    const selectRow = more.parentElement?.parentElement;
-    const countSlot = more.parentElement;
+    const increase = screen.getByRole("button", { name: "Increase" });
+    expect(
+      screen.getByRole("button", { name: "Decrease" }),
+    ).toBeInTheDocument();
+    const selectRow = increase.parentElement?.parentElement;
+    const countSlot = increase.parentElement;
     expect(selectRow).toContainElement(model);
     expect(model).toHaveClass("h-11", "md:h-10");
-    expect(more).toHaveClass("h-11", "md:h-10");
+    expect(increase).toHaveClass("h-11", "md:h-10");
     expect(countSlot).toHaveClass("h-11", "md:h-10");
     // The stepper takes what it needs, not a fixed 144px that starves the
     // picker on a phone; the picker keeps the rest of the row.
