@@ -322,7 +322,17 @@ class TestEventBusRecovers:
             async def connect(self, redis_url: str) -> None:
                 pass
 
-        monkeypatch.setattr(_lifespan, 'REDIS_CONNECT_TIMEOUT_S', 0.05)
+        class _ShortTimeoutAsyncio:
+            """The lifespan's ``asyncio`` with its connect time limit cut short."""
+
+            def __getattr__(self, name: str):
+                return getattr(asyncio, name)
+
+            @staticmethod
+            async def wait_for(awaitable, timeout):
+                return await asyncio.wait_for(awaitable, timeout=min(timeout, 0.05))
+
+        monkeypatch.setattr(_lifespan, 'asyncio', _ShortTimeoutAsyncio())
         hub_task: asyncio.Task | None = None
         try:
             bus._listeners[SystemEvent.ITEM_CREATED.value] = [(handler, 100, None)]
