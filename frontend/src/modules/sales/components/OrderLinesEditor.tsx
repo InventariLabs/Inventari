@@ -175,19 +175,14 @@ export function OrderLinesEditor({
                 />
               )}
             </div>
-            <div
-              // On a phone the fields start where the product does.
-              className={cn(
-                "field-row col-span-2 col-start-2 row-start-2 grid gap-2 md:contents",
-                standing ? "grid-cols-2" : "grid-cols-3",
-              )}
-            >
+            {/* One field per row on a phone, so each starts where the
+                product does. */}
+            <div className="field-row col-span-2 col-start-2 row-start-2 grid grid-cols-1 gap-2 md:contents">
               <div
                 className={cn(
                   "min-w-0 md:col-start-3 md:row-start-1",
-                  !standing && "col-span-2 md:col-span-1",
                   // Holds the column on a wide screen; on a phone an empty
-                  // cell would push the quantity to the right.
+                  // cell would add a gap above the quantity.
                   !hasPrice(line, standing, currency) && "hidden md:block",
                   !priced && "md:hidden",
                 )}
@@ -251,7 +246,7 @@ export function OrderLinesEditor({
                 />
               </div>
               {standing ? null : (
-                <div className="col-span-full min-w-0 md:col-span-1 md:col-start-5 md:row-start-1">
+                <div className="min-w-0 md:col-start-5 md:row-start-1">
                   <Input
                     label={t("lines.discount")}
                     inputMode="decimal"

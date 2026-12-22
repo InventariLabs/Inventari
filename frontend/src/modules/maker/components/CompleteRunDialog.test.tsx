@@ -95,6 +95,22 @@ describe("closing a run asks what it needs", () => {
     expect(screen.queryByText(/^Fill in:/)).not.toBeInTheDocument();
   });
 
+  it.each(["0", "-3", "abc"])(
+    "says a typed %s is not above zero instead of asking to fill it in",
+    (typed) => {
+      openDialog();
+      const qty = screen.getByTestId("maker-complete-actual-qty-input");
+
+      fireEvent.change(qty, { target: { value: typed } });
+
+      expect(completeButton()).toBeDisabled();
+      expect(qty).toHaveAccessibleDescription(
+        "Enter a quantity greater than zero.",
+      );
+      expect(screen.queryByText(/^Fill in:/)).not.toBeInTheDocument();
+    },
+  );
+
   it("ends the planned hint once when the unit abbreviation ends in a dot", () => {
     openDialog({
       ...order,
