@@ -20,7 +20,7 @@ any raise rolls back the entire production.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, tzinfo
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 from uuid import UUID
@@ -179,19 +179,26 @@ async def list_orders(
 
     Returns ``(items, total)`` so the router can build a paginated envelope.
     ``sort`` is one of: newest, oldest, cost_desc. Date range applies to
-    ``created_at`` (inclusive on both ends); ``planned_from`` / ``planned_to``
-    bound the planned ``production_date`` instead, so a run with no planned
-    day is in no such period.
+    ``created_at``: whole days on the organization's clock, inclusive on both
+    ends. ``planned_from`` / ``planned_to`` bound the planned
+    ``production_date`` instead, so a run with no planned day is in no such
+    period.
     """
     base_where = [ProductionOrder.organization_id == organization_id]
     if output_template_id is not None:
         base_where.append(ProductionOrder.output_template_id == output_template_id)
     if status is not None:
         base_where.append(ProductionOrder.status == status)
-    if date_from is not None:
-        base_where.append(ProductionOrder.created_at >= date_from)
-    if date_to is not None:
-        base_where.append(ProductionOrder.created_at <= date_to)
+    if date_from is not None or date_to is not None:
+        tz = await core_api.organizations.timezone_async(db, organization_id)
+        # The calendar's own ends leave nothing out, and an instant beyond them
+        # cannot be stated, so they set no bound.
+        if date_from is not None and date_from > date.min:
+            start = datetime.combine(date_from, time.min, tzinfo=tz)
+            base_where.append(ProductionOrder.created_at >= start)
+        if date_to is not None and date_to < date.max:
+            end = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=tz)
+            base_where.append(ProductionOrder.created_at < end)
     if planned_from is not None:
         base_where.append(ProductionOrder.production_date >= planned_from)
     if planned_to is not None:

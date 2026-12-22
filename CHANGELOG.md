@@ -1519,6 +1519,13 @@ says what the release does rather than what changed since them.
   including a virtual Consumed, Inventory Loss or Production place a seeded
   stock move opens after the walk was numbered, so the Spaces list has a place
   in the walk for every location.
+- The production list's creation-date filter takes whole days on the
+  organization's clock. A "to" date includes the runs of that day instead of
+  stopping at its first midnight, and a "from" date starts where the
+  organization's day does.
+- The "missing staple" alert no longer fires the day after several records of
+  a product were added at once. The usual frequency is counted from distinct
+  days, and a product added on a single day has none yet.
 
 ### Added
 
@@ -1982,6 +1989,12 @@ says what the release does rather than what changed since them.
   values that were sent are not written to the log. A tool that reads the
   line by its status keeps working: the new words follow the status and
   nothing else moves.
+
+### Removed
+
+- The `low_stock_threshold` query parameter of `GET /items`, which was
+  documented and had no effect: low stock is decided by each product's own
+  threshold. A client that still sends it is answered as before.
 
 ## v0.14.0 - 2026-12-09
 

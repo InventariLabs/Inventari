@@ -1,7 +1,5 @@
 import { Uom } from "@/types";
 import type { ItemFormData } from "./useItemForm";
-import type { UomCategory } from "@/types";
-import { findUom } from "@/modules/shared/hooks/useUoms";
 
 /** Restates a quantity in a new unit.
  *
@@ -45,20 +43,4 @@ export function templateWeight(
     weight: String(template.weight_value),
     weight_uom_id: template.weight_uom_id ?? undefined,
   };
-}
-
-/**
- * Quantity re-expressed in the unit the reader switched to. `undefined` when
- * the two units measure different things — grams do not convert to pieces.
- */
-export function convertedQuantity(
-  formData: ItemFormData,
-  nextUomId: string,
-  uomCategories: UomCategory[] | undefined,
-): string {
-  return convertQuantity(
-    formData.quantity,
-    findUom(uomCategories, formData.uom_id),
-    findUom(uomCategories, nextUomId),
-  );
 }

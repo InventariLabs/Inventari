@@ -27,11 +27,7 @@ import {
   settleUnitOnPayload,
 } from "./submitUnit";
 import { focusFirstInvalidField } from "../utils/focusFirstInvalidField";
-import {
-  convertQuantity,
-  convertedQuantity,
-  templateWeight,
-} from "./unitQuantity";
+import { convertQuantity, templateWeight } from "./unitQuantity";
 import {
   useUoms,
   findUom,
@@ -215,13 +211,18 @@ function warnIfCategoryHidesFilledFields(
   }
 }
 
+/** What a unit change did to the typed quantity. */
+interface Restatement {
+  before: string;
+  after: string;
+  from: Uom | null;
+  to: Uom | null;
+}
+
 /** A unit change restates the typed quantity, or clears it where the new unit
  * measures something else. Neither is something to discover by looking. */
 function announceRestatedQuantity(
-  before: string,
-  after: string,
-  from: Uom | null,
-  to: Uom | null,
+  { before, after, from, to }: Partial<Restatement>,
   t: (key: string, opts?: Record<string, unknown>) => string,
 ): void {
   if (!before || before === after) return;
@@ -534,6 +535,45 @@ export function useItemForm({
   const { data: uomCategories } = useUoms();
 
   /**
+   * Unit changes still to be announced. A state updater may run more than
+   * once, so it only notes what it did on its change's entry; the notice is
+   * raised once, after the result has rendered.
+   */
+  const restatementsRef = useRef<Partial<Restatement>[]>([]);
+  useEffect(() => {
+    for (const restated of restatementsRef.current.splice(0)) {
+      announceRestatedQuantity(restated, t);
+    }
+  }, [formData, t]);
+
+  /** Moves the form to another unit, restating the quantity from `fromUomId`
+   * or else from the unit the form holds when the update is applied. */
+  const changeUnit = useCallback(
+    (toUomId: string, fromUomId?: string) => {
+      const restated: Partial<Restatement> = {};
+      restatementsRef.current.push(restated);
+      setFormData((prev) => {
+        // Read inside the update rather than off the render that started the
+        // change: a prefill landing in between would otherwise restate
+        // "500 g" from the unit the reader had replaced a moment ago.
+        const from = findUom(uomCategories, fromUomId ?? prev.uom_id);
+        const to = findUom(uomCategories, toUomId);
+        const quantity = defaultQuantityUntouchedRef.current
+          ? prev.quantity
+          : convertQuantity(prev.quantity, from, to);
+        Object.assign(restated, {
+          before: prev.quantity,
+          after: quantity,
+          from,
+          to,
+        });
+        return { ...prev, uom_id: toUomId, quantity };
+      });
+    },
+    [uomCategories],
+  );
+
+  /**
    * Which unit the catalogue will count this product in, and the confirmation
    * a different choice owes the server. See `useUnitChoice`.
    */
@@ -547,18 +587,9 @@ export function useItemForm({
   );
 
   const revertToTemplateUnit = useCallback(
-    (chosenUomId: string, templateUomId: string) => {
-      setFormData((prev) => {
-        const from = findUom(uomCategories, chosenUomId);
-        const to = findUom(uomCategories, templateUomId);
-        const quantity = defaultQuantityUntouchedRef.current
-          ? prev.quantity
-          : convertQuantity(prev.quantity, from, to);
-        announceRestatedQuantity(prev.quantity, quantity, from, to, t);
-        return { ...prev, uom_id: templateUomId, quantity };
-      });
-    },
-    [uomCategories, t],
+    (chosenUomId: string, templateUomId: string) =>
+      changeUnit(templateUomId, chosenUomId),
+    [changeUnit],
   );
 
   const {
@@ -662,27 +693,7 @@ export function useItemForm({
           // (docs/subsystems/UOM.md). Asking here keeps the refusal from being
           // the first the reader hears of it. See `useUnitChoice`.
           askIfDifferent(strValue);
-          setFormData((prev) => {
-            // The quantity converts from the unit the form is holding, read
-            // inside the update rather than off the render that started the
-            // change: a prefill landing in between would otherwise restate
-            // "500 g" from the unit the reader had replaced a moment ago.
-            const nextQuantity = defaultQuantityUntouchedRef.current
-              ? prev.quantity
-              : convertedQuantity(prev, strValue, uomCategories);
-            announceRestatedQuantity(
-              prev.quantity,
-              nextQuantity,
-              findUom(uomCategories, prev.uom_id),
-              findUom(uomCategories, strValue),
-              t,
-            );
-            return {
-              ...prev,
-              uom_id: strValue,
-              quantity: nextQuantity,
-            };
-          });
+          changeUnit(strValue);
         } else {
           // See warnIfCategoryHidesFilledFields — a category change that
           // drops a filled value from the submission must say so while it
@@ -718,7 +729,7 @@ export function useItemForm({
     },
     [
       errors,
-      uomCategories,
+      changeUnit,
       formData,
       t,
       tDyn,

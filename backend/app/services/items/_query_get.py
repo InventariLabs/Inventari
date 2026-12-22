@@ -350,7 +350,6 @@ def get_items(
     only_expired: bool = False,
     only_low_stock: bool = False,
     needs_attention: bool = False,
-    low_stock_threshold: float = 1.0,
     offset: int = 0,
     limit: int = 100,
     user_storage_ids: list[UUID] | None = None,

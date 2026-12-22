@@ -99,7 +99,13 @@ async def get_items(
         None, description='Products expiring within X days'
     ),
     only_expired: bool = Query(False, description='Show only expired items'),
-    only_low_stock: bool = Query(False, description='Show only low stock items'),
+    only_low_stock: bool = Query(
+        False,
+        description=(
+            'Show only records of products running low: each product is '
+            'measured against its own low-stock threshold'
+        ),
+    ),
     needs_attention: bool = Query(
         False,
         description=(
@@ -108,7 +114,6 @@ async def get_items(
             'the records behind GET /items/attention-counts'
         ),
     ),
-    low_stock_threshold: float = Query(1.0, description='Threshold for low stock'),
     source_document_id: UUID | None = Query(
         None,
         description=(
@@ -187,7 +192,6 @@ async def get_items(
             only_expired=only_expired,
             only_low_stock=only_low_stock,
             needs_attention=needs_attention,
-            low_stock_threshold=low_stock_threshold,
             offset=offset,
             limit=limit,
             # The scope is the reader's organization, named rather than
