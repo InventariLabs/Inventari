@@ -336,6 +336,23 @@ describe("DocumentDetailLinesCard — quantity column", () => {
     expect(screen.queryByText("Brak ilości")).not.toBeInTheDocument();
   });
 
+  it("names what is missing beside what a short line holds back", () => {
+    const short = line({
+      name: "UHT Milk 3.2%",
+      uom: { id: "u-pcs", symbol: "pcs", name: "pieces", rounding: "1" },
+      quantity: "10",
+      expected_quantity: "10",
+      done_quantity: "7",
+      held_quantity: "2",
+      discrepancy_code: "DAMAGE",
+    });
+    renderCard([short], { status: "COMPLETED" });
+
+    // The reason is of the two held pieces, not of the three that never came.
+    expect(screen.getAllByText("Quarantined: 2 pcs.")).toHaveLength(2);
+    expect(screen.getAllByText("Shortage: 3 pcs.")).toHaveLength(2);
+  });
+
   it("labels a short line in Polish with what arrived and what is missing", async () => {
     await withLanguage("pl", async () => {
       renderCard(

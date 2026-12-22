@@ -1408,6 +1408,36 @@ describe("DocumentFormModal", () => {
     expect(onCreated).toHaveBeenCalledWith(created);
     expect(onClose).not.toHaveBeenCalled();
   });
+  it("shows what the draft holds back under its line, and clears it", async () => {
+    const user = userEvent.setup();
+    render(
+      <DocumentFormModal
+        document={warehouseDocument({
+          partner_id: "partner-1",
+          target_location_id: "loc-1",
+          lines: [
+            documentLine({
+              product_template_id: "tpl-1",
+              name: "Widget",
+              quantity: "10",
+              held_quantity: "2.000",
+              discrepancy_code: "QUALITY_HOLD",
+            }),
+          ],
+        })}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText("Damaged or on hold: 2 · Quality hold"),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Clear: Damaged or on hold" }),
+    );
+    expect(screen.queryByText(/^Damaged or on hold/)).not.toBeInTheDocument();
+  });
+
   it("names the copy it saves, and refreshes into the newer one when refused", async () => {
     const onClose = vi.fn();
     const existing = warehouseDocument({

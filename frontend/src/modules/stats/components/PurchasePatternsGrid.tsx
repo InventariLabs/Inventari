@@ -217,9 +217,16 @@ export default function PurchasePatternsGrid({
           </div>
         </Card>
       ) : (
-        <Card className="p-8 bg-surface border border-border">
-          <p className="text-on-muted text-center font-medium">
+        <Card className="p-6 bg-surface border border-border">
+          <h3 className="text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-4 ml-1 flex items-center gap-2">
+            <PiggyBank size={16} />
+            {t("stats:analytics.patterns.bulk")}
+          </h3>
+          <p className="text-on text-center font-medium">
             {t("stats:analytics.patterns.noBulk")}
+          </p>
+          <p className="mt-1 text-center text-sm text-on-muted">
+            {t("stats:analytics.patterns.noBulkHint")}
           </p>
         </Card>
       )}

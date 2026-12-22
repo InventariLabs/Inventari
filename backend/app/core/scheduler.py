@@ -20,10 +20,14 @@ from datetime import timedelta
 from typing import Any
 
 from redis.asyncio import Redis
-from redis.exceptions import RedisError
+from redis.exceptions import RedisError, ResponseError
 
 from app.config import settings
-from app.core._redis_streams import prune_consumers, xautoclaim_messages
+from app.core._redis_streams import (
+    ensure_consumer_group,
+    prune_consumers,
+    xautoclaim_messages,
+)
 from app.core.logging import get_logger
 from app.core.module_identity import module_scope
 from app.core.schema_rebuild import schema_held_steady
@@ -73,17 +77,9 @@ class TaskScheduler:
             import redis.asyncio as redis
 
             self._redis = redis.from_url(redis_url, decode_responses=True)
-
-            # Ensure consumer group exists
-            try:
-                assert self._redis is not None
-                await self._redis.xgroup_create(
-                    self._stream_name, self._group_name, id='0', mkstream=True
-                )
-            except redis.ResponseError as e:
-                if 'BUSYGROUP' not in str(e):
-                    raise
-
+            await ensure_consumer_group(
+                self._redis, self._stream_name, self._group_name
+            )
             logger.info('[Scheduler] Connected to Redis for persistent tasks.')
         except (RedisError, OSError) as e:
             logger.warning('[Scheduler] Redis task persistence disabled: %s', e)
@@ -398,6 +394,28 @@ class TaskScheduler:
 
             except asyncio.CancelledError:
                 break
+            except ResponseError as e:
+                if 'NOGROUP' not in str(e):
+                    logger.error('[Scheduler] Persistent worker error: %s', e)
+                    await asyncio.sleep(1)
+                    continue
+                try:
+                    assert self._redis is not None
+                    if await ensure_consumer_group(
+                        self._redis, self._stream_name, self._group_name
+                    ):
+                        logger.warning(
+                            '[Scheduler] Consumer group %s was missing on %s; '
+                            'recreated.',
+                            self._group_name,
+                            self._stream_name,
+                        )
+                except (RedisError, OSError) as retry_error:
+                    logger.error(
+                        '[Scheduler] Could not recreate consumer group: %s',
+                        retry_error,
+                    )
+                    await asyncio.sleep(1)
             except (RedisError, OSError, ValueError) as e:
                 logger.error('[Scheduler] Persistent worker error: %s', e)
                 await asyncio.sleep(1)

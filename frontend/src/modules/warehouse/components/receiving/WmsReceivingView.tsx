@@ -680,7 +680,7 @@ export default function WmsReceivingView({
     code: string,
     reason?: string,
     replaceScans?: boolean,
-    heldQty = 0,
+    heldQty?: number,
     tracking?: WmsReceiveCountTracking,
     confirmSurplus = false,
   ): Promise<void> => {
@@ -908,14 +908,14 @@ export default function WmsReceivingView({
           onScan={(barcode) => handleScan(barcode, 1)}
           // The count on the card is the line's total, so a number below
           // what was scanned of it replaces the scans: the worker set it.
-          onConfirm={(line, qty, tracking) =>
+          onConfirm={(line, qty, tracking, answer) =>
             handleShortReceiveConfirm(
               line.id,
               qty,
-              "",
-              undefined,
+              answer?.code ?? "",
+              answer?.reason,
               qty < line.received_quantity,
-              0,
+              undefined,
               tracking,
             )
           }
@@ -977,7 +977,7 @@ export default function WmsReceivingView({
               "",
               undefined,
               true,
-              0,
+              undefined,
               { parts },
             )
           }

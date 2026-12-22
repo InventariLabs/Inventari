@@ -201,6 +201,17 @@ def _freeze_print_details(
     }
 
 
+def _counted_and_explained(line: DocumentLine) -> bool:
+    """Whether the reason on a line answers for how much of it arrived.
+
+    A draft may state what of a delivery is held back before anything is
+    counted: that reason speaks of the held goods, not of a shortfall.
+    """
+    return bool(line.discrepancy_code) and not (
+        line.held_quantity and not line.done_quantity
+    )
+
+
 def _default_execution_quantities(lines: Iterable[DocumentLine]) -> None:
     """Complete every line nobody answered for as delivered in full.
 
@@ -218,7 +229,7 @@ def _default_execution_quantities(lines: Iterable[DocumentLine]) -> None:
     for line in lines:
         done = line.done_quantity or Decimal('0')
         held = line.held_quantity or Decimal('0')
-        if line.discrepancy_code and done < line.expected_quantity:
+        if _counted_and_explained(line) and done < line.expected_quantity:
             continue
         if done == 0:
             line.done_quantity = line.expected_quantity
@@ -233,8 +244,8 @@ def _default_execution_quantities(lines: Iterable[DocumentLine]) -> None:
                 line.discrepancy_reason = None
 
 
-def _refuse_a_held_quantity_the_line_cannot_mean(
-    doc: Document,
+def refuse_a_held_quantity_the_line_cannot_mean(
+    document_type: str | None,
     done_quantity: Decimal,
     held_quantity: Decimal,
     discrepancy_code: str | None,
@@ -256,7 +267,7 @@ def _refuse_a_held_quantity_the_line_cannot_mean(
             quantity=held_quantity,
             received=done_quantity,
         )
-    if held_quantity and not dt.is_receipt(doc.type):
+    if held_quantity and not (document_type and dt.is_receipt(document_type)):
         raise ServiceRejectionError('document_held_quantity_needs_receipt')
     if held_quantity and discrepancy_code not in QUARANTINE_CODES:
         raise ServiceRejectionError('document_held_quantity_needs_code')
@@ -297,7 +308,9 @@ def _require_every_line_answered(
     unanswered = [
         (line.line_number, line.name)
         for line in doc.lines
-        if line.id not in answered and not line.discrepancy_code and not reached(line)
+        if line.id not in answered
+        and not _counted_and_explained(line)
+        and not reached(line)
     ]
     if unanswered:
         raise ServiceRejectionError(
@@ -329,8 +342,8 @@ def _settle_an_execution_line(
             raise ServiceRejectionError(
                 'document_done_quantity_negative', quantity=done_quantity
             )
-        _refuse_a_held_quantity_the_line_cannot_mean(
-            doc, done_quantity, held_quantity, discrepancy_code
+        refuse_a_held_quantity_the_line_cannot_mean(
+            doc.type, done_quantity, held_quantity, discrepancy_code
         )
         # A receipt may go past its expectation — the tolerance gate in
         # ``complete_document`` (or the order guard for a line that names

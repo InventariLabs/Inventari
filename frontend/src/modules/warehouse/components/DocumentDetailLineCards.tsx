@@ -12,6 +12,7 @@ import {
   lineExecutedQuantity,
   linePrintsPlannedValue,
   shortfallOnLot,
+  heldLineShortfall,
   shortageQuantitySummary,
 } from "@/modules/warehouse/lineStatus";
 import { landedElsewhere } from "@/modules/warehouse/landedLocation";
@@ -156,6 +157,14 @@ function LineCard({
     document.status,
     formatQuantity,
   );
+  const heldShortfall = heldLineShortfall(
+    t,
+    line,
+    doneQuantity,
+    expectedQuantity,
+    document.status,
+    formatQuantity,
+  );
 
   return (
     <li className="px-4 py-3 space-y-1.5">
@@ -259,6 +268,7 @@ function LineCard({
         showValue={showValue}
         valueIsPlanned={valueIsPlanned}
         shortageSummary={shortageSummary}
+        heldShortfall={heldShortfall}
       />
       <DocumentLineExtra document={document} line={line} />
     </li>
@@ -277,10 +287,12 @@ function LineCardDetails({
   showValue,
   valueIsPlanned,
   shortageSummary,
+  heldShortfall,
 }: Pick<LineCardProps, "line" | "currency"> & {
   showValue: boolean;
   valueIsPlanned: boolean;
   shortageSummary: string | null;
+  heldShortfall: string | null;
 }) {
   const { t, i18n } = useTranslation("warehouse");
   const discrepancyLabel = line.discrepancy_code
@@ -358,6 +370,9 @@ function LineCardDetails({
             unit: unitLabel(t, line.uom?.symbol ?? ""),
           })}
         </p>
+      )}
+      {heldShortfall && (
+        <p className="text-xs text-amber-700">{heldShortfall}</p>
       )}
     </>
   );

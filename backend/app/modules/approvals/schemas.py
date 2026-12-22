@@ -306,6 +306,9 @@ class DocumentApprovalRequirement(BaseModel):
     """
 
     approval_required: bool
+    #: ``True`` when the profile sets a value limit and the document has no
+    #: value to compare with it, so a screen can say what is missing.
+    value_unknown: bool = False
     #: Whether anyone can actually sign it off. The profile may demand an
     #: approval while the organization has no workflow to carry it out — the
     #: server then refuses confirmation — and a dialog that promised the

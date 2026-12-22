@@ -2,12 +2,14 @@ import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { StaleRecordNotice } from "@/components/ui/QueryResult";
 import { useTranslation } from "react-i18next";
-import { Settings, ShieldAlert, SearchX } from "lucide-react";
+import { PlugZap, Settings, ShieldAlert, SearchX } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
+import { useModules } from "@/contexts/ModulesContext";
+import { MODULE_PATHS } from "@/module-sdk";
 import { useModuleSettings } from "@/modules/settings/hooks/useModuleSettings";
 import { ModuleSettingsForm } from "@/modules/settings/components/ModuleSettingsForm";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -32,6 +34,15 @@ export default function ModuleSettingsPage({
   const { setHeader } = useModulePageHeader();
   const { data, isLoading, error, refetch, isFetching } =
     useModuleSettings(name);
+  const modules = useModules();
+  // A module that can be switched off and is: its settings are stored and read
+  // by nothing. A list still loading, or not read, says nothing either way.
+  const switchedOff =
+    !!name &&
+    name in MODULE_PATHS &&
+    !modules.isLoading &&
+    !modules.modulesError &&
+    !modules.enabledModules.includes(name);
 
   // the header shows the module's display name from the registry
   // (translated), not the raw module identifier.
@@ -167,6 +178,26 @@ export default function ModuleSettingsPage({
         error={error}
         onRetry={() => void refetch()}
       />
+      {switchedOff && (
+        <Card className="mb-4 flex items-start gap-3 p-4">
+          <PlugZap className="shrink-0 text-on-warning" size={20} aria-hidden />
+          <div className="min-w-0 text-sm">
+            <h2 className="font-semibold text-on">
+              {t("notFound.moduleNotEnabled")}
+            </h2>
+            <p className="text-on-secondary">
+              {t("notFound.moduleNotEnabledDesc", { module: displayName })}{" "}
+              {t("settings.moduleSettings.offHint")}
+            </p>
+            <Link
+              to="/apps"
+              className="inline-flex min-h-6 items-center text-on-primary hover:underline"
+            >
+              {t("notFound.openAppStore")}
+            </Link>
+          </div>
+        </Card>
+      )}
       <ModuleSettingsForm
         moduleName={name}
         schema={data.settings_schema}

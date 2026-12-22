@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
@@ -204,8 +204,9 @@ async def _refuse_unanswered_skips_async(
     summary never answered looks like one nobody touched, and
     ``complete_as_planned`` books such a line as delivered in full. The
     refusal reads the session instead: a line whose session skipped it and
-    that still carries no reason is waiting for its answer, however the
-    completion is worded. A body that answers the line itself is that answer.
+    that still carries no reason, or only the one its held goods were drafted
+    under, is waiting for its answer, however the completion is worded. A
+    body that answers the line itself is that answer.
     Sessions from before the document's last confirmation and cancelled ones
     say nothing about its lines now.
     """
@@ -219,7 +220,12 @@ async def _refuse_unanswered_skips_async(
         .join(WmsPickSession, WmsPickSession.id == WmsPickLine.session_id)
         .where(
             DocumentLine.document_id == doc.id,
-            DocumentLine.discrepancy_code.is_(None),
+            or_(
+                DocumentLine.discrepancy_code.is_(None),
+                # What a draft held back is no answer to how much arrived
+                # (see ``_counted_and_explained``).
+                and_(DocumentLine.held_quantity > 0, DocumentLine.done_quantity == 0),
+            ),
             WmsPickLine.status == 'skipped',
             WmsPickSession.status != 'cancelled',
         )

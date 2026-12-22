@@ -1381,6 +1381,7 @@ async def _receive_output(
         unit_cost=unit_cost if unit_cost > 0 or a_zero_cost_is_stated else None,
         unpriced_stays_unknown=cost_comes_at_the_finish,
         internal=True,
+        item_id=produced_item.id,
     )
     return produced_item.id, layer_id
 

@@ -560,6 +560,31 @@ describe("DocumentDetailPage", () => {
     expect(slot.closest("[hidden]")).toBeNull();
   });
 
+  it("says why a receipt with no price waits for approval", async () => {
+    vi.mocked(documentHooks.useDocument).mockReturnValue({
+      data: buildDocument({ status: "PENDING_APPROVAL" }),
+      isLoading: false,
+    } as ReturnType<typeof documentHooks.useDocument>);
+    type Requirement = ReturnType<
+      typeof documentApprovalHooks.useDocumentApprovalRequirement
+    >;
+    const unpriced: Partial<Requirement> = {
+      data: {
+        approval_required: true,
+        value_unknown: true,
+        workflow_configured: true,
+        approval_solvable: true,
+      },
+    };
+    vi.mocked(
+      documentApprovalHooks.useDocumentApprovalRequirement,
+    ).mockReturnValue(unpriced as Requirement);
+
+    await renderWithRoute();
+
+    expect(screen.getByText(/No line has a price/)).toBeInTheDocument();
+  });
+
   it("routes request-approval through the document endpoint adapter", async () => {
     vi.mocked(documentHooks.useDocument).mockReturnValue({
       data: buildDocument({ status: "CONFIRMED" }),

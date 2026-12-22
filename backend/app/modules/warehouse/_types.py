@@ -42,7 +42,8 @@ class ShortReceiveDetail(TypedDict, total=False):
     discrepancy_reason: str | None
     may_exceed_over_receipt: bool
     replace_scans: bool
-    held_quantity: Decimal
+    #: Left out or None: the line keeps what it already holds back.
+    held_quantity: Decimal | None
 
 
 class PickLineFields(TypedDict, total=False):
