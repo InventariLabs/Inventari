@@ -1114,7 +1114,7 @@
     "title": "Neue Formel",
     "subtitle": "Name, Zutaten, Zubereitung. Wie viel herauskommt, zum Schluss, wenn Sie es wissen.",
     "making": "Was stellen Sie her?",
-    "makingPlaceholder": "Namen eingeben, z. B. Erdbeermarmelade oder Sojakerze",
+    "makingPlaceholder": "z. B. Marmelade oder Kerze",
     "countedIn": "gezählt in {{unit}}",
     "secondRecipe": "{{name}} hat schon eine Formel; geben Sie dieser einen eigenen Namen.",
     "ingredientsHint": "Mengen für eine Charge, zum Beispiel pro 1 kg der Hauptzutat.",

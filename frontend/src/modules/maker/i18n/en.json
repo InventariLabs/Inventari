@@ -1114,7 +1114,7 @@
     "title": "New recipe",
     "subtitle": "Name, ingredients, method. How much it makes comes last, if you know it.",
     "making": "What are you making?",
-    "makingPlaceholder": "Type a name, e.g. Strawberry jam or Soy candle",
+    "makingPlaceholder": "e.g. Jam or Candle",
     "countedIn": "counted in {{unit}}",
     "secondRecipe": "{{name}} already has a recipe; give this one a name of its own.",
     "ingredientsHint": "Amounts for one batch, for example per 1 kg of the main ingredient.",

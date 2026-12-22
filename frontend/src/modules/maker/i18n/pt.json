@@ -1114,7 +1114,7 @@
     "title": "Nova fórmula",
     "subtitle": "Nome, ingredientes, modo de fazer. Quanto rende fica para o fim, se souber.",
     "making": "O que você está fazendo?",
-    "makingPlaceholder": "Digite um nome, p. ex. Geleia de morango ou Vela de soja",
+    "makingPlaceholder": "p. ex. Geleia ou Vela",
     "countedIn": "contado em {{unit}}",
     "secondRecipe": "{{name}} já tem uma fórmula; dê a esta um nome próprio.",
     "ingredientsHint": "Quantidades para um lote, por exemplo por 1 kg do ingrediente principal.",

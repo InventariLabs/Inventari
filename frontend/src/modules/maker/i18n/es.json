@@ -1120,7 +1120,7 @@
     "title": "Nueva fórmula",
     "subtitle": "Nombre, ingredientes, preparación. Cuánto sale va al final, si lo sabes.",
     "making": "¿Qué haces?",
-    "makingPlaceholder": "Escribe un nombre, p. ej. Mermelada de fresa o Vela de soja",
+    "makingPlaceholder": "p. ej. Jabón o Vela",
     "countedIn": "contado en {{unit}}",
     "secondRecipe": "{{name}} ya tiene una fórmula; dale a esta un nombre propio.",
     "ingredientsHint": "Cantidades para un lote, por ejemplo por 1 kg del ingrediente principal.",

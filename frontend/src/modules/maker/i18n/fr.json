@@ -1120,7 +1120,7 @@
     "title": "Nouvelle formule",
     "subtitle": "Nom, ingrédients, méthode. La quantité obtenue vient à la fin, si tu la connais.",
     "making": "Que fabriques-tu ?",
-    "makingPlaceholder": "Saisis un nom, p. ex. Confiture de fraises ou Bougie de soja",
+    "makingPlaceholder": "p. ex. Confiture ou Bougie",
     "countedIn": "compté en {{unit}}",
     "secondRecipe": "{{name}} a déjà une formule ; donne à celle-ci un nom à elle.",
     "ingredientsHint": "Quantités pour un lot, par exemple pour 1 kg de l’ingrédient principal.",

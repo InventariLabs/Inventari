@@ -1176,7 +1176,7 @@
     "title": "Nowa receptura",
     "subtitle": "Nazwa, składniki, sposób. Ile wyjdzie — na końcu, jeśli wiesz.",
     "making": "Co robisz?",
-    "makingPlaceholder": "Wpisz nazwę, np. Dżem truskawkowy albo Świeca sojowa",
+    "makingPlaceholder": "np. Dżem albo Świeca",
     "countedIn": "liczony w {{unit}}",
     "secondRecipe": "„{{name}}” ma już recepturę; nadaj tej własną nazwę.",
     "ingredientsHint": "Ilości na jedną partię, na przykład na 1 kg głównego składnika.",
