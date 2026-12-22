@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -874,9 +875,9 @@ async def _reference_names(db: AsyncSession, values: dict[str, Any]) -> dict[str
 async def _price_terms(
     db: AsyncSession,
     item: Item,
-    changed: dict[str, tuple[Any, Any]],
-    old_values: dict[str, Any],
-) -> tuple[dict[str, Any], dict[str, Any]]:
+    changed: Mapping[str, tuple[object, object]],
+    old_values: Mapping[str, object],
+) -> tuple[dict[str, object], dict[str, object]]:
     """What each side of a price change is stated in: its money and its unit.
 
     A price is per the record's own unit, and neither that unit nor the
@@ -885,8 +886,8 @@ async def _price_terms(
     """
     if 'purchase_price' not in changed:
         return {}, {}
-    before = {'currency': old_values.get('currency', item.currency)}
-    after = {'currency': item.currency}
+    before: dict[str, object] = {'currency': old_values.get('currency', item.currency)}
+    after: dict[str, object] = {'currency': item.currency}
     old_uom_id = old_values.get(
         'uom_id', changed['uom_id'][0] if 'uom_id' in changed else item.uom_id
     )
