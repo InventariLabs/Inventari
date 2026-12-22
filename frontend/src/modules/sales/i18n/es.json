@@ -160,7 +160,6 @@
     "customerLabel": "Cliente",
     "chooseCustomer": "Elegir un cliente",
     "searchCustomer": "Buscar clientes",
-    "noCustomer": "Ningún cliente así — en esta lista solo aparecen socios activos de tipo Cliente o Proveedor y Cliente.",
     "enablePartnersNotice": "El módulo Socios está desactivado, así que no hay clientes que elegir.",
     "enablePartnersLink": "Activar Socios",
     "promised": "Fecha prometida",

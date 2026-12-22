@@ -7,7 +7,6 @@ import {
   Badge,
   Button,
   Card,
-  CUSTOMER_ROLE_TYPES,
   EmptyState,
   InlineQueryError,
   Input,
@@ -15,7 +14,6 @@ import {
   Pagination,
   QueryResult,
   ReadOnlyNotice,
-  SearchableCombobox,
   Table,
   TableOrCards,
   Th,
@@ -28,9 +26,9 @@ import {
   useHasPermission,
   useModulePageHeader,
   useModules,
-  usePartnerPicker,
   useOrganizationCurrency,
 } from "@/module-sdk";
+import { CustomerPicker } from "@/modules/partners/moduleApi";
 
 import { Disclosure } from "@/modules/shared/components/Disclosure";
 
@@ -76,7 +74,6 @@ export default function PricesPage() {
   const [printLines, setPrintLines] = useState<PriceLine[] | null>(null);
   const debounced = useDebounce(search.trim(), 250);
   const lists = usePriceLists();
-  const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
   const scopeId = scopeIdOf(scope, listId, partnerId);
   const prices = usePrices({
     scope,
@@ -169,13 +166,9 @@ export default function PricesPage() {
         ) : null}
         {scope === "customer" ? (
           partnersEnabled ? (
-            <SearchableCombobox
+            <CustomerPicker
               id="sales-prices-customer"
               label={t("new.customerLabel")}
-              options={picker.options}
-              onSearchChange={picker.setSearch}
-              loading={picker.loading}
-              failure={picker.failure}
               value={partnerId}
               onChange={(next) => {
                 setOffset(0);
@@ -183,8 +176,6 @@ export default function PricesPage() {
               }}
               placeholder={t("new.chooseCustomer")}
               searchPlaceholder={t("new.searchCustomer")}
-              emptyMessage={t("new.noCustomer")}
-              title={t("new.customerLabel")}
             />
           ) : (
             <PartnersOffNotice label={t("new.customerLabel")} />

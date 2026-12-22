@@ -160,7 +160,6 @@
     "customerLabel": "Client",
     "chooseCustomer": "Choisir un client",
     "searchCustomer": "Rechercher des clients",
-    "noCustomer": "Aucun client de ce nom — seuls les partenaires actifs de type Client ou Fournisseur & Client apparaissent dans cette liste.",
     "enablePartnersNotice": "Le module Partenaires est désactivé, il n'y a donc aucun client à choisir.",
     "enablePartnersLink": "Activer Partenaires",
     "promised": "Date promise",

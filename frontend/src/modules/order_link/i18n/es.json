@@ -236,7 +236,6 @@
     },
     "noMatch": "Ningún enlace coincide",
     "noMatchHint": "Cambia la búsqueda o el estado.",
-    "noCustomer": "Ningún cliente así — en esta lista solo aparecen socios activos de tipo Cliente o Proveedor y Cliente.",
     "empty": "Ningún cliente tiene enlace todavía",
     "emptyHint": "Emite un enlace y el cliente pide por su cuenta a sus precios; tú confirmas cada pedido.",
     "footnote": "Un enlace se envía, se sustituye y se desactiva en la página del cliente, en la pestaña «Enlace de pedidos». Aquí los ves todos a la vez.",
