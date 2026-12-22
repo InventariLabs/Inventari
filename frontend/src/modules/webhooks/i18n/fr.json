@@ -86,6 +86,14 @@
       "urlMalformed": "Ce n'est pas une adresse web valide. Saisissez une adresse complète, par exemple https://example.com/hook.",
       "urlScheme": "Seules les adresses http et https sont autorisées pour les webhooks.",
       "urlNoHostname": "L'adresse du webhook doit comporter un nom d'hôte, par exemple https://example.com/hook."
+    },
+    "missed": "Non envoyé",
+    "missedReason": "Le webhook était désactivé à ce moment-là : cet événement n’a jamais été envoyé.",
+    "attempt": "Tentative {{number}}",
+    "change": {
+      "amount": "Quantité : {{quantity}}",
+      "quantityNow": "Nouvelle quantité : {{quantity}}",
+      "fields": "Modifié : {{fields}}"
     }
   },
   "testResult": {
@@ -112,7 +120,7 @@
   "circuitBreakerWarning_one": "Désactivé automatiquement après 1 tentative échouée. Sa cause figure dans le journal des livraisons.",
   "circuitBreakerWarning_other": "Désactivé automatiquement après {{count}} tentatives échouées consécutives. La cause de la dernière figure dans le journal des livraisons.",
   "circuitBreakerWarning_many": "Désactivé automatiquement après {{count}} tentatives échouées consécutives. La cause de la dernière figure dans le journal des livraisons.",
-  "eventsWhileOff": "Les événements qui surviennent pendant qu’il est désactivé ne sont ni livrés, ni mis en file, ni consignés, et Réactiver ne les rejoue pas. Les livraisons qui attendaient une nouvelle tentative au moment de la désactivation sont marquées comme échouées.",
+  "eventsWhileOff": "Les événements qui surviennent pendant qu’il est désactivé ne sont pas envoyés, et Réactiver ne les envoie pas après coup. Le journal des livraisons les indique comme « Non envoyé ». Les livraisons qui attendaient une nouvelle tentative au moment de la désactivation sont marquées comme échouées.",
   "settings": {
     "logRetentionDays": "Conservation des journaux (jours)",
     "logRetentionDaysDescription": "Durée de conservation des entrées du journal des livraisons des webhooks.",
@@ -122,5 +130,13 @@
   "pagination": {
     "prev": "‹ Précédent",
     "next": "Suivant ›"
+  },
+  "missedEvents": "Non envoyés pendant la désactivation : {{total}}",
+  "health": {
+    "lastAttempt": "Dernière tentative : {{cause}}",
+    "answered": "Le destinataire a répondu HTTP {{status}}.",
+    "retrying": "Nouvelle tentative automatique. Prochain essai : {{when}}.",
+    "noRetry": "Aucune nouvelle tentative n’est en attente. Le prochain événement sera envoyé normalement.",
+    "switchOffAt": "Il sera désactivé automatiquement à l’échec consécutif n° {{limit}}."
   }
 }

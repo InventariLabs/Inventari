@@ -96,7 +96,7 @@ recognition, API keys or webhooks. **Get started** applies everything.
 
 Nothing here is final. Modules can be switched at any time (**Settings →
 Modules**), and the whole choice can be changed later in **Settings →
-Organization modules** (chapter 14).
+Workspace mode** (chapter 14).
 
 ### 1.3 Finding your way around
 
@@ -113,7 +113,10 @@ Organization modules** (chapter 14).
   by name, brand, barcode, label code or serial number, and recipes and
   equipment when those modules are on. It also lists every module under
   **Switch to**, and has **Quick actions**: **Add new product** and
-  **Scan barcode** — and, with the Warehouse module on, **Scan document**.
+  **Scan barcode** — and, with the Warehouse module on, **Scan document**, and
+  with Sales on, **New order**. While Sales is off, an administrator who
+  searches for an order is offered to switch it on, and the start screen shows
+  them a **Take an order** tile that leads to the same place.
 - **The bell** holds your notifications. Unless your administrator has changed
   it, one you have read goes after 90 days and one you have not after a year.
 - **The screen icon** switches between **Light**, **Dark** and **Follow system**.
@@ -224,7 +227,7 @@ focus mode never leaves the module:
   the image; **Send to printer** goes to the print agent (chapter 5).
 
 **From home to business.** Switching your way of working from *Food & Home*
-to a business mode (**Settings → Organization modules → Modules the organization
+to a business mode (**Settings → Workspace mode → Modules the organization
 sees**, chapter 14) keeps every code, and every sticker keeps scanning.
 The switch says that renumbering is available; nothing is renumbered until
 you choose **Renumber by template**.
@@ -351,7 +354,7 @@ would have your browser tell that server what you scanned — so add your own in
 - **Active** and **Archived** tabs, a search box, and **Filter** by location and
   category.
 - Chips: **Needs attention** (the records behind that number on the
-  overview), **Running low**, **Show used up** (records at zero), **Group by
+  overview), **Running low**, **Show out of stock** (records at zero), **Group by
   category**, **Recipe** when Production is on, and last **Only expiring soon**
   (within 7 days, today included) and **Expired** (when your locations track
   expiry). A list opened already narrowed by one of these two, from a
@@ -380,9 +383,12 @@ would have your browser tell that server what you scanned — so add your own in
   product's is refused with both units named. **Export** downloads what the
   list currently shows as XLSX, with the SKU, description, stock alert, the
   values of the category's custom fields and each location as its full path;
-  its second sheet says which columns an import reads back. An export of more
-  than 5,000 records is prepared in the background: a notice says how far it
-  has got, and the file downloads by itself when it is ready.
+  its second sheet says which columns an import reads back. Headings, units,
+  built-in category names and that sheet are in your language (English where
+  the language is a community translation), and a partly used package is
+  written as the list shows it, in weight or volume with its **Package size**.
+  An export of more than 5,000 records is prepared in the background: a notice
+  says how far it has got, and the file downloads by itself when it is ready.
 
 **Importing a sheet.** After the file is chosen, each product field is matched
 to a column; the dialog suggests the columns of this app's own export and of
@@ -412,7 +418,8 @@ alert** and a **Sublocation**.
   missing levels are created one inside the other. Set **A slash in a
   location** to **Part of the name** when your names hold slashes.
 - A category written as a path, such as `All / Saleable / Food`, takes its last
-  step.
+  step. A built-in category is also recognised by the name the screens show for
+  it.
 - A unit is read by its symbol, by common spellings such as `Units`, `ea` or
   `each`, and by the name the app gives it in any of its languages.
 - **Rows about stock already here** decides what happens to a row that names
@@ -502,8 +509,9 @@ by the reason they were given; a record you restore stops counting. Stock takes
 and other corrections of a quantity are neither.
 
 When a record reaches zero it leaves the list — it moves to one of the locations
-Inventari keeps for itself (chapter 2). **Show used up** brings such records
-back into view; on their page, **Move** returns one to a shelf and **Add**
+Inventari keeps for itself (chapter 2), and reads **Out of stock**, whether it
+was sold, used or thrown away. **Show out of stock** brings such records back
+into view; on their page, **Move** returns one to a shelf and **Add**
 restores a quantity.
 
 ### 3.5 Expiry and low stock
@@ -585,15 +593,16 @@ is one, otherwise from the earliest date; the oldest record settles a tie.
 **A USB or Bluetooth barcode scanner** is supported without any setup, as long
 as it acts as a keyboard — most do, and so do the scanning keyboards on
 Android phones. The phone's camera has been tried on these screens with a real
-phone; a hardware scanner has not yet been tried with real hardware. These screens listen for it and say *A barcode scanner can be used on this screen*:
-**Inventory → Scan**, **Warehouse → Scan document** (the phone's middle tab;
-on a desktop it opens from **Start** — **Scan a code** — and from inside an
-action), the **Scan picking** and **Scan
-receiving** sheets of a document, and the **Documents** list, where the code
-becomes the search. The code is taken wherever the cursor is, except inside
-another field you are typing in. A scanner has to end each code with Enter or
-Tab, which is how they come set up; prefixes and other endings cannot be set
-yet.
+phone; a hardware scanner has not yet been tried with real hardware. These
+screens listen for it — on a tablet or a computer they also say *A barcode
+scanner can be used on this screen*, on a phone they do not: **Inventory →
+Scan**, **Warehouse → Scan document** (the phone's middle tab; on a desktop it
+opens from **Start** — **Scan a code** — and from inside an action), the
+**Scan picking** and **Scan receiving** sheets of a document, and the
+**Documents** list, where the code becomes the search. The code is taken
+wherever the cursor is, except inside another field you are typing in. A
+scanner has to end each code with Enter or Tab, which is how they come set up;
+prefixes and other endings cannot be set yet.
 
 ---
 
@@ -1599,7 +1608,11 @@ reason.
   cancelled. Each prefix counts on its own: when a format starts writing a
   different code for a type (an organization that numbered scrap documents
   `SCRAP/2026/004` and now numbers `SCR/2026/…`), the new series begins again
-  at 001. Numbers already issued are never rewritten.
+  at 001. Numbers already issued are never rewritten. The Configuration screen
+  warns beside the number format and labels before a save that would change a
+  prefix and start a new series; the reader can cancel the edit there. A label
+  left blank writes the type's short code (`IN`, `OUT`, …), which the field's
+  hint shows.
 - **Periods.** Close a month to freeze it: in a closed month no document can be
   created, edited, confirmed, completed or cancelled, and stock takes cannot be
   completed. A correction is no exception: it is refused when it would be
@@ -1709,7 +1722,7 @@ After several, **Close** on the summary leaves each of them picked and still
 open, ready to pack; after a single one, the summary offers **Pack** beside
 **Complete and book**, which completes it at once.
 
-![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, with the note that a barcode scanner can be used, and the lines already picked with their shelf, batch and expiry date](images/picking-several.webp)
+![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, and the lines already picked with their shelf, batch and expiry date](images/picking-several.webp)
 
 **3. Pack.** A picked delivery shows a **Packing** step on its page (10.4).
 **Everything in one package** covers the common case in one tap; otherwise
@@ -1824,7 +1837,9 @@ Two limits are worth knowing. Where a document's own fields are edited, or a
 module writes its fields on a document before completion, the log keeps the
 names of the fields that changed, not the old and new values; status changes,
 line destinations and the records listed above carry the values. And what a
-person only looked at is not recorded. The movement journal (6, *Movements*) is the
+person only looked at is not recorded, nor is a request that was refused: a
+script whose API key was revoked or has expired is told so in the answer to
+its call. The movement journal (6, *Movements*) is the
 second record: every change of stock, with the document or other source
 behind it, and who did it.
 
@@ -2352,7 +2367,7 @@ a link to the source code; the rest is for administrators.
   products and **Import** adds products in bulk.
 - **My profile** — your name, the language the app speaks to you and your
   password.
-- **Organization modules** — the one place that decides which modules the workspace
+- **Workspace mode** — the one place that decides which modules the workspace
   shows. Changing the choice made at setup: **What will change** lists the
   modules to be switched on and off before you **Apply**; modules you switched
   on yourself are kept, and existing data is never overwritten. Every module
@@ -2360,7 +2375,8 @@ a link to the source code; the rest is for administrators.
   it narrows the whole workspace to that module and switches the others off,
   and turning it off again shows all of them.
 - **Modules** — every module with **Activate** and **Deactivate**, except
-  Statistics and Label Printing, which are always on. Switching a module off
+  Statistics and Label Printing, which are always on. Activating a module that
+  needs others offers to switch them all on together. Switching a module off
   hides its screens; its data stays.
 - **Email** — the SMTP server for invitations, purchase orders and
   notifications, with **Send Test Email** and a list of mail that never

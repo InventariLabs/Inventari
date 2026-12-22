@@ -723,9 +723,12 @@ describe("AppStore required modules", () => {
 
   const requiresWith = (names: string) => t("appStore.requiresHint", { names });
 
-  let toggled: boolean;
+  let toggled: { module_name: string; enabled: boolean }[];
 
-  function withEnabled(enabled: string[]) {
+  function withEnabled(
+    enabled: string[],
+    offered = [purchaseOrdersModule, warehouseModule],
+  ) {
     vi.spyOn(modulesCtx, "useModules").mockReturnValue({
       enabledModules: enabled,
       isModuleEnabled: (name: string) => enabled.includes(name),
@@ -734,19 +737,26 @@ describe("AppStore required modules", () => {
       focusModule: null,
       hiddenModules: [],
     });
-    toggled = false;
+    toggled = [];
     server.use(
       http.get("/api/v1/modules/available", () =>
-        HttpResponse.json(onePage([purchaseOrdersModule, warehouseModule])),
+        HttpResponse.json(onePage(offered)),
       ),
       http.get("/api/v1/modules/:name/enable-preview", () =>
         HttpResponse.json({ resumes: 0 }),
       ),
-      http.post("/api/v1/modules/toggle", () => {
-        toggled = true;
+      http.post("/api/v1/modules/toggle", async ({ request }) => {
+        toggled.push((await request.json()) as (typeof toggled)[number]);
         return HttpResponse.json({ success: true, enabled_modules: enabled });
       }),
     );
+  }
+
+  async function pressActivate(name: string) {
+    fireEvent.click(
+      await screen.findByRole("button", { name: `Activate ${name}` }),
+    );
+    return screen.findByRole("alertdialog");
   }
 
   beforeEach(() => {
@@ -778,26 +788,107 @@ describe("AppStore required modules", () => {
     });
   });
 
-  it("answers the press with that sentence instead of asking the server", async () => {
+  it("offers to switch on what is missing, and waits for the answer", async () => {
     withEnabled([]);
     render(<AppStore />, { wrapper: Wrapper });
-    const hint = await screen.findByText(
-      requiresWith(mt("modules.warehouse.name")),
-    );
-    const card = hint.closest("div[class*='rounded']")!;
 
+    const dialog = await pressActivate(mt("modules.purchase_orders.name"));
+    expect(dialog).toHaveTextContent(
+      t("appStore.requiresConfirm", {
+        name: mt("modules.purchase_orders.name"),
+        names: mt("modules.warehouse.name"),
+      }),
+    );
     fireEvent.click(
-      within(card as HTMLElement).getByRole("button", {
-        name: /^Activate /,
+      within(dialog).getByRole("button", { name: t("actions.cancel") }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(toggled).toEqual([]);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("switches the whole chain on, what is needed first", async () => {
+    // The warehouse needs something itself, which the card of purchase orders
+    // never lists.
+    const partnersModule = {
+      ...warehouseModule,
+      name: "partners",
+      display_name: "Partners",
+    };
+    withEnabled(
+      [],
+      [
+        purchaseOrdersModule,
+        { ...warehouseModule, requires: ["partners"] },
+        partnersModule,
+      ],
+    );
+    render(<AppStore />, { wrapper: Wrapper });
+
+    const dialog = await pressActivate(mt("modules.purchase_orders.name"));
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: t("appStore.requiresConfirmAction"),
       }),
     );
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        requiresWith(mt("modules.warehouse.name")),
+      expect(toggled).toEqual(
+        ["partners", "warehouse", "purchase_orders"].map((module_name) => ({
+          module_name,
+          enabled: true,
+        })),
       ),
     );
-    expect(toggled).toBe(false);
+  });
+
+  it("looks past a requirement that is on for what that one misses", async () => {
+    const partnersModule = {
+      ...warehouseModule,
+      name: "partners",
+      display_name: "Partners",
+    };
+    withEnabled(
+      ["warehouse"],
+      [
+        purchaseOrdersModule,
+        { ...warehouseModule, requires: ["partners"] },
+        partnersModule,
+      ],
+    );
+    render(<AppStore />, { wrapper: Wrapper });
+
+    const dialog = await pressActivate(mt("modules.purchase_orders.name"));
+    expect(dialog).toHaveTextContent(
+      t("appStore.requiresConfirm", {
+        name: mt("modules.purchase_orders.name"),
+        names: mt("modules.partners.name"),
+      }),
+    );
+  });
+
+  it("stops at a refusal and says it", async () => {
+    withEnabled([]);
+    server.use(
+      http.post("/api/v1/modules/toggle", () => {
+        toggled.push({ module_name: "warehouse", enabled: true });
+        return HttpResponse.json({ detail: "Not today." }, { status: 400 });
+      }),
+    );
+    render(<AppStore />, { wrapper: Wrapper });
+
+    const dialog = await pressActivate(mt("modules.purchase_orders.name"));
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: t("appStore.requiresConfirmAction"),
+      }),
+    );
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not today."));
+    expect(toggled).toHaveLength(1);
   });
 
   it("says nothing once the requirement is on", async () => {

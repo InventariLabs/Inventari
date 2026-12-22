@@ -1,4 +1,4 @@
-.PHONY: help setup setup-hooks dev-up dev-up-full up down deploy backup-key backup-verify backup-status status logs logs-backend logs-frontend lint check-commit-messages audit lint-frontend check-frontend perf-phone raise-phone-budget check-layout check-audit-fields-fresh lint-architecture typecheck validate-module module-smoke new-module new-community-module format frontend-format test test-backend test-frontend test-e2e test-e2e-affected e2e-example-module test-e2e-ui test-unit test-integration test-coverage check-diff-coverage mutate-stock test-fast test-profile clean clean-test db-migrate db-upgrade db-reset db-seed db-seed-demo db-seed-clean demo-reset release-db-snapshot shell db-shell scan-dead create-admin off-import off-count generate-api-docs check-openapi-fresh loadtest-seed seed-scale measure-scale
+.PHONY: help setup setup-hooks dev-up dev-up-full up down deploy backup-key backup-verify backup-status status logs logs-backend logs-frontend lint check-commit-messages audit lint-frontend check-frontend perf-phone raise-phone-budget check-layout check-audit-fields-fresh lint-architecture typecheck validate-module module-smoke new-module new-community-module format frontend-format test test-backend test-frontend test-e2e test-e2e-affected e2e-example-module test-e2e-ui test-unit test-integration test-coverage check-diff-coverage mutate-stock test-fast test-stress test-profile clean clean-test db-migrate db-upgrade db-reset db-seed db-seed-demo db-seed-clean demo-reset release-db-snapshot shell db-shell scan-dead create-admin off-import off-count generate-api-docs check-openapi-fresh loadtest-seed seed-scale measure-scale
 
 # Default goal
 .DEFAULT_GOAL := help
@@ -651,7 +651,13 @@ perf-phone: ## Measure the core screens on a mid Android over slow 4G and fail p
 
 check-layout: ## Open every screen and form at 1440 and 390 px and fail on controls out of line, a label on a second line or a cut control (needs a built dist/ and a running stack; works in its own QA organization)
 	@echo "$(BLUE)[INFO]$(NC) Measuring the screen layout (QA organization, every module on)..."
-	@$(DOCKER_COMPOSE) exec -T backend uv run python manage.py qa fixture --variant one >/dev/null
+	@out=$$($(DOCKER_COMPOSE) exec -T backend uv run python manage.py qa fixture --variant one 2>&1); \
+		status=$$?; \
+		if [ $$status -ne 0 ]; then \
+			echo "$(RED)[ERROR]$(NC) QA fixture failed (exit $$status):"; \
+			printf '%s\n' "$$out"; \
+			exit $$status; \
+		fi
 	@api="$${LAYOUT_API:-http://$$($(DOCKER_COMPOSE) port backend 8000)}"; \
 		cd frontend && LAYOUT_API="$$api" node scripts/check-screen-layout.mjs
 
@@ -727,6 +733,12 @@ check-diff-coverage: ## Gate the lines changed vs origin/dev (>= 80% covered); n
 test-fast: ## Run tests excluding slow-marked tests
 	@echo "$(BLUE)[INFO]$(NC) Running fast tests (excluding slow)..."
 	@$(call GATED_PYTEST,-n $(PYTEST_WORKERS) -m "not slow" -q,cat)
+
+test-stress: ## Run the stress tests (on demand, not in the pre-push gate): fifty sessions on one stock, about a minute
+	@echo "$(BLUE)[INFO]$(NC) Running the stress tests (they hold dozens of connections; nothing else runs beside them)..."
+	@# One process: a stress test holds fifty-odd connections by itself, and a
+	@# worker beside it is what the parallel suite cannot leave it.
+	@$(call GATED_PYTEST,-m stress -q --no-cov,cat)
 
 test-profile: ## Profile the suite: per-phase time, costliest files, and the load it ran under
 	@echo "$(BLUE)[INFO]$(NC) Profiling the backend suite (runs the whole suite once)..."

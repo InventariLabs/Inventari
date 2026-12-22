@@ -196,9 +196,9 @@
       "joining": "Joining organization…",
       "linkNotFound": "Link Not Found",
       "linkNotFoundDesc": "This invitation link is invalid or has already expired.",
-      "linkNotFoundNext": "Ask whoever sent you the invitation for a fresh link — the person who manages your organization.",
+      "linkNotFoundNext": "Ask whoever sent you the invitation for a fresh link.",
       "linkOtherAddress": "This link is for another address",
-      "linkOtherAddressDesc": "You are signed in with an account whose email is not the one this invitation was written for. Sign out, then open the link again with the invited address.",
+      "linkOtherAddressDesc": "You are signed in as {{email}}. This invitation was written for a different address. Sign out to accept it as the invited person.",
       "moduleData": {
         "title": "Module data in general lists",
         "description": "Data a module keeps on its own — equipment, for instance — stays out of the general product and location lists. Turn this on to see everything in one list; it is also the only way to reach data left behind by a module that was switched off.",
@@ -320,13 +320,14 @@
       "logoUpload": "Upload logo",
       "logoRemove": "Remove logo",
       "logoHint": "PNG, JPG, GIF or WebP up to 5 MB. Shown on printed documents.",
-      "joinRequestFailed": "The request failed, so we cannot tell whether the invitation was used. Try again."
+      "joinRequestFailed": "The request failed, so we cannot tell whether the invitation was used. Try again.",
+      "readOnlyHint": "Only an administrator can change these."
     },
     "tabs": {
       "general": "General",
       "people": "People",
       "modules": "Modules",
-      "myModules": "Organization modules",
+      "myModules": "Workspace mode",
       "auditLog": "Audit Log",
       "roles": "Access & Roles",
       "email": "Email",
@@ -385,7 +386,7 @@
       "unknownUser": "Unknown user",
       "allUsers": "All users",
       "actor": {
-        "label": "Actor",
+        "label": "Actor type",
         "everyone": "Everyone",
         "people": "People",
         "apiKeys": "API keys",
@@ -447,6 +448,10 @@
         "cost_line_added": "Cost line added",
         "cost_line_removed": "Cost line removed",
         "cost_removed": "Cost removed",
+        "cost_layers_split": "Stock cost divided",
+        "kept_quantity": "Quantity in this record",
+        "whole_quantity": "Quantity before the split",
+        "remainder_item_id": "Record with the remainder",
         "counted_items": "Counted rows",
         "created_at": "Created",
         "currency": "Currency",
@@ -975,7 +980,15 @@
       "subjects": {
         "pricelist": "Supplier price",
         "reorderRule": "Reorder rule",
-        "workflow": "Approval workflow: {{target}}"
+        "workflow": "Approval workflow: {{target}}",
+        "settings": "Module settings",
+        "documentProfile": "Document settings",
+        "profilePreset": "Document preset: {{name}}",
+        "putawayRule": "Putaway rule",
+        "putawayCapacity": "Location capacity",
+        "putawayLocation": "Putaway location",
+        "documentType": "Document type: {{name}}",
+        "taxRate": "Tax rate: {{name}}"
       },
       "salesActions": {
         "create": "Created",
@@ -1006,7 +1019,10 @@
         "order_withdrawn": "Order withdrawn"
       },
       "loadFailed": "Could not load the audit log.",
-      "filtersLoadFailed": "Could not load the user and record-type lists, so the filters may be missing choices."
+      "filtersLoadFailed": "Could not load the user and record-type lists, so the filters may be missing choices.",
+      "copyId": "Copy ID",
+      "moduleEnabled": "Module enabled",
+      "moduleDisabled": "Module disabled"
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1088,7 +1104,8 @@
       "open": "Module settings",
       "saved": "Settings saved",
       "guardName": "The module settings",
-      "saveFailed": "The settings could not be saved."
+      "saveFailed": "The settings could not be saved.",
+      "offHint": "Nothing here takes effect until it is."
     },
     "modules": {
       "openAppStore": "Open Modules"
@@ -1173,7 +1190,6 @@
   "messages": {
     "loading": "Loading…",
     "error": "An error occurred",
-    "success": "Success",
     "confirmDelete": "Are you sure you want to delete this entry?",
     "saved": "Saved"
   },
@@ -1319,10 +1335,10 @@
   "user": "User",
   "focusLock": {
     "title": "Only one module is showing",
-    "body": "This workspace shows one module, so the app launcher and the Modules page are set aside. Open Organization modules to show all of them again.",
-    "exit": "Open Organization modules",
+    "body": "This workspace shows one module, so the app launcher and the Modules page are set aside. Open Workspace mode to show all of them again.",
+    "exit": "Open Workspace mode",
     "unknownTitle": "Could not check which modules are showing",
-    "unknownBody": "Which modules this workspace shows could not be read, so the app launcher and the Modules page are not shown. Try again, or open Organization modules.",
+    "unknownBody": "Which modules this workspace shows could not be read, so the app launcher and the Modules page are not shown. Try again, or open Workspace mode.",
     "retry": "Try again"
   },
   "focusMarker": {
@@ -1394,7 +1410,9 @@
     "trust_core": "Core",
     "trust_official": "Official",
     "unsignedPackage": "Unsigned package",
-    "unsignedPackageHint": "Author and licence are what the package says about itself — nobody vouched for them."
+    "unsignedPackageHint": "Author and licence are what the package says about itself — nobody vouched for them.",
+    "requiresConfirm": "{{name}} also needs: {{names}}. All of them will be switched on together.",
+    "requiresConfirmAction": "Switch on all"
   },
   "commandPalette": {
     "title": "Command palette",
@@ -1413,7 +1431,11 @@
     "productTotal_one": "{{amount}} in {{count}} record",
     "productTotal_other": "{{amount}} in {{count}} records",
     "searchFailed": "The search failed, so this list may be incomplete. Try again.",
-    "searchForbidden": "Your account cannot search all of this, so the list may be incomplete. Ask an administrator of your organization for access."
+    "searchForbidden": "Your account cannot search all of this, so the list may be incomplete. Ask an administrator of your organization for access.",
+    "typeMore": "Type at least 2 characters to search",
+    "newOrder": "New order",
+    "takeOrderSwitchOn": "Take an order: switch on {{module}}",
+    "orderKeywords": "order orders take sale sales customer offer"
   },
   "profiles": {
     "food_home": {
@@ -1644,7 +1666,7 @@
     "notePlaceholder": "What the list does not say",
     "noteRequired": "Say what happened, or pick a named reason"
   },
-  "usedUpRecord": "Used up",
+  "usedUpRecord": "Out of stock",
   "loadingApp": "Loading Inventari…",
   "unitsLabel": "units",
   "launcher": {
@@ -1705,7 +1727,9 @@
   },
   "onHand": {
     "inStock": "In stock: {{quantity}}",
-    "over": "More than the {{quantity}} in stock"
+    "inStockAt": "In stock at {{location}}: {{quantity}}",
+    "over": "More than the {{quantity}} in stock",
+    "overAt": "More than the {{quantity}} in stock at {{location}}"
   },
   "markdown": {
     "bold": "Bold",
@@ -1721,5 +1745,10 @@
   "lengthLimit": {
     "reached": "Limit of {{max}} characters reached; anything further is left out.",
     "over": "Too long: at most {{max}} characters."
+  },
+  "moment": {
+    "done": "Done: {{moment}}",
+    "created": "Created: {{moment}}",
+    "documentDate": "Document date: {{date}}"
   }
 }

@@ -4,12 +4,15 @@ import { Mail, Phone } from "lucide-react";
 
 import { CardTitle } from "@/module-public-sdk";
 
-import type { PageContent, PageSeller } from "../../api/publicOrder";
+import type { PageContent, PageOrder, PageSeller } from "../../api/publicOrder";
 import { OrderForm } from "./OrderForm";
 import { OrderHistory } from "./OrderHistory";
 import { SentView } from "./SentView";
 
-/** The page behind a working link: order, then what became of the orders. */
+/**
+ * The page behind a working link: the orders that wait, the form, then what
+ * became of the others.
+ */
 export function LivePage({
   token,
   seller,
@@ -20,14 +23,38 @@ export function LivePage({
   content: PageContent;
 }) {
   const { t } = useTranslation("order_link");
-  const [sent, setSent] = useState<{ id: string; mailed: boolean } | null>(
-    null,
+  const [sent, setSent] = useState<{
+    id: string;
+    mailed: boolean;
+    replaced?: string;
+  } | null>(null);
+  // The order being changed; a new `version` opens the form afresh.
+  const [form, setForm] = useState<{
+    version: number;
+    replaces: PageOrder | null;
+  }>({ version: 0, replaces: null });
+  const openForm = (replaces: PageOrder | null) => {
+    setSent(null);
+    setForm(({ version }) => ({ version: version + 1, replaces }));
+  };
+  // An order stays on top once it waited there, so that what was pressed, and
+  // why it was refused, does not move to the foot of the page.
+  const [onTop, setOnTop] = useState<ReadonlySet<string>>(new Set());
+  const arrived = content.orders.filter(
+    (order) => order.state === "waiting" && !onTop.has(order.id),
   );
+  if (arrived.length) {
+    setOnTop(new Set([...onTop, ...arrived.map((order) => order.id)]));
+  }
+  const top = content.orders.filter((order) => onTop.has(order.id));
+  const others = content.orders.filter((order) => !onTop.has(order.id));
   const sentOrder = content.orders.find((order) => order.id === sent?.id);
   const sentShown = Boolean(sent && sentOrder);
   const topRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousView = useRef<boolean | null>(null);
+  const changingRef = useRef<HTMLHeadingElement>(null);
+  const previousForm = useRef(form.version);
 
   // The page stays where the last view was scrolled, so a new view would open
   // at its bottom. Bring its top back and put the reader on its heading.
@@ -38,6 +65,19 @@ export function LivePage({
     }
     previousView.current = sentShown;
   }, [sentShown]);
+
+  // A change starts below the orders, and dropping it takes its card away:
+  // bring the reader to where the page went on. Runs after the effect above,
+  // so a change begun from the sent view ends on the change.
+  useEffect(() => {
+    if (previousForm.current === form.version) return;
+    previousForm.current = form.version;
+    const heading = form.replaces ? changingRef.current : headingRef.current;
+    (form.replaces ? heading : topRef.current)?.scrollIntoView?.({
+      block: "start",
+    });
+    heading?.focus({ preventScroll: true });
+  }, [form]);
 
   return (
     <div className="min-h-screen bg-surface">
@@ -92,31 +132,60 @@ export function LivePage({
                 seller={seller.name}
                 order={sentOrder}
                 mailed={sent.mailed}
+                replaced={sent.replaced}
                 headingRef={headingRef}
-                onAnother={() => setSent(null)}
+                onChange={openForm}
+                onAnother={() => {
+                  setSent(null);
+                  setOnTop(new Set());
+                }}
               />
               <div className="mx-auto w-full max-w-2xl">
                 <OrderHistory
                   token={token}
+                  seller={seller.name}
                   orders={content.orders}
                   shownAbove={sentOrder.id}
+                  onChange={openForm}
                 />
               </div>
             </>
           ) : (
             <>
+              <OrderHistory
+                token={token}
+                seller={seller.name}
+                orders={top}
+                onChange={openForm}
+                changing={form.replaces?.id}
+              />
               <OrderForm
+                key={form.version}
                 token={token}
                 content={content}
                 headingRef={headingRef}
-                onSent={(order) =>
+                changingRef={changingRef}
+                replaces={form.replaces}
+                onKeep={() => openForm(null)}
+                onSeparate={() =>
+                  setForm((current) => ({ ...current, replaces: null }))
+                }
+                onSent={(order) => {
                   setSent({
                     id: order.order_id,
                     mailed: order.receipt_mailed,
-                  })
-                }
+                    replaced: form.replaces?.number,
+                  });
+                  setForm((current) => ({ ...current, replaces: null }));
+                }}
               />
-              <OrderHistory token={token} orders={content.orders} />
+              <OrderHistory
+                token={token}
+                seller={seller.name}
+                orders={others}
+                title={top.length ? t("orders.other") : undefined}
+                onChange={openForm}
+              />
             </>
           )}
         </div>

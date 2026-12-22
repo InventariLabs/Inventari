@@ -65,6 +65,7 @@ class TestLinesMustNameStock:
         self,
         client: TestClient,
         doc_auth_headers: dict[str, str],
+        doc_source_location: StorageLocation,
         doc_stock_item: Item,
         db_session: Session,
     ) -> None:
@@ -77,6 +78,7 @@ class TestLinesMustNameStock:
             {
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_source_location.id),
                 'lines': [
                     {'product_template_id': str(template_id), 'expected_quantity': 1}
                 ],
@@ -111,7 +113,7 @@ class TestLinesMustNameStock:
         doc_stock_item: Item,
         db_session: Session,
     ) -> None:
-        """No source location needed — the record says where it stands."""
+        """The source names the shelf and the picked record takes it off both views."""
         template_id = doc_stock_item.template_id
         assert template_id is not None
 
@@ -121,6 +123,7 @@ class TestLinesMustNameStock:
             {
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_source_location.id),
                 'lines': [{'item_id': str(doc_stock_item.id), 'expected_quantity': 4}],
             },
         )

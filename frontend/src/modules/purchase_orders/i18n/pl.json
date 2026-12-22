@@ -385,6 +385,7 @@
   },
   "overdue": "Po terminie",
   "overdueHint": "Termin {{date}} minął, a zamówienie nie jest w pełni przyjęte",
+  "receivedHeld": "Przy przyjęciu uszkodzone lub wstrzymane: {{quantity}} {{unit}}",
   "receivedProgress": "Przyjęto {{received}} z {{ordered}}",
   "receivedProgressPerUnit": "Przyjęto: {{progress}}",
   "backToList": "Wróć do zamówień",
@@ -399,5 +400,12 @@
     "emptyTitle": "Brak zamówień zakupu u tego partnera",
     "emptyDescription": "Tu pojawią się zamówienia złożone u tego partnera.",
     "showAll": "Wszystkie zamówienia zakupu"
+  },
+  "noReceipts": {
+    "title": "Jeszcze nic nie przyjęto",
+    "confirmFirst": "Najpierw potwierdź zamówienie. Potem można przyjąć towar.",
+    "receive": "Przyjmij dostawę z zamówienia, a przyjęcie pojawi się tutaj.",
+    "closed": "Na to zamówienie nie przyjęto żadnego towaru.",
+    "openOrder": "Otwórz zamówienie"
   }
 }

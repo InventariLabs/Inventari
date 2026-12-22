@@ -23,7 +23,11 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
-from app.modules.warehouse.models import WmsPickLine, WmsPickSession
+from app.modules.warehouse.models import (
+    WmsPickLine,
+    WmsPickSession,
+    WorkItemOverlay,
+)
 from app.modules.warehouse.tests.integration._documents import (
     confirm_document,
     create_document,
@@ -389,3 +393,138 @@ class TestPickingSessionTakeover:
         assert final.json()['picked_quantity'] == 5
 
         assert len(_handover_entries(db_session, doc_id)) == 1
+
+
+def _task_holder(db_session: Session, doc_id: str) -> uuid.UUID | None:
+    db_session.expire_all()
+    return db_session.scalar(
+        select(WorkItemOverlay.assignee_id).where(
+            WorkItemOverlay.source_kind == 'document',
+            WorkItemOverlay.source_id == uuid.UUID(doc_id),
+        )
+    )
+
+
+@pytest.mark.integration
+class TestTheTaskFollowsTheSession:
+    """The queue's task is taken when the session is, and not by looking at it."""
+
+    @pytest.fixture
+    def receiving(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template: ProductTemplate,
+    ) -> tuple[str, str]:
+        """A receipt with a session open over it, and that session's address."""
+        doc_id = _confirmed_in(
+            client, doc_auth_headers, doc_target_location, doc_partner, doc_template
+        )
+        start = client.post(
+            f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
+            headers=doc_auth_headers,
+        )
+        assert start.status_code == status.HTTP_201_CREATED, start.text
+        return doc_id, (
+            f'/api/v1/warehouse/documents/{doc_id}/receiving/{start.json()["id"]}'
+        )
+
+    def test_only_a_confirmed_takeover_gives_the_task(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        db_session: Session,
+        doc_org: Organization,
+        receiving: tuple[str, str],
+    ) -> None:
+        doc_id, base = receiving
+        colleague = h.create_user(doc_org, email='asks-first@example.com')
+        headers = h.get_auth_headers(colleague)
+
+        held = client.post(
+            f'/api/v1/warehouse/documents/{doc_id}/receiving/start', headers=headers
+        )
+        assert held.status_code == status.HTTP_409_CONFLICT, held.text
+        assert _task_holder(db_session, doc_id) is None
+
+        taken = client.post(f'{base}/take-over', headers=headers)
+        assert taken.status_code == status.HTTP_200_OK, taken.text
+        assert _task_holder(db_session, doc_id) == colleague.id
+
+    def test_a_task_somebody_was_given_stays_theirs(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        db_session: Session,
+        doc_org: Organization,
+        doc_auth_headers: dict[str, str],
+        receiving: tuple[str, str],
+    ) -> None:
+        doc_id, base = receiving
+        chosen = h.create_user(doc_org, email='chosen@example.com')
+        assigned = client.put(
+            f'/api/v1/warehouse/work-items/document/{doc_id}/assignee',
+            headers=doc_auth_headers,
+            json={'assignee_id': str(chosen.id)},
+        )
+        assert assigned.status_code == status.HTTP_204_NO_CONTENT, assigned.text
+
+        colleague = h.create_user(doc_org, email='helps-out@example.com')
+        taken = client.post(f'{base}/take-over', headers=h.get_auth_headers(colleague))
+
+        assert taken.status_code == status.HTTP_200_OK, taken.text
+        assert _task_holder(db_session, doc_id) == chosen.id
+
+    def test_continuing_a_paused_session_gives_the_task(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        db_session: Session,
+        doc_org: Organization,
+        doc_auth_headers: dict[str, str],
+        receiving: tuple[str, str],
+    ) -> None:
+        doc_id, base = receiving
+        paused = client.post(f'{base}/pause', headers=doc_auth_headers)
+        assert paused.is_success, paused.text
+        colleague = h.create_user(doc_org, email='continues@example.com')
+
+        resumed = client.post(
+            f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
+            headers=h.get_auth_headers(colleague),
+        )
+
+        assert resumed.is_success, resumed.text
+        assert _task_holder(db_session, doc_id) == colleague.id
+
+    def test_reading_a_finished_sessions_summary_gives_no_task(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        db_session: Session,
+        doc_org: Organization,
+        doc_auth_headers: dict[str, str],
+        doc_template: ProductTemplate,
+        receiving: tuple[str, str],
+    ) -> None:
+        doc_id, base = receiving
+        scan = client.post(
+            f'{base}/scan',
+            headers=doc_auth_headers,
+            json={'barcode': doc_template.barcode, 'quantity': 10},
+        )
+        assert scan.status_code == status.HTTP_200_OK, scan.text
+        finished = client.post(f'{base}/complete', headers=doc_auth_headers)
+        assert finished.is_success, finished.text
+        colleague = h.create_user(doc_org, email='reads-it@example.com')
+
+        summary = client.post(
+            f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
+            headers=h.get_auth_headers(colleague),
+        )
+
+        assert summary.is_success, summary.text
+        assert summary.json()['status'] == 'completed'
+        assert _task_holder(db_session, doc_id) is None

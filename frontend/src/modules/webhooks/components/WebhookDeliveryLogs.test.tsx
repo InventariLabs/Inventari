@@ -82,6 +82,60 @@ describe("WebhookDeliveryLogs", () => {
     expect(row).toHaveTextContent("HTTP 200");
   });
 
+  it.each([
+    [
+      "item.updated",
+      { item: { name: "Flour" }, changes: { quantity: 7 } },
+      "Flour · Quantity now: 7 · Attempt 2",
+    ],
+    [
+      "item.used",
+      { item: { name: "Flour" }, quantity: "2.5000" },
+      "Flour · Quantity: 2.5 · Attempt 2",
+    ],
+    [
+      "item.updated",
+      { item: { name: "Flour" }, changes: { name: "Flour", brand: null } },
+      "Flour · Changed: name, brand · Attempt 2",
+    ],
+    ["item.deleted", { item_id: "i-1" }, "Attempt 2"],
+  ])("says on a %s row which change it is and which try", async (...row) => {
+    const [event, data, line] = row;
+    mockDelivery({
+      event_type: event,
+      payload_json: { data },
+      attempt_number: 2,
+      delivery_status: "pending_retry",
+    });
+    renderLogs();
+
+    expect(await screen.findByText(line)).toBeInTheDocument();
+  });
+
+  it("lists an event missed while off as not sent, with no try to count", async () => {
+    mockDelivery({
+      delivery_status: "missed",
+      attempt_number: 0,
+      payload_json: { data: { item: { name: "Flour" } } },
+    });
+    renderLogs();
+
+    fireEvent.click(await screen.findByText("Not sent"));
+
+    expect(screen.getByText("Flour")).toBeInTheDocument();
+    expect(screen.queryByText(/attempt/i)).toBeNull();
+    expect(screen.getByText(/so it was never sent/i)).toBeInTheDocument();
+    expect(screen.queryByText("Failed")).toBeNull();
+  });
+
+  it("does not call a retry in flight a failure", async () => {
+    mockDelivery({ delivery_status: "retrying" });
+    renderLogs();
+
+    expect(await screen.findByText("Pending retry")).toBeInTheDocument();
+    expect(screen.queryByText("Failed")).toBeNull();
+  });
+
   it("still calls our own failure an error", async () => {
     // No status code means the request never got an answer — a timeout, a
     // refused connection: that one is ours.
@@ -383,7 +437,9 @@ describe("WebhookDeliveryLogs — paging and failure", () => {
     renderLogs(false);
 
     expect(
-      await screen.findByText(/not delivered, queued or logged/i),
+      await screen.findByText(
+        /are not sent, and Reactivate does not send them later/i,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -392,6 +448,10 @@ describe("WebhookDeliveryLogs — paging and failure", () => {
     renderLogs(true);
 
     await screen.findByText(/^item\.created$/);
-    expect(screen.queryByText(/not delivered, queued or logged/i)).toBeNull();
+    expect(
+      screen.queryByText(
+        /are not sent, and Reactivate does not send them later/i,
+      ),
+    ).toBeNull();
   });
 });

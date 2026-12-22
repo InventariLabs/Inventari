@@ -14,8 +14,8 @@ from decimal import Decimal
 
 import pytest
 
-from app.core.scan_providers import BarcodeScanProvider
 from app.models.item import Item
+from app.services._stock_quant_query import reserved_per_record
 
 pytestmark = pytest.mark.usefixtures('frozen_clock')
 
@@ -56,11 +56,41 @@ def test_the_hold_sits_on_the_sealed_record_a_draw_takes_last(
         created_at=datetime(2026, 1, 1, tzinfo=UTC),
         opened=False,
     )
-    held = {(_LOCATION, None, None): 2.0}
+    held = {(_LOCATION, None, None, None): Decimal('2')}
 
-    reserved = BarcodeScanProvider._reserved_per_record(
-        [sealed, opened], held, strategy
+    reserved = reserved_per_record([sealed, opened], held, lambda _item: strategy)
+
+    assert reserved[opened.id] == Decimal('0')
+    assert reserved[sealed.id] == Decimal('2')
+
+
+def test_records_of_one_dated_batch_are_ranked_by_the_batch_like_the_draw() -> None:
+    """The draw ranks a record by its batch's date, so records of one batch
+    tie on it and the older receipt leaves first; their own dates, which a
+    batch does not share, must not reorder them in the split."""
+    lot_id = uuid.uuid4()
+    batch_day = date.today() + timedelta(days=40)
+    older = _record(
+        quantity='3',
+        expiry_date=date.today() + timedelta(days=90),
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
+        opened=False,
+    )
+    newer = _record(
+        quantity='3',
+        expiry_date=date.today() + timedelta(days=20),
+        created_at=datetime(2026, 2, 1, tzinfo=UTC),
+        opened=False,
+    )
+    older.lot_id = newer.lot_id = lot_id
+    held = {(_LOCATION, None, lot_id, None): Decimal('3')}
+
+    reserved = reserved_per_record(
+        [older, newer],
+        held,
+        lambda _item: 'FEFO',
+        {lot_id: batch_day},
     )
 
-    assert reserved[opened.id] == 0.0
-    assert reserved[sealed.id] == 2.0
+    assert reserved[older.id] == Decimal('0')
+    assert reserved[newer.id] == Decimal('3')

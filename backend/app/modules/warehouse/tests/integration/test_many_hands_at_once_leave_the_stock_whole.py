@@ -33,6 +33,13 @@ The test reads the records and the records' view, never the quant table, and
 goes only through doors a person uses, so how the doors lock may change
 underneath without the test changing.
 
+The test is a stress test: fifty sessions hold fifty-three connections (about
+fifty seconds alone, over four minutes beside the rest of a parallel run), more
+than a stock PostgreSQL leaves that run.
+It is left out of every run unless asked for: ``make test-stress``, or
+``-m stress`` on any run. Run it before a release and whenever the stock locks
+or the doors above change.
+
 A green run means something only if the same run without the locks goes
 red: the stock lock replaced by nothing and ``FOR UPDATE`` taken off every
 query, the probe must report damage. That check is run by hand against
@@ -89,7 +96,7 @@ from tests.integration._shelf import put_on_shelf
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.asyncio,
-    pytest.mark.slow,
+    pytest.mark.stress,
     pytest.mark.usefixtures('frozen_clock'),
 ]
 

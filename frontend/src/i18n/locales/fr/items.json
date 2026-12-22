@@ -49,6 +49,7 @@
   "purgeReasonLabel": "Raison de la suppression définitive",
   "purgeReasonPlaceholder": "ex. Nettoyage des données de test",
   "confirmRestore": "Restaurer ce produit ?",
+  "confirmRestoreDetails": "{{name}} — emplacement : {{location}}, quantité : {{quantity}}",
   "itemRestored": "Produit restauré",
   "itemPurged": "Produit supprimé définitivement",
   "noArchivedItems": "Aucun produit archivé",
@@ -139,6 +140,7 @@
     "addOneUnitFor": "Ajouter {{amount}} à {{name}}",
     "editFor": "Modifier {{name}}",
     "deleteFor": "Supprimer {{name}}",
+    "bringBackFor": "Remettre {{name}} à son emplacement",
     "openAssetPage": "Ouvrir la fiche de l'actif"
   },
   "import": {
@@ -352,7 +354,7 @@
     "location": "Emplacement",
     "category": "Catégorie",
     "price": "Prix",
-    "priceValueHint": "La valeur du stock ne change pas : elle est calculée à partir des prix auxquels les marchandises ont été reçues.",
+    "priceValueHint": "Le stock en main et sa valeur passent à ce prix.",
     "brand": "Marque",
     "expiryDate": "Date d'expiration",
     "selectLocation": "Sélectionner l'emplacement…",
@@ -380,8 +382,10 @@
     "internalCodeHint": "Un code commençant par 20 est un code interne. Il n'est valable qu'au sein de l'entreprise qui l'a attribué : les produits revendus par d'autres commerces exigent un code enregistré pour la vente.",
     "sku": "SKU",
     "serial_number": "Numéro de série",
-    "purchasePriceUnitHint": "Pour 1 {{unit}} — pas le montant payé pour la quantité totale.",
+    "purchasePricePer": "Prix d’achat pour 1 {{unit}}",
+    "purchasePriceUnitHint": "Pas le montant payé pour la quantité totale.",
     "purchasePriceCurrencyHint": "Le prix enregistré est en {{stored}}. Un prix saisi ici est enregistré en {{current}} — les montants ne sont pas convertis.",
+    "purchasePriceStockHint": "Modifier ce prix change aussi la valeur du stock en main et le coût des recettes qui utilisent ce produit.",
     "asset_tag": "N° d'inventaire",
     "manufacturer": "Fabricant",
     "model": "Modèle",
@@ -584,7 +588,9 @@
     "removalStrategy": "Ordre de sortie",
     "batch": "Lot",
     "productionBatch": "Lot de production",
-    "productionCost": "Coût de production"
+    "productionCost": "Coût de production",
+    "previousPlace": "Auparavant : {{lastLocation}}",
+    "virtualStorageHintUsedUp": "{{location}} : le système a classé cet enregistrement ici lorsque son stock a été épuisé — il ne compte plus dans le stock. « Remettre en place » le remet à {{lastLocation}} ; vous pourrez ensuite ajouter la quantité."
   },
   "threshold": {
     "title": "Alerte de stock minimum",
@@ -604,7 +610,6 @@
     "addOne": "Ajouter {{amount}}",
     "move": "Déplacer",
     "delete": "Supprimer",
-    "consumedSuccess": "Retiré : {{removed}}",
     "finishedWithReason": "Produit retiré du stock — motif : {{reason}}.",
     "consumedSuccessWithReason": "Noté ({{reason}}) : {{removed}} retiré — il en reste {{remaining}}",
     "movePrompt": "Choisissez un nouvel emplacement pour {{name}}. La totalité est déplacée : {{quantity}}",
@@ -619,7 +624,14 @@
     "discardFailed": "Échec du retrait du stock",
     "recordLeftList": "L'enregistrement a quitté la liste des produits.",
     "openRecord": "Ouvrir l'enregistrement",
-    "equipmentNote": "Cet enregistrement est retourné et éliminé plutôt que consommé et supprimé."
+    "equipmentNote": "Cet enregistrement est retourné et éliminé plutôt que consommé et supprimé.",
+    "consumeUndone": "Retrait annulé — {{remaining}} en stock",
+    "undoConsumeFailed": "Impossible d'annuler le retrait",
+    "bringBack": "Remettre en place",
+    "broughtBack": "{{name}} est de retour à son emplacement",
+    "bringBackFailed": "Impossible de remettre le produit à son emplacement",
+    "movePromptEmpty": "Choisissez un nouvel emplacement pour {{name}}.",
+    "moveSuccessEmpty": "{{name}} déplacé"
   },
   "noArchivedItemsDescRestoreOnly": "Les produits supprimés arrivent ici et peuvent être restaurés.",
   "noArchivedItemsDescViewOnly": "Les produits supprimés apparaissent ici. Ce compte peut seulement les consulter.",
@@ -650,7 +662,7 @@
     "keepChosen": "Saisir en {{unit}}",
     "keepTemplate": "Garder {{unit}}"
   },
-  "showUsedUp": "Afficher les consommés",
+  "showUsedUp": "Afficher les épuisés",
   "removalStrategy": {
     "label": "Ce qui sort en premier",
     "fifoHelp": "FIFO : ce qui est entré en premier sort en premier.",

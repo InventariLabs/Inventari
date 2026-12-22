@@ -727,6 +727,7 @@ class ErrorMessages(TypedDict):
     po_import_not_draft: str
     document_insufficient_stock: str
     document_insufficient_stock_expired: str
+    document_insufficient_stock_reserved: str
     document_zone_split_needs_stock_unit: str
     document_record_stands_elsewhere: str
     document_record_on_a_module_place: str
@@ -1229,3 +1230,12 @@ UnitLabels = TypedDict(
         'cm': str,
     },
 )
+
+
+class WorkbookWords(TypedDict):
+    """One language's file of the exported item workbook, section by section."""
+
+    sheets: dict[str, str]
+    columns: dict[str, str]
+    readMe: dict[str, str]
+    categories: dict[str, str]

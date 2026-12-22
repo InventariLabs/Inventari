@@ -12,6 +12,7 @@ import {
   chooseLocation,
   choosePartner,
   chooseSource,
+  countField,
   openReceive,
   scanProduct,
   scanShelf,
@@ -96,6 +97,7 @@ async function postOneLine(
     .getByRole("button", { name: "Receive one product at a time" })
     .click();
   await scanShelf(page, s.shelf.code, { confirmed: false });
+  await countField(page, s.rice.name).fill("4");
   await session(page)
     .getByRole("button", { name: "Correct, finish receiving" })
     .click();

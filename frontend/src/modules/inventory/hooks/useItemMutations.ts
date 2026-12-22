@@ -117,6 +117,7 @@ export function useConsumeItem() {
     }) => itemsApi.consume(itemId, quantity, reason, notes),
     (qc) => {
       invalidation.items(qc);
+      invalidation.storages(qc);
     },
   );
 }
@@ -136,6 +137,7 @@ export function useDiscardItem() {
     }) => itemsApi.discard(itemId, quantity, reason, notes),
     (qc) => {
       invalidation.items(qc);
+      invalidation.storages(qc);
     },
   );
 }
@@ -173,6 +175,7 @@ export function useAddItemQuantity() {
     (qc, _result, { itemId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.items.detail(itemId) });
       invalidation.items(qc);
+      invalidation.storages(qc);
     },
   );
 }

@@ -49,6 +49,7 @@
   "purgeReasonLabel": "Reason for permanent deletion",
   "purgeReasonPlaceholder": "e.g. Test data cleanup",
   "confirmRestore": "Restore this product?",
+  "confirmRestoreDetails": "{{name}} — location: {{location}}, quantity: {{quantity}}",
   "itemRestored": "Product restored",
   "itemPurged": "Product permanently deleted",
   "noArchivedItems": "No archived products",
@@ -139,6 +140,7 @@
     "addOneUnitFor": "Add {{amount}} to {{name}}",
     "editFor": "Edit {{name}}",
     "deleteFor": "Delete {{name}}",
+    "bringBackFor": "Bring back {{name}} to its location",
     "openAssetPage": "Open the asset's page"
   },
   "import": {
@@ -351,7 +353,7 @@
     "location": "Location",
     "category": "Category",
     "price": "Price",
-    "priceValueHint": "The stock value does not change: it is counted from the prices the goods were received at.",
+    "priceValueHint": "The stock on hand and its value change to this price.",
     "brand": "Brand",
     "expiryDate": "Expiry Date",
     "selectLocation": "Select location…",
@@ -379,8 +381,10 @@
     "internalCodeHint": "A code starting with 20 is an in-house code. It is valid only inside the business that assigned it: goods that other shops resell need a code registered for sale.",
     "sku": "SKU",
     "serial_number": "Serial Number",
-    "purchasePriceUnitHint": "Per 1 {{unit}} — not the amount paid for the whole quantity.",
+    "purchasePricePer": "Purchase price per 1 {{unit}}",
+    "purchasePriceUnitHint": "Not the amount paid for the whole quantity.",
     "purchasePriceCurrencyHint": "The saved price is in {{stored}}. A price entered here is saved in {{current}} — amounts are not converted.",
+    "purchasePriceStockHint": "Changing this price also changes the value of the stock on hand and what recipes cost the product at.",
     "asset_tag": "Asset Tag",
     "manufacturer": "Manufacturer",
     "model": "Model",
@@ -583,7 +587,9 @@
     "removalStrategy": "Issue order",
     "batch": "Batch",
     "productionBatch": "Production batch",
-    "productionCost": "Production cost"
+    "productionCost": "Production cost",
+    "previousPlace": "Previously: {{lastLocation}}",
+    "virtualStorageHintUsedUp": "{{location}}: the system filed this record here when its stock was emptied — it no longer counts toward stock. \"Bring back\" returns it to {{lastLocation}}; after that you can add the quantity back."
   },
   "threshold": {
     "title": "Minimum stock alert",
@@ -603,7 +609,6 @@
     "addOne": "Add {{amount}}",
     "move": "Move",
     "delete": "Delete",
-    "consumedSuccess": "Removed {{removed}}",
     "finishedWithReason": "Product removed from stock — reason: {{reason}}.",
     "consumedSuccessWithReason": "Noted ({{reason}}): removed {{removed}} — {{remaining}} left.",
     "movePrompt": "Choose a new location for {{name}}. All of it moves: {{quantity}}",
@@ -618,7 +623,14 @@
     "discardFailed": "Failed to remove from stock",
     "recordLeftList": "The record left the products list.",
     "openRecord": "Open record",
-    "equipmentNote": "This record is returned and disposed of rather than consumed and deleted."
+    "equipmentNote": "This record is returned and disposed of rather than consumed and deleted.",
+    "consumeUndone": "Removal undone — {{remaining}} in stock",
+    "undoConsumeFailed": "Could not undo the removal",
+    "bringBack": "Bring back",
+    "broughtBack": "{{name}} is back in its location",
+    "bringBackFailed": "Could not bring the product back to its location",
+    "movePromptEmpty": "Choose a new location for {{name}}.",
+    "moveSuccessEmpty": "Moved {{name}}"
   },
   "noArchivedItemsDescRestoreOnly": "Products you delete will appear here, and you can put them back.",
   "noArchivedItemsDescViewOnly": "Deleted products appear here. This account can only view them.",
@@ -649,7 +661,7 @@
     "keepChosen": "Enter in {{unit}}",
     "keepTemplate": "Keep {{unit}}"
   },
-  "showUsedUp": "Show used up",
+  "showUsedUp": "Show out of stock",
   "removalStrategy": {
     "label": "Which stock leaves first",
     "fifoHelp": "FIFO: what came in first leaves first.",

@@ -14,7 +14,7 @@ with it unless the log keeps it.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -153,6 +153,36 @@ class TestTheLogSeesAnAttestation:
         assert removed.snapshot['name'] == 'Q3 attestation'
         assert removed.snapshot['deadline'] is not None
         assert removed.snapshot['event'] == 'CAMPAIGN_DELETED'
+
+    @pytest.mark.usefixtures('frozen_clock')
+    def test_the_deadline_is_the_day_that_was_entered(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_org: Organization,
+        db_session: Session,
+    ) -> None:
+        eq_org.timezone = 'Europe/Warsaw'
+        db_session.commit()
+        day = (date.today() + timedelta(days=30)).isoformat()
+
+        created = client.post(
+            CAMPAIGNS_URL,
+            headers=eq_auth_headers,
+            json={'name': 'Winter', 'deadline': f'{day}T12:00:00+01:00'},
+        )
+        assert created.status_code == 201, created.text
+        deleted = client.delete(
+            f'{CAMPAIGNS_URL}/{created.json()["id"]}', headers=eq_auth_headers
+        )
+        assert deleted.status_code == 204, deleted.text
+
+        db_session.expire_all()
+        assert [
+            entry.snapshot['deadline']
+            for entry in _entries(db_session, eq_org.id)
+            if entry.snapshot is not None
+        ] == [day, day]
 
 
 def _holders_token(

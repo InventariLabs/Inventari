@@ -100,6 +100,9 @@ vi.mock("@/modules/warehouse/hooks/useDocumentApproval", () => ({
 vi.mock("@/modules/warehouse/hooks/useDocumentProfile", () => ({
   useDocumentProfile: () => ({ data: undefined }),
 }));
+vi.mock("@/modules/warehouse/hooks/useDocumentScanSession", () => ({
+  useDocumentScanSession: () => ({ data: undefined }),
+}));
 vi.mock("@/modules/warehouse/hooks/useDocumentPartnerOptions", () => ({
   useDocumentPartnerOptions: () => ({
     fieldProps: { partnersError: null, retryPartners: vi.fn() },

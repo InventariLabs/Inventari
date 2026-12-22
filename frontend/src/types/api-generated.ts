@@ -14010,6 +14010,10 @@ export interface components {
             total_stages?: number | null;
             /** Created At */
             created_at?: string | null;
+            /** Created By */
+            created_by?: string | null;
+            /** Created By Name */
+            created_by_name?: string | null;
             /**
              * Decisions
              * @default []
@@ -14081,6 +14085,8 @@ export interface components {
              * Format: uuid
              */
             location_id: string;
+            /** Shelf Location */
+            shelf_location?: string | null;
             /** Category Id */
             category_id?: string | null;
             /**
@@ -14088,6 +14094,8 @@ export interface components {
              * @default 0
              */
             quantity: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
             /** Purchase Price */
             purchase_price?: string | null;
             /** Currency */
@@ -14299,7 +14307,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "created" | "checkout" | "checkin" | "maintenance" | "status_changed" | "attestation_disputed";
+            kind: "created" | "checkout" | "checkin" | "maintenance" | "status_changed" | "record_changed" | "attestation_disputed";
             /** Id */
             id?: string | null;
             /** Date */
@@ -14338,6 +14346,12 @@ export interface components {
             old_status?: string | null;
             /** New Status */
             new_status?: string | null;
+            /** Action */
+            action?: string | null;
+            /** Changes */
+            changes?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** AssetTimelineResponse */
         AssetTimelineResponse: {
@@ -17397,6 +17411,11 @@ export interface components {
             /** Approval Required */
             approval_required: boolean;
             /**
+             * Value Unknown
+             * @default false
+             */
+            value_unknown: boolean;
+            /**
              * Workflow Configured
              * @default false
              */
@@ -17849,6 +17868,8 @@ export interface components {
             source_location_name?: string | null;
             /** Target Location Name */
             target_location_name?: string | null;
+            /** Document Date */
+            document_date?: string | null;
             /** Backorder Id */
             backorder_id?: string | null;
             /** Corrects Document Type */
@@ -17902,6 +17923,8 @@ export interface components {
             moved_line_count: number;
             /** Done Line Count */
             done_line_count: number;
+            /** Handled Line Count */
+            handled_line_count: number;
             /** Unit Progress */
             unit_progress: components["schemas"]["DocumentUnitProgressSchema"][];
             /** First Lines */
@@ -18298,6 +18321,8 @@ export interface components {
             /** Currency */
             currency: string | null;
             approval?: components["schemas"]["ApprovalSnapshot"] | null;
+            /** Status History */
+            status_history?: components["schemas"]["DocumentStatusChangeSchema"][];
             /**
              * Hold Stood Down
              * @default false
@@ -18366,6 +18391,30 @@ export interface components {
          * @enum {string}
          */
         DocumentStatus: "DRAFT" | "PENDING_APPROVAL" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+        /**
+         * DocumentStatusChangeSchema
+         * @description One step on a document's status timeline.
+         */
+        DocumentStatusChangeSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Old Status */
+            old_status?: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed By */
+            changed_by?: string | null;
+            /** Changed By Name */
+            changed_by_name?: string | null;
+        };
         /**
          * DocumentSummary
          * @description Minimal document summary used in correction references.
@@ -18711,6 +18760,10 @@ export interface components {
             effective_expiry_date?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /** Reserved Quantity */
+            reserved_quantity?: string | null;
+            /** Available Quantity */
+            available_quantity?: string | null;
             /** Production Order Number */
             production_order_number?: string | null;
             /**
@@ -20572,6 +20625,10 @@ export interface components {
             effective_expiry_date?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /** Reserved Quantity */
+            reserved_quantity?: string | null;
+            /** Available Quantity */
+            available_quantity?: string | null;
             /** Production Order Number */
             production_order_number?: string | null;
             /**
@@ -22596,6 +22653,11 @@ export interface components {
             is_completed: boolean;
             /** Picking Session Id */
             picking_session_id?: string | null;
+            /**
+             * Picking Open
+             * @default false
+             */
+            picking_open: boolean;
         };
         /** MealPlanEntryUpdate */
         MealPlanEntryUpdate: {
@@ -24435,6 +24497,16 @@ export interface components {
             ended_at: string | null;
             /** Shipped On */
             shipped_on: string | null;
+            /** Payment State */
+            payment_state: string;
+            /** Paid */
+            paid: string;
+            /** Owed Now */
+            owed_now: string;
+            /** Balance To Return */
+            balance_to_return: string;
+            /** Due On */
+            due_on: string | null;
             /** Customer Reference */
             customer_reference: string | null;
             /** Note */
@@ -24446,6 +24518,8 @@ export interface components {
         };
         /** PageOrderLine */
         PageOrderLine: {
+            /** Product Id */
+            product_id: string | null;
             /** Name */
             name: string;
             /** Unit */
@@ -27565,6 +27639,8 @@ export interface components {
             merged?: boolean | null;
             /** Location Name */
             location_name?: string | null;
+            /** Location Id */
+            location_id?: string | null;
             /** At Partner Name */
             at_partner_name?: string | null;
             /** Name */
@@ -28779,6 +28855,8 @@ export interface components {
             quantity_ordered: string;
             /** Quantity Received */
             quantity_received: string;
+            /** Quantity Held */
+            quantity_held?: string | null;
             /** Unit Price */
             unit_price: string | null;
             /** Uom Id */
@@ -29225,6 +29303,8 @@ export interface components {
             /** Currency */
             currency: string | null;
             approval?: components["schemas"]["ApprovalSnapshot"] | null;
+            /** Status History */
+            status_history?: components["schemas"]["DocumentStatusChangeSchema"][];
             /**
              * Hold Stood Down
              * @default false
@@ -30249,6 +30329,78 @@ export interface components {
             amount?: number | string | null;
             /** Sort Order */
             sort_order?: number | null;
+        };
+        /**
+         * RecipeDetail
+         * @description One recipe as its own page reads it.
+         */
+        RecipeDetail: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Instructions */
+            instructions?: string | null;
+            /**
+             * Servings
+             * @default 1
+             */
+            servings: number;
+            /** Prep Time Minutes */
+            prep_time_minutes?: number | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Tags */
+            tags?: string[] | null;
+            /**
+             * Is Favorite
+             * @default false
+             */
+            is_favorite: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Dish Template Id */
+            dish_template_id?: string | null;
+            /**
+             * Ingredients
+             * @default []
+             */
+            ingredients: components["schemas"]["RecipeIngredient"][];
+            /**
+             * Allergens
+             * @default []
+             */
+            allergens: string[];
+            /**
+             * Picking Open
+             * @default false
+             */
+            picking_open: boolean;
         };
         /**
          * RecipeFromCulinaryCreate
@@ -31977,6 +32129,8 @@ export interface components {
             customer_reference?: string | null;
             /** Note */
             note?: string | null;
+            /** Replaces */
+            replaces?: string | null;
         };
         /** SentOrder */
         SentOrder: {
@@ -35715,6 +35869,20 @@ export interface components {
              * @default false
              */
             events_unknown: boolean;
+            /** Disable After Failures */
+            disable_after_failures: number;
+            /** Next Retry At */
+            next_retry_at: string | null;
+            /** Missed Events */
+            missed_events: number;
+            /** Last Error */
+            last_error: string | null;
+            /** Last Error Cause */
+            last_error_cause?: string | null;
+            /** Last Error Cause Values */
+            last_error_cause_values?: {
+                [key: string]: string;
+            } | null;
             /**
              * Created At
              * Format: date-time
@@ -36182,8 +36350,6 @@ export interface components {
             barcode?: string | null;
             /** Quantity */
             quantity?: number | string;
-            /** Identify */
-            identify?: boolean;
             /** Batch Number */
             batch_number?: string | null;
             /** Expiry Date */
@@ -43990,6 +44156,8 @@ export interface operations {
                 include_inside?: boolean;
                 /** @description Leave out the records of a vertical module, the way the general lists do, so the place's count and its list agree. */
                 exclude_module_contexts?: boolean;
+                /** @description Also say, on each record, how much of it other documents reserve and how much of it can still be taken. */
+                include_availability?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -51309,7 +51477,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Recipe"];
+                    "application/json": components["schemas"]["RecipeDetail"];
                 };
             };
             /** @description Validation Error */
@@ -57613,6 +57781,8 @@ export interface operations {
         parameters: {
             query?: {
                 search?: string | null;
+                /** @description Only documents whose number holds this text. */
+                number?: string | null;
                 /** @description IN|OUT|INT|INTERNAL_IN|INTERNAL_OUT|CORRECTION|ADJUSTMENT|SCRAP. Legacy codes PZ/WZ/MM/PW/RW are accepted and normalized. Several types may be given comma-separated (IN,OUT). */
                 type?: string | null;
                 /** @description DRAFT|CONFIRMED|PENDING_APPROVAL|COMPLETED|CANCELLED, or several joined by commas */
@@ -61243,6 +61413,8 @@ export interface operations {
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;
+                /** @description Only documents whose number holds this text; the date window then does not apply. */
+                number?: string | null;
             };
             header?: never;
             path?: never;
@@ -61289,6 +61461,8 @@ export interface operations {
                 group_key?: string;
                 offset?: number;
                 limit?: number;
+                /** @description Only documents whose number holds this text; the date window then does not apply. */
+                number?: string | null;
             };
             header?: never;
             path?: never;
@@ -61331,6 +61505,8 @@ export interface operations {
                 location_id?: string | null;
                 /** @description type | partner | location | month */
                 group_by?: string;
+                /** @description Only documents whose number holds this text; the date window then does not apply. */
+                number?: string | null;
             };
             header?: never;
             path?: never;

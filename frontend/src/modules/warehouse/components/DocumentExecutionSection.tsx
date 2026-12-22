@@ -14,7 +14,10 @@ import { Card } from "@/components/ui/Card";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { groupLinesByUnit } from "@/lib/unitQuantities";
 import {
+  figureOwner,
   getDocumentLineStatus,
+  handledLinesSummary,
+  isHandledLineStatus,
   isRaisedTypedCount,
   lineCorrectionDelta,
   lineExecutedQuantity,
@@ -64,8 +67,9 @@ const formatQuantity = (value: number) =>
  * A unit's summed quantity is one product's own measure only while the unit
  * holds one product: two batches of the same product are still eight pieces
  * of it. So each group also says how many products it covers, and a named
- * unit that mixes several is left out of every figure — "6/10 pcs." for two
- * products of three and seven is a number about no product.
+ * unit that mixes several keeps its sum only with that count beside it —
+ * "10/10 pcs. (2 products)", never a bare figure that reads as one
+ * product's own.
  */
 function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
   // A correction's lines are signed deltas on the document it corrects, and
@@ -120,28 +124,27 @@ function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
   );
 }
 
-/**
- * The groups whose sum is one product's own measure. A group with no unit
- * never named a measure, and its bare quantity already says so; a group that
- * mixes products has no figure of its own at all.
- */
-function printableGroups(groups: UnitQuantities[]): UnitQuantities[] {
-  return groups.filter(
-    (group) => group.unit === null || group.productCount <= 1,
-  );
-}
-
-/** Some unit adds up several products, so no figure speaks for them all. */
+/** Some unit adds up several products, so its figure has to say whose it is. */
 function mixesProducts(groups: UnitQuantities[]): boolean {
   return groups.some((group) => group.unit !== null && group.productCount > 1);
 }
 
 /**
- * Where one unit mixes products, the figures still printed measure only part
- * of the document: each says which product it is.
+ * Where one unit mixes products, a figure measures only part of the document:
+ * each says which product it is, or how many products it adds up.
  */
-function whose(group: UnitQuantities, partial: boolean): string {
-  return partial && group.productName ? ` (${group.productName})` : "";
+function whose(
+  t: TranslateFn,
+  group: UnitQuantities,
+  partial: boolean,
+): string {
+  if (!partial) return "";
+  const owner = figureOwner(
+    t,
+    group.unit === null ? 1 : group.productCount,
+    group.productName,
+  );
+  return owner ? ` (${owner})` : "";
 }
 
 function unitSuffix(t: TranslateFn, unit: string | null): string {
@@ -154,12 +157,10 @@ function formatAmounts(
   t: TranslateFn,
   groups: UnitQuantities[],
   pick: (group: UnitQuantities) => number,
-  partial = false,
 ): string {
   return groups
     .map(
-      (group) =>
-        `${formatQuantity(pick(group))}${unitSuffix(t, group.unit)}${whose(group, partial)}`,
+      (group) => `${formatQuantity(pick(group))}${unitSuffix(t, group.unit)}`,
     )
     .join(" · ");
 }
@@ -173,7 +174,7 @@ function formatPairs(
   return groups
     .map(
       (group) =>
-        `${formatQuantity(group.executed)}/${formatQuantity(group.planned)}${unitSuffix(t, group.unit)}${whose(group, partial)}`,
+        `${formatQuantity(group.executed)}/${formatQuantity(group.planned)}${unitSuffix(t, group.unit)}${whose(t, group, partial)}`,
     )
     .join(" · ");
 }
@@ -214,7 +215,8 @@ interface SummaryContext {
   isCorrection: boolean;
   isExecutionPhase: boolean;
   singleUnit: boolean;
-  doneCount: number;
+  handledCount: number;
+  exceptionCount: number;
   executedQuantity: number;
   plannedQuantity: number;
   addedQty: number;
@@ -229,10 +231,10 @@ interface SummaryContext {
  * named. The quantity half keeps one pair per unit: a catalogue names a
  * quantity, never a common measure for unlike ones.
  *
- * A unit that holds several products has no quantity of its own, so its pair
- * is left out and the finished positions stand in its place — the rule the
- * receiving summary and the documents list already follow. Each product's
- * own quantity stays on the line list.
+ * A unit that holds several products keeps its pair, labelled with how many
+ * products it adds up, so no unit drops out of the card — the rule the
+ * receiving summary and the documents list follow too. Each product's own
+ * quantity stays on the line list.
  */
 function buildSummaryText(
   t: TranslateFn,
@@ -243,33 +245,39 @@ function buildSummaryText(
     isCorrection,
     isExecutionPhase,
     singleUnit,
-    doneCount,
+    handledCount,
+    exceptionCount,
     executedQuantity,
     plannedQuantity,
     addedQty,
     removedQty,
     groups,
   } = context;
-  const printedGroups = printableGroups(groups);
   const partial = mixesProducts(groups);
-  const lineCount = t("detail.executionSummaryLines", {
-    doneLines: doneCount,
-    totalLines: document.lines.length,
-  });
+  const lineCount = handledLinesSummary(
+    t,
+    handledCount,
+    document.lines.length,
+    exceptionCount,
+  );
   if (isCorrection) {
     // A correction has no done lines: its deltas are aimed at the document it
     // corrects, and a minus is not less progress than a plus. The line list
     // and the printout never show a line's status here, and neither does this
-    // sentence — a mixed unit leaves nothing true to count, so the card just
-    // keeps its line tile.
-    if (printedGroups.length === 0) return null;
+    // sentence.
+    if (groups.length === 0) return null;
+    // A correction states product changes, not a unit's progress: its figures
+    // take no product-count label, which belongs beside a unit's total in the
+    // progress summary instead.
     return t("detail.correctionSummary", {
-      added: singleUnit
-        ? formatQuantity(addedQty)
-        : formatAmounts(t, printedGroups, (group) => group.added, partial),
-      removed: singleUnit
-        ? formatQuantity(removedQty)
-        : formatAmounts(t, printedGroups, (group) => group.removed, partial),
+      added:
+        singleUnit && !partial
+          ? formatQuantity(addedQty)
+          : formatAmounts(t, groups, (group) => group.added),
+      removed:
+        singleUnit && !partial
+          ? formatQuantity(removedQty)
+          : formatAmounts(t, groups, (group) => group.removed),
     });
   }
   // A quantity is only a measurement with its unit: a single-unit sentence
@@ -281,18 +289,16 @@ function buildSummaryText(
   if (isExecutionPhase) {
     if (singleUnit && !namedUnit) {
       return t("detail.executionSummaryDetailed", {
-        doneLines: doneCount,
-        totalLines: document.lines.length,
+        lineSummary: lineCount,
         doneUnits: formatQuantity(executedQuantity),
         plannedUnits: formatQuantity(plannedQuantity),
       });
     }
-    return printedGroups.length === 0
+    return groups.length === 0
       ? lineCount
       : t("detail.executionSummaryDetailedPerUnit", {
-          doneLines: doneCount,
-          totalLines: document.lines.length,
-          progress: formatPairs(t, printedGroups, partial),
+          lineSummary: lineCount,
+          progress: formatPairs(t, groups, partial),
         });
   }
   if (singleUnit && !namedUnit) {
@@ -301,10 +307,10 @@ function buildSummaryText(
       expected: formatQuantity(plannedQuantity),
     });
   }
-  return printedGroups.length === 0
+  return groups.length === 0
     ? lineCount
     : t("detail.executionSummaryPerUnit", {
-        progress: formatPairs(t, printedGroups, partial),
+        progress: formatPairs(t, groups, partial),
       });
 }
 
@@ -410,6 +416,7 @@ export function DocumentExecutionSection({
   const partialCount = lineStatuses.filter((s) => s === "PARTIAL").length;
   const exceptionCount = lineStatuses.filter((s) => s === "EXCEPTION").length;
   const doneCount = lineStatuses.filter((s) => s === "DONE").length;
+  const handledCount = lineStatuses.filter(isHandledLineStatus).length;
   const remainingCount = pendingCount + partialCount + exceptionCount;
   const needsAttention = remainingCount > 0;
 
@@ -520,7 +527,8 @@ export function DocumentExecutionSection({
     isCorrection,
     isExecutionPhase,
     singleUnit,
-    doneCount,
+    handledCount,
+    exceptionCount,
     executedQuantity,
     plannedQuantity,
     addedQty,

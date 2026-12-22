@@ -496,6 +496,7 @@ class TestDocumentCreation:
         client: TestClient,
         doc_auth_headers: dict[str, str],
         doc_stock_item: Item,
+        doc_source_location: StorageLocation,
     ) -> None:
         """A document that takes goods off a shelf names the record it takes,
         and confirming refuses a line that names none. The duplicate dropped
@@ -507,6 +508,7 @@ class TestDocumentCreation:
             json={
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_source_location.id),
                 'lines': [_picked_line(doc_stock_item, 2)],
             },
         )
@@ -530,6 +532,7 @@ class TestDocumentCreation:
         client: TestClient,
         doc_auth_headers: dict[str, str],
         doc_stock_item: Item,
+        doc_source_location: StorageLocation,
         db_session: Session,
     ) -> None:
         """A record deleted since the original was written is not offered to
@@ -541,6 +544,7 @@ class TestDocumentCreation:
             json={
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_source_location.id),
                 'lines': [_picked_line(doc_stock_item, 2)],
             },
         )
@@ -3359,6 +3363,62 @@ class TestDocumentProfileAPI:
         assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
         number = confirmed.json()['number']
         assert number.startswith('WZ/')
+
+    def test_a_saved_label_names_the_next_receipts(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template: ProductTemplate,
+    ) -> None:
+        """The receipt series writes the label the profile table holds.
+
+        A label saved through the profile (not only one shipped by a preset)
+        turns the next receipt's number to that label, and later receipts
+        count on under it.
+        """
+        saved = client.put(
+            '/api/v1/warehouse/profile',
+            headers=doc_auth_headers,
+            json={
+                'numbering_format': '{TYPE_LABEL}/{YEAR}/{SEQ:04d}',
+                'number_padding': 4,
+                'type_labels': {'IN': 'PZ', 'OUT': 'WZ'},
+            },
+        )
+        assert saved.status_code == status.HTTP_200_OK, saved.text
+
+        numbers: list[str] = []
+        for _ in range(2):
+            created = client.post(
+                '/api/v1/warehouse/documents',
+                headers=doc_auth_headers,
+                json={
+                    'type': 'IN',
+                    'partner_id': str(doc_partner.id),
+                    'target_location_id': str(doc_target_location.id),
+                    'lines': [
+                        {
+                            'product_template_id': str(doc_template.id),
+                            'expected_quantity': 1,
+                            'unit': 'pcs',
+                        }
+                    ],
+                },
+            )
+            assert created.status_code == status.HTTP_201_CREATED, created.text
+            confirmed = client.patch(
+                f'/api/v1/warehouse/documents/{created.json()["id"]}/confirm',
+                headers=doc_auth_headers,
+            )
+            assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+            numbers.append(confirmed.json()['number'])
+
+        assert numbers[0].startswith('PZ/')
+        assert numbers[0].endswith('/0001')
+        assert numbers[1].startswith('PZ/')
+        assert numbers[1].endswith('/0002')
 
 
 @pytest.mark.integration

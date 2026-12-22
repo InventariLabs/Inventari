@@ -33,10 +33,10 @@ describe("documentConfirmation", () => {
     });
   });
 
-  it("keeps the confirmer, dated at the approval, on a document the approval let through", () => {
-    // The approval does not overwrite the confirmation: the person who
-    // confirmed the document keeps their name, and the moment is when the
-    // document became confirmed.
+  it("keeps the confirmer dated at the submission, not the approval, on a document the approval let through", () => {
+    // The approval does not overwrite or move the confirmation: the worker
+    // confirmed the document at their own moment, and the approval is a
+    // separate act dated by the approval's own decision.
     expect(
       documentConfirmation({
         status: "CONFIRMED",
@@ -44,7 +44,7 @@ describe("documentConfirmation", () => {
         approval: approved(),
       }),
     ).toEqual({
-      at: "2026-10-10T10:00:00Z",
+      at: "2026-10-10T09:00:00Z",
       by: "u-submitter",
       byName: "Rita Requester",
     });

@@ -75,8 +75,8 @@
     "empty": {
       "title": "Rien n'a encore bougé",
       "description": "Les mouvements sont enregistrés lors des réceptions, des sorties et des transferts entre emplacements.",
-      "filtered_one": "Aucun mouvement ne correspond au filtre appliqué ({{filters}}). Retirez-le pour élargir le journal.",
-      "filtered_other": "Aucun mouvement ne correspond aux filtres appliqués ({{filters}}). Retirez-en un pour élargir le journal.",
+      "filtered_one": "Filtre actif ({{filters}}). Effacez-le pour élargir le registre.",
+      "filtered_other": "Filtres actifs ({{filters}}). Effacez-les pour élargir le registre.",
       "filterNames": {
         "direction": "direction : {{value}}",
         "location": "emplacement : {{value}}",
@@ -182,9 +182,9 @@
     "empty": {
       "title": "Aucun stock enregistré",
       "description": "Le stock apparaît ici après une réception, un inventaire ou une production.",
-      "filteredTitle": "Rien ne correspond ici",
-      "filtered_one": "Rien ne correspond au filtre appliqué ({{filters}}). Retirez-le pour élargir la liste.",
-      "filtered_other": "Rien ne correspond aux filtres appliqués ({{filters}}). Retirez-en un pour élargir la liste.",
+      "filteredTitle": "Aucun produit correspondant",
+      "filtered_one": "Filtre actif ({{filters}}). Effacez-le pour élargir la liste.",
+      "filtered_other": "Filtres actifs ({{filters}}). Effacez-les pour élargir la liste.",
       "filterNames": {
         "location": "emplacement : {{value}}",
         "product": "produit : {{value}}",
@@ -323,5 +323,6 @@
     },
     "openStatsSettings": "Ouvrir les réglages des Statistiques",
     "askAdministrator": "L’administration de votre organisation peut l’activer."
-  }
+  },
+  "clearFilters": "Effacer les filtres"
 }

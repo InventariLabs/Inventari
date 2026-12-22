@@ -16,6 +16,8 @@ export interface OrderToSend {
   customer_reference: string | null;
   note: string | null;
   lines: WantedLine[];
+  /** A waiting order withdrawn as this one is written. */
+  replaces?: string;
 }
 
 const ROOT = "/public/order-link";

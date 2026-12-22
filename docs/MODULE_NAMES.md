@@ -98,7 +98,7 @@ and must name each key from this catalog, not from a vocabulary of its own.
 
 A **workspace mode** is a product profile (`app.core.product_profiles.PRODUCT_PROFILES`) —
 the set of modules, seeds, theme and branding a user picks in the onboarding wizard and can
-change later in Settings → Organization modules. Three ship with Inventari. Their names are the second
+change later in Settings → Workspace mode. Three ship with Inventari. Their names are the second
 layer of user-visible naming and follow the module rules above, restated here for the
 profile registry:
 
@@ -220,7 +220,8 @@ Rules:
 | Quantity set aside for something | **Reserved** | Zarezerwowane | Reserviert | Réservé | Reservado | Reservado | spoken for, promised, committed, held | "Spoken for" appeared nowhere else, and "reserved" is the column header beside it. |
 | What may still be given away | **Available** | Dostępne | Verfügbar | Disponible | Disponible | Disponível | free, spare, left (as a column) | Always on hand minus reserved. |
 | Taking quantity off stock (any reason) | **Remove** (from stock) | Zdejmij (ze stanu) | Entfernen | Retirer | Retirar | Remover (do estoque) | consume, take off, deduct, abbuchen, quitar | The dialog asks a reason, so the act is wider than "consumed". |
-| The reason or the resulting status when it was used up | **Consumed** | Zużyte | Verbraucht | Consommé | Consumido | Consumido | used up, spent | It is one reason among several (used, expired, damaged), and the ledger's own code. |
+| The reason stock left because it was used up | **Consumed** | Zużyte | Verbraucht | Consommé | Consumido | Consumido | used up, spent | It is one reason among several (used, expired, damaged), and the ledger's own code. |
+| The status of a record that has nothing left | **Out of stock** | Wyczerpane | Nicht vorrätig | Épuisé | Agotado | Esgotado | used up, Consumed (as a status) | Goods that were sold end here too, and they were not consumed. |
 | Putting a product somewhere else | **Move** | Przenieś | Verschieben | Déplacer | Mover | Mover | relocate, shift, transfer (as a verb) | One action, one name (§14.4). |
 | One line of the register of what moved | **Movement** | Ruch | Bewegung | Mouvement | Movimiento | Movimentação | transaction, transfer (as a noun) | The register is "Stock movements". |
 | The internal-transfer *document* | **Transfer** | Przesunięcie (MM) | Umlagerung | Transfert | Transferencia | Transferência (MM) | — | A document type of the `warehouse` module, not a verb: the exempt use of the word. |

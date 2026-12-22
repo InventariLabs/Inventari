@@ -1,6 +1,6 @@
 import re
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, tzinfo
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -15,7 +15,8 @@ from app.core.public_api import core_api
 
 from . import document_types as dt
 from ._document_current import attach_current_figures_async
-from ._document_day import zone_name
+from ._document_day import local_day, zone_name
+from ._document_status_history import attach_status_history_async
 from ._line_reversals import (
     applied_correction_deltas_async,
     correctable_quantities_async,
@@ -128,8 +129,11 @@ _LIST_LINE_COLUMNS = (
 )
 
 
-def document_list_row(document: Document) -> DocumentListRowSchema:
+def document_list_row(document: Document, tz: tzinfo) -> DocumentListRowSchema:
     """One row of the documents list: the document, its lines summed.
+
+    ``tz`` is the organization's zone, which says the day an undated document
+    is filed under.
 
     The unit groups keep the order the lines first name them in, as the
     detail screen lists the lines.
@@ -140,6 +144,12 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
     # moved lead and are counted apart, so the sentence names what happened.
     moved = [line for line in lines if line.done_quantity]
     done = [line for line in lines if line.line_status == DocumentLineStatus.DONE.value]
+    handled = [
+        line
+        for line in lines
+        if line.line_status
+        in (DocumentLineStatus.DONE.value, DocumentLineStatus.EXCEPTION.value)
+    ]
     named = (
         [*moved, *(line for line in lines if not line.done_quantity)]
         if document.status == DocumentStatus.COMPLETED.value
@@ -174,6 +184,9 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
                 for field in DocumentListRowSchema.model_fields
                 if hasattr(document, field)
             },
+            'document_date': (
+                document.scheduled_date or local_day(document.created_at, tz)
+            ),
             'source_location_name': (
                 document.source_location.name if document.source_location else None
             ),
@@ -183,6 +196,7 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
             'line_count': len(lines),
             'moved_line_count': len(moved),
             'done_line_count': len(done),
+            'handled_line_count': len(handled),
             'unit_progress': list(progress.values()),
             'first_lines': [
                 DocumentListLineSchema.model_validate(line)
@@ -221,6 +235,14 @@ async def _attach_corrected_types(
             doc.corrects_document_type = types.get(doc.corrects_document_id)  # type: ignore[attr-defined]
 
 
+async def document_answer_async(
+    db: AsyncSession, org_id: UUID, document: Document
+) -> DocumentSchema:
+    """A document as a mutation answers with it, timeline included."""
+    await attach_status_history_async(db, org_id, document)
+    return DocumentSchema.model_validate(document)
+
+
 async def get_document(
     db: AsyncSession,
     org_id: UUID,
@@ -256,6 +278,7 @@ async def get_document(
         await _attach_stock_used_since(db, org_id, doc)
         await _attach_source_orders(db, org_id, doc)
         await attach_current_figures_async(db, org_id, doc)
+        await attach_status_history_async(db, org_id, doc)
         doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
             db, org_id, doc.partner_id
         )
@@ -587,6 +610,7 @@ async def list_documents(
     org_id: UUID,
     *,
     search: str | None = None,
+    number: str | None = None,
     doc_type: str | None = None,
     status: str | None = None,
     discrepancy_code: str | None = None,
@@ -629,6 +653,8 @@ async def list_documents(
         conditions.append(Document.id.in_(target_ids))
 
     conditions += _module_filter_conditions(module_filters or [])
+
+    conditions += [number_matches(number)] if number else []
 
     if search:
         pattern = f'%{escape_ilike(search.strip())}%'

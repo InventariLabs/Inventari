@@ -90,7 +90,7 @@ describe("ItemDetailOverview — where the record is", () => {
     // place's own name means nothing to the person reading it.
     renderOverview({ item: item({}), storages: [shelf, consumed] });
 
-    expect(screen.getByText("Consumed")).toBeInTheDocument();
+    expect(screen.getByText("Out of stock")).toBeInTheDocument();
     expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
     // And the way back is named on the record itself, not left to a URL.
     const hint = screen.getByText(/brings it back to a location/i);
@@ -98,6 +98,15 @@ describe("ItemDetailOverview — where the record is", () => {
     // The Add action appears only once the record stands on a shelf again.
     expect(hint).toHaveTextContent(/after that you can add/i);
     expect(hint).not.toHaveTextContent(/"Add"/);
+  });
+
+  it("keeps the shelf a used-up record left, and says the way back", () => {
+    const usedUp = item({ metadata: { emptied_from: "loc-1" } });
+    renderOverview({ item: usedUp, storages: [shelf, consumed] });
+
+    expect(screen.getByText("Out of stock")).toBeInTheDocument();
+    expect(screen.getByText("Previously: Cold Storage")).toBeInTheDocument();
+    expect(screen.getByText(/returns it to Cold Storage/i)).toBeInTheDocument();
   });
 
   it("names a thrown-away record as a loss, not as something consumed", () => {
@@ -112,7 +121,7 @@ describe("ItemDetailOverview — where the record is", () => {
     });
 
     expect(screen.getByText("Inventory loss")).toBeInTheDocument();
-    expect(screen.queryByText("Consumed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Out of stock")).not.toBeInTheDocument();
     // The note says what happened, the same way the place does.
     expect(
       screen.getByText(/^Inventory loss: the system/i),

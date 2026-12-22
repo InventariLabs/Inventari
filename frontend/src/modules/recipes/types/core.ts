@@ -15,8 +15,11 @@ export type RecipeIngredient = components["schemas"]["RecipeIngredient"];
 export type RecipeIngredientCreate =
   components["schemas"]["RecipeIngredientCreate"];
 
-/** A recipe, as `GET /recipes/:id` answers. */
+/** A recipe, as the writes that answer with one give it back. */
 export type Recipe = components["schemas"]["Recipe"];
+
+/** A recipe, as `GET /recipes/:id` answers. */
+export type RecipeDetail = components["schemas"]["RecipeDetail"];
 
 /** The recipe list row with the availability counts the list computes. */
 export type RecipeList = components["schemas"]["RecipeList"];

@@ -9,10 +9,7 @@ import {
   useDeleteStorage,
   useCreateStorageHierarchy,
 } from "./useStorageMutations";
-import {
-  useDeleteItemFromStorage,
-  useConsumeItemFromStorage,
-} from "@/modules/spaces/hooks/useStorageItemMutations";
+import { useDeleteItemFromStorage } from "@/modules/spaces/hooks/useStorageItemMutations";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 
@@ -231,53 +228,5 @@ describe("useDeleteItemFromStorage", () => {
       url: "/api/v1/items/item-9",
       body: { reason: "EXPIRED", notes: "went off" },
     });
-  });
-});
-
-describe("useConsumeItemFromStorage", () => {
-  it("consumes one unit as USED by default, so the quick Remove button needs no extra input", async () => {
-    let body: unknown;
-    server.use(
-      http.patch("/api/v1/items/:id/consume", async ({ request }) => {
-        body = await request.json();
-        return HttpResponse.json({ id: "item-9", quantity: "1" });
-      }),
-    );
-    const { result } = renderHook(() => useConsumeItemFromStorage("s1"), {
-      wrapper: createWrapper(),
-    });
-
-    act(() => result.current.mutate({ itemId: "item-9" }));
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(body).toMatchObject({ quantity: 1, reason: "USED" });
-  });
-
-  it("sends the quantity and reason it was given and surfaces a refusal as an error", async () => {
-    const bodies: unknown[] = [];
-    server.use(
-      http.patch("/api/v1/items/:id/consume", async ({ request }) => {
-        bodies.push(await request.json());
-        return bodies.length === 1
-          ? HttpResponse.json({ id: "item-9", quantity: "0" })
-          : HttpResponse.json({ detail: "Not enough" }, { status: 400 });
-      }),
-    );
-    const { result } = renderHook(() => useConsumeItemFromStorage("s1"), {
-      wrapper: createWrapper(),
-    });
-
-    act(() =>
-      result.current.mutate({
-        itemId: "item-9",
-        quantity: 3,
-        reason: "WASTED",
-      }),
-    );
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(bodies[0]).toMatchObject({ quantity: 3, reason: "WASTED" });
-
-    act(() => result.current.mutate({ itemId: "item-9", quantity: 5 }));
-    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

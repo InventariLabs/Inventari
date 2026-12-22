@@ -180,6 +180,10 @@ class TestWebhookEndpointSchemaContract:
             last_triggered_at=None,
             last_status_code=None,
             consecutive_failures=0,
+            disable_after_failures=10,
+            next_retry_at=None,
+            missed_events=0,
+            last_error=None,
             created_at=datetime.now(UTC),
             updated_at=datetime.now(UTC),
         )

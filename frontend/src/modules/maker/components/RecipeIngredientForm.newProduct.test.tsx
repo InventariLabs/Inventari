@@ -84,15 +84,18 @@ describe("RecipeIngredientForm — a product created from the line", () => {
     vi.useRealTimers();
   });
 
-  it("is created in kilograms unless another unit is picked where it is added", async () => {
+  it("is created in the unit picked where it is added", async () => {
     render(<RecipeIngredientForm recipeId="r1" outputTemplateId="tpl-out" />);
 
     await typeIngredient("Malt");
-    // The unit is asked beside the button that creates the product, and it
-    // starts on kilograms: nothing elsewhere on the form holds the button.
+    // The unit is asked beside the button that creates the product, and none
+    // is chosen for the reader.
+    const unit = screen.getByTestId("maker-composition-child-search-uom");
+    expect(unit).toHaveValue("");
     expect(
-      screen.getByTestId("maker-composition-child-search-uom"),
-    ).toHaveValue("kg");
+      await screen.findByTestId("maker-composition-child-search-create"),
+    ).toBeDisabled();
+    fireEvent.change(unit, { target: { value: "kg" } });
     fireEvent.click(
       await screen.findByTestId("maker-composition-child-search-create"),
     );

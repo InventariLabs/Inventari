@@ -274,10 +274,10 @@ class TestPickingSessionQueryCount:
         )
 
         small_count = await _document_line_queries(
-            db, rollback_session_lines_async(db, small.session.id)
+            db, rollback_session_lines_async(db, small.session)
         )
         large_count = await _document_line_queries(
-            db, rollback_session_lines_async(db, large.session.id)
+            db, rollback_session_lines_async(db, large.session)
         )
 
         assert small_count == large_count, (

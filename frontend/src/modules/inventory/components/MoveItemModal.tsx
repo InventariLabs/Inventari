@@ -4,6 +4,7 @@ import { X, Loader2, Move } from "lucide-react";
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { toAmount } from "@/utils/formatters";
 import { useMoveItem } from "@/modules/inventory/hooks/useItemMutations";
 import { Button } from "@/components/ui/Button";
 import { LocationCombobox, useLocationsById } from "@/module-sdk";
@@ -60,6 +61,7 @@ export function MoveItemModal({
   const freezing = useFreezingExpiry(item, selectedStorageId);
   // The whole record moves, so the question and the answer both say how much
   // that is.
+  const hasQuantity = (toAmount(item.quantity) ?? 0) > 0;
   const quantity = formatQuantityLocalized(
     t,
     item.quantity,
@@ -78,10 +80,14 @@ export function MoveItemModal({
         {
           onSuccess: () => {
             toast.success(
-              t("items:quickActions.moveSuccess", {
-                name: item.name,
-                quantity,
-              }),
+              hasQuantity
+                ? t("items:quickActions.moveSuccess", {
+                    name: item.name,
+                    quantity,
+                  })
+                : t("items:quickActions.moveSuccessEmpty", {
+                    name: item.name,
+                  }),
             );
             onSuccess();
           },
@@ -119,10 +125,14 @@ export function MoveItemModal({
 
       <div className="p-5 space-y-4 flex-1 overflow-y-auto">
         <p className="text-sm text-on-secondary">
-          {t("items:quickActions.movePrompt", {
-            name: item.name,
-            quantity,
-          })}
+          {hasQuantity
+            ? t("items:quickActions.movePrompt", {
+                name: item.name,
+                quantity,
+              })
+            : t("items:quickActions.movePromptEmpty", {
+                name: item.name,
+              })}
         </p>
 
         {/* One question, one answer: the destinations are the set the product

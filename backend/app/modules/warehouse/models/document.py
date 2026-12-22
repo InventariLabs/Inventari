@@ -9,10 +9,12 @@ from enum import StrEnum
 from typing import Any, cast
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     Date,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     Numeric,
@@ -361,6 +363,60 @@ class Document(CoreModelBase):
     def cancelled_by_name(self) -> str | None:
         if self.canceller:
             return cast(str | None, self.canceller.full_name or self.canceller.email)
+        return None
+
+
+class DocumentStatusChange(CoreModelBase):
+    """One step on a document's status timeline, with its own time and hand.
+
+    The document row carries only the latest stamp of each kind, and a
+    rejection clears the confirmation while a cancellation leaves it behind;
+    rebuilt from those columns alone, the timeline lost steps and misdated
+    the submission as the decision. Every transition records a row here, so
+    the history is the record and the card reads it back in order.
+
+    ``status`` is the step the document entered. ``REJECTED`` records a
+    refusal that returns the document to a draft, so the ladder names the
+    refusal instead of showing a second draft.
+    """
+
+    __tablename__ = 'document_status_changes'
+    __table_args__ = (
+        Index(
+            'ix_document_status_changes_document',
+            'document_id',
+            'position',
+        ),
+        Index('ix_document_status_changes_organization_id', 'organization_id'),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('organizations.id', ondelete='CASCADE'),
+        nullable=False,
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('documents.id', ondelete='CASCADE'),
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    old_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    #: Order within one document, so two transitions sharing a frozen clock
+    #: or a millisecond still read in the order they happened.
+    position: Mapped[int] = mapped_column(BigInteger, Identity(), nullable=False)
+    changed_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('users.id', ondelete='SET NULL'), nullable=True
+    )
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+    actor = relationship('User', foreign_keys=[changed_by], lazy='selectin')
+
+    @property
+    def changed_by_name(self) -> str | None:
+        if self.actor:
+            return cast(str | None, self.actor.full_name or self.actor.email)
         return None
 
 

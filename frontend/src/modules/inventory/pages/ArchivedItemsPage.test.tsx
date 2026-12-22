@@ -17,6 +17,7 @@ import de from "@/i18n/locales/de/items.json";
 import es from "@/i18n/locales/es/items.json";
 import fr from "@/i18n/locales/fr/items.json";
 import { archivedReasonBadgeKey } from "@/modules/shared/lib/archiveReasons";
+import { serveLocations } from "@/test/serveLocations";
 import ArchivedItemsPage from "./ArchivedItemsPage";
 
 // jsdom's window.location is a static mock here, so navigation is asserted
@@ -414,6 +415,46 @@ describe("ArchivedItemsPage", () => {
     await user.click(screen.getByRole("tab", { name: "Active" }));
 
     expect(mockNavigate).toHaveBeenCalledWith("/inventory/items");
+  });
+
+  it("points from the archive to the used-up products", async () => {
+    mockUseArchivedItems.mockReturnValue(archiveOf(null));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Show out of stock" }));
+
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "/inventory/items?filter=used-up",
+    );
+  });
+
+  it("shows the quantity and place a restore brings back, in the row and in the confirm", async () => {
+    serveLocations([
+      { id: "kitchen", name: "Kitchen" },
+      { id: "fridge", name: "Fridge", parent_id: "kitchen" },
+    ]);
+    mockUseArchivedItems.mockReturnValue(
+      archiveOf({
+        ...archivedRows[1],
+        quantity: "2",
+        uom_symbol: "pcs",
+        location_id: "fridge",
+        shelf_location: null,
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const row = (await screen.findByText("Milk")).closest("tr")!;
+    await waitFor(() => expect(row).toHaveTextContent("2 pcs."));
+    expect(row).toHaveTextContent("Kitchen › Fridge");
+
+    await user.click(screen.getByRole("button", { name: "Restore Milk" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent(
+      "Milk — location: Kitchen › Fridge, quantity: 2 pcs.",
+    );
   });
 
   it("an empty archive speaks about the archive, never about hidden module data", async () => {

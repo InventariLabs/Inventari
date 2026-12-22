@@ -116,7 +116,9 @@ class TestTheStartScreenSaysWhatWaitsForAPerson:
         assert [i.number for i in items] == [nothing_held['number']]
         assert items[0].kind == 'sales_late'
         assert items[0].action_href == f'/sales/orders/{nothing_held["id"]}'
-        assert items[0].sentence == 'The order is late and nothing is reserved for it'
+        assert items[0].sentence == (
+            'The order is late and nothing is reserved for it — Café Aroma'
+        )
 
     def test_the_provider_words_its_sentence_in_the_readers_language(
         self,
@@ -147,5 +149,5 @@ class TestTheStartScreenSaysWhatWaitsForAPerson:
         items = _work_items(async_engine_fixture, sales_org, sales_user)
         assert (
             items[0].sentence
-            == 'Zamówienie jest spóźnione i nic nie jest zarezerwowane'
+            == 'Zamówienie jest spóźnione i nic nie jest zarezerwowane — Café Aroma'
         )

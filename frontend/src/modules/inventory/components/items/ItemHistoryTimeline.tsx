@@ -21,11 +21,13 @@ import { useItemDetailHistory } from "@/modules/inventory/hooks/useItems";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import {
+  idsIn,
   parseChanges,
   UNIT_CHOSEN_REASON,
   type HistoryUnit,
 } from "@/modules/inventory/utils/historyChanges";
 import { useLocationsById } from "@/module-sdk";
+import { useUoms } from "@/modules/shared/hooks/useUoms";
 import { formatDateTime } from "@/utils/formatters";
 import { Button } from "@/components/ui/Button";
 import type { ItemHistory } from "@/types";
@@ -186,6 +188,7 @@ interface HistoryEntryProps {
 
 function HistoryEntry({ entry, locationName, unit }: HistoryEntryProps) {
   const { t, i18n } = useTranslation("items");
+  const { data: units } = useUoms();
   const config = getQuantityChangeIcon(entry.action, entry.changes);
   const Icon = config.icon;
   // The recorded unit choice is a row of its own kind, not a second creation.
@@ -200,6 +203,7 @@ function HistoryEntry({ entry, locationName, unit }: HistoryEntryProps) {
     t,
     locationName,
     unit ?? undefined,
+    units,
   );
   const relativeDate = formatRelativeDate(
     entry.created_at,
@@ -305,19 +309,6 @@ function SourceDocument({
       )}
     </div>
   );
-}
-
-const ID_SHAPE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Every id-shaped string a row's changes mention, wherever it nests. */
-function idsIn(value: unknown): string[] {
-  if (typeof value === "string") return ID_SHAPE.test(value) ? [value] : [];
-  if (Array.isArray(value)) return value.flatMap(idsIn);
-  if (value && typeof value === "object") {
-    return Object.values(value).flatMap(idsIn);
-  }
-  return [];
 }
 
 export default function ItemHistoryTimeline({

@@ -195,10 +195,10 @@
       "memberRemoved": "Mitglied entfernt",
       "joining": "Organisation beitreten…",
       "linkNotFound": "Link nicht gefunden",
-      "linkNotFoundDesc": "Dieser Einladungs-Link ist ungültig oder bereits abgelaufen.",
-      "linkNotFoundNext": "Bitten Sie die Person, die Ihnen die Einladung geschickt hat, um einen neuen Link — sie verwaltet Ihre Organisation.",
+      "linkNotFoundDesc": "Dieser Einladungslink ist ungültig oder bereits abgelaufen.",
+      "linkNotFoundNext": "Bitten Sie die Person, die Ihnen die Einladung geschickt hat, um einen neuen Link.",
       "linkOtherAddress": "Dieser Link gilt für eine andere Adresse",
-      "linkOtherAddressDesc": "Sie sind mit einem Konto angemeldet, dessen E-Mail-Adresse nicht die ist, für die diese Einladung ausgestellt wurde. Melden Sie sich ab und öffnen Sie den Link erneut mit der eingeladenen Adresse.",
+      "linkOtherAddressDesc": "Sie sind als {{email}} angemeldet. Diese Einladung wurde für eine andere Adresse ausgestellt. Melden Sie sich ab, um sie als eingeladene Person anzunehmen.",
       "moduleData": {
         "title": "Moduldaten in allgemeinen Listen",
         "description": "Daten, die ein Modul für sich führt — etwa Geräte — erscheinen nicht in den allgemeinen Produkt- und Ortslisten. Einschalten, um alles in einer Liste zu sehen; nur so kommt man auch an Daten eines abgeschalteten Moduls.",
@@ -320,13 +320,14 @@
       "logoUpload": "Logo hochladen",
       "logoRemove": "Logo entfernen",
       "logoHint": "PNG, JPG, GIF oder WebP bis 5 MB. Wird auf Dokumentdrucken angezeigt.",
-      "joinRequestFailed": "Die Anfrage ist fehlgeschlagen, daher ist unklar, ob die Einladung verwendet wurde. Versuchen Sie es erneut."
+      "joinRequestFailed": "Die Anfrage ist fehlgeschlagen, daher ist unklar, ob die Einladung verwendet wurde. Versuchen Sie es erneut.",
+      "readOnlyHint": "Nur ein Administrator kann diese Angaben ändern."
     },
     "tabs": {
       "general": "Allgemein",
       "people": "Personen",
       "modules": "Module",
-      "myModules": "Module der Organisation",
+      "myModules": "Arbeitsbereich",
       "auditLog": "Auditprotokoll",
       "roles": "Rollen & Rechte",
       "email": "E-Mail",
@@ -385,7 +386,7 @@
       "unknownUser": "Unbekannter Benutzer",
       "allUsers": "Alle Benutzer",
       "actor": {
-        "label": "Akteur",
+        "label": "Art des Urhebers",
         "everyone": "Alle",
         "people": "Personen",
         "apiKeys": "API-Schlüssel",
@@ -447,6 +448,10 @@
         "cost_line_added": "Kostenposition hinzugefügt",
         "cost_line_removed": "Kostenposition entfernt",
         "cost_removed": "Entfernte Kosten",
+        "cost_layers_split": "Bestandskosten aufgeteilt",
+        "kept_quantity": "Menge in diesem Datensatz",
+        "whole_quantity": "Menge vor der Aufteilung",
+        "remainder_item_id": "Datensatz mit der Restmenge",
         "counted_items": "Gezählte Positionen",
         "created_at": "Erstellt",
         "currency": "Währung",
@@ -975,7 +980,15 @@
       "subjects": {
         "pricelist": "Lieferantenpreis",
         "reorderRule": "Nachbestellregel",
-        "workflow": "Freigabe-Workflow: {{target}}"
+        "workflow": "Freigabe-Workflow: {{target}}",
+        "settings": "Moduleinstellungen",
+        "documentProfile": "Belegeinstellungen",
+        "profilePreset": "Belegvorlage: {{name}}",
+        "putawayRule": "Einlagerungsregel",
+        "putawayCapacity": "Lagerplatzkapazität",
+        "putawayLocation": "Einlagerungsplatz",
+        "documentType": "Belegart: {{name}}",
+        "taxRate": "Steuersatz: {{name}}"
       },
       "salesActions": {
         "create": "Erstellt",
@@ -1006,7 +1019,10 @@
         "order_withdrawn": "Bestellung zurückgezogen"
       },
       "loadFailed": "Das Auditprotokoll konnte nicht geladen werden.",
-      "filtersLoadFailed": "Die Listen der Benutzer und Datensatztypen konnten nicht geladen werden, daher können den Filtern Optionen fehlen."
+      "filtersLoadFailed": "Die Listen der Benutzer und Datensatztypen konnten nicht geladen werden, daher können den Filtern Optionen fehlen.",
+      "copyId": "ID kopieren",
+      "moduleEnabled": "Modul aktiviert",
+      "moduleDisabled": "Modul deaktiviert"
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1088,7 +1104,8 @@
       "open": "Moduleinstellungen",
       "saved": "Einstellungen gespeichert",
       "guardName": "Die Moduleinstellungen",
-      "saveFailed": "Die Einstellungen konnten nicht gespeichert werden."
+      "saveFailed": "Die Einstellungen konnten nicht gespeichert werden.",
+      "offHint": "Solange es nicht aktiviert ist, wirkt sich hier nichts aus."
     },
     "modules": {
       "openAppStore": "Module öffnen"
@@ -1173,7 +1190,6 @@
   "messages": {
     "loading": "Wird geladen …",
     "error": "Ein Fehler ist aufgetreten",
-    "success": "Erfolg",
     "confirmDelete": "Sind Sie sicher, dass Sie diesen Eintrag löschen möchten?",
     "saved": "Gespeichert"
   },
@@ -1319,10 +1335,10 @@
   "user": "Benutzer",
   "focusLock": {
     "title": "Es wird nur ein Modul angezeigt",
-    "body": "Dieser Arbeitsbereich zeigt ein Modul, daher sind der App-Start und die Seite „Module“ beiseitegelegt. Öffnen Sie „Module der Organisation“, um alle wieder zu zeigen.",
-    "exit": "„Module der Organisation“ öffnen",
+    "body": "Dieser Arbeitsbereich zeigt ein Modul, daher sind der App-Start und die Seite „Module“ beiseitegelegt. Öffnen Sie „Arbeitsbereich“, um alle wieder zu zeigen.",
+    "exit": "„Arbeitsbereich“ öffnen",
     "unknownTitle": "Angezeigte Module konnten nicht geprüft werden",
-    "unknownBody": "Welche Module dieser Arbeitsbereich zeigt, konnte nicht gelesen werden, daher wird der App-Start nicht angezeigt. Versuchen Sie es erneut oder öffnen Sie „Module der Organisation“.",
+    "unknownBody": "Welche Module dieser Arbeitsbereich zeigt, konnte nicht gelesen werden, daher wird der App-Start nicht angezeigt. Versuchen Sie es erneut oder öffnen Sie „Arbeitsbereich“.",
     "retry": "Erneut versuchen"
   },
   "focusMarker": {
@@ -1394,7 +1410,9 @@
     "trust_core": "Kern",
     "trust_official": "Offiziell",
     "unsignedPackage": "Unsigniertes Paket",
-    "unsignedPackageHint": "Autor und Lizenz sind Angaben des Pakets über sich selbst — niemand bürgt dafür."
+    "unsignedPackageHint": "Autor und Lizenz sind Angaben des Pakets über sich selbst — niemand bürgt dafür.",
+    "requiresConfirm": "{{name}} benötigt außerdem: {{names}}. Alle werden zusammen eingeschaltet.",
+    "requiresConfirmAction": "Alle einschalten"
   },
   "commandPalette": {
     "title": "Befehlspalette",
@@ -1413,7 +1431,11 @@
     "productTotal_one": "{{amount}} in {{count}} Datensatz",
     "productTotal_other": "{{amount}} in {{count}} Datensätzen",
     "searchFailed": "Die Suche ist fehlgeschlagen, daher kann die Liste unvollständig sein. Versuchen Sie es erneut.",
-    "searchForbidden": "Ihr Konto kann nicht alles durchsuchen, daher kann die Liste unvollständig sein. Bitten Sie eine Administratorin oder einen Administrator Ihrer Organisation um Zugriff."
+    "searchForbidden": "Ihr Konto kann nicht alles durchsuchen, daher kann die Liste unvollständig sein. Bitten Sie eine Administratorin oder einen Administrator Ihrer Organisation um Zugriff.",
+    "typeMore": "Geben Sie mindestens 2 Zeichen ein, um zu suchen",
+    "newOrder": "Neuer Auftrag",
+    "takeOrderSwitchOn": "Auftrag annehmen: {{module}} einschalten",
+    "orderKeywords": "Auftrag Aufträge Bestellung Bestellungen Kunde Verkauf Angebot"
   },
   "profiles": {
     "food_home": {
@@ -1644,7 +1666,7 @@
     "notePlaceholder": "Was die Liste nicht sagt",
     "noteRequired": "Beschreiben Sie, was passiert ist, oder wählen Sie einen benannten Grund"
   },
-  "usedUpRecord": "Verbraucht",
+  "usedUpRecord": "Nicht vorrätig",
   "loadingApp": "Inventari wird geladen…",
   "unitsLabel": "Einheiten",
   "launcher": {
@@ -1705,7 +1727,9 @@
   },
   "onHand": {
     "inStock": "Auf Lager: {{quantity}}",
-    "over": "Mehr als die {{quantity}} auf Lager"
+    "inStockAt": "Auf Lager in {{location}}: {{quantity}}",
+    "over": "Mehr als die {{quantity}} auf Lager",
+    "overAt": "Mehr als die {{quantity}} auf Lager in {{location}}"
   },
   "markdown": {
     "bold": "Fett",
@@ -1721,5 +1745,10 @@
   "lengthLimit": {
     "reached": "Grenze von {{max}} Zeichen erreicht; alles Weitere wird weggelassen.",
     "over": "Zu lang: höchstens {{max}} Zeichen."
+  },
+  "moment": {
+    "done": "Ausgeführt: {{moment}}",
+    "created": "Erstellt: {{moment}}",
+    "documentDate": "Belegdatum: {{date}}"
   }
 }

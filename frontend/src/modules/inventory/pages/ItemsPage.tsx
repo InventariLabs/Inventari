@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { pageTotal } from "@/modules/inventory/utils/pageTotal";
+import { emptiedFromId } from "@/modules/inventory/lib/emptiedFrom";
 import type { ItemAggregates, ItemListResponse } from "@/types";
 import type { TranslateFn } from "@/types/i18n";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -61,7 +62,7 @@ function buildItemQueryParams(
     expiring_days: filters.expiringFilter ? 7 : undefined,
     only_low_stock: filters.lowStockFilter || undefined,
     needs_attention: filters.attentionFilter || undefined,
-    // The "show used up" chip: records with nothing left sit outside the
+    // The "show out of stock" chip: records with nothing left sit outside the
     // internal-usage default, so they only join the rows when asked for.
     include_empty: filters.usedUpFilter || undefined,
     // A module chip narrows to the templates it answered with; while its
@@ -187,6 +188,7 @@ function useDateChips(
 function useRowPlaces(items: Item[], storageFilter: string) {
   const places = useLocationsById([
     ...items.map((item) => item.location_id),
+    ...items.map((item) => emptiedFromId(item) ?? ""),
     storageFilter,
   ]);
   const storages = useMemo(() => [...places.byId.values()], [places.byId]);
@@ -395,6 +397,7 @@ export default function ItemsPage() {
     consumeMutation,
     handleConsume,
     handleAddOne,
+    handleBringBack,
     handleDelete,
     handleSwipeExit,
     handleBulkDelete,
@@ -622,6 +625,7 @@ export default function ItemsPage() {
         onItemClick={openProduct}
         onConsume={handleConsume}
         onAddOne={handleAddOne}
+        onBringBack={handleBringBack}
         onEdit={setEditingItemId}
         onDelete={handleDelete}
         onSwipeExit={handleSwipeExit}

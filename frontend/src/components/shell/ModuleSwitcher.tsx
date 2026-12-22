@@ -82,7 +82,7 @@ export function ModuleSwitcher({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex min-w-0 max-w-full items-center gap-1 md:gap-1.5 rounded-lg px-1.5 py-1.5 min-h-11 md:py-1 md:min-h-0 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
+        className="flex min-w-0 max-w-full items-center gap-0.5 sm:gap-1 md:gap-1.5 rounded-lg px-1 sm:px-1.5 py-1.5 min-h-11 md:py-1 md:min-h-0 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
       >
         {/* The icon yields its room to the name on a phone; above `sm`
             there is space for both. */}
@@ -90,13 +90,12 @@ export function ModuleSwitcher({
           size={16}
           className="hidden shrink-0 text-on-muted sm:block"
         />
-        {/* The trigger takes the room the right-hand actions leave, and the
-            name stays on one line inside it whatever the language: a name
-            with a space in it wrapped onto two lines at phone width, and an
-            unbroken word such as "Geräteverfolgung" ran under the search
-            button. It shortens with an ellipsis only when it is wider than
-            that room. */}
-        <span className="min-w-0 truncate">
+        {/* The trigger takes the room the right-hand actions leave, and a
+            name wider than that room takes a second line, which the header
+            is tall enough for: a module is told from another by the whole of
+            its name. A word wider than the room breaks inside itself rather
+            than run under the search button. */}
+        <span className="min-w-0 line-clamp-2 break-words text-left leading-tight">
           {tDyn(activeModule.launcher!.displayName)}
         </span>
         {/* The module it shows starts the name, and what the button does

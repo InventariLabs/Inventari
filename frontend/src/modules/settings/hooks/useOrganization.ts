@@ -208,7 +208,7 @@ export function useJoinOrganization() {
  */
 export function useInvitationCheck(code: string | null, enabled: boolean) {
   return useQuery({
-    queryKey: [...queryKeys.organization.invitations, "check", code] as const,
+    queryKey: queryKeys.organization.invitationPreview(code),
     queryFn: () => organizationsApi.checkInvitation(code ?? ""),
     enabled: enabled && Boolean(code),
     retry: false,

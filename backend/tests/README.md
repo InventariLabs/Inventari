@@ -89,6 +89,7 @@ The full Docker environment must be running: `docker compose up -d`.
 - `@pytest.mark.unit` — tests that need no database (the marker decides, not the folder)
 - `@pytest.mark.integration` — tests that hit PostgreSQL
 - `@pytest.mark.slow` — tests skipped in fast runs
+- `@pytest.mark.stress` — tests that load the database the way a load test does (dozens of connections for minutes); left out of every run unless asked for: `make test-stress`, or `-m stress`
 - `@pytest.mark.async_db` — tests that run against a real `AsyncSession` (asyncpg)
 - `@pytest.mark.module('<name>')` — a test of one module; `app.core.module_test_plugin` creates its fixtures
 

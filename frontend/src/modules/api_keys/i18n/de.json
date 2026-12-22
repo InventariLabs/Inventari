@@ -2,7 +2,7 @@
   "title": "API-Schlüssel",
   "subtitle": "Externen Systemen die Authentifizierung mit Inventari ermöglichen",
   "generateKey": "Neuen Schlüssel generieren",
-  "noKeys": "Keine API-Schlüssel",
+  "noKeys": "Keine aktiven API-Schlüssel",
   "noKeysDescription": "Generieren Sie einen API-Schlüssel, um Skripten, Home Assistant oder anderen Automatisierungen die Verbindung zu ermöglichen.",
   "table": {
     "name": "Name",

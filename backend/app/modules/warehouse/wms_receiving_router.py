@@ -1,5 +1,4 @@
 from dataclasses import asdict
-from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -285,7 +284,6 @@ async def scan_receiving(
                 expiry_suggested=data.expiry_suggested,
                 rejected_expiry_date=data.rejected_expiry_date,
                 may_exceed_over_receipt=may_exceed and confirm_surplus,
-                identify=data.identify,
             )
         return WmsReceiveScanResponse.model_validate(result)
 
@@ -335,7 +333,7 @@ async def short_receive(
             discrepancy_reason=data.discrepancy_reason,
             may_exceed_over_receipt=may_exceed and confirm_surplus,
             replace_scans=data.replace_scans,
-            held_quantity=data.held_quantity or Decimal('0'),
+            held_quantity=data.held_quantity,
         )
     if isinstance(updated, dict):
         return WmsReceiveScanResponse.model_validate(updated)

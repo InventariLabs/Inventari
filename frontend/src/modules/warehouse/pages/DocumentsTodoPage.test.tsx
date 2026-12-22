@@ -483,6 +483,30 @@ describe("DocumentsTodoPage", () => {
     );
   });
 
+  it("opens a session to resume without claiming its task", async () => {
+    viewport({ phone: true });
+    answer(
+      queue([
+        task({
+          assignee_id: null,
+          state: "in_progress",
+          next_action: "resume",
+          stage_holder_name: "Ann",
+        }),
+      ]),
+    );
+    render(<DocumentsTodoPage />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Resume" }));
+
+    // The session may be a colleague's and its screen asks before handing it
+    // over, so nothing is the reader's yet.
+    expect(mutations.assign).not.toHaveBeenCalled();
+    expect(navigateMock).toHaveBeenLastCalledWith(
+      "/warehouse/documents/doc-1#pick",
+    );
+  });
+
   it("leaves choosing a person off a phone's row and names the holder", () => {
     viewport({ phone: true });
     answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
@@ -1829,6 +1853,29 @@ describe("DocumentsTodoPage", () => {
       expect(
         screen.getByRole("button", { name: "Pick 1 selected" }),
       ).toBeInTheDocument();
+    });
+
+    it("does not tick a dispatch that is picked already", () => {
+      answer(
+        queue([
+          task({
+            key: "document:out-5",
+            source_id: "out-5",
+            number: "WZ/5",
+            next_action: "pack",
+          }),
+          task({
+            key: "document:out-6",
+            source_id: "out-6",
+            number: "WZ/6",
+            next_action: "complete",
+          }),
+        ]),
+      );
+      render(<DocumentsTodoPage />);
+
+      expect(screen.queryByLabelText("Select WZ/5")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Select WZ/6")).not.toBeInTheDocument();
     });
 
     it("starts one session over the ticked dispatches, in list order", async () => {

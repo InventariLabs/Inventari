@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -26,7 +27,7 @@ from app.models.item_history import ItemAction
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMoveReferenceType
-from app.models.storage_location import StorageLocation
+from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.uom import Uom
 from app.schemas._common import keyed_by_column
 from app.schemas.item import (
@@ -42,10 +43,13 @@ from app.services.audit_service import (
     log_action_async,
     quantity_unit_of,
 )
+from app.services.valuation_service import ValuationService
 
 from ._consumed_place import (
     bring_back_from_consumed_async,
+    clear_emptied_from,
     file_under_consumed_async,
+    refuse_a_raise_in_virtual_place_async,
 )
 from ._loaded import load_weight_unit, settle_category
 from ._module_owner import resolve_module_owner
@@ -81,6 +85,7 @@ async def update_item(
     *,
     bulk: bool = False,
     if_match: str | None = None,
+    measured_quantity: bool = False,
 ) -> Item:
     """Update item dynamically.
 
@@ -92,6 +97,11 @@ async def update_item(
     moved past is refused before anything is written. The caller reads the
     record under its row lock when it passes one, so nobody moves it between
     this comparison and the write.
+
+    ``measured_quantity`` says the quantity was restated from the weight or
+    volume left in a partly used package, so a counted unit takes its
+    fraction: the caller has checked the number against the unit it was
+    measured in.
     """
     if not if_match_holds(if_match, item.version):
         raise await _stale_edit_refusal_async(db, item)
@@ -131,10 +141,23 @@ async def update_item(
         user,
         context,
         quantity_as_named=item_in.quantity_as_named,
+        measured_quantity=measured_quantity,
     )
     chosen_uom_id = update_data.get('uom_id')
     entered_quantity = update_data.get('quantity')
     await keep_record_in_card_unit_async(db, item, update_data, template_uom_id)
+    # A record that was used up stands in a virtual place and keeps the
+    # shelf it left. Raising its quantity brings it back there before the
+    # stock lock is taken, so the shelf and the virtual place are locked
+    # together, in one order, before the record row.
+    if (
+        'quantity' in update_data
+        and (update_data.get('quantity') or Decimal('0')) > 0
+        and (item.quantity or Decimal('0')) <= 0
+        and 'storage_location_id' not in update_data
+    ):
+        await bring_back_from_consumed_async(db, item)
+        await db.flush()
     # The number the delta is measured from is read under the lock, the same
     # rule the scan path follows: two edits of one record both read the old
     # number before either locked, so each posted its delta against it — the
@@ -164,6 +187,14 @@ async def update_item(
     if 'expiry_date' in update_data:
         await _restate_the_batch_date_async(db, item, update_data['expiry_date'], user)
     _apply_field_updates(item, update_data)
+    if 'quantity' in update_data and (update_data.get('quantity') or Decimal('0')) > (
+        old_quantity or Decimal('0')
+    ):
+        await refuse_a_raise_in_virtual_place_async(db, item)
+    if item.storage_location_id != old_location_id:
+        target = await db.get(StorageLocation, item.storage_location_id)
+        if target is not None and target.usage == LocationUsage.INTERNAL:
+            clear_emptied_from(item)
     # The stock goes to the new shelf first, as the record held it there,
     # and a quantity changed in the same request is then posted where the
     # record now stands — the order a person would do it in, and the only
@@ -174,6 +205,14 @@ async def update_item(
         from_location_id=old_location_id,
         quantity=old_quantity,
         user_id=user.id,
+    )
+    await restate_stock_cost_for_price_change_async(
+        db,
+        item,
+        old_values.get('purchase_price'),
+        update_data.get('purchase_price'),
+        held=old_quantity,
+        organization_id=user.organization_id,
     )
     await _handle_quantity_change(db, item, update_data, old_values, user)
     # Ownership follows the namespaces the record actually carries, so a
@@ -254,6 +293,50 @@ async def _validate_uniqueness(
         )
 
 
+async def restate_stock_cost_for_price_change_async(
+    db: AsyncSession,
+    item: Item,
+    old_price: Decimal | None,
+    new_price: Decimal | None,
+    *,
+    held: Decimal | None,
+    organization_id: UUID | None,
+) -> None:
+    """Carry a corrected purchase price to the stock its own record holds.
+
+    A priced arrival opens a cost layer at the record's price; changing that
+    price afterwards moves that record's open layers by the difference so
+    stock value and every estimate read from the layers (recipes, batches,
+    production) follow the correction, while any freight or other cost
+    already on a layer stays and other records of the same product keep
+    their own value. A layer opened when the record had no price
+    takes the new price itself. What already left stock keeps its cost in
+    the outgoing layer, and the change is dated now, so a report about an
+    earlier instant reads the layer as it was. Clearing the price restates
+    nothing: a receipt's cost does not become zero because the form did.
+
+    *held* is the quantity before the edit: one that changes price and
+    quantity together posts the quantity afterwards.
+    """
+    if (
+        organization_id is None
+        or item.template_id is None
+        or new_price is None
+        or old_price == new_price
+    ):
+        return
+    await ValuationService.restate_open_layers_for_price_change_async(
+        db,
+        organization_id,
+        item.template_id,
+        item.id,
+        Decimal(old_price) if old_price is not None else None,
+        Decimal(new_price),
+        held=held or Decimal('0'),
+        currency=item.currency,
+    )
+
+
 def _build_context(db: AsyncSession, user: UserContextDTO) -> ModuleContext:
     """Build the interceptor module context for this request."""
     return build_module_context(db, user.organization_id, user)
@@ -276,6 +359,7 @@ async def _prepare_update_async(
     context: ModuleContext,
     *,
     quantity_as_named: Decimal | None = None,
+    measured_quantity: bool = False,
 ) -> tuple[dict[str, Any], bool, UUID | None]:
     """The opening steps of an edit, for one record or for each of a batch.
 
@@ -302,6 +386,7 @@ async def _prepare_update_async(
         user,
         confirmed=confirmed_unit,
         quantity_as_named=quantity_as_named,
+        measured_quantity=measured_quantity,
     )
     return update_data, confirmed_unit, template_uom_id
 
@@ -439,6 +524,7 @@ async def _validate_quantity_and_currency(
     *,
     confirmed: bool = False,
     quantity_as_named: Decimal | None = None,
+    measured_quantity: bool = False,
 ) -> UUID | None:
     """Enforce UoM quantity precision, and settle the price's currency.
 
@@ -482,7 +568,13 @@ async def _validate_quantity_and_currency(
         if 'quantity' in update_data and update_data['quantity'] is not None
         else item.quantity
     )
-    if effective_uom_id and effective_quantity is not None:
+    # The number a record already holds, in the unit it already has, states
+    # nothing new: a partly used package stays editable, and a sheet saying
+    # what is there is accepted back.
+    states_quantity = (
+        effective_uom_id != item.uom_id or effective_quantity != item.quantity
+    ) and not measured_quantity
+    if states_quantity and effective_uom_id and effective_quantity is not None:
         from app.services.items._open_package import is_open
         from app.services.uom_service import validate_quantity_precision_async
 
@@ -849,6 +941,32 @@ async def _reference_names(db: AsyncSession, values: dict[str, Any]) -> dict[str
     return names
 
 
+async def _price_terms(
+    db: AsyncSession,
+    item: Item,
+    changed: Mapping[str, tuple[object, object]],
+    old_values: Mapping[str, object],
+) -> tuple[dict[str, object], dict[str, object]]:
+    """What each side of a price change is stated in: its money and its unit.
+
+    A price is per the record's own unit, and neither that unit nor the
+    currency has to move with the figure, so the entry would name neither.
+    Both are empty when the price did not change.
+    """
+    if 'purchase_price' not in changed:
+        return {}, {}
+    before: dict[str, object] = {'currency': old_values.get('currency', item.currency)}
+    after: dict[str, object] = {'currency': item.currency}
+    old_uom_id = old_values.get(
+        'uom_id', changed['uom_id'][0] if 'uom_id' in changed else item.uom_id
+    )
+    for side, uom_id in ((before, old_uom_id), (after, item.uom_id)):
+        unit = await db.get(Uom, uom_id) if uom_id else None
+        if unit is not None:
+            side['price_unit'] = unit.symbol
+    return before, after
+
+
 async def _log_and_emit(
     db: AsyncSession,
     item: Item,
@@ -880,11 +998,9 @@ async def _log_and_emit(
             db, {f: update_data.get(f, changed[f][1]) for f in changed}
         )
     )
-    # An amount reads as money only beside its currency, and an edit of the
-    # price alone does not move the currency, so it would not be named.
-    if 'purchase_price' in changed:
-        before['currency'] = old_values.get('currency', item.currency)
-        after['currency'] = item.currency
+    price_before, price_after = await _price_terms(db, item, changed, old_values)
+    before |= price_before
+    after |= price_after
     # An update that changed nothing is not an event, on the card's history
     # or in the journal. Logging it anyway is how the log filled up with
     # entries whose every field read `x → x`, and a log nobody can read for
@@ -1014,6 +1130,8 @@ async def update_quantity(
     if quantity_update.quantity > 0 and (item.quantity or Decimal('0')) <= 0:
         # Before the posting: the movement lands on the shelf the stock is on.
         await bring_back_from_consumed_async(db, item)
+    if quantity_update.quantity > (item.quantity or Decimal('0')):
+        await refuse_a_raise_in_virtual_place_async(db, item)
 
     old_quantity = await apply_quantity_change_async(
         db,
@@ -1114,6 +1232,9 @@ async def add_to_quantity(
     record's group, ``core_api.items.get_for_update_async`` to read the
     number under the lock, ``update_quantity_async`` to write the figure.
     """
+    if (item.quantity or Decimal('0')) <= 0:
+        await bring_back_from_consumed_async(db, item)
+        await db.flush()
     await lock_record_stock_async(db, item)
     return await update_quantity(
         db,

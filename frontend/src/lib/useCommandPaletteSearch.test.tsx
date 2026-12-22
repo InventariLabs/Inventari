@@ -224,11 +224,11 @@ describe("useCommandPaletteSearch", () => {
       { wrapper: createWrapper() },
     );
     await waitFor(() => expect(result.current.results).toHaveLength(1));
-    expect(result.current.results[0].subtitle).toBe("Used up");
+    expect(result.current.results[0].subtitle).toBe("Out of stock");
 
     await withLanguage("pl", async () => {
       await waitFor(() =>
-        expect(result.current.results[0].subtitle).toBe("Zużyte"),
+        expect(result.current.results[0].subtitle).toBe("Wyczerpane"),
       );
     });
   });

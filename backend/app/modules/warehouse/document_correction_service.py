@@ -13,6 +13,7 @@ from app.core.exceptions import ServiceRejectionError, StockUnavailableError
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_status_history import record_status_change
 from ._document_workflow_helpers import (
     _freeze_print_details,
     build_document_event_payload,
@@ -277,6 +278,13 @@ async def create_correction(
     )
     db.add(correction)
     await db.flush()
+    record_status_change(
+        db,
+        correction,
+        DocumentStatus.DRAFT.value,
+        changed_by=user_id,
+        changed_at=correction.created_at,
+    )
 
     for i, delta in enumerate(correction_lines, start=1):
         ln = delta.get('original_line_number') or delta.get('line_number')
@@ -717,6 +725,29 @@ async def record_count_differences(
     )
     db.add(doc)
     await db.flush()
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.DRAFT.value,
+        changed_by=user_id,
+        changed_at=doc.created_at,
+    )
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.CONFIRMED.value,
+        old_status=DocumentStatus.DRAFT.value,
+        changed_by=user_id,
+        changed_at=now,
+    )
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.COMPLETED.value,
+        old_status=DocumentStatus.CONFIRMED.value,
+        changed_by=user_id,
+        changed_at=now,
+    )
     for number, difference in enumerate(differences, start=1):
         db.add(
             DocumentLine(

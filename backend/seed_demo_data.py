@@ -5420,6 +5420,7 @@ def _create_meal_plan_demo(db, org_id, created_by, *, with_list=True) -> int:
     shopping list beside it is where the planner meets the pantry, so the two
     are seeded together and linked the way the planner links them.
     """
+    from app.modules.recipes._meal_plan_helpers import listed_meals_of
     from app.modules.recipes.models.meal_plan import MealPlan, MealPlanEntry
     from app.modules.recipes.models.recipe import Recipe
     from app.modules.shopping_lists.models import ShoppingList, ShoppingListItem
@@ -5511,6 +5512,13 @@ def _create_meal_plan_demo(db, org_id, created_by, *, with_list=True) -> int:
             )
         )
     db.flush()
+    if shopping_list:
+        # The list was made from these meals; a plan that does not say so
+        # reads as holding meals its list is missing.
+        for entry in plan.entries:
+            db.refresh(entry, ['recipe'])
+        plan.listed_meals = listed_meals_of(plan)
+        db.flush()
     return 1
 
 

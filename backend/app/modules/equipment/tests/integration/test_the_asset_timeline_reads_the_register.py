@@ -169,6 +169,42 @@ class TestAssetTimeline:
         assert changes[1]['new_status'] == 'RETIRED'
         assert changes[0]['date'] >= changes[1]['date']
 
+    async def test_an_edit_of_the_record_is_on_the_timeline(
+        self,
+        real_async_client: AsyncClient,
+        tl_user: User,
+        tl_item: Item,
+    ) -> None:
+        headers = auth_headers_for(tl_user)
+        for serial, block in (
+            ('SN-TL', {'warranty_until': '2020-01-31'}),
+            ('SN-CORRECTED', {}),
+        ):
+            edited = await real_async_client.put(
+                f'/api/v1/items/{tl_item.id}',
+                headers=headers,
+                json={
+                    'serial_number': serial,
+                    'metadata': {
+                        'equipment': {'equipment_status': 'AVAILABLE', **block}
+                    },
+                },
+            )
+            assert edited.status_code == 200, edited.text
+
+        events = await _timeline(real_async_client, tl_user, tl_item.id)
+
+        latest = events[0]
+        assert latest['kind'] == 'record_changed'
+        assert latest['action'] == 'UPDATED'
+        assert latest['changes']['old']['serial_number'] == 'SN-TL'
+        assert latest['changes']['new']['serial_number'] == 'SN-CORRECTED'
+        old_block = latest['changes']['old']['meta_data']['equipment']
+        new_block = latest['changes']['new']['meta_data']['equipment']
+        assert old_block['warranty_until'] == '2020-01-31'
+        assert not new_block.get('warranty_until')
+        assert [e['kind'] for e in events].count('created') == 1
+
     async def test_a_handover_names_both_sides_of_it(
         self,
         real_async_client: AsyncClient,
@@ -461,8 +497,8 @@ class TestAssetTimeline:
             organization_id=tl_item.organization_id,
             item_id=tl_item.id,
             user_id=tl_user.id,
-            action='UPDATED',
-            changes={'name': {'old': 'ThinkPad T480', 'new': 'ThinkPad T490'}},
+            action='CHECKOUT',
+            changes={'assigned_to': 'Anna Nowak'},
         )
         real_async_db_session.add(row)
         await real_async_db_session.commit()
@@ -471,7 +507,7 @@ class TestAssetTimeline:
             monkeypatch.setattr(
                 timeline_module,
                 '_TIMELINE_ACTIONS',
-                ('STATUS_CHANGED', 'UPDATED'),
+                ('STATUS_CHANGED', 'CHECKOUT'),
             )
 
         with caplog.at_level('WARNING'):
@@ -484,7 +520,7 @@ class TestAssetTimeline:
         # vanish from the screen with no trace.
         skips = [r for r in caplog.records if 'cannot name' in r.getMessage()]
         assert len(skips) == 1
-        assert "{'UPDATED': 1}" in skips[0].getMessage()
+        assert "{'CHECKOUT': 1}" in skips[0].getMessage()
 
     async def test_an_unknown_previous_status_is_no_status(
         self,

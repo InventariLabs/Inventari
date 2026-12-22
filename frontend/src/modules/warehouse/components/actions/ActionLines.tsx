@@ -76,6 +76,10 @@ export function ActionLines({
           workspace.lines.findIndex((line) => line._key === key),
         )
       }
+      onChangeQuantity={(key, quantity) => {
+        const index = workspace.lines.findIndex((line) => line._key === key);
+        if (index >= 0) workspace.updateLine(index, { quantity });
+      }}
     />
   );
 }

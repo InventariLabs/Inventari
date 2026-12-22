@@ -6,6 +6,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { BrowserRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/mocks/server";
+import { onePage } from "@/test/mocks/page";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { withLanguage } from "@/test/mocks/i18n";
 import { useFormGuardStore } from "@/store/formGuardStore";
@@ -28,14 +31,20 @@ vi.mock("@/contexts/ModulesContext", async (importOriginal) => {
     await importOriginal<typeof import("@/contexts/ModulesContext")>();
   return {
     ...actual,
-    useModules: () => ({
-      ...actual.useModules(),
-      hiddenModules: moduleVisibility.hidden,
-      enabledModules: [
-        ...actual.useModules().enabledModules,
-        ...moduleVisibility.extraEnabled,
-      ],
-    }),
+    useModules: () => {
+      const modules = actual.useModules();
+      return {
+        ...modules,
+        hiddenModules: moduleVisibility.hidden,
+        enabledModules: [
+          ...modules.enabledModules,
+          ...moduleVisibility.extraEnabled,
+        ],
+        isModuleEnabled: (name: string) =>
+          moduleVisibility.extraEnabled.includes(name) ||
+          modules.isModuleEnabled(name),
+      };
+    },
   };
 });
 afterEach(() => {
@@ -171,6 +180,19 @@ describe("CommandPalette — search relevance", () => {
 
     expect(await screen.findByText("No results")).toBeInTheDocument();
     expect(screen.queryByText("Switch to")).not.toBeInTheDocument();
+  });
+
+  it("says why a single character that matches nothing lists nothing", async () => {
+    const user = userEvent.setup();
+    renderPalette(true);
+
+    const input = await screen.findAllByLabelText(/Search or jump to/i);
+    await user.type(input[0], "%");
+
+    expect(
+      await screen.findByText("Type at least 2 characters to search"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No results")).not.toBeInTheDocument();
   });
 
   it("keeps navigation visible when query matches a module name", async () => {
@@ -711,5 +733,64 @@ describe("CommandPalette — quick actions of a read-only account", () => {
     expect(
       screen.queryByRole("option", { name: "Add new product" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("CommandPalette — taking an order", () => {
+  const saved = account.user;
+
+  beforeEach(() => {
+    mockSearch.mockReturnValue({ results: [], isLoading: false });
+    mockNavigate.mockClear();
+    account.user = { id: 1, role: "admin", permissions: [] };
+    server.use(
+      http.get("*/api/v1/modules/available", () =>
+        HttpResponse.json(onePage([{ name: "sales" }])),
+      ),
+    );
+  });
+
+  afterEach(() => {
+    account.user = saved;
+  });
+
+  it("answers 'zamówienie' with the switch that makes one possible", async () => {
+    const user = userEvent.setup();
+    await withLanguage("pl", async () => {
+      renderPalette();
+      await user.type(
+        (await screen.findAllByRole("combobox"))[0],
+        "zamówienie",
+      );
+
+      await user.click(
+        await screen.findByText(/Przyjmij zamówienie: włącz moduł/),
+      );
+
+      expect(mockNavigate).toHaveBeenCalledWith("/apps?module=sales");
+    });
+  });
+
+  it("opens the new order form once Sales is on", async () => {
+    moduleVisibility.extraEnabled = ["sales"];
+    const user = userEvent.setup();
+    renderPalette();
+    await user.type((await screen.findAllByRole("combobox"))[0], "order");
+
+    await user.click(await screen.findByText("New order"));
+
+    expect(mockNavigate).toHaveBeenCalledWith("/sales/orders/new");
+  });
+
+  it("offers a member nothing they cannot switch on", async () => {
+    account.user = saved;
+    const user = userEvent.setup();
+    renderPalette();
+    await user.type((await screen.findAllByRole("combobox"))[0], "order");
+
+    // Long enough for a catalogue read to have answered, had one been made.
+    await expect(
+      screen.findByText(/Take an order/, {}, { timeout: 500 }),
+    ).rejects.toThrow();
   });
 });

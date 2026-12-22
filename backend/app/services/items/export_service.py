@@ -6,7 +6,7 @@ from uuid import UUID
 
 import pandas as pd
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func, literal_column, or_, select
+from sqlalchemy import and_, func, literal_column, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session, aliased, joinedload
 
@@ -15,13 +15,25 @@ from app.core.async_utils import run_sync_in_thread
 from app.core.contracts import UserContextDTO
 from app.core.location_path import join_location_path
 from app.core.xlsx_export import rows_to_xlsx_response, write_rows_xlsx
+from app.i18n._types import Language
+from app.i18n.service import (
+    get_current_lang,
+    get_unit_label,
+    set_current_lang,
+    stated_quantity,
+)
+from app.i18n.workbook import category_label, workbook_words
 from app.models.category import Category
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
-from app.models.uom import Uom, UomCategory
+from app.models.uom import PIECE_CATEGORY, Uom, UomCategory
 from app.services.items._consumed_place import EMPTIED_FROM
-from app.services.items.weight import CONTINUOUS_UOM_CATEGORIES
+from app.services.items.weight import (
+    CONTINUOUS_UOM_CATEGORIES,
+    PartialPackage,
+    partial_package,
+)
 
 #: What a tracked field names on the product, where the two vocabularies do
 #: not say a field in the same words. A location's tracked-field toggles call
@@ -115,8 +127,9 @@ def _iter_items(
         .join(StorageLocation)
         .options(
             joinedload(Item.category),
-            joinedload(Item.template),
-            joinedload(Item.uom),
+            joinedload(Item.template).joinedload(ProductTemplate.weight_uom),
+            joinedload(Item.template).joinedload(ProductTemplate.volume_uom),
+            joinedload(Item.uom).joinedload(Uom.category),
             joinedload(Item.storage_location).joinedload(StorageLocation.storage_type),
         ),
         organization_id,
@@ -262,7 +275,7 @@ def _meta_entries(
             yield 'custom', k, v
 
 
-def _meta_header(kind: str, key: str, field_labels: dict[str, str]) -> str:
+def _meta_header(kind: str, key: str, field_labels: dict[str, str], custom: str) -> str:
     """The header of a ``meta_data`` column.
 
     Equipment meta columns use the declared field labels (the same source
@@ -273,7 +286,7 @@ def _meta_header(kind: str, key: str, field_labels: dict[str, str]) -> str:
         return f'Nutri: {key}'
     if kind == 'equipment':
         return field_labels.get(key) or key.replace('_', ' ').title()
-    return f'Custom: {field_labels.get(key) or key}'
+    return f'{custom}: {field_labels.get(key) or key}'
 
 
 def _meta_cell(value: object) -> object:
@@ -291,113 +304,70 @@ def _meta_cell(value: object) -> object:
 #: description on screen, and a copy of the catalogue that loses it is not one.
 _ALWAYS_WHEN_CARRIED = frozenset({'sku', 'min_quantity', 'description'})
 
-_SYSTEM_COLS = [
-    'Name',
-    'Quantity',
-    'Unit',
-    'Location',
-    'Category',
-    'Barcode',
-    'Serial Number',
-    'Label Code',
-    'Record ID',
-]
-
-#: The column naming what the weight column counts in: ``kg`` or ``l``.
-_WEIGHT_UNIT = 'Weight Unit'
-
-#: Headers the import wizard maps back onto a product, with the field each
-#: one feeds. Everything else in the sheet is written for the reader and
-#: does not come back — the second sheet of the workbook says which is which.
-_READ_BACK_ON_IMPORT = {
-    'Name': 'product name',
-    'Quantity': 'quantity',
-    'Unit': 'unit',
-    'Location': 'location',
-    'Category': 'category',
-    'Barcode': 'barcode',
-    'Serial Number': 'serial number',
-    'Brand': 'brand',
-    'Expiry Date': 'expiry date',
-    'Freeze Date': 'freeze date',
-    'SKU': 'SKU',
-    'Stock alert': 'stock alert',
-    'Description': 'description',
-}
-_NOT_READ_BECAUSE = {
-    'Currency': "the organization's currency applies",
-}
-
-#: The one column that is read only when the reader asks for it: in the
-#: import wizard's update mode it says which product a row is about.
-_LABEL_CODE_NOTE = (
-    'in update mode, names the product this row is about; '
-    'otherwise ignored, and a new product gets its own code'
-)
-_RECORD_ID_NOTE = (
-    'names the stock record this row is about, even after its name, brand '
-    'or location is edited; a row whose id is unknown falls back to the '
-    'other matching columns'
+#: The columns every sheet has, first, as keys of the workbook's words.
+_SYSTEM_COLS = (
+    'name',
+    'quantity',
+    'unit',
+    'location',
+    'category',
+    'barcode',
+    'serialNumber',
+    'labelCode',
+    'recordId',
 )
 
+#: The columns the import wizard maps back onto a product. Everything else in
+#: the sheet is written for the reader and does not come back — the second
+#: sheet of the workbook says which is which.
+_READ_BACK_ON_IMPORT = (
+    'name',
+    'quantity',
+    'unit',
+    'location',
+    'category',
+    'barcode',
+    'serialNumber',
+    'brand',
+    'expiryDate',
+    'freezeDate',
+    'sku',
+    'stockAlert',
+    'description',
+    'purchasePrice',
+)
 
-def _read_me(columns: list[str], price_header: str) -> pd.DataFrame:
+#: The columns whose note says more than that: the verdict on import and the
+#: note. The two codes are read only when the reader asks for it, in the
+#: import wizard's update mode, where they say which record a row is about.
+_OWN_NOTES = {
+    'labelCode': ('readInUpdate', 'labelCodeNote'),
+    'recordId': ('readInUpdate', 'recordIdNote'),
+    'currency': ('notRead', 'currencyNote'),
+    'packageSize': ('notRead', 'packageSizeNote'),
+}
+
+
+def _read_me(
+    columns: list[str], headers: dict[str, str], words: dict[str, str]
+) -> pd.DataFrame:
     """Which columns of the sheet come back on import, and which do not."""
-    read_back = {**_READ_BACK_ON_IMPORT, price_header: 'purchase price per unit'}
+    keys = {header: key for key, header in headers.items()}
     rows = []
     for column in columns:
-        if column == 'Label Code':
-            rows.append(
-                {
-                    'Column': column,
-                    'On import': 'read in update mode',
-                    'Note': _LABEL_CODE_NOTE,
-                }
-            )
-        elif column == 'Record ID':
-            rows.append(
-                {
-                    'Column': column,
-                    'On import': 'read in update mode',
-                    'Note': _RECORD_ID_NOTE,
-                }
-            )
-        elif column in read_back:
-            rows.append(
-                {
-                    'Column': column,
-                    'On import': 'read',
-                    'Note': f'becomes the {read_back[column]}',
-                }
-            )
+        key = keys.get(column)
+        if key in _OWN_NOTES:
+            verdict, note = (words[word] for word in _OWN_NOTES[key])
+        elif key in _READ_BACK_ON_IMPORT:
+            verdict = words['read']
+            note = words['goesInto'].format(column=column)
         else:
-            rows.append(
-                {
-                    'Column': column,
-                    'On import': 'not read',
-                    'Note': _NOT_READ_BECAUSE.get(
-                        column, 'written for the reader; import ignores it'
-                    ),
-                }
-            )
-    rows.append(
-        {
-            'Column': '',
-            'On import': '',
-            'Note': 'Import overwrites matching records by default: a row '
-            'naming a record by its Record ID, label code, SKU or barcode, '
-            'or a product by name and brand when it carries none, writes its '
-            'columns onto that record — the quantity column as a stock '
-            'correction movement. Leave alone skips matched rows; Add anyway '
-            'adds every row, and the screen warns how many rows will add '
-            'stock already here. A row that matches nothing becomes a new '
-            'product, and a row a product already has records claimed for '
-            'becomes a new record of that product. A row whose serial number '
-            'is already on a record is refused, and so is one whose barcode '
-            'is worn by a live record of a different product.',
-        }
+            verdict, note = words['notRead'], words['ignoredNote']
+        rows.append([column, verdict, note])
+    rows.append(['', '', words['overwriteNote']])
+    return pd.DataFrame(
+        rows, columns=[words['column'], words['onImport'], words['note']]
     )
-    return pd.DataFrame(rows, columns=['Column', 'On import', 'Note'])
 
 
 class _Scan(NamedTuple):
@@ -453,6 +423,16 @@ def _scan_records(
         ),
         'description': Item.description.is_not(None),
         'shelf_location': Item.shelf_location.is_not(None),
+        # ``partial_package``, asked in SQL.
+        'package_size': and_(
+            unit_category.name == PIECE_CATEGORY,
+            Item.quantity > 0,
+            Item.quantity != func.floor(Item.quantity),
+            or_(
+                and_(product.weight_value > 0, product.weight_uom_id.is_not(None)),
+                and_(product.volume_value > 0, product.volume_uom_id.is_not(None)),
+            ),
+        ),
     }
     query = _matching(
         select(
@@ -504,12 +484,76 @@ def _scan_records(
     )
 
 
+def _columns(
+    headers: dict[str, str],
+    scan: _Scan,
+    exported_keys: dict[str, str],
+    enrichment: dict[UUID, dict[str, object]] | None,
+    field_labels: dict[str, str],
+) -> list[str]:
+    """The columns, in the order a row's dict would first have named them: the
+    system ones first, then the rest as the rows introduce them."""
+    columns = [headers[key] for key in _SYSTEM_COLS]
+    if scan.carries_value['package_size']:
+        columns.insert(columns.index(headers['unit']) + 1, headers['packageSize'])
+    for column in (
+        headers['brand'],
+        *(
+            name
+            for key, label in exported_keys.items()
+            # The weight column holds litres for a drink, so its unit
+            # stands beside it.
+            for name in (
+                (label, headers['weightUnit']) if key == 'weight' else (label,)
+            )
+        ),
+        *([headers['currency']] if scan.include_currency else []),
+        *dict.fromkeys(c for cells in (enrichment or {}).values() for c in cells),
+        *(
+            _meta_header(kind, key, field_labels, headers['custom'])
+            for kind, key in scan.meta_specs
+        ),
+    ):
+        if column not in columns:
+            columns.append(column)
+    return columns
+
+
+def _package_cells(
+    item: Item, pack: PartialPackage, headers: dict[str, str], lang: Language
+) -> dict[str, object]:
+    """What a partly used package adds to its row: what a full one holds, and
+    the price of the unit its quantity is written in."""
+    unit = get_unit_label(pack.measure.symbol, lang)
+    cells: dict[str, object] = {
+        headers['packageSize']: f'{stated_quantity(pack.size, lang)} {unit}'
+    }
+    if item.purchase_price is not None:
+        cells[headers['purchasePrice']] = float(
+            pack.price_per_measure(item.purchase_price)
+        )
+    return cells
+
+
 class _Sheet(NamedTuple):
     """The columns, the rows and the notes of one export, ready to be written."""
 
     columns: list[str]
     rows: Iterator[list[object]]
     readme: pd.DataFrame
+    #: The names of the data sheet and of the notes beside it.
+    name: str
+    readme_name: str
+
+
+def _stock_cells(
+    item: Item, pack: PartialPackage | None, lang: Language
+) -> tuple[float, str | None]:
+    """The record's quantity and unit as the screen shows them."""
+    if pack is not None:
+        return float(pack.amount), get_unit_label(pack.measure.symbol, lang)
+    quantity = float(item.quantity) if item.quantity else 0
+    return quantity, get_unit_label(item.uom.symbol, lang) if item.uom else None
 
 
 def _sheet(
@@ -533,21 +577,23 @@ def _sheet(
     """
     org_currency = _org_currency(db, current_user.organization_id)
     filters = filters or {}
+    lang = get_current_lang()
+    words = workbook_words(lang)
+    headers = dict(words['columns'])
+    # The same name the form and the import mapper use: it is a rate, not the
+    # invoice total for the quantity in the row beside it.
+    headers['purchasePrice'] = f'{headers["purchasePrice"]} ({org_currency})'
 
     key_map = {
-        'sku': 'SKU',
-        'min_quantity': 'Stock alert',
-        'expiry_date': 'Expiry Date',
-        'freeze_date': 'Freeze Date',
-        'brand': 'Brand',
-        'weight': 'Weight',
-        # The same name the form and the import mapper use. It read "Price"
-        # here and "Purchase Price" there, and neither said the thing that
-        # decides whether the number is right: it is a rate, not the invoice
-        # total for the quantity in the row beside it.
-        'purchase_price': f'Purchase price per unit ({org_currency})',
-        'description': 'Description',
-        'shelf_location': 'Shelf Location',
+        'sku': 'sku',
+        'min_quantity': 'stockAlert',
+        'expiry_date': 'expiryDate',
+        'freeze_date': 'freezeDate',
+        'brand': 'brand',
+        'weight': 'weight',
+        'purchase_price': 'purchasePrice',
+        'description': 'description',
+        'shelf_location': 'shelfLocation',
     }
 
     scan = _scan_records(db, current_user.organization_id, user_storage_ids, filters)
@@ -562,67 +608,72 @@ def _sheet(
             return True
         return scan.carries_value[key] and (unrestricted or key in _ALWAYS_WHEN_CARRIED)
 
-    exported_keys = {key: label for key, label in key_map.items() if _exported(key)}
+    exported_keys = {
+        key: headers[word] for key, word in key_map.items() if _exported(key)
+    }
     location_paths = _location_paths(db, current_user.organization_id)
 
-    # The columns, in the order a row's dict would first have named them:
-    # the system ones first, then the rest as the rows introduce them.
-    columns = list(_SYSTEM_COLS)
-    for column in (
-        'Brand',
-        *(
-            name
-            for key, label in exported_keys.items()
-            # The weight column holds litres for a drink, so its unit
-            # stands beside it.
-            for name in ((label, _WEIGHT_UNIT) if key == 'weight' else (label,))
-        ),
-        *(['Currency'] if scan.include_currency else []),
-        *dict.fromkeys(c for cells in (enrichment or {}).values() for c in cells),
-        *(_meta_header(kind, key, field_labels) for kind, key in scan.meta_specs),
-    ):
-        if column not in columns:
-            columns.append(column)
+    columns = _columns(headers, scan, exported_keys, enrichment, field_labels)
 
     def _rows() -> Iterator[list[object]]:
         for item in _iter_items(
             db, current_user.organization_id, user_storage_ids, filters, on_record
         ):
+            pack = partial_package(
+                item.quantity,
+                item.uom.category.name if item.uom else None,
+                item.template,
+            )
+            quantity, unit = _stock_cells(item, pack, lang)
+            category = item.category
             row: dict[str, Any] = {
-                'Name': item.name,
-                'Brand': item.brand,
-                'Quantity': float(item.quantity) if item.quantity else 0,
-                'Unit': item.uom.symbol if item.uom else None,
-                'Location': location_paths.get(item.storage_location_id)
+                headers['name']: item.name,
+                headers['brand']: item.brand,
+                headers['quantity']: quantity,
+                headers['unit']: unit,
+                headers['location']: location_paths.get(item.storage_location_id)
                 or (item.storage_location.name if item.storage_location else 'Unknown'),
-                'Category': item.category.name if item.category else None,
-                'Barcode': _code_of(item),
-                'Serial Number': item.serial_number,
-                'Label Code': item.label_code,
-                'Record ID': str(item.id),
+                headers['category']: category_label(category.code, category.name, lang)
+                if category
+                else None,
+                headers['barcode']: _code_of(item),
+                headers['serialNumber']: item.serial_number,
+                headers['labelCode']: item.label_code,
+                headers['recordId']: str(item.id),
             }
 
             for key, label in exported_keys.items():
                 row[label] = _format_cell(_cell_value(item, key))
             if 'weight' in exported_keys:
-                row[_WEIGHT_UNIT] = item.total_weight_unit
+                row[headers['weightUnit']] = (
+                    get_unit_label(item.total_weight_unit, lang)
+                    if item.total_weight_unit
+                    else None
+                )
+
+            if pack is not None:
+                row.update(_package_cells(item, pack, headers, lang))
 
             if scan.include_currency:
-                row['Currency'] = item.currency or org_currency
+                row[headers['currency']] = item.currency or org_currency
 
             if enrichment:
                 for column, value in (enrichment.get(item.id) or {}).items():
                     row[column] = value
 
             for kind, key, value in _meta_entries(item.meta_data):
-                row[_meta_header(kind, key, field_labels)] = _meta_cell(value)
+                header = _meta_header(kind, key, field_labels, headers['custom'])
+                row[header] = _meta_cell(value)
             yield [row.get(column) for column in columns]
 
-    return _Sheet(columns, _rows(), _read_me(columns, key_map['purchase_price']))
+    return _Sheet(
+        columns,
+        _rows(),
+        _read_me(columns, headers, words['readMe']),
+        words['sheets']['data'],
+        words['sheets']['readMe'],
+    )
 
-
-#: The name the data sheet of an export carries.
-_SHEET_NAME = 'Inventory'
 
 #: The start of the name of a downloaded export; the date follows.
 FILENAME_STEM = 'inventari_export'
@@ -646,9 +697,10 @@ def export_items_to_xlsx(
     return rows_to_xlsx_response(
         sheet.columns,
         sheet.rows,
-        sheet_name=_SHEET_NAME,
+        sheet_name=sheet.name,
         filename_stem=FILENAME_STEM,
         readme=sheet.readme,
+        readme_sheet=sheet.readme_name,
     )
 
 
@@ -687,6 +739,8 @@ def write_workbook_file(
     database_url: str,
     path: str,
     steps: Any,
+    *,
+    lang: Language = 'en',
 ) -> None:
     """Write the workbook of an export job to *path*: the body of a process of its own.
 
@@ -694,7 +748,8 @@ def write_workbook_file(
     record to the last, and on a thread it still took the interpreter from
     the event loop for most of that time, so the worker's other requests
     answered several times slower until the sheet was done. A process runs
-    on its own interpreter. It loads the models the way a command does
+    on its own interpreter, which has no request to read *lang*, the language
+    of the sheet's words, from. It loads the models the way a command does
     (every module's tables, so the mappers resolve), reads on an engine of
     its own at *database_url*, and adds one to *steps* (a shared integer)
     for every record it reads for a row.
@@ -706,6 +761,7 @@ def write_workbook_file(
 
     from app.core.module_registry import module_registry
 
+    set_current_lang(lang)
     module_registry.discover_modules()
     engine = create_engine(database_url, poolclass=NullPool)
 
@@ -721,8 +777,9 @@ def write_workbook_file(
                 write_rows_xlsx(
                     sheet.columns,
                     sheet.rows,
-                    sheet_name=_SHEET_NAME,
+                    sheet_name=sheet.name,
                     readme=sheet.readme,
+                    readme_sheet=sheet.readme_name,
                 ) as written,
                 open(path, 'wb') as out,
             ):

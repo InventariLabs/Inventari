@@ -5,6 +5,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import * as React from "react";
 
@@ -101,7 +102,9 @@ describe("useScanConsume", () => {
     });
     const { result } = renderHook(() => useScanConsume(), {
       wrapper: ({ children }: { children: React.ReactNode }) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <QueryClientProvider client={client}>
+          <MemoryRouter>{children}</MemoryRouter>
+        </QueryClientProvider>
       ),
     });
 
@@ -110,6 +113,6 @@ describe("useScanConsume", () => {
     );
 
     const [message] = vi.mocked(toast.success).mock.calls.at(-1) as [string];
-    expect(message).toBe("Removed 5 pcs.");
+    expect(message).toBe("Removed 5 pcs. — 20 pcs. left");
   });
 });

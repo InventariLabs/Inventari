@@ -174,7 +174,7 @@ function ConfigurationPage() {
   // reported by the bar, through extractApiError.
   usePageSavePart("profile", isDirty, async () => {
     const saved = await updateMutation.mutateAsync(
-      buildProfileUpdate(draft.draft),
+      buildProfileUpdate(draft.draft, profile?.type_labels),
     );
     syncLocalState(saved);
   });

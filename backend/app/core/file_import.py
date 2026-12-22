@@ -20,6 +20,7 @@ from app.core.import_sheet import (
 from app.core.location_path import join_location_path
 from app.core.logging import get_logger
 from app.i18n.service import get_current_lang, get_plural_error_message
+from app.i18n.workbook import category_labels
 
 logger = get_logger(__name__)
 
@@ -350,6 +351,9 @@ async def resolve_category_async(
 ) -> str | None:
     """Async: look up a category by code or name from an import row.
 
+    A seeded category answers to its code, its stored name and the names the
+    screens show for it; a stored name wins over a shown one.
+
     ``None`` means the row names no category. One the organization has not got
     is created in *founder*'s name (under *context_tag*, its name appended to
     *founded*), and without a founder the row is refused by name: a record
@@ -367,12 +371,25 @@ async def resolve_category_async(
         return cache[key]
 
     categories = await core_api.categories.list_async(db, org_id)
-    for cat in categories:
-        if (cat.code and cat.code.casefold() == key) or (
-            cat.name and cat.name.casefold() == key
-        ):
-            cache[key] = str(cat.id)
-            return cache[key]
+    match = next(
+        (
+            cat
+            for cat in categories
+            if (cat.code and cat.code.casefold() == key)
+            or (cat.name and cat.name.casefold() == key)
+        ),
+        None,
+    ) or next(
+        (
+            cat
+            for cat in categories
+            if key in (label.casefold() for label in category_labels(cat.code))
+        ),
+        None,
+    )
+    if match:
+        cache[key] = str(match.id)
+        return cache[key]
     if founder is None:
         raise ServiceRejectionError(
             'import_column_category_not_found', column=column, value=name

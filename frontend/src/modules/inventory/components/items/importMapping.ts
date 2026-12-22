@@ -27,6 +27,80 @@ const EMPTY_MAPPING: ImportMapping = {
   record_id: "",
 };
 
+/** The headers this app's own export writes in the languages beside English,
+ *  so a sheet downloaded in one language imports in a session of another.
+ *  English and the price, whose header ends in the currency, are read by
+ *  RULES. */
+const EXPORTED: Record<string, string[]> = {
+  name: [
+    "nazwa produktu",
+    "produktname",
+    "nombre del producto",
+    "nome do produto",
+    "nom du produit",
+  ],
+  quantity: ["ilość", "menge", "cantidad", "quantidade", "quantité"],
+  unit: ["jednostka", "einheit", "unidad", "unidade", "unité"],
+  location: ["miejsce", "ort", "ubicación", "local", "emplacement"],
+  category: ["kategoria", "kategorie", "categoría", "categoria", "catégorie"],
+  barcode: ["kod kreskowy", "código de barras", "code-barres"],
+  serial_number: [
+    "numer seryjny",
+    "seriennummer",
+    "número de serie",
+    "número de série",
+    "numéro de série",
+  ],
+  label_code: [
+    "kod etykiety",
+    "etikettencode",
+    "código de etiqueta",
+    "código da etiqueta",
+    "code d'étiquette",
+  ],
+  record_id: [
+    "identyfikator rekordu",
+    "datensatz-id",
+    "id del registro",
+    "id do registro",
+    "id d'enregistrement",
+  ],
+  brand: ["marka", "marke", "marca", "marque"],
+  min_quantity: [
+    "alert stanu",
+    "bestandsalarm",
+    "alerta de stock",
+    "alerta de estoque",
+    "alerte de stock",
+  ],
+  expiry_date: [
+    "ważne do",
+    "haltbarkeitsdatum",
+    "fecha de caducidad",
+    "data de validade",
+    "date de péremption",
+  ],
+  freeze_date: [
+    "data mrożenia",
+    "einfrierdatum",
+    "fecha de congelación",
+    "data de congelamento",
+    "date de congélation",
+  ],
+  description: ["opis", "beschreibung", "descripción", "descrição"],
+};
+
+/** What the export heads a column of a location's own field with, "Custom:
+ *  <field>" in the language it was downloaded in. */
+const CUSTOM_PREFIXES = [
+  "custom",
+  "pole własne",
+  "eigenes feld",
+  "campo propio",
+  "campo próprio",
+  "champ personnalisé",
+];
+
 /** Header shapes per field, tried in this order. Exact words come before
  *  substrings so "Purchase price per unit (USD)" is the price, not the unit. */
 const RULES: {
@@ -186,6 +260,8 @@ function fieldFor(
   const labelled = byLabel.get(header.trim().toLowerCase());
   if (labelled) return labelled;
   const h = plain(header);
+  const exported = Object.keys(EXPORTED).find((f) => EXPORTED[f].includes(h));
+  if (exported) return exported;
   const rule = RULES.find(
     (r) =>
       !(r.not && h.startsWith(r.not)) &&
@@ -207,8 +283,8 @@ export const locationFieldKey = (key: string) => `field:${key}`;
  * location is read by those columns instead of a quantity and a location.
  *
  * A location's product field is suggested for the header carrying its label,
- * or the "Custom: <key>" header the export writes for its value, so an
- * exported sheet round-trips its fields too.
+ * or the "Custom: <key>" header the export writes for its value, in any of
+ * the app's languages, so an exported sheet round-trips its fields too.
  */
 export function suggestMapping(
   headers: string[],
@@ -232,7 +308,7 @@ export function suggestMapping(
   locationFields.forEach(({ key, label }) => {
     const names = [
       (label ?? key).toLowerCase(),
-      `custom: ${key}`.toLowerCase(),
+      ...CUSTOM_PREFIXES.map((prefix) => `${prefix}: ${key}`.toLowerCase()),
     ];
     const header = headers.find((h) => names.includes(h.trim().toLowerCase()));
     if (header) mapping[locationFieldKey(key)] = header;

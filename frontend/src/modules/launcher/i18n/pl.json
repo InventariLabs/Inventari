@@ -19,7 +19,8 @@
       "subtitle_few": "Na tej liście: {{count}}",
       "subtitle_many": "Na tej liście: {{count}}",
       "subtitle_other": "Na tej liście: {{count}}"
-    }
+    },
+    "takeOrder": "Przyjmij zamówienie"
   },
   "sections": {
     "core": "Podstawy",
