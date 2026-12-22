@@ -19,7 +19,6 @@
     "asLastTimeHint": "preenche os artigos de {{number}} aos preços de hoje",
     "offer": "Oferta",
     "offerHint": "Preços com IVA; ao lado, o preço líquido",
-    "offerHintNoTax": "Preços sem impostos; não é adicionado nenhum imposto",
     "searchOffer": "Procurar produto",
     "noMatch": "Nenhum produto corresponde.",
     "noProducts": "Ainda não há nada para encomendar. Contacte o vendedor.",
@@ -32,12 +31,14 @@
     "onOrder": "por encomenda",
     "short": "Nem tudo de uma vez. Confirmaremos o dia.",
     "lineSum": "{{quantity}} × {{price}} sem impostos · {{gross}} com IVA",
+    "lineSumPlain": "{{quantity}} × {{price}} = {{gross}}",
     "netPrice": "sem impostos {{price}}",
     "quantityOf": "Quantidade: {{name}}",
     "badQuantity": "Introduza um número",
     "belowMinimum": "Abaixo do mínimo",
     "termsTitle": "Data e notas",
     "wantedDay": "Para quando",
+    "chooseDay": "Escolha um dia",
     "earliest": "No mínimo, {{day}}.",
     "cutoff": "Uma encomenda feita depois das {{hour}}:00 conta a partir do dia seguinte.",
     "deliveryDays": "Entregamos: {{days}}.",
@@ -64,9 +65,11 @@
     "columns": {
       "product": "Produto",
       "grossPrice": "Preço com impostos",
+      "price": "Preço",
       "availability": "Disponibilidade",
       "quantity": "Quantidade",
-      "grossValue": "Valor com impostos"
+      "grossValue": "Valor com impostos",
+      "value": "Valor"
     }
   },
   "sent": {
@@ -130,10 +133,10 @@
     "offTitle": "Esta ligação não funciona",
     "offBody": "Para encomendar, contacte {{seller}}. Podem enviar-lhe uma nova ligação.",
     "replacedTitle": "Esta ligação já não funciona",
-    "replacedBody": "{{seller}} emitiu uma nova ligação de encomendas para a sua empresa.",
+    "replacedBody": "{{seller}} emitiu uma nova ligação de encomendas para si.",
     "resend": "Enviar a ligação atual",
-    "resendHint": "Enviamo-la para o e-mail que {{seller}} tem da sua empresa. Não é preciso escrever nada.",
-    "resent": "Enviado. Verifique o e-mail da empresa."
+    "resendHint": "Enviamo-la para o e-mail que {{seller}} tem seu. Não é preciso escrever nada.",
+    "resent": "Enviado. Verifique o seu e-mail."
   },
   "footer": {
     "onlyFor": "Esta página é apenas para {{customer}}. Não reencaminhe a ligação. Se chegar a um estranho, peça uma nova a {{seller}}.",
@@ -146,10 +149,10 @@
   },
   "tab": {
     "title": "Ligação de encomendas",
-    "intro": "Com uma ligação, o cliente faz as encomendas numa página com os seus preços e você confirma-as. A ligação é para toda a empresa do cliente.",
+    "intro": "Com uma ligação, o cliente faz as encomendas numa página com os seus preços e você confirma-as. Cada cliente tem uma só ligação.",
     "partnerInactive": "Este cliente está desativado, por isso a sua ligação não funciona.",
-    "seenBy": "Quem tiver esta ligação vê os preços e encomendas do cliente e pode encomendar em nome da empresa. «Nova ligação» anula a atual de imediato.",
-    "noEmail": "Não é possível enviar: o cliente não tem e-mail. Acrescente-o no separador Dados ou copie a ligação.",
+    "seenBy": "Quem tiver esta ligação vê os preços e encomendas do cliente e pode encomendar em nome dele. «Nova ligação» anula a atual de imediato.",
+    "noEmail": "Não é possível enviar: o cliente não tem e-mail. Acrescente-o no separador Dados ou copie a ligação para um SMS ou uma aplicação de mensagens.",
     "noMail": "Não é possível enviar: esta instalação não envia e-mail. Copie a ligação para um SMS ou uma mensagem; um administrador pode configurar o e-mail.",
     "switchOff": "Desativar",
     "newLink": "Nova ligação",

@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The customer's order page reads plainly. Where no tax is charged it shows one
+  price, with no net, gross or tax lines, and its mails call the total just
+  "Total". The instruction stands above the offer, every quantity box is
+  labelled, and a lone category has no heading. A customer marked as a private
+  person is not asked for an order number of their own. The wanted day is no
+  longer filled in: the customer chooses it before sending. The link's texts
+  no longer assume the customer is a company.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

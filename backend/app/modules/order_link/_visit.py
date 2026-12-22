@@ -233,6 +233,7 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
     earliest = earliest_for(settings, now)
     return PageContent(
         customer_name=found.partner.name,
+        is_consumer=found.partner.is_consumer,
         can_email=await _mails.mailable(db, org_id, found.partner.email) is not None,
         delivery_address=offer.delivery_address,
         currency=offer.currency,

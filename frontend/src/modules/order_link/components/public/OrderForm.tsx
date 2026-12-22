@@ -25,6 +25,7 @@ import {
   weekdayName,
 } from "../../lib/format";
 import {
+  addsTax,
   deliveryDates,
   quantityProblem,
   sendingKey,
@@ -48,7 +49,8 @@ export function OrderForm({
 }) {
   const { t, i18n } = useTranslation("order_link");
   const [typed, setTyped] = useState<Record<string, string>>({});
-  const [day, setDay] = useState(content.earliest_day);
+  // The customer picks the day: a filled-in one is sent without being read.
+  const [day, setDay] = useState("");
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   // One key per order: a second press, or a retry, writes nothing twice.
@@ -71,8 +73,9 @@ export function OrderForm({
     content.delivery_days,
     content.latest_day,
   );
-  // The cutoff passed, or the day was chosen on an earlier visit.
-  const passed = day < content.earliest_day;
+  // The cutoff passed since the day was chosen.
+  const passed = day !== "" && day < content.earliest_day;
+  const taxed = addsTax(content.products);
   const dayRefused =
     extractApiErrorCode(send.error) === "ORDER_LINK_DAY_PASSED";
 
@@ -175,6 +178,7 @@ export function OrderForm({
           </h2>
           <NativeSelect
             label={t("public.wantedDay")}
+            required
             value={day}
             onChange={(event) => {
               setDay(event.target.value);
@@ -200,6 +204,7 @@ export function OrderForm({
                 .join(" "),
             )}
           >
+            <option value="">{t("public.chooseDay")}</option>
             {passed ? (
               <option value={day}>{formatDay(day, i18n.language)}</option>
             ) : null}
@@ -223,16 +228,18 @@ export function OrderForm({
               })}
             </Button>
           ) : null}
-          <Input
-            label={t("public.reference")}
-            placeholder={t("public.optional")}
-            maxLength={100}
-            value={reference}
-            onChange={(event) => {
-              setReference(event.target.value);
-              clearOrderRefusal();
-            }}
-          />
+          {content.is_consumer ? null : (
+            <Input
+              label={t("public.reference")}
+              placeholder={t("public.optional")}
+              maxLength={100}
+              value={reference}
+              onChange={(event) => {
+                setReference(event.target.value);
+                clearOrderRefusal();
+              }}
+            />
+          )}
           <Textarea
             label={t("public.notes")}
             placeholder={t("public.optional")}
@@ -246,33 +253,33 @@ export function OrderForm({
           />
         </Card>
         <Card className="flex flex-col gap-3 p-4">
-          {lines.length === 0 ? (
-            <p className="m-0 text-sm text-on-muted">
-              {t("public.nothingChosen")}
-            </p>
-          ) : (
+          {lines.length === 0 ? null : (
             <div aria-live="polite" className="flex flex-col gap-2 text-sm">
               <h2 className="m-0 text-base font-semibold">
                 {t("public.items", { count: lines.length })}
               </h2>
               {priced ? (
                 <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 tabular-nums">
-                  <dt>{t("public.net")}</dt>
-                  <dd className="m-0 text-right">
-                    {formatMoney(
-                      priced.total_net,
-                      priced.currency,
-                      i18n.language,
-                    )}
-                  </dd>
-                  <dt>{t("public.vat")}</dt>
-                  <dd className="m-0 text-right">
-                    {formatMoney(
-                      priced.total_tax,
-                      priced.currency,
-                      i18n.language,
-                    )}
-                  </dd>
+                  {taxed ? (
+                    <>
+                      <dt>{t("public.net")}</dt>
+                      <dd className="m-0 text-right">
+                        {formatMoney(
+                          priced.total_net,
+                          priced.currency,
+                          i18n.language,
+                        )}
+                      </dd>
+                      <dt>{t("public.vat")}</dt>
+                      <dd className="m-0 text-right">
+                        {formatMoney(
+                          priced.total_tax,
+                          priced.currency,
+                          i18n.language,
+                        )}
+                      </dd>
+                    </>
+                  ) : null}
                   <dt className="font-semibold">{t("public.total")}</dt>
                   <dd className="m-0 text-right text-base font-semibold">
                     {formatMoney(

@@ -11,6 +11,18 @@ function parseQuantity(text: string): string | null {
   return /^\d{1,9}(\.\d{1,3})?$/.test(cleaned) ? cleaned : null;
 }
 
+/**
+ * Whether the offer adds tax. A profile that charges none sends equal net and
+ * gross prices, and the page then shows one price and names no tax.
+ */
+export function addsTax(products: Product[]): boolean {
+  return products.some(
+    (product) =>
+      product.gross_price !== product.net_price ||
+      product.breaks.some((step) => step.gross_price !== step.net_price),
+  );
+}
+
 /** What is wrong with one product's field, if anything. */
 export function quantityProblem(
   text: string,

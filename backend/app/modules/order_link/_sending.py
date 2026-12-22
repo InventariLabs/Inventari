@@ -194,6 +194,7 @@ async def send_order(
             if line.line_gross is not None
         ],
         total_gross=order.total_gross,
+        taxed=priced.total_tax != 0,
         currency=order.currency or await own_currency(db, org_id) or '',
         wanted_date=order.wanted_date,
         reference=order.customer_reference,

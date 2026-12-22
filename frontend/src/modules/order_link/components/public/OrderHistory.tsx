@@ -264,10 +264,13 @@ function when(order: PageOrder, locale: string) {
 export function OrderHistory({
   token,
   orders,
+  taxed,
   shownAbove,
 }: {
   token: string;
   orders: PageOrder[];
+  /** Whether the seller adds tax, so the amounts are worth calling gross. */
+  taxed: boolean;
   /** The order already laid out above the list: its row only marks it. */
   shownAbove?: string;
 }) {
@@ -278,7 +281,9 @@ export function OrderHistory({
     <Card className="flex flex-col p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="m-0 text-base font-semibold">{t("orders.title")}</h2>
-        <p className="m-0 text-xs text-on-muted">{t("orders.gross")}</p>
+        {taxed ? (
+          <p className="m-0 text-xs text-on-muted">{t("orders.gross")}</p>
+        ) : null}
       </div>
       <div
         aria-hidden

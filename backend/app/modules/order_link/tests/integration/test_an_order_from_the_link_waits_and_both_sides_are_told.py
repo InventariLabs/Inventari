@@ -419,6 +419,61 @@ class TestAWaitingLinkOrderStaysWithItsCustomer:
         )
 
 
+class TestAPrivateCustomer:
+    def test_the_page_says_whether_the_customer_is_a_private_person(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        customer: Partner,
+        token: str,
+    ) -> None:
+        assert read(client, token)['content']['is_consumer'] is False
+        customer.is_consumer = True
+        h.db.commit()
+
+        assert read(client, token)['content']['is_consumer'] is True
+
+    @pytest.mark.parametrize(
+        ('tax_handling', 'label'),
+        [('NONE', 'Total'), ('PER_LINE_RATE', 'Total with tax')],
+    )
+    def test_a_mail_names_tax_only_where_tax_is_charged(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        syrup: ProductTemplate,
+        token: str,
+        outbox: list[dict[str, Any]],
+        tax_handling: str,
+        label: str,
+    ) -> None:
+        profile = client.put(
+            '/api/v1/warehouse/profile',
+            headers=headers,
+            json={'tax_handling': tax_handling},
+        )
+        assert profile.status_code == 200, profile.text
+        rate = client.post(
+            '/api/v1/warehouse/tax-rates',
+            headers=headers,
+            json={'name': 'Reduced', 'rate': '5.00'},
+        )
+        assert rate.status_code == 201, rate.text
+        named = client.put(
+            f'/api/v1/warehouse/tax-rates/products/{syrup.id}',
+            headers=headers,
+            json={'tax_rate_id': rate.json()['id']},
+        )
+        assert named.status_code == 200, named.text
+        outbox.clear()
+
+        answer = send(client, token, (syrup, '2'))
+
+        assert answer.status_code == 201, answer.text
+        [received] = outbox
+        assert f'<p>{label}: ' in received['html_content']
+
+
 class TestBothSidesAreTold:
     def test_the_seller_reads_it_in_the_work_view_the_tray_and_their_own_language(
         self,
@@ -481,7 +536,7 @@ class TestBothSidesAreTold:
 
         [received] = outbox
         assert '2,5 × ' in received['html_content']
-        assert re.search(r'brutto: \d+,\d\d\xa0€', received['html_content'])
+        assert re.search(r'Summe: \d+,\d\d\xa0€', received['html_content'])
 
     def test_both_mails_name_the_unit_in_their_language(
         self,
@@ -674,6 +729,7 @@ class TestPublicAnswersListTheirFields:
         assert set(page.json()['seller']) == {'name', 'phone', 'email', 'theme'}
         assert set(content) == {
             'customer_name',
+            'is_consumer',
             'can_email',
             'delivery_address',
             'currency',

@@ -19,7 +19,6 @@
     "asLastTimeHint": "übernimmt die Positionen aus {{number}} zu heutigen Preisen",
     "offer": "Angebot",
     "offerHint": "Preise inkl. Steuer; daneben der Nettopreis",
-    "offerHintNoTax": "Nettopreise; keine Steuer wird hinzugerechnet",
     "searchOffer": "Produkt suchen",
     "noMatch": "Kein Produkt passt.",
     "noProducts": "Es gibt noch nichts zu bestellen. Wenden Sie sich an den Verkäufer.",
@@ -32,12 +31,14 @@
     "onOrder": "auf Bestellung",
     "short": "Nicht alles sofort. Wir bestätigen den Tag.",
     "lineSum": "{{quantity}} × {{price}} netto · {{gross}} brutto",
+    "lineSumPlain": "{{quantity}} × {{price}} = {{gross}}",
     "netPrice": "netto {{price}}",
     "quantityOf": "Menge: {{name}}",
     "badQuantity": "Geben Sie eine Zahl ein",
     "belowMinimum": "Unter der Mindestmenge",
     "termsTitle": "Termin und Anmerkungen",
     "wantedDay": "Wunschtag",
+    "chooseDay": "Tag wählen",
     "earliest": "Frühestens {{day}}.",
     "cutoff": "Eine Bestellung nach {{hour}}:00 Uhr zählt ab dem nächsten Tag.",
     "deliveryDays": "Liefertage: {{days}}.",
@@ -63,9 +64,11 @@
     "columns": {
       "product": "Produkt",
       "grossPrice": "Bruttopreis",
+      "price": "Preis",
       "availability": "Verfügbarkeit",
       "quantity": "Menge",
-      "grossValue": "Bruttowert"
+      "grossValue": "Bruttowert",
+      "value": "Wert"
     }
   },
   "sent": {
@@ -129,10 +132,10 @@
     "offTitle": "Dieser Link funktioniert nicht",
     "offBody": "Wenn Sie bestellen möchten, wenden Sie sich an {{seller}}. Dort kann man Ihnen einen neuen Link schicken.",
     "replacedTitle": "Dieser Link funktioniert nicht mehr",
-    "replacedBody": "{{seller}} hat Ihrer Firma einen neuen Bestelllink ausgestellt.",
+    "replacedBody": "{{seller}} hat Ihnen einen neuen Bestelllink ausgestellt.",
     "resend": "Aktuellen Link senden",
-    "resendHint": "Wir senden ihn an die E-Mail-Adresse, die {{seller}} für Ihre Firma hinterlegt hat. Sie müssen nichts eingeben.",
-    "resent": "Gesendet. Schauen Sie ins Postfach Ihrer Firma."
+    "resendHint": "Wir senden ihn an die E-Mail-Adresse, die {{seller}} von Ihnen hat. Sie müssen nichts eingeben.",
+    "resent": "Gesendet. Sehen Sie in Ihrem Postfach nach."
   },
   "footer": {
     "onlyFor": "Diese Seite ist nur für {{customer}}. Geben Sie den Link nicht weiter. Gerät er an Fremde, bitten Sie {{seller}} um einen neuen.",
@@ -145,10 +148,10 @@
   },
   "tab": {
     "title": "Bestelllink",
-    "intro": "Mit einem Link bestellt der Kunde selbst auf einer Seite mit seinen Preisen, und Sie bestätigen. Der Link gilt für die ganze Firma des Kunden.",
+    "intro": "Mit einem Link bestellt der Kunde selbst auf einer Seite mit seinen Preisen, und Sie bestätigen. Jeder Kunde hat einen Link.",
     "partnerInactive": "Dieser Kunde ist deaktiviert, sein Link funktioniert daher nicht.",
-    "seenBy": "Wer diesen Link hat, sieht die Preise und Bestellungen des Kunden und kann im Namen der Firma bestellen. „Neuer Link“ macht den jetzigen sofort ungültig.",
-    "noEmail": "Senden nicht möglich: Der Kunde hat keine E-Mail-Adresse. Tragen Sie sie im Reiter Daten ein oder kopieren Sie den Link.",
+    "seenBy": "Wer diesen Link hat, sieht die Preise und Bestellungen des Kunden und kann in dessen Namen bestellen. „Neuer Link“ macht den jetzigen sofort ungültig.",
+    "noEmail": "Senden nicht möglich: Der Kunde hat keine E-Mail-Adresse. Tragen Sie sie im Reiter Daten ein oder kopieren Sie den Link in eine SMS oder einen Messenger.",
     "noMail": "Senden nicht möglich: Diese Installation versendet keine E-Mails. Kopieren Sie den Link in eine SMS oder einen Messenger; die E-Mail richtet ein Administrator ein.",
     "switchOff": "Abschalten",
     "newLink": "Neuer Link",

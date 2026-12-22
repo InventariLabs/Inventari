@@ -19,7 +19,6 @@
     "asLastTimeHint": "reprend les articles de {{number}} aux prix d'aujourd'hui",
     "offer": "Offre",
     "offerHint": "Prix TTC ; le prix HT est indiqué à côté",
-    "offerHintNoTax": "Prix HT ; aucune taxe n'est ajoutée",
     "searchOffer": "Rechercher un produit",
     "noMatch": "Aucun produit ne correspond.",
     "noProducts": "Il n'y a encore rien à commander. Contactez le vendeur.",
@@ -32,12 +31,14 @@
     "onOrder": "sur commande",
     "short": "Pas tout d'un coup. Nous confirmerons le jour.",
     "lineSum": "{{quantity}} × {{price}} HT · {{gross}} TTC",
+    "lineSumPlain": "{{quantity}} × {{price}} = {{gross}}",
     "netPrice": "HT {{price}}",
     "quantityOf": "Quantité : {{name}}",
     "badQuantity": "Saisissez un nombre",
     "belowMinimum": "Sous le minimum",
     "termsTitle": "Date et remarques",
     "wantedDay": "Pour quel jour",
+    "chooseDay": "Choisissez un jour",
     "earliest": "Au plus tôt {{day}}.",
     "cutoff": "Une commande passée après {{hour}} h 00 compte à partir du lendemain.",
     "deliveryDays": "Jours de livraison : {{days}}.",
@@ -64,9 +65,11 @@
     "columns": {
       "product": "Produit",
       "grossPrice": "Prix TTC",
+      "price": "Prix",
       "availability": "Disponibilité",
       "quantity": "Quantité",
-      "grossValue": "Montant TTC"
+      "grossValue": "Montant TTC",
+      "value": "Valeur"
     }
   },
   "sent": {
@@ -130,10 +133,10 @@
     "offTitle": "Ce lien ne fonctionne pas",
     "offBody": "Pour commander, contactez {{seller}}, qui peut vous envoyer un nouveau lien.",
     "replacedTitle": "Ce lien ne fonctionne plus",
-    "replacedBody": "{{seller}} a émis un nouveau lien de commande pour votre entreprise.",
+    "replacedBody": "{{seller}} vous a attribué un nouveau lien de commande.",
     "resend": "Envoyer le lien actuel",
-    "resendHint": "Nous l'enverrons à l'adresse e-mail que {{seller}} a pour votre entreprise. Rien à saisir.",
-    "resent": "Envoyé. Consultez la boîte de réception de votre entreprise."
+    "resendHint": "Nous l'enverrons à l'adresse e-mail que {{seller}} a pour vous. Vous n'avez rien à saisir.",
+    "resent": "Envoyé. Consultez votre boîte de réception."
   },
   "footer": {
     "onlyFor": "Cette page est réservée à {{customer}}. Ne transmettez pas le lien. S'il tombe entre de mauvaises mains, demandez-en un nouveau à {{seller}}.",
@@ -146,10 +149,10 @@
   },
   "tab": {
     "title": "Lien de commande",
-    "intro": "Avec un lien, le client passe lui-même ses commandes sur une page à ses prix, et vous les confirmez. Le lien vaut pour toute l'entreprise du client.",
+    "intro": "Avec un lien, le client commande lui-même sur une page avec ses prix, et vous confirmez. Chaque client a un seul lien.",
     "partnerInactive": "Ce client est désactivé, son lien ne fonctionne donc pas.",
-    "seenBy": "Qui détient ce lien voit les prix et les commandes du client et peut commander au nom de l'entreprise. « Nouveau lien » annule aussitôt l'actuel.",
-    "noEmail": "Envoi impossible : le client n'a pas d'adresse e-mail. Ajoutez-la dans l'onglet Informations ou copiez le lien.",
+    "seenBy": "Quiconque a ce lien voit les prix et les commandes du client et peut commander en son nom. « Nouveau lien » annule aussitôt l'actuel.",
+    "noEmail": "Envoi impossible : le client n'a pas d'adresse e-mail. Ajoutez-la dans l'onglet Informations, ou copiez le lien dans un SMS ou une messagerie.",
     "noMail": "Envoi impossible : cette installation n'envoie pas d'e-mails. Copiez le lien dans un SMS ou une messagerie ; un administrateur peut configurer l'e-mail.",
     "switchOff": "Désactiver",
     "newLink": "Nouveau lien",
