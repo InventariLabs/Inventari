@@ -176,12 +176,9 @@ function LocationActions({
   onDelete: () => void;
 }) {
   const { t } = useTranslation(["equipment", "common"]);
-  const refusal = t(
-    assetsOnly
-      ? "locations.cannotDeleteAssets"
-      : "locations.cannotDeleteHolding",
-    { count: blocking },
-  );
+  const refusal = assetsOnly
+    ? t("locations.cannotDeleteAssets", { count: blocking })
+    : t("locations.cannotDeleteHolding", { count: blocking });
   return (
     <div className="flex items-center gap-1">
       {/* First, so Edit and Delete keep their place on rows without it. */}
