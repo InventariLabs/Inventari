@@ -700,13 +700,13 @@ describe("ItemTable — the storage cell is one click target", () => {
     render(
       <ItemTable
         {...baseProps}
-        storages={
-          [...names, "Bin 4"].map((name, i) => ({
+        storages={[...names, "Bin 4"].map((name, i) =>
+          makeStorageSummary({
             id: `p${i}`,
             name,
             parent_id: i ? `p${i - 1}` : null,
-          })) as never
-        }
+          }),
+        )}
         items={[makeItem("1", { location_id: "p4" })]}
       />,
     );

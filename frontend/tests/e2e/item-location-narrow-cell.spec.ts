@@ -99,7 +99,7 @@ for (const width of [1024, 1280]) {
     } finally {
       if (itemId) await api.deleteItem(token, itemId);
       // A place that took stock keeps its movement history and refuses to go,
-      // so every green run leaves these three; the E2E- prefix hands them to
+      // so every green run leaves these places; the E2E- prefix hands them to
       // the suite's sweep, and the per-run suffix keeps them from colliding.
       for (const id of ids.reverse())
         await api.deleteStorage(token, id).catch(() => {});
