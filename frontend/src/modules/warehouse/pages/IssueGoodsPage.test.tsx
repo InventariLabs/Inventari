@@ -482,8 +482,8 @@ describe("IssueGoodsPage", () => {
         .some((alert) => alert.textContent === "No lines added yet"),
     ).toBe(true);
     expect(postMutate).not.toHaveBeenCalled();
-    // The field is the customer's, and the footer counts lines, the word
-    // the posted answer uses for the same count.
+    // The field is the customer's, and the opening blank row is not counted
+    // as a line, nor as none.
     expect(screen.getByText("Choose the customer.")).toBeInTheDocument();
     expect(
       screen.queryByText("Partner is required for this document type"),
@@ -494,7 +494,7 @@ describe("IssueGoodsPage", () => {
     expect(
       screen.queryByText("From location is required for this document type"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("0 lines")).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument();
   });
 
   it("drops the empty-list message from the footer once a line exists", async () => {
@@ -513,6 +513,7 @@ describe("IssueGoodsPage", () => {
     await pickRice(user);
 
     expect(screen.queryByText("No lines added yet")).not.toBeInTheDocument();
+    expect(screen.getByText("1 line")).toBeInTheDocument();
   });
 
   it("keeps the server's refusal beside the button", async () => {

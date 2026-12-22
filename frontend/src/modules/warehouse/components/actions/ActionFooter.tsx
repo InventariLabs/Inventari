@@ -19,9 +19,9 @@ interface ActionFooterProps {
 }
 
 /**
- * The bottom of a one-screen action: how many lines, why posting stopped,
- * and the one button that posts. Pinned to the bottom, so on a phone the
- * button stays in reach under a long list.
+ * The bottom of a one-screen action: how many lines once there are any, why
+ * posting stopped, and the one button that posts. Pinned to the bottom, so on
+ * a phone the button stays in reach under a long list.
  */
 export function ActionFooter({
   count,
@@ -68,27 +68,37 @@ export function ActionFooter({
         count === 0 && "max-md:static",
       )}
     >
-      <div className="min-w-0 space-y-1">
-        <p className="text-sm text-on-secondary">
-          {/* Lines, the word the posted answer uses for the same count
-              ("Issued 2 lines") and the receive footer beside it. */}
-          {t("receive.footerLines", { count })}
-        </p>
-        {error && (
-          <p role="alert" className="text-sm text-on-danger">
-            {error}
-            {errorFix && (
-              <>
-                {" "}
-                <Link to={errorFix.to} className="font-medium underline">
-                  {errorFix.label}
-                </Link>
-              </>
-            )}
-          </p>
-        )}
-      </div>
-      <Button className="w-full sm:w-auto" disabled={pending} onClick={onPost}>
+      {(count > 0 || error) && (
+        <div className="min-w-0 space-y-1">
+          {/* Nothing entered has no count: the desktop's opening blank row
+              stands above, and "0 lines" would read as a count of it. */}
+          {count > 0 && (
+            <p className="text-sm text-on-secondary">
+              {/* Lines, the word the posted answer uses for the same count
+                  ("Issued 2 lines") and the receive footer beside it. */}
+              {t("receive.footerLines", { count })}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-on-danger">
+              {error}
+              {errorFix && (
+                <>
+                  {" "}
+                  <Link to={errorFix.to} className="font-medium underline">
+                    {errorFix.label}
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      )}
+      <Button
+        className="w-full sm:ml-auto sm:w-auto"
+        disabled={pending}
+        onClick={onPost}
+      >
         {label}
       </Button>
     </Card>

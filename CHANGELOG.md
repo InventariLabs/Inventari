@@ -14,6 +14,8 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Issue goods and Move goods no longer say "0 lines" under a form that shows
+  its empty first row. The count appears once a product is on the list.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they
