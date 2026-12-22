@@ -15,14 +15,14 @@ import { pageTotal } from "@/modules/inventory/utils/pageTotal";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Boxes, CalendarClock, Layers, X } from "lucide-react";
+import { Boxes, CalendarClock, Layers, X, FilterX } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { LocationCombobox } from "@/module-sdk";
 import { useLocationsById } from "@/module-sdk";
 import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { Pagination } from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryFailure } from "@/components/ui/QueryResult";
@@ -101,7 +101,8 @@ export default function StockLevelsPage() {
     {
       location: { default: "", urlKey: "location" },
       product: { default: "", urlKey: "template" },
-      includeEmpty: { default: false, urlKey: "include_empty" },
+      // Shows more rows, so clearing the filters leaves it as the reader set it.
+      includeEmpty: { default: false, urlKey: "include_empty", narrows: false },
     },
     { searchDebounceMs: 400, limit: PAGE_SIZE },
   );
@@ -316,6 +317,16 @@ export default function StockLevelsPage() {
                   filters: appliedFilters.join(" · "),
                 })
               : t("inventory:stock.empty.description")
+          }
+          primaryAction={
+            appliedFilters.length > 0 && (
+              <EmptyStateAction
+                label={t("inventory:clearFilters")}
+                onClick={filters.clearFilters}
+                variant="outline"
+                leftIcon={FilterX}
+              />
+            )
           }
         />
       ) : (

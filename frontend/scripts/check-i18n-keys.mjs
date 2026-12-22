@@ -239,6 +239,9 @@ const DYNAMIC_ALLOWLIST = [
   // The set is open on purpose: a code the catalogue does not know stays as
   // it arrived, which is where every one of them was before the lookup.
   { ns: "common", prefix: "settings.audit.values" },
+  // auditChanges.subjectWord: t(`...subjects.${plain}`) — one name per kind
+  // of configuration a module's journal row can be about.
+  { ns: "common", prefix: "settings.audit.subjects" },
   // LabelSettingsSidebar: the preset table carries the catalogue key as data
   // (`{ word: "previewModal.preset.narrow", width, height }`), because the
   // name a reader sees is one word plus two numbers that read the same in

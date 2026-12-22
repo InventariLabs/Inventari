@@ -109,6 +109,15 @@ export default function ImportPage() {
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="m-0 text-base font-semibold">{t("import.heading")}</h2>
         <p className="m-0 text-sm text-on-muted">{t("import.hint")}</p>
+        <p className="m-0 text-sm text-on-muted">
+          {t("import.needs")}{" "}
+          <Link
+            to="/sales/guide"
+            className="inline-flex min-h-6 items-center text-on-primary hover:underline"
+          >
+            {t("import.guideLink")}
+          </Link>
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <input
             ref={fileInput}

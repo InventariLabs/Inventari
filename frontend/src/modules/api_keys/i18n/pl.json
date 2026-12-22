@@ -2,7 +2,7 @@
   "title": "Klucze API",
   "subtitle": "Pozwól zewnętrznym systemom uwierzytelniać się w Inventari",
   "generateKey": "Wygeneruj klucz",
-  "noKeys": "Brak kluczy API",
+  "noKeys": "Brak aktywnych kluczy API",
   "noKeysDescription": "Wygeneruj klucz API, aby skrypty, Home Assistant lub inne automatyzacje mogły się połączyć.",
   "table": {
     "name": "Nazwa",

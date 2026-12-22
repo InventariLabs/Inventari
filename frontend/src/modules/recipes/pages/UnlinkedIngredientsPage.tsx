@@ -113,8 +113,9 @@ export default function UnlinkedIngredientsPage() {
     });
   }, [suggest, t, purposeLabel, listedItems]);
 
-  // Matching proposals for a list that never loaded has nothing to match.
-  const listFailed = unlinkedQuery.isError;
+  // Matching has nothing to work on until the list holds a row: not while it
+  // loads, not when it failed, not when it is empty.
+  const nothingToMatch = unlinkedQuery.isError || !listedItems?.length;
 
   useEffect(() => {
     setHeader({
@@ -123,7 +124,7 @@ export default function UnlinkedIngredientsPage() {
       actions: canWrite ? (
         <Button
           onClick={runSuggest}
-          disabled={isSuggesting || listFailed}
+          disabled={isSuggesting || nothingToMatch}
           leftIcon={
             isSuggesting ? (
               <Loader2 size={16} className="animate-spin" />
@@ -136,7 +137,7 @@ export default function UnlinkedIngredientsPage() {
         </Button>
       ) : undefined,
     });
-  }, [t, setHeader, canWrite, isSuggesting, listFailed, runSuggest]);
+  }, [t, setHeader, canWrite, isSuggesting, nothingToMatch, runSuggest]);
 
   const items = unlinkedQuery.data?.items ?? [];
   const proposedItems = items.filter((item) => proposals[item.id]);

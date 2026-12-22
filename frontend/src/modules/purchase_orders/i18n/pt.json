@@ -383,5 +383,12 @@
     "emptyTitle": "Ainda não há pedidos de compra a este parceiro",
     "emptyDescription": "Aqui aparecem os pedidos feitos a este parceiro.",
     "showAll": "Todos os pedidos de compra"
+  },
+  "noReceipts": {
+    "title": "Nada foi recebido ainda",
+    "confirmFirst": "Primeiro confirme o pedido. Depois a mercadoria pode ser recebida.",
+    "receive": "Receba a entrega a partir do pedido e o recebimento aparecerá aqui.",
+    "closed": "Nenhuma mercadoria foi recebida neste pedido.",
+    "openOrder": "Abrir o pedido"
   }
 }

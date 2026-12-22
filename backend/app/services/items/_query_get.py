@@ -592,9 +592,10 @@ def get_items_aggregates(
     default view (every usage instead of the internal one, the emptied
     records) keeps the figure: the rates price products, and every
     product in the wider set is still priced at its own organization's
-    rate. A receipt posted by document then moves the
-    unfiltered footer by what the goods cost, freight included, and a
-    price corrected on a card does not.
+    rate. A receipt posted by document then moves the unfiltered footer by
+    what the goods cost, freight included, and correcting a record's
+    purchase price restates its open layers so the footer follows the
+    corrected price too.
     An organization without a ledger is valued from the price on each
     record — a figure that can follow a filter, because the price sits on
     the very rows the filter keeps — and ``value_source`` says which of

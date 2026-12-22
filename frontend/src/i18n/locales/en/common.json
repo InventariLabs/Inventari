@@ -318,7 +318,8 @@
       "logoUpload": "Upload logo",
       "logoRemove": "Remove logo",
       "logoHint": "PNG, JPG, GIF or WebP up to 5 MB. Shown on printed documents.",
-      "joinRequestFailed": "The request failed, so we cannot tell whether the invitation was used. Try again."
+      "joinRequestFailed": "The request failed, so we cannot tell whether the invitation was used. Try again.",
+      "readOnlyHint": "Only an administrator can change these."
     },
     "tabs": {
       "general": "General",
@@ -383,7 +384,7 @@
       "unknownUser": "Unknown user",
       "allUsers": "All users",
       "actor": {
-        "label": "Actor",
+        "label": "Actor type",
         "everyone": "Everyone",
         "people": "People",
         "apiKeys": "API keys",
@@ -445,6 +446,10 @@
         "cost_line_added": "Cost line added",
         "cost_line_removed": "Cost line removed",
         "cost_removed": "Cost removed",
+        "cost_layers_split": "Stock cost divided",
+        "kept_quantity": "Quantity in this record",
+        "whole_quantity": "Quantity before the split",
+        "remainder_item_id": "Record with the remainder",
         "counted_items": "Counted rows",
         "created_at": "Created",
         "currency": "Currency",
@@ -973,7 +978,15 @@
       "subjects": {
         "pricelist": "Supplier price",
         "reorderRule": "Reorder rule",
-        "workflow": "Approval workflow: {{target}}"
+        "workflow": "Approval workflow: {{target}}",
+        "settings": "Module settings",
+        "documentProfile": "Document settings",
+        "profilePreset": "Document preset: {{name}}",
+        "putawayRule": "Putaway rule",
+        "putawayCapacity": "Location capacity",
+        "putawayLocation": "Putaway location",
+        "documentType": "Document type: {{name}}",
+        "taxRate": "Tax rate: {{name}}"
       },
       "salesActions": {
         "create": "Created",
@@ -1004,7 +1017,10 @@
         "order_withdrawn": "Order withdrawn"
       },
       "loadFailed": "Could not load the audit log.",
-      "filtersLoadFailed": "Could not load the user and record-type lists, so the filters may be missing choices."
+      "filtersLoadFailed": "Could not load the user and record-type lists, so the filters may be missing choices.",
+      "copyId": "Copy ID",
+      "moduleEnabled": "Module enabled",
+      "moduleDisabled": "Module disabled"
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1086,7 +1102,8 @@
       "open": "Module settings",
       "saved": "Settings saved",
       "guardName": "The module settings",
-      "saveFailed": "The settings could not be saved."
+      "saveFailed": "The settings could not be saved.",
+      "offHint": "Nothing here takes effect until it is."
     },
     "modules": {
       "openAppStore": "Open Modules"
@@ -1411,7 +1428,8 @@
     "productTotal_one": "{{amount}} in {{count}} record",
     "productTotal_other": "{{amount}} in {{count}} records",
     "searchFailed": "The search failed, so this list may be incomplete. Try again.",
-    "searchForbidden": "Your account cannot search all of this, so the list may be incomplete. Ask an administrator of your organization for access."
+    "searchForbidden": "Your account cannot search all of this, so the list may be incomplete. Ask an administrator of your organization for access.",
+    "typeMore": "Type at least 2 characters to search"
   },
   "profiles": {
     "food_home": {

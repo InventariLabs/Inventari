@@ -24,6 +24,7 @@ from sqlalchemy import (
     ColumnElement,
     CompoundSelect,
     Numeric,
+    Uuid,
     and_,
     cast,
     func,
@@ -33,6 +34,7 @@ from sqlalchemy import (
     select,
     true,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import StockQuantRowDTO
@@ -219,6 +221,36 @@ async def _count_groups_async(
     return (await db.scalar(select(func.count()).select_from(groups.subquery()))) or 0
 
 
+async def _places_in_path_order_async(
+    db: AsyncSession, organization_id: UUID
+) -> list[UUID]:
+    """Every place of the organization in the order its full path reads: a
+    place, then what stands inside it, siblings by name (as the database
+    collates it)."""
+    rows = (
+        await db.execute(
+            select(StorageLocation.id, StorageLocation.parent_id)
+            .where(StorageLocation.organization_id == organization_id)
+            .order_by(StorageLocation.name, StorageLocation.id)
+        )
+    ).all()
+    known = {row.id for row in rows}
+    children: dict[UUID | None, list[UUID]] = {}
+    for row in rows:
+        parent = row.parent_id if row.parent_id in known else None
+        children.setdefault(parent, []).append(row.id)
+    ordered: list[UUID] = []
+    stack = children.get(None, [])[::-1]
+    while stack:
+        place = stack.pop()
+        ordered.append(place)
+        stack.extend(children.get(place, [])[::-1])
+    # A cycle of parents has no root to be reached from; its places are
+    # listed last rather than dropped.
+    reached = set(ordered)
+    return [*ordered, *(row.id for row in rows if row.id not in reached)]
+
+
 async def list_rows_for_org_async(
     db: AsyncSession,
     organization_id: UUID,
@@ -299,6 +331,15 @@ async def list_rows_for_org_async(
 
     today = await org_today_async(db, organization_id)
     at_partners = places_at_partners(organization_id)
+    # The places to walk, numbered: the page is read off them in this order
+    # and stops once it is full.
+    places = (
+        func.unnest(
+            literal(await _places_in_path_order_async(db, organization_id), ARRAY(Uuid))
+        )
+        .table_valued('location_id', with_ordinality='place_order')
+        .render_derived()
+    )
     stmt = (
         select(
             StockAnchor.product_template_id,
@@ -324,7 +365,8 @@ async def list_rows_for_org_async(
             effective_status_expression(today).label('lot_status'),
             Partner.name.label('at_partner_name'),
         )
-        .select_from(StorageLocation)
+        .select_from(places)
+        .join(StorageLocation, StorageLocation.id == places.c.location_id)
         .join(StockAnchor, StockAnchor.storage_location_id == StorageLocation.id)
         .join(ProductTemplate, ProductTemplate.id == StockAnchor.product_template_id)
         .join(group, true())
@@ -339,7 +381,7 @@ async def list_rows_for_org_async(
         # Grouped by place, because that is how a picker walks the building;
         # the anchor keeps two places or products of one name apart.
         .order_by(
-            StorageLocation.name,
+            places.c.place_order,
             ProductTemplate.name,
             StockAnchor.id,
             StockLot.name,

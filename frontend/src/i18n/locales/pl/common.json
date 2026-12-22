@@ -320,7 +320,8 @@
       "logoUpload": "Wgraj logo",
       "logoRemove": "Usuń logo",
       "logoHint": "PNG, JPG, GIF lub WebP do 5 MB. Widoczne na wydrukach dokumentów.",
-      "joinRequestFailed": "Żądanie nie powiodło się, więc nie wiadomo, czy zaproszenie zostało wykorzystane. Spróbuj ponownie."
+      "joinRequestFailed": "Żądanie nie powiodło się, więc nie wiadomo, czy zaproszenie zostało wykorzystane. Spróbuj ponownie.",
+      "readOnlyHint": "Zmienić je może tylko administrator."
     },
     "tabs": {
       "general": "Ogólne",
@@ -385,7 +386,7 @@
       "unknownUser": "Nieznany użytkownik",
       "allUsers": "Wszyscy użytkownicy",
       "actor": {
-        "label": "Autor",
+        "label": "Rodzaj autora",
         "everyone": "Wszyscy",
         "people": "Osoby",
         "apiKeys": "Klucze API",
@@ -447,6 +448,10 @@
         "cost_line_added": "Dodana linia kosztu",
         "cost_line_removed": "Usunięta linia kosztu",
         "cost_removed": "Usunięty koszt",
+        "cost_layers_split": "Podzielony koszt zapasu",
+        "kept_quantity": "Ilość w tym rekordzie",
+        "whole_quantity": "Ilość sprzed podziału",
+        "remainder_item_id": "Rekord z resztą",
         "counted_items": "Policzone pozycje",
         "created_at": "Utworzono",
         "currency": "Waluta",
@@ -975,7 +980,15 @@
       "subjects": {
         "pricelist": "Cena dostawcy",
         "reorderRule": "Reguła uzupełniania",
-        "workflow": "Przepływ akceptacji: {{target}}"
+        "workflow": "Przepływ akceptacji: {{target}}",
+        "settings": "Ustawienia modułu",
+        "documentProfile": "Ustawienia dokumentów",
+        "profilePreset": "Zestaw ustawień dokumentów: {{name}}",
+        "putawayRule": "Reguła rozmieszczania",
+        "putawayCapacity": "Pojemność miejsca",
+        "putawayLocation": "Miejsce odkładania",
+        "documentType": "Typ dokumentu: {{name}}",
+        "taxRate": "Stawka podatku: {{name}}"
       },
       "salesActions": {
         "create": "Utworzono",
@@ -1006,7 +1019,10 @@
         "order_withdrawn": "Wycofano zamówienie"
       },
       "loadFailed": "Nie udało się wczytać dziennika audytu.",
-      "filtersLoadFailed": "Nie udało się wczytać list użytkowników i typów rekordów, więc filtrom może brakować opcji."
+      "filtersLoadFailed": "Nie udało się wczytać list użytkowników i typów rekordów, więc filtrom może brakować opcji.",
+      "copyId": "Kopiuj identyfikator",
+      "moduleEnabled": "Włączenie modułu",
+      "moduleDisabled": "Wyłączenie modułu"
     },
     "shell": {
       "groupAdmin": "Administracja",
@@ -1090,7 +1106,8 @@
       "open": "Ustawienia modułu",
       "saved": "Zapisano ustawienia",
       "guardName": "Ustawienia modułu",
-      "saveFailed": "Nie udało się zapisać ustawień."
+      "saveFailed": "Nie udało się zapisać ustawień.",
+      "offHint": "Dopóki nie jest włączony, te ustawienia nie działają."
     },
     "modules": {
       "openAppStore": "Otwórz Moduły"
@@ -1493,7 +1510,8 @@
     "productTotal_many": "{{amount}} w {{count}} rekordach",
     "productTotal_other": "{{amount}} w {{count}} rekordu",
     "searchFailed": "Wyszukiwanie nie powiodło się, więc lista może być niepełna. Spróbuj ponownie.",
-    "searchForbidden": "Twoje konto nie może przeszukać wszystkiego, więc lista może być niepełna. Poproś o dostęp administratora organizacji."
+    "searchForbidden": "Twoje konto nie może przeszukać wszystkiego, więc lista może być niepełna. Poproś o dostęp administratora organizacji.",
+    "typeMore": "Wpisz co najmniej 2 znaki, aby wyszukać"
   },
   "profiles": {
     "food_home": {
