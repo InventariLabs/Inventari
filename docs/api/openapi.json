@@ -106172,6 +106172,17 @@
               }
             ],
             "title": "Relocated To Path"
+          },
+          "reference_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Label"
           }
         },
         "type": "object",
@@ -106183,7 +106194,7 @@
           "state"
         ],
         "title": "StockMoveRowDTO",
-        "description": "A movement as a person reads it, not as five identifiers.\n\nThe names are read in the same statement as the row (see\n``stock_moves_service.list_rows_for_org_async``): resolving them per row\nwould cost five lookups a row on a page of up to five hundred.\n\nEvery one of them is optional because the movement it describes may not\nhave that end at all \u2014 a delivery from outside has no origin, a product\nwithout batches has no batch, and a row written by a background path has\nnobody's name on it. What the source *is* stays ``reference_type`` and\n``reference_id``: naming a document means reading a table Core must not\nimport."
+        "description": "A movement as a person reads it, not as five identifiers.\n\nThe names are read in the same statement as the row (see\n``stock_moves_service.list_rows_for_org_async``): resolving them per row\nwould cost five lookups a row on a page of up to five hundred.\n\nEvery one of them is optional because the movement it describes may not\nhave that end at all \u2014 a delivery from outside has no origin, a product\nwithout batches has no batch, and a row written by a background path has\nnobody's name on it. What the source *is* stays ``reference_type`` and\n``reference_id``; its number is the owning module's to give, in\n``reference_label``."
       },
       "StockQuantRowDTO": {
         "properties": {

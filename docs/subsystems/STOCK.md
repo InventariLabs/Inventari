@@ -415,7 +415,9 @@ Core cannot name a document, so the module that wrote a reference type names
 it, through `register_lot_trace_source` (`app/core/lot_trace.py`, exported by
 the module SDK): a number and a partner per reference. The warehouse module
 names its documents with the partner snapshot they took when confirmed; the
-trace falls back to the partner record for a document that has none. A
+trace falls back to the partner record for a document that has none. The
+movement ledger's list (`GET /stock-moves`) asks the same sources for each row's
+`reference_label`, so a row reads as its document or run number. A
 source that declares `transforms = True` turns batches into others under one
 reference — maker's production runs — and the trace follows each batch that
 came in under such a reference, netted the same way, to its own trace, up to

@@ -44,6 +44,7 @@ from app.core.public_api import core_api
 from app.core.xlsx_export import xlsx_response_async
 from app.schemas.pagination import KeysetPaginatedResponse
 from app.services.analytics._common import org_timezone_async
+from app.services.lot_trace_service import describe_references_async
 from app.services.stock_moves_service import (
     DIRECTION_IN,
     DIRECTION_INTERNAL,
@@ -163,6 +164,14 @@ async def list_stock_moves(
     total_capped = position.total_capped if position else total > window
     total = min(total, window)
     page = rows[:limit]
+    # The number a person knows each source by, asked once a page of the
+    # module that wrote it. The export prints the reference itself.
+    sources = await describe_references_async(
+        db, org_id, {(row.reference_type, row.reference_id) for row in page}
+    )
+    for row in page:
+        source = sources.get((row.reference_type, row.reference_id))
+        row.reference_label = source.label if source else None
     next_cursor = None
     if len(rows) > limit:
         last = page[-1]

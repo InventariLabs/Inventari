@@ -169,7 +169,9 @@ export function StockMoveCards({
                       <MoveSource
                         href={sourceLink(move)}
                         kind={kind}
-                        number={source?.number}
+                        number={
+                          source?.number ?? move.reference_label ?? undefined
+                        }
                       />
                     );
                   })()

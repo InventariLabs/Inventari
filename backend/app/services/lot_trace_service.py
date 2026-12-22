@@ -220,9 +220,12 @@ async def _produced_lots_async(
     return made
 
 
-async def _describe_async(
-    db: AsyncSession, organization_id: UUID, refs: Iterable[_Ref]
+async def describe_references_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    refs: Iterable[tuple[str | None, UUID | None]],
 ) -> dict[_Ref, LotTraceReferenceDTO]:
+    """What each source's module says its references are; unnamed ones are absent."""
     by_type: dict[str, list[UUID]] = defaultdict(list)
     for reference_type, reference_id in refs:
         if reference_type is not None and reference_id is not None:
@@ -261,7 +264,7 @@ async def _trace_one_lot_async(
     lang: str,
 ) -> tuple[list[LotTraceEntryDTO], list[LotTraceEntryDTO]]:
     net = await _net_by_reference_async(db, organization_id, lot_id)
-    described = await _describe_async(db, organization_id, net)
+    described = await describe_references_async(db, organization_id, net)
 
     produced: dict[_Ref, list[LotTraceProducedLotDTO]] = {}
     transforming: dict[str, list[UUID]] = defaultdict(list)

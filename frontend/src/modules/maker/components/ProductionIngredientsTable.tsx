@@ -251,6 +251,11 @@ export function ProductionIngredientsTable({
   );
   const shortCount = shortageCount ?? shortages?.size ?? 0;
   const otherCost = isPlanned ? null : costBeyondLines(totalCost, rows);
+  // The quantity is named for the run's state: a plan has consumed nothing
+  // yet, and a run taken back has put its ingredients back.
+  let qtyLabel = t("detail.line.qty");
+  if (isPlanned) qtyLabel = t("detail.line.qtyPlanned");
+  else if (returned) qtyLabel = t("detail.line.qtyReturned");
   // The consumption a closed run wrote is recorded twice: on the line at
   // numeric(12,4) and in the moves ledger at numeric(12,3). The moves table
   // sits on the same page, so printing the line's fourth decimal read as two
@@ -331,7 +336,7 @@ export function ProductionIngredientsTable({
           <div className="divide-y divide-border">
             <div className="hidden sm:grid grid-cols-[1fr_auto_auto_auto] gap-4 p-3 text-xs uppercase tracking-widest text-on-muted font-medium">
               <span>{t("detail.line.ingredient")}</span>
-              <span className="text-right">{t("detail.line.qty")}</span>
+              <span className="text-right">{qtyLabel}</span>
               {/* Both named, in both states: "UNIT COST" holds the rate in the
                   closed run and in the draft alike, one header, one meaning. */}
               <span className="text-right">{t("detail.line.unitCost")}</span>
@@ -360,7 +365,7 @@ export function ProductionIngredientsTable({
                     )}
                   </div>
                   <div className="min-w-0 sm:text-right tabular-nums">
-                    <div className={phoneLabel}>{t("detail.line.qty")}</div>
+                    <div className={phoneLabel}>{qtyLabel}</div>
                     <div className="font-medium">
                       {readable(row.qty, row.unit, consumptionRounding)}
                     </div>

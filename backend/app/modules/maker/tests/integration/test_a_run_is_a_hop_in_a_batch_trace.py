@@ -202,3 +202,24 @@ def test_a_run_taken_back_leaves_the_trace(
         select(StockLot).where(StockLot.product_template_id == bakery.bread.id)
     ).one()
     assert _trace(client, mk_auth_headers, bread_lot.id)['lots'][0]['received'] == []
+
+
+def test_the_movement_history_names_the_run_by_its_number(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_output_loc: StorageLocation,
+    bakery: _Bakery,
+) -> None:
+    run = _bake(client, mk_auth_headers, bakery, mk_output_loc, 'B-01')
+
+    response = client.get('/api/v1/stock-moves', headers=mk_auth_headers)
+
+    assert response.status_code == 200, response.text
+    rows = response.json()['items']
+    of_the_run = [r for r in rows if r['reference_id'] == run['id']]
+    assert len(of_the_run) == 2
+    assert {r['reference_label'] for r in of_the_run} == {run['number']}
+    # A source no module names keeps its kind alone.
+    assert {r['reference_label'] for r in rows if r['reference_id'] != run['id']} == {
+        None
+    }
