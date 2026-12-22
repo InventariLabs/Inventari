@@ -566,9 +566,7 @@ describe("IssueGoodsPage", () => {
 
     vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(false);
     rerender();
-    expect(
-      await screen.findByDisplayValue("7", { selector: "input" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("7")).toBeInTheDocument();
     expect(screen.getByText("1 line")).toBeInTheDocument();
   });
 
