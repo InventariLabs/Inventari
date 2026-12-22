@@ -152,7 +152,7 @@ describe("BulkEditModal — what the apply sends", () => {
     await user.type(screen.getByRole("textbox", { name: "Price" }), "12,50");
     expect(
       screen.getByRole("textbox", { name: "Price" }),
-    ).toHaveAccessibleDescription(/stock value does not change/);
+    ).toHaveAccessibleDescription(/stock on hand and its value change/);
     await user.click(screen.getByRole("checkbox", { name: /Brand/ }));
     await user.type(screen.getByRole("textbox", { name: "Brand" }), "Acme");
     // Ticked and left empty: a ticked field with no value is not a write.

@@ -51,7 +51,8 @@
     "CONFIRMED": "Confirmado",
     "confirmedAfterApproval": "Confirmado (após aprovação)",
     "COMPLETED": "Concluído",
-    "CANCELLED": "Cancelado"
+    "CANCELLED": "Cancelado",
+    "REJECTED": "Rejeitado"
   },
   "fields": {
     "partner": "Parceiro",
@@ -181,12 +182,14 @@
     "deleteConfirm_one": "Excluir 1 documento em RASCUNHO? Esta ação não pode ser desfeita. Seleções que não são rascunhos são ignoradas.",
     "deleteConfirm_other": "Excluir {{count}} documentos em RASCUNHO? Esta ação não pode ser desfeita. Seleções que não são rascunhos são ignoradas.",
     "confirmTitle": "Confirmar os rascunhos selecionados?",
-    "confirmMessage_one": "Confirmar 1 rascunho? As movimentações de estoque são lançadas como em uma confirmação individual. Documentos selecionados que não são rascunhos são ignorados.",
-    "confirmMessage_other": "Confirmar {{count}} rascunhos? As movimentações de estoque são lançadas como em uma confirmação individual. Documentos selecionados que não são rascunhos são ignorados.",
+    "confirmMessage_one": "Confirmar 1 rascunho? O estoque ainda não muda: muda ao concluir o documento. Documentos selecionados que não são rascunhos são ignorados.",
+    "confirmMessage_other": "Confirmar {{count}} rascunhos? O estoque ainda não muda: muda ao concluir cada documento. Documentos selecionados que não são rascunhos são ignorados.",
     "confirmDrafts_one": "Confirmar 1 rascunho",
     "confirmDrafts_other": "Confirmar {{count}} rascunhos",
     "confirmSuccess_one": "1 rascunho confirmado",
     "confirmSuccess_other": "{{count}} rascunhos confirmados",
+    "sentForApproval_one": "1 rascunho enviado para aprovação",
+    "sentForApproval_other": "{{count}} rascunhos enviados para aprovação",
     "confirmFailed_one": "1 rascunho não foi confirmado",
     "confirmFailed_other": "{{count}} rascunhos não foram confirmados",
     "print_one": "Imprimir 1 PDF",
@@ -225,6 +228,7 @@
     "executePick": "Separar itens",
     "executeScrap": "Dar baixa no estoque",
     "approvalPendingHint": "Aguardando aprovação — a execução fica bloqueada até que a solicitação seja resolvida.",
+    "approvalNoPriceHint": "Nenhuma linha tem preço, por isso o valor deste documento não pode ser comparado com o limite de aprovação. É por isso que aguarda aprovação.",
     "approvalRequiredHint": "A aprovação é obrigatória e não há solicitação aberta — solicite a aprovação primeiro.",
     "approvalNoWorkflowHint": "Este documento precisa de aprovação, mas ainda não há ninguém designado para a dar. Peça ao seu administrador que o configure.",
     "approvalNoWorkflowAdminHint": "Este documento precisa de aprovação, mas ainda não há ninguém designado para a dar. Crie um fluxo de aprovação para documentos.",
@@ -382,6 +386,7 @@
     "targetLocationRequired": "O local de destino é obrigatório para este tipo de documento",
     "lineNameRequired": "Cada linha manual exige um nome de item",
     "itemIdRequiredForDispatch": "Esta linha precisa indicar de qual estoque vem — escolha-o a partir do local de origem",
+    "recordStandsElsewhere": "Este estoque está em um local diferente do escolhido — escolha a linha novamente no local escolhido ou altere o local",
     "createFailed": "Falha ao criar o documento",
     "changedMeanwhile": "Outra pessoa guardou este documento enquanto o editava. Atualize para abrir o que foi guardado; o que introduziu neste formulário não é guardado.",
     "updateFailed": "Falha ao atualizar o documento",
@@ -565,7 +570,6 @@
     "executionMeta": "Planejado {{expected}} {{unit}} · restante {{remaining}} {{unit}}",
     "executionMetaNoUnit": "Planejado {{expected}} · restante {{remaining}} (sem unidade)",
     "doneQuantityLabel": "Quantidade executada",
-    "heldQuantityLabel": "Em quarentena (danificado ou retido pela qualidade)",
     "lineCardNumber": "Linha nº {{number}}",
     "quickIncrement": "+1",
     "quickFillRemaining": "Preencher o restante",
@@ -689,6 +693,8 @@
     "totalTax": "Total de impostos",
     "totalGross": "Total bruto",
     "scrapCost": "Custo da baixa",
+    "scrapLineCost": "{{quantity}} a {{unitCost}} por unidade",
+    "scrapCostBasis": "Valorizado pelas camadas de custo de onde a mercadoria saiu, as mais antigas primeiro (FIFO) — não pelo preço de um recebimento nesse local.",
     "byRateTitle": "Imposto por alíquota",
     "byRateRate": "Alíquota",
     "otherCurrency": "Os valores em {{currencies}} ficam na moeda registrada no documento. Não são convertidos para {{currency}}, a moeda da organização."
@@ -720,6 +726,7 @@
     "partnerRequirementsHint": "Regras de validação aplicadas ao selecionar parceiros nos documentos.",
     "numberingFormat": "Formato do número do documento",
     "numberingFormatHint": "Os números que seus documentos recebem: {TYPE} é o código curto do tipo, {TYPE_LABEL} o rótulo da tabela abaixo, {YEAR} e {MONTH} o ano e o mês do documento, e {SEQ:03d} o número sequencial, preenchido com zeros até a quantidade de dígitos que você escrever. Com este formato, um recebimento datado de hoje recebe um número como {{example}}.",
+    "numberingSeriesWarning": "Alterar o formato dos números de documento ou o rótulo de um tipo inicia uma nova série em 0001 para cada tipo cujo prefixo mude. Os números já emitidos mantêm a forma anterior, então o registro pode mostrar as duas séries.",
     "numberPadding": "Preenchimento do número",
     "numberPaddingSharedHint": "Vale para documentos do armazém e pedidos de compra.",
     "numberPaddingDigits": "{{count}} dígitos",
@@ -764,7 +771,7 @@
     "requirePartnerTaxIdOwn": "Definido neste perfil, seja qual for o país.",
     "requirePartnerTaxIdFollowCountry": "Voltar a seguir o país",
     "applyPresetConfirmTitle": "Aplicar esta predefinição?",
-    "applyPresetConfirmMessage": "Aplicar “{{name}}” substitui estas configurações pelas da própria predefinição: numeração e rótulos dos tipos de documento, a unidade padrão e os campos de linha visíveis, layout de impressão, controle de valores, modo e alíquota de imposto, moeda e se o CNPJ/CPF do parceiro é obrigatório. A alteração é salva na hora, e as edições não salvas nestas configurações desta página são descartadas. Aprovações, recebimento, armazenagem, trabalho no piso e links de rastreamento permanecem como estão. Você pode desfazer logo em seguida.",
+    "applyPresetConfirmMessage": "Aplicar “{{name}}” substitui estas configurações pelas da própria predefinição: numeração e rótulos dos tipos de documento, a unidade padrão e os campos de linha visíveis, layout de impressão, controle de valores, modo e alíquota de imposto, moeda e se o CNPJ/CPF do parceiro é obrigatório. A alteração é salva na hora, e as edições não salvas nestas configurações desta página são descartadas. Aprovações, recebimento, armazenagem, trabalho no piso e links de rastreamento permanecem como estão. Você pode desfazer logo em seguida. Se a numeração mudar, cada tipo de documento afetado inicia uma nova série em 0001 e os números já emitidos mantêm a forma anterior.",
     "undoPreset": "Desfazer",
     "presetUndone": "Predefinição desfeita — suas configurações voltaram.",
     "presetUndoFailed": "Não foi possível desfazer a predefinição.",
@@ -914,7 +921,10 @@
     "colDate": "Data",
     "colTracking": "Rastreamento",
     "includesScrap": "Documentos de baixa nestes totais: {{total}}, cada um avaliado pelo que a baixa custou.",
-    "documentsWithoutValue": "Documentos lançados sem preço: {{total}}. Eles não têm valor, então os totais são um limite inferior."
+    "documentsWithoutValue": "Documentos lançados sem preço: {{total}}. Eles não têm valor, então os totais são um limite inferior.",
+    "number": "Número do documento",
+    "searchingAllDates": "A busca por número abrange todas as datas.",
+    "numberNotFound": "Nenhum documento concluído tem um número assim."
   },
   "pickOrderStrategies": {
     "location_sequence": "Ordem dos locais"
@@ -2117,7 +2127,10 @@
       "listTitle_one": "{{count}} produto na lista",
       "listTitle_other": "{{count}} produtos na lista",
       "lineQuantity": "Quantidade: {{quantity}}",
-      "remove": "Remover {{name}}"
+      "remove": "Remover {{name}}",
+      "lineDecrease": "Diminuir {{name}}",
+      "lineIncrease": "Aumentar {{name}}",
+      "lineQuantityLabel": "Quantidade de {{name}}"
     }
   },
   "configuration": {
@@ -2273,6 +2286,17 @@
     "orderAwaits_one": "{{number}} espera {{count}} linha.",
     "orderAwaits_other": "{{number}} espera {{count}} linhas.",
     "noOrderWaiting": "Nenhum pedido deste fornecedor está em espera.",
+    "unconfirmedOrders": {
+      "draft": "{{number}} ainda é um rascunho de encomenda. Abra-o ou confirme-o para receber contra ele.",
+      "pendingApproval": "{{number}} está aguardando aprovação. A receção será possível depois de aprovado.",
+      "open": "Abrir {{number}}",
+      "confirm": "Confirmar {{number}}",
+      "confirmTitle": "Confirmar encomenda {{number}}?",
+      "confirmMessage": "A receção abre quando a encomenda é confirmada. Se precisar de aprovação, passa primeiro pela fila de aprovação. Pode cancelá-la depois.",
+      "confirmed": "Encomenda {{number}} confirmada.",
+      "sentForApproval": "A encomenda {{number}} foi enviada para aprovação. A receção abre depois de aprovada.",
+      "confirmFailed": "Não foi possível confirmar a encomenda."
+    },
     "orderSelect": "Pedido a receber",
     "orderOption_one": "{{number}} · {{count}} linha",
     "orderOption_other": "{{number}} · {{count}} linhas",
@@ -2345,7 +2369,6 @@
       "noProduct": "Cada linha precisa de um produto do catálogo.",
       "noQuantity": "Cada linha precisa de uma quantidade maior que zero. Remova a linha que não chegou.",
       "heldAboveReceived": "As mercadorias danificadas ou retidas não podem ser mais que o que chegou.",
-      "heldNeedsPost": "Um rascunho não pode manter mercadorias separadas como danificadas ou retidas. Receba a entrega agora ou apague essa quantidade.",
       "noWarehouse": "Escolha o local para onde as mercadorias vão.",
       "noSource": "Escolha o local de onde as mercadorias saem.",
       "noPartner": "Escolha o fornecedor.",

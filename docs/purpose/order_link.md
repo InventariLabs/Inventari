@@ -12,7 +12,7 @@ link. Whoever confirms sales orders answers the order in Sales.
 ## Inside the boundary
 One private link per customer and its history; the page without an account behind it: the
 customer's offer and prices, the wanted day, sending an order once, the customer's own orders
-and taking back a waiting one; the earliest day an order may want; how availability is shown;
+with what Sales has recorded as paid and owed on them, and taking back a waiting one; the earliest day an order may want; how availability is shown;
 telling the seller that an order arrived and the customer that it was received.
 
 ## Outside the boundary
@@ -32,7 +32,7 @@ partner and the product (CoreAPI); the order, offer and price (`sales_api`).
 - **No price from the page.** The server prices every line; what a browser sends is only
   products and quantities.
 - **One link per customer, not one per person** at the customer's company.
-- **No payment on the page.**
+- **No payment on the page.** It says what is owed and takes no money.
 
 ## Switched off
 Every link stops answering, and the partner's tab and the module's screens are gone. Sales,

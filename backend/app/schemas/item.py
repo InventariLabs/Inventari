@@ -550,6 +550,11 @@ class Item(ItemBase):
     #: The name of the batch the record holds, which tells two records of one
     #: product apart. Read by the items list and the record page.
     lot_name: str | None = None
+    #: How much of this record other documents hold, and how much of it can
+    #: still be taken. Set where the caller asked for availability (the shelf's
+    #: own product list); None elsewhere.
+    reserved_quantity: Decimal | None = None
+    available_quantity: Decimal | None = None
     #: The production run that made this record, when its birth says a run
     #: did. Read on the record page so its cost and batch are named right.
     production_order_number: str | None = None

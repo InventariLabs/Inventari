@@ -76,7 +76,7 @@ export default function TodayPage() {
               <CounterCard
                 label={t("today.lateCount")}
                 value={data.late_count}
-                danger
+                danger={data.late_count > 0}
               />
             </div>
 

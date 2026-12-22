@@ -183,11 +183,14 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
         .selectOption({ value: model });
       const modelSelect = page.getByLabel("Model");
       const modelBox = await modelSelect.boundingBox();
-      const more = await page
-        .getByRole("button", { name: "More", exact: true })
+      // Scoped to the sheet's dialog: the phone's bottom bar sits outside it
+      // and can carry a control of its own with a shared name.
+      const sheet = page.getByRole("dialog", { name: "New booking" });
+      const increase = await sheet
+        .getByRole("button", { name: "Increase", exact: true })
         .boundingBox();
       expect(modelBox).not.toBeNull();
-      expect(more).not.toBeNull();
+      expect(increase).not.toBeNull();
       // The chosen name is readable, not clipped by a fixed count slot.
       expect(await selectedOptionFits(modelSelect)).toBe(true);
 
@@ -203,18 +206,20 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
 
       if (width === 1440) {
         // The count sits on the picker's line at the picker's height.
-        expect(modelBox!.height).toBeCloseTo(more!.height, 0);
-        expect(Math.abs(modelBox!.y - more!.y)).toBeLessThan(1);
+        expect(modelBox!.height).toBeCloseTo(increase!.height, 0);
+        expect(Math.abs(modelBox!.y - increase!.y)).toBeLessThan(1);
       } else {
         // At 390 the picker takes the whole row and the count follows it:
         // beside it, a 44px touch stepper left the model name clipped.
         expect(modelBox!.width).toBeGreaterThan(modelCard!.width - 32);
-        expect(more!.y).toBeGreaterThanOrEqual(
+        expect(increase!.y).toBeGreaterThanOrEqual(
           modelBox!.y + modelBox!.height - 1,
         );
-        expect(more!.height).toBeCloseTo(modelBox!.height, 0);
+        expect(increase!.height).toBeCloseTo(modelBox!.height, 0);
         expect(
-          Math.abs(more!.x + more!.width - (modelBox!.x + modelBox!.width)),
+          Math.abs(
+            increase!.x + increase!.width - (modelBox!.x + modelBox!.width),
+          ),
         ).toBeLessThan(1);
       }
 
@@ -294,7 +299,8 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
       .selectOption({ value: model });
 
     const pickupDate = page.getByLabel("Pickup: date");
-    await page.getByRole("button", { name: "More" }).click();
+    const sheet = page.getByRole("dialog", { name: "New booking" });
+    await sheet.getByRole("button", { name: "Increase", exact: true }).click();
     // Three units, two promised: only one is free for a two-unit line.
     await expect(page.getByText(/Only 1 of 2 are free/)).toBeVisible({
       timeout: 15000,
@@ -314,7 +320,7 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
 
     // The second way out: the nearest window of the same length. Asking for
     // two again brings the conflict back, and the move keeps the count.
-    await page.getByRole("button", { name: "More" }).click();
+    await sheet.getByRole("button", { name: "Increase", exact: true }).click();
     await expect(move).toBeVisible({ timeout: 15000 });
     const before = await pickupDate.textContent();
     await move.click();

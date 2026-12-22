@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
 import { AssetCardRow } from "../components/AssetCardRow";
+import { formatDate } from "@/utils/helpers";
 import type { EquipmentAssetItem } from "../api/equipment_assets";
 
 function makeItem(
@@ -164,6 +165,38 @@ describe("AssetCardRow — location and holder", () => {
  * the card. The name is a real link stretched over the card now
  * (UI_GUIDELINES §2.3a), the same shape the table already had.
  */
+describe("AssetCardRow — warranty", () => {
+  const warrantyUntil = (daysFromNow: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + daysFromNow);
+    return makeItem({
+      metadata: { equipment: { warranty_until: d.toLocaleDateString("sv") } },
+    });
+  };
+
+  it.each([
+    [-10, "Expired"],
+    [10, "Expiring"],
+    [120, "Active"],
+  ])("shows the state and the day, %i days out", (days, state) => {
+    const item = warrantyUntil(days);
+    renderRow(item);
+    const day = formatDate(
+      (item.metadata?.equipment as { warranty_until: string }).warranty_until,
+    );
+
+    const line = screen.getByTestId("asset-card-warranty");
+    expect(line).toHaveTextContent("Warranty");
+    expect(line).toHaveTextContent(state);
+    expect(line).toHaveTextContent(day);
+  });
+
+  it("says nothing when no warranty end is recorded", () => {
+    renderRow(makeItem());
+    expect(screen.queryByTestId("asset-card-warranty")).not.toBeInTheDocument();
+  });
+});
+
 describe("AssetCardRow — keyboard path to the record", () => {
   it("offers the asset as one real link to its record", () => {
     renderRow(makeItem());

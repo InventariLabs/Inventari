@@ -150,6 +150,9 @@ export function RecipeShortageNotice({
           <span>
             {t("shortage.have", { have: total - short.length, count: total })}
           </span>
+          <span className="break-words">
+            {t("shortage.missingNames", { names: namesOf(short) })}
+          </span>
           {canAddStock && (
             <Button
               size="sm"

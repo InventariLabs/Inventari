@@ -51,7 +51,8 @@
     "CONFIRMED": "Confirmed",
     "confirmedAfterApproval": "Confirmed (after approval)",
     "COMPLETED": "Completed",
-    "CANCELLED": "Cancelled"
+    "CANCELLED": "Cancelled",
+    "REJECTED": "Rejected"
   },
   "fields": {
     "partner": "Partner",
@@ -181,12 +182,14 @@
     "deleteConfirm_one": "Delete 1 DRAFT document? This cannot be undone. Non-draft selections are skipped.",
     "deleteConfirm_other": "Delete {{count}} DRAFT documents? This cannot be undone. Non-draft selections are skipped.",
     "confirmTitle": "Confirm selected drafts?",
-    "confirmMessage_one": "Confirm 1 draft? Stock moves are booked as for a single confirmation. Selected documents that are not drafts are skipped.",
-    "confirmMessage_other": "Confirm {{count}} drafts? Stock moves are booked as for a single confirmation. Selected documents that are not drafts are skipped.",
+    "confirmMessage_one": "Confirm 1 draft? Stock does not change yet: it changes when the document is completed. Selected documents that are not drafts are skipped.",
+    "confirmMessage_other": "Confirm {{count}} drafts? Stock does not change yet: it changes when each document is completed. Selected documents that are not drafts are skipped.",
     "confirmDrafts_one": "Confirm 1 draft",
     "confirmDrafts_other": "Confirm {{count}} drafts",
     "confirmSuccess_one": "Confirmed 1 draft",
     "confirmSuccess_other": "Confirmed {{count}} drafts",
+    "sentForApproval_one": "1 draft sent for approval",
+    "sentForApproval_other": "{{count}} drafts sent for approval",
     "confirmFailed_one": "1 draft was not confirmed",
     "confirmFailed_other": "{{count}} drafts were not confirmed",
     "print_one": "Print 1 PDF",
@@ -225,6 +228,7 @@
     "executePick": "Pick items",
     "executeScrap": "Write off stock",
     "approvalPendingHint": "Waiting for approval — execution is blocked until the request is resolved.",
+    "approvalNoPriceHint": "No line has a price, so this document's value cannot be compared with the approval limit. That is why it waits for approval.",
     "approvalRequiredHint": "Approval is required and no request is open — request approval first.",
     "approvalNoWorkflowHint": "This document needs an approval, but nobody has been set up to give it yet. Ask your administrator to set it up.",
     "approvalNoWorkflowAdminHint": "This document needs an approval, but nobody has been set up to give it yet. Create an approval workflow for documents.",
@@ -382,6 +386,7 @@
     "targetLocationRequired": "To location is required for this document type",
     "lineNameRequired": "Each manual line requires an item name",
     "itemIdRequiredForDispatch": "This line has to name the stock it comes from — pick it from the source location",
+    "recordStandsElsewhere": "This stock stands in another location than the chosen one — pick the line again from the chosen location, or change the location",
     "createFailed": "Failed to create document",
     "changedMeanwhile": "Someone else saved this document while you were editing it. Refresh to open what they saved; what you entered in this form is not saved.",
     "updateFailed": "Failed to update document",
@@ -565,7 +570,6 @@
     "executionMeta": "Planned {{expected}} {{unit}} · remaining {{remaining}} {{unit}}",
     "executionMetaNoUnit": "Planned {{expected}} · remaining {{remaining}} (no unit)",
     "doneQuantityLabel": "Executed quantity",
-    "heldQuantityLabel": "Quarantined (damaged or quality hold)",
     "lineCardNumber": "Line #{{number}}",
     "quickIncrement": "+1",
     "quickFillRemaining": "Fill remaining",
@@ -689,6 +693,8 @@
     "totalTax": "Tax total",
     "totalGross": "Gross total",
     "scrapCost": "Cost of the write-off",
+    "scrapLineCost": "{{quantity}} at {{unitCost}} each",
+    "scrapCostBasis": "Valued at the cost layers the goods were taken from, oldest first (FIFO) — not at the price on a receipt into the same location.",
     "byRateTitle": "Tax by rate",
     "byRateRate": "Rate",
     "otherCurrency": "Amounts in {{currencies}} stay in the currency written on the document. They are not converted to {{currency}}, the organization's currency."
@@ -720,6 +726,7 @@
     "partnerRequirementsHint": "Validation rules applied when selecting partners on documents.",
     "numberingFormat": "Document number format",
     "numberingFormatHint": "The numbers your documents receive: {TYPE} is the short type code, {TYPE_LABEL} the label from the table below, {YEAR} and {MONTH} the document's year and month, and {SEQ:03d} the running number, padded to as many digits as you write. With this format a receipt dated today is numbered like {{example}}.",
+    "numberingSeriesWarning": "Changing the document number format or a type label starts a new series at 0001 for every type whose prefix changes. Numbers already issued keep their old form, so the register can show both series.",
     "numberPadding": "Number padding",
     "numberPaddingSharedHint": "Applies to warehouse documents and purchase orders.",
     "numberPaddingDigits": "{{count}} digits",
@@ -764,7 +771,7 @@
     "requirePartnerTaxIdOwn": "Set for this profile, whatever the country says.",
     "requirePartnerTaxIdFollowCountry": "Follow the country again",
     "applyPresetConfirmTitle": "Apply this preset?",
-    "applyPresetConfirmMessage": "Applying “{{name}}” replaces these settings with the preset’s own: document numbering and type labels, the default unit and visible line fields, print layout, value tracking, tax mode and rate, currency, and whether a partner’s tax ID is required. It is saved at once, and unsaved edits to these settings on this page are discarded. Approvals, receiving, putaway, floor work and tracking links stay as they are. You can undo it right after.",
+    "applyPresetConfirmMessage": "Applying “{{name}}” replaces these settings with the preset’s own: document numbering and type labels, the default unit and visible line fields, print layout, value tracking, tax mode and rate, currency, and whether a partner’s tax ID is required. It is saved at once, and unsaved edits to these settings on this page are discarded. Approvals, receiving, putaway, floor work and tracking links stay as they are. You can undo it right after. If the numbering changes, each affected document type starts a new series at 0001, and numbers already issued keep their old form.",
     "undoPreset": "Undo",
     "presetUndone": "Preset undone — your settings are back.",
     "presetUndoFailed": "Could not undo the preset.",
@@ -914,7 +921,10 @@
     "colDate": "Date",
     "colTracking": "Tracking",
     "includesScrap": "Scrap documents in these totals: {{total}}, each valued at what its write-off cost.",
-    "documentsWithoutValue": "Documents posted without a price: {{total}}. They carry no value, so the totals are a lower bound."
+    "documentsWithoutValue": "Documents posted without a price: {{total}}. They carry no value, so the totals are a lower bound.",
+    "number": "Document number",
+    "searchingAllDates": "A search by number reads every date.",
+    "numberNotFound": "No completed document has a number like this."
   },
   "pickOrderStrategies": {
     "location_sequence": "Location order"
@@ -2117,7 +2127,10 @@
       "listTitle_one": "{{count}} product on the list",
       "listTitle_other": "{{count}} products on the list",
       "lineQuantity": "Quantity: {{quantity}}",
-      "remove": "Remove {{name}}"
+      "remove": "Remove {{name}}",
+      "lineDecrease": "Decrease {{name}}",
+      "lineIncrease": "Increase {{name}}",
+      "lineQuantityLabel": "Quantity of {{name}}"
     }
   },
   "configuration": {
@@ -2273,6 +2286,17 @@
     "orderAwaits_one": "{{number}} expects {{count}} line.",
     "orderAwaits_other": "{{number}} expects {{count}} lines.",
     "noOrderWaiting": "No order from this supplier is waiting.",
+    "unconfirmedOrders": {
+      "draft": "{{number}} is still a draft order. Open it, or confirm it to receive against it.",
+      "pendingApproval": "{{number}} is waiting for approval. It can be received once approved.",
+      "open": "Open {{number}}",
+      "confirm": "Confirm {{number}}",
+      "confirmTitle": "Confirm order {{number}}?",
+      "confirmMessage": "Receiving opens once the order is confirmed. If it needs approval, it first goes to the approval queue. You can still cancel it afterwards.",
+      "confirmed": "Order {{number}} confirmed.",
+      "sentForApproval": "Order {{number}} was sent for approval. Receiving opens once it is approved.",
+      "confirmFailed": "Could not confirm the order."
+    },
     "orderSelect": "Order to receive",
     "orderOption_one": "{{number}} · {{count}} line",
     "orderOption_other": "{{number}} · {{count}} lines",
@@ -2345,7 +2369,6 @@
       "noProduct": "Every line needs a catalogue product.",
       "noQuantity": "Every line needs a quantity above zero. Remove a line that did not arrive.",
       "heldAboveReceived": "Damaged or held goods cannot be more than what arrived.",
-      "heldNeedsPost": "A draft cannot keep goods set aside as damaged or on hold. Receive the delivery now, or clear that quantity.",
       "noWarehouse": "Choose the location the goods go to.",
       "noSource": "Choose the location the goods come from.",
       "noPartner": "Choose the supplier.",

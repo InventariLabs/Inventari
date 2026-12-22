@@ -159,5 +159,9 @@
     "value": "Valor",
     "total": "Valor total"
   },
-  "inlineCreateSuccessAddress": "Socio «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección."
+  "inlineCreateSuccessAddress": "Socio «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección.",
+  "picker": {
+    "noCustomersYet": "Todavía no hay clientes — en esta lista solo aparecen socios activos de tipo Cliente o Proveedor y Cliente.",
+    "noSuchCustomer": "Ningún cliente así — en esta lista solo aparecen socios activos de tipo Cliente o Proveedor y Cliente."
+  }
 }

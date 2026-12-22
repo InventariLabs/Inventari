@@ -372,6 +372,11 @@ async def get_price_hint(
     return PriceHintResponse(tax_rate=tax_rate)
 
 
+_NUMBER_SEARCH = (
+    'Only documents whose number holds this text; the date window then does not apply.'
+)
+
+
 @query_router.get('/register/summary', response_model=RegisterResponse)
 async def get_document_register_summary(
     date_from: date = Query(..., description='Start date (inclusive)'),
@@ -385,6 +390,7 @@ async def get_document_register_summary(
     group_by: str = Query(
         default='type', description='type | partner | location | month'
     ),
+    number: str | None = Query(default=None, description=_NUMBER_SEARCH),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
@@ -400,6 +406,7 @@ async def get_document_register_summary(
         partner_id=partner_id,
         location_id=location_id,
         group_by=group_by,
+        number=number,
     )
 
 
@@ -424,6 +431,7 @@ async def get_document_register_rows(
     ),
     offset: int = Query(0, ge=0),
     limit: int = Query(DEFAULT_ROWS_LIMIT, ge=1, le=200),
+    number: str | None = Query(default=None, description=_NUMBER_SEARCH),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
@@ -442,6 +450,7 @@ async def get_document_register_rows(
         group_key=group_key,
         offset=offset,
         limit=limit,
+        number=number,
     )
 
 
@@ -455,6 +464,7 @@ async def export_document_register_csv(
     ),
     partner_id: UUID | None = Query(default=None),
     location_id: UUID | None = Query(default=None),
+    number: str | None = Query(default=None, description=_NUMBER_SEARCH),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
@@ -473,11 +483,12 @@ async def export_document_register_csv(
         status_filter=status,
         partner_id=partner_id,
         location_id=location_id,
+        number=number,
     )
+    # A search by number reads every date, so its file is not named for a range.
+    name = 'search' if (number or '').strip() else f'{date_from}_{date_to}'
     return Response(
         content=csv_content,
         media_type='text/csv',
-        headers={
-            'Content-Disposition': f'attachment; filename="register_{date_from}_{date_to}.csv"'
-        },
+        headers={'Content-Disposition': f'attachment; filename="register_{name}.csv"'},
     )

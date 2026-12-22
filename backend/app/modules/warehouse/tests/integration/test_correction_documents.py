@@ -937,6 +937,7 @@ class TestCorrectionStockExecution:
             json={
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_target_location.id),
                 'lines': [{'item_id': str(item_id), 'expected_quantity': 3}],
             },
         )

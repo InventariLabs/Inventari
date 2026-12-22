@@ -33,4 +33,16 @@ describe("OnHandNote", () => {
     expect(screen.getByText("In stock: 8 kg")).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
+
+  it("names the place the picked stock stands on", () => {
+    render(
+      <OnHandNote
+        onHand={{ ...kilograms, location_name: "Fridge B" }}
+        quantity={1}
+        uomId="kg"
+      />,
+    );
+
+    expect(screen.getByText("In stock at Fridge B: 8 kg")).toBeInTheDocument();
+  });
 });

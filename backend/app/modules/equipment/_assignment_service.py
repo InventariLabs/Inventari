@@ -23,7 +23,7 @@ from app.i18n.service import get_current_lang, get_error_message
 
 from ._approval_checkout import ensure_approval_covers_checkout
 from ._assets_service import get_asset_async
-from ._org_day import pin_org_day_end
+from ._org_day import org_day, pin_org_day_end
 from ._unit_identity import audit_identity
 from .bulk_service import CHECKOUT_REFUSALS, row_error
 from .models import EquipmentAssignment
@@ -150,9 +150,15 @@ async def checkout(
     # A booking names its window to the minute, so the contract that hands
     # one out asks for the instant as given.
     expected_return_at = data.expected_return_at
-    if expected_return_at is not None and pin_expected_return:
-        tz = await core_api.organizations.timezone_async(db, org_id)
-        expected_return_at = pin_org_day_end(expected_return_at, tz)
+    # What the journal says: the day, or the booking's own instant.
+    journaled_return: str | None = None
+    if expected_return_at is not None:
+        if pin_expected_return:
+            tz = await core_api.organizations.timezone_async(db, org_id)
+            expected_return_at = pin_org_day_end(expected_return_at, tz)
+            journaled_return = org_day(expected_return_at, tz)
+        else:
+            journaled_return = expected_return_at.isoformat()
 
     assignment = EquipmentAssignment(
         organization_id=org_id,
@@ -204,11 +210,7 @@ async def checkout(
             'before': {'assigned_to': None},
             'after': {
                 'assigned_to': assigned_to_name,
-                'expected_return_at': (
-                    expected_return_at.isoformat()
-                    if expected_return_at is not None
-                    else None
-                ),
+                'expected_return_at': journaled_return,
             },
         },
     )

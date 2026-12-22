@@ -302,7 +302,7 @@
   },
   "usage": {
     "internal": "Normal",
-    "customer": "Consumido",
+    "customer": "Agotado",
     "inventory": "Pérdida",
     "production": "Producción",
     "virtualNotice": "Ubicación del sistema — su contenido no cuenta para los niveles de stock."

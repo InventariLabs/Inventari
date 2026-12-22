@@ -111,6 +111,9 @@ class PurchaseOrderLineSchema(BaseModel):
     name: str
     quantity_ordered: Decimal
     quantity_received: Decimal
+    #: Of what was received, how much arrived damaged or on a quality hold.
+    #: Answered when one order is read; absent elsewhere.
+    quantity_held: Decimal | None = None
     unit_price: Decimal | None
     uom_id: UUID | None
     uom_symbol: str | None = None

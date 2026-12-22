@@ -136,6 +136,11 @@ export default function OrganizationMembers() {
           <QueryFailure error={membersError} onRetry={() => refetchMembers()} />
         ) : (
           <div className="space-y-1">
+            {members?.length === 0 && (
+              <p role="status" className="py-2.5 px-3 text-sm text-on-muted">
+                {t("noResults")}
+              </p>
+            )}
             {members?.map((member) => (
               <div
                 key={member.id}

@@ -1,6 +1,6 @@
 import { SYSTEM_FIELDS } from "@/config/systemFields";
 import { auditChanges } from "@/modules/settings/utils/auditChanges";
-import type { FieldDefinition } from "@/types";
+import type { FieldDefinition, UomCategory } from "@/types";
 import type { TranslateFn } from "@/types/i18n";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 
@@ -19,6 +19,8 @@ interface ReadContext {
   locationName?: (id: string) => string | undefined;
   /** The record's own unit; a row's numbers are written in it. */
   unit?: HistoryUnit;
+  /** The unit catalogue, to quote a price per the unit people buy in. */
+  units?: UomCategory[];
 }
 
 /** The unit of the record the timeline belongs to. */
@@ -323,10 +325,10 @@ function readCreatedViaScan(
  * whole record reported sixteen changed fields for one changed letter. The
  * difference engine is shared rather than written a second time.
  */
-function readUpdated(
+function updatedFields(
   changes: Record<string, unknown>,
-  { t, locationName }: ReadContext,
-): string {
+  { t, locationName, units }: ReadContext,
+): string[] {
   const oldValues = changes.old as Record<string, unknown> | null;
   const newValues = changes.new as Record<string, unknown> | null;
   // The translator names what the journal names: a boolean reads as the
@@ -340,12 +342,19 @@ function readUpdated(
     "UPDATED",
     resolve,
     t,
-  )
-    .map(
-      (change) =>
-        `${fieldDisplayName(change.path, t)}: ${change.from ?? "—"} → ${change.to}`,
-    )
-    .join(" · ");
+    undefined,
+    units,
+  ).map(
+    (change) =>
+      `${fieldDisplayName(change.path, t)}: ${change.from ?? "—"} → ${change.to}`,
+  );
+}
+
+function readUpdated(
+  changes: Record<string, unknown>,
+  ctx: ReadContext,
+): string {
+  return updatedFields(changes, ctx).join(" · ");
 }
 
 /**
@@ -444,7 +453,45 @@ export function parseChanges(
   t: Translate,
   locationName?: (id: string) => string | undefined,
   unit?: HistoryUnit,
+  units?: UomCategory[],
 ): string {
   if (!changes) return "";
-  return (READERS[action] ?? readUnknown)(changes, { t, locationName, unit });
+  return (READERS[action] ?? readUnknown)(changes, {
+    t,
+    locationName,
+    unit,
+    units,
+  });
+}
+
+/**
+ * What a row says, for a screen with room for a line each: every field an
+ * edit moved on its own, any other row as the one line it reads as.
+ */
+export function historyLines(
+  action: string,
+  changes: Record<string, unknown> | null,
+  t: Translate,
+  locationName?: (id: string) => string | undefined,
+  unit?: HistoryUnit,
+  units?: UomCategory[],
+): string[] {
+  if (action === "UPDATED" && changes) {
+    return updatedFields(changes, { t, locationName, units });
+  }
+  const line = parseChanges(action, changes, t, locationName, unit, units);
+  return line ? [line] : [];
+}
+
+const ID_SHAPE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Every id-shaped string a row's changes mention, wherever it nests. */
+export function idsIn(value: unknown): string[] {
+  if (typeof value === "string") return ID_SHAPE.test(value) ? [value] : [];
+  if (Array.isArray(value)) return value.flatMap(idsIn);
+  if (value && typeof value === "object") {
+    return Object.values(value).flatMap(idsIn);
+  }
+  return [];
 }

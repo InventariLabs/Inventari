@@ -40,7 +40,7 @@ from ._stock_executor_helpers import (
 )
 from .document_line_split import date_line_by_goods_taken_async
 from .line_shelf_life import line_expires_from
-from .models import Document, DocumentLine
+from .models import Document, DocumentLine, ScrapReasonCode
 
 if TYPE_CHECKING:
     from app.core.contracts import ItemDTO
@@ -467,7 +467,11 @@ async def scrap_item(
                 stock_template_id,
                 taken_quantity,
                 document_line_id=taken_line.id,
-                reason=ItemAction.DISPOSED.value,
+                reason=(
+                    ScrapReasonCode.DAMAGED.value
+                    if doc.reason_code == ScrapReasonCode.DAMAGED.value
+                    else ItemAction.DISPOSED.value
+                ),
                 # The report that asks what was thrown away is per record;
                 # without this the layer holds the cost but not whom it cost.
                 item_id=taken_line.item_id or item.id,

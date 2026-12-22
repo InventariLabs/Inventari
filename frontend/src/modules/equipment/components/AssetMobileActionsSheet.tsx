@@ -10,7 +10,8 @@ interface AssetMobileActionsSheetProps {
   /** Import changes the register, so a reader is not offered it. */
   canWrite: boolean;
   /** Export needs `items:read`; the endpoint refuses the account without it. */
-  canExport: boolean;
+  /** Why Export is off, or null when it is on. */
+  exportDisabledReason: string | null;
   onClose: () => void;
   onImport: () => void;
   onExport: () => void;
@@ -28,14 +29,13 @@ interface AssetMobileActionsSheetProps {
 export function AssetMobileActionsSheet({
   open,
   canWrite,
-  canExport,
+  exportDisabledReason,
   onClose,
   onImport,
   onExport,
 }: AssetMobileActionsSheetProps) {
   const { t } = useTranslation("equipment");
   const exporting = useExportPreparing("eq-export");
-  const disabledReason = t("list.export_needs_read");
 
   return (
     <Sheet
@@ -63,15 +63,15 @@ export function AssetMobileActionsSheet({
             onClose();
             onExport();
           }}
-          disabled={!canExport}
+          disabled={exportDisabledReason !== null}
           isLoading={exporting}
           leftIcon={<FileDown size={16} />}
           className="w-full justify-start"
         >
           {t("common:actions.export")}
         </Button>
-        {!canExport && (
-          <p className="text-sm text-on-muted">{disabledReason}</p>
+        {exportDisabledReason !== null && (
+          <p className="text-sm text-on-muted">{exportDisabledReason}</p>
         )}
       </SheetBody>
     </Sheet>

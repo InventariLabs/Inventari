@@ -6,6 +6,7 @@ import { DocumentFormatSettings } from "./DocumentFormatSettings";
 const baseProps = {
   numberingFormat: "{TYPE}/{YEAR}/{SEQ:03d}",
   numberPadding: 3,
+  splitsSeries: false,
   typeLabelIN: "PZ",
   typeLabelOUT: "WZ",
   typeLabelINT: "MM",
@@ -49,16 +50,17 @@ describe("DocumentFormatSettings — number padding", () => {
     expect(select.value).toBe("4");
   });
 
-  it("suggests type labels in the reading language, not one country's codes", () => {
+  it("shows the short code a blank label falls back to in each number", () => {
     render(<DocumentFormatSettings {...baseProps} />);
 
-    expect(screen.getByPlaceholderText("Receipt")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Delivery")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Transfer")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Internal receipt")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Internal issue")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Correction")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Scrap")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("IN")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("OUT")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("INT")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("IR")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("II")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("COR")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("SCR")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("ADJ")).toBeInTheDocument();
   });
 
   it("lets scrap documents be named like every other type", async () => {
@@ -73,7 +75,7 @@ describe("DocumentFormatSettings — number padding", () => {
       />,
     );
 
-    await user.type(screen.getByPlaceholderText("Scrap"), "Z");
+    await user.type(screen.getByPlaceholderText("SCR"), "Z");
 
     expect(onTypeLabelSCRAPChange).toHaveBeenCalledWith("Z");
   });
@@ -202,5 +204,22 @@ describe("DocumentFormatSettings — the example under the format", () => {
     expect(
       screen.getByText(new RegExp(`PZ/${year}/${month}/0001`)),
     ).toBeInTheDocument();
+  });
+});
+
+describe("DocumentFormatSettings — a change that starts a new series", () => {
+  it("warns while the draft would change a number prefix", () => {
+    render(<DocumentFormatSettings {...baseProps} splitsSeries />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(/new series at 0001/i);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /already issued keep their old form/i,
+    );
+  });
+
+  it("stays quiet while the draft keeps every prefix", () => {
+    render(<DocumentFormatSettings {...baseProps} splitsSeries={false} />);
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });

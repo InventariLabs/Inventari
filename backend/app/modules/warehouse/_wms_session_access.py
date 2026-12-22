@@ -21,6 +21,7 @@ Every door asks for the document, never for the owner.
 
 from __future__ import annotations
 
+from contextlib import suppress
 from uuid import UUID
 
 from sqlalchemy import select
@@ -38,6 +39,7 @@ from ._wms_line_utils import session_document_ids_async
 from ._wms_session_close import journal_session_async
 from ._wms_session_ops import SessionHeldByOtherUserError
 from .models import WmsPickSession
+from .work_item_service import assign_work_item_async
 
 
 async def _holder_name_async(
@@ -154,6 +156,8 @@ async def take_over_session_async(
     lines keep their tallies, only the holder changes. Both names go into the
     audit log beside the session's documents, so the record says who handed
     what to whom. Taking over one's own session is a no-op and writes nothing.
+    The tasks of an open session's documents that nobody holds become the
+    caller's with it; a task somebody was given stays theirs.
     A session that is already closed has nothing left to hand over, unless
     *finished* says it is the summary being handed on: the one the document's
     start returns to whoever opens it, whose Undo skip and answers go through
@@ -178,3 +182,19 @@ async def take_over_session_async(
             'wms_session_handed_over_to': current,
         },
     )
+    if finished:
+        return
+    for document_id in await session_document_ids_async(db, session):
+        # Suppressed: the conditional claim refuses a task somebody else
+        # holds, which leaves it theirs and is no reason to refuse the
+        # session.
+        with suppress(ConflictException):
+            await assign_work_item_async(
+                db,
+                org_id,
+                user_id,
+                source_kind='document',
+                source_id=document_id,
+                assignee_id=user_id,
+                only_if_unassigned=True,
+            )

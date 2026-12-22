@@ -70,12 +70,14 @@ _TEXT: dict[str, dict[str, str]] = {
         'new_subject': 'New order {number} from {customer}',
         'new_body': '{customer} sent an order through their link. It waits for your '
         'confirmation.',
+        'new_replaces': 'It replaces order {number}, which the customer withdrew.',
         'open_order': 'Open the order',
         'footer_next': 'You can place your next order on your page, at any time:',
         'footer_button': 'Your order page',
         'footer_keep': 'The link is for your company only. Do not pass it on.',
         'notice_title': 'New order from {customer}',
         'notice_body': '{number} waits for your confirmation.',
+        'notice_body_replaces': '{number} replaces {replaced} and waits for your confirmation.',
         'auto': 'This is an automatically generated message from Inventari.',
     },
     'pl': {
@@ -102,6 +104,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'new_subject': 'Nowe zamówienie {number} od: {customer}',
         'new_body': 'Klient {customer} wysłał zamówienie przez swój link. Czeka na '
         'Twoje potwierdzenie.',
+        'new_replaces': 'Zastępuje zamówienie {number}, które klient wycofał.',
         'open_order': 'Otwórz zamówienie',
         'footer_next': 'Następne zamówienie możesz złożyć na swojej stronie, o każdej '
         'porze:',
@@ -109,6 +112,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'footer_keep': 'Link jest tylko dla Twojej firmy. Nie przekazuj go dalej.',
         'notice_title': 'Nowe zamówienie: {customer}',
         'notice_body': '{number} czeka na Twoje potwierdzenie.',
+        'notice_body_replaces': '{number} zastępuje {replaced} i czeka na Twoje potwierdzenie.',
         'auto': 'Wiadomość wygenerowana automatycznie przez system Inventari.',
     },
     'de': {
@@ -137,6 +141,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'new_subject': 'Neue Bestellung {number} von {customer}',
         'new_body': '{customer} hat über den eigenen Link bestellt. Die Bestellung '
         'wartet auf Ihre Bestätigung.',
+        'new_replaces': 'Sie ersetzt die Bestellung {number}, die der Kunde zurückgezogen hat.',
         'open_order': 'Auftrag öffnen',
         'footer_next': 'Ihre nächste Bestellung können Sie jederzeit auf Ihrer Seite '
         'aufgeben:',
@@ -144,6 +149,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'footer_keep': 'Der Link ist nur für Ihre Firma. Geben Sie ihn nicht weiter.',
         'notice_title': 'Neue Bestellung von {customer}',
         'notice_body': '{number} wartet auf Ihre Bestätigung.',
+        'notice_body_replaces': '{number} ersetzt {replaced} und wartet auf Ihre Bestätigung.',
         'auto': 'Diese Nachricht wurde automatisch von Inventari erstellt.',
     },
     'fr': {
@@ -173,6 +179,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'new_subject': 'Nouvelle commande {number} de {customer}',
         'new_body': '{customer} a envoyé une commande par son lien. Elle attend votre '
         'confirmation.',
+        'new_replaces': 'Elle remplace la commande {number}, que le client a retirée.',
         'open_order': 'Ouvrir la commande',
         'footer_next': 'Vous pouvez passer votre prochaine commande sur votre page, à '
         'tout moment :',
@@ -180,6 +187,7 @@ _TEXT: dict[str, dict[str, str]] = {
         'footer_keep': 'Le lien est réservé à votre entreprise. Ne le transmettez pas.',
         'notice_title': 'Nouvelle commande de {customer}',
         'notice_body': '{number} attend votre confirmation.',
+        'notice_body_replaces': '{number} remplace {replaced} et attend votre confirmation.',
         'auto': 'Ce message a été généré automatiquement par Inventari.',
     },
     'es': {
@@ -206,12 +214,14 @@ _TEXT: dict[str, dict[str, str]] = {
         'new_subject': 'Nuevo pedido {number} de {customer}',
         'new_body': '{customer} ha enviado un pedido por su enlace. Espera su '
         'confirmación.',
+        'new_replaces': 'Sustituye al pedido {number}, que el cliente ha retirado.',
         'open_order': 'Abrir el pedido',
         'footer_next': 'Puede hacer el próximo pedido en su página, cuando quiera:',
         'footer_button': 'Su página de pedidos',
         'footer_keep': 'El enlace es solo para su empresa. No lo comparta.',
         'notice_title': 'Nuevo pedido de {customer}',
         'notice_body': '{number} espera su confirmación.',
+        'notice_body_replaces': '{number} sustituye a {replaced} y espera su confirmación.',
         'auto': 'Este mensaje ha sido generado automáticamente por Inventari.',
     },
     'pt': {
@@ -236,12 +246,14 @@ _TEXT: dict[str, dict[str, str]] = {
         'new_subject': 'Novo pedido {number} de {customer}',
         'new_body': '{customer} enviou um pedido pelo seu link. Aguarda a sua '
         'confirmação.',
+        'new_replaces': 'Substitui o pedido {number}, que o cliente retirou.',
         'open_order': 'Abrir o pedido',
         'footer_next': 'Pode fazer o próximo pedido na sua página, a qualquer hora:',
         'footer_button': 'A sua página de pedidos',
         'footer_keep': 'O link é só para a sua empresa. Não o passe a outros.',
         'notice_title': 'Novo pedido de {customer}',
         'notice_body': '{number} aguarda a sua confirmação.',
+        'notice_body_replaces': '{number} substitui {replaced} e aguarda a sua confirmação.',
         'auto': 'Esta mensagem foi gerada automaticamente pelo Inventari.',
     },
 }
@@ -393,6 +405,7 @@ async def mail_seller(
     order: OrderedSummary,
     order_id: UUID,
     lang: str,
+    replaced: str | None,
 ) -> None:
     """The new order, in the language kept with the seller's address."""
 
@@ -401,6 +414,7 @@ async def mail_seller(
     url = f'{core_api.settings.public_address()}/sales/orders/{order_id}'
     body = (
         _paragraph(text['new_body'].format(customer=customer))
+        + (_paragraph(text['new_replaces'].format(number=replaced)) if replaced else '')
         + _lines_html(order, lang, text)
         + _call_to_action(url, text['open_order'], text)
     )

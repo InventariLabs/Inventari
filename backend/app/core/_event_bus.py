@@ -29,7 +29,11 @@ from app.core._event_types import (
     TenantEventPayload,
     _sa_json_default,
 )
-from app.core._redis_streams import prune_consumers, xautoclaim_messages
+from app.core._redis_streams import (
+    ensure_consumer_group,
+    prune_consumers,
+    xautoclaim_messages,
+)
 from app.core.contracts.events import (
     event_owner,
     get_payload_type,
@@ -203,15 +207,9 @@ class EventBus:
         try:
             self._redis = redis.from_url(redis_url, decode_responses=True)
             logger.info('[EventBus] Connected to Redis (Node: %s)', self._node_id)
-
-            try:
-                await self._redis.xgroup_create(
-                    self._stream_name, self._group_name, id='0', mkstream=True
-                )
-            except redis.ResponseError as e:
-                if 'BUSYGROUP' not in str(e):
-                    raise
-
+            await ensure_consumer_group(
+                self._redis, self._stream_name, self._group_name
+            )
         except (RedisError, OSError) as e:
             logger.error('[EventBus] Failed to connect to Redis: %s', e)
 
@@ -690,6 +688,28 @@ class EventBus:
                                 )
                 except asyncio.CancelledError:
                     break
+                except redis.ResponseError as e:
+                    if 'NOGROUP' not in str(e):
+                        logger.error('[EventBus] Stream listen error: %s', e)
+                        await asyncio.sleep(1)
+                        continue
+                    assert self._redis is not None
+                    try:
+                        if await ensure_consumer_group(
+                            self._redis, self._stream_name, self._group_name
+                        ):
+                            logger.warning(
+                                '[EventBus] Consumer group %s was missing on %s; '
+                                'recreated.',
+                                self._group_name,
+                                self._stream_name,
+                            )
+                    except (RedisError, OSError) as retry_error:
+                        logger.error(
+                            '[EventBus] Could not recreate consumer group: %s',
+                            retry_error,
+                        )
+                        await asyncio.sleep(1)
                 except (RedisError, OSError, ValueError) as e:
                     logger.error('[EventBus] Stream listen error: %s', e)
                     await asyncio.sleep(1)

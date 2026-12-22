@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import ItemDTO, StorageDTO
 from app.core.public_api._access import reads, writes
+from app.services._stock_quant_query import record_availability_async
 
 
 class CoreStoragesAPI:
@@ -207,12 +208,15 @@ class CoreStoragesAPI:
         limit: int | None = None,
         offset: int = 0,
         claimed_tags: set[str] | None = None,
+        with_availability: bool = False,
     ) -> list[ItemDTO]:
         """List non-deleted items in *storage_id* ordered by expiry ascending.
 
         ``include_inside`` adds the items of every place below it; ``limit``
         and ``offset`` slice the answer in the database. ``claimed_tags``
-        leaves out the records those context tags claim.
+        leaves out the records those context tags claim. ``with_availability``
+        also splits each group's reservations across its records, so each row
+        carries what is reserved and what is free.
         """
         from app.services.storage._queries import list_items_in_location_async
 
@@ -225,7 +229,21 @@ class CoreStoragesAPI:
             offset=offset,
             claimed_tags=claimed_tags,
         )
-        return [ItemDTO.model_validate(i) for i in items]
+        figures = (
+            await record_availability_async(db, organization_id, items)
+            if with_availability
+            else {}
+        )
+        dtos: list[ItemDTO] = []
+        for item in items:
+            dto = ItemDTO.model_validate(item)
+            dto.lot_name = item.lot.name if item.lot is not None else None
+            if item.id in figures:
+                reserved, available = figures[item.id]
+                dto.reserved_quantity = reserved
+                dto.available_quantity = available
+            dtos.append(dto)
+        return dtos
 
     @reads
     async def count_items_in_location_async(

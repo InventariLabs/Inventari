@@ -23,6 +23,7 @@ from sqlalchemy import select
 
 from app.core.contracts import UserContextDTO
 from app.models.audit_log import AuditLog
+from app.models.uom import Uom
 from app.schemas.item import ItemBulkUpdate, ItemUpdate
 from app.services.items import bulk_update_items, update_item
 
@@ -111,6 +112,61 @@ class TestOneShapeForOneNumber:
         assert currency
         assert repriced['before']['currency'] == currency
         assert repriced['after']['currency'] == currency
+
+    async def test_a_new_price_says_the_unit_it_is_per(
+        self, real_async_db_session, async_test_item, async_test_user
+    ):
+        """A stored price is per the record's unit, so each side of the change
+        names it: the single edit, the batch, and an edit that moves the unit
+        with the price."""
+        db = real_async_db_session
+        units = {
+            symbol: await db.scalar(select(Uom).where(Uom.symbol == symbol))
+            for symbol in ('ml', 'l')
+        }
+        async_test_item.uom_id = units['ml'].id
+        async_test_item.quantity = Decimal('0')
+        await db.flush()
+
+        await update_item(
+            db,
+            async_test_item,
+            ItemUpdate(purchase_price=Decimal('0.00016')),
+            async_test_user,
+        )
+        await bulk_update_items(
+            db,
+            ItemBulkUpdate(
+                item_ids=[async_test_item.id],
+                update_data=ItemUpdate(purchase_price=Decimal('0.16')),
+            ),
+            UserContextDTO(
+                id=async_test_user.id,
+                organization_id=async_test_user.organization_id,
+            ),
+        )
+        await update_item(
+            db,
+            async_test_item,
+            ItemUpdate(uom_id=units['l'].id, purchase_price=Decimal('150')),
+            async_test_user,
+        )
+        await db.flush()
+
+        sides = sorted(
+            (
+                Decimal(snapshot['after']['purchase_price']),
+                snapshot['before'].get('price_unit'),
+                snapshot['after'].get('price_unit'),
+            )
+            for snapshot in await _snapshots(db, async_test_item.id)
+            if 'purchase_price' in (snapshot.get('after') or {})
+        )
+        assert sides == [
+            (Decimal('0.00016'), 'ml', 'ml'),
+            (Decimal('0.16'), 'ml', 'ml'),
+            (Decimal('150'), 'ml', 'l'),
+        ]
 
     async def test_a_form_that_posts_the_same_quantity_differently_is_no_change(
         self, real_async_db_session, async_test_item, async_test_user

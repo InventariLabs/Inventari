@@ -422,7 +422,7 @@ describe("ArchivedItemsPage", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Show used up" }));
+    await user.click(screen.getByRole("button", { name: "Show out of stock" }));
 
     expect(mockNavigate).toHaveBeenCalledWith(
       "/inventory/items?filter=used-up",

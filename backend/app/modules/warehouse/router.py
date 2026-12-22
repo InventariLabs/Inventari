@@ -56,7 +56,7 @@ from .document_filters import (
     UnknownDocumentFilterError,
     resolve_document_filters_async,
 )
-from .document_query_service import document_list_row
+from .document_query_service import document_answer_async, document_list_row
 from .document_todo_service import work_stage_updates_async
 from .document_type_config_router import router as type_config_router
 from .documents_periods_router import router as periods_router
@@ -138,11 +138,10 @@ async def create_document(
     after the answer was lost) is answered with the draft the first save
     wrote instead of a second draft.
     """
-    return DocumentSchema.model_validate(
-        await services.create_document(
-            db, org_id, data, current_user.id, post_key=idempotency_key
-        )
+    doc = await services.create_document(
+        db, org_id, data, current_user.id, post_key=idempotency_key
     )
+    return await document_answer_async(db, org_id, doc)
 
 
 @router.post(
@@ -178,16 +177,15 @@ async def post_new_document(
     may_exceed = current_user.has_permission('warehouse:receive_over_tolerance')
     try:
         with asking_the_holder(may_exceed):
-            return DocumentSchema.model_validate(
-                await services.post_new_document(
-                    db,
-                    org_id,
-                    data,
-                    current_user.id,
-                    post_key=idempotency_key,
-                    may_exceed_over_receipt=may_exceed and confirm_surplus,
-                )
+            doc = await services.post_new_document(
+                db,
+                org_id,
+                data,
+                current_user.id,
+                post_key=idempotency_key,
+                may_exceed_over_receipt=may_exceed and confirm_surplus,
             )
+            return await document_answer_async(db, org_id, doc)
     except WmsSessionActiveError as exc:
         raise ConflictException('WMS_SESSION_ACTIVE', str(exc)) from exc
 
@@ -216,14 +214,18 @@ async def duplicate_document(
     of the same document and is refused when that has too little left to give
     back; a correction is refused (DOCUMENT_CORRECTION_NOT_DUPLICABLE).
     """
-    return DocumentSchema.model_validate(
-        await services.duplicate_document(db, org_id, doc_id, current_user.id)
-    )
+    doc = await services.duplicate_document(db, org_id, doc_id, current_user.id)
+    return await document_answer_async(db, org_id, doc)
 
 
 @router.get('/documents', response_model=DocumentRowListResponse)
 async def list_documents(
     search: str | None = Query(None, min_length=1),
+    number: str | None = Query(
+        None,
+        min_length=1,
+        description='Only documents whose number holds this text.',
+    ),
     type: str | None = Query(
         None,
         description=(
@@ -327,6 +329,7 @@ async def list_documents(
         db,
         org_id,
         search=search,
+        number=number,
         module_filters=module_filters,
         doc_type=type,
         status=doc_status,
@@ -354,9 +357,10 @@ async def list_documents(
     # list too. The register is where that walk is started again, and a row
     # that hides an open session reads as work nobody has begun.
     stage_updates = await work_stage_updates_async(db, org_id, documents)
+    tz = await core_api.organizations.timezone_async(db, org_id)
     return DocumentRowListResponse.from_slice(
         items=[
-            document_list_row(d).model_copy(update=stage_updates.get(d.id, {}))
+            document_list_row(d, tz).model_copy(update=stage_updates.get(d.id, {}))
             for d in documents
         ],
         offset=offset,
@@ -556,6 +560,8 @@ async def _approval_snapshot(
         current_stage=trace['current_stage'],
         total_stages=trace['total_stages'],
         created_at=trace['created_at'],
+        created_by=trace.get('created_by'),
+        created_by_name=trace.get('created_by_name'),
         decisions=[
             ApprovalDecisionSnapshot(
                 status=decision['status'],
@@ -672,17 +678,16 @@ async def confirm_document(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentSchema:
-    return DocumentSchema.model_validate(
-        await services.confirm_document(
-            db,
-            org_id,
-            doc_id,
-            current_user.id,
-            may_exceed_over_receipt=current_user.has_permission(
-                'warehouse:receive_over_tolerance'
-            ),
-        )
+    doc = await services.confirm_document(
+        db,
+        org_id,
+        doc_id,
+        current_user.id,
+        may_exceed_over_receipt=current_user.has_permission(
+            'warehouse:receive_over_tolerance'
+        ),
     )
+    return await document_answer_async(db, org_id, doc)
 
 
 @router.post('/documents/{doc_id}/post', response_model=DocumentSchema)
@@ -703,18 +708,17 @@ async def post_document(
     execution screen asked for.
     """
     try:
-        return DocumentSchema.model_validate(
-            await services.post_document_now(
-                db,
-                org_id,
-                doc_id,
-                current_user.id,
-                may_exceed_over_receipt=current_user.has_permission(
-                    'warehouse:receive_over_tolerance'
-                ),
-                tracking=data,
-            )
+        doc = await services.post_document_now(
+            db,
+            org_id,
+            doc_id,
+            current_user.id,
+            may_exceed_over_receipt=current_user.has_permission(
+                'warehouse:receive_over_tolerance'
+            ),
+            tracking=data,
         )
+        return await document_answer_async(db, org_id, doc)
     except WmsSessionActiveError as exc:
         raise ConflictException('WMS_SESSION_ACTIVE', str(exc)) from exc
 
@@ -729,18 +733,17 @@ async def complete_document(
     org_id: UUID = Depends(require_org),
 ) -> DocumentSchema:
     try:
-        return DocumentSchema.model_validate(
-            await services.complete_document(
-                db,
-                org_id,
-                doc_id,
-                current_user.id,
-                data,
-                may_exceed_over_receipt=current_user.has_permission(
-                    'warehouse:receive_over_tolerance'
-                ),
-            )
+        doc = await services.complete_document(
+            db,
+            org_id,
+            doc_id,
+            current_user.id,
+            data,
+            may_exceed_over_receipt=current_user.has_permission(
+                'warehouse:receive_over_tolerance'
+            ),
         )
+        return await document_answer_async(db, org_id, doc)
     except DocumentHeldError as exc:
         raise ConflictException('APPROVAL_REQUIRED', str(exc)) from exc
     except WmsSessionActiveError as exc:
@@ -757,16 +760,15 @@ async def cancel_document(
     org_id: UUID = Depends(require_org),
 ) -> DocumentSchema:
     try:
-        return DocumentSchema.model_validate(
-            await services.cancel_document(
-                db,
-                org_id,
-                doc_id,
-                current_user.id,
-                reason=data.reason if data else None,
-                may_manage=current_user.has_permission('warehouse:manage'),
-            )
+        doc = await services.cancel_document(
+            db,
+            org_id,
+            doc_id,
+            current_user.id,
+            reason=data.reason if data else None,
+            may_manage=current_user.has_permission('warehouse:manage'),
         )
+        return await document_answer_async(db, org_id, doc)
     except WmsSessionActiveError as exc:
         raise ConflictException('WMS_SESSION_ACTIVE', str(exc)) from exc
 

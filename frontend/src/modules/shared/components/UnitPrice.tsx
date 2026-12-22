@@ -17,8 +17,12 @@ import {
   typedDecimal,
 } from "@/utils/formatters";
 import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
-import type { Uom, UomCategory } from "@/types";
-import { defaultPriceUnit, ratePerUnit } from "@/modules/shared/lib/priceRate";
+import {
+  defaultPriceUnit,
+  findUomBySymbol,
+  quotedPrice,
+  ratePerUnit,
+} from "@/modules/shared/lib/priceRate";
 
 type InputProps = Omit<
   ComponentProps<typeof Input>,
@@ -44,19 +48,6 @@ function padToCurrency(
   return fraction.length < places
     ? `${whole}${mark}${fraction.padEnd(places, "0")}`
     : figure;
-}
-
-/** The catalogue unit with this symbol, for a record that carries only the symbol. */
-function findUomBySymbol(
-  categories: UomCategory[] | undefined,
-  symbol: string | null | undefined,
-): Uom | null {
-  if (!categories || !symbol) return null;
-  for (const category of categories) {
-    const found = category.uoms?.find((u) => u.symbol === symbol);
-    if (found) return found;
-  }
-  return null;
 }
 
 export interface UnitPriceInputProps extends InputProps {
@@ -215,20 +206,10 @@ export function UnitPriceText({
   const { data: categories } = useUoms();
   const base =
     findUom(categories, uomId) ?? findUomBySymbol(categories, uomSymbol);
-  const shown = defaultPriceUnit(categories, base?.id) ?? base;
-  const rate = ratePerUnit(String(amount ?? ""), "1", base, shown);
-  const showsAnother = Boolean(
-    base && shown && base.id !== shown.id && rate !== null,
-  );
+  const quoted = quotedPrice(categories, amount, base);
   const empty = amount == null || amount === "";
-  const figure = formatUnitPrice(
-    showsAnother ? rate : amount,
-    currency,
-    i18n.language,
-  );
-  const symbol = showsAnother
-    ? shown?.symbol
-    : (base?.symbol ?? uomSymbol ?? null);
+  const figure = formatUnitPrice(quoted.amount, currency, i18n.language);
+  const symbol = quoted.unit?.symbol ?? uomSymbol ?? null;
 
   return (
     <>

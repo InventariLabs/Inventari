@@ -75,8 +75,8 @@
     "empty": {
       "title": "Nada foi movimentado ainda",
       "description": "As movimentações são registradas quando mercadorias são recebidas, saem ou são movidas entre locais.",
-      "filtered_one": "Nenhuma movimentação corresponde ao filtro definido ({{filters}}). Limpe-o para ampliar o registro.",
-      "filtered_other": "Nenhuma movimentação corresponde aos filtros definidos ({{filters}}). Limpe um deles para ampliar o registro.",
+      "filtered_one": "Filtro ativo ({{filters}}). Limpe-o para ver mais movimentos.",
+      "filtered_other": "Filtros ativos ({{filters}}). Limpe-os para ver mais movimentos.",
       "filterNames": {
         "direction": "sentido: {{value}}",
         "location": "local: {{value}}",
@@ -182,9 +182,9 @@
     "empty": {
       "title": "Nenhum estoque registrado ainda",
       "description": "O estoque aparece aqui depois que mercadorias são recebidas, contadas ou produzidas.",
-      "filteredTitle": "Nada aqui corresponde",
-      "filtered_one": "Nada corresponde ao filtro definido ({{filters}}). Limpe-o para ampliar a lista.",
-      "filtered_other": "Nada corresponde aos filtros definidos ({{filters}}). Limpe um deles para ampliar a lista.",
+      "filteredTitle": "Nenhum produto encontrado",
+      "filtered_one": "Filtro ativo ({{filters}}). Limpe-o para ver mais linhas.",
+      "filtered_other": "Filtros ativos ({{filters}}). Limpe-os para ver mais linhas.",
       "filterNames": {
         "location": "local: {{value}}",
         "product": "produto: {{value}}",
@@ -323,5 +323,6 @@
     },
     "openStatsSettings": "Abrir as configurações de Estatísticas",
     "askAdministrator": "A administração da sua organização pode ativá-lo."
-  }
+  },
+  "clearFilters": "Limpar filtros"
 }

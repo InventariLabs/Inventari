@@ -323,7 +323,7 @@ async def list_items_in_location_async(
         where.append(unclaimed_by_a_module(claimed_tags))
     result = await db.scalars(
         select(Item)
-        .options(joinedload(Item.category), joinedload(Item.uom))
+        .options(joinedload(Item.category), joinedload(Item.uom), joinedload(Item.lot))
         .where(*where)
         .order_by(Item.effective_expiry_date.asc().nullslast(), Item.id)
         .offset(offset)
