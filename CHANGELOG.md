@@ -17,6 +17,13 @@ says what the release does rather than what changed since them.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
+- The purchase price field names the unit its figure is per, such as
+  "Purchase price per 1 l" for a product kept in millilitres. The audit log and
+  a product's history show a purchase price per that same unit, as the product
+  page does, instead of the bare stored figure per millilitre or gram. A price
+  edit recorded before this release does not say its unit and shows the figure
+  as it was. The unit of an order line in the audit log is written in the
+  reader's language.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.
