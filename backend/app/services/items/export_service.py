@@ -579,7 +579,7 @@ def _sheet(
     filters = filters or {}
     lang = get_current_lang()
     words = workbook_words(lang)
-    headers: dict[str, str] = dict(words['columns'])
+    headers = dict(words['columns'])
     # The same name the form and the import mapper use: it is a rate, not the
     # invoice total for the quantity in the row beside it.
     headers['purchasePrice'] = f'{headers["purchasePrice"]} ({org_currency})'

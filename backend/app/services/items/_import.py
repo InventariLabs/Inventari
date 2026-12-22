@@ -954,7 +954,7 @@ async def _record_to_overwrite(
 async def _restate_in_pieces(
     ctx: '_ImportContext',
     item: Item,
-    changes: dict[str, Any],
+    changes: dict[str, object],
     quantity_as_named: Decimal | None,
 ) -> bool:
     """A weight or volume written for a record kept in pieces, in its pieces.
@@ -968,7 +968,7 @@ async def _restate_in_pieces(
     card, uom_id = item.template, changes.get('uom_id')
     if (
         card is None
-        or uom_id is None
+        or not isinstance(uom_id, UUID)
         or item.uom is None
         or item.uom.category.name != PIECE_CATEGORY
         or card.uom_id != item.uom_id

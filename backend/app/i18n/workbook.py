@@ -11,22 +11,31 @@ catalogue and check that the import dialog maps every header.
 import functools
 import json
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
 from app.i18n._types import MAINTAINED_LANGUAGES
 
 _DIRECTORY = Path(__file__).parent / 'workbook_words'
 
 
+class WorkbookWords(TypedDict):
+    """One language's file, section by section."""
+
+    sheets: dict[str, str]
+    columns: dict[str, str]
+    readMe: dict[str, str]
+    categories: dict[str, str]
+
+
 @functools.cache
-def _catalogues() -> dict[str, dict[str, Any]]:
+def _catalogues() -> dict[str, WorkbookWords]:
     return {
         lang: json.loads((_DIRECTORY / f'{lang}.json').read_text(encoding='utf-8'))
         for lang in MAINTAINED_LANGUAGES
     }
 
 
-def workbook_words(lang: str) -> dict[str, Any]:
+def workbook_words(lang: str) -> WorkbookWords:
     """The workbook's words in *lang*, or in English where there are none."""
     catalogues = _catalogues()
     return catalogues.get(lang, catalogues['en'])
@@ -37,7 +46,7 @@ def category_label(code: str | None, name: str, lang: str) -> str:
     catalogue = _catalogues().get(lang)
     if not code or catalogue is None:
         return name
-    return str(catalogue['categories'].get(code, name))
+    return catalogue['categories'].get(code, name)
 
 
 def category_labels(code: str | None) -> list[str]:
@@ -45,7 +54,7 @@ def category_labels(code: str | None) -> list[str]:
     if not code:
         return []
     return [
-        str(catalogue['categories'][code])
+        catalogue['categories'][code]
         for catalogue in _catalogues().values()
         if code in catalogue['categories']
     ]
