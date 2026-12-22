@@ -142,9 +142,9 @@
   "health": {
     "title": "Inventory Health Check",
     "needsAttention": "Needs Attention",
-    "needsAttentionHint": "Records expired or expiring soon, and every record of a product running low.",
+    "needsAttentionHint": "Stock expired or expiring soon, and all stock of products running low.",
     "runningLow": "Running Low",
-    "runningLowHint": "Products at or below their threshold. Their records also count in Needs Attention.",
+    "runningLowHint": "Products at or below their threshold. Their stock also counts in Needs Attention.",
     "totalValue": "Estimated Value",
     "totalValueHint": "Approximate total value across all items.",
     "totalValueHintLedger": "What the stock on hand cost, from the cost records, for everything the organization holds.",

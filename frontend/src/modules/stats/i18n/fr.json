@@ -148,9 +148,9 @@
   "health": {
     "title": "Contrôle de l'état des stocks",
     "needsAttention": "Nécessite attention",
-    "needsAttentionHint": "Enregistrements périmés ou bientôt périmés, et tous ceux des produits en stock faible.",
+    "needsAttentionHint": "Stock périmé ou bientôt périmé, et tout le stock des produits en stock faible.",
     "runningLow": "Stock faible",
-    "runningLowHint": "Produits à leur seuil ou en dessous. Leurs enregistrements comptent aussi dans « Nécessite attention ».",
+    "runningLowHint": "Produits à leur seuil ou en dessous. Leur stock compte aussi dans « Nécessite attention ».",
     "totalValue": "Valeur estimée",
     "totalValueHint": "Valeur totale approximative de tous les articles.",
     "totalValueHintLedger": "Ce que le stock en main a coûté d’après les coûts enregistrés, pour tout ce que possède l’organisation.",

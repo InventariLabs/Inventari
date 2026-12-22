@@ -148,9 +148,9 @@
   "health": {
     "title": "Control de salud del inventario",
     "needsAttention": "Requiere atención",
-    "needsAttentionHint": "Registros vencidos o próximos a vencer, y todos los de productos con stock bajo.",
+    "needsAttentionHint": "Existencias vencidas o próximas a vencer, y todas las de productos con stock bajo.",
     "runningLow": "Agotándose",
-    "runningLowHint": "Productos en su umbral o por debajo. Sus registros también cuentan en «Requiere atención».",
+    "runningLowHint": "Productos en su umbral o por debajo. Sus existencias también cuentan en «Requiere atención».",
     "totalValue": "Valor estimado",
     "totalValueHint": "Valor total aproximado de todos los artículos.",
     "totalValueHintLedger": "Lo que costó el stock disponible según los costes anotados, para todo lo que tiene la organización.",

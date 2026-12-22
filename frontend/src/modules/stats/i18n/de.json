@@ -142,9 +142,9 @@
   "health": {
     "title": "Lagerbestands-Check",
     "needsAttention": "Braucht Aufmerksamkeit",
-    "needsAttentionHint": "Abgelaufene oder bald ablaufende Datensätze und alle Datensätze von Produkten mit niedrigem Bestand.",
+    "needsAttentionHint": "Abgelaufener oder bald ablaufender Bestand und der gesamte Bestand von Produkten, die knapp werden.",
     "runningLow": "Wird knapp",
-    "runningLowHint": "Produkte auf oder unter ihrem Schwellenwert. Ihre Datensätze zählen auch unter „Braucht Aufmerksamkeit“.",
+    "runningLowHint": "Produkte auf oder unter ihrem Schwellenwert. Ihr Bestand zählt auch unter „Braucht Aufmerksamkeit“.",
     "totalValue": "Geschätzter Wert",
     "totalValueHint": "Ungefährer Gesamtwert aller Positionen.",
     "totalValueHintLedger": "Was der vorhandene Bestand laut Kostenaufzeichnungen gekostet hat, für alles, was die Organisation hat.",

@@ -515,7 +515,7 @@ describe("StatsHealthCard", () => {
     // ("requiring review" is not named here, since the number does not count it).
     expect(
       screen.getByText(
-        "Records expired or expiring soon, and every record of a product running low.",
+        "Stock expired or expiring soon, and all stock of products running low.",
       ),
     ).toBeInTheDocument();
   });
@@ -524,7 +524,7 @@ describe("StatsHealthCard", () => {
     render(wrap(<StatsHealthCard {...defaultProps} />));
     expect(
       screen.getByText(
-        "Products at or below their threshold. Their records also count in Needs Attention.",
+        "Products at or below their threshold. Their stock also counts in Needs Attention.",
       ),
     ).toBeInTheDocument();
   });

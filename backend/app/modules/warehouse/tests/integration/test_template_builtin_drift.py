@@ -56,7 +56,8 @@ class TestBuiltinDrift:
             'Lista kompletacji': 'Pick List',
         }
         # A copy is found by what it came from, whatever language asks next.
-        assert self._seed(client, polish) == []
+        german = {**doc_auth_headers, 'Accept-Language': 'de'}
+        assert self._seed(client, german) == []
         again = client.post(
             f'/api/v1/warehouse/templates/{seeded[0]["id"]}/refresh-copy',
             headers=polish,

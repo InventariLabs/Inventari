@@ -166,9 +166,9 @@
   "health": {
     "title": "Kontrola stanu zapasów",
     "needsAttention": "Wymaga uwagi",
-    "needsAttentionHint": "Rekordy po terminie lub z kończącym się terminem i wszystkie rekordy produktów z niskim stanem.",
+    "needsAttentionHint": "Zapas po terminie lub z kończącym się terminem i cały zapas produktów z niskim stanem.",
     "runningLow": "Kończy się",
-    "runningLowHint": "Produkty na progu lub poniżej. Ich rekordy liczą się też w „Wymaga uwagi”.",
+    "runningLowHint": "Produkty na progu lub poniżej. Ich zapas liczy się też w „Wymaga uwagi”.",
     "totalValue": "Szacunkowa wartość",
     "totalValueHint": "Przybliżona łączna wartość wszystkich pozycji.",
     "totalValueHintLedger": "Koszt zapasu na stanie według zapisów kosztów, dla wszystkiego, co ma organizacja.",
