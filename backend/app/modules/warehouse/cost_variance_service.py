@@ -21,32 +21,9 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import AuditAction, AuditTargetType
-from app.core.public_api import core_api
-
-from .extra_costs_service import assert_currency
-from .inventory_period_service import check_period_not_closed_async
+from .extra_costs_service import assert_currency, log_cost_change_async
+from .inventory_period_service import check_cost_day_period_open_async
 from .models import Document, DocumentCostVariance
-
-
-async def _log_cost_change_async(
-    db: AsyncSession,
-    organization_id: UUID,
-    doc: Document,
-    *,
-    user_id: UUID | None,
-    snapshot: dict[str, object],
-) -> None:
-    """One journal row for the receipt's cost change."""
-    await core_api.audit_log.log_action_async(
-        db,
-        organization_id=organization_id,
-        user_id=user_id,
-        action=AuditAction.UPDATE,
-        target_type=AuditTargetType.DOCUMENT,
-        target_id=doc.id,
-        snapshot=snapshot,
-    )
 
 
 async def add_async(
@@ -61,7 +38,7 @@ async def add_async(
     occurred_on: date,
     user_id: UUID | None,
 ) -> DocumentCostVariance:
-    await check_period_not_closed_async(db, organization_id, occurred_on)
+    await check_cost_day_period_open_async(db, organization_id, occurred_on)
     assert_currency(doc, currency)
     variance = DocumentCostVariance(
         organization_id=organization_id,
@@ -75,7 +52,7 @@ async def add_async(
     )
     db.add(variance)
     await db.flush()
-    await _log_cost_change_async(
+    await log_cost_change_async(
         db,
         organization_id,
         doc,
@@ -110,8 +87,8 @@ async def delete_async(
     )
     if variance is None:
         return False
-    await check_period_not_closed_async(db, organization_id, variance.occurred_on)
-    await _log_cost_change_async(
+    await check_cost_day_period_open_async(db, organization_id, variance.occurred_on)
+    await log_cost_change_async(
         db,
         organization_id,
         doc,
