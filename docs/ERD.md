@@ -98,6 +98,7 @@ erDiagram
     ORGANIZATION ||--o| DOCUMENT_PROFILE : configures
     ORGANIZATION ||--o{ DOCUMENT_TYPE_CONFIG : configures
     ORGANIZATION ||--o{ DOCUMENT_NUMBER_SEQUENCE : numbers
+    ORGANIZATION ||--o{ DOCUMENT_STATUS_CHANGE : records
     ORGANIZATION ||--o{ INVENTORY_PERIOD : manages
     ORGANIZATION ||--o{ DOCUMENT_WORK_ITEM_OVERLAY : annotates
     ORGANIZATION ||--o{ TAX_RATE : defines
@@ -112,6 +113,7 @@ erDiagram
     DOCUMENT ||--o| DOCUMENT_SHIPMENT : shipped_by
     DOCUMENT ||--o{ DOCUMENT_EXTRA_COST : landed_cost
     DOCUMENT ||--o{ DOCUMENT_COST_VARIANCE : unassigned_cost
+    DOCUMENT ||--o{ DOCUMENT_STATUS_CHANGE : steps
     DOCUMENT }o--o| PARTNER : partner
     DOCUMENT }o--o| STORAGE_LOCATION : source
     DOCUMENT }o--o| STORAGE_LOCATION : target
@@ -125,6 +127,7 @@ erDiagram
 
     USER |o--o{ INVENTORY_PERIOD : closes
     USER ||--o{ DOCUMENT : creates
+    USER |o--o{ DOCUMENT_STATUS_CHANGE : made
 
     %% Putaway
     ORGANIZATION ||--o{ PUTAWAY_RULE : directs
@@ -232,6 +235,7 @@ owner the quant key names.
 | **DOCUMENT_WAREHOUSE_RECEIVING** | `document_warehouse_receiving` | How one warehouse receives: in one step, or into a receiving area first |
 | **DOCUMENT_EXTRA_COST** | `document_extra_costs` | Landed cost (freight, duty, …) added to a document |
 | **DOCUMENT_COST_VARIANCE** | `document_cost_variances` | A delivery cost that reached no product: amount, reason and day, kept apart from every stock value |
+| **DOCUMENT_STATUS_CHANGE** | `document_status_changes` | One step of a document's status timeline: the status it entered, when, and who made the change |
 | **DOCUMENT_NUMBER_SEQUENCE** | `document_number_sequences` | Counter behind document numbers |
 | **DOCUMENT_WORK_ITEM_OVERLAY** | `document_work_item_overlays` | An assignee for a derived task, or a custom task of its own; it names its source by kind and id, with no foreign key |
 | **TAX_RATE** | `tax_rates` | A named tax rate |
