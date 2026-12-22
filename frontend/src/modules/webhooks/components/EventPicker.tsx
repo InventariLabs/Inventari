@@ -9,26 +9,31 @@ import { useModuleLabels } from "@/hooks/useModuleLabels";
 import { useWebhookAvailableEvents } from "@/modules/webhooks/hooks/useWebhooks";
 import type { WebhookAvailableEvent } from "@/modules/webhooks/types/webhooks";
 
-/** The group of the events a stock level is followed by. It leads the list. */
-const STOCK_GROUP = "item";
-
-/** The name prefixes with a heading of their own, and the key of that heading. */
+/** The name prefixes with a heading of their own, and the key of that heading.
+ *  check-i18n-keys reads every value here as a used key. */
 const GROUP_HEADINGS: Record<string, string> = {
-  item: "item",
-  category: "category",
-  location: "location",
-  label: "label",
-  document: "document",
-  equipment: "equipment",
-  partner: "partner",
-  purchase_order: "purchaseOrder",
-  receipt: "purchaseOrder",
-  recipe: "recipe",
-  rentals: "rentals",
-  organization: "organization",
-  user: "user",
-  module: "module",
+  item: "form.eventGroup.item",
+  category: "form.eventGroup.category",
+  location: "form.eventGroup.location",
+  label: "form.eventGroup.label",
+  document: "form.eventGroup.document",
+  equipment: "form.eventGroup.equipment",
+  partner: "form.eventGroup.partner",
+  purchase_order: "form.eventGroup.purchaseOrder",
+  receipt: "form.eventGroup.purchaseOrder",
+  recipe: "form.eventGroup.recipe",
+  rentals: "form.eventGroup.rentals",
+  organization: "form.eventGroup.organization",
+  user: "form.eventGroup.user",
+  module: "form.eventGroup.module",
 };
+
+/** The group of the events a stock level is followed by. It leads the list. */
+const STOCK_GROUP = GROUP_HEADINGS.item;
+
+/** The events a change of quantity arrives as, by its direction. */
+const STOCK_ADDED = "item.created, item.updated";
+const STOCK_REMOVED = "item.used, item.disposed, item.updated, item.deleted";
 
 interface EventGroup {
   id: string;
@@ -53,7 +58,7 @@ function useEventGroups() {
       const group = groups.get(id) ?? {
         id,
         label: heading
-          ? t(`form.eventGroup.${heading}`)
+          ? t(GROUP_HEADINGS[prefix])
           : moduleLabels({
               name: owner,
               display_name: owner,
@@ -73,12 +78,10 @@ function useEventGroups() {
 }
 
 /**
- * The subscriptions the catalogue no longer lists, kept fixable.
+ * The subscriptions missing from the catalogue, kept fixable.
  *
- * They still sit in `event_types` (those rows are not migrated), but the
- * list below renders the catalogue alone — so without this block the field
- * shows "1 selected" with nothing ticked, and every save answers 422 with
- * the name it refused. Rendering the name, ticked, is what lets the
+ * Saving one answers 422 with its name, and the list below renders the
+ * catalogue alone. Rendering the name here, ticked, is what lets the
  * administrator remove it.
  */
 function WithdrawnEvents({
@@ -168,13 +171,16 @@ function GroupOfEvents({
   const headingId = useId();
   return (
     <div role="group" aria-labelledby={headingId} className="space-y-1">
-      <p id={headingId} className="px-2 pt-2 text-xs font-semibold text-on">
+      <p id={headingId} className="px-2 pt-2 text-xs font-medium text-on">
         {group.label}
       </p>
       {group.id === STOCK_GROUP && (
         <p className="flex items-start gap-1.5 px-2 text-xs text-on-warning">
           <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-          {t("form.stockHint")}
+          {t("form.stockHint", {
+            added: STOCK_ADDED,
+            removed: STOCK_REMOVED,
+          })}
         </p>
       )}
       {group.events.map((event) => (
@@ -237,11 +243,6 @@ export function EventPicker({
     refetch: refetchEvents,
   } = useWebhookAvailableEvents();
 
-  // A subscription the catalogue no longer lists still sits in `event_types`
-  // (those rows are not migrated), but it has no checkbox of its own — the
-  // list renders the catalogue alone — so the field could never be
-  // unchecked: "1 selected" with nothing ticked, and Save answered 422 with
-  // the name it refused. Rendering it here is what makes the field fixable.
   // Only once the catalogue has arrived: during the first fetch every
   // selection would look withdrawn.
   const withdrawnEvents =

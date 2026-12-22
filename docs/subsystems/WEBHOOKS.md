@@ -126,8 +126,8 @@ level in step subscribes to all of these:
 These five carry the record's `previous_quantity`, its `new_quantity` and
 `quantity_change` (new minus previous: negative when stock left, zero when the
 event is about something else, such as a rename). Add up `quantity_change`, or
-store `new_quantity` under `data.item.id` — `data.item_id` on `item.deleted`,
-which carries no record. On `item.used` and `item.disposed`, `data.quantity`
+store `new_quantity` under `data.item.id`; `item.deleted` carries no record and
+names it by `item_id` alone. On `item.used` and `item.disposed`, `data.quantity`
 is the amount taken.
 
 Every quantity in an item event's `data` — these three, `data.quantity`,

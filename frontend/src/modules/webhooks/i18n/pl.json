@@ -44,7 +44,7 @@
     "noSecretWarning": "Bez sekretu odbiorca nie odróżni Twoich danych od cudzych.",
     "eventSearch": "Szukaj zdarzeń",
     "eventNoMatch": "Żadne zdarzenie nie pasuje do wyszukiwania.",
-    "stockHint": "Żadne pojedyncze zdarzenie nie obejmuje wszystkich zmian stanu. Przyjęcie towaru wysyła item.created lub item.updated, a zdjęcie go ze stanu item.used, item.disposed, item.updated lub item.deleted. Aby śledzić stany, zaznacz wszystkie pięć.",
+    "stockHint": "Żadne pojedyncze zdarzenie nie obejmuje wszystkich zmian stanu. Dodanie towaru wysyła jedno z: {{added}}, a zdjęcie go ze stanu jedno z: {{removed}}. Aby śledzić stany, zaznacz wszystkie pięć.",
     "eventGroup": {
       "document": "Dokumenty magazynowe",
       "equipment": "Sprzęt",
@@ -52,7 +52,7 @@
       "purchaseOrder": "Zamówienia zakupu",
       "recipe": "Przepisy",
       "rentals": "Wypożyczenia",
-      "item": "Pozycje na stanie",
+      "item": "Rekordy na stanie",
       "category": "Kategorie",
       "location": "Miejsca",
       "organization": "Organizacja",

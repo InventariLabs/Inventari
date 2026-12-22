@@ -42,7 +42,7 @@
     "noSecretWarning": "Without a secret the receiver cannot tell your payloads from anyone else's.",
     "eventSearch": "Search events",
     "eventNoMatch": "No event matches the search.",
-    "stockHint": "No single event covers every stock change. Adding stock sends item.created or item.updated; taking it off sends item.used, item.disposed, item.updated or item.deleted. To follow stock levels, select all five.",
+    "stockHint": "No single event covers every stock change. Adding stock sends one of {{added}}; removing it sends one of {{removed}}. To follow stock levels, select all five.",
     "eventGroup": {
       "document": "Warehouse documents",
       "equipment": "Equipment",

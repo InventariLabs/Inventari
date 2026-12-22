@@ -42,7 +42,7 @@
     "noSecretWarning": "Sem um segredo, o destinatário não consegue distinguir seus envios dos de qualquer outra pessoa.",
     "eventSearch": "Buscar eventos",
     "eventNoMatch": "Nenhum evento corresponde à busca.",
-    "stockHint": "Nenhum evento sozinho cobre todas as mudanças de estoque. Uma entrada envia item.created ou item.updated; uma saída envia item.used, item.disposed, item.updated ou item.deleted. Para acompanhar o estoque, marque os cinco.",
+    "stockHint": "Nenhum evento sozinho cobre todas as mudanças de estoque. Uma entrada envia um destes: {{added}}; uma saída envia um destes: {{removed}}. Para acompanhar o estoque, marque os cinco.",
     "eventGroup": {
       "document": "Documentos de armazém",
       "equipment": "Equipamentos",

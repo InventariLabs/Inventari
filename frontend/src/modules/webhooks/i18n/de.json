@@ -42,7 +42,7 @@
     "noSecretWarning": "Ohne Secret kann die Gegenstelle Ihre Daten nicht von fremden unterscheiden.",
     "eventSearch": "Ereignisse suchen",
     "eventNoMatch": "Kein Ereignis passt zur Suche.",
-    "stockHint": "Kein einzelnes Ereignis deckt alle Bestandsänderungen ab. Ein Zugang sendet item.created oder item.updated, ein Abgang item.used, item.disposed, item.updated oder item.deleted. Wählen Sie alle fünf, um Bestände zu verfolgen.",
+    "stockHint": "Kein einzelnes Ereignis deckt alle Bestandsänderungen ab. Ein Zugang sendet eines von {{added}}, ein Abgang eines von {{removed}}. Wählen Sie alle fünf, um Bestände zu verfolgen.",
     "eventGroup": {
       "document": "Lagerbelege",
       "equipment": "Geräte",
@@ -50,7 +50,7 @@
       "purchaseOrder": "Bestellungen",
       "recipe": "Rezepte",
       "rentals": "Verleih",
-      "item": "Bestandseinträge",
+      "item": "Bestandsdatensätze",
       "category": "Kategorien",
       "location": "Lagerorte",
       "organization": "Organisation",

@@ -42,7 +42,7 @@
     "noSecretWarning": "Sans secret, le destinataire ne peut pas distinguer vos données de celles d'un tiers.",
     "eventSearch": "Rechercher des événements",
     "eventNoMatch": "Aucun événement ne correspond à la recherche.",
-    "stockHint": "Aucun événement ne couvre à lui seul tous les mouvements de stock. Une entrée envoie item.created ou item.updated ; une sortie envoie item.used, item.disposed, item.updated ou item.deleted. Pour suivre les stocks, cochez les cinq.",
+    "stockHint": "Aucun événement ne couvre à lui seul tous les mouvements de stock. Une entrée envoie l'un de ces événements : {{added}} ; une sortie, l'un de ceux-ci : {{removed}}. Pour suivre les stocks, cochez les cinq.",
     "eventGroup": {
       "document": "Documents d'entrepôt",
       "equipment": "Matériel",
@@ -50,7 +50,7 @@
       "purchaseOrder": "Commandes d'achat",
       "recipe": "Recettes",
       "rentals": "Locations",
-      "item": "Fiches de stock",
+      "item": "Enregistrements de stock",
       "category": "Catégories",
       "location": "Emplacements",
       "organization": "Organisation",

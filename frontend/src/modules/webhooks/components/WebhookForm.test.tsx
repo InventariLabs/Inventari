@@ -580,6 +580,9 @@ describe("WebhookForm — finding the event", () => {
     expect(stock).not.toHaveTextContent("category.created");
     // Following stock takes more than one of them, and the group says so.
     expect(stock).toHaveTextContent(/no single event covers every stock/i);
+    expect(stock).toHaveTextContent(
+      "removing it sends one of item.used, item.disposed, item.updated, item.deleted.",
+    );
     expect(screen.getAllByRole("checkbox")[0]).toHaveAccessibleName(
       /item\.updated/,
     );
