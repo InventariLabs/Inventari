@@ -325,10 +325,10 @@ function readCreatedViaScan(
  * whole record reported sixteen changed fields for one changed letter. The
  * difference engine is shared rather than written a second time.
  */
-function readUpdated(
+function updatedFields(
   changes: Record<string, unknown>,
   { t, locationName, units }: ReadContext,
-): string {
+): string[] {
   const oldValues = changes.old as Record<string, unknown> | null;
   const newValues = changes.new as Record<string, unknown> | null;
   // The translator names what the journal names: a boolean reads as the
@@ -344,12 +344,17 @@ function readUpdated(
     t,
     undefined,
     units,
-  )
-    .map(
-      (change) =>
-        `${fieldDisplayName(change.path, t)}: ${change.from ?? "—"} → ${change.to}`,
-    )
-    .join(" · ");
+  ).map(
+    (change) =>
+      `${fieldDisplayName(change.path, t)}: ${change.from ?? "—"} → ${change.to}`,
+  );
+}
+
+function readUpdated(
+  changes: Record<string, unknown>,
+  ctx: ReadContext,
+): string {
+  return updatedFields(changes, ctx).join(" · ");
 }
 
 /**
@@ -457,4 +462,36 @@ export function parseChanges(
     unit,
     units,
   });
+}
+
+/**
+ * What a row says, for a screen with room for a line each: every field an
+ * edit moved on its own, any other row as the one line it reads as.
+ */
+export function historyLines(
+  action: string,
+  changes: Record<string, unknown> | null,
+  t: Translate,
+  locationName?: (id: string) => string | undefined,
+  unit?: HistoryUnit,
+  units?: UomCategory[],
+): string[] {
+  if (action === "UPDATED" && changes) {
+    return updatedFields(changes, { t, locationName, units });
+  }
+  const line = parseChanges(action, changes, t, locationName, unit, units);
+  return line ? [line] : [];
+}
+
+const ID_SHAPE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Every id-shaped string a row's changes mention, wherever it nests. */
+export function idsIn(value: unknown): string[] {
+  if (typeof value === "string") return ID_SHAPE.test(value) ? [value] : [];
+  if (Array.isArray(value)) return value.flatMap(idsIn);
+  if (value && typeof value === "object") {
+    return Object.values(value).flatMap(idsIn);
+  }
+  return [];
 }

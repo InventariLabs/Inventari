@@ -20,6 +20,12 @@ import type { AssetTimelineEvent } from "@/modules/equipment/api/equipment_timel
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useFormatOrgDay } from "@/hooks/useOrganizationTimezone";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useLocationsById } from "@/module-sdk";
+import {
+  historyAction,
+  historyLines,
+  idsIn,
+} from "@/modules/inventory/moduleApi";
 import { QueryFailure } from "@/components/ui/QueryResult";
 
 type TimelineT = ReturnType<typeof useTranslation<"equipment">>["t"];
@@ -39,6 +45,7 @@ const TYPE_BG: Record<string, string> = {
   CHECKIN: "bg-success-50 text-success-600",
   MAINTENANCE: "bg-amber-50 text-amber-600",
   STATUS_CHANGED: "bg-surface text-on-secondary",
+  RECORD_CHANGED: "bg-surface text-on-secondary",
   DISPUTED: "bg-red-50 text-red-600",
 };
 
@@ -125,6 +132,35 @@ function checkinTitle(event: AssetTimelineEvent, t: TimelineT): string {
   return t("timeline.checked_in", "Returned");
 }
 
+/** What a row of the record's history needs beyond the event itself. */
+interface RecordReader {
+  t: ReturnType<typeof useTranslation<"items">>["t"];
+  locationName: (id: string) => string | undefined;
+  unit: Item["uom"];
+}
+
+/**
+ * An edit, a move or an archiving of the record, under the names and in the
+ * words the product's own history uses.
+ */
+function recordEntry(event: AssetTimelineEvent, record: RecordReader) {
+  const action = event.action ?? "";
+  const changes = event.changes ?? null;
+  const { icon: Icon, labelKey } = historyAction(action, changes);
+  return {
+    type: "RECORD_CHANGED",
+    icon: <Icon size={16} />,
+    title: record.t(labelKey, { defaultValue: action }),
+    details: historyLines(
+      action,
+      changes,
+      record.t,
+      record.locationName,
+      record.unit ?? undefined,
+    ),
+  };
+}
+
 function eventFromServer(
   event: AssetTimelineEvent,
   t: TimelineT,
@@ -132,6 +168,7 @@ function eventFromServer(
   lang: string,
   // The expected return is an org-clock day; the caller owns the zone.
   formatDay: (value: string | null | undefined) => string,
+  record: RecordReader,
 ): TimelineEvent | null {
   const base = {
     // The source row's own identity; the string is only a stand-in for
@@ -227,6 +264,8 @@ function eventFromServer(
           `${statusLabel(t, event.old_status)} → ${statusLabel(t, event.new_status)}`,
         ],
       };
+    case "record_changed":
+      return { ...base, ...recordEntry(event, record) };
     case "attestation_disputed":
       return { ...base, ...disputedEntry(event, t) };
     // A kind this screen cannot name is left out rather than dressed as a
@@ -243,6 +282,7 @@ interface AssetTimelineProps {
 
 export function AssetTimeline({ item }: AssetTimelineProps) {
   const { t, i18n } = useTranslation("equipment");
+  const { t: tItems } = useTranslation("items");
   const lang = i18n.language?.substring(0, 2) ?? "en";
   const orgCurrency = useOrganizationCurrency();
   const formatOrgDay = useFormatOrgDay();
@@ -253,6 +293,10 @@ export function AssetTimeline({ item }: AssetTimelineProps) {
     error,
     refetch,
   } = useAssetTimeline(item.id);
+  // A move names its places by id alone.
+  const { byId } = useLocationsById(
+    events.flatMap((event) => idsIn(event.changes)),
+  );
 
   // A failed read says so; the default empty array must not speak for it —
   // the timeline would otherwise open on "Asset created" over a record the
@@ -289,6 +333,11 @@ export function AssetTimeline({ item }: AssetTimelineProps) {
       orgCurrency ?? null,
       lang,
       formatOrgDay,
+      {
+        t: tItems,
+        locationName: (id) => byId.get(id)?.name,
+        unit: item.uom,
+      },
     );
     if (rendered === null) return [];
     if (event.kind === "created" && brandInfo) {

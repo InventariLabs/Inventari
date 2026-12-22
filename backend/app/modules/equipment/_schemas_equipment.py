@@ -407,6 +407,7 @@ class AssetTimelineEvent(BaseModel):
         'checkin',
         'maintenance',
         'status_changed',
+        'record_changed',
         'attestation_disputed',
     ]
     # Identity of the EVENT (the interface keys its cards by it): one
@@ -437,6 +438,10 @@ class AssetTimelineEvent(BaseModel):
     next_maintenance_at: IsoDate | None = None
     old_status: str | None = None
     new_status: str | None = None
+    # A ``record_changed`` entry: the history row's action and what it wrote,
+    # worded by the interface the way the product's own history words it.
+    action: str | None = None
+    changes: dict[str, Any] | None = None
 
 
 class AssetTimelineResponse(BaseModel):

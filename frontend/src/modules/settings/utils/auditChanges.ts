@@ -71,8 +71,8 @@ const IDENTITY_KEYS = ["name", "number"] as const;
 const DOCUMENT_IDENTITY_KEYS = ["number", "name"] as const;
 
 /**
- * The key a create's snapshot names the owning module under. It says which
- * kind of record the Target column shows, so it is not also a change line.
+ * The key a product entry names the owning module under. It says which kind of
+ * record the Target column shows, so it is not also a change line.
  */
 const OWNER_MODULE_KEY = "module_name";
 

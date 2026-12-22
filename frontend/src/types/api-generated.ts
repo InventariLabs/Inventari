@@ -14303,7 +14303,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "created" | "checkout" | "checkin" | "maintenance" | "status_changed" | "attestation_disputed";
+            kind: "created" | "checkout" | "checkin" | "maintenance" | "status_changed" | "record_changed" | "attestation_disputed";
             /** Id */
             id?: string | null;
             /** Date */
@@ -14342,6 +14342,12 @@ export interface components {
             old_status?: string | null;
             /** New Status */
             new_status?: string | null;
+            /** Action */
+            action?: string | null;
+            /** Changes */
+            changes?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** AssetTimelineResponse */
         AssetTimelineResponse: {

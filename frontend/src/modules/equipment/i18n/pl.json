@@ -506,6 +506,7 @@
     "issued_by": "Wydający",
     "status_changed": "Zmiana statusu",
     "type_status_changed": "Status",
+    "type_record_changed": "Zmiana",
     "attestation_disputed": "Problem zgłoszony przez: {{name}}",
     "type_disputed": "Zgłoszony problem"
   },
