@@ -47,21 +47,23 @@ def _hash_key(raw_key: str) -> str:
 
 async def permission_catalog_async(
     db: AsyncSession, organization_id: UUID
-) -> list[dict[str, object]]:
-    """Every permission a key in this organization could name, labelled.
+) -> tuple[list[dict[str, object]], set[str]]:
+    """Every installed permission, labelled, and the keys of those in use here.
 
-    The system permissions and those of the modules the organization has
-    switched on — the same catalogue the roles editor offers, so a key and a
-    role name a permission alike.
+    The labels cover a module the organization has switched off, because a key
+    issued while it was on still lists its permissions. The keys are the system
+    permissions and those of the modules switched on: what a new key may name.
     """
     catalog = api_key_permission_catalog()
     entries = list(cast(list[dict[str, Any]], catalog['system']))
+    in_use = {str(entry['key']) for entry in entries}
     for group in cast(list[dict[str, Any]], catalog['modules']):
+        entries.extend(group['permissions'])
         if await core_api.organizations.is_module_enabled_async(
             db, organization_id, group['module']
         ):
-            entries.extend(group['permissions'])
-    return [
+            in_use.update(str(entry['key']) for entry in group['permissions'])
+    labelled: list[dict[str, object]] = [
         {
             'key': entry['key'],
             'label_key': entry['label_key'],
@@ -69,6 +71,7 @@ async def permission_catalog_async(
         }
         for entry in entries
     ]
+    return labelled, in_use
 
 
 def resolve_key_permissions(
@@ -194,6 +197,7 @@ async def _still_belongs_to_its_owner_async(
     owner = await core_api.users.get_async(db, key_org_id, cast(UUID, api_key.user_id))
     if owner is None:
         setattr(api_key, 'is_active', False)  # noqa: B010
+        api_key.revoked_at = datetime.now(UTC)
         await db.flush()
         logger.warning(
             'API key %s revoked: its owner is no longer a member of org %s.',
@@ -325,19 +329,22 @@ async def validate_api_key(db: AsyncSession, raw_key: str) -> 'ApiKey | None':
 async def list_api_keys(
     db: AsyncSession, organization_id: UUID, offset: int = 0, limit: int = 50
 ) -> tuple[list['ApiKey'], int]:
-    """One page of an organisation's active API keys and how many there are.
+    """One page of an organisation's API keys and how many there are.
 
-    Revoked keys are hidden from the UI. The id breaks a tie on the creation
-    time, so a page boundary cannot repeat or drop a key.
+    Active keys come first, newest first; revoked ones follow, the latest
+    revocation first, so the reader sees what they cut off. The id breaks a
+    tie, so a page boundary cannot repeat or drop a key.
     """
     return await paginate_async(
         db,
         select(ApiKey)
-        .where(
-            ApiKey.organization_id == organization_id,
-            ApiKey.is_active.is_(True),
-        )
-        .order_by(ApiKey.created_at.desc(), ApiKey.id),
+        .where(ApiKey.organization_id == organization_id)
+        .order_by(
+            ApiKey.is_active.desc(),
+            ApiKey.revoked_at.desc().nulls_last(),
+            ApiKey.created_at.desc(),
+            ApiKey.id,
+        ),
         limit=limit,
         offset=offset,
     )
@@ -345,14 +352,13 @@ async def list_api_keys(
 
 async def revoke_api_key(
     db: AsyncSession, organization_id: UUID, key_id: UUID
-) -> 'ApiKey':
+) -> 'ApiKey | None':
     """Soft-delete an API key by setting is_active=False.
 
-    Returns the revoked key so the caller can record what was revoked — the
-    row leaves the list, so the audit entry is the only place its name
-    survives.
+    Returns the key so the caller can record what was revoked, or None when it
+    was revoked already and there is nothing to record.
 
-    Raises ValueError if the key does not exist in the given organisation.
+    Raises NotFoundException if the key does not exist in the given organisation.
     """
     result = await db.execute(
         select(ApiKey)
@@ -365,8 +371,11 @@ async def revoke_api_key(
     api_key = result.scalars().first()
     if api_key is None:
         raise NotFoundException('api_key', get_current_lang())
+    if not api_key.is_active:
+        return None
 
     setattr(api_key, 'is_active', False)  # noqa: B010
+    api_key.revoked_at = datetime.now(UTC)
     await db.flush()
     logger.info('API key revoked: id=%s org=%s', key_id, organization_id)
     return api_key

@@ -50960,6 +50960,18 @@
             "type": "boolean",
             "title": "Is Active"
           },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
           "last_used_at": {
             "anyOf": [
               {
@@ -51021,6 +51033,7 @@
           "name",
           "key_prefix",
           "is_active",
+          "revoked_at",
           "last_used_at",
           "expires_at",
           "created_at",

@@ -16,6 +16,13 @@ says what the release does rather than what changed since them.
 
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
+- Cutting an assistant or a script off shows what happened. A revoked API key
+  stays on the API Keys screen, marked as revoked with the date, instead of
+  vanishing from it; keys revoked before this release come back to the list
+  without a date. Switching the MCP Server module off now warns that every
+  assistant connected with a key loses access at once, and a key keeps the
+  plain name of a permission whose module is off instead of an identifier such
+  as `mcp_server:use`.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they

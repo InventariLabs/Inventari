@@ -17,7 +17,9 @@
     "issuedByUnknown": "Compte supprimé depuis",
     "noExpiry": "N'expire pas",
     "notUsedYet": "Pas encore utilisée",
-    "revokedTrace": "Une clé révoquée quitte cette liste. La révocation est consignée dans le journal d'audit.",
+    "revoked": "Révoquée",
+    "revokedOn": "Révoquée le {{date}}",
+    "revokedTrace": "Une clé révoquée reste dans cette liste et ne fonctionne plus. Le journal d'audit indique qui a révoqué une clé ici.",
     "revokedTraceLink": "Ouvrir le journal d'audit",
     "permissions": "Permissions",
     "noPermissions": "Aucune permission"
