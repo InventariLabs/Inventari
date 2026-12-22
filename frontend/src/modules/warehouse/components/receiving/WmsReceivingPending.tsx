@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -27,7 +27,6 @@ import { typedAmount } from "../receive/receiveDraft";
 import { findScannedProduct } from "../receive/findScannedProduct";
 import WmsReceivingPhone from "./WmsReceivingPhone";
 import WmsShortReceiveDialog from "./WmsShortReceiveDialog";
-import WmsLotPartsSheet from "./WmsLotPartsSheet";
 import WmsCartonSheet from "./WmsCartonSheet";
 import { announceScanResult, receivingRefusal } from "./announceScanResult";
 import {
@@ -36,6 +35,10 @@ import {
 } from "./pendingFirstCount";
 import { useLineLocations } from "./useLineLocations";
 import type { LocationChoice } from "@/modules/warehouse/locationChoices";
+
+// Opened only for goods that came in several lots, so the receive screen does
+// not make every phone download it.
+const WmsLotPartsSheet = lazy(() => import("./WmsLotPartsSheet"));
 
 interface Props {
   lines: ReceiveDraftLine[];
@@ -556,19 +559,21 @@ export default function WmsReceivingPending({
         />
       )}
       {splitting && (
-        <WmsLotPartsSheet
-          line={splitting.line}
-          initialQuantity={splitting.quantity}
-          initialLot={splitting.tracking}
-          isLoading={submitting}
-          serverError={error}
-          onConfirm={(total, parts) => {
-            const lineId = splitting.line.id;
-            setSplitting(null);
-            void firstCount(lineId, total, "", undefined, true, 0, { parts });
-          }}
-          onCancel={() => setSplitting(null)}
-        />
+        <Suspense fallback={null}>
+          <WmsLotPartsSheet
+            line={splitting.line}
+            initialQuantity={splitting.quantity}
+            initialLot={splitting.tracking}
+            isLoading={submitting}
+            serverError={error}
+            onConfirm={(total, parts) => {
+              const lineId = splitting.line.id;
+              setSplitting(null);
+              void firstCount(lineId, total, "", undefined, true, 0, { parts });
+            }}
+            onCancel={() => setSplitting(null)}
+          />
+        </Suspense>
       )}
       {carton && (
         <WmsCartonSheet
