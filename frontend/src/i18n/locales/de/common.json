@@ -1551,6 +1551,8 @@
     "complete": "Import abgeschlossen",
     "statsTotal": "Gesamt",
     "statsImported": "Importiert",
+    "statsUpdated": "Aktualisiert",
+    "statsSkipped": "Unverändert",
     "statsFailed": "Fehlgeschlagen",
     "firstErrors": "Erste Fehler",
     "rowsCountedNote": "Die Zeilen werden ab der ersten Datenzeile unter der Kopfzeile nummeriert.",

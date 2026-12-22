@@ -19631,6 +19631,27 @@ export interface components {
             [key: string]: string | number | null;
         };
         /**
+         * ImportRowOutcome
+         * @description What became of one row of a sheet that was not refused, and why.
+         */
+        ImportRowOutcome: {
+            /** Row */
+            row: number;
+            /** Name */
+            name: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "added" | "joined" | "updated" | "skipped";
+            /** Product */
+            product?: string | null;
+            /** Matched By */
+            matched_by?: ("record_id" | "label_code" | "sku" | "barcode" | "name") | null;
+            /** Added Because */
+            added_because?: ("new_location" | "records_written") | null;
+        };
+        /**
          * InRepairItem
          * @description A unit the register holds in repair, with no date it is back.
          *
@@ -20902,9 +20923,11 @@ export interface components {
          *     travel back so the reader learns what the file added beside the
          *     products, instead of finding new tiles in the storage tree later.
          *
-         *     ``updated`` and ``skipped`` count the rows whose Label Code named a
-         *     product the organization already had, under the update mode the reader
-         *     chose; both stay zero when the import only adds.
+         *     ``updated`` and ``skipped`` count the rows that named stock the
+         *     organization already had, under the mode the reader chose; a product
+         *     without stock that is already here counts as skipped in every mode.
+         *     ``rows`` says of every row that was not refused what became of it and
+         *     which product it was matched to; the refused ones are in ``errors``.
          *
          *     A row of a sheet with a quantity column per location counts once for every
          *     location it puts stock into, in ``total`` as in ``imported``.
@@ -20918,7 +20941,7 @@ export interface components {
          *     batches standing for rows: ``skipped`` then counts what an earlier run of
          *     the file already brought, ``created_suppliers`` the stores it founded,
          *     and ``left_behind`` what the file holds that the move did not bring. A
-         *     sheet leaves both empty.
+         *     sheet leaves both empty, and a move leaves ``rows`` empty.
          */
         ItemImportResponse: {
             /** Total */
@@ -20949,6 +20972,11 @@ export interface components {
             errors: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["ImportRowOutcome"][];
             refused_file?: components["schemas"]["RefusedRowsFile"] | null;
             /**
              * Created Locations

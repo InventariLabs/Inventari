@@ -29,7 +29,12 @@ from app.i18n.service import get_unit_label
 from app.models.category import Category
 from app.models.item import Item
 from app.schemas.category import CategoryFieldDefinition
-from app.schemas.item import ItemCreate, ItemUpdate
+from app.schemas.item import (
+    ImportAddedBecause,
+    ImportMatchedBy,
+    ItemCreate,
+    ItemUpdate,
+)
 from app.services.fields.validation import FieldValueError, validate_field_value
 
 from ._create import create_item_async
@@ -41,7 +46,11 @@ from ._import_existing import (
     row_identity,
 )
 from ._import_locations import LocationSlash, SheetLocations
-from ._import_products import add_product_without_stock, product_of_a_record
+from ._import_products import (
+    RowProduct,
+    add_product_without_stock,
+    product_of_a_record,
+)
 from ._update import update_item
 
 if TYPE_CHECKING:
@@ -142,12 +151,15 @@ async def import_items(
     written_rows = 0
     extra_records = 0
     errors: list[dict[str, Any]] = []
+    rows: list[dict[str, object]] = []
 
     for index, row in df.iterrows():
         row_result = await _process_import_row(ctx, row, index)
         if row_result.error is not None:
             failed += 1
             errors.append(row_result.error)
+        else:
+            rows.append(row_result.told(int(index) + 1))
         if row_result.outcome == 'skipped':
             skipped += 1
         elif row_result.outcome in ('imported', 'updated'):
@@ -171,6 +183,7 @@ async def import_items(
         'skipped': skipped,
         'failed': failed,
         'errors': errors[:10],
+        'rows': rows,
         'refused_file': refused_rows_file(df, errors, filename, ctx.sheet),
         'created_locations': ctx.locations.created,
         'created_categories': ctx.created_categories,
@@ -629,10 +642,10 @@ async def _build_item(
     storage_id: UUID,
     category_id: UUID | None,
     quantity: Decimal | None,
-) -> tuple[ItemCreate, bool]:
+) -> tuple[ItemCreate, RowProduct]:
     """One record of a row as the create endpoint would have received it.
 
-    Also says whether the record joins a product that already existed.
+    Also names the product the record goes under.
     """
     mapping = ctx.mapping
     org_id = ctx.user.organization_id
@@ -678,7 +691,7 @@ async def _build_item(
         metadata=_field_values(ctx, row, storage_id, category_id, require_filled=True)
         or None,
     )
-    return item_in, product.exists
+    return item_in, product
 
 
 @dataclass
@@ -739,7 +752,16 @@ class _ImportContext:
 class _RowResult:
     """What one import row became: a product, an update, a pass, a refusal."""
 
-    __slots__ = ('outcome', 'error', 'records', 'joined_existing')
+    __slots__ = (
+        'outcome',
+        'error',
+        'records',
+        'joined_existing',
+        'name',
+        'product',
+        'matched_by',
+        'added_because',
+    )
 
     def __init__(
         self,
@@ -748,6 +770,10 @@ class _RowResult:
         error: dict[str, Any] | None = None,
         records: int = 1,
         joined_existing: int = 0,
+        name: str = '',
+        product: str | None = None,
+        matched_by: ImportMatchedBy | None = None,
+        added_because: ImportAddedBecause | None = None,
     ) -> None:
         self.outcome = outcome
         self.error = error
@@ -755,6 +781,25 @@ class _RowResult:
         self.records = records
         #: How many of them joined a product that already existed.
         self.joined_existing = joined_existing
+        #: The name the row gives, and the product it was matched to.
+        self.name = name
+        self.product = product
+        self.matched_by = matched_by
+        self.added_because = added_because
+
+    def told(self, row_num: int) -> dict[str, object]:
+        """The row as the result lists it (``ImportRowOutcome``)."""
+        outcome: str = self.outcome
+        if outcome == 'imported':
+            outcome = 'joined' if self.matched_by else 'added'
+        return {
+            'row': row_num,
+            'name': self.name,
+            'outcome': outcome,
+            'product': self.product,
+            'matched_by': self.matched_by,
+            'added_because': self.added_because,
+        }
 
 
 async def _plan_overwrite(ctx: _ImportContext, df: pd.DataFrame) -> None:
@@ -921,7 +966,7 @@ async def _record_to_overwrite(
 
 async def _overwrite_existing(
     ctx: _ImportContext, row: pd.Series, item_id: UUID, name: str, sku: str | None
-) -> _RowResult:
+) -> bool:
     """Write the row's columns onto the record the row names.
 
     Only mapped columns carrying a value are written — an unmapped or empty
@@ -930,10 +975,12 @@ async def _overwrite_existing(
     quantity through ``update_item``, which posts the correction movement and
     cost layer; a location or unit travels the same way, and ``update_item``
     moves the stock or refuses the swap the same as it would for the form.
+
+    ``False`` when the record is gone and nothing was written.
     """
     item = await ctx.db.get(Item, item_id)
     if item is None:  # deleted between the preload and this row
-        return _RowResult(outcome='skipped')
+        return False
 
     changes: dict[str, object] = {'name': name}
     for key in _OVERWRITABLE_TEXT:
@@ -974,7 +1021,7 @@ async def _overwrite_existing(
         changes['metadata'] = {**(item.meta_data or {}), **fields}
 
     await update_item(ctx.db, item, ItemUpdate(**changes), ctx.user)
-    return _RowResult(outcome='updated')
+    return True
 
 
 async def _process_import_row(
@@ -1024,24 +1071,31 @@ async def _import_one_row(
         )
     name = identity.name
     assert name is not None
-    found = ctx.existing.joined_by(identity) if ctx.on_label_match != 'add' else []
+    # Add mode loads no existing stock, so nothing is found there.
+    matched_by, found = ctx.existing.match(identity)
+    added_because: ImportAddedBecause | None = None
     if found:
-        identified = bool(
-            ctx.existing.named_by_record_id(identity)
-            or ctx.existing.named_by_label(identity)
-        )
+        identified = matched_by in ('record_id', 'label_code')
         if ctx.on_label_match == 'overwrite':
             record_id = await _record_to_overwrite(
                 ctx, row, found, name, identified=identified, row_num=row_num
             )
             if record_id is not None:
-                return await _overwrite_existing(
+                [record] = [r for r in found if r.item_id == record_id]
+                written = await _overwrite_existing(
                     ctx, row, record_id, name, identity.sku
+                )
+                return _RowResult(
+                    outcome='updated' if written else 'skipped',
+                    name=name,
+                    product=record.name,
+                    matched_by=matched_by,
                 )
             # Every record this row names is already written by an earlier
             # row of the sheet: this row is another state of the product and
             # joins it as a new record through the create path.
             shelves = _shelves(ctx, row)
+            added_because = 'records_written'
         else:
             shelves = (
                 []
@@ -1049,7 +1103,13 @@ async def _import_one_row(
                 else await _shelves_new_to(ctx, _shelves(ctx, row), found)
             )
             if not shelves:
-                return _RowResult(outcome='skipped')
+                return _RowResult(
+                    outcome='skipped',
+                    name=name,
+                    product=found[0].name,
+                    matched_by=matched_by,
+                )
+            added_because = 'new_location'
     else:
         shelves = _shelves(ctx, row)
 
@@ -1057,15 +1117,26 @@ async def _import_one_row(
         return await _import_product_alone(ctx, row, identity)
 
     category_id = await _resolve_or_create_category(ctx, row)
-    joined = 0
+    products: list[RowProduct] = []
     for shelf in shelves:
         storage_id = await ctx.locations.resolve(shelf.cells)
-        item_in, exists = await _build_item(
+        item_in, product = await _build_item(
             ctx, row, identity, storage_id, category_id, shelf.quantity
         )
         await _file_the_record(ctx, item_in)
-        joined += exists
-    return _RowResult(outcome='imported', records=len(shelves), joined_existing=joined)
+        products.append(product)
+    # A new product's second shelf joins the one its first shelf made, so the
+    # first says whether the row met a product that was here before it.
+    met = products[0]
+    return _RowResult(
+        outcome='imported',
+        records=len(shelves),
+        joined_existing=sum(p.matched_by is not None for p in products),
+        name=name,
+        product=met.name if met.matched_by else None,
+        matched_by=met.matched_by,
+        added_because=added_because if met.matched_by else None,
+    )
 
 
 async def _import_product_alone(
@@ -1079,7 +1150,7 @@ async def _import_product_alone(
     if ctx.user.organization_id is None:
         raise ServiceRejectionError('user_has_no_organization')
     assert identity.name is not None
-    added = await add_product_without_stock(
+    here = await add_product_without_stock(
         ctx.db,
         ctx.user,
         ctx.user.organization_id,
@@ -1091,7 +1162,12 @@ async def _import_product_alone(
         uom_id=await _resolve_unit(ctx, row),
         min_quantity=_min_quantity_from_cell(row, ctx.mapping, ctx.sheet),
     )
-    return _RowResult(outcome='imported' if added else 'skipped')
+    if here is None:
+        return _RowResult(outcome='imported', name=identity.name)
+    product, matched_by = here
+    return _RowResult(
+        outcome='skipped', name=identity.name, product=product, matched_by=matched_by
+    )
 
 
 async def _file_the_record(ctx: _ImportContext, item_in: ItemCreate) -> None:

@@ -326,9 +326,11 @@ Good to know:
   barcode, or the name and brand, match a product you already have, the new
   record is filed under that same product, so stock levels and history add up.
   Import works the same way: a row whose barcode, or name and brand, matches
-  an existing product becomes another record of it. A row is refused when its
-  serial number is already on a record you have, or when its barcode is worn
-  by a live record of a different product. To leave records you already have
+  an existing product becomes another record of it. A barcode on a product
+  names that product whatever name the row gives: the record takes the
+  product's name, and the import's result says so. A row is refused when its
+  serial number is already on a record you have, or when no product carries its
+  barcode but a live record of a different product wears it. To leave records you already have
   alone, or to write the rows onto them, import with a match mode on (see
   *Importing a sheet* below).
 
@@ -440,6 +442,9 @@ alert** and a **Sublocation**.
   record. In **Add anyway** mode, a file with any row that finds stock already
   here says how many of its rows will add their quantities again before it is
   imported.
+- The result lists every row that was added, filed under a product already
+  here, updated or left alone, with the product it was matched to and what
+  matched it: a barcode, say, or the name.
 - The result counts every refused row and lists the first few.
   **Download refused rows** gives all of them back in the format you uploaded,
   with your columns and the reason beside each: correct them and upload that

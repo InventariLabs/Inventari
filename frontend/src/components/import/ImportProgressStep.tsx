@@ -99,6 +99,41 @@ export function ImportProgressStep({
   // is the server's number — the errors list is capped at ten, so counting it
   // under-reported mass failures.
   const errorCount = importResult.failed;
+  const { updated = 0, skipped = 0 } = importResult;
+  const plain = {
+    box: "bg-surface border-border",
+    labelTone: "text-on-muted",
+    valueTone: "text-on",
+  };
+  const good = {
+    box: "bg-accent-50 border-accent-100",
+    labelTone: "text-on-success",
+    valueTone: "text-on-success",
+  };
+  const bad = {
+    box: "bg-red-50 border-red-100",
+    labelTone: "text-on-danger",
+    valueTone: "text-on-danger",
+  };
+  const tiles = [
+    {
+      label: t("common:import.statsTotal"),
+      value: importResult.total,
+      ...plain,
+    },
+    {
+      label: t("common:import.statsImported"),
+      value: importResult.imported,
+      ...good,
+    },
+    ...(updated > 0
+      ? [{ label: t("common:import.statsUpdated"), value: updated, ...good }]
+      : []),
+    ...(skipped > 0
+      ? [{ label: t("common:import.statsSkipped"), value: skipped, ...plain }]
+      : []),
+    { label: t("common:import.statsFailed"), value: errorCount, ...bad },
+  ];
 
   return (
     <div className="space-y-8 py-6 text-center">
@@ -117,29 +152,27 @@ export function ImportProgressStep({
         </p>
       </div>
 
-      {/* Stats grid. Each column starts from its own label, so a long word
-          takes the room a short one leaves instead of breaking. */}
-      <div className="grid grid-cols-[repeat(3,auto)] gap-2 sm:gap-4 max-w-sm mx-auto">
-        <div className="min-w-0 bg-surface px-2 py-4 sm:px-4 rounded-2xl border border-border">
-          <p className="text-xs font-medium text-on-muted break-words">
-            {t("common:import.statsTotal")}
-          </p>
-          <p className="text-xl font-semibold text-on">{importResult.total}</p>
-        </div>
-        <div className="min-w-0 bg-accent-50 px-2 py-4 sm:px-4 rounded-2xl border border-accent-100">
-          <p className="text-xs font-medium text-on-success break-words">
-            {t("common:import.statsImported")}
-          </p>
-          <p className="text-xl font-semibold text-on-success">
-            {importResult.imported}
-          </p>
-        </div>
-        <div className="min-w-0 bg-red-50 px-2 py-4 sm:px-4 rounded-2xl border border-red-100">
-          <p className="text-xs font-medium text-on-danger break-words">
-            {t("common:import.statsFailed")}
-          </p>
-          <p className="text-xl font-semibold text-on-danger">{errorCount}</p>
-        </div>
+      {/* Every row read lands in one tile after the total, so the tiles add up
+          to it. Each column starts from its own label, so a long word takes
+          the room a short one leaves; more than three stand in pairs on a phone. */}
+      <div
+        className={
+          tiles.length > 3
+            ? "grid grid-cols-2 sm:flex sm:justify-center gap-2 sm:gap-4 max-w-lg mx-auto"
+            : "grid grid-cols-[repeat(3,auto)] gap-2 sm:gap-4 max-w-sm mx-auto"
+        }
+      >
+        {tiles.map(({ label, value, box, labelTone, valueTone }) => (
+          <div
+            key={label}
+            className={`min-w-0 grow px-2 py-4 sm:px-4 rounded-2xl border ${box}`}
+          >
+            <p className={`text-xs font-medium break-words ${labelTone}`}>
+              {label}
+            </p>
+            <p className={`text-xl font-semibold ${valueTone}`}>{value}</p>
+          </div>
+        ))}
       </div>
 
       {children}

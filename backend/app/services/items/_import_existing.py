@@ -24,6 +24,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.import_sheet import cell_text, read_rows, row_get, sku_from_cell
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
+from app.schemas.item import ImportMatchedBy
 from app.services._product_template_writes import PLACEHOLDER_SKU_PREFIX
 
 from ._import_products import read_reference
@@ -190,8 +191,11 @@ class ExistingStock:
             return []
         return self.by_label.get(row.label_code.strip().lower(), [])
 
-    def named_by_code(self, row: RowIdentity) -> list[StockRecord]:
-        """The records the row's Record ID, Label Code, SKU or barcode names.
+    def named_by_code(
+        self, row: RowIdentity
+    ) -> tuple[ImportMatchedBy | None, list[StockRecord]]:
+        """The records the row's Record ID, Label Code, SKU or barcode names,
+        and which of them did.
 
         A barcode carried by the product's catalogue row names its records;
         one worn by a record itself names that record only when the row speaks
@@ -200,18 +204,20 @@ class ExistingStock:
         answers the collision with its own refusal.
         """
         if found := self.named_by_record_id(row):
-            return found
+            return 'record_id', found
         if found := self.named_by_label(row):
-            return found
+            return 'label_code', found
         if row.sku and row.sku in self.by_sku:
-            return self.by_sku[row.sku]
+            return 'sku', self.by_sku[row.sku]
         if row.barcode:
-            return [
+            found = [
                 record
                 for record in self.by_barcode.get(row.barcode, [])
                 if self._barcode_names_record(row, record)
             ]
-        return []
+            if found:
+                return 'barcode', found
+        return None, []
 
     @staticmethod
     def _barcode_names_record(row: RowIdentity, record: StockRecord) -> bool:
@@ -222,7 +228,13 @@ class ExistingStock:
         return record.name == row.name and _brands_agree(record.brand, row.brand)
 
     def joined_by(self, row: RowIdentity) -> list[StockRecord]:
-        """The records of the product a row of the sheet names.
+        """The records of the product a row of the sheet names."""
+        return self.match(row)[1]
+
+    def match(
+        self, row: RowIdentity
+    ) -> tuple[ImportMatchedBy | None, list[StockRecord]]:
+        """The records of the product a row names, and what of the row named them.
 
         By a Record ID or code, else by name and brand, as the import itself
         matches; a product carrying another SKU than the row's is a variant,
@@ -231,10 +243,10 @@ class ExistingStock:
         records, and a repeat warning counts them before an add-mode import
         runs.
         """
-        found = self.named_by_code(row)
+        matched_by, found = self.named_by_code(row)
         if found or not row.name:
-            return found
-        return [
+            return matched_by, found
+        found = [
             record
             for record in self.by_name.get(row.name, [])
             if _brands_agree(record.brand, row.brand)
@@ -244,6 +256,7 @@ class ExistingStock:
                 or record.sku.startswith(PLACEHOLDER_SKU_PREFIX)
             )
         ]
+        return ('name' if found else None), found
 
 
 async def count_rows_in_stock_async(

@@ -156,8 +156,8 @@
     "quotedName": "« {{name}} »",
     "added_one": "{{count}} produit ajouté.",
     "added_other": "{{count}} produits ajoutés.",
-    "addedToExisting_one": "{{count}} enregistrement ajouté à un produit déjà existant. Il figure sur sa propre ligne sous le même nom.",
-    "addedToExisting_other": "{{count}} enregistrements ajoutés à des produits déjà existants. Chacun figure sur sa propre ligne sous le même nom.",
+    "addedToExisting_one": "{{count}} enregistrement ajouté à un produit déjà existant. Il figure sur sa propre ligne sous le nom de ce produit.",
+    "addedToExisting_other": "{{count}} enregistrements ajoutés à des produits déjà existants. Chacun figure sur sa propre ligne sous le nom de ce produit.",
     "fields": {
       "name": "Nom du produit",
       "quantity": "Quantité",
@@ -208,7 +208,7 @@
       },
       "notes": {
         "add": "Toutes les lignes sont ajoutées : le stock présent augmente.",
-        "skip": "Une ligne désignant un stock déjà présent est laissée de côté. Les autres sont ajoutées.",
+        "skip": "Une ligne désignant un stock déjà présent est laissée de côté. Les autres sont ajoutées, y compris celle dont l’emplacement ne contient pas encore le produit.",
         "overwrite": "Une ligne désignant un stock déjà présent écrit ses colonnes sur cet enregistrement, y compris la colonne quantité via un mouvement de correction."
       },
       "noCodesInFile": "Aucune ligne ne porte d’ID d’enregistrement, de code d’étiquette, de SKU ni de code-barres : les lignes ne retrouvent le stock présent que par leur nom et leur marque.",
@@ -218,8 +218,30 @@
     },
     "matchedUpdated_one": "{{count}} produit mis à jour",
     "matchedUpdated_other": "{{count}} produits mis à jour",
-    "matchedSkipped_one": "{{count}} produit inchangé",
-    "matchedSkipped_other": "{{count}} produits inchangés",
+    "matchedSkipped_one": "{{count}} ligne laissée telle quelle",
+    "matchedSkipped_other": "{{count}} lignes laissées telles quelles",
+    "rows": {
+      "title": "Ce qu’est devenue chaque ligne",
+      "outcome": {
+        "joined": "Ajoutées à un produit déjà présent",
+        "updated": "Mises à jour",
+        "skipped": "Laissées telles quelles",
+        "added": "Ajoutées comme nouveau produit"
+      },
+      "matchedBy": {
+        "record_id": "Associée à « {{product}} » par son ID d’enregistrement.",
+        "label_code": "Associée à « {{product}} » par son code d’étiquette.",
+        "sku": "Associée à « {{product}} » par son SKU.",
+        "barcode": "Associée à « {{product}} » par son code-barres.",
+        "name": "Associée à « {{product}} » par son nom."
+      },
+      "nameNotUsed": "L’enregistrement s’appelle « {{product}} » ; le nom de la ligne n’a pas été repris.",
+      "renamed": "Le nom est désormais « {{name}} ».",
+      "because": {
+        "new_location": "Le produit n’avait pas encore d’enregistrement à cet emplacement.",
+        "records_written": "Des lignes précédentes avaient déjà mis à jour tous les enregistrements de ce produit ; celle-ci a donc été ajoutée."
+      }
+    },
     "grocyMove": {
       "pickBody": "Grocy conserve tout dans un seul fichier, grocy.db, dans son dossier data. Dans une installation Docker, c'est le volume monté sur /config/data ou /var/www/data. Copiez le fichier pendant que Grocy est arrêté, ou prenez-le dans une sauvegarde de Grocy.",
       "inFile": "Dans ce fichier",

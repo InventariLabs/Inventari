@@ -221,6 +221,11 @@ const DYNAMIC_ALLOWLIST = [
   // row can do when its label code names a product already here.
   { ns: "items", prefix: "import.labelMatch.modes" },
   { ns: "items", prefix: "import.labelMatch.notes" },
+  // ImportRowsList: one heading per outcome of a row, one sentence per way it
+  // was matched and per reason a matched row was added all the same.
+  { ns: "items", prefix: "import.rows.outcome" },
+  { ns: "items", prefix: "import.rows.matchedBy" },
+  { ns: "items", prefix: "import.rows.because" },
   // DocumentHistoryPage: t(`...history.chips.${chip}`) — one tab per kind of
   // action — and describeHistoryEntry: t(`...history.sentence.${type}`) — one
   // sentence per document type, with a "Partner" form for receipts and issues.

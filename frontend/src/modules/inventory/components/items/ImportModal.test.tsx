@@ -97,6 +97,7 @@ describe("ImportModal (products)", () => {
     skipped: 0,
     failed: 0,
     errors: [],
+    rows: [],
     created_locations: [],
     created_categories: [],
     created_suppliers: [],
@@ -384,6 +385,7 @@ describe("ImportModal (products)", () => {
         skipped: 2,
         failed: 0,
         errors: [],
+        rows: [],
         created_locations: [],
         created_categories: [],
         created_suppliers: ["Corner shop"],
@@ -441,6 +443,7 @@ describe("ImportModal (products)", () => {
         skipped: 0,
         failed: 1,
         errors: [{ row: 2, error: "Milk: refused" }],
+        rows: [],
         created_locations: [],
         created_categories: [],
         created_suppliers: [],
@@ -593,6 +596,7 @@ describe("ImportModal (products)", () => {
       skipped: 0,
       failed: 0,
       errors: [],
+      rows: [],
       created_locations: ["Pantry"],
       created_categories: [],
       created_suppliers: [],
@@ -781,6 +785,7 @@ describe("ImportModal (products)", () => {
       skipped: 1,
       failed: 0,
       errors: [],
+      rows: [],
       created_locations: [],
       created_categories: [],
       created_suppliers: [],
@@ -795,10 +800,12 @@ describe("ImportModal (products)", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
 
-    // The first line carries what overwrite did; the count the stats grid
-    // has no tile for is no longer left to a box further down.
-    expect(await screen.findByText("1 product updated")).toBeInTheDocument();
-    expect(screen.getByText("1 product left alone")).toBeInTheDocument();
+    // The first line carries what overwrite did, and each count has its tile.
+    expect(
+      await screen.findByText("1 product updated · 1 row left alone"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Updated").nextSibling).toHaveTextContent("1");
+    expect(screen.getByText("Left alone").nextSibling).toHaveTextContent("1");
     expect(mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ onLabelMatch: "overwrite" }),
     );
@@ -821,6 +828,7 @@ describe("ImportModal (products)", () => {
       skipped: 0,
       failed: 0,
       errors: [],
+      rows: [],
       created_locations: [],
       created_categories: [],
       created_suppliers: [],
@@ -852,6 +860,7 @@ describe("ImportModal (products)", () => {
       skipped: 0,
       failed: 0,
       errors: [],
+      rows: [],
       created_locations: [],
       created_categories: [],
       created_suppliers: [],
@@ -864,7 +873,7 @@ describe("ImportModal (products)", () => {
 
     expect(
       await screen.findByText(
-        "Added 1 product. · 1 record added to a product you already had. It is listed as its own row under the same name.",
+        "Added 1 product. · 1 record added to a product you already had. It is listed as its own row under that product's name.",
       ),
     ).toBeInTheDocument();
   });

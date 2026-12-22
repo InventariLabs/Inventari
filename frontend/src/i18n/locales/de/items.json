@@ -156,8 +156,8 @@
     "quotedName": "„{{name}}“",
     "added_one": "{{count}} Produkt hinzugefügt.",
     "added_other": "{{count}} Produkte hinzugefügt.",
-    "addedToExisting_one": "{{count}} Datensatz zu einem vorhandenen Produkt hinzugefügt. Er steht als eigene Zeile unter demselben Namen in der Liste.",
-    "addedToExisting_other": "{{count}} Datensätze zu vorhandenen Produkten hinzugefügt. Jeder steht als eigene Zeile unter demselben Namen in der Liste.",
+    "addedToExisting_one": "{{count}} Datensatz zu einem vorhandenen Produkt hinzugefügt. Er steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
+    "addedToExisting_other": "{{count}} Datensätze zu vorhandenen Produkten hinzugefügt. Jeder steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
     "fields": {
       "name": "Produktname",
       "quantity": "Menge",
@@ -208,7 +208,7 @@
       },
       "notes": {
         "add": "Jede Zeile wird hinzugefügt, vorhandener Bestand wächst also.",
-        "skip": "Eine Zeile, die vorhandenen Bestand benennt, bleibt außen vor. Alle anderen werden hinzugefügt.",
+        "skip": "Eine Zeile, die vorhandenen Bestand benennt, bleibt außen vor. Alle anderen werden hinzugefügt, auch eine mit einem Ort, an dem das Produkt noch nicht liegt.",
         "overwrite": "Eine Zeile, die vorhandenen Bestand benennt, schreibt ihre Spalten auf diesen Datensatz, einschließlich der Mengenspalte als Bestandskorrektur."
       },
       "noCodesInFile": "Keine einzige Zeile enthält eine Datensatz-ID, einen Etikettencode, eine SKU oder einen Barcode, daher werden Zeilen nur über Name und Marke mit vorhandenem Bestand abgeglichen.",
@@ -217,8 +217,30 @@
     },
     "matchedUpdated_one": "{{count}} Produkt aktualisiert",
     "matchedUpdated_other": "{{count}} Produkte aktualisiert",
-    "matchedSkipped_one": "{{count}} Produkt unverändert",
-    "matchedSkipped_other": "{{count}} Produkte unverändert",
+    "matchedSkipped_one": "{{count}} Zeile unverändert gelassen",
+    "matchedSkipped_other": "{{count}} Zeilen unverändert gelassen",
+    "rows": {
+      "title": "Was mit jeder Zeile geschah",
+      "outcome": {
+        "joined": "Zu einem vorhandenen Produkt hinzugefügt",
+        "updated": "Aktualisiert",
+        "skipped": "Unverändert gelassen",
+        "added": "Als neues Produkt hinzugefügt"
+      },
+      "matchedBy": {
+        "record_id": "„{{product}}“ zugeordnet über die Datensatz-ID.",
+        "label_code": "„{{product}}“ zugeordnet über den Etikettencode.",
+        "sku": "„{{product}}“ zugeordnet über die SKU.",
+        "barcode": "„{{product}}“ zugeordnet über den Barcode.",
+        "name": "„{{product}}“ zugeordnet über den Namen."
+      },
+      "nameNotUsed": "Der Datensatz heißt „{{product}}“; der Name aus der Zeile wurde nicht übernommen.",
+      "renamed": "Der Name lautet jetzt „{{name}}“.",
+      "because": {
+        "new_location": "Das Produkt hatte an diesem Ort noch keinen Datensatz.",
+        "records_written": "Frühere Zeilen hatten schon alle Datensätze dieses Produkts aktualisiert, daher wurde diese hinzugefügt."
+      }
+    },
     "grocyMove": {
       "pickBody": "Grocy speichert alles in einer Datei, grocy.db, in seinem Ordner data. In einer Docker-Installation ist das das Volume unter /config/data oder /var/www/data. Kopieren Sie die Datei bei angehaltenem Grocy oder nehmen Sie sie aus einer Grocy-Sicherung.",
       "inFile": "In dieser Datei",

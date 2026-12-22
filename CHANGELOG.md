@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An import's result lists every row that was added, filed under a product
+  already here, updated or left alone, with the product it was matched to and
+  what matched it: a barcode, say, or the name. A row filed by its barcode
+  under a product of another name says so, rows updated and left alone have
+  their own counts beside the total, and the exported Read me and the guide
+  say what a barcode on a product does.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

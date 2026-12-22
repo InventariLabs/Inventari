@@ -255,7 +255,7 @@ export default function ImportModal({ onClose }: Props) {
 
   /** The first line a reader sees. It names what the file did: the products
    *  it made, the records it added to products that were already there, and in
-   *  the overwrite mode the rows it overwrote — "Added 2 products" over a row
+   *  the overwrite mode the rows it overwrote, and those left alone — "Added 2 products" over a row
    *  that was stock of a product the shop had called a new product one. */
   const summary = (result: ItemImportOutcome) => {
     const madeProducts = result.imported - result.joined_existing;
@@ -268,6 +268,10 @@ export default function ImportModal({ onClose }: Props) {
         : null,
       result.joined_existing > 0
         ? t("items:import.addedToExisting", { count: result.joined_existing })
+        : null,
+      // A move from Grocy says it in its own words, below the tiles.
+      result.skipped > 0 && !grocy.active
+        ? t("items:import.matchedSkipped", { count: result.skipped })
         : null,
     ].filter(Boolean);
     return parts.length > 0

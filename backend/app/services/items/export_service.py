@@ -388,13 +388,19 @@ def _read_me(columns: list[str], price_header: str) -> pd.DataFrame:
             'naming a record by its Record ID, label code, SKU or barcode, '
             'or a product by name and brand when it carries none, writes its '
             'columns onto that record — the quantity column as a stock '
-            'correction movement. Leave alone skips matched rows; Add anyway '
-            'adds every row, and the screen warns how many rows will add '
-            'stock already here. A row that matches nothing becomes a new '
-            'product, and a row a product already has records claimed for '
-            'becomes a new record of that product. A row whose serial number '
+            'correction movement. Leave alone skips matched rows, but '
+            'adds one naming by SKU, barcode or name a location where the '
+            'product has no record yet; Add anyway adds every row, and the '
+            'screen warns how many rows will add stock already here. A '
+            'barcode on a product names that product whatever name the row '
+            'gives: an added row goes under that product and takes its name, '
+            'and the result lists every row with what became of it. A row '
+            'that matches nothing becomes a new product, and a row a product '
+            'already has records claimed for becomes a new record of that '
+            'product. A row whose serial number '
             'is already on a record is refused, and so is one whose barcode '
-            'is worn by a live record of a different product.',
+            'no product carries but is worn by a live record of a different '
+            'product.',
         }
     )
     return pd.DataFrame(rows, columns=['Column', 'On import', 'Note'])

@@ -156,8 +156,8 @@
     "quotedName": "“{{name}}”",
     "added_one": "Added {{count}} product.",
     "added_other": "Added {{count}} products.",
-    "addedToExisting_one": "{{count}} record added to a product you already had. It is listed as its own row under the same name.",
-    "addedToExisting_other": "{{count}} records added to products you already had. Each is listed as its own row under the same name.",
+    "addedToExisting_one": "{{count}} record added to a product you already had. It is listed as its own row under that product's name.",
+    "addedToExisting_other": "{{count}} records added to products you already had. Each is listed as its own row under that product's name.",
     "fields": {
       "name": "Product name",
       "quantity": "Quantity",
@@ -208,7 +208,7 @@
       },
       "notes": {
         "add": "Every row is added, so stock already here grows.",
-        "skip": "A row naming stock already here is left alone. Any other row is added.",
+        "skip": "A row naming stock already here is left alone. Any other row is added, also one naming a location where the product has no record yet.",
         "overwrite": "A row naming stock already here writes its columns onto that record, including the quantity column as a stock correction movement."
       },
       "noCodesInFile": "Not a single row carries a record ID, label code, SKU or barcode, so rows match stock already here only by name and brand.",
@@ -217,8 +217,30 @@
     },
     "matchedUpdated_one": "{{count}} product updated",
     "matchedUpdated_other": "{{count}} products updated",
-    "matchedSkipped_one": "{{count}} product left alone",
-    "matchedSkipped_other": "{{count}} products left alone",
+    "matchedSkipped_one": "{{count}} row left alone",
+    "matchedSkipped_other": "{{count}} rows left alone",
+    "rows": {
+      "title": "What happened to each row",
+      "outcome": {
+        "joined": "Added to a product already here",
+        "updated": "Updated",
+        "skipped": "Left alone",
+        "added": "Added as a new product"
+      },
+      "matchedBy": {
+        "record_id": "Matched to “{{product}}” by its Record ID.",
+        "label_code": "Matched to “{{product}}” by its label code.",
+        "sku": "Matched to “{{product}}” by its SKU.",
+        "barcode": "Matched to “{{product}}” by its barcode.",
+        "name": "Matched to “{{product}}” by its name."
+      },
+      "nameNotUsed": "The record is called “{{product}}”; the row's name was not used.",
+      "renamed": "The name is now “{{name}}”.",
+      "because": {
+        "new_location": "The product had no record at this location yet.",
+        "records_written": "Earlier rows had already updated every record of this product, so this one was added."
+      }
+    },
     "grocyMove": {
       "pickBody": "Grocy keeps everything it knows in one file, grocy.db, in its data folder. In a Docker installation that folder is the volume mounted at /config/data or /var/www/data. Copy the file while Grocy is stopped, or take it from a Grocy backup.",
       "inFile": "In this file",

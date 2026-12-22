@@ -1639,6 +1639,8 @@
     "complete": "Import zakończony",
     "statsTotal": "Razem",
     "statsImported": "Zaimportowane",
+    "statsUpdated": "Zaktualizowane",
+    "statsSkipped": "Pominięte",
     "statsFailed": "Nieudane",
     "firstErrors": "Pierwsze błędy",
     "rowsCountedNote": "Wiersze są numerowane od pierwszego wiersza danych, pod nagłówkiem.",

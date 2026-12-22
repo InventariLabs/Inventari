@@ -1,0 +1,167 @@
+"""The result of an import says of each row what became of it and why.
+
+A row matched to a product by its barcode goes under that product whatever
+name the row gives, so the result names both. The counts add up to the total,
+and every row that was not refused is listed once.
+"""
+
+import pandas as pd
+import pytest
+
+from app.core.contracts import UserContextDTO
+from app.schemas.item import ItemImportResponse
+from app.services.items._import import import_items
+
+_MAPPING = {
+    'name': 'Name',
+    'sku': 'SKU',
+    'barcode': 'Barcode',
+    'quantity': 'Quantity',
+    'location': 'Location',
+}
+_CODE = '5901234123457'
+
+
+def _row(name: str, location: str = 'Shelf A', **extra: object) -> dict:
+    return {
+        'Name': name,
+        'SKU': '',
+        'Barcode': '',
+        'Quantity': '1',
+        'Location': location,
+        **extra,
+    }
+
+
+async def _upload(db, user, rows, mode, mapping=None) -> ItemImportResponse:
+    result = await import_items(
+        db,
+        pd.DataFrame(rows).to_csv(index=False).encode(),
+        'stock.csv',
+        mapping or _MAPPING,
+        UserContextDTO(id=user.id, organization_id=user.organization_id, role='admin'),
+        on_label_match=mode,
+    )
+    await db.commit()
+    return ItemImportResponse.model_validate(result)
+
+
+def _told(result: ItemImportResponse) -> list[tuple]:
+    return [
+        (r.row, r.name, r.outcome, r.product, r.matched_by, r.added_because)
+        for r in result.rows
+    ]
+
+
+def _adds_up(result: ItemImportResponse) -> bool:
+    return result.total == (
+        result.imported + result.updated + result.skipped + result.failed
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+class TestAnImportListsWhatBecameOfEachRow:
+    @pytest.fixture
+    async def stock(self, real_async_db_session, async_test_user):
+        """Baking powder under a barcode, and coffee with no code at all."""
+        rows = [_row('Baking Powder', Barcode=_CODE), _row('Coffee')]
+        await _upload(real_async_db_session, async_test_user, rows, 'add')
+
+    async def test_a_row_joined_by_barcode_names_the_product_it_went_under(
+        self, real_async_db_session, async_test_user, stock
+    ):
+        result = await _upload(
+            real_async_db_session,
+            async_test_user,
+            [
+                _row('Something else', Barcode=_CODE),
+                _row('Coffee'),
+                _row('Tea', Quantity='lots'),
+                _row('Sugar'),
+            ],
+            'add',
+        )
+
+        assert _told(result) == [
+            (1, 'Something else', 'joined', 'Baking Powder', 'barcode', None),
+            (2, 'Coffee', 'joined', 'Coffee', 'name', None),
+            (4, 'Sugar', 'added', None, None, None),
+        ]
+        assert [error['row'] for error in result.errors] == [3]
+        assert _adds_up(result), result
+
+    async def test_leave_alone_says_which_rows_it_left_and_what_named_them(
+        self, real_async_db_session, async_test_user, stock
+    ):
+        result = await _upload(
+            real_async_db_session,
+            async_test_user,
+            [
+                _row('Something else', Barcode=_CODE),
+                _row('Coffee'),
+                _row('Coffee', 'Shelf B'),
+                _row('Sugar'),
+            ],
+            'skip',
+        )
+
+        assert _told(result) == [
+            (1, 'Something else', 'skipped', 'Baking Powder', 'barcode', None),
+            (2, 'Coffee', 'skipped', 'Coffee', 'name', None),
+            (3, 'Coffee', 'joined', 'Coffee', 'name', 'new_location'),
+            (4, 'Sugar', 'added', None, None, None),
+        ]
+        assert (result.imported, result.skipped) == (2, 2)
+        assert _adds_up(result), result
+
+    async def test_overwrite_names_the_product_as_it_was_before_the_row(
+        self, real_async_db_session, async_test_user, stock
+    ):
+        result = await _upload(
+            real_async_db_session,
+            async_test_user,
+            [_row('Baking soda', Barcode=_CODE), _row('Coffee'), _row('Coffee')],
+            'overwrite',
+        )
+
+        assert _told(result) == [
+            (1, 'Baking soda', 'updated', 'Baking Powder', 'barcode', None),
+            (2, 'Coffee', 'updated', 'Coffee', 'name', None),
+            (3, 'Coffee', 'joined', 'Coffee', 'name', 'records_written'),
+        ]
+        assert _adds_up(result), result
+
+    async def test_a_new_product_on_two_shelves_is_one_added_row(
+        self, real_async_db_session, async_test_user
+    ):
+        result = await _upload(
+            real_async_db_session,
+            async_test_user,
+            [{'Name': 'Rice', 'Shelf A': '2', 'Shelf B': '3'}],
+            'add',
+            {
+                'name': 'Name',
+                'stock_at:Shelf A': 'Shelf A',
+                'stock_at:Shelf B': 'Shelf B',
+            },
+        )
+
+        assert _told(result) == [(1, 'Rice', 'added', None, None, None)]
+        assert (result.total, result.imported) == (2, 2)
+
+    async def test_a_product_row_without_stock_says_which_product_is_here(
+        self, real_async_db_session, async_test_user, stock
+    ):
+        result = await _upload(
+            real_async_db_session,
+            async_test_user,
+            [{'Name': 'Something else', 'Barcode': _CODE}, {'Name': 'Rice'}],
+            'add',
+            {'name': 'Name', 'barcode': 'Barcode'},
+        )
+
+        assert _told(result) == [
+            (1, 'Something else', 'skipped', 'Baking Powder', 'barcode', None),
+            (2, 'Rice', 'added', None, None, None),
+        ]
