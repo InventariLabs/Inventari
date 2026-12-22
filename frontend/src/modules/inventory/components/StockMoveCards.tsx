@@ -14,7 +14,7 @@ import { useDocumentNumbers } from "@/modules/inventory/hooks/useDocumentNumbers
 import { useMoveSourceLink } from "@/modules/inventory/moveSourceLink";
 import { useRelocationReading } from "@/modules/inventory/moveRelocation";
 import { readMoveRoute } from "@/modules/inventory/moveRoute";
-import { formatDateTime } from "@/utils/helpers";
+import { momentLines } from "@/modules/shared/lib/momentLines";
 import { formatDateMedium } from "@/utils/formatters";
 import {
   moveQuantityText,
@@ -60,7 +60,7 @@ export function StockMoveCards({
   const { isModuleEnabled } = useModules();
   // The same naming the table does: a source badge says "which one", not
   // only the kind — one ask to the register for the page's rows.
-  const documentNumbers = useDocumentNumbers(
+  const documents = useDocumentNumbers(
     moves.map((move) =>
       move.reference_type === "document" ? move.reference_id : null,
     ),
@@ -83,6 +83,15 @@ export function StockMoveCards({
           outsideFrom,
           outsideTo,
         );
+        const source =
+          move.reference_type === "document" && move.reference_id
+            ? documents.data?.[move.reference_id]
+            : undefined;
+        const when = momentLines(
+          t,
+          move.completed_at ?? move.created_at ?? "",
+          source?.document_date,
+        );
         return (
           <li
             key={move.id}
@@ -93,7 +102,11 @@ export function StockMoveCards({
                 given, the date is what tells one movement from the next. */}
               <span className="font-medium text-on">
                 {!showProduct ? (
-                  formatDateTime(move.completed_at ?? move.created_at ?? "")
+                  when.map((line) => (
+                    <span key={line} className="block">
+                      {line}
+                    </span>
+                  ))
                 ) : move.product_name ? (
                   <Link
                     to={`/inventory/stock?template=${move.product_template_id}`}
@@ -133,9 +146,7 @@ export function StockMoveCards({
                 separator hanging at the front of the line. */}
               <span>
                 {[
-                  showProduct
-                    ? formatDateTime(move.completed_at ?? move.created_at ?? "")
-                    : null,
+                  ...(showProduct ? when : []),
                   move.lot_name,
                   move.expiry_date
                     ? t("inventory:moves.expires", {
@@ -152,15 +163,11 @@ export function StockMoveCards({
                   // the phone reading asks the same question of a movement.
                   (() => {
                     const kind = carried?.kind ?? moveSourceKind(t, move);
-                    const number =
-                      move.reference_type === "document" && move.reference_id
-                        ? documentNumbers.data?.[move.reference_id]
-                        : undefined;
                     return (
                       <MoveSource
                         href={sourceLink(move)}
                         kind={kind}
-                        number={number}
+                        number={source?.number}
                       />
                     );
                   })()

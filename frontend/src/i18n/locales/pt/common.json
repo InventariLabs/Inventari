@@ -1744,5 +1744,10 @@
   "lengthLimit": {
     "reached": "Limite de {{max}} caracteres atingido; o que passar fica de fora.",
     "over": "Demasiado longo: no máximo {{max}} caracteres."
+  },
+  "moment": {
+    "done": "Realizado: {{moment}}",
+    "created": "Criado: {{moment}}",
+    "documentDate": "Data do documento: {{date}}"
   }
 }

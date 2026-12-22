@@ -1,6 +1,6 @@
 import re
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, tzinfo
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -15,7 +15,7 @@ from app.core.public_api import core_api
 
 from . import document_types as dt
 from ._document_current import attach_current_figures_async
-from ._document_day import zone_name
+from ._document_day import local_day, zone_name
 from ._document_status_history import attach_status_history_async
 from ._line_reversals import (
     applied_correction_deltas_async,
@@ -129,8 +129,11 @@ _LIST_LINE_COLUMNS = (
 )
 
 
-def document_list_row(document: Document) -> DocumentListRowSchema:
+def document_list_row(document: Document, tz: tzinfo) -> DocumentListRowSchema:
     """One row of the documents list: the document, its lines summed.
+
+    ``tz`` is the organization's zone, which says the day an undated document
+    is filed under.
 
     The unit groups keep the order the lines first name them in, as the
     detail screen lists the lines.
@@ -181,6 +184,9 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
                 for field in DocumentListRowSchema.model_fields
                 if hasattr(document, field)
             },
+            'document_date': (
+                document.scheduled_date or local_day(document.created_at, tz)
+            ),
             'source_location_name': (
                 document.source_location.name if document.source_location else None
             ),
@@ -604,6 +610,7 @@ async def list_documents(
     org_id: UUID,
     *,
     search: str | None = None,
+    number: str | None = None,
     doc_type: str | None = None,
     status: str | None = None,
     discrepancy_code: str | None = None,
@@ -646,6 +653,8 @@ async def list_documents(
         conditions.append(Document.id.in_(target_ids))
 
     conditions += _module_filter_conditions(module_filters or [])
+
+    conditions += [number_matches(number)] if number else []
 
     if search:
         pattern = f'%{escape_ilike(search.strip())}%'

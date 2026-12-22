@@ -1013,7 +1013,10 @@
     "colDate": "Data",
     "colTracking": "Śledzenie",
     "includesScrap": "Dokumenty złomowania w tych sumach: {{total}}, każdy po koszcie odpisu.",
-    "documentsWithoutValue": "Dokumenty przyjęte bez ceny: {{total}}. Nie mają wartości, więc sumy są zaniżone."
+    "documentsWithoutValue": "Dokumenty przyjęte bez ceny: {{total}}. Nie mają wartości, więc sumy są zaniżone.",
+    "number": "Numer dokumentu",
+    "searchingAllDates": "Szukanie po numerze obejmuje wszystkie daty.",
+    "numberNotFound": "Żaden zakończony dokument nie ma takiego numeru."
   },
   "pickOrderStrategies": {
     "location_sequence": "Kolejność miejsc"

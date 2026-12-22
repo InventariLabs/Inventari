@@ -17868,6 +17868,8 @@ export interface components {
             source_location_name?: string | null;
             /** Target Location Name */
             target_location_name?: string | null;
+            /** Document Date */
+            document_date?: string | null;
             /** Backorder Id */
             backorder_id?: string | null;
             /** Corrects Document Type */
@@ -57765,6 +57767,8 @@ export interface operations {
         parameters: {
             query?: {
                 search?: string | null;
+                /** @description Only documents whose number holds this text. */
+                number?: string | null;
                 /** @description IN|OUT|INT|INTERNAL_IN|INTERNAL_OUT|CORRECTION|ADJUSTMENT|SCRAP. Legacy codes PZ/WZ/MM/PW/RW are accepted and normalized. Several types may be given comma-separated (IN,OUT). */
                 type?: string | null;
                 /** @description DRAFT|CONFIRMED|PENDING_APPROVAL|COMPLETED|CANCELLED, or several joined by commas */
@@ -61395,6 +61399,8 @@ export interface operations {
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;
+                /** @description Only documents whose number holds this text; the date window then does not apply. */
+                number?: string | null;
             };
             header?: never;
             path?: never;
@@ -61441,6 +61447,8 @@ export interface operations {
                 group_key?: string;
                 offset?: number;
                 limit?: number;
+                /** @description Only documents whose number holds this text; the date window then does not apply. */
+                number?: string | null;
             };
             header?: never;
             path?: never;
@@ -61483,6 +61491,8 @@ export interface operations {
                 location_id?: string | null;
                 /** @description type | partner | location | month */
                 group_by?: string;
+                /** @description Only documents whose number holds this text; the date window then does not apply. */
+                number?: string | null;
             };
             header?: never;
             path?: never;

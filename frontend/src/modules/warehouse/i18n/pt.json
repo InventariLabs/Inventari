@@ -921,7 +921,10 @@
     "colDate": "Data",
     "colTracking": "Rastreamento",
     "includesScrap": "Documentos de baixa nestes totais: {{total}}, cada um avaliado pelo que a baixa custou.",
-    "documentsWithoutValue": "Documentos lançados sem preço: {{total}}. Eles não têm valor, então os totais são um limite inferior."
+    "documentsWithoutValue": "Documentos lançados sem preço: {{total}}. Eles não têm valor, então os totais são um limite inferior.",
+    "number": "Número do documento",
+    "searchingAllDates": "A busca por número abrange todas as datas.",
+    "numberNotFound": "Nenhum documento concluído tem um número assim."
   },
   "pickOrderStrategies": {
     "location_sequence": "Ordem dos locais"

@@ -39355,6 +39355,25 @@
             }
           },
           {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only documents whose number holds this text.",
+              "title": "Number"
+            },
+            "description": "Only documents whose number holds this text."
+          },
+          {
             "name": "type",
             "in": "query",
             "required": false,
@@ -46438,6 +46457,24 @@
               ],
               "title": "Location Id"
             }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only documents whose number holds this text; the date window then does not apply.",
+              "title": "Number"
+            },
+            "description": "Only documents whose number holds this text; the date window then does not apply."
           }
         ],
         "responses": {
@@ -46619,6 +46656,24 @@
               "default": 50,
               "title": "Limit"
             }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only documents whose number holds this text; the date window then does not apply.",
+              "title": "Number"
+            },
+            "description": "Only documents whose number holds this text; the date window then does not apply."
           }
         ],
         "responses": {
@@ -46767,6 +46822,24 @@
               "title": "Group By"
             },
             "description": "type | partner | location | month"
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only documents whose number holds this text; the date window then does not apply.",
+              "title": "Number"
+            },
+            "description": "Only documents whose number holds this text; the date window then does not apply."
           }
         ],
         "responses": {
@@ -62556,6 +62629,18 @@
               }
             ],
             "title": "Target Location Name"
+          },
+          "document_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Date"
           },
           "backorder_id": {
             "anyOf": [
