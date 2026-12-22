@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import PickGroupDTO, ShelfContentsDTO
 from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
+from app.core.module_ownership import outside_module_products
 from app.core.open_package import is_marked_open
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
@@ -135,6 +136,7 @@ async def list_quants_async(
     product_template_ids: list[UUID] | None = None,
     storage_location_ids: list[UUID] | None = None,
     drawable_only: bool = False,
+    hidden_tags: set[str] | None = None,
 ) -> list[Row[Any]]:
     """What stands on the shelves, as the records tell it.
 
@@ -166,6 +168,9 @@ async def list_quants_async(
     stmt = select(view).where(
         view.c.organization_id == organization_id,
         view.c.storage_location_id.is_not(None),
+        outside_module_products(
+            view.c.product_template_id, organization_id, hidden_tags
+        ),
     )
     if drawable_only:
         stmt = stmt.where(
@@ -192,6 +197,7 @@ async def quantities_by_shelf_async(
     db: AsyncSession,
     organization_id: UUID,
     storage_location_ids: list[UUID] | None = None,
+    hidden_tags: set[str] | None = None,
 ) -> dict[UUID, dict[UUID, Decimal]]:
     """Shelf -> product -> quantity, summed in the database.
 
@@ -213,6 +219,9 @@ async def quantities_by_shelf_async(
         view.c.organization_id == organization_id,
         view.c.storage_location_id.is_not(None),
         view.c.product_template_id.is_not(None),
+        outside_module_products(
+            view.c.product_template_id, organization_id, hidden_tags
+        ),
     )
     if storage_location_ids is not None:
         stmt = stmt.where(in_ids(view.c.storage_location_id, storage_location_ids))

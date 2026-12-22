@@ -217,6 +217,7 @@ class CoreItemsReadMixin:
         cursor_ts: datetime | None = None,
         cursor_id: UUID | None = None,
         limit: int = 50,
+        hidden_tags: set[str] | None = None,
     ) -> CursorPaginatedDTO[ItemDTO]:
         """Cursor-paginated items list using keyset pagination on created_at."""
         page = await search_cursor_paginated_async(
@@ -229,6 +230,7 @@ class CoreItemsReadMixin:
             cursor_ts=cursor_ts,
             cursor_id=cursor_id,
             limit=limit + 1,
+            hidden_tags=hidden_tags,
         )
         has_more = len(page) > limit
         sliced = page[:limit]
@@ -252,6 +254,7 @@ class CoreItemsReadMixin:
         search: str | None = None,
         quantity_above: Decimal | None = None,
         limit: int = 50,
+        hidden_tags: set[str] | None = None,
     ) -> list[tuple[ItemDTO, Decimal, bool]]:
         """Stock rows for a picker: distinguishable ones individually,
         interchangeable ones summed per (product, shelf).
@@ -267,6 +270,7 @@ class CoreItemsReadMixin:
             search=search,
             quantity_above=quantity_above,
             limit=limit,
+            hidden_tags=hidden_tags,
         )
         return [
             (ItemDTO.model_validate(item), offered, merged)
@@ -314,6 +318,7 @@ class CoreItemsReadMixin:
         expiry_after: date | None = None,
         expiry_before: date | None = None,
         limit: int = 500,
+        hidden_tags: set[str] | None = None,
     ) -> list[ItemDTO]:
         """List active items sorted by ``expiry_date`` (FEFO picking order).
 
@@ -336,6 +341,8 @@ class CoreItemsReadMixin:
             expiry_before: Optional inclusive upper bound on the effective
                 expiry date.
             limit: Safety cap (default 500).
+            hidden_tags: ``module_sdk.hidden_module_tags_async``: leaves out
+                the records a general list hides.
         """
         items = await list_by_expiry_async(
             db,
@@ -347,6 +354,7 @@ class CoreItemsReadMixin:
             expiry_after=expiry_after,
             expiry_before=expiry_before,
             limit=limit,
+            hidden_tags=hidden_tags,
         )
         return [ItemDTO.model_validate(item) for item in items]
 

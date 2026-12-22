@@ -62,6 +62,7 @@ from app.core.contracts import (
     StorageStatsDTO,
 )
 from app.core.public_api._access import reads
+from app.services.analytics.dashboard import count_hidden_from_general_lists_async
 
 _ANALYTICS_CACHE_TTL_SECONDS = 300
 
@@ -158,6 +159,22 @@ class CoreQueriesAPI:
         from app.services.analytics.dashboard import get_expiry_forecast_async as _get
 
         return await _get(db, organization_id)
+
+    @reads
+    async def count_hidden_from_general_lists_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        hidden_tags: set[str] | None,
+    ) -> tuple[int, int]:
+        """``(places, records)`` of stock a general list leaves out.
+
+        *hidden_tags* is ``module_sdk.hidden_module_tags_async``; a reader
+        that filters by it says with these numbers what its answer lacks.
+        """
+        return await count_hidden_from_general_lists_async(
+            db, organization_id, hidden_tags
+        )
 
     @reads
     async def get_recent_activity_async(

@@ -444,7 +444,7 @@
   "backend/app/core/public_api/labels.py": 2,
   "backend/app/core/public_api/llm.py": 5,
   "backend/app/core/public_api/location_types.py": 2,
-  "backend/app/core/public_api/locations.py": 27,
+  "backend/app/core/public_api/locations.py": 26,
   "backend/app/core/public_api/notifications.py": 1,
   "backend/app/core/public_api/organizations.py": 14,
   "backend/app/core/public_api/pdf.py": 16,

@@ -1,5 +1,5 @@
 {
-  "module_version": "0.2.4",
+  "module_version": "0.3.0",
   "resources": [
     {
       "_meta": null,
@@ -27,7 +27,7 @@
         "lastModified": null,
         "priority": 0.6
       },
-      "description": "The workspace location hierarchy: every shelf, zone and room with its parent, nested into roots. Read it before naming a shelf id in a tool call.",
+      "description": "The workspace location hierarchy: every shelf, zone and room the places screen shows, with its parent, nested into roots. Read it before naming a shelf id in a tool call.",
       "icons": null,
       "mimeType": "application/json",
       "name": "locations-tree",
@@ -46,7 +46,7 @@
         "readOnlyHint": true,
         "title": null
       },
-      "description": "Find stock in this workspace by product name, or by a barcode when the text is one. Returns stock on hand grouped into rows a picker can choose from; interchangeable records (same product, shelf and no date or serial) are one row with the total. When nothing is on hand, returns catalogue records matching the text, so a product with no stock is still found. Use get_item for one record; use list_locations first when you need a shelf id. Example: search_items(query=\"olive oil\").",
+      "description": "Find stock in this workspace by product name, or by a barcode when the text is one. Returns stock on hand grouped into rows a picker can choose from; interchangeable records (same product, shelf and no date or serial) are one row with the total. When nothing is on hand, returns catalogue records matching the text, so a product with no stock is still found. Use get_item for one record; use list_locations first when you need a shelf id. Records the workspace's general lists hide are left out, and notice says so. Example: search_items(query=\"olive oil\").",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -233,7 +233,7 @@
                   }
                 ],
                 "default": null,
-                "description": "The shelf path, when the Core resolves one.",
+                "description": "The full path of the place, outermost first, as the screens write it.",
                 "title": "Shelf Location"
               },
               "shelf_name": {
@@ -274,6 +274,19 @@
                 "default": null,
                 "title": "Template Name"
               },
+              "unit_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit as the screens write it, in the request's language. Say this one to a person.",
+                "title": "Unit Label"
+              },
               "uom_symbol": {
                 "anyOf": [
                   {
@@ -284,6 +297,7 @@
                   }
                 ],
                 "default": null,
+                "description": "The catalogue symbol of the unit; create_item takes it.",
                 "title": "Uom Symbol"
               },
               "updated_at": {
@@ -472,7 +486,7 @@
                   }
                 ],
                 "default": null,
-                "description": "The shelf path, when the Core resolves one.",
+                "description": "The full path of the place, outermost first, as the screens write it.",
                 "title": "Shelf Location"
               },
               "shelf_name": {
@@ -513,6 +527,19 @@
                 "default": null,
                 "title": "Template Name"
               },
+              "unit_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit as the screens write it, in the request's language. Say this one to a person.",
+                "title": "Unit Label"
+              },
               "uom_symbol": {
                 "anyOf": [
                   {
@@ -523,6 +550,7 @@
                   }
                 ],
                 "default": null,
+                "description": "The catalogue symbol of the unit; create_item takes it.",
                 "title": "Uom Symbol"
               },
               "updated_at": {
@@ -551,6 +579,19 @@
           }
         },
         "properties": {
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Set when the workspace hides module data from its general lists and this answer leaves it out too. Tell the person.",
+            "title": "Notice"
+          },
           "query": {
             "description": "The search text as received.",
             "title": "Query",
@@ -758,7 +799,7 @@
                   }
                 ],
                 "default": null,
-                "description": "The shelf path, when the Core resolves one.",
+                "description": "The full path of the place, outermost first, as the screens write it.",
                 "title": "Shelf Location"
               },
               "shelf_name": {
@@ -799,6 +840,19 @@
                 "default": null,
                 "title": "Template Name"
               },
+              "unit_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit as the screens write it, in the request's language. Say this one to a person.",
+                "title": "Unit Label"
+              },
               "uom_symbol": {
                 "anyOf": [
                   {
@@ -809,6 +863,7 @@
                   }
                 ],
                 "default": null,
+                "description": "The catalogue symbol of the unit; create_item takes it.",
                 "title": "Uom Symbol"
               },
               "updated_at": {
@@ -851,6 +906,19 @@
                 ],
                 "default": null,
                 "title": "Location Name"
+              },
+              "location_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The full path of the place, outermost first.",
+                "title": "Location Path"
               },
               "quantity": {
                 "anyOf": [
@@ -1045,6 +1113,19 @@
                 "default": null,
                 "title": "Status Reason"
               },
+              "unit_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit as the screens write it, in the request's language. Say this one to a person.",
+                "title": "Unit Label"
+              },
               "uom_symbol": {
                 "anyOf": [
                   {
@@ -1055,6 +1136,7 @@
                   }
                 ],
                 "default": null,
+                "description": "The catalogue symbol of the unit; create_item takes it.",
                 "title": "Uom Symbol"
               },
               "use_by_date": {
@@ -1116,7 +1198,7 @@
         "readOnlyHint": true,
         "title": null
       },
-      "description": "List the shelves, zones and other locations of this workspace, flat, in name order, with each location parent_id. Use it to find a shelf id for search_items, get_stock_levels or get_expiring_soon, or to see the whole hierarchy as a flat page. Use get_location_tree for the hierarchy nested. Filter with usage when you only want internal stock, for example. Example: list_locations(usage=\"internal\").",
+      "description": "List the shelves, zones and other locations of this workspace, flat, in name order, with each location parent_id. Use it to find a shelf id for search_items, get_stock_levels or get_expiring_soon, or to see the whole hierarchy as a flat page. Use get_location_tree for the hierarchy nested. It answers the real places, as the screens do; places the workspace's general lists hide are left out, and notice says so. Example: list_locations(usage=\"all\").",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -1143,7 +1225,7 @@
               }
             ],
             "default": null,
-            "description": "Only locations with this usage (internal, customer, production).",
+            "description": "internal (default: real places), customer, inventory, production, or all.",
             "title": "Usage"
           }
         },
@@ -1264,6 +1346,19 @@
             },
             "title": "Locations",
             "type": "array"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Set when the workspace hides module data from its general lists and this answer leaves it out too. Tell the person.",
+            "title": "Notice"
           }
         },
         "title": "LocationsResult",
@@ -1280,7 +1375,7 @@
         "readOnlyHint": true,
         "title": null
       },
-      "description": "Read locations as a tree: roots with their children. Without root_id it is the whole workspace hierarchy; with root_id it is that location and everything below it, plus its ancestors as a breadcrumb. Use it when a person says \"the cold room\" or \"aisle 3\" and you need the shelves under it. Example: get_location_tree(root_id=\"<a zone id>\").",
+      "description": "Read locations as a tree: roots with their children. Without root_id it is the whole workspace hierarchy; with root_id it is that location and everything below it, plus its ancestors as a breadcrumb. Use it when a person says \"the cold room\" or \"aisle 3\" and you need the shelves under it. Virtual places and places the workspace's general lists hide are left out, and notice says so for the hidden ones. Example: get_location_tree(root_id=\"<a zone id>\").",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -1412,6 +1507,19 @@
             "title": "Ancestors",
             "type": "array"
           },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Set when the workspace hides module data from its general lists and this answer leaves it out too. Tell the person.",
+            "title": "Notice"
+          },
           "roots": {
             "description": "Top-level locations with their subtrees.",
             "items": {
@@ -1435,7 +1543,7 @@
         "readOnlyHint": true,
         "title": null
       },
-      "description": "Read quantities per product, shelf and batch. Narrow by product template, or by shelf. A shelf with no product filter answers per-product totals for the whole shelf; otherwise every quant row is returned (one row per product/batch/owner). Use search_items when you are looking for a record to act on; use this when you need the numbers. Example: get_stock_levels(shelf_id=\"<id>\").",
+      "description": "Read quantities per product, shelf and batch. Narrow by product template, or by shelf. A shelf with no product filter answers per-product totals for the whole shelf; otherwise every quant row is returned (one row per product/batch/owner). Use search_items when you are looking for a record to act on; use this when you need the numbers. Products the workspace's general lists hide are left out, and notice says so. Example: get_stock_levels(shelf_id=\"<id>\").",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -1517,6 +1625,19 @@
                 "description": "Every batch and owner on the shelf, summed.",
                 "title": "Quantity"
               },
+              "unit_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit as the screens write it, in the request's language. Say this one to a person.",
+                "title": "Unit Label"
+              },
               "uom_symbol": {
                 "anyOf": [
                   {
@@ -1527,7 +1648,7 @@
                   }
                 ],
                 "default": null,
-                "description": "The unit the quantity is in.",
+                "description": "The catalogue symbol of the unit; create_item takes it.",
                 "title": "Uom Symbol"
               }
             },
@@ -1623,6 +1744,19 @@
                 ],
                 "title": "Reserved Quantity"
               },
+              "unit_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit as the screens write it, in the request's language. Say this one to a person.",
+                "title": "Unit Label"
+              },
               "uom_symbol": {
                 "anyOf": [
                   {
@@ -1633,7 +1767,7 @@
                   }
                 ],
                 "default": null,
-                "description": "The unit the quantities are in.",
+                "description": "The catalogue symbol of the unit; create_item takes it.",
                 "title": "Uom Symbol"
               }
             },
@@ -1654,6 +1788,19 @@
             "description": "True when limit cut the answer; ask again with a larger limit.",
             "title": "Has More",
             "type": "boolean"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Set when the workspace hides module data from its general lists and this answer leaves it out too. Tell the person.",
+            "title": "Notice"
           },
           "rows": {
             "description": "Quant rows when the call was narrowed by product or shelf.",
@@ -1775,6 +1922,19 @@
                 ],
                 "default": null,
                 "title": "Location Name"
+              },
+              "location_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The full path of the place, outermost first.",
+                "title": "Location Path"
               },
               "quantity": {
                 "anyOf": [
@@ -1969,6 +2129,19 @@
                 "default": null,
                 "title": "Status Reason"
               },
+              "unit_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit as the screens write it, in the request's language. Say this one to a person.",
+                "title": "Unit Label"
+              },
               "uom_symbol": {
                 "anyOf": [
                   {
@@ -1979,6 +2152,7 @@
                   }
                 ],
                 "default": null,
+                "description": "The catalogue symbol of the unit; create_item takes it.",
                 "title": "Uom Symbol"
               },
               "use_by_date": {
@@ -2048,7 +2222,7 @@
         "readOnlyHint": true,
         "title": null
       },
-      "description": "List stock expiring within N days (default 7), earliest first, with how many days are left. Also returns the workspace six-bucket expiry forecast, and, when a shelf is named, how many items expire there in the window. Use it for \"what should we use first\" and for waste checks. Example: get_expiring_soon(days=3).",
+      "description": "List stock expiring within N days (default 7), earliest first, with how many days are left, and apart from it, in expired, the stock already past its date. Also returns the workspace six-bucket expiry forecast, and, when a shelf is named, how many items expire there in the window. Records the workspace's general lists hide are left out, and notice says so. Use it for \"what should we use first\" and for waste checks. Example: get_expiring_soon(days=3).",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -2061,7 +2235,7 @@
           },
           "limit": {
             "default": 50,
-            "description": "Maximum rows to answer with (1-200).",
+            "description": "Maximum rows in each of items and expired (1-200).",
             "title": "Limit",
             "type": "integer"
           },
@@ -2165,6 +2339,19 @@
                 "default": null,
                 "title": "Shelf Id"
               },
+              "shelf_location": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The full path of the place, outermost first, as the screens write it.",
+                "title": "Shelf Location"
+              },
               "shelf_name": {
                 "anyOf": [
                   {
@@ -2177,6 +2364,19 @@
                 "default": null,
                 "title": "Shelf Name"
               },
+              "unit_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit as the screens write it, in the request's language. Say this one to a person.",
+                "title": "Unit Label"
+              },
               "uom_symbol": {
                 "anyOf": [
                   {
@@ -2187,6 +2387,7 @@
                   }
                 ],
                 "default": null,
+                "description": "The catalogue symbol of the unit; create_item takes it.",
                 "title": "Uom Symbol"
               }
             },
@@ -2203,14 +2404,20 @@
                 "title": "Count",
                 "type": "integer"
               },
+              "label": {
+                "description": "The bucket's name in the request's language.",
+                "title": "Label",
+                "type": "string"
+              },
               "period": {
-                "description": "e.g. Today, This week, This month",
+                "description": "The bucket code: Expired, Today, Tomorrow, This week, Next 2 weeks or This month.",
                 "title": "Period",
                 "type": "string"
               }
             },
             "required": [
               "period",
+              "label",
               "count"
             ],
             "title": "ExpiryBucketView",
@@ -2222,6 +2429,14 @@
             "title": "Days",
             "type": "integer"
           },
+          "expired": {
+            "description": "Stock already past its date and still held, oldest date first; days_left is negative.",
+            "items": {
+              "$ref": "#/$defs/ExpiringItem"
+            },
+            "title": "Expired",
+            "type": "array"
+          },
           "forecast": {
             "description": "The organization-wide six-bucket expiry forecast.",
             "items": {
@@ -2231,11 +2446,25 @@
             "type": "array"
           },
           "items": {
+            "description": "Stock expiring from today on.",
             "items": {
               "$ref": "#/$defs/ExpiringItem"
             },
             "title": "Items",
             "type": "array"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Set when the workspace hides module data from its general lists and this answer leaves it out too. Tell the person.",
+            "title": "Notice"
           },
           "shelf_count": {
             "anyOf": [
@@ -2587,7 +2816,7 @@
               }
             ],
             "default": null,
-            "description": "The shelf path, when the Core resolves one.",
+            "description": "The full path of the place, outermost first, as the screens write it.",
             "title": "Shelf Location"
           },
           "shelf_name": {
@@ -2628,6 +2857,19 @@
             "default": null,
             "title": "Template Name"
           },
+          "unit_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The unit as the screens write it, in the request's language. Say this one to a person.",
+            "title": "Unit Label"
+          },
           "uom_symbol": {
             "anyOf": [
               {
@@ -2638,6 +2880,7 @@
               }
             ],
             "default": null,
+            "description": "The catalogue symbol of the unit; create_item takes it.",
             "title": "Uom Symbol"
           },
           "updated_at": {
@@ -2860,7 +3103,7 @@
                   }
                 ],
                 "default": null,
-                "description": "The shelf path, when the Core resolves one.",
+                "description": "The full path of the place, outermost first, as the screens write it.",
                 "title": "Shelf Location"
               },
               "shelf_name": {
@@ -2901,6 +3144,19 @@
                 "default": null,
                 "title": "Template Name"
               },
+              "unit_label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The unit as the screens write it, in the request's language. Say this one to a person.",
+                "title": "Unit Label"
+              },
               "uom_symbol": {
                 "anyOf": [
                   {
@@ -2911,6 +3167,7 @@
                   }
                 ],
                 "default": null,
+                "description": "The catalogue symbol of the unit; create_item takes it.",
                 "title": "Uom Symbol"
               },
               "updated_at": {

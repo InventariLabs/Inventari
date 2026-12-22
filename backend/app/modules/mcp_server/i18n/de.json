@@ -19,5 +19,13 @@
   "quantity_not_negative": "Eine Lagermenge kann nicht negativ sein.",
   "unit_not_found": "In diesem Arbeitsbereich gibt es keine Einheit mit dem Symbol '{unit}'. Verwenden Sie ein Symbol aus dem Einheitenkatalog, z. B. g, kg, ml, l oder pcs.",
   "allowed_host_invalid": "Der erlaubte Host in Zeile {line}, '{value}', ist kein Hostname. Geben Sie nur den Namen ein, wie ihn der Host-Header trägt, zum Beispiel magazyn.example.com.",
-  "allowed_origin_invalid": "Die erlaubte Adresse in Zeile {line}, '{value}', ist keine Adresse. Geben Sie Protokoll und Host an, wie der Client sie sendet, zum Beispiel https://example.com, ohne Pfad."
+  "allowed_origin_invalid": "Die erlaubte Adresse in Zeile {line}, '{value}', ist keine Adresse. Geben Sie Protokoll und Host an, wie der Client sie sendet, zum Beispiel https://example.com, ohne Pfad.",
+  "hidden_by_setting": "Ausgeblendet, weil „Moduldaten in allgemeinen Listen“ ausgeschaltet ist, und hier nicht enthalten – Standorte: {places}, Einträge: {records}.",
+  "location_hidden": "Der Standort {location_id} ist ausgeblendet, weil „Moduldaten in allgemeinen Listen“ ausgeschaltet ist.",
+  "period_expired": "Abgelaufen",
+  "period_today": "Heute",
+  "period_tomorrow": "Morgen",
+  "period_this_week": "Diese Woche",
+  "period_next_2_weeks": "Nächste 2 Wochen",
+  "period_this_month": "Diesen Monat"
 }

@@ -19,6 +19,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.core.module_scope import get_claimed_modules, get_context_tags_of
 from app.models.category import Category
 from app.models.item import Item
+from app.models.storage_location import StorageLocation
 
 
 def unclaimed_by_a_module(claimed_tags: set[str]) -> ColumnElement[bool]:
@@ -181,6 +182,16 @@ async def hidden_module_tags_async(
 def general_rows(hidden_tags: set[str] | None) -> ColumnElement[bool]:
     """The records a general report keeps, given :func:`hidden_module_tags_async`."""
     return unclaimed_by_a_module(hidden_tags) if hidden_tags else true()
+
+
+def general_places(hidden_tags: set[str] | None) -> ColumnElement[bool]:
+    """The places a general list keeps: the counterpart of :func:`general_rows`."""
+    if not hidden_tags:
+        return true()
+    return or_(
+        StorageLocation.context_tag.is_(None),
+        StorageLocation.context_tag.notin_(hidden_tags),
+    )
 
 
 def outside_module_products(

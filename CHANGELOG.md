@@ -18,6 +18,13 @@ says what the release does rather than what changed since them.
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they
   were moved to.
+- An assistant connected over MCP now answers what the screens show. It leaves
+  out the places and stock that “Module data in general lists” hides and says
+  how much it left out, gives each unit and label in the request’s language,
+  writes quantities without trailing zeros and each place with its full path,
+  and names the products already past their date instead of only counting
+  them. The location list now answers real places unless it is asked for the
+  virtual ones.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
@@ -1705,6 +1712,12 @@ says what the release does rather than what changed since them.
 - Every item event that can change stock carries `previous_quantity`,
   `new_quantity` and `quantity_change`, in the webhook body and in the event
   payload a module receives.
+- For module authors: the item, stock and location reads of `core_api` that
+  answer a general list take `hidden_tags`, the organization's hide setting as
+  `hidden_module_tags_async` reads it; `core_api.locations.paths_async` gives
+  each place's full path and
+  `core_api.queries.count_hidden_from_general_lists_async` counts what the
+  setting leaves out.
 - For module authors: `@/module-sdk` exports `AuthLayout`, the frame of a page
   a visitor reaches without the app shell, with the product name, the language
   choice and the privacy link.

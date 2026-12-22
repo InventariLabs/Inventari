@@ -247,10 +247,13 @@ async function openWorker(browser, origin, ids, width, signedOut) {
   const pages = [];
   for (let i = 0; i < (signedOut ? 1 : PAGES); i++) {
     const page = await context.newPage();
-    const pending = watchRequests(page);
-    await page.goto(`${origin}${signedOut ? "/login" : "/launcher"}`);
-    await heading(page, 30_000);
-    pages.push({ page, pending, origin, ids, width });
+    const worker = { page, pending: watchRequests(page), origin, ids, width };
+    const start = signedOut ? "/login" : "/launcher";
+    await visitWithRetry(worker, start, async (_, path) => {
+      await page.goto(`${origin}${path}`);
+      await heading(page, 30_000);
+    });
+    pages.push(worker);
   }
   return pages;
 }
