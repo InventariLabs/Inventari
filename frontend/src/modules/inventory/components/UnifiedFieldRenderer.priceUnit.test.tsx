@@ -87,6 +87,16 @@ describe("purchase price says which unit it is per", () => {
     );
   });
 
+  it("says a correction also moves the stock on hand and recipe costs", async () => {
+    renderPrice({ purchase_price: "45", uom_id: "2" });
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(/also changes the value of the stock on hand/i),
+      ).toBeInTheDocument(),
+    );
+  });
+
   it("stays quiet when no unit has been chosen", async () => {
     renderPrice({ purchase_price: "45" });
 

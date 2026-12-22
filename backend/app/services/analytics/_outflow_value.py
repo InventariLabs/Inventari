@@ -82,7 +82,9 @@ async def outflow_cost_by_item_async(
     subtracted from that record's total, so a use or a disposal taken back
     leaves the same figure as if it had never happened. The subtraction
     stands only while the outflow it reverses is in the window too: a credit
-    for an earlier window is not a negative disposal in this one.
+    for an earlier window is not a negative disposal in this one. What the
+    goods came back at is what counts: a cost put on them later is not part of
+    what the outflow took.
     """
     module_records = (
         StockValuationLayer.item_id.not_in(
@@ -106,6 +108,15 @@ async def outflow_cost_by_item_async(
         )
         .correlate(StockValuationLayer)
     )
+    returned_at = case(
+        (
+            StockValuationLayer.revalued_at.is_not(None),
+            func.round(
+                StockValuationLayer.quantity * StockValuationLayer.unit_cost_before, 2
+            ),
+        ),
+        else_=StockValuationLayer.total_value,
+    )
     rows = await db.execute(
         select(
             StockValuationLayer.item_id,
@@ -115,7 +126,7 @@ async def outflow_cost_by_item_async(
                         StockValuationLayer.direction == 'OUT',
                         StockValuationLayer.total_value,
                     ),
-                    else_=-StockValuationLayer.total_value,
+                    else_=-returned_at,
                 )
             ),
             func.bool_and(StockValuationLayer.carries_a_cost),

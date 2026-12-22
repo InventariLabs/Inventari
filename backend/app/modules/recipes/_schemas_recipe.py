@@ -264,6 +264,14 @@ class Recipe(RecipeBase):
     allergens: list[str] = []
 
 
+class RecipeDetail(Recipe):
+    """One recipe as its own page reads it."""
+
+    #: A picking session is still open for it: stock may already be partly
+    #: taken.
+    picking_open: bool = False
+
+
 class RecipeList(BaseModel):
     """Recipe in list view — lightweight, with availability badge."""
 

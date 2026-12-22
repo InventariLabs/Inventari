@@ -578,6 +578,13 @@ class TestR3UndoPickRestoresStock:
                 StockValuationLayer.direction == 'IN',
             )
         ).all()
+        restored = [
+            layer
+            for layer in layers_after
+            if layer.internal and layer.remaining_qty == Decimal('250')
+        ]
+        assert len(restored) == 1
+        assert restored[0].item_id == maka_item.id
         value_after = sum(
             (layer.remaining_qty * layer.unit_cost for layer in layers_after),
             Decimal('0'),

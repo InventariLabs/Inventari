@@ -99,10 +99,6 @@ export function useWmsReceiving(documentId: string) {
       barcode: string,
       quantity: number,
       tracking?: WmsReceiveTracking,
-      // The phone's scan brings a card up and counts nothing: the count is
-      // confirmed on the card. The answer is "identified", which leaves the
-      // rows as they are.
-      identify = false,
       // The worker said yes to the surplus a scan was asked about.
       confirmSurplus = false,
     ) => {
@@ -114,7 +110,7 @@ export function useWmsReceiving(documentId: string) {
         const result = await documentsReceivingApi.wmsReceivingScan(
           documentId,
           state.session.id,
-          { barcode, quantity, ...tracking, ...(identify && { identify }) },
+          { barcode, quantity, ...tracking },
           confirmSurplus,
         );
 
