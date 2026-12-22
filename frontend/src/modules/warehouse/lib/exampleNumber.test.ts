@@ -136,3 +136,52 @@ describe("numberingSeriesWouldChange", () => {
     ).toBe(false);
   });
 });
+
+describe("a type's own format", () => {
+  const year = new Date().getFullYear();
+
+  it("numbers the example ahead of the profile's format, with its own digits", () => {
+    expect(
+      exampleReceiptNumber({
+        numberingFormat: "{TYPE}/{YEAR}/{SEQ:03d}",
+        numberPadding: 3,
+        receiptLabel: "PZ",
+        receiptSequenceFormat: "{TYPE_LABEL}/{YEAR}/{SEQ:04d}",
+      }),
+    ).toBe(`PZ/${year}/0001`);
+  });
+
+  it("makes a label change a new series when the type's format writes the label", () => {
+    expect(
+      numberingSeriesWouldChange(
+        {
+          numberingFormat: "{TYPE}/{YEAR}/{SEQ:03d}",
+          typeLabels: { IN: "PZ" },
+          sequenceFormats: { IN: "{TYPE_LABEL}/{YEAR}/{SEQ:04d}" },
+        },
+        {
+          numberingFormat: "{TYPE}/{YEAR}/{SEQ:03d}",
+          typeLabels: { IN: "PZ2" },
+          sequenceFormats: { IN: "{TYPE_LABEL}/{YEAR}/{SEQ:04d}" },
+        },
+      ),
+    ).toBe(true);
+  });
+
+  it("says nothing when the type's format ignores what the global one writes", () => {
+    expect(
+      numberingSeriesWouldChange(
+        {
+          numberingFormat: "{TYPE_LABEL}/{YEAR}/{SEQ:03d}",
+          typeLabels: { IN: "PZ" },
+          sequenceFormats: { IN: "{TYPE}/{YEAR}/{SEQ:04d}" },
+        },
+        {
+          numberingFormat: "{TYPE_LABEL}/{YEAR}/{SEQ:03d}",
+          typeLabels: { IN: "PZ2" },
+          sequenceFormats: { IN: "{TYPE}/{YEAR}/{SEQ:04d}" },
+        },
+      ),
+    ).toBe(false);
+  });
+});

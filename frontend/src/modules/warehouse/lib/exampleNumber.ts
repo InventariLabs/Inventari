@@ -28,11 +28,19 @@ interface NumberingShape {
   numberPadding?: number;
   /** The profile's own label for a receipt; blank means it named none. */
   receiptLabel?: string;
+  /** The receipt's own format (`DocumentTypeConfig.sequence_format`), which
+   *  the server numbers by ahead of the profile's. */
+  receiptSequenceFormat?: string | null;
 }
 
 export interface NumberingSettings {
   numberingFormat?: string | null;
   typeLabels?: Record<string, string | null | undefined> | null;
+  /** Per-type formats (`DocumentTypeConfig.sequence_format`). The server
+   *  numbers a type by its own format when it has one, and by
+   *  `numberingFormat` only when it has none, so a type with its own format
+   *  keeps its prefix whatever the profile's format or labels say. */
+  sequenceFormats?: Record<string, string | null | undefined> | null;
 }
 
 /** The types whose series a profile's numbering and labels shape. Sales
@@ -60,13 +68,28 @@ function typeLabel(
     : documentTypeShortCode(type);
 }
 
+/** The format a type is numbered by: its own, else the profile's, else the
+ *  default — the order `_format_in_force` applies on the server. */
+function formatInForce(
+  numberingFormat: string | null | undefined,
+  type: string,
+  sequenceFormats: NumberingSettings["sequenceFormats"],
+): string {
+  return (
+    sequenceFormats?.[type]?.trim() ||
+    numberingFormat?.trim() ||
+    DEFAULT_NUMBERING_FORMAT
+  );
+}
+
 function prefixTemplate(
   numberingFormat: string | null | undefined,
   type: string,
   typeLabels: NumberingSettings["typeLabels"],
+  sequenceFormats?: NumberingSettings["sequenceFormats"],
 ): string {
   return (
-    (numberingFormat?.trim() || DEFAULT_NUMBERING_FORMAT)
+    formatInForce(numberingFormat, type, sequenceFormats)
       // the shape only: the sequence digits are written after it, below
       .replace(/\{SEQ:\d+d\}/g, "")
       .replace(/\{ORG_PREFIX\}/g, "")
@@ -79,14 +102,16 @@ function numberingPrefix({
   numberingFormat,
   type,
   typeLabels,
+  sequenceFormats,
   date,
 }: {
   numberingFormat?: string | null;
   type: string;
   typeLabels?: NumberingSettings["typeLabels"];
+  sequenceFormats?: NumberingSettings["sequenceFormats"];
   date: Date;
 }): string {
-  return prefixTemplate(numberingFormat, type, typeLabels)
+  return prefixTemplate(numberingFormat, type, typeLabels, sequenceFormats)
     .replace(/\{YEAR\}/g, String(date.getFullYear()))
     .replace(/\{MONTH\}/g, String(date.getMonth() + 1).padStart(2, "0"));
 }
@@ -108,15 +133,24 @@ export function exampleReceiptNumber({
   numberingFormat,
   numberPadding,
   receiptLabel,
+  receiptSequenceFormat,
 }: NumberingShape): string {
   const now = new Date();
+  const sequenceFormats = receiptSequenceFormat
+    ? { IN: receiptSequenceFormat }
+    : null;
   const prefix = numberingPrefix({
     numberingFormat,
     type: "IN",
     typeLabels: receiptLabel ? { IN: receiptLabel } : null,
+    sequenceFormats,
     date: now,
   });
-  const digits = numberPadding ?? DEFAULT_NUMBER_PADDING;
+  // A format of the receipt's own states its own digits.
+  const own = receiptSequenceFormat?.match(/\{SEQ:(\d+)d\}/);
+  const digits = own
+    ? Number(own[1])
+    : (numberPadding ?? DEFAULT_NUMBER_PADDING);
   return `${prefix}${String(1).padStart(digits, "0")}`;
 }
 
@@ -138,7 +172,17 @@ export function numberingSeriesWouldChange(
 ): boolean {
   return NUMBERED_TYPES.some(
     (type) =>
-      prefixTemplate(saved.numberingFormat, type, saved.typeLabels) !==
-      prefixTemplate(next.numberingFormat, type, next.typeLabels),
+      prefixTemplate(
+        saved.numberingFormat,
+        type,
+        saved.typeLabels,
+        saved.sequenceFormats,
+      ) !==
+      prefixTemplate(
+        next.numberingFormat,
+        type,
+        next.typeLabels,
+        next.sequenceFormats,
+      ),
   );
 }

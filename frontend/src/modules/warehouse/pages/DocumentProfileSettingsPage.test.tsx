@@ -1123,6 +1123,60 @@ describe("DocumentProfileSettingsPage — changing a label warns before the seri
   });
 });
 
+describe("DocumentProfileSettingsPage — a type's own format decides the warning", () => {
+  function numberedBy(globalFormat: string, ownFormat: string) {
+    server.use(
+      http.get("*/warehouse/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          numbering_format: globalFormat,
+          number_padding: 3,
+          type_labels: { IN: "PZ" },
+        }),
+      ),
+      http.get("*/warehouse/settings/type-configs", () =>
+        HttpResponse.json({
+          items: [{ document_type: "IN", sequence_format: ownFormat }],
+          total: 1,
+        }),
+      ),
+    );
+  }
+
+  it("warns on a label change when the receipt's own format writes the label", async () => {
+    numberedBy("{TYPE}/{YEAR}/{SEQ:03d}", "{TYPE_LABEL}/{YEAR}/{SEQ:04d}");
+    renderPage();
+    await screen.findByDisplayValue("{TYPE}/{YEAR}/{SEQ:03d}");
+    await openSection("Numbering and prices");
+    // the receipt's own format has to be known before the label is edited
+    await screen.findByText(/PZ\/\d{4}\/0001/);
+
+    fireEvent.change(screen.getByLabelText("Label for Receipt"), {
+      target: { value: "PZ2" },
+    });
+
+    expect(
+      await screen.findByText(/starts a new series at 0001/i),
+    ).toBeInTheDocument();
+  });
+
+  it("stays quiet when the receipt's own format ignores the label the global one writes", async () => {
+    numberedBy("{TYPE_LABEL}/{YEAR}/{SEQ:03d}", "{TYPE}/{YEAR}/{SEQ:04d}");
+    renderPage();
+    await screen.findByDisplayValue("{TYPE_LABEL}/{YEAR}/{SEQ:03d}");
+    await openSection("Numbering and prices");
+    await screen.findByText(/IN\/\d{4}\/0001/);
+
+    fireEvent.change(screen.getByLabelText("Label for Receipt"), {
+      target: { value: "PZ2" },
+    });
+
+    expect(
+      screen.queryByText(/starts a new series at 0001/i),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("DocumentProfileSettingsPage — applying a preset names the numbering warning", () => {
   it("asks before a preset can restart a document series, saying so", async () => {
     server.use(

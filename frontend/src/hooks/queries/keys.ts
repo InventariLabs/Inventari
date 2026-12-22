@@ -309,6 +309,8 @@ export const queryKeys = {
     carriers: ["documents", "carriers"] as const,
     profile: ["document-profile"] as const,
     presets: ["document-profile", "presets"] as const,
+    /** The per-type formats that number a type ahead of the profile's. */
+    typeConfigs: ["document-profile", "type-configs"] as const,
     /** The registered pick orders the profile's choice is made from. */
     pickOrderStrategies: ["document-profile", "pick-order-strategies"] as const,
     periods: ["inventory-periods"] as const,

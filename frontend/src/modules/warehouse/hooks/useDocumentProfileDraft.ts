@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDocumentTypeFormats } from "@/modules/warehouse/hooks/useDocumentProfile";
 import { numberingSeriesWouldChange } from "@/modules/warehouse/lib/exampleNumber";
 import type {
   DocumentProfile,
@@ -154,6 +155,9 @@ export function buildProfileUpdate(
  */
 export function useDocumentProfileDraft(profile: DocumentProfile | undefined) {
   const [selectedPreset, setSelectedPreset] = useState("");
+  // A type with a format of its own is numbered by it whatever the profile's
+  // format says, so the warning and the example read it too.
+  const { data: sequenceFormats } = useDocumentTypeFormats();
   const profileSyncedRef = useRef(false);
   // The draft starts as empty defaults and takes the profile's values in an
   // effect, so for one render a loaded profile differs from it. Nothing has
@@ -255,10 +259,12 @@ export function useDocumentProfileDraft(profile: DocumentProfile | undefined) {
       {
         numberingFormat: profile.numbering_format,
         typeLabels: profile.type_labels,
+        sequenceFormats,
       },
       {
         numberingFormat: update.numbering_format ?? profile.numbering_format,
         typeLabels: update.type_labels ?? null,
+        sequenceFormats,
       },
     );
 
@@ -308,6 +314,7 @@ export function useDocumentProfileDraft(profile: DocumentProfile | undefined) {
     draft,
     isDirty,
     numberingSeriesChange,
+    receiptSequenceFormat: sequenceFormats?.IN,
     syncLocalState,
   };
 }

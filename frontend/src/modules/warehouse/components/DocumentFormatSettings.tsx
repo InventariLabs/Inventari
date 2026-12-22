@@ -17,6 +17,8 @@ interface DocumentFormatSettingsProps {
   /** True when saving the draft would change a document type's number
    *  prefix, starting its series again at 0001. */
   splitsSeries: boolean;
+  /** The receipt's own format, which numbers it ahead of `numberingFormat`. */
+  receiptSequenceFormat?: string;
   typeLabelIN: string;
   typeLabelOUT: string;
   typeLabelINT: string;
@@ -51,6 +53,7 @@ export function DocumentFormatSettings({
   numberingFormat,
   numberPadding,
   splitsSeries,
+  receiptSequenceFormat,
   typeLabelIN,
   typeLabelOUT,
   typeLabelINT,
@@ -107,6 +110,7 @@ export function DocumentFormatSettings({
               numberingFormat,
               numberPadding,
               receiptLabel: typeLabelIN,
+              receiptSequenceFormat,
             }),
           })}
         </p>
