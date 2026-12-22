@@ -115,6 +115,19 @@ describe("StockLevelsPage", () => {
     placeAsks.length = 0;
   });
 
+  it("offers to clear the filters that left the list empty", async () => {
+    searchParams = new URLSearchParams("location=l1&include_empty=true");
+    listState = { items: [], total: 0 };
+    renderPage();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Clear filters" }),
+    );
+
+    // The toggle that adds rows is the reader's view, not a filter.
+    await waitFor(() => expect(currentSearch()).toBe("include_empty=true"));
+  });
+
   it("carries what the list is narrowed to into the stock on a date", async () => {
     searchParams = new URLSearchParams("location=l1");
     renderPage();

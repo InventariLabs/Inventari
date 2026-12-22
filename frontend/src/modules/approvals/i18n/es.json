@@ -84,7 +84,11 @@
     "noMatchHint": "La búsqueda lee lo que muestra una tarjeta — un nombre, un número o un tipo — solo en esta pestaña. Prueba otra palabra u otra pestaña.",
     "checkoutFor": "Para {{holder}}",
     "checkoutUntil": "hasta el {{date}}",
-    "checkoutAnyone": "La solicitud no nombra a nadie: la aprobación cubre el próximo préstamo, sea para quien sea."
+    "checkoutAnyone": "La solicitud no nombra a nadie: la aprobación cubre el próximo préstamo, sea para quien sea.",
+    "noWorkflow": "No hay ningún flujo de aprobación activado",
+    "noWorkflowHint": "No se puede enviar nada a aprobación hasta que haya un flujo activo. Créalo o actívalo en Flujos de trabajo.",
+    "noWorkflowHintReadOnly": "No se puede enviar nada a aprobación hasta que haya un flujo activo. Pide a alguien que pueda configurar las aprobaciones que cree uno.",
+    "openWorkflows": "Abrir flujos"
   },
   "workflows": {
     "title": "Flujos de aprobación",

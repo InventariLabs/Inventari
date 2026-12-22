@@ -344,7 +344,12 @@
     "selection_all_matching_many": "Zaznaczone jest wszystko, co spełnia filtry ({{count}} zasobów) — Wycofaj i Archiwizuj obejmują całość.",
     "selection_all_matching_other": "Zaznaczone jest wszystko, co spełnia filtry ({{count}} zasobów) — Wycofaj i Archiwizuj obejmują całość.",
     "narrowed_to_location": "Zawężone do miejsca: {{name}}",
-    "clear_narrowed": "Przestań zawężać do tego miejsca"
+    "clear_narrowed": "Przestań zawężać do tego miejsca",
+    "export_nothing": "Nie ma jeszcze sprzętu do wyeksportowania.",
+    "bulk_assigned_one": "Wydano {{count}} zasób — odbiorca: {{name}}",
+    "bulk_assigned_few": "Wydano {{count}} zasoby — odbiorca: {{name}}",
+    "bulk_assigned_many": "Wydano {{count}} zasobów — odbiorca: {{name}}",
+    "bulk_assigned_other": "Wydano {{count}} zasobów — odbiorca: {{name}}"
   },
   "table": {
     "columns": {
