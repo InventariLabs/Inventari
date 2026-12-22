@@ -336,6 +336,7 @@ def test_create_persists(self, client: TestClient, my_auth, db_session: Session)
 | `@pytest.mark.integration` | DB-touching tests, always use for integration tests |
 | `@pytest.mark.unit` | Pure logic tests, no DB |
 | `@pytest.mark.slow` | Slow tests; deselect them with `-m "not slow"` |
+| `@pytest.mark.stress` | Tests that load the database like a load test (dozens of connections for minutes); left out of every run unless asked for with `-m stress` |
 | `@pytest.mark.async_db` | Tests that exercise a real `AsyncSession` on asyncpg |
 | `@pytest.mark.module('name')` | Module-specific tests: adds the fixtures `module_org`, `module_user`, `module_auth_headers` and `module_client` for `name` |
 
