@@ -37,6 +37,11 @@ says what the release does rather than what changed since them.
   a missing ingredient is named, a sales task names its customer, issuing an
   asset says to whom, controls with nothing to act on are disabled, and stock
   rows sort by the full location path.
+- Background event handlers, persistent jobs and live notifications recover
+  by themselves when Redis is unavailable at startup, restarts while the
+  backend runs, or loses its stream consumer groups: events and jobs written
+  while the group is missing are handled once it comes back, and published
+  notifications reach open sockets again without restarting the backend.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
