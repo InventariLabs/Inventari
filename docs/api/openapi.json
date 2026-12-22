@@ -52152,6 +52152,7 @@
               "checkin",
               "maintenance",
               "status_changed",
+              "record_changed",
               "attestation_disputed"
             ],
             "title": "Kind"
@@ -52372,6 +52373,29 @@
               }
             ],
             "title": "New Status"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
           }
         },
         "type": "object",

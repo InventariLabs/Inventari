@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An asset's history now shows what happened to its record: edited fields with
+  their old and new values, moves, archiving and restoring. The audit log
+  lists an edit of one field, such as the serial number, under Asset instead of
+  Product, and writes a planned return or a campaign deadline as the day that
+  was entered. Entries written before this keep what they said.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

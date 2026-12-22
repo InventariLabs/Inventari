@@ -458,6 +458,7 @@
     "issued_by": "Entregado por",
     "status_changed": "Cambio de estado",
     "type_status_changed": "Estado",
+    "type_record_changed": "Cambio",
     "attestation_disputed": "Problema notificado por {{name}}",
     "type_disputed": "Problema notificado"
   },

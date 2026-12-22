@@ -407,4 +407,67 @@ describe("AssetTimeline", () => {
     expect(container.querySelector(".lucide-map-pin")).not.toBeNull();
     expect(container.querySelector(".lucide-user")).toBeNull();
   });
+
+  it("says what an edit of the record changed, a field to a line", () => {
+    useAssetTimelineMock.mockReturnValue(
+      read({
+        data: [
+          event({
+            kind: "record_changed",
+            action: "UPDATED",
+            changes: {
+              old: {
+                serial_number: "SN-1",
+                meta_data: { equipment: { warranty_until: "2030-01-31" } },
+              },
+              new: {
+                serial_number: "SN-2",
+                meta_data: { equipment: { warranty_until: null } },
+              },
+            },
+          }),
+        ],
+      }),
+    );
+
+    render(<AssetTimeline item={item} />);
+
+    expect(screen.getByText("Updated")).toBeInTheDocument();
+    expect(screen.getByText(/SN-1 → SN-2/)).toBeInTheDocument();
+    expect(screen.getByText(/Jan 31, 2030 → —/)).toBeInTheDocument();
+  });
+
+  it("names the places a move went between", async () => {
+    const from = "11111111-1111-4111-8111-111111111111";
+    const to = "22222222-2222-4222-8222-222222222222";
+    useAssetTimelineMock.mockReturnValue(
+      read({
+        data: [
+          event({
+            kind: "record_changed",
+            action: "MOVED",
+            changes: { from, to },
+          }),
+        ],
+      }),
+    );
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json({
+          items: [
+            { id: from, name: "Front desk" },
+            { id: to, name: "Server room" },
+          ],
+          total: 2,
+        }),
+      ),
+    );
+
+    render(<AssetTimeline item={item} />);
+
+    expect(screen.getByText("Moved")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Front desk → Server room"),
+    ).toBeInTheDocument();
+  });
 });

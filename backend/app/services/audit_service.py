@@ -37,7 +37,7 @@ from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from sqlalchemy import (
     ColumnElement,
@@ -50,6 +50,7 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.util import identity_key
 
 from app.core.audit_actor import ACTOR_KEY, ACTOR_TYPE_API_KEY, current_actor
 from app.core.cache import cache_invalidate_org_queries
@@ -59,10 +60,8 @@ from app.core.logging import get_logger
 from app.core.posting_batch import current_batch
 from app.core.utils import isoformat_or_none
 from app.models.audit_log import AuditLog
+from app.models.item import Item
 from app.models.uom import PIECE_CATEGORY
-
-if TYPE_CHECKING:
-    from app.models.item import Item
 
 logger = get_logger(__name__)
 
@@ -110,6 +109,21 @@ def _entry_changes_analytics(target_type: str) -> bool:
     return target_type not in _ANALYTICS_NEUTRAL_TARGETS
 
 
+def _naming_the_owner(
+    db: AsyncSession, item_id: uuid.UUID, snapshot: dict[str, Any]
+) -> dict[str, Any]:
+    """*snapshot* with the module that owns the item, when one does.
+
+    A module's record is journaled as ``item``, and the reader tells an asset
+    from a product by the owner the entry names. An edit of one column, a move
+    or an archiving carries nothing else that says so. Read from the session
+    only: every writer holds the record, and a posting must not pay a query.
+    """
+    record = db.sync_session.identity_map.get(identity_key(Item, item_id))
+    owner = record.__dict__.get('module_name') if isinstance(record, Item) else None
+    return snapshot if owner is None else {**snapshot, 'module_name': owner}
+
+
 async def log_action_async(
     db: AsyncSession,
     *,
@@ -149,6 +163,8 @@ async def log_action_async(
     actor = current_actor()
     if actor is not None:
         meta_data = {**(meta_data or {}), ACTOR_KEY: actor}
+    if target_type == AuditTargetType.ITEM and snapshot is not None:
+        snapshot = _naming_the_owner(db, target_id, snapshot)
     entry = AuditLog(
         organization_id=organization_id,
         user_id=user_id,
@@ -334,7 +350,7 @@ def _render(value: Any, *, decimal: Callable[[Decimal], object]) -> object:
     return str(value)
 
 
-def item_to_snapshot(item: 'Item') -> dict[str, Any]:
+def item_to_snapshot(item: Item) -> dict[str, Any]:
     data = {
         'id': str(item.id),
         'name': item.name,
@@ -369,9 +385,9 @@ def _of_kind(target_type: str) -> ColumnElement[bool]:
     creation and edits are stored as ``item`` while its status changes are
     ``equipment_asset``. The Target column names all of them an asset, so the
     filter does as well: ``equipment_asset`` also takes the ``item`` entries
-    that carry the equipment block (the module's mark on a create, its
-    ``meta_data`` on either side of an edit). The ``item`` filter is the stored
-    type alone, so it lists those entries too.
+    that name the module as their owner, and those that carry the equipment
+    block in ``meta_data`` without naming it. The ``item`` filter is the
+    stored type alone, so it lists those entries too.
     """
     if target_type != 'equipment_asset':
         return AuditLog.target_type == target_type

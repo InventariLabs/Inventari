@@ -451,6 +451,7 @@
     "issued_by": "Issued by",
     "status_changed": "Status changed",
     "type_status_changed": "Status",
+    "type_record_changed": "Change",
     "attestation_disputed": "Problem reported by {{name}}",
     "type_disputed": "Problem reported"
   },
