@@ -18,7 +18,7 @@ const LEAF = "E2E-Shelf A - Bottom Row Seven";
 const HOLDER = "E2E-Bay 7";
 
 // The table shows from `lg` (1024 px); below it the list is a stack of cards.
-for (const width of [1024, 1280]) {
+for (const width of [1024, 1280, 1440]) {
   test(`${width}px: a long location path loses its middle, not its ends`, async ({
     page,
     request,
