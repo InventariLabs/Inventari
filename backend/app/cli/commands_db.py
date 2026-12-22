@@ -509,6 +509,8 @@ _ADDED_AFTER_BASELINE_INDEXES = {
 #: The same for the columns those revisions add, as ``(table, column)`` pairs.
 _ADDED_AFTER_BASELINE_COLUMNS = {
     ('stock_moves', 'reason'),
+    ('stock_moves', 'api_key_name'),
+    ('stock_moves', 'note'),
     ('stock_valuation_layers', 'revalued_at'),
     ('stock_valuation_layers', 'unit_cost_before'),
     ('stock_valuation_layers', 'cost_basis_before'),

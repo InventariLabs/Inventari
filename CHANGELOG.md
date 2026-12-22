@@ -18,7 +18,8 @@ says what the release does rather than what changed since them.
   the key in the product's history and stock movements instead of showing only
   its owner, and both show the reason the assistant gave for a correction. The
   movement export gains `API key` and `Note` columns. Changes made before the
-  upgrade do not name the key there; the audit log does.
+  upgrade do not name the key there; the audit log shows which key made them,
+  by its name or its prefix.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
