@@ -70,6 +70,23 @@ says what the release does rather than what changed since them.
   prefix warns before saving that the next numbers start a new series at 0001
   while issued numbers keep their old form, and applying a preset says the
   same in its confirmation.
+- Write-offs ask which place the goods leave from, the picked line shows
+  where that stock stands, and the write-off states how its cost was
+  reached: the value of the cost layers the goods were taken from, oldest
+  first (FIFO), rather than the price on a receipt into the same location.
+  Damage still counts as waste, whether it was written off, discarded or
+  deleted as damaged, but no longer earns a smaller-packs or planning
+  suggestion; the upgrade marks the damage already on file the same way.
+  Scanning a product or a record's label into a write-off names the place
+  its stock stands, as picking it from the search does. A record's label
+  from outside the document's place is refused with where the record
+  stands, as a product's code there already was. A line picked
+  from one place says so at once when the document's place is changed,
+  and the document is not saved until the line is picked again, instead
+  of showing one shelf's stock while the goods leave from another. This
+  holds for dispatches and transfers too. **Breaking** for
+  API clients and modules that create write-offs: `source_location_id` is
+  now required.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

@@ -237,7 +237,6 @@
     "modules/warehouse/components/picking/WmsPickingView.tsx::t-param": 3,
     "modules/warehouse/components/picking/pickRefusal.ts::t-param": 2,
     "modules/warehouse/components/receiving/WmsReceivingView.tsx::t-param": 1,
-    "modules/warehouse/hooks/useDocumentScanner.ts::number": 1,
     "utils/webVitals.ts::toFixed": 1,
     "utils/zonedDay.ts::locale": 2
   }

@@ -431,6 +431,7 @@
     "targetLocationRequired": "Miejsce docelowe jest wymagane dla tego typu dokumentu",
     "lineNameRequired": "Każda ręczna pozycja wymaga nazwy",
     "itemIdRequiredForDispatch": "Ta pozycja musi wskazać stan, z którego schodzi — wybierz go z miejsca źródłowego",
+    "recordStandsElsewhere": "Ten stan leży w innym miejscu niż wybrane — wybierz pozycję ponownie z wybranego miejsca albo zmień miejsce",
     "createFailed": "Nie udało się utworzyć dokumentu",
     "changedMeanwhile": "Ktoś inny zapisał ten dokument w trakcie Twojej edycji. Odśwież, aby otworzyć jego zapis; to, co wpisano w tym formularzu, nie zostanie zapisane.",
     "updateFailed": "Nie udało się zaktualizować dokumentu",
@@ -769,6 +770,8 @@
     "totalTax": "Razem VAT",
     "totalGross": "Razem brutto",
     "scrapCost": "Koszt odpisu",
+    "scrapLineCost": "{{quantity}} po {{unitCost}} za jednostkę",
+    "scrapCostBasis": "Wartość liczona z warstw kosztu, z których zdjęto towar, od najstarszej (FIFO) — nie z ceny przyjęcia do tego miejsca.",
     "byRateTitle": "VAT według stawek",
     "byRateRate": "Stawka",
     "otherCurrency": "Kwoty w {{currencies}} zostają w walucie zapisanej na dokumencie. Nie są przeliczane na {{currency}}, walutę organizacji."

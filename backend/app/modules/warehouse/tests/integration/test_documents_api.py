@@ -496,6 +496,7 @@ class TestDocumentCreation:
         client: TestClient,
         doc_auth_headers: dict[str, str],
         doc_stock_item: Item,
+        doc_source_location: StorageLocation,
     ) -> None:
         """A document that takes goods off a shelf names the record it takes,
         and confirming refuses a line that names none. The duplicate dropped
@@ -507,6 +508,7 @@ class TestDocumentCreation:
             json={
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_source_location.id),
                 'lines': [_picked_line(doc_stock_item, 2)],
             },
         )
@@ -530,6 +532,7 @@ class TestDocumentCreation:
         client: TestClient,
         doc_auth_headers: dict[str, str],
         doc_stock_item: Item,
+        doc_source_location: StorageLocation,
         db_session: Session,
     ) -> None:
         """A record deleted since the original was written is not offered to
@@ -541,6 +544,7 @@ class TestDocumentCreation:
             json={
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_source_location.id),
                 'lines': [_picked_line(doc_stock_item, 2)],
             },
         )

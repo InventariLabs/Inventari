@@ -1823,7 +1823,9 @@
   },
   "onHand": {
     "inStock": "Na stanie: {{quantity}}",
-    "over": "Więcej, niż jest na stanie ({{quantity}})"
+    "inStockAt": "Na stanie w miejscu {{location}}: {{quantity}}",
+    "over": "Więcej, niż jest na stanie ({{quantity}})",
+    "overAt": "Więcej, niż jest na stanie w miejscu {{location}} ({{quantity}})"
   },
   "markdown": {
     "bold": "Pogrubienie",

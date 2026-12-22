@@ -383,6 +383,7 @@
     "targetLocationRequired": "Ziel-Lagerort ist für diesen Dokumenttyp erforderlich",
     "lineNameRequired": "Jede manuelle Position benötigt einen Artikelnamen",
     "itemIdRequiredForDispatch": "Diese Position muss den Bestand nennen, von dem sie abgeht — wählen Sie ihn im Quelllagerort",
+    "recordStandsElsewhere": "Dieser Bestand liegt an einem anderen Lagerort als dem gewählten — wählen Sie die Position im gewählten Lagerort neu oder ändern Sie den Lagerort",
     "createFailed": "Dokument konnte nicht erstellt werden",
     "changedMeanwhile": "Jemand anderes hat dieses Dokument gespeichert, während Sie es bearbeitet haben. Aktualisieren Sie, um den gespeicherten Stand zu öffnen; Ihre Eingaben in diesem Formular werden nicht gespeichert.",
     "updateFailed": "Dokument konnte nicht aktualisiert werden",
@@ -689,6 +690,8 @@
     "totalTax": "Steuergesamt",
     "totalGross": "Bruttogesamt",
     "scrapCost": "Kosten der Ausbuchung",
+    "scrapLineCost": "{{quantity}} zu je {{unitCost}}",
+    "scrapCostBasis": "Bewertet nach den Kostenschichten, aus denen die Ware entnommen wurde, älteste zuerst (FIFO) — nicht nach dem Preis eines Wareneingangs an diesem Lagerort.",
     "byRateTitle": "Steuer nach Steuersätzen",
     "byRateRate": "Satz",
     "otherCurrency": "Beträge in {{currencies}} bleiben in der Währung des Belegs. Sie werden nicht in {{currency}}, die Währung der Organisation, umgerechnet."

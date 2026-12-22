@@ -383,6 +383,7 @@
     "targetLocationRequired": "L'emplacement cible est requis pour ce type de document",
     "lineNameRequired": "Chaque ligne manuelle nécessite un nom d'article",
     "itemIdRequiredForDispatch": "Cette ligne doit nommer le stock d’où elle sort — choisissez-le dans l’emplacement source",
+    "recordStandsElsewhere": "Ce stock se trouve dans un autre emplacement que celui choisi — choisissez de nouveau la ligne dans l’emplacement choisi ou changez d’emplacement",
     "createFailed": "Échec de création du document",
     "changedMeanwhile": "Quelqu’un d’autre a enregistré ce document pendant que vous le modifiiez. Actualisez pour ouvrir sa version ; ce que vous avez saisi dans ce formulaire n’est pas enregistré.",
     "updateFailed": "Échec de mise à jour du document",
@@ -689,6 +690,8 @@
     "totalTax": "Total taxes",
     "totalGross": "Total brut",
     "scrapCost": "Coût de la mise au rebut",
+    "scrapLineCost": "{{quantity}} à {{unitCost}} l'unité",
+    "scrapCostBasis": "Valorisé d'après les couches de coût dont la marchandise a été retirée, les plus anciennes d'abord (FIFO) — pas d'après le prix d'une réception à cet emplacement.",
     "byRateTitle": "TVA par taux",
     "byRateRate": "Taux",
     "otherCurrency": "Les montants en {{currencies}} restent dans la devise inscrite sur le document. Ils ne sont pas convertis en {{currency}}, la devise de l'organisation."

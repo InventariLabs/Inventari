@@ -5,6 +5,7 @@ import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentV
 import { linePrintsPlannedValue } from "@/modules/warehouse/lineStatus";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { formatMoney, formatPercentLocale } from "@/utils/formatters";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { OtherCurrencyNote } from "@/modules/warehouse/components/OtherCurrencyNote";
 import { amountsByRate } from "@/utils/money";
 
@@ -26,7 +27,7 @@ function hasReceivedLineWithoutPrice(document: WarehouseDocument): boolean {
 }
 
 export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
-  const { t, i18n } = useTranslation("warehouse");
+  const { t, i18n } = useTranslation(["warehouse", "common"]);
   const currency = useDocumentCurrency(document.currency);
   const showValue = useShowDocumentValue(document.type);
   const isScrap = document.type === "SCRAP";
@@ -34,8 +35,28 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
   // A document whose screens never offer a price owes the reader no
   // totals: the figures are stored and registered either way. A write-off is
   // the exception that proves it: nobody types its value, the cost layers it
-  // drew do, and the loss is worth stating where the document is read.
+  // drew do, and the loss is worth stating where the document is read. The
+  // lines below show the figure per line and the rule behind it, because the
+  // oldest layers of a product can cost less than the receipt on the shelf.
   if (isScrap && document.total_net != null) {
+    const scrapLines = (document.lines ?? []).flatMap((line) => {
+      const value =
+        line.line_value != null
+          ? Number(line.line_value)
+          : line.line_gross != null
+            ? Number(line.line_gross)
+            : null;
+      if (value === null || !Number.isFinite(value)) return [];
+      const quantity = Number(line.done_quantity || line.quantity) || 0;
+      return [
+        {
+          line,
+          value,
+          quantity,
+          unitCost: quantity > 0 ? value / quantity : value,
+        },
+      ];
+    });
     return (
       <Card className="overflow-hidden p-0">
         <div className="px-4 sm:px-6 py-4">
@@ -45,6 +66,40 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
               {formatMoney(document.total_net, currency, i18n.language)}
             </span>
           </div>
+          {scrapLines.length > 0 && (
+            <ul className="mt-3 space-y-1.5 border-t border-border pt-3 text-xs text-on-secondary">
+              {scrapLines.map(({ line, value, quantity, unitCost }) => (
+                <li
+                  key={line.id}
+                  className="flex items-baseline justify-between gap-3"
+                >
+                  <span className="min-w-0">
+                    <span className="text-on">{line.name ?? ""}</span>
+                    <span className="block">
+                      {t("value.scrapLineCost", {
+                        quantity: formatQuantityLocalized(
+                          t,
+                          quantity,
+                          line.uom?.symbol,
+                        ),
+                        unitCost: formatMoney(
+                          unitCost,
+                          currency,
+                          i18n.language,
+                        ),
+                      })}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-mono text-on">
+                    {formatMoney(value, currency, i18n.language)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-xs text-on-secondary">
+            {t("value.scrapCostBasis")}
+          </p>
         </div>
       </Card>
     );

@@ -383,6 +383,7 @@
     "targetLocationRequired": "La ubicación destino es obligatoria para este tipo de documento",
     "lineNameRequired": "Cada línea manual requiere un nombre de artículo",
     "itemIdRequiredForDispatch": "Esta línea debe indicar el stock del que sale: elígelo en la ubicación de origen",
+    "recordStandsElsewhere": "Este stock está en una ubicación distinta de la elegida: vuelve a elegir la línea en la ubicación elegida o cambia la ubicación",
     "createFailed": "Error al crear documento",
     "changedMeanwhile": "Otra persona guardó este documento mientras lo editabas. Actualiza para abrir lo que guardó; lo que escribiste en este formulario no se guarda.",
     "updateFailed": "Error al actualizar documento",
@@ -689,6 +690,8 @@
     "totalTax": "Total impuestos",
     "totalGross": "Total bruto",
     "scrapCost": "Coste de la baja",
+    "scrapLineCost": "{{quantity}} a {{unitCost}} por unidad",
+    "scrapCostBasis": "Valorado según las capas de coste de las que se retiró la mercancía, empezando por la más antigua (FIFO), no según el precio de una recepción en esa ubicación.",
     "byRateTitle": "IVA por tipo",
     "byRateRate": "Tipo",
     "otherCurrency": "Los importes en {{currencies}} se quedan en la moneda anotada en el documento. No se convierten a {{currency}}, la moneda de la organización."

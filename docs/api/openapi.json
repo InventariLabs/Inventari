@@ -89894,6 +89894,17 @@
             ],
             "title": "Location Name"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "at_partner_name": {
             "anyOf": [
               {

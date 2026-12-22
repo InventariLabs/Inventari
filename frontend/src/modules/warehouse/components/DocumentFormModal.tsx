@@ -512,6 +512,7 @@ export default function DocumentFormModal({
     toUpdatePayload,
     validateForm,
     requiresItemId,
+    placeErrors,
     splitsAcrossRecords,
     linesNameAProduct,
     replaceLine,
@@ -710,6 +711,7 @@ export default function DocumentFormModal({
   // attempted; server errors persist until the next input change.
   const errors: Record<string, string> = {
     ...serverErrors,
+    ...placeErrors,
     ...(hasAttemptedSubmit ? validateForm(picker.selectedPartnerOffered) : {}),
   };
 

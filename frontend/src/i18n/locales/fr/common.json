@@ -1724,7 +1724,9 @@
   },
   "onHand": {
     "inStock": "En stock : {{quantity}}",
-    "over": "Plus que les {{quantity}} en stock"
+    "inStockAt": "En stock à {{location}} : {{quantity}}",
+    "over": "Plus que les {{quantity}} en stock",
+    "overAt": "Plus que les {{quantity}} en stock à {{location}}"
   },
   "markdown": {
     "bold": "Gras",

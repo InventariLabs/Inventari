@@ -27589,6 +27589,8 @@ export interface components {
             merged?: boolean | null;
             /** Location Name */
             location_name?: string | null;
+            /** Location Id */
+            location_id?: string | null;
             /** At Partner Name */
             at_partner_name?: string | null;
             /** Name */
