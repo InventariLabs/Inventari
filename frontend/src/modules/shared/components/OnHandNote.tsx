@@ -31,12 +31,15 @@ export function onHandOf(hit: {
 
 /** The figure of a line that names a stock record itself. */
 export function onHandOfRecord(
-  item: Pick<Item, "quantity" | "uom_id" | "uom">,
+  item: Pick<Item, "quantity" | "uom_id" | "uom"> & {
+    location_name?: string | null;
+  },
 ): OnHand | undefined {
   return onHandOf({
     available_quantity: item.quantity,
     uom_id: item.uom_id,
     uom_symbol: item.uom?.symbol,
+    location_name: item.location_name,
   });
 }
 

@@ -202,6 +202,7 @@ class LabelPoolScanProvider:
                 joinedload(Item.category),
                 joinedload(Item.uom),
                 joinedload(Item.lot),
+                joinedload(Item.storage_location),
             )
             .where(Item.id == label.item_id),
         )
@@ -237,7 +238,14 @@ class LabelPoolScanProvider:
             message_key='scan:result.product',
             message_params={'product': item.name},
             action='show_quick_actions',
-            item=ItemSchema.model_validate(item).model_dump(),
+            # The shelf's name rides with the record: a document line picked
+            # from this scan says where its stock stands.
+            item={
+                **ItemSchema.model_validate(item).model_dump(),
+                'location_name': item.storage_location.name
+                if item.storage_location
+                else None,
+            },
             quick_actions=['consume', 'discard', 'move', 'view_details'],
             context_tag=item.category.context_tag
             if item.category

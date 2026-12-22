@@ -186,6 +186,7 @@ describe("useDocumentScanner — a record's label and its stock", () => {
         quantity: "6",
         uom_id: "uom-1",
         uom: { symbol: "pcs" },
+        location_name: "Fridge B",
       },
     });
     const onAddOrIncrementLine = vi.fn();
@@ -208,6 +209,7 @@ describe("useDocumentScanner — a record's label and its stock", () => {
       quantity: 6,
       uom_id: "uom-1",
       uom_symbol: "pcs",
+      location_name: "Fridge B",
     });
   });
 
@@ -340,6 +342,7 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
         quantity: holds,
         uom_id: null,
         uom_symbol: "pcs",
+        location_name: "Shelf loc-a",
       });
     },
   );

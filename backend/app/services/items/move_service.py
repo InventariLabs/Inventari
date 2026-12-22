@@ -17,7 +17,7 @@ from app.core.logging import get_logger
 from app.core.money import quantise
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.item import Item
-from app.models.item_history import ItemAction
+from app.models.item_history import DAMAGE_REASON, ItemAction
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest, ItemMove
 from app.services.audit_service import audit_value, log_action_async
@@ -94,8 +94,8 @@ async def _reduce_quantity(
     # Accidental damage carries its own layer reason so the savings advice
     # leaves it out; the movement still says the generic disposal.
     outflow_reason = (
-        'DAMAGED'
-        if action == ItemAction.DISPOSED and reason == 'DAMAGED'
+        DAMAGE_REASON
+        if action == ItemAction.DISPOSED and reason == DAMAGE_REASON
         else action.value
     )
     if reason == 'OTHER':

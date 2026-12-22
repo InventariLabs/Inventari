@@ -170,3 +170,30 @@ class TestDisposedGoodsReachTheWasteReport:
         rows = summary['savings_opportunities']
         assert [row['product_name'] for row in rows] == ['Forgotten yoghurt']
         assert rows[0]['wasted_amount'] == pytest.approx(26.0, abs=0.01)
+
+    def test_a_damaged_record_deleted_counts_as_waste_but_earns_no_suggestion(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_storage_location,
+    ) -> None:
+        item_id = _buy(
+            client,
+            auth_headers,
+            test_storage_location.id,
+            name='Cracked jar',
+            quantity='4',
+            price='6.50',
+        )
+
+        response = client.request(
+            'DELETE',
+            f'/api/v1/items/{item_id}',
+            headers=auth_headers,
+            json={'reason': 'DAMAGED'},
+        )
+        assert response.status_code == status.HTTP_204_NO_CONTENT, response.text
+
+        summary = _get(client, auth_headers, '/api/v1/stats/cost-analysis')
+        assert summary['total_wasted'] == pytest.approx(26.0, abs=0.01)
+        assert summary['savings_opportunities'] == []
