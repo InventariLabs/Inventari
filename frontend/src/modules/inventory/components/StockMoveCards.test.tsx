@@ -1,7 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/test/utils";
 import { StockMoveCards } from "./StockMoveCards";
+import { formatDate, formatDateTime } from "@/utils/formatters";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
+
+// The register's answer for a document source.
+vi.mock("@/modules/inventory/hooks/useDocumentNumbers", () => ({
+  useDocumentNumbers: () => ({
+    data: {
+      "doc-1": { number: "OUT/2026/001", document_date: "2026-05-04" },
+    },
+  }),
+}));
 
 const issue: StockMoveRow = {
   id: "m1",
@@ -64,6 +74,25 @@ describe("StockMoveCards", () => {
     expect(screen.queryByText("outside")).not.toBeInTheDocument();
     expect(screen.getByText(/^\+/)).toBeInTheDocument();
   });
+
+  it.each([true, false])(
+    "names both dates of a movement filed under another day (product %s)",
+    (showProduct) => {
+      render(
+        <StockMoveCards
+          showProduct={showProduct}
+          moves={[
+            { ...issue, reference_type: "document", reference_id: "doc-1" },
+          ]}
+        />,
+      );
+
+      const done = `Done: ${formatDateTime("2026-06-20T10:00:00Z")}`;
+      const filed = `Document date: ${formatDate("2026-05-04")}`;
+      expect(screen.getByText(done, { exact: false })).toBeInTheDocument();
+      expect(screen.getByText(filed, { exact: false })).toBeInTheDocument();
+    },
+  );
 });
 
 describe("a movement card an API key made", () => {

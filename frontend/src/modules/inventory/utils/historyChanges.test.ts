@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { buildVolumeUnits } from "@/test/factories/uom";
 import i18n from "@/test/mocks/i18n";
 
 import { LABEL_ONLY_ACTIONS, READERS, parseChanges } from "./historyChanges";
@@ -106,6 +107,26 @@ describe("historyChanges UPDATED", () => {
     );
 
     expect(line).toBe("Unit: szt. → kg");
+  });
+
+  it("quotes a price edit per the unit people buy in", () => {
+    const side = (price: string) => ({
+      purchase_price: price,
+      currency: "EUR",
+      price_unit: "ml",
+    });
+
+    const line = parseChanges(
+      "UPDATED",
+      { old: side("0.00016"), new: side("0.16") },
+      t,
+      undefined,
+      undefined,
+      [buildVolumeUnits()],
+    );
+
+    expect(line).toContain("€0.16 / l → €160.00 / l");
+    expect(line).not.toContain("price_unit");
   });
 
   it("reads a cleared reference as the dash, never as a truncated id", () => {

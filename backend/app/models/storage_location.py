@@ -74,9 +74,8 @@ class StorageLocation(Base):
             'short_code',
             name='uq_storage_locations_org_short_code',
         ),
-        # The stock page lists a place as a block, places by name; walking
-        # them in this order lets it stop once the page is full instead of
-        # sorting every group of the organization (archived ``stockpage01``).
+        # An organization's places are read by name, as the stock page does
+        # before ordering them by path (archived ``stockpage01``).
         Index('ix_storage_locations_org_name', 'organization_id', 'name'),
         # A name is taken once per level. The service checks it first so the
         # caller can be told which name, but two requests that both read

@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { api, getEveryPage } from "@/lib/api/client";
+import { invalidation } from "@/lib/api/invalidation";
+import { useAppMutation } from "@/lib/api/mutationFactory";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useModuleQuery } from "@/hooks/queries/useModuleQuery";
 import type { components } from "@/types/api-generated";
@@ -35,6 +37,16 @@ export interface OpenPurchaseOrder {
   lines: OpenPurchaseOrderLine[];
 }
 
+/** A supplier's order that is not open for receiving yet. */
+type UnconfirmedOrderStatus = "DRAFT" | "PENDING_APPROVAL";
+
+/** A draft order, or one still waiting for approval, named by its number. */
+export interface UnconfirmedPurchaseOrder {
+  id: string;
+  number: string;
+  status: UnconfirmedOrderStatus;
+}
+
 /**
  * The supplier's deliveries that are still expected.
  *
@@ -49,16 +61,61 @@ export interface OpenPurchaseOrder {
  * has not, and the posting's over-receipt guard is what refuses a second
  * delivery of the same goods. The screen therefore shows what the order
  * still owes, which is the question the reader is answering at the door.
+ *
+ * A draft or an order waiting for approval is not open for receiving yet,
+ * so it never fills the sheet; naming it alongside the waiting orders keeps
+ * the supplier's order from looking lost, and lets the reader open or
+ * confirm it.
  */
 export function useOpenPurchaseOrders(partnerId: string | null) {
-  // The lines are what this screen receives, so it asks the list for them.
+  const confirmed = useSupplierOrders(partnerId, "CONFIRMED", true);
+  const drafts = useSupplierOrders(partnerId, "DRAFT", false);
+  const waiting = useSupplierOrders(partnerId, "PENDING_APPROVAL", false);
+
+  const orders = useMemo(
+    () => openPurchaseOrders(confirmed.data?.items ?? []),
+    [confirmed.data],
+  );
+  const unconfirmedOrders = useMemo(
+    () =>
+      unconfirmedPurchaseOrders([
+        ...(drafts.data?.items ?? []),
+        ...(waiting.data?.items ?? []),
+      ]),
+    [drafts.data, waiting.data],
+  );
+
+  return {
+    ...confirmed,
+    // `isLoading` and `isFetching` stay the confirmed read's: the sheet is
+    // filled from that read alone, so a slower draft read must not hold it
+    // back, nor leave a counted order without its lines.
+    unconfirmedLoading: drafts.isLoading || waiting.isLoading,
+    isError: confirmed.isError || drafts.isError || waiting.isError,
+    error: confirmed.error ?? drafts.error ?? waiting.error ?? null,
+    refetch: () =>
+      Promise.all([
+        confirmed.refetch(),
+        drafts.refetch(),
+        waiting.refetch(),
+      ]).then(() => undefined),
+    orders,
+    unconfirmedOrders,
+  };
+}
+
+function useSupplierOrders(
+  partnerId: string | null,
+  status: "CONFIRMED" | UnconfirmedOrderStatus,
+  withLines: boolean,
+) {
   const params = {
     partner_id: partnerId,
-    status: "CONFIRMED",
+    status,
     limit: 50,
-    with_lines: true,
+    ...(withLines ? { with_lines: true } : {}),
   };
-  const query = useModuleQuery<PurchaseOrderListResponse>("purchase_orders", {
+  return useModuleQuery<PurchaseOrderListResponse>("purchase_orders", {
     queryKey: queryKeys.purchaseOrders.list(params),
     queryFn: async () => {
       const response = await api.get<PurchaseOrderListResponse>(
@@ -72,11 +129,83 @@ export function useOpenPurchaseOrders(partnerId: string | null) {
     // order moved it since the cache last read it.
     staleTime: 0,
   });
+}
 
-  const { data } = query;
-  const orders = useMemo(() => openPurchaseOrders(data?.items ?? []), [data]);
+function unconfirmedPurchaseOrders(
+  items: PurchaseOrder[],
+): UnconfirmedPurchaseOrder[] {
+  const rows: Array<UnconfirmedPurchaseOrder & { createdAt: string }> = [];
+  for (const order of items) {
+    if (order.status !== "DRAFT" && order.status !== "PENDING_APPROVAL")
+      continue;
+    rows.push({
+      id: order.id,
+      number: order.number,
+      status: order.status,
+      createdAt: order.created_at,
+    });
+  }
+  rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return rows.map(({ id, number, status }) => ({ id, number, status }));
+}
 
-  return { ...query, orders };
+/**
+ * Whether confirming this draft would be refused for want of an approval
+ * workflow.
+ *
+ * The server refuses only an order that needs an approval while no workflow
+ * can take it; a draft the organization's rules exempt (below the approval
+ * threshold, say) is confirmed as usual. So the receive screen leaves the
+ * confirmation to the order's own screen, which explains what is missing,
+ * only for an order the server says needs approval, and until it has said
+ * so. Read from the approvals and purchase-orders public HTTP contracts,
+ * under the keys the purchase-orders screens share.
+ */
+export function useDraftConfirmRefused(poId: string): boolean {
+  const { data: workflow } = useModuleQuery<
+    components["schemas"]["WorkflowConfigured"]
+  >("approvals", {
+    queryKey: queryKeys.approvals.workflowConfigured("purchase_order"),
+    queryFn: async () => {
+      const response = await api.get<
+        components["schemas"]["WorkflowConfigured"]
+      >("/approvals/workflows/configured", {
+        params: { target_type: "purchase_order" },
+      });
+      return response.data;
+    },
+  });
+  const workflowMissing = workflow?.configured === false;
+  const { data: requirement } = useModuleQuery<
+    components["schemas"]["PurchaseOrderApprovalRequirement"]
+  >("approvals", {
+    queryKey: queryKeys.purchaseOrders.approvalRequirement(poId),
+    queryFn: async () => {
+      const response = await api.get<
+        components["schemas"]["PurchaseOrderApprovalRequirement"]
+      >(`/purchase-orders/${poId}/approval-requirement`);
+      return response.data;
+    },
+    extraEnabled: workflowMissing,
+    staleTime: 15_000,
+  });
+  return workflowMissing && requirement?.approval_required !== false;
+}
+
+/** Confirming a supplier's draft order through the purchase-orders contract. */
+export function useConfirmDraftPurchaseOrder() {
+  return useAppMutation<PurchaseOrder, string>(
+    async (id) => {
+      const response = await api.post<PurchaseOrder>(
+        `/purchase-orders/${id}/confirm`,
+      );
+      return response.data;
+    },
+    (queryClient, _updated, id) => {
+      invalidation.purchaseOrders(queryClient, id);
+      invalidation.approvals(queryClient);
+    },
+  );
 }
 
 /** A quantity with the arithmetic noise of two decimal strings removed. */

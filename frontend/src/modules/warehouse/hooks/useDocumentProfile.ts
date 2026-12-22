@@ -20,6 +20,20 @@ export function useDocumentPresets() {
   });
 }
 
+/** The per-type number formats, keyed by document type. */
+export function useDocumentTypeFormats() {
+  return useModuleQuery("warehouse", {
+    queryKey: queryKeys.documents.typeConfigs,
+    queryFn: async () => {
+      const configs = await documentProfileApi.getTypeConfigs();
+      return Object.fromEntries(
+        configs.map((c) => [c.document_type, c.sequence_format]),
+      ) as Record<string, string>;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 /** The registered pick orders the profile's choice is made from. */
 export function usePickOrderStrategies() {
   return useModuleQuery("warehouse", {

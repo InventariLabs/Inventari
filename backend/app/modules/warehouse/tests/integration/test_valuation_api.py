@@ -571,6 +571,7 @@ class TestAVCOValuation:
             json={
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_target_location.id),
                 'lines': [
                     {
                         'item_id': str(created_item.id),

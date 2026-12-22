@@ -195,6 +195,10 @@ describe("ProductLabelSheet", () => {
         "Nothing to print: none of the chosen products has a code.",
       ),
     ).toBeInTheDocument();
+    // The button counts no label beside a message saying there is none.
+    expect(
+      screen.getByRole("button", { name: "Download labels" }),
+    ).toBeDisabled();
   });
 
   it("sends the products to the printer as product labels", async () => {

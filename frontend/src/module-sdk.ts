@@ -21,6 +21,8 @@
 // The registry and every type a `FrontendModule` declaration may mention.
 export * from "@/lib/moduleRegistry";
 export type * from "@/lib/moduleRegistry/moduleInterfaces";
+// Where each module's screens live, for a page that leads on to one.
+export { MODULE_PATHS } from "@/lib/moduleRegistry/modulePaths";
 // Where a screen offers a place other modules fill, typed by `SlotDataMap`;
 // a page that lays the contributions out itself (one tab each) reads them and
 // renders each with `SlotContent`.
@@ -302,6 +304,8 @@ export type { components } from "@/types/api-generated";
 // contributor renders an Item, a slot is given a StorageType or a scanned
 // template.
 export type { Item, ScannedTemplate, StorageType } from "@/types";
+// What `useLocationsById` answers about each place.
+export type { StorageLocationSummary } from "@/types";
 export type { WithServerDefaults } from "@/types/request";
 
 // --- Module additions from the first vertical modules (additive; see

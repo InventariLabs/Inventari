@@ -137,7 +137,7 @@ describe("ProductSearchInput", () => {
     expect(reads.refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("offers creating the typed product, in kilograms unless another unit is picked", async () => {
+  it("creates the typed product only in a unit the reader picked", async () => {
     productSearch.mockResolvedValue([]);
     createProduct.mockResolvedValue(stub("kiełbasa zwyczajna"));
     const onSelect = vi.fn();
@@ -151,12 +151,10 @@ describe("ProductSearchInput", () => {
     const createButton = await screen.findByTestId(
       "maker-product-search-create",
     );
-    // The unit is asked beside the button, with kilograms already chosen:
-    // nothing elsewhere on the form holds the button back.
-    expect(screen.getByTestId("maker-product-search-uom")).toHaveValue(
-      "uom-kg",
-    );
-    expect(createButton).toBeEnabled();
+    // The unit is asked beside the button and none is chosen for the reader:
+    // a product keeps its unit once it has stock.
+    expect(screen.getByTestId("maker-product-search-uom")).toHaveValue("");
+    expect(createButton).toBeDisabled();
 
     fireEvent.change(screen.getByTestId("maker-product-search-uom"), {
       target: { value: "uom-pcs" },

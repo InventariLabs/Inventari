@@ -399,6 +399,11 @@ async def get_storage_items(
         description='Leave out the records of a vertical module, the way the '
         "general lists do, so the place's count and its list agree.",
     ),
+    include_availability: bool = Query(
+        False,
+        description='Also say, on each record, how much of it other documents '
+        'reserve and how much of it can still be taken.',
+    ),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
@@ -429,6 +434,7 @@ async def get_storage_items(
         limit=limit,
         offset=offset,
         claimed_tags=claimed_tags,
+        with_availability=include_availability,
     )
     return PaginatedResponse.from_slice(items, offset=offset, limit=limit, total=total)
 

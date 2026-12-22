@@ -11,7 +11,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Table, Th } from "@/module-sdk";
-import { formatDateTime } from "@/utils/helpers";
+import { momentLines } from "@/modules/shared/lib/momentLines";
 import { formatDateMedium } from "@/utils/formatters";
 import {
   moveQuantityText,
@@ -54,7 +54,7 @@ export function StockMovesTable({
   // A source badge that says "Document" answers the kind; the recall
   // question is "which one". The register names the rows shown here in one
   // ask — and is asked at all only when it is there to answer.
-  const documentNumbers = useDocumentNumbers(
+  const documents = useDocumentNumbers(
     moves.map((move) =>
       move.reference_type === "document" ? move.reference_id : null,
     ),
@@ -93,13 +93,25 @@ export function StockMovesTable({
                 outsideFrom,
                 outsideTo,
               );
+              const source =
+                move.reference_type === "document" && move.reference_id
+                  ? documents.data?.[move.reference_id]
+                  : undefined;
               return (
                 <tr
                   key={move.id}
                   className="border-b border-border last:border-0 text-sm hover:bg-surface-raised/50"
                 >
                   <td className="px-4 py-2.5 whitespace-nowrap text-on-secondary">
-                    {formatDateTime(move.completed_at ?? move.created_at ?? "")}
+                    {momentLines(
+                      t,
+                      move.completed_at ?? move.created_at ?? "",
+                      source?.document_date,
+                    ).map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
                   </td>
                   {showProduct && (
                     <td className="px-4 py-2.5 text-on">
@@ -173,16 +185,11 @@ export function StockMovesTable({
                       {move.reference_type ? (
                         (() => {
                           const kind = carried?.kind ?? moveSourceKind(t, move);
-                          const number =
-                            move.reference_type === "document" &&
-                            move.reference_id
-                              ? documentNumbers.data?.[move.reference_id]
-                              : undefined;
                           return (
                             <MoveSource
                               href={sourceLink(move)}
                               kind={kind}
-                              number={number}
+                              number={source?.number}
                             />
                           );
                         })()

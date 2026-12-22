@@ -13434,6 +13434,18 @@
             "description": "Leave out the records of a vertical module, the way the general lists do, so the place's count and its list agree."
           },
           {
+            "name": "include_availability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also say, on each record, how much of it other documents reserve and how much of it can still be taken.",
+              "default": false,
+              "title": "Include Availability"
+            },
+            "description": "Also say, on each record, how much of it other documents reserve and how much of it can still be taken."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -39343,6 +39355,25 @@
             }
           },
           {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only documents whose number holds this text.",
+              "title": "Number"
+            },
+            "description": "Only documents whose number holds this text."
+          },
+          {
             "name": "type",
             "in": "query",
             "required": false,
@@ -46426,6 +46457,24 @@
               ],
               "title": "Location Id"
             }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only documents whose number holds this text; the date window then does not apply.",
+              "title": "Number"
+            },
+            "description": "Only documents whose number holds this text; the date window then does not apply."
           }
         ],
         "responses": {
@@ -46607,6 +46656,24 @@
               "default": 50,
               "title": "Limit"
             }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only documents whose number holds this text; the date window then does not apply.",
+              "title": "Number"
+            },
+            "description": "Only documents whose number holds this text; the date window then does not apply."
           }
         ],
         "responses": {
@@ -46755,6 +46822,24 @@
               "title": "Group By"
             },
             "description": "type | partner | location | month"
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only documents whose number holds this text; the date window then does not apply.",
+              "title": "Number"
+            },
+            "description": "Only documents whose number holds this text; the date window then does not apply."
           }
         ],
         "responses": {
@@ -51359,6 +51444,29 @@
             ],
             "title": "Created At"
           },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
           "decisions": {
             "items": {
               "$ref": "#/components/schemas/ApprovalDecisionSnapshot"
@@ -52152,6 +52260,7 @@
               "checkin",
               "maintenance",
               "status_changed",
+              "record_changed",
               "attestation_disputed"
             ],
             "title": "Kind"
@@ -52372,6 +52481,29 @@
               }
             ],
             "title": "New Status"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
           }
         },
         "type": "object",
@@ -60762,6 +60894,11 @@
             "type": "boolean",
             "title": "Approval Required"
           },
+          "value_unknown": {
+            "type": "boolean",
+            "title": "Value Unknown",
+            "default": false
+          },
           "workflow_configured": {
             "type": "boolean",
             "title": "Workflow Configured",
@@ -62492,6 +62629,18 @@
               }
             ],
             "title": "Target Location Name"
+          },
+          "document_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Date"
           },
           "backorder_id": {
             "anyOf": [
@@ -64241,6 +64390,13 @@
               }
             ]
           },
+          "status_history": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentStatusChangeSchema"
+            },
+            "type": "array",
+            "title": "Status History"
+          },
           "hold_stood_down": {
             "type": "boolean",
             "title": "Hold Stood Down",
@@ -64478,6 +64634,66 @@
           "CANCELLED"
         ],
         "title": "DocumentStatus"
+      },
+      "DocumentStatusChangeSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "old_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Status"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Changed At"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "changed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "changed_at"
+        ],
+        "title": "DocumentStatusChangeSchema",
+        "description": "One step on a document's status timeline."
       },
       "DocumentSummary": {
         "properties": {
@@ -65455,6 +65671,28 @@
               }
             ],
             "title": "Lot Name"
+          },
+          "reserved_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Quantity"
+          },
+          "available_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Quantity"
           },
           "production_order_number": {
             "anyOf": [
@@ -70522,6 +70760,28 @@
               }
             ],
             "title": "Lot Name"
+          },
+          "reserved_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Quantity"
+          },
+          "available_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Quantity"
           },
           "production_order_number": {
             "anyOf": [
@@ -81683,6 +81943,34 @@
             ],
             "title": "Shipped On"
           },
+          "payment_state": {
+            "type": "string",
+            "title": "Payment State"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid"
+          },
+          "owed_now": {
+            "type": "string",
+            "title": "Owed Now"
+          },
+          "balance_to_return": {
+            "type": "string",
+            "title": "Balance To Return"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
           "customer_reference": {
             "anyOf": [
               {
@@ -81738,6 +82026,11 @@
           "confirmed_at",
           "ended_at",
           "shipped_on",
+          "payment_state",
+          "paid",
+          "owed_now",
+          "balance_to_return",
+          "due_on",
           "customer_reference",
           "note",
           "reason",
@@ -81747,6 +82040,18 @@
       },
       "PageOrderLine": {
         "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -81791,6 +82096,7 @@
         },
         "type": "object",
         "required": [
+          "product_id",
           "name",
           "unit",
           "quantity",
@@ -89833,6 +90139,17 @@
             ],
             "title": "Location Name"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "at_partner_name": {
             "anyOf": [
               {
@@ -93725,6 +94042,17 @@
             "type": "string",
             "title": "Quantity Received"
           },
+          "quantity_held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Held"
+          },
           "unit_price": {
             "anyOf": [
               {
@@ -95114,6 +95442,13 @@
                 "type": "null"
               }
             ]
+          },
+          "status_history": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentStatusChangeSchema"
+            },
+            "type": "array",
+            "title": "Status History"
           },
           "hold_stood_down": {
             "type": "boolean",
@@ -102781,6 +103116,18 @@
               }
             ],
             "title": "Note"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces"
           }
         },
         "additionalProperties": false,

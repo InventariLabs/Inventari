@@ -22,7 +22,7 @@ from app.models.item_history import ItemAction, ItemHistory
 logger = get_logger(__name__)
 
 
-def _naming_the_key(changes: dict[str, Any]) -> dict[str, Any]:
+def _naming_the_key(changes: dict[str, object]) -> dict[str, object]:
     """*changes*, naming the API key that made them when one did.
 
     The row's ``user_id`` is the key's owner, so without this a machine's

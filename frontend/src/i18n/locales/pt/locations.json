@@ -325,7 +325,7 @@
   },
   "usage": {
     "internal": "Comum",
-    "customer": "Consumido",
+    "customer": "Esgotado",
     "inventory": "Perda",
     "production": "Produção",
     "virtualNotice": "Local do sistema — seu conteúdo não conta nos níveis de estoque."

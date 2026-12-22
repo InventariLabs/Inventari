@@ -190,4 +190,17 @@ describe("check-row-action-names", () => {
       }),
     ).toMatchObject([{ label: "moreActions" }]);
   });
+
+  it("reads the constant a card's overridable name falls back to", () => {
+    // A name the caller may replace and otherwise keeps as a constant is the
+    // same constant for every caller that passes none.
+    const card = `export function ThingCard({ thing, removeLabel }) {
+      return <Button aria-label={removeLabel ?? t("common:remove")} />;
+    }`;
+    expect(
+      rowActionNamesIn("modules/things/components/ThingCard.tsx", card, {
+        whole: true,
+      }),
+    ).toMatchObject([{ label: "common:remove" }]);
+  });
 });

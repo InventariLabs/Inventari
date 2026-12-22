@@ -334,3 +334,62 @@ class TestDamagedGoodsOnTheOneScreenReceipt:
 
         assert posted.status_code == status.HTTP_400_BAD_REQUEST, posted.text
         assert _stock_at(client, po_auth_headers, po_template, po_location) == 0
+
+
+@pytest.mark.integration
+class TestTheOrderSaysWhatArrivedHeld:
+    def test_the_order_line_names_the_held_part_of_what_it_received(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        po_org: Organization,
+        po_user: Any,
+        po_storage_type: Any,
+        po_auth_headers: dict[str, str],
+        po_partner: Any,
+        po_template: Any,
+        po_location: Any,
+    ) -> None:
+        quarantine = h.create_storage_location(
+            po_org, po_storage_type, po_user, name='Quarantine'
+        )
+        named = client.put(
+            '/api/v1/warehouse/profile',
+            headers=po_auth_headers,
+            json={'quarantine_location_id': str(quarantine.id)},
+        )
+        assert named.status_code == status.HTTP_200_OK, named.text
+        order = _confirmed_order(
+            client,
+            po_auth_headers,
+            partner_id=po_partner.id,
+            template_id=po_template.id,
+            quantity=20,
+        )
+        posted = client.post(
+            '/api/v1/warehouse/documents/post',
+            headers=po_auth_headers,
+            json={
+                'type': 'IN',
+                'partner_id': str(po_partner.id),
+                'target_location_id': str(po_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(po_template.id),
+                        'expected_quantity': '20',
+                        'source_po_line_id': order['lines'][0]['id'],
+                        'held_quantity': '2',
+                        'discrepancy_code': 'DAMAGE',
+                    }
+                ],
+            },
+        )
+        assert posted.status_code == status.HTTP_201_CREATED, posted.text
+
+        read = client.get(
+            f'/api/v1/purchase-orders/{order["id"]}', headers=po_auth_headers
+        )
+
+        line = read.json()['lines'][0]
+        assert Decimal(line['quantity_received']) == 20
+        assert Decimal(line['quantity_held']) == 2

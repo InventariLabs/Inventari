@@ -13,6 +13,8 @@ interface DefaultInputFieldProps {
   /** Id the surrounding label points at. */
   id?: string;
   field: FieldDefinition;
+  /** The visible label, where the caller words it beyond the field's own. */
+  label?: string;
   value: unknown;
   quantity?: unknown;
   uomId?: string;
@@ -40,6 +42,7 @@ export function DefaultInputField(props: DefaultInputFieldProps) {
 function PurchasePriceField({
   id,
   field,
+  label,
   value,
   uomId,
   uomCategories,
@@ -59,7 +62,7 @@ function PurchasePriceField({
       value={String(value ?? "")}
       uomId={uomId}
       currency={currency}
-      aria-label={getLabel(field, tDyn)}
+      aria-label={label ?? getLabel(field, tDyn)}
       aria-describedby={describedBy}
       placeholder={getPlaceholder(field, unit, tDyn)}
       onChange={(next) => onChange(next === "" ? null : next)}

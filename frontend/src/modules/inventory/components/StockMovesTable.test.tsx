@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithProviders } from "@/test/utils";
 import { StockMovesTable } from "./StockMovesTable";
+import { formatDate, formatDateTime } from "@/utils/formatters";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 
 vi.mock("@/contexts/ModulesContext", async (importOriginal) => {
@@ -25,7 +26,9 @@ vi.mock("@/modules/inventory/moveSourceLink", async (importOriginal) => {
 
 // The register's answer stands in; what the table does with it is the
 // behavior under test.
-const registerAnswer: { data: Record<string, string> | undefined } = {
+const registerAnswer: {
+  data: Record<string, { number: string; document_date?: string }> | undefined;
+} = {
   data: {},
 };
 vi.mock("@/modules/inventory/hooks/useDocumentNumbers", () => ({
@@ -51,7 +54,7 @@ const move = (over: Partial<StockMoveRow>): StockMoveRow =>
 
 describe("the SOURCE column names the source, not only its kind", () => {
   it("names a document source with its number", () => {
-    registerAnswer.data = { "doc-1": "PZ/2026/001" };
+    registerAnswer.data = { "doc-1": { number: "PZ/2026/001" } };
     renderWithProviders(<StockMovesTable moves={[move({})]} />);
 
     expect(screen.getByText("PZ/2026/001")).toBeInTheDocument();
@@ -77,7 +80,7 @@ describe("the SOURCE column names the source, not only its kind", () => {
   });
 
   it("shows a source with a page as a link, not as a status label", () => {
-    registerAnswer.data = { "doc-1": "PZ/2026/001" };
+    registerAnswer.data = { "doc-1": { number: "PZ/2026/001" } };
     renderWithProviders(<StockMovesTable moves={[move({})]} />);
 
     expect(
@@ -279,6 +282,34 @@ describe("a location carried with its stock reads as where it went", () => {
       screen.getByText("Main Warehouse › Cold Storage › Shelf A"),
     ).toBeInTheDocument();
     expect(screen.queryByText("Shelf A")).not.toBeInTheDocument();
+  });
+});
+
+describe("the date of a movement its document files under another day", () => {
+  it("names both the moment and the document date", () => {
+    registerAnswer.data = {
+      "doc-1": { number: "PZ/2026/001", document_date: "2026-08-02" },
+    };
+    renderWithProviders(<StockMovesTable moves={[move({})]} />);
+
+    expect(
+      screen.getByText(`Done: ${formatDateTime("2026-09-01T08:00:00Z")}`),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Document date: ${formatDate("2026-08-02")}`),
+    ).toBeInTheDocument();
+  });
+
+  it("says one date where the two fall on one day", () => {
+    registerAnswer.data = {
+      "doc-1": { number: "PZ/2026/001", document_date: "2026-09-01" },
+    };
+    renderWithProviders(<StockMovesTable moves={[move({})]} />);
+
+    expect(
+      screen.getByText(formatDateTime("2026-09-01T08:00:00Z")),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Document date/)).not.toBeInTheDocument();
   });
 });
 

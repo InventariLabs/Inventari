@@ -33,9 +33,9 @@ interface ProductSearchInputProps {
   /** Hears the text in the box while no product is picked. */
   onQueryChange?: (query: string) => void;
   /**
-   * The unit a product created in the search starts in. Production weighs
-   * most of what it makes, so kilograms stay the default; a caller whose
-   * output is counted passes pieces.
+   * The unit a product created in the search starts in. None by default: a
+   * product keeps its unit once it has stock, so the reader picks it. A
+   * caller whose output is counted passes pieces.
    */
   defaultUomSymbol?: string | null;
   /**
@@ -67,7 +67,7 @@ export function ProductSearchInput({
   excludeTemplateId,
   formulaBadge = false,
   onQueryChange,
-  defaultUomSymbol = "kg",
+  defaultUomSymbol,
   createProduct = makerProductsApi.create,
 }: ProductSearchInputProps) {
   const { t } = useTranslation("maker");

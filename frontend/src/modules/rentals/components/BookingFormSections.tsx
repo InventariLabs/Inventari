@@ -379,7 +379,7 @@ function LineEditor({
   onMoveWindow: (startsAt: string, endsAt: string) => void;
   canAdd: boolean;
 }) {
-  const { t } = useTranslation("rentals");
+  const { t } = useTranslation(["rentals", "common"]);
   const timezone = useOrganizationTimezone();
   const conflicts = check && !check.ok ? (check.conflicts ?? []) : [];
   const nearest = check?.nearest_window;
@@ -467,6 +467,8 @@ function LineEditor({
           {/* The count keeps the picker's height on a desktop row. On a phone
               it drops under the picker instead of taking a fixed 144px beside
               it: a 44px touch stepper there left the model name clipped. */}
+          {/* The shared actions name the buttons: on a phone the navigation
+              bar also carries a More button, so the stepper never shares it. */}
           <div className="flex h-11 items-center justify-end gap-1 justify-self-end md:h-10 xs:w-[7.5rem] xs:justify-self-auto">
             {canAdd ? (
               <>
@@ -474,7 +476,7 @@ function LineEditor({
                   type="button"
                   variant="outline"
                   size="icon"
-                  aria-label={t("form.less")}
+                  aria-label={t("common:actions.decrease")}
                   onClick={() =>
                     onUpdate({ quantity: Math.max(1, line.quantity - 1) })
                   }
@@ -488,7 +490,7 @@ function LineEditor({
                   type="button"
                   variant="outline"
                   size="icon"
-                  aria-label={t("form.more")}
+                  aria-label={t("common:actions.increase")}
                   onClick={() => onUpdate({ quantity: line.quantity + 1 })}
                 >
                   +

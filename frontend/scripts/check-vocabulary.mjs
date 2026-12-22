@@ -120,7 +120,7 @@ export const RULES = [
   {
     id: "consume-verb",
     pattern: /\bconsum(?:e|es|ing)\b/i,
-    use: "Remove (from stock); Consumed stays the reason and the status",
+    use: "Remove (from stock); Consumed stays the reason",
     exempt: [],
     // A production run consumes its ingredients: a different act with its
     // own ledger line, named in the table.
@@ -180,7 +180,7 @@ export const RULES = [
   {
     id: "used-up",
     pattern: /\bused up\b|\bspent\b/i,
-    use: "Consumed (the reason and the status)",
+    use: "Consumed (the reason); Out of stock (a record with nothing left)",
     // Money is spent, stock is not: "total spent" and "spent on" are
     // spending, and the cost-analysis column is the one curated key.
     exempt: [

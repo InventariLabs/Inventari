@@ -316,7 +316,7 @@
   },
   "usage": {
     "internal": "Zwykłe",
-    "customer": "Zużyte",
+    "customer": "Wyczerpane",
     "inventory": "Straty",
     "production": "Produkcja",
     "virtualNotice": "Miejsce systemowe — jego zawartość nie liczy się do stanów magazynowych."

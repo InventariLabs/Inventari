@@ -51,6 +51,11 @@ export function PlanCalendar({
     span: runSpan(order, today),
   }));
   const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: "short" });
+  // Seven days running name the seven columns, whichever day the month opens on.
+  const weekColumns = period.days.slice(
+    7 - period.leading,
+    14 - period.leading,
+  );
   const byDay = new Map<string, ProductionOrder[]>();
   for (const order of orders) {
     if (!order.production_date) continue;
@@ -66,6 +71,17 @@ export function PlanCalendar({
         className="grid grid-cols-1 md:grid-cols-7 gap-2"
         data-testid="maker-plan-calendar"
       >
+        {/* A month is read in weeks: its columns are named once, on top. */}
+        {period.days.length > 7 &&
+          weekColumns.map((day) => (
+            <li
+              key={`head-${day}`}
+              aria-hidden
+              className="hidden md:block text-center text-xs font-medium uppercase text-on-muted"
+            >
+              {weekday.format(new Date(`${day}T12:00:00`))}
+            </li>
+          ))}
         {Array.from({ length: period.leading }, (_, i) => (
           <li key={`blank-${i}`} aria-hidden className="hidden md:block" />
         ))}
@@ -77,13 +93,21 @@ export function PlanCalendar({
           return (
             <li
               key={day}
-              className={`rounded-lg border border-border bg-surface p-2 min-h-16 ${
-                runs.length + started.length === 0 ? "hidden md:block" : ""
-              }`}
+              aria-current={day === today ? "date" : undefined}
+              className={`rounded-lg border bg-surface p-2 min-h-16 ${
+                day === today
+                  ? "border-primary-600 ring-1 ring-primary-600"
+                  : "border-border"
+              } ${runs.length + started.length === 0 ? "hidden md:block" : ""}`}
               data-testid={`maker-plan-day-${day}`}
             >
               <div className="text-xs font-medium text-on-secondary mb-1">
                 {weekday.format(new Date(`${day}T12:00:00`))} {formatDate(day)}
+                {day === today && (
+                  <span className="ml-1 font-semibold text-on-primary">
+                    · {t("planning.today")}
+                  </span>
+                )}
               </div>
               <ul className="space-y-2">
                 {started.map(({ order, span }) => (

@@ -9,6 +9,7 @@ import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { LocationCombobox } from "@/module-sdk";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
+import type { UnconfirmedPurchaseOrder } from "@/hooks/useOpenPurchaseOrders";
 import type { LocationPickerEmptyReason } from "@/modules/shared/lib/locationPickerOffer";
 import {
   partnerTypesFor,
@@ -73,11 +74,18 @@ interface Props {
   chosenLineCount: number;
   orderOptions: Array<{ id: string; number: string; lineCount: number }>;
   onOrderChange: (id: string) => void;
+
+  /** The supplier's draft and approval-waiting orders, not receivable yet. */
+  unconfirmedOrders: UnconfirmedPurchaseOrder[];
 }
 
 const PartnerCreateLayer = lazy(
   () => import("@/modules/warehouse/components/PartnerCreateLayer"),
 );
+
+// Most deliveries have no draft order behind them, so the phone downloads the
+// notice and its confirmation only when there is one to name.
+const UnconfirmedOrdersNotice = lazy(() => import("./UnconfirmedOrdersNotice"));
 
 /** Who the goods come from, with the way to ask for one that is not there yet. */
 function PartnerField({
@@ -136,6 +144,23 @@ function PartnerField({
   );
 }
 
+/** Whether the supplier's only orders are not open for receiving yet. */
+function showsUnconfirmedOrders(args: {
+  source: ReceiveSource;
+  partnerId: string;
+  ordersLoading: boolean;
+  chosenOrderNumber: string | null;
+  unconfirmedOrders: UnconfirmedPurchaseOrder[];
+}): boolean {
+  return (
+    args.source === "supplier" &&
+    Boolean(args.partnerId) &&
+    !args.ordersLoading &&
+    !args.chosenOrderNumber &&
+    args.unconfirmedOrders.length > 0
+  );
+}
+
 /** Where the goods come from and where they go, with the order note. */
 export function ReceiveHeaderFields({
   source,
@@ -166,6 +191,7 @@ export function ReceiveHeaderFields({
   chosenLineCount,
   orderOptions,
   onOrderChange,
+  unconfirmedOrders,
 }: Props) {
   const { t } = useTranslation("warehouse");
   // The form for a partner who does not exist yet stands under the whole row
@@ -178,6 +204,14 @@ export function ReceiveHeaderFields({
   // leads the screen, because the reader came for that delivery.
   const [searchParams] = useSearchParams();
   const openedFromOrder = Boolean(searchParams.get("order"));
+
+  const showsUnconfirmed = showsUnconfirmedOrders({
+    source,
+    partnerId,
+    ordersLoading,
+    chosenOrderNumber,
+    unconfirmedOrders,
+  });
 
   const orderNote = (() => {
     // Only a supplier's delivery can be waiting on a purchase order.
@@ -195,8 +229,13 @@ export function ReceiveHeaderFields({
         ? t("receive.orderAwaits", args)
         : t("receive.orderExpected", args);
     }
+    // Not a draft to name, and not a failed read to retry beside it: only a
+    // read that answered can say that nothing is waiting.
+    if (showsUnconfirmed || ordersError != null) return null;
     return t("receive.noOrderWaiting");
   })();
+
+  const hasOrderBlock = Boolean(orderNote) || showsUnconfirmed;
 
   const orderNoteBlock = (
     <>
@@ -231,12 +270,17 @@ export function ReceiveHeaderFields({
           )}
         </div>
       )}
+      {showsUnconfirmed && (
+        <Suspense fallback={null}>
+          <UnconfirmedOrdersNotice orders={unconfirmedOrders} />
+        </Suspense>
+      )}
     </>
   );
 
   return (
     <div className="space-y-4">
-      {openedFromOrder && orderNote && orderNoteBlock}
+      {openedFromOrder && hasOrderBlock && orderNoteBlock}
       <ChoiceGroup
         label={t("receive.source.label")}
         options={sourceOptions(t)}
@@ -315,7 +359,7 @@ export function ReceiveHeaderFields({
       {partnersError != null && (
         <InlineQueryError error={partnersError} onRetry={onRetryPartners} />
       )}
-      {!(openedFromOrder && orderNote) && orderNoteBlock}
+      {!(openedFromOrder && hasOrderBlock) && orderNoteBlock}
       {ordersError != null && (
         <InlineQueryError error={ordersError} onRetry={onRetryOrders} />
       )}

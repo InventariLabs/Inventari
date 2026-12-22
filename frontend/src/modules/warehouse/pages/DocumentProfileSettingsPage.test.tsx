@@ -1005,3 +1005,254 @@ describe("DocumentProfileSettingsPage — after the one-Save rework", () => {
     expect(screen.getByRole("tablist")).toHaveClass("flex-wrap");
   });
 });
+
+describe("DocumentProfileSettingsPage — the numbering preview follows the profile labels", () => {
+  const year = new Date().getFullYear();
+
+  it("shows the receipt label in the example the format hint writes", async () => {
+    server.use(
+      http.get("*/warehouse/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          numbering_format: "{TYPE_LABEL}/{YEAR}/{SEQ:04d}",
+          number_padding: 4,
+          type_labels: { IN: "PZ", OUT: "WZ" },
+        }),
+      ),
+    );
+    renderPage();
+    await screen.findByDisplayValue("{TYPE_LABEL}/{YEAR}/{SEQ:04d}");
+    await openSection("Numbering and prices");
+
+    expect(
+      await screen.findByText(new RegExp(`PZ/${year}/0001`)),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(new RegExp(`IN/${year}/0001`)),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps a label the page has no field for when it saves the table", async () => {
+    const puts: Array<Record<string, unknown>> = [];
+    server.use(
+      http.get("*/warehouse/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          type_labels: { IN: "PZ", OUT: "WZ", SO: "ZK" },
+        }),
+      ),
+      http.put("*/warehouse/profile", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        puts.push(body);
+        return HttpResponse.json({ ...profile, ...body });
+      }),
+    );
+    renderPage();
+    await screen.findByDisplayValue(profile.numbering_format);
+    await openSection("Numbering and prices");
+
+    await userEvent.type(screen.getByLabelText("Label for Receipt"), "2");
+    await userEvent.click(await saveButton());
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0].type_labels).toEqual({ IN: "PZ2", OUT: "WZ", SO: "ZK" });
+  });
+});
+
+describe("DocumentProfileSettingsPage — changing a label warns before the series restarts", () => {
+  function useTypesTheNumbersWith() {
+    server.use(
+      http.get("*/warehouse/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          numbering_format: "{TYPE_LABEL}/{YEAR}/{SEQ:04d}",
+          number_padding: 4,
+          type_labels: null,
+        }),
+      ),
+    );
+  }
+
+  it("warns while a label edit would change the number prefix, and goes quiet when undone", async () => {
+    useTypesTheNumbersWith();
+    renderPage();
+    await screen.findByDisplayValue("{TYPE_LABEL}/{YEAR}/{SEQ:04d}");
+    await openSection("Numbering and prices");
+
+    const labels = screen.getByLabelText("Label for Receipt");
+    expect(
+      screen.queryByText(/starts a new series at 0001/i),
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(labels, { target: { value: "PZ" } });
+    expect(
+      await screen.findByText(/starts a new series at 0001/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /already issued keep their old form/i,
+    );
+
+    fireEvent.change(labels, { target: { value: "" } });
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/starts a new series at 0001/i),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("says nothing when the numbering keeps every prefix", async () => {
+    server.use(
+      http.get("*/warehouse/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          numbering_format: "{TYPE}/{YEAR}/{SEQ:03d}",
+          type_labels: null,
+        }),
+      ),
+    );
+    renderPage();
+    await screen.findByDisplayValue(profile.numbering_format);
+    await openSection("Numbering and prices");
+
+    fireEvent.change(screen.getByLabelText("Label for Receipt"), {
+      target: { value: "PZ" },
+    });
+
+    expect(
+      screen.queryByText(/starts a new series at 0001/i),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("DocumentProfileSettingsPage — a type's own format decides the warning", () => {
+  function numberedBy(globalFormat: string, ownFormat: string) {
+    server.use(
+      http.get("*/warehouse/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          numbering_format: globalFormat,
+          number_padding: 3,
+          type_labels: { IN: "PZ" },
+        }),
+      ),
+      http.get("*/warehouse/settings/type-configs", () =>
+        HttpResponse.json({
+          items: [{ document_type: "IN", sequence_format: ownFormat }],
+          total: 1,
+        }),
+      ),
+    );
+  }
+
+  it("warns on a label change when the receipt's own format writes the label", async () => {
+    numberedBy("{TYPE}/{YEAR}/{SEQ:03d}", "{TYPE_LABEL}/{YEAR}/{SEQ:04d}");
+    renderPage();
+    await screen.findByDisplayValue("{TYPE}/{YEAR}/{SEQ:03d}");
+    await openSection("Numbering and prices");
+    // the receipt's own format has to be known before the label is edited
+    await screen.findByText(/PZ\/\d{4}\/0001/);
+
+    fireEvent.change(screen.getByLabelText("Label for Receipt"), {
+      target: { value: "PZ2" },
+    });
+
+    expect(
+      await screen.findByText(/starts a new series at 0001/i),
+    ).toBeInTheDocument();
+  });
+
+  it("stays quiet when the receipt's own format ignores the label the global one writes", async () => {
+    numberedBy("{TYPE_LABEL}/{YEAR}/{SEQ:03d}", "{TYPE}/{YEAR}/{SEQ:04d}");
+    renderPage();
+    await screen.findByDisplayValue("{TYPE_LABEL}/{YEAR}/{SEQ:03d}");
+    await openSection("Numbering and prices");
+    await screen.findByText(/IN\/\d{4}\/0001/);
+
+    fireEvent.change(screen.getByLabelText("Label for Receipt"), {
+      target: { value: "PZ2" },
+    });
+
+    expect(
+      screen.queryByText(/starts a new series at 0001/i),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("DocumentProfileSettingsPage — a label edit before the type formats are known", () => {
+  function receiptLabelledPZ() {
+    server.use(
+      http.get("*/warehouse/profile", () =>
+        HttpResponse.json({
+          ...profile,
+          numbering_format: "{TYPE}/{YEAR}/{SEQ:03d}",
+          number_padding: 3,
+          type_labels: { IN: "PZ" },
+        }),
+      ),
+    );
+  }
+
+  it("warns while the type formats are still loading", async () => {
+    receiptLabelledPZ();
+    server.use(
+      http.get("*/warehouse/settings/type-configs", async () => {
+        await new Promise(() => {});
+        return HttpResponse.json({ items: [], total: 0 });
+      }),
+    );
+    renderPage();
+    await screen.findByDisplayValue("{TYPE}/{YEAR}/{SEQ:03d}");
+    await openSection("Numbering and prices");
+
+    fireEvent.change(screen.getByLabelText("Label for Receipt"), {
+      target: { value: "PZ2" },
+    });
+
+    expect(
+      await screen.findByText(/starts a new series at 0001/i),
+    ).toBeInTheDocument();
+  });
+
+  it("warns when the type formats cannot be read", async () => {
+    receiptLabelledPZ();
+    server.use(
+      http.get("*/warehouse/settings/type-configs", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    renderPage();
+    await screen.findByDisplayValue("{TYPE}/{YEAR}/{SEQ:03d}");
+    await openSection("Numbering and prices");
+
+    fireEvent.change(screen.getByLabelText("Label for Receipt"), {
+      target: { value: "PZ2" },
+    });
+
+    expect(
+      await screen.findByText(/starts a new series at 0001/i),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("DocumentProfileSettingsPage — applying a preset names the numbering warning", () => {
+  it("asks before a preset can restart a document series, saying so", async () => {
+    server.use(
+      http.get("*/warehouse/profile/presets", () =>
+        HttpResponse.json(["Simple", "UK Warehouse"]),
+      ),
+    );
+    confirmMock.mockResolvedValueOnce(false);
+    renderPage();
+    await screen.findByDisplayValue(profile.numbering_format);
+    await openSection("Ready-made setup");
+
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Apply preset" }),
+      "UK Warehouse",
+    );
+
+    await waitFor(() => expect(confirmMock).toHaveBeenCalled());
+    const question = confirmMock.mock.calls[0][0] as { message: string };
+    expect(question.message).toMatch(/new series at 0001/i);
+    expect(question.message).toMatch(/already issued keep their old form/i);
+  });
+});
