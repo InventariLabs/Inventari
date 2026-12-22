@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Price fields on the new purchase order and the price list form keep both
+  decimals (2.80, not 2.8) and name the currency inside the field, and a
+  document line shows a large price whole instead of cutting its last digit.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they

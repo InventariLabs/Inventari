@@ -172,9 +172,7 @@ export function POLinesSection({
     item: t("form.lineProduct"),
     quantity: t("form.lineQuantity"),
     unitColumn: t("form.lineUnit"),
-    unitPrice: currency
-      ? `${t("form.lineUnitPrice")} (${currency})`
-      : t("form.lineUnitPrice"),
+    unitPrice: t("form.lineUnitPrice"),
     lineValue: t("form.lineSubtotal"),
     taxRate: t("form.lineTaxRate"),
     removeLine: t("form.removeLine"),
@@ -298,6 +296,7 @@ export function POLinesSection({
           : undefined
       }
       totalsCurrency={currency}
+      priceCurrency={currency}
       dateLang={dateLang}
       formatLineValue={formatLineValue}
       onAddLine={onAddLine}
