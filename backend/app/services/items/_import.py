@@ -769,6 +769,7 @@ class _RowResult:
         'product',
         'matched_by',
         'added_because',
+        'of_the_sheet',
     )
 
     def __init__(
@@ -783,6 +784,7 @@ class _RowResult:
         product: str | None = None,
         matched_by: ImportMatchedBy | None = None,
         added_because: ImportAddedBecause | None = None,
+        of_the_sheet: bool = False,
     ) -> None:
         self.outcome = outcome
         self.error = error
@@ -797,12 +799,14 @@ class _RowResult:
         self.product = product
         self.matched_by = matched_by
         self.added_because = added_because
+        #: The product it was matched to is one an earlier row of the sheet made.
+        self.of_the_sheet = of_the_sheet
 
     def told(self, row_num: int) -> dict[str, object]:
         """The row as the result lists it (``ImportRowOutcome``)."""
         outcome: str = self.outcome
         if outcome == 'imported':
-            outcome = 'joined' if self.matched_by else 'added'
+            outcome = 'joined' if self.matched_by and not self.of_the_sheet else 'added'
         return {
             'row': row_num,
             'name': self.name,
@@ -1141,9 +1145,11 @@ async def _import_one_row(
     # A new product's second shelf joins the one its first shelf made, so the
     # first says whether the row met a product that was here before it.
     met = products[0]
-    # A product an earlier row of the sheet made was not here before the file:
-    # the row is listed as added, with nothing it was matched to.
-    matched = met.matched_by if not met.made_by_sheet else None
+    # A product an earlier row of the sheet made was not here before the file,
+    # so the row is listed as added. Under its own name there is nothing to
+    # say; under another name (a barcode the earlier row wore) the record went
+    # under that product, and the row says which and why.
+    matched = None if met.made_by_sheet and met.name == name else met.matched_by
     return _RowResult(
         outcome='imported',
         records=len(shelves),
@@ -1153,6 +1159,7 @@ async def _import_one_row(
         product=met.name if matched else None,
         matched_by=matched,
         added_because=added_because if matched else None,
+        of_the_sheet=met.made_by_sheet,
     )
 
 

@@ -209,3 +209,26 @@ class TestAnImportListsWhatBecameOfEachRow:
 
         assert [r.row for r in result.rows if r.outcome == 'joined'] == []
         assert result.joined_earlier == result.joined_existing
+
+    @pytest.mark.parametrize('mode', ['add', 'skip', 'overwrite'])
+    async def test_a_row_under_another_name_goes_under_the_product_the_sheet_made(
+        self, real_async_db_session, async_test_user, mode
+    ):
+        result = await _upload(
+            real_async_db_session,
+            async_test_user,
+            [
+                _row('Mint', Barcode=_CODE),
+                _row('Another mint', 'Shelf B', Barcode=_CODE),
+            ],
+            mode,
+        )
+
+        # Not a product from before the file, yet the record went under Mint
+        # and the row says so, and by what.
+        assert _told(result) == [
+            (1, 'Mint', 'added', None, None, None),
+            (2, 'Another mint', 'added', 'Mint', 'barcode', None),
+        ]
+        assert result.joined_earlier == 1
+        assert _adds_up(result), result

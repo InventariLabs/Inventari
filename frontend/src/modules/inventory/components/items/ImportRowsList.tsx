@@ -68,7 +68,8 @@ function RowsOfOneOutcome({ heading, rows }: { heading: string; rows: Row[] }) {
   );
 }
 
-/** Why the row ended where it did; a row that made a new product has none. */
+/** Why the row ended where it did; a row that made a new product, or went under a product of
+ *  its own name that the sheet made, has none. */
 function RowReason({ row }: { row: Row }) {
   const { t } = useTranslation(["items"]);
   const { name, product, matched_by, added_because, outcome } = row;
@@ -78,7 +79,7 @@ function RowReason({ row }: { row: Row }) {
     t(`items:import.rows.matchedBy.${matched_by}`, { product }),
     // i18n-keys: new_location | records_written
     added_because ? t(`items:import.rows.because.${added_because}`) : null,
-    outcome === "joined" && name !== product
+    (outcome === "joined" || outcome === "added") && name !== product
       ? t("items:import.rows.nameNotUsed", { product })
       : null,
     outcome === "updated" && name !== product

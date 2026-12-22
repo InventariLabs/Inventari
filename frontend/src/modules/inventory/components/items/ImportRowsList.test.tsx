@@ -71,6 +71,25 @@ describe("ImportRowsList", () => {
     );
   });
 
+  it("names the product of the sheet a row under another name went under", () => {
+    render(
+      <ImportRowsList
+        rows={[
+          {
+            row: 2,
+            name: "Another mint",
+            outcome: "added",
+            product: "Mint",
+            matched_by: "barcode",
+          },
+        ]}
+      />,
+    );
+    expect(lineOf("Another mint")).toHaveTextContent(
+      "Matched to “Mint” by its barcode. The record is called “Mint”; the row's name was not used.",
+    );
+  });
+
   it("shows the first rows of a long sheet and the rest on request", () => {
     const rows = Array.from({ length: 25 }, (_, i): Row => ({
       row: i + 1,
