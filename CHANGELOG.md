@@ -20,7 +20,9 @@ says what the release does rather than what changed since them.
   card headings fit the screen. Sales and Rentals reach their views from the
   bottom bar instead of a second row of tabs, a tab strip scrolls to the open
   tab, and a document layout preview can be opened at paper size. On a wide
-  screen, long location paths, movement dates and names read in full too.
+  screen, long location paths, movement dates and names read in full too, and
+  a location's product list names the category and shelf under each product, so
+  the row's actions are no longer cut off.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.

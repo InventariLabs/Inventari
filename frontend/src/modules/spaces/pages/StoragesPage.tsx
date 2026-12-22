@@ -302,7 +302,7 @@ export default function StoragesPage() {
       />
       {hiddenNotice}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] xl:grid-cols-[minmax(280px,396px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] min-[1440px]:grid-cols-[minmax(280px,396px)_minmax(0,1fr)]">
         <aside className="hidden md:block">
           <div className="sticky top-4 rounded-xl border border-border bg-surface-card p-3">
             <StorageTreePanel
