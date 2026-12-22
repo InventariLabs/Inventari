@@ -174,6 +174,63 @@ const timersInEffects = {
   },
 };
 
+// ─── Local rule: a path that climbs three levels goes through `@/` ───────
+// `no-restricted-imports` cannot carry this: the overrides below replace or
+// switch off its options for most of the tree. The module mocks of vitest
+// name a module the way an import does. An `import.meta.glob` pattern and a
+// path handed to the file system name files, not modules, and are not read.
+const MOCK_FNS = new Set([
+  "mock",
+  "doMock",
+  "unmock",
+  "doUnmock",
+  "importActual",
+  "importMock",
+]);
+
+const noDeepRelativeImport = {
+  meta: {
+    type: "problem",
+    docs: { description: "an import three or more levels up uses the @/ alias" },
+    schema: [],
+    messages: {
+      deep: 'Import "{{path}}" through the @/ alias: a path three or more levels up breaks when either file moves (frontend/AGENTS.md §5).',
+    },
+  },
+  create(context) {
+    const check = (source) => {
+      if (
+        typeof source?.value === "string" &&
+        source.value.startsWith("../../../")
+      ) {
+        context.report({
+          node: source,
+          messageId: "deep",
+          data: { path: source.value },
+        });
+      }
+    };
+    const checkSource = (node) => check(node.source);
+    return {
+      ImportDeclaration: checkSource,
+      ExportNamedDeclaration: checkSource,
+      ExportAllDeclaration: checkSource,
+      ImportExpression: checkSource,
+      TSImportType: checkSource,
+      "CallExpression[callee.object.name='vi']"(node) {
+        if (MOCK_FNS.has(node.callee.property.name)) check(node.arguments[0]);
+      },
+    };
+  },
+};
+
+const localRules = {
+  rules: {
+    "timers-in-effects": timersInEffects,
+    "no-deep-relative-import": noDeepRelativeImport,
+  },
+};
+
 export default tseslint.config(
   // ─── Global ignores (replaces .eslintignore) ───────────────────────────
   {
@@ -396,15 +453,20 @@ export default tseslint.config(
     },
   },
 
+  // ─── Local rule: deep relative imports go through `@/`, tests included ─
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    plugins: { "local-rules": localRules },
+    rules: { "local-rules/no-deep-relative-import": "error" },
+  },
+
   // ─── Local rule: timers outside effects must be owned ──────────────────
   // Test files are excluded on purpose: specs arm timers deliberately under
   // fake timers, and the app-oriented lint does not judge them.
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/**/*.test.*", "src/test/**", "src/__mocks__/**"],
-    plugins: {
-      "local-rules": { rules: { "timers-in-effects": timersInEffects } },
-    },
+    plugins: { "local-rules": localRules },
     rules: {
       "local-rules/timers-in-effects": [
         "error",
