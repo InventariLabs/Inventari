@@ -17401,6 +17401,11 @@ export interface components {
             /** Approval Required */
             approval_required: boolean;
             /**
+             * Value Unknown
+             * @default false
+             */
+            value_unknown: boolean;
+            /**
              * Workflow Configured
              * @default false
              */
@@ -28790,6 +28795,8 @@ export interface components {
             quantity_ordered: string;
             /** Quantity Received */
             quantity_received: string;
+            /** Quantity Held */
+            quantity_held?: string | null;
             /** Unit Price */
             unit_price: string | null;
             /** Uom Id */

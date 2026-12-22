@@ -137,8 +137,14 @@ class TestItemMovementsAreRecorded:
 
         entries = await _entries(real_async_client, admin, target_type='item')
         entry = next(e for e in entries if e['action'] == 'MOVE')
-        assert entry['snapshot']['before']['location'] == 'Kitchen Freezer'
-        assert entry['snapshot']['after']['location'] == 'Freezer B'
+        assert entry['snapshot']['before'] == {
+            'storage_location_id': str(async_test_storage_location.id),
+            'storage_location_name': 'Kitchen Freezer',
+        }
+        assert entry['snapshot']['after'] == {
+            'storage_location_id': str(second_location.id),
+            'storage_location_name': 'Freezer B',
+        }
 
     async def test_a_use_is_recorded_with_its_reason(
         self, real_async_client, admin, created_item

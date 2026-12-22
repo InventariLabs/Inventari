@@ -60762,6 +60762,11 @@
             "type": "boolean",
             "title": "Approval Required"
           },
+          "value_unknown": {
+            "type": "boolean",
+            "title": "Value Unknown",
+            "default": false
+          },
           "workflow_configured": {
             "type": "boolean",
             "title": "Workflow Configured",
@@ -93724,6 +93729,17 @@
           "quantity_received": {
             "type": "string",
             "title": "Quantity Received"
+          },
+          "quantity_held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Held"
           },
           "unit_price": {
             "anyOf": [

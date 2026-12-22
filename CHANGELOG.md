@@ -17,6 +17,49 @@ says what the release does rather than what changed since them.
 - Opening one package out of several now sends `item.updated` for the record
   it came from. Only the new record was announced, so a receiver counted the
   package twice.
+- On a phone, a module's name in the header wraps onto a second line
+  instead of ending in an ellipsis, so the whole name stays readable
+  while the switch still ends before the search button.
+- On the rentals booking sheet, the quantity buttons are announced as
+  Decrease and Increase instead of Less and More, so their names no longer
+  collide with the phone navigation's More button.
+- The audit log reads in words. A module's row says whether it was switched on
+  or off instead of printing the organization's id, places are named by their
+  whole path, a move from the place for used-up or lost stock names it as the
+  product screens do, an approval threshold carries its currency, and deletion
+  and equipment fields use the wording of their screens. A record that a
+  receipt creates links back to that receipt, and the actor-type filter says
+  what it filters. **Breaking** for a script reading `GET /audit-log`: a move
+  states each side as `storage_location_id` and `storage_location_name` where
+  it had `location`; entries already written keep `location`.
+- Empty and dead-end screens say what to do next. Approvals names the missing
+  workflow, filtered stock and movement lists offer to clear the filters, an
+  order with no receipts leads back to the order, and a view-only account reads
+  the organization's currency and time zone and is not offered the sales import.
+- Small gaps in feedback are closed: today is marked on the production plan,
+  a missing ingredient is named, a sales task names its customer, issuing an
+  asset says to whom, controls with nothing to act on are disabled, and stock
+  rows sort by the full location path.
+- Background event handlers, persistent jobs and live notifications recover
+  by themselves when Redis is unavailable at startup, restarts while the
+  backend runs, or loses its stream consumer groups: events and jobs written
+  while the group is missing are handled once it comes back, and published
+  notifications reach open sockets again without restarting the backend.
+- Receive goods names a supplier's draft purchase order instead of saying no
+  order is waiting, and offers to open or confirm it. An order waiting for
+  approval is named too and opens from there.
+- Receiving damaged goods: a receipt with a damaged or held quantity can be
+  saved as a draft, which keeps it until the goods are booked: undoing a count,
+  skipping the line or discarding the scans does not release it. The draft's
+  form shows it and can clear it, and a completed line that arrived short names
+  the missing quantity beside the held one. The phone calls
+  it by the same name as the desktop and asks for its reason, asks why a count
+  is short of the order, and offers no surplus reason for a shortage. A
+  purchase order says how much of what it received arrived damaged or on hold.
+  In the API, a receiving count that leaves `held_quantity` out now keeps what
+  the line already holds, and creating or editing a receipt stores
+  `held_quantity` and refuses one that cannot be. A document waiting for
+  approval because none of its lines has a price now says so.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
@@ -31,6 +74,16 @@ says what the release does rather than what changed since them.
   on its meal in the planner, where it can be resumed, and the week view marks
   today. An integration that completes a picking with nothing taken now gets
   `cancelled` back instead of `completed`.
+- Correcting a product's purchase price now reaches the stock on hand. Its
+  open cost layers move with the corrected price, keeping any freight already
+  on them, so stock value, its valuation rate, a recipe's "from stock" price
+  and the costs of batches made from it follow the correction instead of
+  keeping the old figure; another record of the same product keeps its own
+  value, stock split between shelves by a partial transfer or by opening one
+  package keeps its shares apart, and what already left stock keeps the cost it left at. Layers from
+  before the change and receipts posted by modules follow their record too.
+  Bulk edits and imports that change the price do the same, the product form
+  says so, and clearing the price leaves stock value alone.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without

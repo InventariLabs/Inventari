@@ -417,3 +417,21 @@ describe("POLinesCard — one gutter for title, rows and totals", () => {
     }
   });
 });
+
+describe("POLinesCard — goods that arrived damaged or on hold", () => {
+  it("names the held part beside what was received", () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    renderCard([
+      line({ quantity_received: "4.000", quantity_held: "2.000" }),
+      line({ id: "line-2", line_number: 2, quantity_held: "0" }),
+    ]);
+
+    expect(
+      screen.getAllByText("Damaged or on hold on arrival: 2 pcs."),
+    ).toHaveLength(1);
+  });
+});

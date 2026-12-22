@@ -71,8 +71,8 @@ const TRANSPORT: WmsSessionTransport<WmsReceiveSession, WmsReceiveLine> = {
   takeOver: (documentId, sessionId) =>
     documentsReceivingApi.wmsReceivingTakeOver(documentId, sessionId),
   linesOf: (session) => session.lines,
-  // Undo leaves nothing set aside either: the server clears the quarantined
-  // part and its reason with the count.
+  // The part this session set aside goes with the count. What the receipt
+  // stated before it is read back from the server after an undo.
   clearedLine: (line, status) => ({
     ...line,
     status,
@@ -201,7 +201,7 @@ export function useWmsReceiving(documentId: string) {
       code?: string,
       reason?: string,
       replaceScans = false,
-      heldQuantity = 0,
+      heldQuantity?: number,
       tracking?: WmsReceiveCountTracking,
       confirmSurplus = false,
     ): Promise<WmsReceiveScanResult | null> => {
@@ -255,6 +255,13 @@ export function useWmsReceiving(documentId: string) {
         const lineStatus: WmsReceiveLine["status"] = isFullReceive
           ? "received"
           : "short";
+        // A count that says nothing about held goods keeps what the line
+        // holds, as far as the count reaches: what the server does.
+        const held =
+          heldQuantity ??
+          Math.min(Number(line?.held_quantity ?? 0), receivedQty);
+        const heldCode =
+          heldQuantity === undefined ? line?.discrepancy_code : code;
         setState({
           phase: result.session_complete ? "completed" : "active",
           session: live,
@@ -264,10 +271,10 @@ export function useWmsReceiving(documentId: string) {
                   ...ln,
                   status: lineStatus,
                   received_quantity: receivedQty,
-                  held_quantity: heldQuantity,
+                  held_quantity: held,
                   // The reason travels with the quantity it explains.
-                  discrepancy_code: (heldQuantity > 0
-                    ? (code ?? null)
+                  discrepancy_code: (held > 0
+                    ? (heldCode ?? null)
                     : null) as WmsReceiveLine["discrepancy_code"],
                 }
               : ln,
@@ -320,6 +327,17 @@ export function useWmsReceiving(documentId: string) {
       // and the next action reads the session again anyway.
     }
   }, [documentId, state.session, setState]);
+
+  const { undoLine: undoOnSession } = session;
+  /** Undo a line, then read what the receipt itself holds back of it. */
+  const undoLine = useCallback(
+    async (lineId: string): Promise<boolean> => {
+      const undone = await undoOnSession(lineId);
+      if (undone) await refreshPlans();
+      return undone;
+    },
+    [undoOnSession, refreshPlans],
+  );
 
   /**
    * "The rest did not come": close every open line with what arrived of it
@@ -395,7 +413,7 @@ export function useWmsReceiving(documentId: string) {
     confirmShortReceive,
     skipLine: session.skipLine,
     finishWithoutRest,
-    undoLine: session.undoLine,
+    undoLine,
     completeSession: session.completeSession,
     cancelSession: session.cancelSession,
     heldSession: session.heldSession,

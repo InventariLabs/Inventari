@@ -244,6 +244,42 @@ class TestACompletedRunIsTakenBack:
         assert [Decimal(m['quantity']) for m in taken_off] == [Decimal('2')]
         assert _drift(client, mk_auth_headers) == (0, 0)
 
+    def test_the_ingredients_go_back_against_their_records_cost_layer(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+        plum_butter: dict[str, Any],
+    ) -> None:
+        """Putting an ingredient back names the record it returns to.
+
+        A later correction of that record's purchase price reaches the stock
+        it holds; a layer posted without the record id would be skipped.
+        """
+        run = _run(client, mk_auth_headers, plum_butter['butter'], mk_output_loc, '2')
+        response = client.post(f'{ORDERS}/{run["id"]}/reverse', headers=mk_auth_headers)
+        assert response.status_code == 200, response.text
+
+        db_session.expire_all()
+        layers = db_session.scalars(
+            select(StockValuationLayer).where(
+                StockValuationLayer.organization_id
+                == plum_butter['plums'].organization_id,
+                StockValuationLayer.product_template_id == plum_butter['plums'].id,
+                StockValuationLayer.direction == 'IN',
+                StockValuationLayer.remaining_qty > 0,
+            )
+        ).all()
+        record_ids = {
+            plum_butter['early_plums'],
+            plum_butter['late_plums'],
+        }
+        assert all(layer.item_id in record_ids for layer in layers)
+        returned = [layer for layer in layers if layer.internal]
+        assert len(returned) == 2
+        assert {layer.item_id for layer in returned} == record_ids
+
     def test_the_output_record_the_reversal_empties_leaves_the_products_list(
         self,
         client: TestClient,

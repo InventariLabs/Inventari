@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
 import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
 import type { ReceiveDraftLine } from "../receive/receiveDraft";
+import type { DocumentCreate } from "@/modules/warehouse/types";
 import { formatDate } from "@/utils/formatters";
 import { addDays, format } from "date-fns";
 
@@ -180,12 +181,12 @@ function draft(overrides: Partial<ReceiveDraftLine> = {}): ReceiveDraftLine {
   };
 }
 
-const payload = { type: "IN", lines: [] };
+const payload: DocumentCreate = { type: "IN", lines: [] };
 
 function renderPending(
   lines = [draft()],
   onClose = vi.fn(),
-  buildPayload = vi.fn(() => payload),
+  buildPayload = vi.fn((): DocumentCreate => payload),
 ) {
   return render(
     <WmsReceivingPending
@@ -606,6 +607,38 @@ describe("WmsReceivingPending", () => {
     expect(stored.action.quantity).toBe(4);
     expect(stored.action.tracking).toEqual(
       expect.objectContaining({ batch_number: "L-7" }),
+    );
+  });
+
+  it("writes what the first count holds back on the receipt it creates", async () => {
+    const user = userEvent.setup();
+    const build = vi.fn((): DocumentCreate => ({
+      type: "IN",
+      lines: [{ product_template_id: "tpl-rice", expected_quantity: "3" }],
+    }));
+    renderPending([draft()], vi.fn(), build);
+    const card = await screen.findByRole("region", { name: "Rice" });
+    const count = within(card).getByRole("spinbutton", {
+      name: "How many of Rice arrived",
+    });
+    await user.clear(count);
+    await user.type(count, "3");
+    await user.click(
+      screen.getByRole("button", { name: "Some of it is damaged or on hold" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Record received quantity",
+    });
+    await user.type(within(sheet).getByTestId("short-receive-held"), "1");
+
+    await user.click(within(sheet).getByRole("button", { name: /Confirm/ }));
+
+    await waitFor(() => expect(state.create).toHaveBeenCalledTimes(1));
+    expect(state.create.mock.calls[0][0].data.lines[0]).toEqual(
+      expect.objectContaining({
+        held_quantity: 1,
+        discrepancy_code: "DAMAGE",
+      }),
     );
   });
 

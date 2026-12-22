@@ -1,6 +1,7 @@
 import type { OnHand } from "@/modules/shared/components/OnHandNote";
 import type { DocumentMetaData, DraftLineView } from "@/lib/moduleRegistry";
 import type { PartnerRole } from "@/hooks/partnerRoles";
+import type { DocumentDiscrepancyCode } from "@/modules/warehouse/types";
 
 /** A line of the receipt form while it is being typed — not the wire's `ReceiptLineSchema`. */
 export interface ReceiptDraftLine {
@@ -20,6 +21,13 @@ export interface ReceiptDraftLine {
   notes: string;
   unit_price?: string;
   tax_rate?: string;
+  /** What a saved receipt draft holds back of the line, and why. The form
+   *  shows it, can clear it, and sends it back with every save. */
+  held?: {
+    quantity: number;
+    code: DocumentDiscrepancyCode;
+    reason?: string;
+  };
   /** Other modules' fields on the line, sent back with it on every save. */
   meta_data?: DocumentMetaData;
   /** What stock held of the picked row; shown under the line, never sent. */

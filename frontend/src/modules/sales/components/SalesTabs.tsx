@@ -16,7 +16,10 @@ import { SALES_VIEWS } from "../lib/views";
  */
 export function SalesTabs() {
   const { t } = useTranslation("sales");
-  const withMargin = useHasPermission("sales:margin");
+  const held = {
+    "sales:margin": useHasPermission("sales:margin"),
+    "sales:write": useHasPermission("sales:write"),
+  };
   return (
     <nav
       aria-label={t("tabs.label")}
@@ -25,7 +28,7 @@ export function SalesTabs() {
       <ScrollRow className="flex items-center gap-1">
         <ul className="m-0 flex list-none items-center gap-1 p-0">
           {SALES_VIEWS.filter(
-            (view) => !("permission" in view) || withMargin,
+            (view) => !("permission" in view) || held[view.permission],
           ).map((view) => (
             <li key={view.to} className="shrink-0">
               <NavLink

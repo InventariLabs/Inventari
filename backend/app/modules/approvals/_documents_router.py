@@ -255,8 +255,13 @@ async def get_document_approval_requirement(
         if required and workflow is not None
         else None
     )
+    value_unknown = (
+        required
+        and await warehouse_documents().document_value_unknown_async(db, org_id, doc_id)
+    )
     return DocumentApprovalRequirement(
         approval_required=required,
+        value_unknown=value_unknown,
         workflow_configured=workflow is not None,
         approval_solvable=verdict is None or verdict.solvable,
         undecidable_reason=None if verdict is None else verdict.undecidable_reason,

@@ -139,7 +139,7 @@ describe("ExecutionLineCard — held back goods", () => {
     render(<ExecutionLineCard {...makeProps()} isReceipt />);
 
     expect(
-      screen.getByRole("spinbutton", { name: /heldQuantityLabel/i }),
+      screen.getByRole("spinbutton", { name: /receive\.heldQuantity/i }),
     ).toBeInTheDocument();
   });
 
@@ -189,7 +189,7 @@ describe("ExecutionLineCard — held back goods", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps the surplus reason on a receipt", () => {
+  it("offers a short receipt no surplus reason", () => {
     render(
       <ExecutionLineCard
         {...makeProps()}
@@ -200,15 +200,15 @@ describe("ExecutionLineCard — held back goods", () => {
     );
 
     expect(
-      screen.getByRole("option", { name: /discrepancyCodes.SURPLUS/i }),
-    ).toBeInTheDocument();
+      screen.queryByRole("option", { name: /discrepancyCodes.SURPLUS/i }),
+    ).toBeNull();
   });
 
   it("does not offer to hold goods back on a dispatch", () => {
     render(<ExecutionLineCard {...makeProps()} isReceipt={false} />);
 
     expect(
-      screen.queryByRole("spinbutton", { name: /heldQuantityLabel/i }),
+      screen.queryByRole("spinbutton", { name: /receive\.heldQuantity/i }),
     ).toBeNull();
   });
 });

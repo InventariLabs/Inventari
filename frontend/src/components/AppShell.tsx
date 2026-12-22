@@ -336,11 +336,11 @@ export default function AppShell() {
       </a>
       {/* ── Top Bar ────────────────────────────────────────────────── */}
       <header
-        className="fixed top-0 left-0 right-0 z-[var(--z-app-bar)] h-14 bg-surface-card border-b border-border flex items-center px-3 lg:px-4 gap-2"
+        className="fixed top-0 left-0 right-0 z-[var(--z-app-bar)] h-14 bg-surface-card border-b border-border flex items-center px-3 lg:px-4 gap-1 sm:gap-2"
         onClickCapture={guardClick}
       >
         {/* ── Left: Logo + module breadcrumb ── */}
-        <div className="flex items-center gap-1.5 min-w-0 flex-1 md:flex-none">
+        <div className="flex items-center gap-0.5 sm:gap-1.5 min-w-0 flex-1 md:flex-none">
           {activeModule?.launcher ? (
             <>
               {!atFocusHome && (
@@ -390,7 +390,10 @@ export default function AppShell() {
         <div className="hidden md:block flex-1" />
 
         {/* ── Right: actions ── */}
-        <div className="flex items-center gap-1 shrink-0">
+        {/* A phone's header spends its width on the module's name: the
+            gaps close up there, and the 44 px targets keep their icons
+            apart. */}
+        <div className="flex items-center sm:gap-1 shrink-0">
           <Button
             onClick={() => setCmdOpen(true)}
             variant="outline"
