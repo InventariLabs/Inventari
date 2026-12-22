@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { lineFieldErrors } from "@/modules/warehouse/components/documentFormShared";
 import { lineExtraFor } from "@/modules/warehouse/components/WorkspaceFormSlots";
@@ -49,6 +49,11 @@ export function ActionLines({
 }: ActionLinesProps) {
   const { t } = useTranslation("warehouse");
   const { workspace } = draft;
+  const { removeBlankLines } = workspace;
+  // Blank rows added on a wider screen have no place in the phone's list.
+  useEffect(() => {
+    if (phone) removeBlankLines();
+  }, [phone, removeBlankLines, workspace.lines.length]);
   if (!phone)
     return (
       <Suspense fallback={null}>

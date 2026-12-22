@@ -476,6 +476,18 @@ export function useDocumentWorkspaceState({
     setLines((prev) => prev.filter((_, lineIndex) => lineIndex !== index));
   }, []);
 
+  // The phone lists only rows with goods named, so a blank row added on a
+  // wider screen would count and block with nothing on screen to show it.
+  // The opening row stays: it is not counted and the list may not be empty.
+  const removeBlankLines = useCallback(() => {
+    setLines((prev) => {
+      const kept = prev.filter(
+        (line) => line.opening || !!line.item_id || !!line.name.trim(),
+      );
+      return kept.length === prev.length ? prev : kept;
+    });
+  }, []);
+
   const setLineMetaData = useCallback(
     (key: string, ...change: Parameters<SetMetaData>) =>
       setLines((prev) => withLineMetaData(prev, key, ...change)),
@@ -753,6 +765,7 @@ export function useDocumentWorkspaceState({
     consolidateLines,
     addEmptyLine,
     removeLine,
+    removeBlankLines,
     updateLine,
     toCreatePayload,
     toUpdatePayload,

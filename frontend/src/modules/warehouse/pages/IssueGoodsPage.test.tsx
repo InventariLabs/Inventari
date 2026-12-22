@@ -518,6 +518,31 @@ describe("IssueGoodsPage", () => {
     expect(postMutate).not.toHaveBeenCalled();
   });
 
+  it("leaves no unseen blank rows behind when the screen narrows to a phone", async () => {
+    const user = userEvent.setup();
+    const view = renderPage();
+    const addLine = await screen.findByRole("button", { name: "Add line" });
+    await user.click(addLine);
+    await user.click(addLine);
+    expect(screen.getByText("3 lines")).toBeInTheDocument();
+
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    view.rerender(
+      <PageHeaderContext.Provider
+        value={{ data: { title: "", actions: null }, setHeader: vi.fn() }}
+      >
+        <IssueGoodsPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    expect(await screen.findByText("0 lines")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Issue to the customer" }),
+    );
+    expect(screen.getByText("No lines added yet")).toBeInTheDocument();
+    expect(postMutate).not.toHaveBeenCalled();
+  });
+
   it("counts a blank row added after the opening one was removed", async () => {
     const user = userEvent.setup();
     renderPage();
