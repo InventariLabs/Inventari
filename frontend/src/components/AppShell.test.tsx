@@ -533,6 +533,20 @@ describe("AppShell — the notification strip stays under the top bar", () => {
     return token ? tier(token) : NaN;
   };
 
+  it("carries the demo notice on a demo instance", async () => {
+    server.use(
+      http.get("*/api/v1/auth/init-status", () =>
+        HttpResponse.json({ initialized: true, is_demo: true }),
+      ),
+    );
+    const { container } = renderShell();
+
+    const notice = await screen.findByText(/no real data/i);
+    expect(container.querySelector("main > div.sticky")).toContainElement(
+      notice,
+    );
+  });
+
   it("takes a tier from the layer system that is lower than the bar's", () => {
     const { container } = renderShell();
 
