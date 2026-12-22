@@ -14303,7 +14303,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "created" | "checkout" | "checkin" | "maintenance" | "status_changed" | "attestation_disputed";
+            kind: "created" | "checkout" | "checkin" | "maintenance" | "status_changed" | "record_changed" | "attestation_disputed";
             /** Id */
             id?: string | null;
             /** Date */
@@ -14342,6 +14342,12 @@ export interface components {
             old_status?: string | null;
             /** New Status */
             new_status?: string | null;
+            /** Action */
+            action?: string | null;
+            /** Changes */
+            changes?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** AssetTimelineResponse */
         AssetTimelineResponse: {
@@ -24464,6 +24470,16 @@ export interface components {
             ended_at: string | null;
             /** Shipped On */
             shipped_on: string | null;
+            /** Payment State */
+            payment_state: string;
+            /** Paid */
+            paid: string;
+            /** Owed Now */
+            owed_now: string;
+            /** Balance To Return */
+            balance_to_return: string;
+            /** Due On */
+            due_on: string | null;
             /** Customer Reference */
             customer_reference: string | null;
             /** Note */
@@ -24475,6 +24491,8 @@ export interface components {
         };
         /** PageOrderLine */
         PageOrderLine: {
+            /** Product Id */
+            product_id: string | null;
             /** Name */
             name: string;
             /** Unit */
@@ -27594,6 +27612,8 @@ export interface components {
             merged?: boolean | null;
             /** Location Name */
             location_name?: string | null;
+            /** Location Id */
+            location_id?: string | null;
             /** At Partner Name */
             at_partner_name?: string | null;
             /** Name */
@@ -32080,6 +32100,8 @@ export interface components {
             customer_reference?: string | null;
             /** Note */
             note?: string | null;
+            /** Replaces */
+            replaces?: string | null;
         };
         /** SentOrder */
         SentOrder: {

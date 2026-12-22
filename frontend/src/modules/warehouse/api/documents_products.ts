@@ -45,9 +45,9 @@ export const documentsProductsApi = {
    *
    * Every result names an item, which is what a line taking goods off a shelf
    * has to reference — the stock executors move stock by record and refuse a
-   * line without one. A scrap document names no location of its own, so its
-   * search covers the organization: the record the person picks says which
-   * shelf the goods leave from.
+   * line without one. A document with no source location yet (a scrap before
+   * the place is chosen) searches the organization; once the place is chosen,
+   * the record the person picks leaves from that shelf.
    *
    * `partnerId` is the partner the document serves: the places that stand at
    * any other partner are not offered, and a row at a partner's place names

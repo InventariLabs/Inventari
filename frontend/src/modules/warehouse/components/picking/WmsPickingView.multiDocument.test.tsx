@@ -307,6 +307,38 @@ describe("WmsPickingView over several dispatches", () => {
     expect(onClose).toHaveBeenCalledWith(false, undefined);
   });
 
+  it("leaves a dispatch already completed out of a finished round's summary", async () => {
+    const session = buildSession();
+    session.status = "completed";
+    session.pending_lines = 0;
+    session.documents = [
+      { ...doc("doc-1", "WZ/2026/001"), document_status: "COMPLETED" },
+      doc("doc-2", "WZ/2026/002"),
+    ];
+    session.lines = [
+      line("l1", "doc-1", "WZ/2026/001", "Widget", "picked"),
+      line("l2", "doc-2", "WZ/2026/002", "Gadget", "picked"),
+    ];
+    server.use(
+      // Opened from the completed dispatch: what is left to finish is the
+      // other one, and that is the one the caller has to be told.
+      http.post("/api/v1/warehouse/documents/doc-1/picking/start", () =>
+        HttpResponse.json(session),
+      ),
+    );
+    const onClose = vi.fn();
+
+    render(<WmsPickingView documentId="doc-1" onClose={onClose} />);
+
+    await screen.findByText("Picking complete");
+    expect(screen.queryByText(/WZ\/2026\/001/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Widget")).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Complete and book" }),
+    );
+    expect(onClose).toHaveBeenCalledWith(true, undefined, "doc-2");
+  });
+
   describe("a session over one document, however it was opened", () => {
     // A list passes the ids it ticked even when it ticked one, and Resume
     // passes the row's id: the rule is how many documents the session

@@ -22,6 +22,7 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import type { ShipmentDraft } from "../shipping/shipmentDraft";
 import { buzzRefusal } from "../refusalBuzz";
 import { pickRefusal } from "./pickRefusal";
+import { stillOpen } from "./documentGroups";
 
 interface Props {
   documentId: string;
@@ -488,6 +489,10 @@ function WmsPickingView({
   }
 
   if (state.phase === "completed" && state.session) {
+    const open = stillOpen(state.session, state.lines);
+    // The one the sheet was opened from may be among those already closed.
+    const openDocumentId =
+      open.session.documents[0]?.document_id ?? sessionDocumentId;
     // Closing completes the document only when the session is that one
     // document's: a session over several leaves each to be packed and
     // completed on its own. One document is one, however the sheet was
@@ -495,7 +500,7 @@ function WmsPickingView({
     // Resume passes the row's id while the session it resumes may cover more.
     const completesDocument =
       (sessionDocumentIds?.length ?? 1) <= 1 &&
-      state.session.documents.length <= 1;
+      open.session.documents.length <= 1;
     // The last scan can close the session by itself and nothing has refreshed
     // the document since: a register behind a multi-document session has no
     // handler that refreshes its rows, and the Pack step reads the picked
@@ -507,8 +512,8 @@ function WmsPickingView({
     };
     return (
       <WmsPickingSummary
-        session={state.session}
-        lines={state.lines}
+        session={open.session}
+        lines={open.lines}
         completesDocument={completesDocument}
         onUndoSkip={(line) => void handleUndoLine(line)}
         onAnswerSkip={(line, code) => void confirmShortPick(line.id, 0, code)}
@@ -517,7 +522,7 @@ function WmsPickingView({
         onClose={(shipment) =>
           leave(() =>
             completesDocument
-              ? onClose(true, shipment, sessionDocumentId)
+              ? onClose(true, shipment, openDocumentId)
               : onClose(false, shipment),
           )
         }
@@ -527,7 +532,7 @@ function WmsPickingView({
         withoutCarrier={withoutCarrier}
         onPack={
           onPack &&
-          ((shipment) => leave(() => onPack(shipment, sessionDocumentId)))
+          ((shipment) => leave(() => onPack(shipment, openDocumentId)))
         }
       />
     );

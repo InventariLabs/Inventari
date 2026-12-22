@@ -52164,6 +52164,7 @@
               "checkin",
               "maintenance",
               "status_changed",
+              "record_changed",
               "attestation_disputed"
             ],
             "title": "Kind"
@@ -52384,6 +52385,29 @@
               }
             ],
             "title": "New Status"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
           }
         },
         "type": "object",
@@ -81749,6 +81773,34 @@
             ],
             "title": "Shipped On"
           },
+          "payment_state": {
+            "type": "string",
+            "title": "Payment State"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid"
+          },
+          "owed_now": {
+            "type": "string",
+            "title": "Owed Now"
+          },
+          "balance_to_return": {
+            "type": "string",
+            "title": "Balance To Return"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
           "customer_reference": {
             "anyOf": [
               {
@@ -81804,6 +81856,11 @@
           "confirmed_at",
           "ended_at",
           "shipped_on",
+          "payment_state",
+          "paid",
+          "owed_now",
+          "balance_to_return",
+          "due_on",
           "customer_reference",
           "note",
           "reason",
@@ -81813,6 +81870,18 @@
       },
       "PageOrderLine": {
         "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -81857,6 +81926,7 @@
         },
         "type": "object",
         "required": [
+          "product_id",
           "name",
           "unit",
           "quantity",
@@ -89898,6 +89968,17 @@
               }
             ],
             "title": "Location Name"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
           },
           "at_partner_name": {
             "anyOf": [
@@ -102858,6 +102939,18 @@
               }
             ],
             "title": "Note"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces"
           }
         },
         "additionalProperties": false,

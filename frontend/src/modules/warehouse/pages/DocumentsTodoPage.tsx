@@ -81,7 +81,11 @@ function isPickableTask(item: WorkItem): boolean {
     item.source_kind === "document" &&
     item.kind !== "approve" &&
     item.next_action !== "request_approval" &&
-    isPickable({ type: item.document_type, status: item.document_status })
+    isPickable({
+      type: item.document_type,
+      status: item.document_status,
+      next_action: item.next_action,
+    })
   );
 }
 
@@ -330,7 +334,9 @@ function useOffersApprovalsQueue(): boolean {
  * to somebody is opened as it is — tapping never takes it away from them.
  * An order's delivery opens the receive screen, where nothing has begun yet
  * and a press can still be refused: it is taken when its receiving starts
- * there, not on the tap.
+ * there, not on the tap. A task with a session open over it may be a
+ * colleague's, and its screen asks before handing it over: the server gives
+ * the task to the reader when the session becomes theirs.
  */
 function useTakeOnPhone(
   userId: string | null,
@@ -350,7 +356,8 @@ function useTakeOnPhone(
     if (
       task.kind === "draft" ||
       task.assignee_id ||
-      task.next_action === "receive_delivery"
+      task.next_action === "receive_delivery" ||
+      task.next_action === "resume"
     ) {
       open();
       return;

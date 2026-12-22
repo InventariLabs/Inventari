@@ -32,3 +32,12 @@ def pin_org_day_end(value: datetime, tz: tzinfo) -> datetime:
         .replace(hour=23, minute=59, second=59, microsecond=999999)
         .astimezone(UTC)
     )
+
+
+def org_day(value: datetime, tz: tzinfo) -> str:
+    """The day a pinned instant names on *tz*, as ``YYYY-MM-DD``.
+
+    What the journal writes for one: its reader prints a day as it stands, and
+    would carry the end of a day into the next one on a clock further east.
+    """
+    return value.astimezone(tz).date().isoformat()

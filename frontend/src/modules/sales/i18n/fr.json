@@ -160,7 +160,6 @@
     "customerLabel": "Client",
     "chooseCustomer": "Choisir un client",
     "searchCustomer": "Rechercher des clients",
-    "noCustomer": "Aucun client de ce nom — seuls les partenaires actifs de type Client ou Fournisseur & Client apparaissent dans cette liste.",
     "enablePartnersNotice": "Le module Partenaires est désactivé, il n'y a donc aucun client à choisir.",
     "enablePartnersLink": "Activer Partenaires",
     "promised": "Date promise",
@@ -363,6 +362,8 @@
     "margin": "Marge",
     "noCost": "pas de coût",
     "priceOf": "Prix de {{name}}",
+    "saved": "Prix de {{name}} enregistré",
+    "removed": "Prix de {{name}} supprimé",
     "lists": {
       "title": "Listes de prix",
       "hint": "Une liste donne ses propres prix, moins chers à partir d'une quantité, ou un pourcentage sur le prix de base.",
@@ -391,6 +392,7 @@
     "title": "D'où partent les commandes",
     "hint": "Le lieu où le bon de sortie prend la marchandise à la confirmation.",
     "dispatch": "Lieu d'expédition",
+    "saved": "Lieu d'expédition enregistré",
     "default": "Celui par défaut de l'entrepôt",
     "choose": "Choisir un lieu"
   },

@@ -8,6 +8,8 @@ import {
   formatUnitPrice,
 } from "@/utils/formatters";
 import type { TranslateFn } from "@/types/i18n";
+import type { UomCategory } from "@/types";
+import { findUomBySymbol, quotedPrice } from "@/modules/shared/lib/priceRate";
 
 /** One leaf that moved, named by the path it sits at. */
 export interface AuditChange {
@@ -69,8 +71,8 @@ const IDENTITY_KEYS = ["name", "number"] as const;
 const DOCUMENT_IDENTITY_KEYS = ["number", "name"] as const;
 
 /**
- * The key a create's snapshot names the owning module under. It says which
- * kind of record the Target column shows, so it is not also a change line.
+ * The key a product entry names the owning module under. It says which kind of
+ * record the Target column shows, so it is not also a change line.
  */
 const OWNER_MODULE_KEY = "module_name";
 
@@ -335,13 +337,36 @@ const QUANTITY_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * A quantity with its unit and a typed price as money per unit, where the
- * entry says what they are in. One written without keeps the bare number.
+ * A purchase price per the unit the product page quotes it in, from one side
+ * of an entry. The stored figure is per the record's own unit, which an edit
+ * names `price_unit` and a new record `quantity_unit`. Null where the side
+ * names no money or no unit.
+ */
+function quotedPriceText(
+  record: unknown,
+  t: TranslateFn,
+  units?: UomCategory[],
+): string | null {
+  if (!isPlainObject(record)) return null;
+  const { purchase_price: amount, currency } = record;
+  const symbol = record.price_unit ?? record.quantity_unit;
+  if (typeof amount !== "string" && typeof amount !== "number") return null;
+  if (typeof currency !== "string" || currency === "") return null;
+  if (typeof symbol !== "string" || symbol === "") return null;
+  const quoted = quotedPrice(units, amount, findUomBySymbol(units, symbol));
+  const price = formatUnitPrice(quoted.amount, currency);
+  return `${price} / ${unitLabel(t, quoted.unit?.symbol ?? symbol)}`;
+}
+
+/**
+ * A quantity with its unit and a price as money per unit, where the entry
+ * says what they are in. One written without keeps the bare number.
  */
 function measured(
   changes: AuditChange[],
   snapshot: Record<string, unknown>,
   t?: TranslateFn,
+  units?: UomCategory[],
 ): AuditChange[] {
   if (!t) return changes;
   const text = (key: string) => {
@@ -359,7 +384,18 @@ function measured(
     const record = snapshot[side];
     return isPlainObject(record) ? record.quantity : undefined;
   };
-  return changes.map((change) => {
+  // The unit a price is per is read with the price: a changed one is not a
+  // line of its own, the change of unit already is.
+  const lines = changes.filter((change) => change.path !== "price_unit");
+  return lines.map((change) => {
+    if (change.path === "purchase_price") {
+      const after = isPlainObject(snapshot.after) ? snapshot.after : snapshot;
+      return {
+        ...change,
+        from: quotedPriceText(snapshot.before, t, units) ?? change.from,
+        to: quotedPriceText(after, t, units) ?? change.to,
+      };
+    }
     if (unit && QUANTITY_FIELDS.has(change.path)) {
       const withUnit = (side: string, recorded?: unknown) => {
         if (isEmptyValue(side)) return side;
@@ -730,7 +766,7 @@ function purchaseOrderLineText(
   const show = (value: unknown) => formatAuditValue(value, resolveId, t);
   const text = (value: unknown) => String(value ?? "").trim();
   let head = `${text(line.name)} × ${show(line.quantity)}`;
-  if (text(line.unit)) head += ` ${text(line.unit)}`;
+  if (text(line.unit)) head += ` ${unitLabel(t, text(line.unit))}`;
   if (line.unit_price != null) head += ` @ ${show(line.unit_price)}`;
   const parts = [head];
   if (line.tax_rate != null) {
@@ -1176,11 +1212,12 @@ export function auditChanges(
   resolveId?: IdResolver,
   t?: TranslateFn,
   targetType?: string,
+  units?: UomCategory[],
 ): AuditChange[] {
   if (!isPlainObject(snapshot)) return [];
   const changes = snapshotChanges(snapshot, resolveId, t, targetType);
   const shown = action === "RESTORE" ? restoreLines(changes) : changes;
-  return measured(shown, snapshot, t);
+  return measured(shown, snapshot, t, units);
 }
 
 /** The lines of an entry, every value as it was recorded. */

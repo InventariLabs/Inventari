@@ -1756,7 +1756,7 @@
     "notePlaceholder": "To, czego lista nie mówi",
     "noteRequired": "Napisz, co się stało, albo wybierz powód z listy"
   },
-  "usedUpRecord": "Zużyte",
+  "usedUpRecord": "Wyczerpane",
   "loadingApp": "Ładowanie Inventari…",
   "unitsLabel": "jednostek",
   "launcher": {
@@ -1823,7 +1823,9 @@
   },
   "onHand": {
     "inStock": "Na stanie: {{quantity}}",
-    "over": "Więcej, niż jest na stanie ({{quantity}})"
+    "inStockAt": "Na stanie w miejscu {{location}}: {{quantity}}",
+    "over": "Więcej, niż jest na stanie ({{quantity}})",
+    "overAt": "Więcej, niż jest na stanie w miejscu {{location}} ({{quantity}})"
   },
   "markdown": {
     "bold": "Pogrubienie",

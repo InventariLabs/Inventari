@@ -74,3 +74,32 @@ export function ratePerUnit(
   if (!Number.isFinite(quantity)) return null;
   return ratePer(paid, String(quantity));
 }
+
+/** The catalogue unit with this symbol, for a record that carries only the symbol. */
+export function findUomBySymbol(
+  categories: UomCategory[] | undefined,
+  symbol: string | null | undefined,
+): Uom | null {
+  if (!categories || !symbol) return null;
+  for (const category of categories) {
+    const found = category.uoms?.find((u) => u.symbol === symbol);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
+ * A stored price per `base`, restated per `defaultPriceUnit` when that is
+ * another unit (a gram price reads per kilogram). Otherwise the figure and
+ * the unit stand as stored; `unit` is null where `base` is unknown.
+ */
+export function quotedPrice(
+  categories: UomCategory[] | undefined,
+  amount: number | string | null | undefined,
+  base: Uom | null,
+): { amount: number | string | null | undefined; unit: Uom | null } {
+  const shown = defaultPriceUnit(categories, base?.id) ?? base;
+  if (!base || !shown || base.id === shown.id) return { amount, unit: base };
+  const rate = ratePerUnit(String(amount ?? ""), "1", base, shown);
+  return rate === null ? { amount, unit: base } : { amount: rate, unit: shown };
+}

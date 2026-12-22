@@ -164,7 +164,6 @@
     "customerLabel": "Klient",
     "chooseCustomer": "Wybierz klienta",
     "searchCustomer": "Szukaj klientów",
-    "noCustomer": "Nie ma takiego klienta — na liście pojawiają się tylko aktywni partnerzy z typem Klient lub Dostawca i Klient.",
     "enablePartnersNotice": "Moduł Partnerzy jest wyłączony, więc nie ma klientów do wyboru.",
     "enablePartnersLink": "Włącz Partnerów",
     "promised": "Obiecany termin",
@@ -369,6 +368,8 @@
     "margin": "Marża",
     "noCost": "brak kosztu",
     "priceOf": "Cena: {{name}}",
+    "saved": "Zapisano cenę: {{name}}",
+    "removed": "Usunięto cenę: {{name}}",
     "lists": {
       "title": "Cenniki",
       "hint": "Cennik daje własne ceny, także niższe od pewnej ilości, albo procent od ceny bazowej.",
@@ -397,6 +398,7 @@
     "title": "Skąd wydawane są zamówienia",
     "hint": "Miejsce, z którego WZ bierze towar po potwierdzeniu zamówienia.",
     "dispatch": "Miejsce wydania",
+    "saved": "Zapisano miejsce wydania",
     "default": "Domyślne magazynu",
     "choose": "Wybierz miejsce"
   },

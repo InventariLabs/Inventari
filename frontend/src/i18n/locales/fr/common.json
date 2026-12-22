@@ -1663,7 +1663,7 @@
     "notePlaceholder": "Ce que la liste ne dit pas",
     "noteRequired": "Décrivez ce qui s'est passé ou choisissez un motif de la liste"
   },
-  "usedUpRecord": "Consommé",
+  "usedUpRecord": "Épuisé",
   "loadingApp": "Chargement d’Inventari…",
   "unitsLabel": "unités",
   "launcher": {
@@ -1724,7 +1724,9 @@
   },
   "onHand": {
     "inStock": "En stock : {{quantity}}",
-    "over": "Plus que les {{quantity}} en stock"
+    "inStockAt": "En stock à {{location}} : {{quantity}}",
+    "over": "Plus que les {{quantity}} en stock",
+    "overAt": "Plus que les {{quantity}} en stock à {{location}}"
   },
   "markdown": {
     "bold": "Gras",

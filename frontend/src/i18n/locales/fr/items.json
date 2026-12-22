@@ -382,7 +382,8 @@
     "internalCodeHint": "Un code commençant par 20 est un code interne. Il n'est valable qu'au sein de l'entreprise qui l'a attribué : les produits revendus par d'autres commerces exigent un code enregistré pour la vente.",
     "sku": "SKU",
     "serial_number": "Numéro de série",
-    "purchasePriceUnitHint": "Pour 1 {{unit}} — pas le montant payé pour la quantité totale.",
+    "purchasePricePer": "Prix d’achat pour 1 {{unit}}",
+    "purchasePriceUnitHint": "Pas le montant payé pour la quantité totale.",
     "purchasePriceCurrencyHint": "Le prix enregistré est en {{stored}}. Un prix saisi ici est enregistré en {{current}} — les montants ne sont pas convertis.",
     "purchasePriceStockHint": "Modifier ce prix change aussi la valeur du stock en main et le coût des recettes qui utilisent ce produit.",
     "asset_tag": "N° d'inventaire",
@@ -661,7 +662,7 @@
     "keepChosen": "Saisir en {{unit}}",
     "keepTemplate": "Garder {{unit}}"
   },
-  "showUsedUp": "Afficher les consommés",
+  "showUsedUp": "Afficher les épuisés",
   "removalStrategy": {
     "label": "Ce qui sort en premier",
     "fifoHelp": "FIFO : ce qui est entré en premier sort en premier.",

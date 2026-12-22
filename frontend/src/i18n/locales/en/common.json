@@ -1660,7 +1660,7 @@
     "notePlaceholder": "What the list does not say",
     "noteRequired": "Say what happened, or pick a named reason"
   },
-  "usedUpRecord": "Used up",
+  "usedUpRecord": "Out of stock",
   "loadingApp": "Loading Inventari…",
   "unitsLabel": "units",
   "launcher": {
@@ -1721,7 +1721,9 @@
   },
   "onHand": {
     "inStock": "In stock: {{quantity}}",
-    "over": "More than the {{quantity}} in stock"
+    "inStockAt": "In stock at {{location}}: {{quantity}}",
+    "over": "More than the {{quantity}} in stock",
+    "overAt": "More than the {{quantity}} in stock at {{location}}"
   },
   "markdown": {
     "bold": "Bold",

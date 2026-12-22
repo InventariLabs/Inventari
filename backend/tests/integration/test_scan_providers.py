@@ -550,6 +550,8 @@ class TestLabelPoolScanProvider:
         assert 'item' in result.quick_actions or result.item is not None
         assert result.item is not None
         assert result.item['lot_name'] == 'LOT-7'
+        # A document line picked from this scan says where the stock stands.
+        assert result.item['location_name'] == storage_location.name
 
     @pytest.mark.asyncio
     async def test_handle_assigned_label_item_deleted(

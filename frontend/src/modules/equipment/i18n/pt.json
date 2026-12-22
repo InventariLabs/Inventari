@@ -454,6 +454,7 @@
     "issued_by": "Entregue por",
     "status_changed": "Status alterado",
     "type_status_changed": "Status",
+    "type_record_changed": "Alteração",
     "attestation_disputed": "Problema informado por {{name}}",
     "type_disputed": "Problema informado"
   },

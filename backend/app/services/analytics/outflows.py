@@ -17,7 +17,12 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Select, and_, case, exists, func, or_, select
 from sqlalchemy.orm import aliased
 
-from app.models.item_history import DELETION_REASON_ACTIONS, ItemAction, ItemHistory
+from app.models.item_history import (
+    DAMAGE_REASON,
+    DELETION_REASON_ACTIONS,
+    ItemAction,
+    ItemHistory,
+)
 from app.models.stock_valuation_layer import StockValuationLayer
 
 #: A deletion posts its cost layer and then writes its history row, in one
@@ -50,11 +55,16 @@ def scrap_disposal(history: Any = ItemHistory) -> ColumnElement[bool]:
 
 
 def deletion_reasons_for(actions: tuple[str, ...]) -> tuple[str, ...]:
-    """The deletion reasons that mean one of *actions*."""
+    """The deletion reasons that mean one of *actions*.
+
+    Damage is a disposal only for a reader that names it: asking for the
+    generic disposals alone leaves a damaged deletion out, as it leaves out
+    a damaged layer.
+    """
     return tuple(
         reason
         for reason, action in DELETION_REASON_ACTIONS.items()
-        if action in actions
+        if action in actions and (reason != DAMAGE_REASON or DAMAGE_REASON in actions)
     )
 
 

@@ -15,6 +15,7 @@ import plModules from "@/i18n/locales/pl/modules.json";
 import plPartners from "@/modules/partners/i18n/pl.json";
 import plRecipes from "@/modules/recipes/i18n/pl.json";
 import plStockTakes from "@/modules/stock_takes/i18n/pl.json";
+import { buildVolumeUnits } from "@/test/factories/uom";
 import type { TranslateFn } from "@/types/i18n";
 import {
   auditChanges,
@@ -442,7 +443,9 @@ describe("auditChanges on the persona paths", () => {
       screenT,
     );
 
-    expect(changes).toEqual([{ path: "usage", from: "Zużyte", to: "Zwykłe" }]);
+    expect(changes).toEqual([
+      { path: "usage", from: "Wyczerpane", to: "Zwykłe" },
+    ]);
   });
 
   it("names an asset's field by the word its form uses", () => {
@@ -1476,7 +1479,7 @@ describe("a status an entry writes as its old and new value", () => {
 
     expect(changes).toEqual([
       { path: "status", from: "Potwierdzone", to: "Zamknięte" },
-      { path: "not_delivered", from: null, to: "Mąka × 10 pcs" },
+      { path: "not_delivered", from: null, to: "Mąka × 10 szt." },
     ]);
     expect(auditFieldLabel("not_delivered", catalogueT(plCommon))).toBe(
       "Niedostarczono",
@@ -2531,6 +2534,61 @@ describe("a quantity and a typed price in the journal", () => {
     expect(changes).toEqual([
       { path: "purchase_price", from: null, to: "€12.50" },
     ]);
+  });
+
+  const volume = [buildVolumeUnits()];
+  const priceLine = (snapshot: unknown) =>
+    auditChanges(snapshot, "UPDATE", undefined, t, "item", volume).filter(
+      (change) => change.path !== "name",
+    );
+
+  it("quotes a new product's millilitre price per litre", () => {
+    expect(
+      priceLine({
+        purchase_price: "0.160000",
+        currency: "EUR",
+        quantity_unit: "ml",
+      }),
+    ).toEqual([{ path: "purchase_price", from: null, to: "€160.00 / l" }]);
+  });
+
+  it("quotes both sides of a price edit per litre", () => {
+    expect(
+      priceLine({
+        before: {
+          purchase_price: "0.00016",
+          currency: "EUR",
+          price_unit: "ml",
+        },
+        after: { purchase_price: "0.16", currency: "EUR", price_unit: "ml" },
+      }),
+    ).toEqual([
+      { path: "purchase_price", from: "€0.16 / l", to: "€160.00 / l" },
+    ]);
+  });
+
+  it("reads each side in its own unit, with no line for the unit of a price", () => {
+    expect(
+      priceLine({
+        before: {
+          purchase_price: "0.00016",
+          currency: "EUR",
+          price_unit: "ml",
+        },
+        after: { purchase_price: "150", currency: "EUR", price_unit: "l" },
+      }),
+    ).toEqual([
+      { path: "purchase_price", from: "€0.16 / l", to: "€150.00 / l" },
+    ]);
+  });
+
+  it("guesses no unit for an edit that recorded none", () => {
+    expect(
+      priceLine({
+        before: { purchase_price: "0.00016", currency: "EUR" },
+        after: { purchase_price: "0.16", currency: "EUR" },
+      }),
+    ).toEqual([{ path: "purchase_price", from: "€0.00016", to: "€0.16" }]);
   });
 
   it("writes a batch's total cost with its currency, not the currency as a line", () => {

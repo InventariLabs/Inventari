@@ -2413,7 +2413,7 @@ describe("ItemsPage — a used-up record stays reachable", () => {
     );
 
     await user.click(
-      await screen.findByRole("button", { name: /show used up/i }),
+      await screen.findByRole("button", { name: /show out of stock/i }),
     );
 
     await waitFor(() => {
@@ -2456,7 +2456,7 @@ describe("ItemsPage — the empty list keeps the used-up way back", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: /show used up/i }),
+      await screen.findByRole("button", { name: /show out of stock/i }),
     ).toBeInTheDocument();
   });
 });

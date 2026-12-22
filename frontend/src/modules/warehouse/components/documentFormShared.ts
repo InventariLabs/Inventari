@@ -32,6 +32,10 @@ export interface ReceiptDraftLine {
   meta_data?: DocumentMetaData;
   /** What stock held of the picked row; shown under the line, never sent. */
   onHand?: OnHand;
+  /** The source place the row was picked under ("" for none), never sent:
+   *  a zone offers the shelves below it, so a record off the source is
+   *  still in place while the source is the one it was picked under. */
+  pickedUnder?: string;
 }
 
 /**

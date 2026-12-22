@@ -382,7 +382,8 @@
     "internalCodeHint": "Un código que empieza por 20 es un código interno. Solo vale dentro de la empresa que lo asignó: los productos que revenden otros comercios necesitan un código registrado para la venta.",
     "sku": "SKU",
     "serial_number": "Número de serie",
-    "purchasePriceUnitHint": "Por 1 {{unit}} — no el importe pagado por toda la cantidad.",
+    "purchasePricePer": "Precio de compra por 1 {{unit}}",
+    "purchasePriceUnitHint": "No es el importe pagado por toda la cantidad.",
     "purchasePriceCurrencyHint": "El precio guardado está en {{stored}}. Un precio introducido aquí se guarda en {{current}}: los importes no se convierten.",
     "purchasePriceStockHint": "Cambiar este precio también cambia el valor del stock disponible y el coste con que las recetas usan este producto.",
     "asset_tag": "N.º de inventario",
@@ -661,7 +662,7 @@
     "keepChosen": "Introducir en {{unit}}",
     "keepTemplate": "Mantener {{unit}}"
   },
-  "showUsedUp": "Mostrar consumidos",
+  "showUsedUp": "Mostrar agotados",
   "removalStrategy": {
     "label": "Qué sale primero",
     "fifoHelp": "FIFO: sale primero lo que entró primero.",

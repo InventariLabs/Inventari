@@ -17,7 +17,7 @@ from app.core.logging import get_logger
 from app.core.money import quantise
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.item import Item
-from app.models.item_history import ItemAction
+from app.models.item_history import DAMAGE_REASON, ItemAction
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest, ItemMove
 from app.services.audit_service import audit_value, log_action_async
@@ -93,16 +93,28 @@ async def _reduce_quantity(
 
     # The action is the reason, and this is the only place that knows it:
     # further down, the ledger sees a quantity going away and nothing else.
-    # The hand travels with it — a movement without its author reads as "—"
-    # in the journal while every other door signs its rows.
+    # Accidental damage carries its own layer reason so the savings advice
+    # leaves it out; the movement still says the generic disposal.
+    outflow_reason = (
+        DAMAGE_REASON
+        if action == ItemAction.DISPOSED and reason == DAMAGE_REASON
+        else action.value
+    )
+    if reason == 'OTHER':
+        stated_reason = 'OTHER'
+    elif outflow_reason != action.value:
+        stated_reason = action.value
+    else:
+        stated_reason = None
     old_q = await _apply_async(
         db,
         item,
         item.quantity - quantity,
-        outflow_reason=action.value,
+        outflow_reason=outflow_reason,
         # "Other" is costed under the action, but the register must not
-        # claim the goods were used.
-        stated_reason='OTHER' if reason == 'OTHER' else None,
+        # claim the goods were used; damage keeps the generic disposal on
+        # the movement while its layer says what it is.
+        stated_reason=stated_reason,
         user_id=user.id,
     )
 

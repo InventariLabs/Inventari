@@ -461,6 +461,7 @@
     "issued_by": "Remis par",
     "status_changed": "Changement de statut",
     "type_status_changed": "Statut",
+    "type_record_changed": "Modification",
     "attestation_disputed": "Problème signalé par {{name}}",
     "type_disputed": "Problème signalé"
   },

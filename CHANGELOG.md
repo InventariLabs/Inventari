@@ -21,6 +21,39 @@ says what the release does rather than what changed since them.
   beside the scan field and says what to do, and the finishing button is called
   Complete and post stock everywhere. Document lines in the API gain
   `unscanned_quantity`.
+- The sales price list says when a price was saved or removed. The place
+  orders are dispatched from, on the same screen, is saved as soon as it is
+  chosen, and its Save button, which read as saving the prices, is gone.
+- The purchase price field names the unit its figure is per, such as
+  "Purchase price per 1 l" for a product kept in millilitres. The audit log and
+  a product's history show a purchase price per that same unit, as the product
+  page does, instead of the bare stored figure per millilitre or gram. A price
+  edit recorded before this release does not say its unit and shows the figure
+  as it was. The unit of an order line in the audit log is written in the
+  reader's language.
+- Production: a product created from a search, on a new recipe, on an
+  ingredient line or for a new batch, no longer starts in kilograms. Its unit
+  is chosen before it can be added, so a counted product is not left in
+  kilograms, which stock then locks. Where the search already asks for a
+  counted product it still offers pieces.
+- An asset's history now shows what happened to its record: edited fields with
+  their old and new values, moves, archiving and restoring. The audit log
+  lists an edit of one field, such as the serial number, under Asset instead of
+  Product, and writes a planned return or a campaign deadline as the day that
+  was entered. Entries written before this keep what they said.
+- The equipment list on a phone shows each asset's warranty end with the same
+  Expired, Expiring or Active mark as the desktop table, so a warranty about
+  to run out can be spotted without opening the record.
+- A phone no longer says that a barcode scanner can be used on the screen.
+  Nothing tells the app whether one is connected, and someone with only a
+  camera went looking for hardware they did not have. A connected scanner
+  still works there; wider screens keep the hint.
+- Picking and confirming several documents say what really happens. Confirming
+  the selected drafts no longer says stock is booked, and drafts sent for
+  approval are counted apart from confirmed ones. A dispatch already picked is
+  not offered for picking again, the summary of a finished round leaves out
+  documents already completed or cancelled, and "Resume" gives you the task
+  only once the session is yours.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.
@@ -77,13 +110,45 @@ says what the release does rather than what changed since them.
   prefix warns before saving that the next numbers start a new series at 0001
   while issued numbers keep their old form, and applying a preset says the
   same in its confirmation.
+- Write-offs ask which place the goods leave from, the picked line shows
+  where that stock stands, and the write-off states how its cost was
+  reached: the value of the cost layers the goods were taken from, oldest
+  first (FIFO), rather than the price on a receipt into the same location.
+  Damage still counts as waste, whether it was written off, discarded or
+  deleted as damaged, but no longer earns a smaller-packs or planning
+  suggestion; the upgrade marks the damage already on file the same way.
+  Scanning a product or a record's label into a write-off names the place
+  its stock stands, as picking it from the search does. A record's label
+  from outside the document's place is refused with where the record
+  stands, as a product's code there already was. A line picked
+  from one place says so at once when the document's place is changed,
+  and the document is not saved until the line is picked again, instead
+  of showing one shelf's stock while the goods leave from another. This
+  holds for dispatches and transfers too. **Breaking** for
+  API clients and modules that create write-offs: `source_location_id` is
+  now required.
+- Order link page: orders that wait for confirmation now stand above the
+  order form. Each can be changed: the form opens with its quantities, day and
+  notes, and sending it writes the new order and withdraws the old one in one
+  step, unless the seller answered first. A second order sent beside a waiting
+  one says so before it goes, and the seller's notification and e-mail name the
+  order a new one replaces.
+- The customer's order-link page says where the money stands on each order:
+  what is owed and by which day, what has been paid, what is to be returned,
+  or that nothing is due yet. The figures are the ones Sales records; the page
+  takes no payment and sends the customer to the seller for how to pay. The
+  Sales module API's customer orders carry the same fields (`payment_state`,
+  `paid`, `owed_now`, `balance_to_return`, `due_on`).
+- In the order link list, Issue link now issues the customer's link and copies
+  it in one step instead of leading to a second button on the customer's page;
+  a customer who already has a working link is still opened, not replaced.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
   offers Bring back instead of asking the reader to pick it again,
   and a move of a record holding nothing no longer says it moves 0 pieces.
-  The archive points to Show used up, and its rows and restore question name
-  the quantity and location that come back.
+  The archive points to Show out of stock, and its rows and restore question
+  name the quantity and location that come back.
 - Finishing a picking says what it does. One that took nothing from stock is
   no longer recorded as a cook: the warning says so, the planned meal stays to
   be cooked and no rating is asked for. A finished one first lists what was
@@ -1881,8 +1946,17 @@ says what the release does rather than what changed since them.
   `get_unit_label` and `stated_quantity`, so a module can write quantities and
   unit labels in the reader's language.
 
+- A new customer can be added where one is picked: on a new sales order, on a
+  customer's prices and in the order link dialog, for an account that may add
+  partners. The new partner starts as a customer and is chosen in the field.
+  Before anything is typed, an empty list says there are no customers yet.
+
 ### Changed
 
+- A record with nothing left reads **Out of stock** instead of **Consumed** or
+  **Used up**, on the product list, the product's page and in search, and the
+  chip that brings such records back is **Show out of stock**. Goods that were
+  sold no longer read as if they had been used up.
 - Inventory overview: what needs attention is one compact strip with a chip
   per cause and a total, each opening the products list filtered to that
   cause, beside the reorder button (the low-stock chip counts products and
