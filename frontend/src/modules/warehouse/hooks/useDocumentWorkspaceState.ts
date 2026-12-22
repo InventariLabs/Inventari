@@ -283,11 +283,6 @@ export function useDocumentWorkspaceState({
   );
   const { metaData, setMetaData } = useDocumentMetaData(document);
 
-  const requiresSource =
-    docType === "OUT" ||
-    docType === "INT" ||
-    docType === "INTERNAL_OUT" ||
-    docType === "SCRAP";
   const requiresTarget =
     docType === "IN" || docType === "INT" || docType === "INTERNAL_IN";
   const requiresPartner =
@@ -305,6 +300,8 @@ export function useDocumentWorkspaceState({
     docType === "INTERNAL_OUT" ||
     docType === "INT" ||
     docType === "SCRAP";
+  // The record stands somewhere, so the same types ask where it leaves from.
+  const requiresSource = requiresItemId;
 
   const linesNameAProduct = RECEIPT_TYPES.has(docType);
 

@@ -364,24 +364,19 @@ def _build_savings_opportunities(
     Accidental damage is a loss in the waste total, but it is not something
     smaller packs or better planning could prevent; only the rest earns a tip.
     """
-
-    def avoidable(data: dict[str, Any]) -> Decimal:
-        value = data.get('avoidable_amount', data['wasted_amount'])
-        return value if isinstance(value, Decimal) else Decimal(str(value))
-
     return [
         SavingsOpportunityDTO(
             product_name=name,
             category_name=data['category'],
             category_code=data['category_code'],
-            wasted_amount=rounded(avoidable(data)),
+            wasted_amount=rounded(data['avoidable_amount']),
             suggestion=f'Consider smaller packaging or better shopping planning for {name}',
         )
         for name, data in sorted(
             wasted_by_product.items(),
-            key=lambda x: (-avoidable(x[1]), x[0].casefold(), x[0]),
+            key=lambda x: (-x[1]['avoidable_amount'], x[0].casefold(), x[0]),
         )[:5]
-        if avoidable(data) > 0
+        if data['avoidable_amount'] > 0
     ]
 
 

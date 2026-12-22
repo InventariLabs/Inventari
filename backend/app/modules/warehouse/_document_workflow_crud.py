@@ -250,7 +250,7 @@ async def _reserve_quants_for_doc(db: AsyncSession, doc: Document) -> None:
     The hold looks where the draw will: the card is the line's, else the
     record's, and the shelf is the line's own shelf, else the document's
     source, else the shelf the record stands on. A write-off names the
-    place it scrapes from like any stock-taking document; a record-only
+    place it scraps from like any stock-taking document; a record-only
     line on an older draft still holds the shelf it stands on.
     A line naming a record but no card holds the record's card stock all
     the same.

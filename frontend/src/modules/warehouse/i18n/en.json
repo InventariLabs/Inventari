@@ -690,7 +690,7 @@
     "totalGross": "Gross total",
     "scrapCost": "Cost of the write-off",
     "scrapLineCost": "{{quantity}} at {{unitCost}} each",
-    "scrapCostBasis": "Valued at the cost layers the goods were taken from, oldest first (FIFO) — not at the price on a receipt for the same shelf.",
+    "scrapCostBasis": "Valued at the cost layers the goods were taken from, oldest first (FIFO) — not at the price on a receipt into the same location.",
     "byRateTitle": "Tax by rate",
     "byRateRate": "Rate",
     "otherCurrency": "Amounts in {{currencies}} stay in the currency written on the document. They are not converted to {{currency}}, the organization's currency."

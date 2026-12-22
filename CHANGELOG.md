@@ -17,9 +17,10 @@ says what the release does rather than what changed since them.
 - Write-offs ask which place the goods leave from, the picked line shows
   where that stock stands, and the write-off states how its cost was
   reached: the value of the cost layers the goods were taken from, oldest
-  first (FIFO), rather than the price on a receipt for the same shelf. A
-  damaged write-off still counts as waste but no longer earns a
-  smaller-packs or planning suggestion.
+  first (FIFO), rather than the price on a receipt into the same location.
+  A damaged write-off still counts as waste but no longer earns a
+  smaller-packs or planning suggestion. **Breaking** for API clients and
+  modules that create write-offs: `source_location_id` is now required.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

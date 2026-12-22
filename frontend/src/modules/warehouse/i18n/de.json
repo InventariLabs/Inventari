@@ -690,7 +690,7 @@
     "totalGross": "Bruttogesamt",
     "scrapCost": "Kosten der Ausbuchung",
     "scrapLineCost": "{{quantity}} zu je {{unitCost}}",
-    "scrapCostBasis": "Bewertet nach den Kostenschichten, aus denen die Ware entnommen wurde, älteste zuerst (FIFO) — nicht nach dem Preis eines Belegs für dasselbe Regal.",
+    "scrapCostBasis": "Bewertet nach den Kostenschichten, aus denen die Ware entnommen wurde, älteste zuerst (FIFO) — nicht nach dem Preis eines Wareneingangs an diesem Lagerort.",
     "byRateTitle": "Steuer nach Steuersätzen",
     "byRateRate": "Satz",
     "otherCurrency": "Beträge in {{currencies}} bleiben in der Währung des Belegs. Sie werden nicht in {{currency}}, die Währung der Organisation, umgerechnet."
