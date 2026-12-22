@@ -42,8 +42,8 @@ const asksAmountIn = (unit: string) =>
 /** The words of the button under the list. */
 function takeFirstLabel(t: TFunction<["labels", "common"]>, unit: string) {
   return asksAmountIn(unit)
-    ? t("stockActions.consumeAsk")
-    : t("stockActions.consume", {
+    ? t("labels:stockActions.consumeAsk")
+    : t("labels:stockActions.consume", {
         amount: formatQuantityLocalized(t, 1, unit),
       });
 }

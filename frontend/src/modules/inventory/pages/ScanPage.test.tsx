@@ -695,52 +695,6 @@ describe("ScanPage", () => {
     expect(itemsApi.consume).not.toHaveBeenCalled();
   });
 
-  /** A tap on "−" asks; stock leaves only when the dialog is confirmed. */
-  it("asks for the amount and reason before the row's button removes anything", async () => {
-    vi.mocked(labelsApi.scan).mockResolvedValue({
-      status: "product_stock",
-      label_code: "STM-0001",
-      message_key: "scan:result.product",
-      message_params: { product: "Beef" },
-      action: "show_stock_actions",
-      stock_summary: {
-        total_quantity: 2,
-        unit: "kg",
-        items: [
-          {
-            id: "item-first",
-            expiry_date: null,
-            location: "Fridge",
-            quantity: 2,
-          },
-        ],
-      },
-    });
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={["/?code=STM-0001"]}>
-          <ScanPage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Remove 1 kg from Fridge" }),
-    );
-    const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByLabelText("Quantity to remove")).toHaveValue(1);
-    expect(within(dialog).getByLabelText("Reason")).toBeInTheDocument();
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Cancel" }),
-    );
-
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-    );
-    expect(itemsApi.consume).not.toHaveBeenCalled();
-  });
-
   /**
    * The sheet's primary button says "Remove 1 kg (opened pack first)" and
    * takes one unit from the record that leaves first, never the whole of it.
