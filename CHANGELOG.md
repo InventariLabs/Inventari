@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Picking asks before it records a line in full without scans, saying how many
+  pieces were not scanned, and the summary and the document keep that mark. The
+  summary also shows why a line is short and what happens to the rest. A scan
+  that picking or receiving refuses, such as a code no product has, now stays
+  beside the scan field and says what to do, and the finishing button is called
+  Complete and post stock everywhere. Document lines in the API gain
+  `unscanned_quantity`.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

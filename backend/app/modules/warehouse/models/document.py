@@ -410,6 +410,11 @@ class DocumentLine(CoreModelBase):
     held_quantity: Mapped[Decimal] = mapped_column(
         Numeric(12, 3), nullable=False, server_default=text('0'), default=Decimal('0')
     )
+    #: How much of ``done_quantity`` a picker confirmed without scanning it.
+    #: Zero on every line nobody picked by hand.
+    unscanned_quantity: Mapped[Decimal] = mapped_column(
+        Numeric(12, 3), nullable=False, server_default=text('0'), default=Decimal('0')
+    )
     #: ``expected_quantity`` is a count somebody typed to get a row on the
     #: receive sheet, not a promise from an order or a delivery note. Such a
     #: line has no expectation to exceed, so receiving more is not a surplus.

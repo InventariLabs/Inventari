@@ -579,6 +579,7 @@
     "discrepancySummaryWithNote": "{{code}} : {{reason}}",
     "discrepancySummaryCodeOnly": "{{code}}",
     "heldQuantitySummary": "En quarantaine : {{quantity}} {{unit}}",
+    "unscannedSummary": "Non scanné : {{quantity}} {{unit}}",
     "landedElsewhere": "Rangé à {{location}}",
     "takenFrom": "Prélevé dans {{location}}",
     "lineLocation": "Emplacement : {{location}}",
@@ -937,6 +938,11 @@
       "skipped": "Sauté"
     },
     "full_pick": "Prélever la totalité",
+    "fill_confirm": {
+      "title": "Confirmer sans scanner ?",
+      "message": "{{product}} : {{qty}} {{uom}} sans scan. La ligne sera comptée comme entièrement préparée, et cette quantité sera signalée comme non scannée.",
+      "confirm": "Tout confirmer"
+    },
     "short_pick": "Manquant",
     "short_pick_title": "Manquant",
     "short_pick_description": "Attendu {{expected}} · scanné {{scanned}} · restant {{remaining}}",
@@ -962,7 +968,6 @@
     "discard_confirm_title": "Abandonner les scans ?",
     "discard_confirm_message": "Tout ce qui a été préparé dans cette session redevient en attente. Impossible d'annuler.",
     "close": "Fermer",
-    "completeAndBook": "Terminer et comptabiliser",
     "start_picking": "Scanner la préparation",
     "print_list": "Imprimer le bon de préparation",
     "print_list_failed": "Le bon de préparation n'a pas pu être créé",
@@ -970,13 +975,17 @@
     "summary_subtitle": "{{picked}} sur {{total}} lignes préparées en totalité",
     "summary_picked": "{{count}} préparés",
     "summary_short": "{{count}} manquants",
+    "summary_remainder": {
+      "backorder": "Manquant : {{qty}} {{uom}} – reliquat",
+      "order": "Manquant : {{qty}} {{uom}} – reste sur la commande",
+      "closed": "Manquant : {{qty}} {{uom}} – ne sera pas expédié"
+    },
     "summary_skipped": "{{count}} sautés",
     "toast": {
       "document_closed": "Ce document a été terminé ou annulé.",
       "all_picked": "Toutes les lignes ont déjà été préparées.",
       "picked": "{{product}} — {{qty}} {{uom}} préparé",
-      "not_found": "Aucun produit ne porte le code {{code}}",
-      "not_found_hint": "Attribuez-le au produit dans son formulaire de modification, champ « Code produit », puis scannez à nouveau.",
+      "not_found": "Aucun produit ne porte le code {{code}}, rien n'a donc été compté. Vérifiez que vous avez pris le produit de la liste. Si oui, confirmez-le à la main sur sa ligne et transmettez le code à la personne qui gère les produits.",
       "not_in_document": "{{product}} ne figure pas dans cette expédition",
       "already_picked": "{{product}} déjà préparé : {{qty}} sur {{expected}} {{uom}}",
       "line_skipped": "{{product}} a été sauté — annulez l'omission pour le préparer",
@@ -1036,7 +1045,7 @@
       "note": "La préparation ne termine pas un document. Ouvrez chacun d'eux pour l'emballer et le terminer."
     },
     "pack": "Emballer",
-    "bookingNote": "« Terminer et comptabiliser » termine le document et comptabilise le stock. Quitter ce récapitulatif autrement laisse le document ouvert, tel que préparé.",
+    "bookingNote": "« {{action}} » termine le document et comptabilise le stock. Quitter ce récapitulatif autrement laisse le document ouvert, tel que préparé.",
     "floorShelf": {
       "takeFrom": "Prendre sur",
       "takeTo": "Porter la marchandise à"
@@ -1458,8 +1467,7 @@
       "all_received": "Toutes les lignes ont déjà été réceptionnées.",
       "lot_too_small": "Le lot {{lot}} ne couvre pas cette quantité.",
       "received": "{{product}} : {{qty}} {{uom}} reçus",
-      "not_found": "Aucun produit ne porte le code {{code}}",
-      "not_found_hint": "Attribuez-le au produit dans son formulaire de modification, champ « Code produit », puis scannez à nouveau.",
+      "not_found": "Aucun produit ne porte le code {{code}}, rien n'a donc été compté. S'il s'agit d'un produit de la liste, confirmez-le à la main sur sa ligne ; sinon, mettez-le de côté. Transmettez le code à la personne qui gère les produits.",
       "not_in_document": "{{product}} ne figure pas dans cette livraison. Terminez celle-ci, puis réceptionnez-le sur une nouvelle réception depuis « Réception de marchandises ».",
       "already_received": "{{product}} déjà reçu : {{qty}} sur {{expected}} {{uom}}",
       "undo": "{{product}} annulé",
@@ -1527,7 +1535,6 @@
     "summary": {
       "title": "Vérifiez et comptabilisez la réception",
       "total": "{{received}} sur {{expected}} {{unit}} reçues",
-      "backToDocument": "Terminer et comptabiliser le stock",
       "bookingNote": "« {{action}} » termine le document et comptabilise le stock. Quitter ce récapitulatif autrement laisse le document ouvert, tel que réceptionné.",
       "skippedUndo": "Annuler l'omission",
       "skippedBackorder": "Reliquat",
@@ -1589,7 +1596,7 @@
     "closed": "Les scans de la session ont été abandonnés.",
     "finishedReceiving": "Le scan de la réception est terminé, mais aucun stock n'est encore comptabilisé : le document le comptabilise une fois terminé.",
     "finishedPicking": "Le scan de la préparation est terminé, mais aucun stock n'est encore comptabilisé : le document le comptabilise une fois terminé.",
-    "finishedPacking": "Le scan de la préparation est terminé, mais aucun stock n'est encore comptabilisé : terminez l'expédition à l'étape « Emballage » ci-dessous, après l'emballage si besoin.",
+    "finishedPacking": "Le scan de la préparation est terminé, mais aucun stock n'est encore comptabilisé : choisissez « {{action}} » à l'étape « Emballage » ci-dessous, après l'emballage si besoin.",
     "answerSkipped": "Répondre aux lignes sautées",
     "nothingCountedTitle": "Rien n'a été réceptionné. Terminer la réception ?",
     "nothingCountedMessage": "Rien ne sera comptabilisé : chaque ligne devient un manquant. Les marchandises sans commande passent en reliquat ; une quantité commandée reste attendue sur sa commande.",
@@ -1730,7 +1737,7 @@
   },
   "packing": {
     "title": "Emballage",
-    "subtitle": "Facultatif : mettez les marchandises préparées dans des colis, imprimez un bordereau et une étiquette pour chacun, puis terminez l'expédition.",
+    "subtitle": "Facultatif : mettez les marchandises préparées dans des colis, imprimez un bordereau et une étiquette pour chacun, puis choisissez « {{action}} ».",
     "subtitleReadOnly": "Les marchandises préparées et leurs colis, avec le bordereau et l'étiquette de chacun.",
     "subtitleShipped": "Ce qui a été expédié, colis par colis, avec le bordereau et l'étiquette de chacun.",
     "packAll": "Tout dans un seul colis",
@@ -1750,7 +1757,6 @@
     "slipAll": "Tous les bordereaux",
     "remove": "Supprimer le colis",
     "removeLine": "Retirer {{product}} de {{code}}",
-    "complete": "Terminer l'expédition",
     "pack": "Emballer",
     "quantity": "Quantité",
     "intoPackage": "Dans le colis {{code}}",

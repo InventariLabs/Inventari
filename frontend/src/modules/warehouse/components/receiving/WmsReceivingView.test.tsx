@@ -155,10 +155,13 @@ describe("WmsReceivingView", () => {
       screen.getByPlaceholderText("Scan product barcode…"),
       "1234567890123{enter}",
     );
-    await waitFor(() =>
-      expect(rejected ? toast.error : toast).toHaveBeenCalledWith(message),
-    );
-    if (rejected) expect(invalidate).toHaveBeenCalled();
+    if (rejected) {
+      expect(await screen.findByRole("alert")).toHaveTextContent(message);
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(invalidate).toHaveBeenCalled();
+    } else {
+      await waitFor(() => expect(toast).toHaveBeenCalledWith(message));
+    }
     invalidate.mockRestore();
   });
   it("says the shelves could not be loaded instead of offering none", async () => {
@@ -1125,7 +1128,7 @@ describe("WmsReceivingView", () => {
     },
   );
 
-  it("says where to give the product the code a scan did not find", async () => {
+  it("tells the receiver what to do about a code no product has, and keeps it on screen", async () => {
     // A code nothing carries is a dead end at the terminal unless the
     // session names the code and the place a worker gives it to a product.
     server.use(
@@ -1149,15 +1152,13 @@ describe("WmsReceivingView", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Scan" }));
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "No product has the code 5901234123457",
-        {
-          description:
-            "Give it to the product in its edit form, in the “Product code” field, then scan again.",
-        },
-      ),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No product has the code 5901234123457, so nothing was counted.",
     );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Pass the code to whoever looks after the products.",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("speaks the namespace's sentence when the scan cannot be recorded", async () => {
@@ -1999,11 +2000,8 @@ describe("a supplier's GS1 code on the receiving screen", () => {
 
     await scan("(01)05901234123457(10)LOT-7");
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "No product has the code 5901234123457",
-        expect.anything(),
-      ),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No product has the code 5901234123457,",
     );
   });
 });

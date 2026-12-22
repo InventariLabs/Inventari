@@ -538,6 +538,7 @@ async def rollback_session_lines_async(
                     f'{doc_line.name}: {line.picked_quantity.normalize():f}'
                 )
             doc_line.done_quantity = Decimal('0')
+            doc_line.unscanned_quantity = Decimal('0')
             doc_line.held_quantity = Decimal('0')
             doc_line.discrepancy_code = None
             doc_line.discrepancy_reason = None
@@ -545,5 +546,6 @@ async def rollback_session_lines_async(
 
         line.status = 'pending'
         line.picked_quantity = Decimal('0')
+        line.unscanned_quantity = Decimal('0')
     await forget_lot_tallies_async(db, [line.id for line in touched])
     return dropped

@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +15,9 @@ from .line_remainder_owners import remainder_owner
 from .models import BACKORDER_CODES, Document, DocumentLine, DocumentStatus
 
 logger = get_logger(__name__)
+
+#: Where the unpicked rest of a short line goes.
+ShortfallRemainder = Literal['backorder', 'order', 'closed']
 
 
 async def maybe_create_backorder(
@@ -39,6 +43,20 @@ async def maybe_create_backorder(
         len(shortage_lines),
     )
     return backorder
+
+
+def shortfall_remainder(doc_type: str, line: DocumentLine) -> ShortfallRemainder:
+    """What becomes of the part of a short *line* that was not picked.
+
+    The rule ``maybe_create_backorder`` applies at completion, said ahead of
+    it: a module's order keeps its own rest, a shortage code is owed on a
+    backorder where the type takes one, and anything else closes the gap.
+    """
+    if remainder_owner(line) is not None:
+        return 'order'
+    if dt.is_backorder_eligible(doc_type) and line.discrepancy_code in BACKORDER_CODES:
+        return 'backorder'
+    return 'closed'
 
 
 def _owed_on_backorder(line: DocumentLine) -> Decimal:

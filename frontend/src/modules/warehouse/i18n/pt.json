@@ -579,6 +579,7 @@
     "discrepancySummaryWithNote": "{{code}}: {{reason}}",
     "discrepancySummaryCodeOnly": "{{code}}",
     "heldQuantitySummary": "Em quarentena: {{quantity}} {{unit}}",
+    "unscannedSummary": "Sem leitura: {{quantity}} {{unit}}",
     "landedElsewhere": "Guardado em {{location}}",
     "takenFrom": "Retirado de {{location}}",
     "lineLocation": "Local: {{location}}",
@@ -937,6 +938,11 @@
       "skipped": "Ignorado"
     },
     "full_pick": "Separar a quantidade total",
+    "fill_confirm": {
+      "title": "Confirmar sem escanear?",
+      "message": "{{product}}: {{qty}} {{uom}} sem leitura. A linha contará como separada por completo, e essa quantidade ficará marcada como não escaneada.",
+      "confirm": "Confirmar tudo"
+    },
     "short_pick": "Separação parcial",
     "short_pick_title": "Separação parcial",
     "short_pick_description": "Esperado {{expected}} · escaneado {{scanned}} · restante {{remaining}}",
@@ -962,7 +968,6 @@
     "discard_confirm_title": "Descartar os escaneamentos?",
     "discard_confirm_message": "Tudo o que foi separado nesta sessão volta a ficar pendente. Esta ação não pode ser desfeita.",
     "close": "Fechar",
-    "completeAndBook": "Concluir e lançar",
     "start_picking": "Separar por escaneamento",
     "print_list": "Imprimir lista de separação",
     "print_list_failed": "Não foi possível criar a lista de separação",
@@ -970,13 +975,17 @@
     "summary_subtitle": "{{picked}} de {{total}} linhas separadas por completo",
     "summary_picked": "{{count}} separados",
     "summary_short": "{{count}} com separação parcial",
+    "summary_remainder": {
+      "backorder": "Em falta: {{qty}} {{uom}} – pedido pendente",
+      "order": "Em falta: {{qty}} {{uom}} – continua no pedido",
+      "closed": "Em falta: {{qty}} {{uom}} – não será enviado"
+    },
     "summary_skipped": "{{count}} ignorados",
     "toast": {
       "document_closed": "Este documento foi concluído ou cancelado.",
       "all_picked": "Todas as linhas já foram separadas.",
       "picked": "{{product}} — {{qty}} {{uom}} separados",
-      "not_found": "Nenhum produto tem o código {{code}}",
-      "not_found_hint": "Atribua o código ao produto no formulário de edição, no campo “Código do produto”, e escaneie de novo.",
+      "not_found": "Nenhum produto tem o código {{code}}, então nada foi contado. Confira se você pegou o produto da lista. Se sim, confirme-o manualmente na linha dele e passe o código para quem cuida dos produtos.",
       "not_in_document": "O produto não está neste documento",
       "line_skipped": "{{product}} foi ignorado — desfaça para separá-lo",
       "undo": "Desfeito: {{product}}",
@@ -1036,7 +1045,7 @@
       "note": "A separação não conclui um documento. Abra cada um para embalar e concluir."
     },
     "pack": "Embalar",
-    "bookingNote": "“Concluir e lançar” conclui o documento e lança o estoque. Sair deste resumo de outra forma mantém o documento aberto, como separado.",
+    "bookingNote": "“{{action}}” conclui o documento e lança o estoque. Sair deste resumo de outra forma mantém o documento aberto, como separado.",
     "floorShelf": {
       "takeFrom": "Retirar de",
       "takeTo": "Levar as mercadorias para"
@@ -1458,8 +1467,7 @@
       "all_received": "Todas as linhas já foram recebidas.",
       "lot_too_small": "O lote {{lot}} não cobre esta quantidade.",
       "received": "{{product}}: {{qty}} {{uom}} recebidos",
-      "not_found": "Nenhum produto tem o código {{code}}",
-      "not_found_hint": "Atribua o código ao produto no formulário de edição, no campo “Código do produto”, e escaneie de novo.",
+      "not_found": "Nenhum produto tem o código {{code}}, então nada foi contado. Se for um produto da lista, confirme-o manualmente na linha dele; se não, separe-o à parte. Passe o código para quem cuida dos produtos.",
       "not_in_document": "{{product}} não está nesta entrega. Termine esta e depois receba-o em um novo recebimento em “Receber mercadorias”.",
       "undo": "{{product}} revertido",
       "short_confirmed": "Recebimento parcial confirmado",
@@ -1527,7 +1535,6 @@
     "summary": {
       "title": "Confira e lance o recebimento",
       "total": "{{received}} de {{expected}} {{unit}} recebidos",
-      "backToDocument": "Concluir e lançar estoque",
       "bookingNote": "“{{action}}” conclui o documento e lança o estoque. Sair deste resumo de outra forma deixa o documento aberto, tal como recebido.",
       "skippedUndo": "Desfazer",
       "skippedBackorder": "Pedido pendente",
@@ -1589,7 +1596,7 @@
     "closed": "Os escaneamentos da sessão foram descartados.",
     "finishedReceiving": "O escaneamento do recebimento terminou, mas nenhum estoque foi lançado ainda: o documento o lança quando for concluído.",
     "finishedPicking": "O escaneamento da separação terminou, mas nenhum estoque foi lançado ainda: o documento o lança quando for concluído.",
-    "finishedPacking": "O escaneamento da separação terminou, mas nenhum estoque foi lançado ainda: conclua a expedição na etapa de Embalagem abaixo, depois de embalar, se precisar.",
+    "finishedPacking": "O escaneamento da separação terminou, mas nenhum estoque foi lançado ainda: use “{{action}}” na etapa de Embalagem abaixo, depois de embalar, se precisar.",
     "answerSkipped": "Responder às linhas ignoradas",
     "nothingCountedTitle": "Nada foi recebido. Concluir o recebimento?",
     "nothingCountedMessage": "Nada será lançado: cada linha vira falta. A mercadoria sem pedido passa para um pedido pendente; a quantidade pedida continua pendente no pedido.",
@@ -1730,7 +1737,7 @@
   },
   "packing": {
     "title": "Embalagem",
-    "subtitle": "Opcional: coloque as mercadorias separadas em volumes, imprima um romaneio e uma etiqueta para cada um e depois conclua a expedição.",
+    "subtitle": "Opcional: coloque as mercadorias separadas em volumes, imprima um romaneio e uma etiqueta para cada um e depois use “{{action}}”.",
     "subtitleReadOnly": "As mercadorias separadas e seus volumes, com o romaneio e a etiqueta de cada um.",
     "subtitleShipped": "O que foi expedido, pacote a pacote, com o romaneio e a etiqueta de cada um.",
     "packAll": "Tudo em um volume",
@@ -1750,7 +1757,6 @@
     "slipAll": "Todos os romaneios de embalagem",
     "remove": "Remover volume",
     "removeLine": "Tirar {{product}} de {{code}}",
-    "complete": "Concluir expedição",
     "pack": "Embalar",
     "quantity": "Quantidade",
     "intoPackage": "No volume {{code}}",

@@ -4,6 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { formatQuantityValue } from "@/utils/formatters";
 import { WmsStartFailure } from "@/modules/warehouse/components/WmsStartFailure";
 import { queryKeys } from "@/hooks/queries/keys";
 import { extractApiError } from "@/lib/errors";
@@ -97,7 +99,6 @@ function failureSentence(
 function announceScan(
   t: TFunction,
   result: Awaited<ReturnType<ReturnType<typeof useWmsPicking>["scan"]>>,
-  barcode: string,
   lotName?: string,
 ) {
   if (!result) return;
@@ -127,12 +128,6 @@ function announceScan(
     toast.error(t("picking.toast.shelf_required", { location: result.shelf }));
   } else if (result.status === "wrong_shelf") {
     toast.error(t("picking.toast.wrong_shelf", { location: result.shelf }));
-  } else if (result.status === "not_found") {
-    // A code no product carries: name it, and the place a worker gives a
-    // product its code — the terminal has no way to do that itself.
-    toast.error(t("picking.toast.not_found", { code: barcode }), {
-      description: t("picking.toast.not_found_hint"),
-    });
   } else if (result.status === "over_quantity") {
     toast.error(
       t("picking.toast.over_quantity", {
@@ -146,6 +141,7 @@ function announceScan(
   } else if (result.status === "all_picked") {
     toast(t("picking.toast.all_picked"));
   } else if (
+    result.status === "not_found" ||
     result.status === "not_in_document" ||
     result.status === "already_picked" ||
     result.status === "line_skipped" ||
@@ -156,6 +152,39 @@ function announceScan(
     const unhandled: never = result.status;
     return unhandled;
   }
+}
+
+/** Asked before a line is recorded in full over what nobody scanned. */
+function FillQuestion({
+  line,
+  onConfirm,
+  onClose,
+}: {
+  line: WmsPickLine | null;
+  onConfirm: (lineId: string, quantity: number) => Promise<unknown>;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <ConfirmDialog
+      open={line !== null}
+      title={t("picking.fill_confirm.title")}
+      message={t("picking.fill_confirm.message", {
+        product: line?.product_name ?? "",
+        qty: formatQuantityValue(
+          line ? line.expected_quantity - line.picked_quantity : 0,
+        ),
+        uom: unitLabel(t, line?.uom_symbol),
+      })}
+      confirmLabel={t("picking.fill_confirm.confirm")}
+      onConfirm={() => {
+        if (!line) return;
+        onClose();
+        void onConfirm(line.id, Number(line.expected_quantity));
+      }}
+      onCancel={onClose}
+    />
+  );
 }
 
 // What a session that would not start says. The API's own sentence when it
@@ -299,10 +328,10 @@ function WmsPickingView({
     const result = await scan(barcode, quantity, lotName);
     if (result?.status === "rejected") invalidateDocument();
     // Said beside the scan field and kept until the next scan answers.
-    const refusal = pickRefusal(t, result);
+    const refusal = pickRefusal(t, result, barcode);
     setRefusal(refusal);
     if (refusal) buzzRefusal();
-    announceScan(t, result, barcode, lotName);
+    announceScan(t, result, lotName);
   };
 
   const handleUndoLine = async (line: WmsPickLine) => {
@@ -343,14 +372,12 @@ function WmsPickingView({
     }
   };
 
-  // The whole line in one tap, the receiving session's "Receive full
-  // amount": the number is the document's own expectation, and no
-  // discrepancy travels with it — a full pick carries none. It goes
-  // through the same door as the shortfall form because that door is what
-  // books a quantity without a scan, and it reports what a scan would.
-  const handleFullPick = (line: WmsPickLine) => {
-    void handleShortPickConfirm(line.id, Number(line.expected_quantity));
-  };
+  // The rest of a line without scanning it: the number is the document's own
+  // expectation, and no discrepancy travels with it — a full pick carries
+  // none. It goes through the same door as the shortfall form because that
+  // door is what books a quantity without a scan. It asks first: the button
+  // sits one tap from the row, and what it adds is marked as never scanned.
+  const [fillAsk, setFillAsk] = useState<WmsPickLine | null>(null);
 
   // A skip leaves the line unpicked and is one tap from the row, so it asks
   // first. It asks no reason, unlike a short pick: the server keeps none for
@@ -519,7 +546,7 @@ function WmsPickingView({
         error={sessionError}
         refusal={refusal}
         onScan={handleScan}
-        onFullPick={handleFullPick}
+        onFullPick={setFillAsk}
         onUndoLine={handleUndoLine}
         onShortPick={(line) => requestShortPick(line.id)}
         onSkipLine={setSkipAsk}
@@ -538,6 +565,12 @@ function WmsPickingView({
           void handleSkipLine(line.id);
         }}
         onCancel={() => setSkipAsk(null)}
+      />
+
+      <FillQuestion
+        line={fillAsk}
+        onConfirm={handleShortPickConfirm}
+        onClose={() => setFillAsk(null)}
       />
 
       {state.phase === "short_pick" && state.shortPickLine && (

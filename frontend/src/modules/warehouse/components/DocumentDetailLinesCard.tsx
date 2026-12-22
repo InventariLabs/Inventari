@@ -459,6 +459,14 @@ function LineNameCell({
                 }))}
         </div>
       )}
+      {Number(line.unscanned_quantity) > 0 && (
+        <div className="mt-1 text-xs text-amber-700">
+          {t("detail.unscannedSummary", {
+            quantity: formatDecimalQty(line.unscanned_quantity),
+            unit: unitLabel(t, line.uom?.symbol ?? ""),
+          })}
+        </div>
+      )}
       {Number(line.held_quantity ?? 0) > 0 && (
         <div className="mt-1 text-xs text-amber-700">
           {t("detail.heldQuantitySummary", {

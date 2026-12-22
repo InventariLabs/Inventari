@@ -1293,6 +1293,11 @@ on which nothing was picked has no destination to confirm.
   several deliveries prints them all on one sheet, in the order its screen
   shows. The layout is the **Pick list** template, which can be restyled like
   any other document template.
+- **Picking a line without scanning.** **Pick full amount** beside a line asks
+  first, saying how many of its pieces were not scanned, and on **Confirm all**
+  records the line in full. The picking summary and the document mark those
+  pieces **Not scanned**. A line that ends short shows on the summary why, and
+  whether the rest goes on a backorder, stays on the order or will not be sent.
 - **Skipping a line.** **Skip** puts a line off: nothing is picked from it and
   nothing is written on the document. When the last line is answered, the
   summary lists the skipped ones, each with three answers. A skipped line is not
@@ -1396,7 +1401,7 @@ on which nothing was picked has no destination to confirm.
     shelf in the building but still on the shelf in the books. **On hand**
     does not change, **Reserved** still holds the delivery's quantity, and
     **Available** is as low as before the pick; the movement and the audit
-    log show nothing until **Complete dispatch**. There is no staging
+    log show nothing until **Complete and post stock**. There is no staging
     location between the shelf and the dispatch, so a stock take counted in
     that window finds the picked goods missing: complete the dispatch first,
     or count after it. On a picking summary, **Close** and the corner **X**
@@ -1448,8 +1453,8 @@ be packed between picking and completion; one that is not packed completes
 exactly as before.
 
 When a **Scan picking** session on such a document is finished, its summary
-offers **Pack** beside **Complete and book**. **Complete and book** completes the
-document and books its stock, as it always has; **Pack** leaves it open and
+offers **Pack** beside **Complete and post stock**. **Complete and post stock**
+completes the document and books its stock; **Pack** leaves it open and
 brings you to the **Packing** step on the document's page. The step stays
 there, with what is still **To pack**, until the document is completed — so you
 can also come back to it later. A session over several documents has no
@@ -1458,7 +1463,7 @@ can also come back to it later. A session over several documents has no
 A session over one document ends this way wherever it was started — on the
 document's page, from a single tick in a list, or with **Resume** on a list
 row. Started from a list, both buttons take you to the document's page:
-**Pack** to its **Packing** step, and **Complete and book** to the page as it
+**Pack** to its **Packing** step, and **Complete and post stock** to the page as it
 completes the document with the carrier you typed.
 
 - **Everything in one package** is the common case: one tap puts everything
@@ -1483,7 +1488,7 @@ completes the document with the carrier you typed.
   the package label, with the same code and which package of how many it is.
   **All packing slips** gives one PDF with a sheet per package, and appears once
   a dispatch has more than one package.
-- **Complete dispatch** moves the stock. After that the packages are a record
+- **Complete and post stock** moves the stock. After that the packages are a record
   of what was shipped and nothing in them changes. **Packing** stays on the
   completed document's page, read-only, with each package's slip and label, so
   a slip can be downloaded again later — to check a returned box against it,
@@ -1492,9 +1497,8 @@ completes the document with the carrier you typed.
 ### 10.5 Shipping
 
 A delivery or an internal issue can record who took it away. Wherever such a
-document is completed — **Complete and book** on the picking summary of one
-document, **Complete dispatch**
-under **Packing**, or **Pick items** in the execution panel — a
+document is completed — **Complete and post stock** on the picking summary of
+one document or under **Packing**, or **Pick items** in the execution panel — a
 **Shipping** box asks for the **Carrier** and the **Tracking number**.
 
 - Both are optional. Leave them empty when nothing goes with a carrier (your
@@ -1707,7 +1711,7 @@ documents list and choose **Pick N selected**: one walk collects the goods for
 all of them, in walk order, and every line names the delivery it belongs to.
 After several, **Close** on the summary leaves each of them picked and still
 open, ready to pack; after a single one, the summary offers **Pack** beside
-**Complete and book**, which completes it at once.
+**Complete and post stock**, which completes it at once.
 
 ![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, with the note that a barcode scanner can be used, and the lines already picked with their shelf, batch and expiry date](images/picking-several.webp)
 
@@ -1719,7 +1723,7 @@ printed as a barcode on its **Packing slip** and its **Label**.
 
 ![The Packing step of delivery OUT/2026/001 to Harbour Street Deli: everything picked is packed — the tomatoes and the spaghetti in package P1 weighing 25.8 kg, the olive oil in P2 weighing 5.1 kg — each with its packing slip and label, and below them the Shipping fields filled in with DHL and a tracking number above Complete dispatch](images/packing.webp)
 
-**4. Ship.** **Complete dispatch** moves the stock. The **Carrier** and
+**4. Ship.** **Complete and post stock** moves the stock. The **Carrier** and
 **Tracking number** typed beside it are saved with the completion (10.5), and
 the document then shows a **Shipment** card whose number links to the
 carrier's tracking page. The **Register** lists carrier and tracking number

@@ -579,6 +579,7 @@
     "discrepancySummaryWithNote": "{{code}}: {{reason}}",
     "discrepancySummaryCodeOnly": "{{code}}",
     "heldQuantitySummary": "In Quarantäne: {{quantity}} {{unit}}",
+    "unscannedSummary": "Nicht gescannt: {{quantity}} {{unit}}",
     "landedElsewhere": "Eingelagert in {{location}}",
     "takenFrom": "Entnahme aus {{location}}",
     "lineLocation": "Lagerort: {{location}}",
@@ -937,6 +938,11 @@
       "skipped": "Übersprungen"
     },
     "full_pick": "Volle Menge kommissionieren",
+    "fill_confirm": {
+      "title": "Ohne Scan bestätigen?",
+      "message": "{{product}}: {{qty}} {{uom}} nicht gescannt. Die Position gilt als vollständig kommissioniert, und diese Menge wird als nicht gescannt vermerkt.",
+      "confirm": "Alles bestätigen"
+    },
     "short_pick": "Fehlmenge",
     "short_pick_title": "Fehlmenge",
     "short_pick_description": "Erwartet {{expected}} · gescannt {{scanned}} · verbleibend {{remaining}}",
@@ -962,7 +968,6 @@
     "discard_confirm_title": "Scans verwerfen?",
     "discard_confirm_message": "Alles, was in dieser Sitzung kommissioniert wurde, steht wieder aus. Das lässt sich nicht rückgängig machen.",
     "close": "Schließen",
-    "completeAndBook": "Abschließen und buchen",
     "start_picking": "Kommissionierung scannen",
     "print_list": "Kommissionierliste drucken",
     "print_list_failed": "Die Kommissionierliste konnte nicht erstellt werden",
@@ -970,13 +975,17 @@
     "summary_subtitle": "{{picked}} von {{total}} Positionen vollständig kommissioniert",
     "summary_picked": "{{count}} kommissioniert",
     "summary_short": "{{count}} Fehlmenge",
+    "summary_remainder": {
+      "backorder": "Fehlmenge: {{qty}} {{uom}} – Nachlieferung",
+      "order": "Fehlmenge: {{qty}} {{uom}} – bleibt im Auftrag",
+      "closed": "Fehlmenge: {{qty}} {{uom}} – wird nicht versendet"
+    },
     "summary_skipped": "{{count}} übersprungen",
     "toast": {
       "document_closed": "Dieses Dokument wurde abgeschlossen oder storniert.",
       "all_picked": "Alle Positionen wurden bereits kommissioniert.",
       "picked": "{{product}} — {{qty}} {{uom}} kommissioniert",
-      "not_found": "Kein Produkt hat den Code {{code}}",
-      "not_found_hint": "Vergeben Sie ihn im Bearbeitungsformular des Produkts im Feld „Produktcode“ und scannen Sie erneut.",
+      "not_found": "Kein Produkt hat den Code {{code}}, daher wurde nichts gezählt. Prüfen Sie, ob Sie den Artikel aus der Liste genommen haben. Wenn ja, bestätigen Sie ihn von Hand in seiner Position und geben Sie den Code an die Person weiter, die die Produkte pflegt.",
       "not_in_document": "{{product}} gehört nicht zu diesem Warenausgang",
       "already_picked": "{{product}} bereits kommissioniert: {{qty}} von {{expected}} {{uom}}",
       "line_skipped": "{{product}} wurde übersprungen — machen Sie das Überspringen rückgängig, um es zu kommissionieren",
@@ -1036,7 +1045,7 @@
       "note": "Kommissionieren schließt ein Dokument nicht ab. Öffnen Sie jedes einzelne, um es zu verpacken und abzuschließen."
     },
     "pack": "Verpacken",
-    "bookingNote": "„Abschließen und buchen“ schließt den Beleg ab und bucht den Bestand. Wird die Zusammenfassung anders verlassen, bleibt der Beleg offen, so wie kommissioniert.",
+    "bookingNote": "„{{action}}“ schließt den Beleg ab und bucht den Bestand. Wird die Zusammenfassung anders verlassen, bleibt der Beleg offen, so wie kommissioniert.",
     "floorShelf": {
       "takeFrom": "Entnehmen von",
       "takeTo": "Ware bringen nach"
@@ -1458,8 +1467,7 @@
       "all_received": "Alle Positionen wurden bereits empfangen.",
       "lot_too_small": "Charge {{lot}} reicht für diese Menge nicht aus.",
       "received": "{{product}}: {{qty}} {{uom}} erhalten",
-      "not_found": "Kein Produkt hat den Code {{code}}",
-      "not_found_hint": "Vergeben Sie ihn im Bearbeitungsformular des Produkts im Feld „Produktcode“ und scannen Sie erneut.",
+      "not_found": "Kein Produkt hat den Code {{code}}, daher wurde nichts gezählt. Steht der Artikel auf der Liste, bestätigen Sie ihn von Hand in seiner Position; wenn nicht, legen Sie ihn beiseite. Geben Sie den Code an die Person weiter, die die Produkte pflegt.",
       "not_in_document": "{{product}} gehört nicht zu dieser Lieferung. Schließen Sie diese ab und nehmen Sie es dann mit einem neuen Eingang unter „Wareneingang“ an.",
       "already_received": "{{product}} bereits erhalten: {{qty}} von {{expected}} {{uom}}",
       "undo": "{{product}} zurückgesetzt",
@@ -1527,7 +1535,6 @@
     "summary": {
       "title": "Prüfen und Wareneingang buchen",
       "total": "{{received}} von {{expected}} {{unit}} erhalten",
-      "backToDocument": "Abschließen und Bestand buchen",
       "bookingNote": "„{{action}}“ schließt den Beleg ab und bucht den Bestand. Wer diese Zusammenfassung anders verlässt, lässt den Beleg offen, wie angenommen.",
       "skippedUndo": "Überspringen rückgängig",
       "skippedBackorder": "Nachlieferung",
@@ -1589,7 +1596,7 @@
     "closed": "Die Scans der Sitzung wurden verworfen.",
     "finishedReceiving": "Der Wareneingang ist fertig gescannt, aber noch ist kein Bestand gebucht: Das Dokument bucht ihn erst beim Abschließen.",
     "finishedPicking": "Die Kommissionierung ist fertig gescannt, aber noch ist kein Bestand gebucht: Das Dokument bucht ihn erst beim Abschließen.",
-    "finishedPacking": "Die Kommissionierung ist fertig gescannt, aber noch ist kein Bestand gebucht: Schließen Sie den Warenausgang unten im Schritt „Verpacken“ ab, bei Bedarf nach dem Verpacken.",
+    "finishedPacking": "Die Kommissionierung ist fertig gescannt, aber noch ist kein Bestand gebucht: Wählen Sie unten im Schritt „Verpacken“ „{{action}}“, bei Bedarf nach dem Verpacken.",
     "answerSkipped": "Übersprungene Positionen beantworten",
     "nothingCountedTitle": "Nichts wurde empfangen. Eingang abschließen?",
     "nothingCountedMessage": "Es wird nichts eingebucht: Jede Position wird als Fehlmenge erfasst. Ware ohne Bestellung geht in eine Nachlieferung; eine bestellte Menge bleibt in ihrer Bestellung erwartet.",
@@ -1730,7 +1737,7 @@
   },
   "packing": {
     "title": "Verpacken",
-    "subtitle": "Optional: Legen Sie die kommissionierte Ware in Pakete, drucken Sie für jedes einen Packzettel und ein Etikett und schließen Sie dann den Warenausgang ab.",
+    "subtitle": "Optional: Legen Sie die kommissionierte Ware in Pakete, drucken Sie für jedes einen Packzettel und ein Etikett und wählen Sie dann „{{action}}“.",
     "subtitleReadOnly": "Die kommissionierte Ware und ihre Pakete, mit dem Packzettel und dem Etikett jedes Pakets.",
     "subtitleShipped": "Was versandt wurde, Paket für Paket, mit dem Packzettel und dem Etikett jedes Pakets.",
     "packAll": "Alles in ein Paket",
@@ -1750,7 +1757,6 @@
     "slipAll": "Alle Packzettel",
     "remove": "Paket entfernen",
     "removeLine": "{{product}} aus {{code}} nehmen",
-    "complete": "Warenausgang abschließen",
     "pack": "Verpacken",
     "quantity": "Menge",
     "intoPackage": "In Paket {{code}}",

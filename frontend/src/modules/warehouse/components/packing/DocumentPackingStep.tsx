@@ -115,7 +115,9 @@ export function usePackingStepShown(
 function subtitleText(t: TFunction, open: boolean, canWrite: boolean) {
   if (!open) return t("warehouse:packing.subtitleShipped");
   return canWrite
-    ? t("warehouse:packing.subtitle")
+    ? t("warehouse:packing.subtitle", {
+        action: t("warehouse:scanSession.complete"),
+      })
     : t("warehouse:packing.subtitleReadOnly");
 }
 

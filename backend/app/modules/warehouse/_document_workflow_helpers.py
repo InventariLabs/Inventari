@@ -368,6 +368,10 @@ def _settle_an_execution_line(
                 expected=line.expected_quantity,
             )
     line.done_quantity = done_quantity
+    # A count lowered here cannot leave more unscanned than it holds.
+    line.unscanned_quantity = max(
+        min(line.unscanned_quantity or Decimal('0'), done_quantity), Decimal('0')
+    )
     line.held_quantity = Decimal('0') if is_correction else held_quantity
     # A held quantity is an exception even when the delivery is full: the
     # line has to keep the code that says why those goods are not for the

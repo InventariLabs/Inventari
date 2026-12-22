@@ -14,6 +14,7 @@ const pendingLine: WmsPickLine = {
   pick_order: 1,
   status: "pending",
   picked_quantity: 0,
+  unscanned_quantity: 0,
   product_name: "Widget",
   lot_name: null,
   bin_location: "A-01",

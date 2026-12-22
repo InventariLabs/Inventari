@@ -643,6 +643,7 @@
     "discrepancySummaryWithNote": "{{code}}: {{reason}}",
     "discrepancySummaryCodeOnly": "{{code}}",
     "heldQuantitySummary": "W kwarantannie: {{quantity}} {{unit}}",
+    "unscannedSummary": "Bez skanu: {{quantity}} {{unit}}",
     "landedElsewhere": "Odłożono w: {{location}}",
     "takenFrom": "Pobranie z: {{location}}",
     "lineLocation": "Miejsce: {{location}}",
@@ -1027,6 +1028,11 @@
       "skipped": "Pominięto"
     },
     "full_pick": "Zbierz w pełnej ilości",
+    "fill_confirm": {
+      "title": "Potwierdzić bez skanowania?",
+      "message": "{{product}}: {{qty}} {{uom}} bez skanu. Pozycja będzie zebrana w całości, a ta ilość oznaczona jako niezeskanowana.",
+      "confirm": "Potwierdź całość"
+    },
     "short_pick": "Niedobór",
     "short_pick_title": "Niedobór",
     "short_pick_description": "Oczekiwano {{expected}} · zeskanowano {{scanned}} · pozostało {{remaining}}",
@@ -1052,7 +1058,6 @@
     "discard_confirm_title": "Odrzucić skany?",
     "discard_confirm_message": "Wszystko, co zebrano w tej sesji, wraca do oczekujących. Tego nie można cofnąć.",
     "close": "Zamknij",
-    "completeAndBook": "Zakończ i zaksięguj",
     "start_picking": "Skanuj kompletację",
     "print_list": "Drukuj listę kompletacji",
     "print_list_failed": "Nie udało się utworzyć listy kompletacji",
@@ -1060,13 +1065,17 @@
     "summary_subtitle": "{{picked}} z {{total}} linii zebranych w całości",
     "summary_picked": "{{count}} zebranych",
     "summary_short": "{{count}} z niedoborem",
+    "summary_remainder": {
+      "backorder": "Brak: {{qty}} {{uom}} – dostawa uzupełniająca",
+      "order": "Brak: {{qty}} {{uom}} – zostaje w zamówieniu",
+      "closed": "Brak: {{qty}} {{uom}} – nie wysyłamy"
+    },
     "summary_skipped": "{{count}} pominiętych",
     "toast": {
       "document_closed": "Ten dokument został zakończony lub anulowany.",
       "all_picked": "Wszystkie pozycje zostały już zebrane.",
       "picked": "{{product}} — {{qty}} {{uom}} zebrano",
-      "not_found": "Żaden produkt nie ma kodu {{code}}",
-      "not_found_hint": "Nadaj go produktowi w formularzu edycji, w polu „Kod produktu”, i zeskanuj ponownie.",
+      "not_found": "Żaden produkt nie ma kodu {{code}}, więc nic nie policzono. Sprawdź, czy to towar z listy. Jeśli tak, potwierdź go ręcznie w jego pozycji i przekaż kod osobie, która prowadzi listę produktów.",
       "not_in_document": "{{product}} nie jest na tym wydaniu",
       "already_picked": "{{product}} już zebrano: {{qty}} z {{expected}} {{uom}}",
       "line_skipped": "Pominięto: {{product}} — cofnij pominięcie, aby to zebrać",
@@ -1132,7 +1141,7 @@
       "note": "Kompletacja nie kończy dokumentu. Otwórz każdy z nich, aby go spakować i zakończyć."
     },
     "pack": "Spakuj",
-    "bookingNote": "„Zakończ i zaksięguj” kończy dokument i księguje stan. Wyjście z podsumowania w inny sposób zostawia dokument otwarty, ze skompletowanymi pozycjami.",
+    "bookingNote": "„{{action}}” kończy dokument i księguje stan. Wyjście z podsumowania w inny sposób zostawia dokument otwarty, ze skompletowanymi pozycjami.",
     "floorShelf": {
       "takeFrom": "Weź z",
       "takeTo": "Zanieś towar na"
@@ -1586,8 +1595,7 @@
       "all_received": "Wszystkie pozycje zostały już przyjęte.",
       "lot_too_small": "Partia {{lot}} nie pokrywa tej ilości.",
       "received": "Przyjęto {{product}}: {{qty}} {{uom}}",
-      "not_found": "Żaden produkt nie ma kodu {{code}}",
-      "not_found_hint": "Nadaj go produktowi w formularzu edycji, w polu „Kod produktu”, i zeskanuj ponownie.",
+      "not_found": "Żaden produkt nie ma kodu {{code}}, więc nic nie policzono. Jeśli to towar z listy, potwierdź go ręcznie w jego pozycji; jeśli nie, odłóż go na bok. Kod przekaż osobie, która prowadzi listę produktów.",
       "not_in_document": "{{product}} nie jest na tej dostawie. Dokończ tę, a potem przyjmij go na nowym przyjęciu w „Przyjmij towar”.",
       "already_received": "{{product}} już przyjęto: {{qty}} z {{expected}} {{uom}}",
       "undo": "Cofnięto {{product}}",
@@ -1655,7 +1663,6 @@
     "summary": {
       "title": "Sprawdź i zaksięguj przyjęcie",
       "total": "Przyjęto {{received}} z {{expected}} {{unit}}",
-      "backToDocument": "Zakończ i zaksięguj stan",
       "bookingNote": "„{{action}}” kończy dokument i księguje stan. Wyjście z podsumowania w inny sposób zostawia dokument otwarty, z przyjętym towarem.",
       "skippedUndo": "Cofnij pominięcie",
       "skippedBackorder": "Dostawa uzupełniająca",
@@ -1717,7 +1724,7 @@
     "closed": "Skany sesji zostały odrzucone.",
     "finishedReceiving": "Skanowanie przyjęcia jest zakończone, ale stan nie jest jeszcze zaksięgowany: dokument zaksięguje go dopiero po zakończeniu.",
     "finishedPicking": "Skanowanie kompletacji jest zakończone, ale stan nie jest jeszcze zaksięgowany: dokument zaksięguje go dopiero po zakończeniu.",
-    "finishedPacking": "Skanowanie kompletacji jest zakończone, ale stan nie jest jeszcze zaksięgowany: zrealizuj wydanie w kroku „Pakowanie” poniżej, w razie potrzeby po zapakowaniu.",
+    "finishedPacking": "Skanowanie kompletacji jest zakończone, ale stan nie jest jeszcze zaksięgowany: w kroku „Pakowanie” poniżej wybierz „{{action}}”, w razie potrzeby po zapakowaniu.",
     "answerSkipped": "Odpowiedz na pominięte pozycje",
     "nothingCountedTitle": "Nic nie przyjęto. Zakończyć przyjęcie?",
     "nothingCountedMessage": "Nic nie zostanie zaksięgowane: każda pozycja zostanie zapisana jako brak ilości. Towar bez zamówienia przejdzie do dostawy uzupełniającej, a ilość z zamówienia pozostanie w nim oczekiwana.",
@@ -1862,7 +1869,7 @@
   },
   "packing": {
     "title": "Pakowanie",
-    "subtitle": "Opcjonalnie: włóż zebrany towar do paczek, wydrukuj list pakowy i etykietę każdej z nich, a potem zrealizuj wydanie.",
+    "subtitle": "Opcjonalnie: włóż zebrany towar do paczek, wydrukuj list pakowy i etykietę każdej z nich, a potem wybierz „{{action}}”.",
     "subtitleReadOnly": "Zebrany towar i jego paczki, z listem pakowym i etykietą każdej z nich.",
     "subtitleShipped": "Co zostało wysłane, paczka po paczce, z listem pakowym i etykietą każdej.",
     "packAll": "Wszystko w jednej paczce",
@@ -1882,7 +1889,6 @@
     "slipAll": "Wszystkie listy pakowe",
     "remove": "Usuń paczkę",
     "removeLine": "Wyjmij {{product}} z {{code}}",
-    "complete": "Zrealizuj wydanie",
     "pack": "Zapakuj",
     "quantity": "Ilość",
     "intoPackage": "Do paczki {{code}}",

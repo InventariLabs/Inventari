@@ -939,10 +939,11 @@ describe("DocumentsPage", () => {
       await user.click(
         await screen.findByRole("button", { name: "Pick full amount" }),
       );
+      await user.click(screen.getByRole("button", { name: "Confirm all" }));
       await user.type(await screen.findByLabelText("Carrier"), "DHL");
       expect(screen.getByRole("button", { name: "Pack" })).toBeInTheDocument();
       await user.click(
-        screen.getByRole("button", { name: "Complete and book" }),
+        screen.getByRole("button", { name: "Complete and post stock" }),
       );
 
       expect(navigateMock).toHaveBeenCalledWith("/warehouse/documents/out-1", {

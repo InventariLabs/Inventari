@@ -32,6 +32,7 @@ function line(
     pick_order: 1,
     status,
     picked_quantity: status === "pending" ? 0 : 1,
+    unscanned_quantity: 0,
     bin_location: "A-01",
     product_name: product,
     lot_name: null,
@@ -143,12 +144,16 @@ describe("WmsPickingView over several dispatches", () => {
       ),
       http.post(
         "/api/v1/warehouse/documents/doc-1/picking/session-1/short-pick",
-        () =>
-          HttpResponse.json({
+        async ({ request }) => {
+          const body = (await request.json()) as { picked_quantity: number };
+          return HttpResponse.json({
             status: "short_pick_confirmed",
             line_id: "l2",
             session_complete: true,
-          }),
+            // Nothing picked is the skipped line answered as not sent.
+            remainder: body.picked_quantity === 0 ? "closed" : null,
+          });
+        },
       ),
     );
 
@@ -191,12 +196,16 @@ describe("WmsPickingView over several dispatches", () => {
       ),
       http.post(
         "/api/v1/warehouse/documents/doc-1/picking/session-1/short-pick",
-        () =>
-          HttpResponse.json({
+        async ({ request }) => {
+          const body = (await request.json()) as { picked_quantity: number };
+          return HttpResponse.json({
             status: "short_pick_confirmed",
             line_id: "l2",
             session_complete: true,
-          }),
+            // Nothing picked is the skipped line answered as not sent.
+            remainder: body.picked_quantity === 0 ? "closed" : null,
+          });
+        },
       ),
     );
     const queryClient = new QueryClient({
@@ -232,7 +241,7 @@ describe("WmsPickingView over several dispatches", () => {
     await screen.findByRole("region", { name: "WZ/2026/002" });
     // The summary does not close over a skipped line nobody answered.
     await userEvent.click(screen.getByRole("button", { name: "Not sent" }));
-    await screen.findByText(/· Not sent$/);
+    await screen.findByText(/will not be sent$/);
 
     invalidate.mockClear();
     await userEvent.click(
@@ -259,12 +268,16 @@ describe("WmsPickingView over several dispatches", () => {
       ),
       http.post(
         "/api/v1/warehouse/documents/doc-1/picking/session-1/short-pick",
-        () =>
-          HttpResponse.json({
+        async ({ request }) => {
+          const body = (await request.json()) as { picked_quantity: number };
+          return HttpResponse.json({
             status: "short_pick_confirmed",
             line_id: "l2",
             session_complete: true,
-          }),
+            // Nothing picked is the skipped line answered as not sent.
+            remainder: body.picked_quantity === 0 ? "closed" : null,
+          });
+        },
       ),
     );
     const onClose = vi.fn();
@@ -286,7 +299,7 @@ describe("WmsPickingView over several dispatches", () => {
     await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await screen.findByRole("region", { name: "WZ/2026/002" });
     await userEvent.click(screen.getByRole("button", { name: "Not sent" }));
-    await screen.findByText(/· Not sent$/);
+    await screen.findByText(/will not be sent$/);
     await userEvent.click(
       screen.getByRole("button", { name: /complete|done|close/i }),
     );
@@ -327,6 +340,9 @@ describe("WmsPickingView over several dispatches", () => {
       await userEvent.click(
         await screen.findByRole("button", { name: "Pick full amount" }),
       );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Confirm all" }),
+      );
       await screen.findByText("Picking complete");
     }
 
@@ -346,7 +362,7 @@ describe("WmsPickingView over several dispatches", () => {
       // The shipping box is on the summary, and closing it completes.
       await userEvent.type(screen.getByLabelText("Carrier"), "DHL");
       await userEvent.click(
-        screen.getByRole("button", { name: "Complete and book" }),
+        screen.getByRole("button", { name: "Complete and post stock" }),
       );
 
       expect(onClose).toHaveBeenCalledWith(true, { carrier: "DHL" }, "doc-1");
