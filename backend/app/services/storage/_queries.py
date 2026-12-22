@@ -440,6 +440,19 @@ async def get_storage_async(
     )
 
 
+async def get_storages_async(
+    db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]
+) -> list[StorageLocation]:
+    """:func:`get_storage_async` for many ids in one read, archived ones too."""
+    result = await db.scalars(
+        select(StorageLocation).where(
+            StorageLocation.organization_id == organization_id,
+            StorageLocation.id.in_(list(storage_ids)),
+        )
+    )
+    return list(result.all())
+
+
 async def find_by_context_tag_async(
     db: AsyncSession, organization_id: UUID, context_tag: str
 ) -> StorageLocation | None:

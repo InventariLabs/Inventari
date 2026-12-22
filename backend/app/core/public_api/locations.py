@@ -384,6 +384,19 @@ class CoreStoragesAPI:
         return [StorageDTO.model_validate(s) for s in rows]
 
     @reads
+    async def get_many_async(
+        self, db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]
+    ) -> dict[UUID, StorageDTO]:
+        """:meth:`get_async` for many ids in one query.
+
+        Keyed by id, archived locations included; unknown ids are left out.
+        """
+        from app.services.storage._queries import get_storages_async
+
+        rows = await get_storages_async(db, organization_id, storage_ids)
+        return {row.id: StorageDTO.model_validate(row) for row in rows}
+
+    @reads
     async def list_by_ids_async(
         self, db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]
     ) -> list[StorageDTO]:

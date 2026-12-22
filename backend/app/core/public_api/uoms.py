@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from decimal import Decimal
 from uuid import UUID
 
@@ -165,6 +165,20 @@ class CoreUomsAPI:
         from app.services.uom_service import to_canonical_measure_async
 
         measure = await to_canonical_measure_async(db, qty, uom)
+        return (measure.amount, measure.symbol) if measure else None
+
+    @reads
+    def canonical_measure(
+        self, qty: Decimal, uom: UomDTO | None, uoms: Iterable[UomDTO]
+    ) -> tuple[Decimal, str] | None:
+        """:meth:`to_canonical_measure_async` over *uoms* the caller has
+        already listed, for code restating many quantities.
+
+        Pure computation (no I/O) — hence sync.
+        """
+        from app.services.uom_service import canonical_measure
+
+        measure = canonical_measure(qty, uom, uoms)
         return (measure.amount, measure.symbol) if measure else None
 
     @reads

@@ -8,7 +8,7 @@ between makes the confirmation refuse, and the order names the line.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -17,9 +17,14 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import DocumentStateDTO
 from app.core.module_sdk import ServiceRejectionError
 from app.core.public_api import core_api
-from app.modules.warehouse.schemas import DocumentCreate, DocumentLineCreate
+from app.modules.warehouse.schemas import (
+    DocumentCreate,
+    DocumentLineCreate,
+    DocumentLineStateDTO,
+)
 from app.modules.warehouse.warehouse_api import (
     DocumentChangeRefusedError,
     warehouse_api,
@@ -117,23 +122,28 @@ async def read_documents(
     A document deleted since, a return nobody carried out, is left out.
     """
 
-    reads: list[DocumentRead] = []
-    for link in order.documents:
-        state = await warehouse_api.get_document_state_async(
-            db, org_id, link.document_id
+    states = await warehouse_api.get_document_states_async(
+        db, org_id, [link.document_id for link in order.documents]
+    )
+    return document_reads(order, states)
+
+
+def document_reads(
+    order: SalesOrder, states: Mapping[UUID, DocumentStateDTO]
+) -> list[DocumentRead]:
+    """``read_documents`` from states already read, for many orders at once."""
+
+    return [
+        DocumentRead(
+            document_id=link.document_id,
+            number=state.number,
+            status=state.status,
+            held_by=state.held_by,
+            brings_back=state.type == 'IN',
         )
-        if state is None:
-            continue
-        reads.append(
-            DocumentRead(
-                document_id=link.document_id,
-                number=state.number,
-                status=state.status,
-                held_by=state.held_by,
-                brings_back=state.type == 'IN',
-            )
-        )
-    return reads
+        for link in order.documents
+        if (state := states.get(link.document_id)) is not None
+    ]
 
 
 async def line_document_quantities(
@@ -145,6 +155,14 @@ async def line_document_quantities(
     if not document_ids:
         return {}, {}
     rows = await warehouse_api.list_document_lines_async(db, org_id, document_ids)
+    return line_quantities(rows)
+
+
+def line_quantities(
+    rows: Iterable[DocumentLineStateDTO],
+) -> tuple[dict[UUID, Decimal], dict[UUID, Decimal]]:
+    """``line_document_quantities`` from document lines already read."""
+
     reserved: dict[UUID, Decimal] = {}
     sent_back: dict[UUID, Decimal] = {}
     for row in rows:

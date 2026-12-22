@@ -43,7 +43,7 @@ from ._receipt_planning import (
     _RECEIVED_FROM_SUPPLIERS,
     SOURCE_RULE,
     ReceiptLocationPlanner,
-    most_stocked_shelf_async,
+    most_stocked_shelves_async,
 )
 from ._receiving_area import list_receiving_modes_async
 from ._schemas_work_items import WorkItemSchema
@@ -66,6 +66,9 @@ _UNDER_WAY = (
     DocumentStatus.CONFIRMED,
     DocumentStatus.COMPLETED,
 )
+
+#: How many lines' records the walk over past receipts reads at once.
+_RECORDS_PER_READ = 100
 
 
 def _goods(item: ItemDTO) -> tuple[UUID | None, UUID | None, date | None]:
@@ -152,14 +155,24 @@ async def _waiting_async(
     # kind of goods is answered for, the older lines cannot have anything
     # waiting, so they are never looked up.
     waiting: list[_Waiting] = []
-    for line, number, completed_at in reversed(rows):
+    # The record a line was received into mostly still lies here; the others
+    # are read a slice of the walk at a time, not one by one.
+    origins: dict[UUID, ItemDTO | None] = {
+        item.id: item for items in held.values() for item in items
+    }
+    newest_first = list(reversed(rows))
+    for position, (line, number, completed_at) in enumerate(newest_first):
         if all(quantity <= 0 for quantity in left_of.values()):
             break
-        origin = (
-            await core_api.items.get_async(db, org_id, line.item_id)
-            if line.item_id is not None
-            else None
-        )
+        if line.item_id is not None and line.item_id not in origins:
+            wanted = {
+                later.item_id
+                for later, *_ in newest_first[position : position + _RECORDS_PER_READ]
+                if later.item_id is not None
+            } - origins.keys()
+            found = await core_api.items.get_many_async(db, org_id, wanted)
+            origins.update({item_id: found.get(item_id) for item_id in wanted})
+        origin = origins.get(line.item_id) if line.item_id is not None else None
         if origin is None:
             continue
         twins = held.get(_goods(origin))
@@ -245,36 +258,44 @@ async def _offer_shelves_async(
     return sorted(shelves)
 
 
-async def _shelf_offer_async(
+async def _shelf_offers_async(
     db: AsyncSession,
     org_id: UUID,
     shelves: list[UUID],
-    template_id: UUID | None,
-) -> tuple[UUID, str] | None:
-    """The shelf to offer when no rule names one: where the goods already lie,
-    else the shelf the last move into this warehouse put goods on.
+    template_ids: set[UUID | None],
+) -> dict[UUID | None, tuple[UUID, str] | None]:
+    """The shelf to offer for each product when no rule names one: where the
+    goods already lie, else the shelf the last move into this warehouse put
+    goods on.
 
     ``None`` when the warehouse has no other shelf or nothing tells which
     one: the worker names one.
     """
-    if not shelves:
-        return None
-    if template_id is not None:
-        stocked = await most_stocked_shelf_async(db, org_id, shelves, template_id)
-        if stocked is not None:
-            return stocked, 'stock'
-    last = await db.scalar(
-        select(Document.target_location_id)
-        .where(
-            Document.organization_id == org_id,
-            Document.type == dt.INT,
-            Document.status == DocumentStatus.COMPLETED,
-            Document.target_location_id.in_(shelves),
-        )
-        .order_by(Document.completed_at.desc().nulls_last())
-        .limit(1)
+    if not shelves or not template_ids:
+        return dict.fromkeys(template_ids)
+    stocked = await most_stocked_shelves_async(
+        db, org_id, shelves, [t for t in template_ids if t is not None]
     )
-    return (last, 'zone') if last is not None else None
+    offers: dict[UUID | None, tuple[UUID, str] | None] = {
+        template_id: (shelf, 'stock') for template_id, shelf in stocked.items()
+    }
+    unstocked = template_ids - offers.keys()
+    if unstocked:
+        last = await db.scalar(
+            select(Document.target_location_id)
+            .where(
+                Document.organization_id == org_id,
+                Document.type == dt.INT,
+                Document.status == DocumentStatus.COMPLETED,
+                Document.target_location_id.in_(shelves),
+            )
+            .order_by(Document.completed_at.desc().nulls_last())
+            .limit(1)
+        )
+        offers.update(
+            dict.fromkeys(unstocked, (last, 'zone') if last is not None else None)
+        )
+    return offers
 
 
 @dataclass(frozen=True)
@@ -316,8 +337,11 @@ async def _suggest_area_async(
         warehouse_id=row.warehouse_id,
         area_id=area_id,
     )
-    offers: dict[UUID | None, tuple[UUID, str] | None] = {}
     suggestions: dict[UUID, _Suggestion] = {}
+    unruled: list[_Waiting] = []
+    await planner.read_template_names(
+        {entry.item.template_id for entry in waiting if entry.item.template_id}
+    )
     for entry in waiting:
         decision = await planner.decide(
             named=entry.item,
@@ -328,16 +352,13 @@ async def _suggest_area_async(
             suggestions[entry.line_id] = _Suggestion(
                 decision.location_id, 'rule', decision.over_capacity
             )
-            continue
-        # No rule names a shelf: offer where the product already lies,
-        # else the shelf the last move into this warehouse used, else
-        # nothing and the worker chooses.
-        template_id = entry.item.template_id
-        if template_id not in offers:
-            offers[template_id] = await _shelf_offer_async(
-                db, org_id, shelves, template_id
-            )
-        offer = offers[template_id]
+        else:
+            unruled.append(entry)
+    offers = await _shelf_offers_async(
+        db, org_id, shelves, {entry.item.template_id for entry in unruled}
+    )
+    for entry in unruled:
+        offer = offers[entry.item.template_id]
         suggestions[entry.line_id] = (
             _Suggestion(offer[0], offer[1]) if offer else _Suggestion(None, None)
         )
@@ -370,25 +391,21 @@ async def putaway_items_async(
             continue
         suggestions = await _suggest_area_async(db, org_id, row, area_id, waiting)
         # Name and code of each shelf the tasks name, fetched once per area.
-        places: dict[UUID, tuple[str | None, str | None]] = {}
+        places = await core_api.locations.get_many_async(
+            db,
+            org_id,
+            {s.place_id for s in suggestions.values() if s.place_id is not None},
+        )
         for entry in waiting:
             suggested = suggestions[entry.line_id].place_id
-            if suggested is not None and suggested not in places:
-                shelf = await core_api.locations.get_async(db, org_id, suggested)
-                places[suggested] = (
-                    shelf.name if shelf else None,
-                    shelf.short_code if shelf else None,
-                )
-            place_name, place_code = (
-                places[suggested] if suggested is not None else (None, None)
-            )
+            shelf = places.get(suggested) if suggested is not None else None
             tasks.append(
                 _task(
                     entry,
                     date_to=date_to,
                     place_id=suggested,
-                    place=place_name,
-                    place_code=place_code,
+                    place=shelf.name if shelf else None,
+                    place_code=shelf.short_code if shelf else None,
                     place_source=suggestions[entry.line_id].source,
                     shelf_scan_required=scan_the_shelf,
                 )

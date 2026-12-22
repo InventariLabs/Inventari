@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import builtins
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,6 +28,16 @@ class CorePartnersAPI:
         if partner is None:
             return None
         return PartnerDTO.model_validate(partner)
+
+    @reads
+    async def names_async(
+        self,
+        db: AsyncSession,
+        org_id: uuid.UUID,
+        partner_ids: Collection[uuid.UUID],
+    ) -> dict[uuid.UUID, str]:
+        """The names of these partners, in one query. Unknown ids are left out."""
+        return await partner_service.names_by_id_async(db, org_id, partner_ids)
 
     @reads
     async def list_async(

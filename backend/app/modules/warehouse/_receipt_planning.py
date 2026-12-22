@@ -722,6 +722,14 @@ class ReceiptLocationPlanner:
             )
         return self._categories[category_id]
 
+    async def read_template_names(self, template_ids: set[UUID]) -> None:
+        """Read at once the names a caller deciding many lines will need."""
+        named = await core_api.product_templates.names_and_units_async(
+            self._db, self._doc.organization_id, template_ids
+        )
+        for template_id in template_ids:
+            self._template_names[template_id] = named.get(template_id, (None,))[0]
+
     async def _template_name(self, template_id: UUID) -> str | None:
         if template_id not in self._template_names:
             template = await core_api.product_templates.get_async(
@@ -910,19 +918,43 @@ async def most_stocked_shelf_async(
     a put-away task nobody's rule names a shelf for — so the two cannot
     disagree about where the product "already lies".
     """
+    found = await most_stocked_shelves_async(
+        db, organization_id, shelves, [template_id]
+    )
+    return found.get(template_id)
+
+
+async def most_stocked_shelves_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    shelves: list[UUID],
+    template_ids: list[UUID],
+) -> dict[UUID, UUID]:
+    """``most_stocked_shelf_async`` for many products in one read.
+
+    A product none of the shelves holds is left out.
+    """
+    # No ids means no filter to the read, not no products.
+    if not template_ids:
+        return {}
     quants = await core_api.stock.list_quants_async(
         db,
         organization_id,
-        product_template_id=template_id,
+        product_template_ids=template_ids,
         storage_location_ids=shelves,
     )
-    held: dict[UUID, Decimal] = {}
+    held: dict[UUID, dict[UUID, Decimal]] = {}
     for quant in quants:
-        held[quant.location_id] = held.get(quant.location_id, Decimal('0')) + (
-            quant.quantity or Decimal('0')
-        )
-    stocked = [(qty, loc) for loc, qty in held.items() if qty > 0]
-    return max(stocked, key=lambda pair: pair[0])[1] if stocked else None
+        on_shelves = held.setdefault(quant.product_template_id, {})
+        on_shelves[quant.location_id] = on_shelves.get(
+            quant.location_id, Decimal('0')
+        ) + (quant.quantity or Decimal('0'))
+    found: dict[UUID, UUID] = {}
+    for template_id, on_shelves in held.items():
+        stocked = [(qty, loc) for loc, qty in on_shelves.items() if qty > 0]
+        if stocked:
+            found[template_id] = max(stocked, key=lambda pair: pair[0])[1]
+    return found
 
 
 async def floor_shelf_offer_async(

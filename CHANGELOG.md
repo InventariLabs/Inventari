@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- To do and a meal plan open faster on a busy installation. Both asked the
+  database again for every document, open order, waiting delivery, reorder
+  rule or meal; they now read them together, so what they show is the same and
+  the work no longer grows with each one. A module can ask the core the same
+  way: partner names, locations and the stock free for several draws, each in
+  one call.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

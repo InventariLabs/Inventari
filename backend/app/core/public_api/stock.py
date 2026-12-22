@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
+    DrawQuestionDTO,
     LotTraceDTO,
     PickGroupDTO,
     QuantConsumptionDTO,
@@ -127,6 +128,21 @@ class CoreStockAPI:
             )
             for c in breakdown
         ]
+
+    @reads
+    async def free_for_draws_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        questions: Sequence[DrawQuestionDTO],
+    ) -> list[Decimal]:
+        """What :meth:`plan_draw_async` could draw, asked many times at once.
+
+        The answers come back in the order of *questions*.
+        """
+        from app.services._stock_draw import free_for_draws_async
+
+        return await free_for_draws_async(db, organization_id, questions)
 
     @reads
     async def plan_draw_async(
@@ -484,10 +500,11 @@ class CoreStockAPI:
         db: AsyncSession,
         organization_id: UUID,
         product_template_id: UUID | None = None,
+        product_template_ids: Collection[UUID] | None = None,
     ) -> list[StockLotDTO]:
-        """Every batch of the organization, or of one product, in one list.
+        """Every batch of the organization, or of the products named, in one list.
 
-        That is the product's whole batch history, which grows with every run
+        That is each product's whole batch history, which grows with every run
         it makes. A caller that knows which batch it needs asks
         ``get_lot_async`` by id, ``get_lot_by_name_async`` by the name on its
         label, or ``get_lots_by_ids_async`` for several at once.
@@ -497,7 +514,7 @@ class CoreStockAPI:
         return [
             StockLotDTO.model_validate(lot)
             for lot in await svc_list_lots_async(
-                db, organization_id, product_template_id
+                db, organization_id, product_template_id, product_template_ids
             )
         ]
 
