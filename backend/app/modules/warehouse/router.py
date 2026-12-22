@@ -224,6 +224,11 @@ async def duplicate_document(
 @router.get('/documents', response_model=DocumentRowListResponse)
 async def list_documents(
     search: str | None = Query(None, min_length=1),
+    number: str | None = Query(
+        None,
+        min_length=1,
+        description='Only documents whose number holds this text.',
+    ),
     type: str | None = Query(
         None,
         description=(
@@ -327,6 +332,7 @@ async def list_documents(
         db,
         org_id,
         search=search,
+        number=number,
         module_filters=module_filters,
         doc_type=type,
         status=doc_status,
@@ -354,9 +360,10 @@ async def list_documents(
     # list too. The register is where that walk is started again, and a row
     # that hides an open session reads as work nobody has begun.
     stage_updates = await work_stage_updates_async(db, org_id, documents)
+    tz = await core_api.organizations.timezone_async(db, org_id)
     return DocumentRowListResponse.from_slice(
         items=[
-            document_list_row(d).model_copy(update=stage_updates.get(d.id, {}))
+            document_list_row(d, tz).model_copy(update=stage_updates.get(d.id, {}))
             for d in documents
         ],
         offset=offset,

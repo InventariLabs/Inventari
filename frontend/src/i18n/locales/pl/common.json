@@ -1821,5 +1821,10 @@
   "lengthLimit": {
     "reached": "Osiągnięto limit {{max}} znaków; to, co się nie zmieści, przepada.",
     "over": "Za długie: najwyżej {{max}} znaków."
+  },
+  "moment": {
+    "done": "Wykonano: {{moment}}",
+    "created": "Utworzono: {{moment}}",
+    "documentDate": "Data dokumentu: {{date}}"
   }
 }

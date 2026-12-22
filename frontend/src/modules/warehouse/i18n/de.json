@@ -914,7 +914,10 @@
     "colDate": "Datum",
     "colTracking": "Sendungsverfolgung",
     "includesScrap": "Verschrottungsbelege in diesen Summen: {{total}}, jeweils mit den Kosten ihrer Ausbuchung bewertet.",
-    "documentsWithoutValue": "Ohne Preis gebuchte Belege: {{total}}. Sie haben keinen Wert, daher sind die Summen zu niedrig."
+    "documentsWithoutValue": "Ohne Preis gebuchte Belege: {{total}}. Sie haben keinen Wert, daher sind die Summen zu niedrig.",
+    "number": "Belegnummer",
+    "searchingAllDates": "Die Suche nach der Nummer umfasst alle Daten.",
+    "numberNotFound": "Kein abgeschlossener Beleg hat eine solche Nummer."
   },
   "pickOrderStrategies": {
     "location_sequence": "Lagerort-Reihenfolge"

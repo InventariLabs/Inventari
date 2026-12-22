@@ -1719,5 +1719,10 @@
   "lengthLimit": {
     "reached": "Grenze von {{max}} Zeichen erreicht; alles Weitere wird weggelassen.",
     "over": "Zu lang: höchstens {{max}} Zeichen."
+  },
+  "moment": {
+    "done": "Ausgeführt: {{moment}}",
+    "created": "Erstellt: {{moment}}",
+    "documentDate": "Belegdatum: {{date}}"
   }
 }

@@ -399,6 +399,8 @@ export interface RegisterParams {
   status?: string;
   partner_id?: string;
   location_id?: string;
+  /** A part of a document number; the date window then does not apply. */
+  number?: string;
   group_by?: "type" | "partner" | "location" | "month";
   output_format?: "csv";
 }
@@ -414,6 +416,7 @@ export interface RegisterRowsParams {
   status?: string;
   partner_id?: string;
   location_id?: string;
+  number?: string;
   offset?: number;
   limit?: number;
 }

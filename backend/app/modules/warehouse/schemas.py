@@ -721,6 +721,9 @@ class DocumentListRowSchema(BaseModel):
     target_location_id: UUID | None
     source_location_name: str | None = None
     target_location_name: str | None = None
+    #: The day the document is filed under, as the register reads it: its own
+    #: date, else the organization's day it was written.
+    document_date: date | None = None
     #: The document this draft continues, when a short completion raised it.
     backorder_id: UUID | None = None
     #: The type of the document a correction corrects: its lines are deltas on
