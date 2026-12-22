@@ -34,6 +34,9 @@ says what the release does rather than what changed since them.
   lists an edit of one field, such as the serial number, under Asset instead of
   Product, and writes a planned return or a campaign deadline as the day that
   was entered. Entries written before this keep what they said.
+- The equipment list on a phone shows each asset's warranty end with the same
+  Expired, Expiring or Active mark as the desktop table, so a warranty about
+  to run out can be spotted without opening the record.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.

@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
 import { AssetStatusBadge } from "./AssetStatusBadge";
+import { WarrantyBadge } from "./AssetTable";
 import { getEquipmentMeta } from "./assetUtils";
 import type { EquipmentAssetItem } from "@/modules/equipment/api/equipment_assets";
 import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
@@ -133,6 +134,16 @@ export const AssetCardRow = memo(function AssetCardRow({
               {person && (
                 <span>{t("list.assignedToName", { name: person })}</span>
               )}
+            </div>
+          )}
+          {/* The cards have no column header, so the line names itself. */}
+          {meta.warranty_until && (
+            <div
+              data-testid="asset-card-warranty"
+              className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-on-muted"
+            >
+              <span>{t("table.columns.warranty")}</span>
+              <WarrantyBadge item={item} />
             </div>
           )}
         </div>
