@@ -516,7 +516,7 @@ export function DocumentMetadataGrid({
               onBlur={() => onNotesBlur(notesEditValue ?? "")}
             />
           ) : (
-            <p className="text-sm text-on">{doc.notes}</p>
+            <p className="text-sm text-on whitespace-pre-wrap">{doc.notes}</p>
           )}
         </div>
       )}

@@ -176,6 +176,7 @@ describe("DocumentExtraCostsSection", () => {
   it.each([
     ["only reads", ["warehouse:read"]],
     ["writes without managing", ["warehouse:read", "warehouse:write"]],
+    ["manages without writing", ["warehouse:read", "warehouse:manage"]],
   ])(
     "shows an account that %s the figures and nothing to press",
     (_who, permissions) => {

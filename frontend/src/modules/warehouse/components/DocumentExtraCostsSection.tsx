@@ -15,7 +15,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
-import { useCanManage } from "@/hooks/useCanWrite";
+import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useMoney } from "@/hooks/useMoney";
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { useOrganizationCurrency } from "@/module-sdk";
@@ -42,6 +42,7 @@ export function DocumentExtraCostsSection({
   const { t, i18n } = useTranslation(["warehouse", "common"]);
   const money = useMoney();
   const orgCurrency = useOrganizationCurrency();
+  const canWrite = useCanWrite("warehouse");
   const canManage = useCanManage("warehouse");
   const { data } = useExtraCosts(documentId);
   const add = useAddExtraCost(documentId);
@@ -53,8 +54,8 @@ export function DocumentExtraCostsSection({
 
   if (!data) return null;
   // The receipt has to be open, and the API takes a cost, or takes one off,
-  // only from an account that manages the warehouse.
-  const editable = data.editable && canManage;
+  // only from an account that writes to the warehouse and also manages it.
+  const editable = data.editable && canWrite && canManage;
   // With no form and no cost the section would be a list with no rows.
   if (!editable && data.costs.length === 0) return null;
 

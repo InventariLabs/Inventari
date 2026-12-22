@@ -417,6 +417,22 @@ describe("DocumentMetadataGrid partner picker", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it("keeps the line breaks of the notes a reader is shown", () => {
+    signInWith(["warehouse:read"]);
+
+    renderGrid(
+      correctionDoc({ status: "DRAFT", notes: "Aisle 3\nAisle 4" }),
+      true,
+    );
+
+    // The text carries its newline; the paragraph has to draw it.
+    const notes = screen.getByText(
+      (_, node) => node?.textContent === "Aisle 3\nAisle 4",
+    );
+    expect(notes.tagName).toBe("P");
+    expect(notes.className).toContain("whitespace-pre-wrap");
+  });
+
   it("lets a writer edit the notes of a draft correction", () => {
     renderGrid(correctionDoc({ status: "DRAFT", notes: "Recounted" }), true);
 
