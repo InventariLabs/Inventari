@@ -918,6 +918,8 @@
     "emptyGoToDocuments": "Ir a los documentos",
     "colDocument": "Documento",
     "colPartner": "Socio o ubicación",
+    "placeFrom": "Desde {{location}}",
+    "placeTo": "Hacia {{location}}",
     "colDate": "Fecha",
     "colTracking": "Seguimiento",
     "includesScrap": "Documentos de baja en estos totales: {{total}}, cada uno valorado al coste de su baja.",

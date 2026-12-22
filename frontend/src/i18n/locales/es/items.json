@@ -156,8 +156,8 @@
     "quotedName": "«{{name}}»",
     "added_one": "Se añadió {{count}} producto.",
     "added_other": "Se añadieron {{count}} productos.",
-    "addedToExisting_one": "{{count}} registro añadido a un producto que ya tenías. Aparece como una fila propia con el mismo nombre.",
-    "addedToExisting_other": "{{count}} registros añadidos a productos que ya tenías. Cada uno aparece como una fila propia con el mismo nombre.",
+    "addedToExisting_one": "{{count}} registro añadido a un producto que ya tenías. Aparece como una fila propia con el nombre de ese producto.",
+    "addedToExisting_other": "{{count}} registros añadidos a productos que ya tenías. Cada uno aparece como una fila propia con el nombre de ese producto.",
     "fields": {
       "name": "Nombre del producto",
       "quantity": "Cantidad",
@@ -208,7 +208,7 @@
       },
       "notes": {
         "add": "Se añaden todas las filas, así que las existencias actuales aumentan.",
-        "skip": "Una fila que identifica existencias ya registradas se deja como está. Las demás se añaden.",
+        "skip": "Una fila que identifica existencias ya registradas se deja como está. Las demás se añaden, también la que indica una ubicación donde el producto aún no está.",
         "overwrite": "Una fila que identifica existencias ya registradas escribe sus columnas en ese registro, incluida la columna de cantidad como movimiento de corrección."
       },
       "noCodesInFile": "Ninguna fila lleva ID del registro, código de etiqueta, SKU ni código de barras, así que las filas solo coinciden con existencias registradas por nombre y marca.",
@@ -218,8 +218,30 @@
     },
     "matchedUpdated_one": "{{count}} producto actualizado",
     "matchedUpdated_other": "{{count}} productos actualizados",
-    "matchedSkipped_one": "{{count}} producto sin cambios",
-    "matchedSkipped_other": "{{count}} productos sin cambios",
+    "matchedSkipped_one": "{{count}} fila sin cambios",
+    "matchedSkipped_other": "{{count}} filas sin cambios",
+    "rows": {
+      "title": "Qué pasó con cada fila",
+      "outcome": {
+        "joined": "Añadidas a un producto que ya estaba",
+        "updated": "Actualizadas",
+        "skipped": "Sin cambios",
+        "added": "Añadidas, sin coincidir con un producto que ya estaba"
+      },
+      "matchedBy": {
+        "record_id": "Asociada a «{{product}}» por su ID del registro.",
+        "label_code": "Asociada a «{{product}}» por su código de etiqueta.",
+        "sku": "Asociada a «{{product}}» por su SKU.",
+        "barcode": "Asociada a «{{product}}» por su código de barras.",
+        "name": "Asociada a «{{product}}» por su nombre."
+      },
+      "nameNotUsed": "El registro se llama «{{product}}»; el nombre de la fila no se ha usado.",
+      "renamed": "El nombre ahora es «{{name}}».",
+      "because": {
+        "new_location": "El producto aún no tenía ningún registro en esta ubicación.",
+        "records_written": "Las filas anteriores ya habían actualizado todos los registros de este producto, así que esta se añadió."
+      }
+    },
     "grocyMove": {
       "pickBody": "Grocy guarda todo en un solo archivo, grocy.db, en su carpeta data. En una instalación con Docker es el volumen montado en /config/data o /var/www/data. Copia el archivo con Grocy detenido o tómalo de una copia de seguridad de Grocy.",
       "inFile": "En este archivo",

@@ -1577,6 +1577,8 @@
     "complete": "Import terminé",
     "statsTotal": "Total",
     "statsImported": "Importés",
+    "statsUpdated": "Mis à jour",
+    "statsSkipped": "Inchangés",
     "statsFailed": "Échecs",
     "firstErrors": "Premières erreurs",
     "rowsCountedNote": "Les lignes sont numérotées à partir de la première ligne de données, sous l'en-tête.",

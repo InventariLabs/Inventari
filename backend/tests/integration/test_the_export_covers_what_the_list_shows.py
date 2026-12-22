@@ -95,6 +95,9 @@ class TestTheExportSaysWhatComesBack:
         assert 'nothing is refused' not in note
         assert 'serial number is already on a record' in note
         assert 'worn by a live record of a different product' in note
+        # A barcode on the product itself is no refusal: the row joins it.
+        assert 'names that product whatever name the row gives' in note
+        assert 'location where the product has no record yet' in note
 
     async def test_the_search_narrows_the_sheet_like_the_list(
         self,

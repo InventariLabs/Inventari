@@ -34,6 +34,7 @@ from app.modules.warehouse.warehouse_api import warehouse_api
 
 from .._db import request_session
 from .._identity import current_identity, refusal
+from .._screens import add_shelf_paths
 from ..schemas import CorrectStockResult, ItemView
 
 _CREATE = ToolAnnotations(destructiveHint=False, idempotentHint=False)
@@ -192,7 +193,9 @@ def register_write_tools(server: MCPServer) -> None:
                 # gate.
                 unit_confirmed_over_template=uom is not None,
             )
-        return ItemView.from_dto(item)
+            view = ItemView.from_dto(item)
+            await add_shelf_paths(db, identity.organization_id, [view])
+        return view
 
     @server.tool(
         name='correct_stock',
@@ -329,9 +332,11 @@ def register_write_tools(server: MCPServer) -> None:
             )
             if updated is None:
                 raise refusal('ITEM_NOT_FOUND', 'item_not_found', item_id=str(item_id))
+            view = ItemView.from_dto(updated)
+            await add_shelf_paths(db, identity.organization_id, [view])
 
         return CorrectStockResult(
-            item=ItemView.from_dto(updated),
+            item=view,
             previous_quantity=previous,
             # The stored value, not the argument: the record holds three
             # decimals and the answer should read like the record.

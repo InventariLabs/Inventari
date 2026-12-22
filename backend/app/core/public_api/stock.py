@@ -385,9 +385,13 @@ class CoreStockAPI:
         product_template_ids: list[UUID] | None = None,
         storage_location_ids: list[UUID] | None = None,
         drawable_only: bool = False,
+        hidden_tags: set[str] | None = None,
     ) -> list[StockQuantDTO]:
         """The quants of the shelves; ``drawable_only`` leaves out the batches a
-        draw would refuse (held, quarantined, recalled, expired)."""
+        draw would refuse (held, quarantined, recalled, expired).
+
+        ``hidden_tags`` (``module_sdk.hidden_module_tags_async``) leaves out
+        the products a general report hides."""
         from app.services._stock_quant_query import list_quants_async
 
         # The rows speak the view's columns; the DTO speaks the API's name for
@@ -404,6 +408,7 @@ class CoreStockAPI:
                 product_template_ids,
                 storage_location_ids,
                 drawable_only,
+                hidden_tags,
             )
         ]
 
@@ -413,6 +418,7 @@ class CoreStockAPI:
         db: AsyncSession,
         organization_id: UUID,
         storage_location_ids: list[UUID] | None = None,
+        hidden_tags: set[str] | None = None,
     ) -> dict[UUID, dict[UUID, Decimal]]:
         """Shelf -> product -> quantity, batches and owners summed together.
 
@@ -420,11 +426,12 @@ class CoreStockAPI:
         than by the caller over ``list_quants_async``: an organization's
         overview has hundreds of thousands of groups. ``storage_location_ids``
         narrows to those shelves; ``None`` reads the whole organization.
+        ``hidden_tags`` leaves out products as in ``list_quants_async``.
         """
         from app.services._stock_quant_query import quantities_by_shelf_async
 
         return await quantities_by_shelf_async(
-            db, organization_id, storage_location_ids
+            db, organization_id, storage_location_ids, hidden_tags
         )
 
     @reads

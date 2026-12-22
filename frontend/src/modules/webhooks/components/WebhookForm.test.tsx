@@ -576,3 +576,88 @@ describe("WebhookForm — what Save is waiting for", () => {
     expect(screen.queryByText(/^Fill in:/)).not.toBeInTheDocument();
   });
 });
+
+describe("WebhookForm — finding the event", () => {
+  const event = (
+    event_type: string,
+    description: string,
+    source_module: string | null = null,
+  ) => ({ event_type, description, source_module, available: true });
+
+  beforeEach(() => {
+    server.use(
+      http.get("*/webhooks/events", () =>
+        HttpResponse.json([
+          event("category.created", "A category was added"),
+          event("item.updated", "A record changed"),
+          event("item.used", "Stock was used"),
+          event("hive.inspected", "A hive was looked at", "beehive_log"),
+        ]),
+      ),
+    );
+  });
+
+  it("groups events by subject, with the stock ones first and explained", async () => {
+    renderForm();
+
+    const stock = await screen.findByRole("group", { name: "Stock records" });
+    expect(stock).toHaveTextContent("item.updated");
+    expect(stock).toHaveTextContent("item.used");
+    expect(stock).not.toHaveTextContent("category.created");
+    // Following stock takes more than one of them, and the group says so.
+    expect(stock).toHaveTextContent(/no single event covers every stock/i);
+    expect(stock).toHaveTextContent(
+      "removing it sends one of item.used, item.disposed, item.updated, item.deleted.",
+    );
+    expect(screen.getAllByRole("checkbox")[0]).toHaveAccessibleName(
+      /item\.updated/,
+    );
+    // A module the form knows nothing about gets a heading of its own.
+    expect(
+      screen.getByRole("group", { name: "beehive_log" }),
+    ).toHaveTextContent("hive.inspected");
+  });
+
+  it("narrows the list by sentence, event name or heading", async () => {
+    renderForm();
+    const search = await screen.findByRole("textbox", {
+      name: "Search events",
+    });
+    const shown = () =>
+      screen
+        .queryAllByRole("checkbox")
+        .map((box) => box.closest("label")?.textContent);
+
+    fireEvent.change(search, { target: { value: "STOCK WAS" } });
+    expect(shown()).toEqual([expect.stringContaining("item.used")]);
+    fireEvent.change(search, { target: { value: "category." } });
+    expect(shown()).toEqual([expect.stringContaining("category.created")]);
+    fireEvent.change(search, { target: { value: "stock records" } });
+    expect(shown()).toHaveLength(2);
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(shown()).toHaveLength(0);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "No event matches the search.",
+    );
+  });
+
+  it("keeps a ticked event that the search hides, and does not save on Enter", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderForm(SAVED_ENDPOINT, onSave);
+    const search = await screen.findByRole("textbox", {
+      name: "Search events",
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: /item\.used/ }));
+
+    fireEvent.change(search, { target: { value: "category" } });
+    // False says the key was taken before the form could be submitted by it.
+    expect(fireEvent.keyDown(search, { key: "Enter" })).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0].event_types).toEqual([
+      "item.created",
+      "item.used",
+    ]);
+  });
+});

@@ -18,6 +18,7 @@ from app.core.public_api import core_api
 from ._db import request_session
 from ._identity import MODULE_NAME, current_identity
 from ._location_tree import build_tree, list_all_locations
+from ._screens import general_lists
 from .schemas import LocationTreeResult
 
 
@@ -59,9 +60,9 @@ def register_resources(server: MCPServer) -> None:
         name='locations-tree',
         title='Location tree',
         description=(
-            'The workspace location hierarchy: every shelf, zone and room with '
-            'its parent, nested into roots. Read it before naming a shelf id in '
-            'a tool call.'
+            'The workspace location hierarchy: every shelf, zone and room the '
+            'places screen shows, with its parent, nested into roots. Read it '
+            'before naming a shelf id in a tool call.'
         ),
         mime_type='application/json',
         annotations=Annotations(audience=['assistant'], priority=0.6),
@@ -75,5 +76,10 @@ def register_resources(server: MCPServer) -> None:
                 'insufficient_permission', permission='locations:read'
             ) from exc
         async with request_session() as db:
-            nodes = await list_all_locations(db, identity.organization_id)
-        return LocationTreeResult(roots=build_tree(nodes)).model_dump(mode='json')
+            screens = await general_lists(db, identity.organization_id)
+            nodes = await list_all_locations(
+                db, identity.organization_id, screens.hidden_tags
+            )
+        return LocationTreeResult(
+            roots=build_tree(nodes), notice=screens.notice
+        ).model_dump(mode='json')

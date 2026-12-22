@@ -402,6 +402,31 @@ class ImportBrought(BaseModel):
     sentence: str
 
 
+#: What of a row named the product it was matched to.
+ImportMatchedBy = Literal['record_id', 'label_code', 'sku', 'barcode', 'name']
+
+#: Why a row that names stock already here was added all the same: the
+#: product had no record at the row's location, or earlier rows of the sheet
+#: had already written every record it has.
+ImportAddedBecause = Literal['new_location', 'records_written']
+
+
+class ImportRowOutcome(BaseModel):
+    """What became of one row of a sheet that was not refused, and why."""
+
+    #: Data rows from 1, as the refusals number them.
+    row: int
+    #: The name the row gives; ``product`` keeps its own where the two differ.
+    name: str
+    #: ``joined`` went under a product that was here before the file; ``added``
+    #: did not, so it made a product or went under one an earlier row made.
+    outcome: Literal['added', 'joined', 'updated', 'skipped']
+    #: The product the row was matched to, named as it was before the row.
+    product: str | None = None
+    matched_by: ImportMatchedBy | None = None
+    added_because: ImportAddedBecause | None = None
+
+
 class ItemImportResponse(BaseModel):
     """What one import did — including the org data it founded on the way.
 
@@ -410,9 +435,11 @@ class ItemImportResponse(BaseModel):
     travel back so the reader learns what the file added beside the
     products, instead of finding new tiles in the storage tree later.
 
-    ``updated`` and ``skipped`` count the rows whose Label Code named a
-    product the organization already had, under the update mode the reader
-    chose; both stay zero when the import only adds.
+    ``updated`` and ``skipped`` count the rows that named stock the
+    organization already had, under the mode the reader chose; a product
+    without stock that is already here counts as skipped in every mode.
+    ``rows`` says of every row that was not refused what became of it and
+    which product it was matched to; the refused ones are in ``errors``.
 
     A row of a sheet with a quantity column per location counts once for every
     location it puts stock into, in ``total`` as in ``imported``.
@@ -420,22 +447,26 @@ class ItemImportResponse(BaseModel):
     ``joined_existing`` counts the imported rows filed under a product that
     already existed — by its barcode, or by its name and brand — and so added
     stock to it rather than making a new product. A product two rows of one
-    sheet make together counts its second row here.
+    sheet make together counts its second row here, and ``joined_earlier``
+    says how many of these joined a product the file itself made, not one the
+    organization had before it.
 
     A Grocy database file answers in the same shape, its products and
     batches standing for rows: ``skipped`` then counts what an earlier run of
     the file already brought, ``created_suppliers`` the stores it founded,
     and ``left_behind`` what the file holds that the move did not bring. A
-    sheet leaves both empty.
+    sheet leaves both empty, and a move leaves ``rows`` empty.
     """
 
     total: int
     imported: int
     joined_existing: int = 0
+    joined_earlier: int = 0
     updated: int = 0
     skipped: int = 0
     failed: int
     errors: list[dict[str, Any]] = []
+    rows: list[ImportRowOutcome] = []
     #: Every refused row of a sheet, to correct and upload alone.
     refused_file: RefusedRowsFile | None = None
     created_locations: list[str] = []

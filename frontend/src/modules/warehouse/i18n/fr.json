@@ -918,6 +918,8 @@
     "emptyGoToDocuments": "Aller aux documents",
     "colDocument": "Document",
     "colPartner": "Partenaire ou emplacement",
+    "placeFrom": "Depuis {{location}}",
+    "placeTo": "Vers {{location}}",
     "colDate": "Date",
     "colTracking": "Suivi",
     "includesScrap": "Documents de mise au rebut dans ces totaux : {{total}}, chacun valorisé au coût de sa sortie.",

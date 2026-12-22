@@ -9,14 +9,61 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, model_validator
 
 from app.core.contracts import ItemDTO, StockLotDetailDTO, StorageDTO
+from app.core.module_sdk import (
+    get_current_lang,
+    get_module_error_message,
+    get_unit_label,
+    stated_quantity,
+)
+
+from ._identity import MODULE_NAME
 
 
-class ItemView(BaseModel):
+def _plain_number(value: Decimal) -> str:
+    """``4`` and ``11.4``, not the store's ``4.000``; the point a write takes."""
+    return stated_quantity(value, 'en')
+
+
+Quantity = Annotated[Decimal, PlainSerializer(_plain_number, when_used='json')]
+
+
+class _InUnit(BaseModel):
+    uom_symbol: str | None = Field(
+        None,
+        description='The catalogue symbol of the unit; create_item takes it.',
+    )
+    unit_label: str | None = Field(
+        None,
+        description=(
+            "The unit as the screens write it, in the request's language. "
+            'Say this one to a person.'
+        ),
+    )
+
+    @model_validator(mode='after')
+    def _label_the_unit(self) -> _InUnit:
+        if self.uom_symbol:
+            self.unit_label = get_unit_label(self.uom_symbol)
+        return self
+
+
+class _Listed(BaseModel):
+    notice: str | None = Field(
+        None,
+        description=(
+            'Set when the workspace hides module data from its general lists '
+            'and this answer leaves it out too. Tell the person.'
+        ),
+    )
+
+
+class ItemView(_InUnit):
     """One stock record as an agent reads it."""
 
     model_config = ConfigDict(from_attributes=True)
@@ -26,14 +73,16 @@ class ItemView(BaseModel):
     brand: str | None = None
     barcode: str | None = None
     serial_number: str | None = None
-    quantity: Decimal | None = Field(
+    quantity: Quantity | None = Field(
         None, description='Quantity on this record, in the unit of uom_symbol.'
     )
-    uom_symbol: str | None = None
     shelf_id: UUID = Field(description='The location the record stands on.')
     shelf_name: str | None = None
     shelf_location: str | None = Field(
-        None, description='The shelf path, when the Core resolves one.'
+        None,
+        description=(
+            'The full path of the place, outermost first, as the screens write it.'
+        ),
     )
     template_id: UUID | None = Field(
         None, description='The product template this record belongs to.'
@@ -73,7 +122,7 @@ class ItemView(BaseModel):
 class StockRow(ItemView):
     """A row of stock; interchangeable records are one row with a total."""
 
-    offered_quantity: Decimal = Field(
+    offered_quantity: Quantity = Field(
         description='What this row can offer: the record quantity, or the group total.'
     )
     merged: bool = Field(
@@ -81,7 +130,7 @@ class StockRow(ItemView):
     )
 
 
-class SearchItemsResult(BaseModel):
+class SearchItemsResult(_Listed):
     query: str = Field(description='The search text as received.')
     stock: list[StockRow] = Field(
         default_factory=list,
@@ -109,10 +158,10 @@ class CorrectStockResult(BaseModel):
     """What one correction did: the record, and what it was posted as."""
 
     item: ItemView
-    previous_quantity: Decimal | None = Field(
+    previous_quantity: Quantity | None = Field(
         None, description='The quantity the record held before the correction.'
     )
-    quantity: Decimal = Field(description='The quantity the record holds now.')
+    quantity: Quantity = Field(description='The quantity the record holds now.')
     reference: UUID = Field(
         description=(
             'The correction id; the movement and the register document carry '
@@ -162,7 +211,7 @@ class LocationNode(BaseModel):
         )
 
 
-class LocationsResult(BaseModel):
+class LocationsResult(_Listed):
     locations: list[LocationNode] = Field(
         default_factory=list, description='The locations, flat, in name order.'
     )
@@ -171,7 +220,7 @@ class LocationsResult(BaseModel):
     )
 
 
-class LocationTreeResult(BaseModel):
+class LocationTreeResult(_Listed):
     roots: list[LocationNode] = Field(
         default_factory=list, description='Top-level locations with their subtrees.'
     )
@@ -181,29 +230,29 @@ class LocationTreeResult(BaseModel):
     )
 
 
-class StockLevelRow(BaseModel):
+class StockLevelRow(_InUnit):
     """One quant: a product in a batch, on a shelf, for one owner."""
 
     product_template_id: UUID
     product_name: str | None = None
-    uom_symbol: str | None = Field(None, description='The unit the quantities are in.')
     location_id: UUID
     lot_id: UUID | None = None
     owner_id: UUID | None = None
-    quantity: Decimal
-    reserved_quantity: Decimal
-    available_quantity: Decimal
+    quantity: Quantity
+    reserved_quantity: Quantity
+    available_quantity: Quantity
 
 
-class ShelfTotal(BaseModel):
+class ShelfTotal(_InUnit):
     location_id: UUID
     product_template_id: UUID
     product_name: str | None = None
-    uom_symbol: str | None = Field(None, description='The unit the quantity is in.')
-    quantity: Decimal = Field(description='Every batch and owner on the shelf, summed.')
+    quantity: Quantity = Field(
+        description='Every batch and owner on the shelf, summed.'
+    )
 
 
-class StockLevelsResult(BaseModel):
+class StockLevelsResult(_Listed):
     rows: list[StockLevelRow] = Field(
         default_factory=list,
         description='Quant rows when the call was narrowed by product or shelf.',
@@ -231,8 +280,11 @@ class StockLevelsResult(BaseModel):
 class LotLocationView(BaseModel):
     location_id: UUID
     location_name: str | None = None
-    quantity: Decimal
-    reserved_quantity: Decimal
+    location_path: str | None = Field(
+        None, description='The full path of the place, outermost first.'
+    )
+    quantity: Quantity
+    reserved_quantity: Quantity
 
 
 class LotStatusEventView(BaseModel):
@@ -242,7 +294,7 @@ class LotStatusEventView(BaseModel):
     by_name: str | None = None
 
 
-class LotView(BaseModel):
+class LotView(_InUnit):
     """A batch with its dates, state and what stands where."""
 
     id: UUID
@@ -256,10 +308,9 @@ class LotView(BaseModel):
     use_by_date: date | None = Field(
         None, description='Best-before; FEFO reads use_by_date before expiry_date.'
     )
-    on_hand: Decimal = Field(
+    on_hand: Quantity = Field(
         Decimal('0'), description='Total pieces of this batch still on shelves.'
     )
-    uom_symbol: str | None = None
     locations: list[LotLocationView] = Field(default_factory=list)
     status_history: list[LotStatusEventView] = Field(default_factory=list)
     meta_data: dict[str, object] | None = None
@@ -309,13 +360,18 @@ class LotsResult(BaseModel):
     total: int = Field(0, description='How many batches match the filters.')
 
 
-class ExpiringItem(BaseModel):
+class ExpiringItem(_InUnit):
     item_id: UUID
     name: str
-    quantity: Decimal | None = None
-    uom_symbol: str | None = None
+    quantity: Quantity | None = None
     shelf_id: UUID | None = None
     shelf_name: str | None = None
+    shelf_location: str | None = Field(
+        None,
+        description=(
+            'The full path of the place, outermost first, as the screens write it.'
+        ),
+    )
     expiry_date: date | None = Field(
         None,
         description=(
@@ -333,14 +389,35 @@ class ExpiringItem(BaseModel):
 
 
 class ExpiryBucketView(BaseModel):
-    period: str = Field(description='e.g. Today, This week, This month')
+    period: str = Field(
+        description=(
+            'The bucket code: Expired, Today, Tomorrow, This week, Next 2 '
+            'weeks or This month.'
+        )
+    )
+    label: str = Field(description="The bucket's name in the request's language.")
     count: int
 
+    @classmethod
+    def for_period(cls, period: str, count: int) -> ExpiryBucketView:
+        key = 'period_' + period.lower().replace(' ', '_')
+        label = get_module_error_message(MODULE_NAME, key, get_current_lang())
+        return cls(period=period, label=label, count=count)
 
-class ExpiringSoonResult(BaseModel):
+
+class ExpiringSoonResult(_Listed):
     days: int
     today: date
-    items: list[ExpiringItem] = Field(default_factory=list)
+    items: list[ExpiringItem] = Field(
+        default_factory=list, description='Stock expiring from today on.'
+    )
+    expired: list[ExpiringItem] = Field(
+        default_factory=list,
+        description=(
+            'Stock already past its date and still held, oldest date first; '
+            'days_left is negative.'
+        ),
+    )
     forecast: list[ExpiryBucketView] = Field(
         default_factory=list,
         description='The organization-wide six-bucket expiry forecast.',

@@ -14,6 +14,7 @@ from app.core.public_api import core_api
 from .._db import request_session
 from .._identity import current_identity, refusal
 from .._location_tree import build_tree, list_all_locations
+from .._screens import general_lists
 from ..schemas import LocationNode, LocationsResult, LocationTreeResult
 
 _READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True)
@@ -28,8 +29,9 @@ def register_location_tools(server: MCPServer) -> None:
             'in name order, with each location parent_id. Use it to find a shelf '
             'id for search_items, get_stock_levels or get_expiring_soon, or to '
             'see the whole hierarchy as a flat page. Use get_location_tree for '
-            'the hierarchy nested. Filter with usage when you only want internal '
-            'stock, for example. Example: list_locations(usage="internal").'
+            'the hierarchy nested. It answers the real places, as the screens '
+            "do; places the workspace's general lists hide are left out, and "
+            'notice says so. Example: list_locations(usage="all").'
         ),
         annotations=_READ_ONLY,
     )
@@ -37,7 +39,10 @@ def register_location_tools(server: MCPServer) -> None:
         usage: Annotated[
             str | None,
             Field(
-                description='Only locations with this usage (internal, customer, production).'
+                description=(
+                    'internal (default: real places), customer, inventory, '
+                    'production, or all.'
+                )
             ),
         ] = None,
         limit: Annotated[
@@ -50,17 +55,21 @@ def register_location_tools(server: MCPServer) -> None:
         identity.require('locations:read')
         limit = max(1, min(limit, 500))
         offset = max(0, offset)
+        usage = usage or 'internal'
         async with request_session() as db:
+            screens = await general_lists(db, identity.organization_id)
             rows = await core_api.locations.list_async(
                 db,
                 identity.organization_id,
-                usage=usage,
+                usage=None if usage == 'all' else usage,
                 limit=limit,
                 offset=offset,
+                hidden_tags=screens.hidden_tags,
             )
         return LocationsResult(
             locations=[LocationNode.from_dto(row) for row in rows],
             has_more=len(rows) == limit,
+            notice=screens.notice,
         )
 
     @server.tool(
@@ -71,7 +80,9 @@ def register_location_tools(server: MCPServer) -> None:
             'root_id it is the whole workspace hierarchy; with root_id it is '
             'that location and everything below it, plus its ancestors as a '
             'breadcrumb. Use it when a person says "the cold room" or "aisle 3" '
-            'and you need the shelves under it. Example: '
+            'and you need the shelves under it. Virtual places and places the '
+            "workspace's general lists hide are left out, and notice says so "
+            'for the hidden ones. Example: '
             'get_location_tree(root_id="<a zone id>").'
         ),
         annotations=_READ_ONLY,
@@ -88,6 +99,8 @@ def register_location_tools(server: MCPServer) -> None:
         identity = current_identity()
         identity.require('locations:read')
         async with request_session() as db:
+            screens = await general_lists(db, identity.organization_id)
+            hidden = screens.hidden_tags or set()
             if root_id is not None:
                 (
                     subtree,
@@ -101,9 +114,29 @@ def register_location_tools(server: MCPServer) -> None:
                         'location_not_found',
                         location_id=str(root_id),
                     )
+                # The first of the subtree is the location asked for.
+                if subtree[0].context_tag in hidden:
+                    raise refusal(
+                        'LOCATION_HIDDEN',
+                        'location_hidden',
+                        location_id=str(root_id),
+                    )
                 return LocationTreeResult(
-                    roots=build_tree([LocationNode.from_dto(row) for row in subtree]),
-                    ancestors=[LocationNode.from_dto(row) for row in ancestors],
+                    roots=build_tree(
+                        [
+                            LocationNode.from_dto(row)
+                            for row in subtree
+                            if row.context_tag not in hidden
+                        ]
+                    ),
+                    ancestors=[
+                        LocationNode.from_dto(row)
+                        for row in ancestors
+                        if row.context_tag not in hidden
+                    ],
+                    notice=screens.notice,
                 )
-            nodes = await list_all_locations(db, identity.organization_id)
-        return LocationTreeResult(roots=build_tree(nodes))
+            nodes = await list_all_locations(
+                db, identity.organization_id, screens.hidden_tags
+            )
+        return LocationTreeResult(roots=build_tree(nodes), notice=screens.notice)

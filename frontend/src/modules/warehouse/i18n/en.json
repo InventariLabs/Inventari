@@ -918,6 +918,8 @@
     "emptyGoToDocuments": "Go to documents",
     "colDocument": "Document",
     "colPartner": "Partner or location",
+    "placeFrom": "From {{location}}",
+    "placeTo": "To {{location}}",
     "colDate": "Date",
     "colTracking": "Tracking",
     "includesScrap": "Scrap documents in these totals: {{total}}, each valued at what its write-off cost.",

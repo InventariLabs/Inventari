@@ -17,7 +17,9 @@ batches and expiry, `locations:read` for the location tree, `items:write` for th
 seven read tools (`search_items`, `get_item`, `list_locations`, `get_location_tree`,
 `get_stock_levels`, `list_lots`, `get_expiring_soon`) and the two resources (workspace overview,
 location tree) answer from CoreAPI, so the stock number, the tenant scope and the journal actor stay
-in one place. The two guarded writes do the same: `create_item` opens a record through the create
+in one place. An answer matches the screens: what the general lists hide is left out and said so in
+a notice, and units, places and labels are written as the reader's screens write them. The two
+guarded writes go through the Core too: `create_item` opens a record through the create
 service, with its opening movement and history reason, and `correct_stock` follows the stock-take
 posting path — the group locked, one quantity write that posts the movement, the register's copy
 through **Warehouse**, the reason in the history and the organization journal.

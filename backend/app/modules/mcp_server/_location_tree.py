@@ -21,9 +21,12 @@ _PAGE = 500
 
 
 async def list_all_locations(
-    db: AsyncSession, organization_id: UUID
+    db: AsyncSession, organization_id: UUID, hidden_tags: set[str] | None
 ) -> list[LocationNode]:
-    """Every visible location of the workspace, past the CoreAPI's page cap.
+    """Every place the places screen shows, past the CoreAPI's page cap.
+
+    Real places only, without the virtual counterparts, and without those
+    *hidden_tags* keeps off the general lists.
 
     A tree built from one page is silently missing what sorted after it — the
     reader asked for the workspace, and a partial answer with no marker reads as
@@ -33,7 +36,12 @@ async def list_all_locations(
     offset = 0
     while True:
         rows = await core_api.locations.list_async(
-            db, organization_id, limit=_PAGE, offset=offset
+            db,
+            organization_id,
+            usage='internal',
+            limit=_PAGE,
+            offset=offset,
+            hidden_tags=hidden_tags,
         )
         nodes.extend(LocationNode.from_dto(row) for row in rows)
         if len(rows) < _PAGE:
