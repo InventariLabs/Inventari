@@ -420,6 +420,43 @@ describe("ApiKeysPage — acting on keys", () => {
     }
   });
 
+  it.each([
+    ["an expiry ahead", FUTURE],
+    ["an expiry behind", PAST],
+    ["no expiry", null],
+  ])(
+    "says a revoked key's date was not recorded, whatever its expiry: %s",
+    async (_, expiresAt) => {
+      server.use(
+        http.get("/api/v1/api-keys", () =>
+          HttpResponse.json(
+            onePage([
+              {
+                ...key,
+                is_active: false,
+                revoked_at: null,
+                expires_at: expiresAt,
+              },
+            ]),
+          ),
+        ),
+      );
+      renderPage();
+
+      const [card, row] = await screen.findAllByTestId("api-key-row");
+      expect(within(card).getByText("Date not recorded")).toBeInTheDocument();
+      expect(
+        within(row).getByText("Revoked, date not recorded"),
+      ).toBeInTheDocument();
+      for (const entry of [card, row]) {
+        expect(entry).not.toHaveTextContent(/expire/i);
+        if (expiresAt) {
+          expect(entry).not.toHaveTextContent(formatDate(expiresAt));
+        }
+      }
+    },
+  );
+
   it("offers retrying a failed list, and shows the keys once the read succeeds", async () => {
     let calls = 0;
     server.use(

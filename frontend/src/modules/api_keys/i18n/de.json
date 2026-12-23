@@ -19,6 +19,8 @@
     "notUsedYet": "Noch nicht benutzt",
     "revoked": "Widerrufen",
     "revokedOn": "Widerrufen am {{date}}",
+    "revokedDateNotRecorded": "Widerrufen, Datum nicht erfasst",
+    "dateNotRecorded": "Datum nicht erfasst",
     "revokedTrace": "Ein widerrufener Schlüssel bleibt in dieser Liste und funktioniert nicht mehr. Wer einen Schlüssel hier widerrufen hat, steht im Prüfprotokoll.",
     "revokedTraceLink": "Prüfprotokoll öffnen",
     "permissions": "Berechtigungen",
