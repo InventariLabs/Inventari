@@ -14,6 +14,8 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The stock take in the demo data no longer counts fewer than nothing: a shelf
+  holding one of a product could be shown as counted at -1.
 - Statistics no longer says the stock looks good while a product is running
   low. With no other alert, *Analytics* names how many products are low on
   stock and links to them.

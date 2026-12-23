@@ -8,13 +8,14 @@ same two places as the [README's](../README.md#what-it-looks-like):
   entered through the application's own API. The application stamps each
   entry with the moment it was made; the morning was entered in one sitting,
   so the stamps were afterwards moved, in order, onto the hours between 07:44
-  and 10:35. Nothing else was changed outside the application.
+  and 10:37. Nothing else was changed outside the application.
 - **Sales, the order link, equipment, rentals, the kitchen, production and
   stock takes** — the demo seed, rebuilt with `make demo-reset` (see
   [DEMO.md](DEMO.md)) and shown as the
   [public demo](https://demo.inventari.app) shows it to every visitor, signed
-  in as its administrator, with nothing edited. On the customer's order page two
-  quantities, a day and a note were typed in and not sent.
+  in as its administrator, with nothing edited beyond its notifications being
+  marked as read. On the customer's order page two quantities, a day and a note
+  were typed in and not sent.
 
 The README shows the warehouse at work — the Start screen with its to-do list,
 picking, a shipped delivery, occupancy, labels, statistics and the phone — two
@@ -30,7 +31,7 @@ picking, packing and shipping them.
 
 ## Getting started
 
-![The launcher: "Welcome back, Olivia", the profile Equipment & Warehouse, and the wholesaler's modules grouped into essentials — inventory with one thing needing attention — and business: equipment tracking, approvals, purchase orders, the warehouse with four things to do today and partners, above settings and the module store](images/launcher.webp)
+![The launcher: "Welcome, Olivia", the profile Equipment & Warehouse, and the wholesaler's modules grouped into essentials — inventory with one thing needing attention and the warehouse with five things to do today — and business: equipment tracking, approvals, purchase orders and partners, above settings, a Take an order tile and Browse Modules](images/launcher.webp)
 
 **The launcher** — where signing in opens, unless the organization has
 narrowed itself to a single module or you were sent to the sign-in page from
@@ -49,11 +50,11 @@ points for a module with rules of its own, such as
 **Documents** — every receipt and delivery as a numbered document, with where
 each one stands.
 
-![Goods receipt IN/2026/001 from Highland Roasters into Goods In, completed: created at 07:45 and completed at 08:02 by Sam Okafor against the supplier's reference HR-20931; its three coffees, each with its quantity, price, batch and expiry date and the shelf it was put away on](images/receipt.webp)
+![Goods receipt IN/2026/001 from Highland Roasters, completed: created at 07:44 and completed at 08:01 by Sam Okafor against the supplier's reference HR-20931; its three coffees, each with its quantity, price, batch and expiry date and the shelf it was put away on](images/receipt.webp)
 
 **A receipt** — who received what, into which batch and onto which shelf.
 
-![The Packing step of delivery OUT/2026/001 to Harbour Street Deli: everything picked is packed — the tomatoes and the spaghetti in package P1 weighing 25.8 kg, the olive oil in P2 weighing 5.1 kg — each with its packing slip and label, and below them the Shipping fields filled in with DHL and a tracking number above Complete dispatch](images/packing.webp)
+![The Packing step of delivery OUT/2026/001 to Harbour Street Deli, under a notice that the picking scan is finished and no stock is booked yet: everything picked is packed — the tomatoes and the spaghetti in package P1 weighing 25.8 kg, the olive oil in P2 weighing 5.1 kg — each with its packing slip and label, and below them the Shipping fields filled in with DHL and a tracking number above the Complete and post stock button](images/packing.webp)
 
 **Packing** — the picked goods go into numbered packages, each with a slip and
 a label carrying its code; the carrier and tracking number ride the
@@ -63,7 +64,7 @@ this delivery shipped, the step after it, and the
 
 ## Inventory
 
-![The product list of the wholesaler: balsamic vinegar, olive oils, coffees, mineral water, sea salt, chocolate and rice, each with its brand, barcode, code and category, the shelf it is on, its quantity and its expiry date](images/products.webp)
+![The product list of the wholesaler, 19 positions, newest first: balsamic vinegar, two olive oils, three coffees and a loose-leaf tea, each with its brand, barcode, code and category, the shelf it is on, its quantity and its expiry date](images/products.webp)
 
 **Products** — what is in stock, where and until when.
 
@@ -121,7 +122,7 @@ to take quantities.
 
 ## Equipment
 
-![The asset register sorted by warranty, soonest first, with the Import, Export and Add Asset buttons above it: 83 assets, each with its serial number, location, who holds it, its warranty — expired, expiring or active, with the date — and its status](images/equipment-assets.webp)
+![The asset register sorted by warranty, soonest first, with the Import, Export and Add Asset buttons above it: 91 assets, each with its serial number, location, who holds it, its warranty — expired, expiring or active, with the date — and its status](images/equipment-assets.webp)
 
 **Assets** — serials, locations, warranties and who signed for what.
 
@@ -142,39 +143,38 @@ day, a loan that came back last week, a unit in service and a kit whose
 borrower has no account, so the module's first screen carries every state it
 names.
 
-![The Rentals Today tab for 9 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, the APC reserved for Riverside Primary School to hand out, the Cisco Catalyst 9200L due back from Green Garden Foundation, and in service the Cisco Meraki MR46 until 13 December and a Dell PowerEdge R750 in repair with no return date](images/rentals-today.webp)
+![The Rentals Today tab for 23 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, an APC reserved for Riverside Primary School to hand out, another due back from Green Garden Foundation, and in service a Cisco Catalyst 9200L until 27 December and a Dell PowerEdge R750 in repair with no return date](images/rentals-today.webp)
 
 **Today** — the loans that are late, what is to be handed out and taken back
 today, and what is in service.
 
-![The Rentals calendar for 7–20 December 2026, filtered to Network Device: the legend of reserved, handed out, late, returned, service block, maintenance and buffer time; the Cisco Catalyst 9200L handed out to Green Garden Foundation, the Cisco Meraki MR46 with five units, one in service, an any unit booking for James Walker and a service block reading returned damaged — display replaced, then the free TP-Link and Ubiquiti units, above the note that the any unit row is a booking for a model](images/rentals-calendar.webp)
+![The Rentals calendar for 21 December 2026 to 3 January 2027, every category: the legend of reserved, handed out, late, returned, service block, maintenance and buffer time; an APC Smart-UPS 3000VA reserved for Riverside Primary School, one handed out to Green Garden Foundation and one late with James Walker, each with its buffer time; then the Cisco Catalyst 9200L with an any unit booking and a unit booking for James Walker and a service block reading returned damaged — display replaced, and the free Cisco Meraki and Dell Latitude units](images/rentals-calendar.webp)
 
 **The calendar** — two weeks on one grid, one row per unit, grouped by model;
-reserved, handed-out, late and returned time beside service blocks and buffer
-hours.
+reserved, handed-out and late time beside service blocks and buffer hours.
 
-![The booking of James Walker for an APC Smart-UPS 3000VA, 1 day 2 hours late: the Return form with the unit ticked and Working — back in circulation, Damaged — into repair, no date and Needs service — until the date given, a note field and Confirm the return; on the right the borrower, the period 6–8 December, the late loan note and the history from hand-out to booking](images/rentals-booking.webp)
+![The booking of James Walker for an APC Smart-UPS 3000VA, 1 day 5 hours late: the Return form with the unit ticked and Working — back in circulation, Damaged — into repair, no date and Needs service — until the date given, a note field and Confirm the return; on the right the borrower, the period 20–22 December, the late loan note and the history from hand-out to booking](images/rentals-booking.webp)
 
 **A booking** — who has what and when, its line, and the return form that
 records each unit's condition.
 
-![The New booking sheet: Who is taking it with Harper Catering chosen as the Partner, the Pickup and Return dates 10 and 12 December with their times, the Model line Cisco Meraki MR46 with the quantity stepper at 2 and 4 of 5 available, the note collect from the office, and the Book button](images/rentals-new-booking.webp)
+![The New booking sheet: Who is taking it with Harper Catering chosen as the Partner, the Pickup and Return dates 24 and 26 December with their times, the Model line Cisco Meraki MR46 with the quantity stepper at 2 and 2 of 2 available, the note collect from the office, and the Book button](images/rentals-new-booking.webp)
 
 **New booking** — who is taking it, the pickup and the return, and the
 equipment as a model with a number of units, a specific unit or a kit.
 
-![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, above the chosen Cisco Meraki MR46 line with its quantity of 2 and 4 of 5 available, and the note collect from the office](images/rentals-new-partner.webp)
+![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, over the New booking sheet with its Add equipment button and the note collect from the office, and Book still waiting for who is taking it](images/rentals-new-partner.webp)
 
 **A new borrower** — the partner field searches the directory and, when the
 name is not there yet, offers to create the partner without leaving the
 sheet.
 
-![The Hand out screen of the Riverside Primary School booking: the scan field after SN-100086, the banner APC Smart-UPS 3000VA scanned, To hand out · 1 of 1 with the unit marked specific unit · ready, and Confirm the hand-out now enabled](images/rentals-hand-out.webp)
+![The Hand out screen of the Riverside Primary School booking: the banner APC Smart-UPS 3000VA · SN-100083 scanned, the scan field, To hand out · 1 of 1 with the unit marked specific unit · ready, and Confirm the hand-out now enabled](images/rentals-hand-out.webp)
 
 **Hand out** — scan each unit, or choose it; the button confirms only when
 every line is covered.
 
-![The Kits tab with its one kit, Loan kit: its code KIT-52557C37, its two members both Cisco Meraki MR46, 2 members, and the New kit button above the tabs](images/rentals-kits.webp)
+![The Kits tab with its one kit, Loan kit: its code KIT-661313A3, its two members, both Cisco Catalyst 9200L, the note that the two units are handed out together with one scan, 2 members, and the New kit button](images/rentals-kits.webp)
 
 **Kits** — named sets of units and models, booked as one line and taken out
 with one scan of the kit's code.
@@ -193,24 +193,24 @@ up to.
 
 ## Production
 
-![The production plan for December in its Month view, with the Week and Month buttons: one batch of plum butter in progress since the 7th, batches of 8, 12 and 10 kg planned for the 10th, 11th and 12th and marked Covered, and a batch of 12 kg on the 14th marked Partly covered, above the list of what the planned batches need — 13.23 kg of sugar against 10.07 kg in stock, 3.16 kg missing — with the Order what is missing button](images/production-plan.webp)
+![The production plan for December in its Month view, with the Week and Month buttons: one batch of plum butter in progress since the 21st, batches of 8, 12 and 10 kg planned for the 24th, 25th and 26th and marked Covered, and a batch of 12 kg on the 28th marked Partly covered, above the list of what the planned batches need — 13.23 kg of sugar against 10.07 kg in stock, 3.16 kg missing — with the Order what is missing button](images/production-plan.webp)
 
 **Production plan** — the planned batches by day, each saying whether the shelf
 and the batches before it cover it, and everything they need in one list, with a
 button that orders what is missing.
 
-![The list of batches as cards, under the Recipes, Batches, Plan and Settings tabs and with a New batch button: three planned batches of plum butter covered and one partly covered, one batch in progress with $79.47 taken so far in the batch DAMSON-A, and one completed batch of 12 kg with its cost of $95.36 and a margin of $109.84](images/production-runs.webp)
+![The list of batches as cards, under the Recipes, Batches, Plan and Settings tabs and with a New batch button: three planned batches of plum butter covered and one partly covered, one batch in progress with $79.47 of ingredients taken so far in the batch DAMSON-A, and one completed batch with 11.4 kg made, its cost of $95.36 and a margin of $109.84](images/production-runs.webp)
 
 **Batches** — what is planned, what is under way, what was made, what
 it cost and what it was worth.
 
-![A batch in progress: 10 kg of plum butter started on 7 December with $79.47 taken so far, the buttons Cancel batch, Finish batch and Duplicate, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
+![A batch in progress: 10 kg of plum butter started on 21 December with an ingredient cost of $79.47, the buttons Cancel batch, Finish batch and Duplicate, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
 
 **A batch in progress** — the ingredients are off the shelves, the steps are
 ticked with their days and the output comes in portions, each in a batch of its
 own.
 
-![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, and the output batch 20261209-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
+![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, and the output batch 20261223-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
 
 **A finished batch** — its batch, with the labels, the batch record and a hold one
 click away.
@@ -243,6 +243,6 @@ happened.
 
 ## On a phone
 
-![The wholesaler's documents on a phone: each with its number, status, date, partner, location and value, the orders being picked with their progress, above the warehouse's bottom bar of Start, Scan document, History and More](images/mobile-documents.webp)
+![The wholesaler's documents on a phone: each with its number, status, date, partner, location and value, the orders being picked with their progress, above the warehouse's bottom bar of Start, Document, History and More](images/mobile-documents.webp)
 
 **Warehouse** — the same list, laid out for a phone.
