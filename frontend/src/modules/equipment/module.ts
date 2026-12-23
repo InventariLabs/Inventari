@@ -133,6 +133,7 @@ moduleRegistry.register({
       },
     ],
   },
+  readPermission: ["equipment:read"],
   routes: [
     {
       path: "/equipment",

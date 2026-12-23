@@ -1907,7 +1907,10 @@ if not current_user.has_permission('warranty:approve'):
 _: object = require_permission('warranty:approve')
 ```
 
-The frontend has the other half of the same rule: **`useCanWrite('<module>')`
+The frontend has the other half of the same rule.
+`readPermission: ['<module>:read']` in `module.ts` keeps a role that may not
+read the module off its screens: it gets one refusal naming the permission, not
+a page of controls the server refuses. **`useCanWrite('<module>')`
 guards every write on the screen, not the first one**, and
 `<ReadOnlyNotice module="<module>" />` says why the buttons are gone — a page
 that hides its actions silently reads as broken rather than as a boundary.

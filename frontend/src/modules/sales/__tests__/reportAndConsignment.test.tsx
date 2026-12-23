@@ -261,16 +261,6 @@ describe("the sales and margin report", () => {
     expect(within(kawiarnia).queryByText("not known")).not.toBeInTheDocument();
   });
 
-  it("is refused in words to a reader without the margin permission", async () => {
-    signInWith(["sales:read"]);
-    renderWithin(<ReportPage />);
-
-    expect(
-      await screen.findByText("You don't have access to margin"),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-  });
-
   it("names its figure net sales rather than sharing the word with the partner tab", async () => {
     renderWithin(<ReportPage />);
 

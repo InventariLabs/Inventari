@@ -24,6 +24,7 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useStoragesTree } from "@/hooks/queries/useStoragesTree";
+import { isForbiddenError } from "@/lib/errors";
 import { useModules } from "@/contexts/ModulesContext";
 import { useAuthStore } from "@/store/authStore";
 import { ApprovalsQueueBadge } from "@/modules/warehouse/components/ApprovalsQueueBadge";
@@ -292,13 +293,18 @@ function RelatedScreens({
 function useWarehouses() {
   // Never a place another module owns (a server rack, a workshop bench): the
   // stock screens leave them out, and a filter by one would show nothing.
-  const { data, isError } = useStoragesTree(undefined, {
+  const { data, isError, error } = useStoragesTree(undefined, {
     excludeModuleContexts: true,
     depth: 1,
     counts: false,
   });
   const warehouses = useMemo(() => data ?? [], [data]);
-  return { warehouses, storageTreeFailed: isError };
+  // A role that may not read locations has no warehouse to choose: that is an
+  // answer, not a failed load.
+  return {
+    warehouses,
+    storageTreeFailed: isError && !isForbiddenError(error),
+  };
 }
 
 /**

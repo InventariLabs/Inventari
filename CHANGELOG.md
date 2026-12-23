@@ -12,8 +12,18 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Changed
+
+- A role that may not open a screen gets one answer in its place, in the same
+  words in every module and in the settings, naming the permission the role
+  lacks. Search, filters and buttons that could only be refused are gone from
+  there, and so are the messages that called the refusal a failed load. A
+  module from outside gets the same by declaring `readPermission`.
+
 ### Fixed
 
+- The settings no longer offer *Export* to a role that may not read products,
+  nor a search over a member list the role may not see.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.

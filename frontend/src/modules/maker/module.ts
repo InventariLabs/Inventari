@@ -89,6 +89,7 @@ moduleRegistry.register({
       },
     ],
   },
+  readPermission: ["maker:read"],
   routes: [
     { path: "/maker", component: RecipeCatalogPage },
     { path: "/maker/recipes/new", component: RecipeNewPage },

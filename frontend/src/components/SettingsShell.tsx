@@ -11,7 +11,6 @@ import {
   LayoutGrid,
   ChevronLeft,
   ChevronDown,
-  ShieldAlert,
   ShieldCheck,
   Info,
   UserRound,
@@ -27,7 +26,7 @@ import { makeTDynamic } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { AccessRefused } from "@/components/ui/AccessRefused";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { settingsRoutePermission } from "@/components/settingsAccess";
@@ -132,30 +131,11 @@ export default function SettingsShell() {
     return key === null || holdsPermission(user, key);
   };
   const isAdmin = holdsPermission(user, "admin:access");
-  // A screen keyed to something narrower than `admin:access` names that key
-  // when it stays shut: "for administrators" is false to a custom role that
-  // holds `admin:access` and still lacks it.
   const deniedKey = settingsRoutePermission(location.pathname, moduleSections);
   // A module's own key is named by the label its section supplies.
   const deniedLabel = moduleSections.find(
     (s) => s.permission === deniedKey,
   )?.permissionLabel;
-  const denial =
-    deniedKey === null || deniedKey === "admin:access"
-      ? {
-          title: t("settings.access.denied"),
-          hint: t("settings.access.deniedHint"),
-        }
-      : {
-          title: t("settings.access.deniedKey"),
-          hint: t("settings.access.deniedKeyHint", {
-            permission: deniedLabel
-              ? tDyn(deniedLabel)
-              : tDyn(`permissions:system.${deniedKey.replace(/:/g, "_")}`, {
-                  defaultValue: deniedKey,
-                }),
-          }),
-        };
   // The module store lives outside /settings and guards itself.
   const listed = (item: SidebarItem) =>
     item.to.startsWith("/settings") ? opens(item.to) : isAdmin;
@@ -424,11 +404,10 @@ export default function SettingsShell() {
             {/* One decision for the whole group (see settingsAccess.ts). The
                 answer is a sentence, not a redirect that leaves the reader
                 wondering why the address bounced. */}
-            {!opens(location.pathname) ? (
-              <EmptyState
-                icon={ShieldAlert}
-                title={denial.title}
-                description={denial.hint}
+            {deniedKey !== null && !holdsPermission(user, deniedKey) ? (
+              <AccessRefused
+                permission={deniedKey}
+                permissionLabel={deniedLabel}
               />
             ) : (
               <Suspense fallback={<LoadingSpinner />}>

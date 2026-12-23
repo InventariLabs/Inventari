@@ -224,6 +224,7 @@ export {
 } from "@/hooks/useUomPrecision";
 export { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+export { AccessRefused } from "@/components/ui/AccessRefused";
 export { EmptyState } from "@/components/ui/EmptyState";
 export { QueryResult } from "@/components/ui/QueryResult";
 export { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";

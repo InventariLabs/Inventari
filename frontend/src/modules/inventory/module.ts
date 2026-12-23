@@ -156,12 +156,23 @@ moduleRegistry.register({
       },
     ],
   },
+  readPermission: ["items:read"],
   routes: [
     { path: "/inventory", component: InventoryDashboard, index: true },
     { path: "/inventory/items", component: ItemsPage },
-    { path: "/inventory/items/archived", component: ArchivedItemsPage },
+    // These two and the categories also open to the modules whose records
+    // they list, as their endpoints do.
+    {
+      path: "/inventory/items/archived",
+      component: ArchivedItemsPage,
+      readPermission: ["items:read", "equipment:read"],
+    },
     { path: "/inventory/items/add", component: AddItemPage },
-    { path: "/inventory/items/:id", component: ItemDetailPage },
+    {
+      path: "/inventory/items/:id",
+      component: ItemDetailPage,
+      readPermission: ["items:read", "equipment:read"],
+    },
     { path: "/inventory/stock", component: StockLevelsPage },
     { path: "/inventory/lots", component: StockLotsPage },
     { path: "/inventory/stock/as-of", component: StockAsOfPage },
@@ -172,7 +183,11 @@ moduleRegistry.register({
     { path: "/inventory/lots/:id", component: StockLotPage },
     { path: "/inventory/moves", component: StockMovesPage },
     { path: "/inventory/labels", component: LabelPoolPage },
-    { path: "/inventory/categories", component: CategoriesPage },
+    {
+      path: "/inventory/categories",
+      component: CategoriesPage,
+      readPermission: ["categories:read", "equipment:read", "warehouse:read"],
+    },
     { path: "/inventory/scan", component: ScanPage },
   ],
   // /labels/scan/:code is registered by the printing module as a flat route

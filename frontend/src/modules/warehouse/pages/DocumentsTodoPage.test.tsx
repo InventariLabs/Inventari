@@ -58,6 +58,7 @@ vi.mock("@/hooks/useModulePageHeader", () => ({
 const storageTree = vi.hoisted(() => ({
   data: [] as Array<{ id: string; name: string }>,
   failed: false,
+  error: null as unknown,
   asked: [] as unknown[][],
 }));
 
@@ -67,6 +68,7 @@ vi.mock("@/hooks/queries/useStoragesTree", () => ({
     {
       data: storageTree.data,
       isError: storageTree.failed,
+      error: storageTree.error,
     }
   ),
 }));
@@ -280,6 +282,7 @@ describe("DocumentsTodoPage", () => {
     formStub.props = null;
     storageTree.data = [];
     storageTree.failed = false;
+    storageTree.error = null;
     feedAnswer();
     viewport({ phone: false });
     useAuthStore.setState({ user: { id: "user-me" } as never });
@@ -756,6 +759,19 @@ describe("DocumentsTodoPage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Locations could not be loaded.",
     );
+  });
+
+  it("does not call a refused read of the locations a failure", () => {
+    answer(queue([task()]));
+    storageTree.failed = true;
+    storageTree.error = Object.assign(new Error("no"), {
+      isAxiosError: true,
+      response: { status: 403 },
+    });
+    render(<DocumentsTodoPage />);
+
+    const lastHeader = headerStub.setHeader.mock.calls.at(-1)?.[0];
+    expect(lastHeader?.actions).toBeUndefined();
   });
 
   it("reads each kind of task as a sentence with the one button that does it", async () => {

@@ -124,6 +124,8 @@ const IndexPage = lazy(() => import('./pages/IndexPage'));
 // `modules/<name>/i18n/*.json` as the module's namespace.
 moduleRegistry.register({{
   name: '{name}',
+  // A role without it gets one refusal naming it, instead of the pages.
+  readPermission: ['{name}:read'],
   routes: [
     {{
       path: '{route}',

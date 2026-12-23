@@ -620,9 +620,7 @@
     "orders_other": "{{count}} orders",
     "footnote": "A customer's margin is worked out on goods of known cost; services don't raise it.",
     "empty": "Nothing was shipped in this period",
-    "emptyHint": "Sales appear here once a delivery of an order is completed.",
-    "noAccess": "You don't have access to margin",
-    "noAccessHint": "This report needs the permission to see cost and margin. Ask an administrator of your organization for it."
+    "emptyHint": "Sales appear here once a delivery of an order is completed."
   },
   "held": {
     "title": "Goods at the partner",

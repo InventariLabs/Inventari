@@ -39,6 +39,7 @@ moduleRegistry.register({
       mobileBar: index < 3,
     })),
   },
+  readPermission: ["rentals:read"],
   routes: [
     { path: "/rentals", component: TodayPage },
     { path: "/rentals/calendar", component: CalendarPage },

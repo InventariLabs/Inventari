@@ -15,6 +15,7 @@ moduleRegistry.register({
     category: "business",
     order: 80,
   },
+  readPermission: ["partners:read"],
   routes: [
     { path: "/partners", component: PartnersPage },
     { path: "/partners/:id", component: PartnerPage },

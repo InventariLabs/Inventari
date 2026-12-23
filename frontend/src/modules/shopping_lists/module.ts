@@ -89,6 +89,7 @@ moduleRegistry.register({
       component: slotComponent(AddItemModalSlot),
     },
   ],
+  readPermission: ["shopping_lists:read"],
   routes: [
     {
       path: "/shopping-lists",

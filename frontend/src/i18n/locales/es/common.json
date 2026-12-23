@@ -12,7 +12,8 @@
     "purgeOff": "La eliminación definitiva está desactivada en esta organización.",
     "purgeOffLink": "Activarla en Configuración",
     "denied": "No tienes acceso a esto",
-    "deniedHint": "Tu cuenta no puede leer estos datos. Solicita acceso a un administrador de tu organización."
+    "deniedHint": "Tu cuenta no puede leer estos datos. Solicita acceso a un administrador de tu organización.",
+    "needsPermission": "Esta pantalla requiere el permiso «{{permission}}», que tu rol no incluye. Pide a quien gestiona los roles en tu organización que lo añada."
   },
   "actions": {
     "add": "Añadir",
@@ -1117,11 +1118,7 @@
     "theme_dark": "Oscuro",
     "theme_system": "Seguir el sistema",
     "access": {
-      "denied": "Esta pantalla de ajustes es para administradores",
-      "deniedHint": "Tu cuenta puede usar el espacio de trabajo, pero no cambiar su configuración. Pide ayuda a la administración de tu organización.",
-      "adminOnlyHint": "Solo la administración puede cambiar esto.",
-      "deniedKey": "Tu rol no abre esta pantalla de ajustes",
-      "deniedKeyHint": "Esta pantalla requiere el permiso «{{permission}}», que tu rol no incluye. Pide a quien gestiona los roles en tu organización que lo añada."
+      "adminOnlyHint": "Solo la administración puede cambiar esto."
     },
     "failedEmails": {
       "title": "Correos que no llegaron",

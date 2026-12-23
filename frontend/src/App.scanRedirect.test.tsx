@@ -71,7 +71,7 @@ describe("legacy /scan alias", () => {
       user: {
         is_blocked: false,
         is_superuser: false,
-        permissions: [],
+        permissions: ["items:read"],
         is_active: true,
         id: "1",
         full_name: "Test User",
@@ -144,7 +144,7 @@ describe("short /s/ scan address", () => {
       user: {
         is_blocked: false,
         is_superuser: false,
-        permissions: [],
+        permissions: ["items:read"],
         is_active: true,
         id: "1",
         full_name: "Test User",

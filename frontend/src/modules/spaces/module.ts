@@ -14,6 +14,7 @@ moduleRegistry.register({
     icon: Database,
     hidden: true,
   },
+  readPermission: ["locations:read"],
   routes: [
     {
       path: "/inventory/locations",

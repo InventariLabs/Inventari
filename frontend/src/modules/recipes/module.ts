@@ -83,6 +83,7 @@ moduleRegistry.register({
       },
     ],
   },
+  readPermission: ["recipes:read"],
   routes: [
     { path: "/recipes", component: RecipesPage },
     { path: "/recipes/settings", component: RecipesModuleSettingsPage },

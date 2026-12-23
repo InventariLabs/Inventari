@@ -13,10 +13,8 @@ import {
   PageSaveProvider,
   QueryResult,
   ReadableError,
-  ReadOnlyNotice,
   SettingsSaveBar,
   useFormGuard,
-  useHasPermission,
   useModulePageHeader,
   usePageSavePart,
 } from "@/module-sdk";
@@ -57,7 +55,6 @@ export default function SettingsPage() {
   const { t } = useTranslation("order_link");
   const { setHeader } = useModulePageHeader();
   const settings = useOrderLinkSettings();
-  const canManage = useHasPermission("order_link:manage");
 
   useEffect(() => {
     setHeader({
@@ -70,21 +67,14 @@ export default function SettingsPage() {
     <PageSaveProvider>
       <div className="space-y-6">
         <OrderLinkTabs />
-        <ReadOnlyNotice module="order_link" right="manage" />
-        {/* Reading the settings takes the same key as saving them: without it
-            the notice above is the whole page. */}
-        {canManage ? (
-          <>
-            <QueryResult query={settings}>
-              {(saved) => <Form saved={saved} />}
-            </QueryResult>
-            <SettingsSaveBar
-              guardLabel={t("settings.title")}
-              failureMessage={t("settings.saveFailed")}
-              successMessage={t("settings.saved")}
-            />
-          </>
-        ) : null}
+        <QueryResult query={settings}>
+          {(saved) => <Form saved={saved} />}
+        </QueryResult>
+        <SettingsSaveBar
+          guardLabel={t("settings.title")}
+          failureMessage={t("settings.saveFailed")}
+          successMessage={t("settings.saved")}
+        />
       </div>
     </PageSaveProvider>
   );

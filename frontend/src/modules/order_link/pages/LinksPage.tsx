@@ -15,7 +15,6 @@ import {
   Input,
   Pagination,
   QueryResult,
-  ReadOnlyNotice,
   Sheet,
   SheetActions,
   SheetBody,
@@ -28,7 +27,6 @@ import {
   TabsTrigger,
   Th,
   useDebounce,
-  useHasPermission,
   useModulePageHeader,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -48,21 +46,6 @@ const tabOf = (partnerId: string) => `/partners/${partnerId}?tab=order_link`;
 
 /** Every customer's link at once; each is worked on in the customer's own tab. */
 export default function LinksPage() {
-  // Reading the list takes the same key as issuing a link.
-  const canManage = useHasPermission("order_link:manage");
-  return canManage ? <Links /> : <LinksRefused />;
-}
-
-function LinksRefused() {
-  const { t } = useTranslation("order_link");
-  const { setHeader } = useModulePageHeader();
-  useEffect(() => {
-    setHeader({ title: t("links.title") });
-  }, [setHeader, t]);
-  return <ReadOnlyNotice module="order_link" right="manage" />;
-}
-
-function Links() {
   const { t } = useTranslation("order_link");
   const { setHeader } = useModulePageHeader();
   const [search, setSearch] = useState("");
