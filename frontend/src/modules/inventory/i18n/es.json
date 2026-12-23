@@ -196,6 +196,7 @@
     "rows_other": "líneas de stock",
     "atPartner": "en {{partner}}",
     "expires": "Caduca el {{date}}",
+    "expiresEarliest": "Primera caducidad el {{date}}, no para toda la cantidad",
     "loadFailed": "No se pudieron cargar los niveles de stock.",
     "invalidFilter": {
       "title": "El filtro de producto no es válido",

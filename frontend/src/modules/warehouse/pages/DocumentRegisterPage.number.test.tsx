@@ -47,6 +47,7 @@ const totals = {
 function serveRegister(documentCount: number) {
   const counted = {
     document_count: documentCount,
+    documents_not_counted: 0,
     ...totals,
     totals_by_currency: [totals],
     totals_by_direction: [],
@@ -63,6 +64,7 @@ function serveRegister(documentCount: number) {
         has_shipments: false,
         scrap_documents: 0,
         documents_without_value: 0,
+        documents_not_counted: 0,
         total_documents: documentCount,
         ...totals,
         totals_by_currency: [totals],
@@ -179,7 +181,7 @@ describe.each([
     render(<DocumentRegisterPage />, { address: "/?number=999" });
 
     expect(
-      screen.getByText("No completed document has a number like this."),
+      screen.getByText("No document in the register has a number like this."),
     ).toBeInTheDocument();
   });
 });

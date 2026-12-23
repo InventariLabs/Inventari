@@ -196,6 +196,7 @@
     "rows_other": "Bestandszeilen",
     "atPartner": "bei {{partner}}",
     "expires": "Ablauf {{date}}",
+    "expiresEarliest": "Frühester Ablauf {{date}}, gilt nicht für die ganze Menge",
     "loadFailed": "Die Bestände konnten nicht geladen werden.",
     "invalidFilter": {
       "title": "Der Produktfilter ist ungültig",

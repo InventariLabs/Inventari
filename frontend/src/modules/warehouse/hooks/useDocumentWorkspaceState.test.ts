@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useDocumentWorkspaceState } from "./useDocumentWorkspaceState";
+import {
+  listedLineCount,
+  useDocumentWorkspaceState,
+} from "./useDocumentWorkspaceState";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { documentLine, warehouseDocument } from "@/test/factories/documents";
 
@@ -755,6 +758,35 @@ describe("useDocumentWorkspaceState", () => {
       ]);
     });
   });
+
+  describe("how many lines the list holds", () => {
+    it("leaves out the untouched row a new form opens with", () => {
+      const { result } = renderHook(() =>
+        useDocumentWorkspaceState({ initialType: "OUT" }),
+      );
+      expect(listedLineCount(result.current.lines)).toBe(0);
+    });
+
+    it("counts the opening row once somebody worked on it, cleared or not", () => {
+      const { result } = renderHook(() =>
+        useDocumentWorkspaceState({ initialType: "OUT" }),
+      );
+      act(() => result.current.updateLine(0, { name: "Rice" }));
+      expect(listedLineCount(result.current.lines)).toBe(1);
+      act(() => result.current.updateLine(0, { name: "" }));
+      expect(listedLineCount(result.current.lines)).toBe(1);
+    });
+
+    it("counts the opening row once another module's field on it is filled", () => {
+      const { result } = renderHook(() =>
+        useDocumentWorkspaceState({ initialType: "OUT" }),
+      );
+      const key = result.current.lines[0]._key;
+      act(() => result.current.setLineMetaData(key, "grading", { grade: "A" }));
+      expect(listedLineCount(result.current.lines)).toBe(1);
+    });
+  });
+
   // A receipt puts products into stock, not words: a typed name has to be
   // picked from the list or made a product before the receipt is saved.
   describe("a receipt line names a product", () => {

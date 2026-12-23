@@ -485,6 +485,7 @@ describe("the customer's order page", () => {
           live({
             last_order: {
               number: "ZK/0",
+              day: "2026-11-23",
               note: null,
               lines: [
                 {
@@ -691,6 +692,109 @@ describe("the customer's order page", () => {
     },
   );
 
+  it.each([
+    ["refused", "refused"],
+    ["withdrawn", "withdrawn"],
+    ["cancelled", "cancelled"],
+  ] as const)(
+    "keeps the day, says when it was %s and strikes its amount",
+    async (state, word) => {
+      server.use(
+        http.get(`${ROOT}/page`, () =>
+          HttpResponse.json(
+            live({
+              orders: [{ ...order, state, ended_at: "2026-11-29T12:00:00Z" }],
+            }),
+          ),
+        ),
+      );
+      open();
+
+      expect(
+        await screen.findByText(new RegExp(`^for .*30.* · ${word} .*29`, "i")),
+      ).toBeInTheDocument();
+      const struck = [...document.querySelectorAll("del")];
+      expect(struck.map((node) => node.textContent)).toEqual([
+        expect.stringContaining("26.10"),
+      ]);
+    },
+  );
+
+  it.each(["partly_shipped", "shipped", "closed"] as const)(
+    "keeps the day of a %s order and leaves its amount standing",
+    async (state) => {
+      server.use(
+        http.get(`${ROOT}/page`, () =>
+          HttpResponse.json(live({ orders: [{ ...order, state }] })),
+        ),
+      );
+      open();
+
+      expect(await screen.findByText(/^for .*30/)).toBeInTheDocument();
+      expect(document.querySelector("del")).toBeNull();
+    },
+  );
+
+  it("says an order was withdrawn once the customer withdraws it", async () => {
+    let state: Order["state"] = "waiting";
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ orders: [{ ...order, state }] })),
+      ),
+      http.post(`${ROOT}/orders/o-1/withdraw`, () => {
+        state = "withdrawn";
+        return HttpResponse.json({ message: "The order is withdrawn" });
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Withdraw order" }),
+    );
+    // Outlined, so it reads as a button and not as more of the question.
+    expect(screen.getByRole("button", { name: "Keep it" })).toHaveClass(
+      "border-border",
+    );
+    await user.click(screen.getByRole("button", { name: "Yes, withdraw" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Order ZK/1 has been withdrawn.",
+    );
+  });
+
+  it("names what the same as last time fills in, and for which day", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            last_order: {
+              number: "ZK/0",
+              day: "2026-11-23",
+              note: null,
+              lines: [
+                { product_id: "p-1", name: "Jam", quantity: "2.000" },
+                { product_id: "p-1", name: "Jam", quantity: "1.000" },
+                { product_id: "p-9", name: "Gone", quantity: "4.000" },
+              ],
+            },
+          }),
+        ),
+      ),
+      http.post(`${ROOT}/basket`, priced),
+    );
+    const user = userEvent.setup();
+    open();
+
+    expect(
+      await screen.findByText(/lines of ZK\/0 \(for .*23.*\) at today/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("3 pcs. × Jam")).toBeInTheDocument();
+    expect(screen.queryByText(/Gone/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Same as last time" }));
+    expect(await quantity()).toHaveValue("3");
+  });
+
   it("keeps the asked value beside what was confirmed differently", async () => {
     server.use(
       http.get(`${ROOT}/page`, () =>
@@ -788,6 +892,7 @@ describe("the customer's order page", () => {
           live({
             last_order: {
               number: "ZK/0",
+              day: "2026-11-23",
               note: null,
               lines: [
                 {
@@ -826,6 +931,7 @@ describe("the customer's order page", () => {
             orders,
             last_order: {
               number: "ZK/0",
+              day: "2026-11-23",
               note: "bez rodzynek",
               lines: [
                 {

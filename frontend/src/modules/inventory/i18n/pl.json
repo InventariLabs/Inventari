@@ -206,6 +206,7 @@
     "rows_other": "pozycji stanu",
     "atPartner": "u partnera {{partner}}",
     "expires": "Ważne do {{date}}",
+    "expiresEarliest": "Najbliższy termin {{date}}, nie dla całej ilości",
     "loadFailed": "Nie udało się wczytać stanów magazynowych.",
     "invalidFilter": {
       "title": "Filtr produktu jest nieprawidłowy",

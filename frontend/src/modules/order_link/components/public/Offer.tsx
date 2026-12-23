@@ -9,7 +9,6 @@ import {
   Card,
   categoryLabel,
   cn,
-  decimalForInput,
   formatQuantityLocalized,
   Input,
   unitLabel,
@@ -20,8 +19,13 @@ import type {
   PageContent,
   PageProduct,
 } from "../../api/publicOrder";
-import { formatMoney } from "../../lib/format";
-import { addsTax, quantityProblem } from "../../lib/wanted";
+import { formatDay, formatMoney } from "../../lib/format";
+import {
+  addsTax,
+  offeredLines,
+  quantityProblem,
+  typedFrom,
+} from "../../lib/wanted";
 
 const PROBLEMS = {
   badQuantity: "public.badQuantity",
@@ -51,7 +55,7 @@ export function Offer({
   onAsLastTime: (quantities: Record<string, string>, note: string) => void;
   headingRef?: Ref<HTMLHeadingElement>;
 }) {
-  const { t } = useTranslation("order_link");
+  const { t, i18n } = useTranslation("order_link");
   const [search, setSearch] = useState("");
   const wanted = search.trim().toLocaleLowerCase();
   const found = content.products.filter((product) =>
@@ -81,9 +85,7 @@ export function Offer({
   }
   const categories = [...groups.values()];
   const last = content.last_order;
-  const offered = new Set(content.products.map((p) => p.product_id));
-  const again =
-    last?.lines.filter((line) => offered.has(line.product_id)) ?? [];
+  const { again } = offeredLines(last?.lines ?? [], content.products);
   const taxed = addsTax(content.products);
 
   return (
@@ -113,22 +115,26 @@ export function Offer({
                 type="button"
                 variant="outline"
                 leftIcon={<Repeat size={16} />}
-                onClick={() =>
-                  onAsLastTime(
-                    Object.fromEntries(
-                      again.map((line) => [
-                        line.product_id,
-                        decimalForInput(line.quantity),
-                      ]),
-                    ),
-                    last.note ?? "",
-                  )
-                }
+                onClick={() => onAsLastTime(typedFrom(again), last.note ?? "")}
               >
                 {t("public.asLastTime")}
               </Button>
               <span className="text-xs text-on-muted">
-                {t("public.asLastTimeHint", { number: last.number })}
+                {t("public.asLastTimeHint", {
+                  number: last.day
+                    ? `${last.number} (${t("orders.forDay", {
+                        day: formatDay(last.day, i18n.language),
+                      })})`
+                    : last.number,
+                })}
+              </span>
+              <span className="break-words text-xs text-on lg:max-w-xs lg:self-end">
+                {again
+                  .map(
+                    ({ product, quantity }) =>
+                      `${formatQuantityLocalized(t, quantity, product.unit)} × ${product.name}`,
+                  )
+                  .join(", ")}
               </span>
             </div>
           ) : null}

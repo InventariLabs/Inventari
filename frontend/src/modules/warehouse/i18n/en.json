@@ -884,7 +884,7 @@
   },
   "register": {
     "title": "Document register",
-    "subtitle": "Accounting register of completed documents",
+    "subtitle": "Accounting register of documents",
     "dateFrom": "From",
     "dateTo": "To",
     "docType": "Type",
@@ -922,11 +922,12 @@
     "placeTo": "To {{location}}",
     "colDate": "Date",
     "colTracking": "Tracking",
+    "notInTotals": "Cancelled or unfinished documents listed below: {{total}}. They show no amounts and are not in these totals.",
     "includesScrap": "Scrap documents in these totals: {{total}}, each valued at what its write-off cost.",
     "documentsWithoutValue": "Documents posted without a price: {{total}}. They carry no value, so the totals are a lower bound.",
     "number": "Document number",
     "searchingAllDates": "A search by number reads every date.",
-    "numberNotFound": "No completed document has a number like this."
+    "numberNotFound": "No document in the register has a number like this."
   },
   "pickOrderStrategies": {
     "location_sequence": "Location order"

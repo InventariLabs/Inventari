@@ -221,7 +221,7 @@ function IssueForm({
       </section>
 
       <ActionFooter
-        count={draft.entered.length}
+        count={draft.lineCount}
         error={draft.postError}
         errorFix={draft.postErrorFix}
         pending={draft.isPosting}

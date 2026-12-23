@@ -250,11 +250,14 @@ export function WaitingActions({
   token,
   order,
   onChange,
+  confirmWithdrawal,
 }: {
   token: string;
   order: PageOrder;
   /** None where the order is already being changed. */
   onChange?: (order: PageOrder) => void;
+  /** Where nothing else around says in words that the order was withdrawn. */
+  confirmWithdrawal?: boolean;
 }) {
   const { t } = useTranslation("order_link");
   const withdraw = useWithdrawOrder(token);
@@ -268,7 +271,16 @@ export function WaitingActions({
       {refusal(withdraw.error)}
     </p>
   ) : null;
-  if (order.state !== "waiting") return refusalLine;
+  if (order.state !== "waiting") {
+    if (refusalLine || !confirmWithdrawal || !withdraw.isSuccess) {
+      return refusalLine;
+    }
+    return (
+      <p role="status" className="m-0 text-sm text-on">
+        {t("sent.withdrawn", { number: order.number })}
+      </p>
+    );
+  }
   return (
     <div className="flex flex-col gap-2">
       {asking ? (
@@ -342,8 +354,21 @@ function when(order: PageOrder, locale: string) {
         labelKey: "orders.shippedOn",
         at: order.shipped_on ? formatDay(order.shipped_on, locale) : null,
       } as const;
-    default:
-      return { labelKey: "orders.endedAt", at: stamp(order.ended_at) } as const;
+    case "refused":
+      return {
+        labelKey: "orders.refusedAt",
+        at: stamp(order.ended_at),
+      } as const;
+    case "withdrawn":
+      return {
+        labelKey: "orders.withdrawnAt",
+        at: stamp(order.ended_at),
+      } as const;
+    case "cancelled":
+      return {
+        labelKey: "orders.cancelledAt",
+        at: stamp(order.ended_at),
+      } as const;
   }
 }
 
@@ -399,8 +424,13 @@ export function OrderHistory({
         {orders.map((order) => {
           const stamp = when(order, i18n.language);
           const day = order.promised_date ?? order.wanted_date;
+          const value = formatMoney(
+            order.total_gross,
+            order.currency,
+            i18n.language,
+          );
           const dates = [
-            day && (order.state === "waiting" || order.state === "confirmed")
+            day
               ? t("orders.forDay", { day: formatDay(day, i18n.language) })
               : null,
             stamp.at ? t(stamp.labelKey, { at: stamp.at }) : null,
@@ -425,10 +455,10 @@ export function OrderHistory({
                   {dates.filter(Boolean).join(" · ")}
                 </span>
                 <span className="text-right tabular-nums lg:col-start-4 lg:row-start-1">
-                  {formatMoney(
-                    order.total_gross,
-                    order.currency,
-                    i18n.language,
+                  {ENDED.includes(order.state) ? (
+                    <del className="text-on-muted">{value}</del>
+                  ) : (
+                    value
                   )}
                 </span>
               </div>
@@ -460,6 +490,7 @@ export function OrderHistory({
                     token={token}
                     order={order}
                     onChange={order.id === changing ? undefined : onChange}
+                    confirmWithdrawal
                   />
                 </>
               )}

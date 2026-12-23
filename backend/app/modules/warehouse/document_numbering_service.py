@@ -4,7 +4,7 @@ from datetime import date
 from typing import cast
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -316,6 +316,11 @@ def temporary_number() -> str:
 #: of those ends on a digit) are numbers of the register, and only the
 #: shape above is an identifier.
 _TEMPORARY_NUMBER = re.compile(r'DRAFT-[0-9A-F]{11}[A-F]')
+
+
+def has_register_number() -> ColumnElement[bool]:
+    """The documents ``is_temporary_number`` answers no for, as a condition."""
+    return Document.number.op('!~')(f'^{_TEMPORARY_NUMBER.pattern}$')
 
 
 def is_temporary_number(number: str) -> bool:

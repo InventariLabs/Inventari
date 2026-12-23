@@ -20,6 +20,7 @@ const held: StockQuantRow = {
   lot_name: "B-24",
   lot_status: "held",
   expiry_date: null,
+  expiry_date_varies: false,
   at_partner_name: null,
 };
 
@@ -67,5 +68,19 @@ describe("StockQuantCards — a batch whose available share differs", () => {
     expect(within(card).queryByText("On hand")).toBeNull();
     expect(within(card).getByText("Available")).toBeInTheDocument();
     expect(within(card).getByText(/^24\b/)).toBeInTheDocument();
+  });
+});
+
+describe("StockQuantCards — a row whose date does not hold for all of it", () => {
+  it("says the date is the earliest, not the whole quantity's", () => {
+    renderCards({
+      ...held,
+      expiry_date: "2024-03-15",
+      expiry_date_varies: true,
+    });
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Earliest expiry Mar 15, 2024, not for the whole quantity",
+    );
   });
 });

@@ -884,7 +884,7 @@
   },
   "register": {
     "title": "Registre des documents",
-    "subtitle": "Registre comptable des documents terminés",
+    "subtitle": "Registre comptable des documents",
     "dateFrom": "Du",
     "dateTo": "Au",
     "docType": "Type",
@@ -922,11 +922,12 @@
     "placeTo": "Vers {{location}}",
     "colDate": "Date",
     "colTracking": "Suivi",
+    "notInTotals": "Documents annulés ou non terminés listés ci-dessous : {{total}}. Ils n'affichent aucun montant et ne sont pas compris dans ces totaux.",
     "includesScrap": "Documents de mise au rebut dans ces totaux : {{total}}, chacun valorisé au coût de sa sortie.",
     "documentsWithoutValue": "Documents enregistrés sans prix : {{total}}. Ils n'ont aucune valeur, les totaux sont donc sous-estimés.",
     "number": "Numéro de document",
     "searchingAllDates": "La recherche par numéro porte sur toutes les dates.",
-    "numberNotFound": "Aucun document terminé ne porte un tel numéro."
+    "numberNotFound": "Aucun document du registre ne porte un tel numéro."
   },
   "pickOrderStrategies": {
     "location_sequence": "Ordre des emplacements"

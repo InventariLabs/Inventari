@@ -16,6 +16,7 @@ from . import _register_csv_words as words
 from . import document_types as dt
 from ._document_day import document_day_column, local_day, zone_name
 from ._status_words import status_word
+from .document_numbering_service import has_register_number
 from .document_profile_service import get_profile
 from .models import Document, DocumentShipment, DocumentStatus
 from .schemas import (
@@ -29,7 +30,7 @@ from .schemas import (
 from .shipment_service import attach_shipments_async
 
 _VALID_GROUP_BY = ('type', 'partner', 'location', 'month')
-_VALID_STATUSES = frozenset({'DRAFT', 'CONFIRMED', 'COMPLETED', 'CANCELLED'})
+_VALID_STATUSES = frozenset(status.value for status in DocumentStatus)
 # Grouping key for documents with no partner / no location. Only ever an
 # identity — the group's ``label`` is None so the reader names it.
 _NO_VALUE_KEY = ''
@@ -72,6 +73,22 @@ def _direction_column() -> ColumnElement[str]:
     )
 
 
+def _asked_status(status_filter: str | None) -> str | None:
+    """The status a caller narrows the register to; ``None`` for all of it."""
+    asked = (status_filter or '').upper()
+    return asked if asked in _VALID_STATUSES else None
+
+
+def _counted(status_filter: str | None) -> ColumnElement[bool]:
+    """Whether a listed document's money is in the totals.
+
+    Only a completed document is money in the books; a status asked for by
+    name is totalled as asked.
+    """
+    counted = _asked_status(status_filter) or DocumentStatus.COMPLETED.value
+    return Document.status == counted
+
+
 def _window_conditions(
     org_id: UUID,
     date_from: date,
@@ -83,11 +100,7 @@ def _window_conditions(
     filed_on: ColumnElement[Any],
     number: str | None = None,
 ) -> list[Any]:
-    effective_status = (
-        status_filter.upper()
-        if status_filter and status_filter.upper() in _VALID_STATUSES
-        else DocumentStatus.COMPLETED.value
-    )
+    asked = _asked_status(status_filter)
 
     # A document an Undo reversed, and the reversal it wrote, are not in
     # force: the stock is back where it was, and the register totals the
@@ -107,7 +120,9 @@ def _window_conditions(
     conditions: list[Any] = [
         Document.organization_id == org_id,
         *period,
-        Document.status == effective_status,
+        # Every number handed out is accounted for, whatever became of it. A
+        # draft that never drew one leaves no gap to explain.
+        Document.status == asked if asked else has_register_number(),
         *not_undone_conditions(),
     ]
     if doc_type:
@@ -358,24 +373,30 @@ async def get_register_summary_async(
     )
     group_col = _group_column(group_by, partner_names, location_names, filed_on)
     direction_col = _direction_column()
+    counted = _counted(status_filter)
+    # A document outside the totals brings no currency either, or a cancelled
+    # one in another money would split a window it adds nothing to.
+    currency_col = case((counted, Document.currency))
 
     result = await db.execute(
         select(
             group_col.label('gkey'),
-            Document.currency.label('currency'),
+            currency_col.label('currency'),
             direction_col.label('direction'),
-            func.count().label('doc_count'),
-            func.sum(Document.total_net).label('net'),
-            func.sum(Document.total_tax).label('tax'),
-            func.sum(Document.total_gross).label('gross'),
+            func.count().label('listed'),
+            func.count().filter(counted).label('doc_count'),
+            func.sum(Document.total_net).filter(counted).label('net'),
+            func.sum(Document.total_tax).filter(counted).label('tax'),
+            func.sum(Document.total_gross).filter(counted).label('gross'),
         )
         .where(*conditions)
-        .group_by(group_col, Document.currency, direction_col)
+        .group_by(group_col, currency_col, direction_col)
     )
     agg_rows = result.all()
 
     buckets_by_key: dict[str, list[_CurrencyBucket]] = {}
     counts: dict[str, int] = {}
+    not_counted: dict[str, int] = {}
     labels: dict[str, str | None] = {}
     direction_buckets: dict[str, list[_CurrencyBucket]] = {}
     direction_counts: dict[str, int] = {}
@@ -392,7 +413,10 @@ async def get_register_summary_async(
         )
         bucket = (row.currency, row.net, row.tax, row.gross)
         buckets_by_key.setdefault(key, []).append(bucket)
-        counts[key] = counts.get(key, 0) + row.doc_count
+        counts[key] = counts.get(key, 0) + row.listed
+        not_counted[key] = not_counted.get(key, 0) + row.listed - row.doc_count
+        if not row.doc_count:
+            continue
         direction_buckets.setdefault(row.direction, []).append(bucket)
         direction_counts[row.direction] = (
             direction_counts.get(row.direction, 0) + row.doc_count
@@ -413,13 +437,15 @@ async def get_register_summary_async(
                 key=key,
                 label=labels[key],
                 document_count=counts[key],
+                documents_not_counted=not_counted[key],
                 total_net=net,
                 total_tax=tax,
                 total_gross=gross,
                 currency=currency,
                 totals_by_currency=by_currency,
                 totals_by_direction=_direction_totals(
-                    group_direction_buckets[key], group_direction_counts[key]
+                    group_direction_buckets.get(key, {}),
+                    group_direction_counts.get(key, {}),
                 ),
             )
         )
@@ -441,7 +467,7 @@ async def get_register_summary_async(
     scrap_documents = await db.scalar(
         select(func.count())
         .select_from(Document)
-        .where(*conditions, Document.type == dt.SCRAP)
+        .where(*conditions, counted, Document.type == dt.SCRAP)
     )
     profile = await get_profile(db, org_id)
     documents_without_value = (
@@ -450,6 +476,7 @@ async def get_register_summary_async(
             .select_from(Document)
             .where(
                 *conditions,
+                counted,
                 Document.total_net.is_(None),
                 Document.type.in_(_VALUE_TYPES),
             )
@@ -459,6 +486,7 @@ async def get_register_summary_async(
     )
     summary = RegisterSummary(
         total_documents=sum(counts.values()),
+        documents_not_counted=sum(not_counted.values()),
         total_net=net,
         total_tax=tax,
         total_gross=gross,
@@ -533,9 +561,10 @@ async def get_register_rows_async(
     )
     docs, total = await paginate_async(db, rows_stmt, limit=limit, offset=offset)
     await attach_shipments_async(db, org_id, docs)
+    counted = _asked_status(status_filter) or DocumentStatus.COMPLETED.value
 
     return PaginatedResponse[RegisterDocumentRow].from_slice(
-        [_row(doc, partner_names, location_names, tz) for doc in docs],
+        [_row(doc, partner_names, location_names, tz, counted) for doc in docs],
         offset=offset,
         limit=limit,
         total=total,
@@ -547,6 +576,7 @@ def _row(
     partner_names: dict[UUID, str],
     location_names: dict[UUID, str],
     tz: tzinfo,
+    counted: str,
 ) -> RegisterDocumentRow:
     partner_name: str | None = None
     if doc.partner_snapshot and isinstance(doc.partner_snapshot, dict):
@@ -555,6 +585,8 @@ def _row(
         partner_name = partner_names.get(doc.partner_id)
 
     shipment = getattr(doc, 'shipment', None)
+    # The column a reader adds up has to reach the total above it.
+    in_totals = doc.status == counted
 
     return RegisterDocumentRow(
         id=doc.id,
@@ -577,9 +609,9 @@ def _row(
             if doc.target_location_id
             else None
         ),
-        total_net=doc.total_net,
-        total_tax=doc.total_tax,
-        total_gross=doc.total_gross,
+        total_net=doc.total_net if in_totals else None,
+        total_tax=doc.total_tax if in_totals else None,
+        total_gross=doc.total_gross if in_totals else None,
         currency=doc.currency,
         carrier=shipment.carrier if shipment is not None else None,
         tracking_number=shipment.tracking_number if shipment is not None else None,
@@ -625,6 +657,7 @@ async def get_register_csv(
     )
     partner_names = await _partner_names_async(db, org_id, conditions)
     location_names = await _location_names_async(db, org_id, conditions)
+    counted = _counted(status_filter)
     result = await db.execute(
         select(
             Document.number,
@@ -634,9 +667,9 @@ async def get_register_csv(
             Document.partner_id,
             Document.source_location_id,
             Document.target_location_id,
-            Document.total_net,
-            Document.total_tax,
-            Document.total_gross,
+            case((counted, Document.total_net)).label('total_net'),
+            case((counted, Document.total_tax)).label('total_tax'),
+            case((counted, Document.total_gross)).label('total_gross'),
             Document.currency,
             Document.status,
         )

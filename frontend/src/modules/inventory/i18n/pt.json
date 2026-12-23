@@ -196,6 +196,7 @@
     "rows_other": "linhas de estoque",
     "atPartner": "em {{partner}}",
     "expires": "Validade {{date}}",
+    "expiresEarliest": "Primeira validade {{date}}, não para toda a quantidade",
     "loadFailed": "Não foi possível carregar os níveis de stock.",
     "invalidFilter": {
       "title": "O filtro de produto não é válido",

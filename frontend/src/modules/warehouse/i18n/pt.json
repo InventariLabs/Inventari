@@ -884,7 +884,7 @@
   },
   "register": {
     "title": "Registro de documentos",
-    "subtitle": "Registro contábil dos documentos concluídos",
+    "subtitle": "Registro contábil de documentos",
     "dateFrom": "De",
     "dateTo": "Até",
     "docType": "Tipo",
@@ -922,11 +922,12 @@
     "placeTo": "Para {{location}}",
     "colDate": "Data",
     "colTracking": "Rastreamento",
+    "notInTotals": "Documentos cancelados ou não concluídos listados abaixo: {{total}}. Eles não mostram valores e não entram nestes totais.",
     "includesScrap": "Documentos de baixa nestes totais: {{total}}, cada um avaliado pelo que a baixa custou.",
     "documentsWithoutValue": "Documentos lançados sem preço: {{total}}. Eles não têm valor, então os totais são um limite inferior.",
     "number": "Número do documento",
     "searchingAllDates": "A busca por número abrange todas as datas.",
-    "numberNotFound": "Nenhum documento concluído tem um número assim."
+    "numberNotFound": "Nenhum documento no registro tem um número assim."
   },
   "pickOrderStrategies": {
     "location_sequence": "Ordem dos locais"

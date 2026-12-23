@@ -884,7 +884,7 @@
   },
   "register": {
     "title": "Dokumentenregister",
-    "subtitle": "Buchhalterisches Register abgeschlossener Dokumente",
+    "subtitle": "Buchhalterisches Register der Dokumente",
     "dateFrom": "Von",
     "dateTo": "Bis",
     "docType": "Typ",
@@ -922,11 +922,12 @@
     "placeTo": "Nach {{location}}",
     "colDate": "Datum",
     "colTracking": "Sendungsverfolgung",
+    "notInTotals": "Unten aufgeführte stornierte oder nicht abgeschlossene Belege: {{total}}. Sie haben keine Beträge und zählen nicht zu diesen Summen.",
     "includesScrap": "Verschrottungsbelege in diesen Summen: {{total}}, jeweils mit den Kosten ihrer Ausbuchung bewertet.",
     "documentsWithoutValue": "Ohne Preis gebuchte Belege: {{total}}. Sie haben keinen Wert, daher sind die Summen zu niedrig.",
     "number": "Belegnummer",
     "searchingAllDates": "Die Suche nach der Nummer umfasst alle Daten.",
-    "numberNotFound": "Kein abgeschlossener Beleg hat eine solche Nummer."
+    "numberNotFound": "Kein Beleg im Register hat eine solche Nummer."
   },
   "pickOrderStrategies": {
     "location_sequence": "Lagerort-Reihenfolge"

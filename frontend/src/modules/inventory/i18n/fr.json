@@ -196,6 +196,7 @@
     "rows_other": "lignes de stock",
     "atPartner": "chez {{partner}}",
     "expires": "Expire le {{date}}",
+    "expiresEarliest": "Première expiration le {{date}}, pas pour toute la quantité",
     "loadFailed": "Les niveaux de stock n'ont pas pu être chargés.",
     "invalidFilter": {
       "title": "Le filtre de produit n'est pas valide",

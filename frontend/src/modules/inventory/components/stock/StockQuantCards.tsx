@@ -6,10 +6,11 @@
  */
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/Badge";
-import { formatDate, formatDecimalQty } from "@/utils/formatters";
+import { formatDecimalQty } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { StockQuantRow } from "@/lib/api/stockQuants";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
+import { rowDateText } from "./rowDateText";
 
 interface StockQuantCardsProps {
   rows: StockQuantRow[];
@@ -69,11 +70,7 @@ export function StockQuantCards({ rows }: StockQuantCardsProps) {
                 {[
                   placeName(row.location_id, row.location_name),
                   row.lot_name,
-                  row.expiry_date
-                    ? t("inventory:stock.expires", {
-                        date: formatDate(row.expiry_date),
-                      })
-                    : null,
+                  rowDateText(t, row),
                   row.at_partner_name
                     ? t("inventory:stock.atPartner", {
                         partner: row.at_partner_name,
