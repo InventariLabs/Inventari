@@ -1,6 +1,14 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { Camera, Minus, Plus, ScanLine, Trash2 } from "lucide-react";
+import { Minus, Plus, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -31,7 +39,14 @@ interface Candidate {
   found?: ProductSearchResult;
 }
 
+/** What the screen's bottom bar asks of the entry above it. */
+export interface LineEntryHandle {
+  scan: () => void;
+  typeName: () => void;
+}
+
 interface PhoneLineByLineProps {
+  entry?: Ref<LineEntryHandle>;
   /** The lines entered so far — the blank starting row is not one. */
   lines: ReceiptDraftLine[];
   /** Drawn under a line; return null for a line with nothing to add. */
@@ -216,9 +231,11 @@ function CandidateCard({
  * Goods entered one product at a time, the way a person on the floor works:
  * scan the code (or type a name and tap the product), set how many with big
  * buttons, add, and the field is ready for the next one. What is already on
- * the list stays below, each with a way to take it off again.
+ * the list stays below, each with a way to take it off again. The camera opens
+ * from the screen's pinned bar, through `entry`.
  */
 export function PhoneLineByLine({
+  entry,
   lines,
   stockLocationId,
   partnerId,
@@ -305,6 +322,31 @@ export function PhoneLineByLine({
 
   // A scanned product is confirmed over the camera, which goes on to the next.
   const inCamera = useCameraFillsScreen() && scanner.scanOpen;
+  // Leaving the camera shows what it read, wherever the form was scrolled to.
+  const listRef = useRef<HTMLDivElement>(null);
+  const cameToRead = useRef(false);
+  useEffect(() => {
+    if (!inCamera && cameToRead.current) {
+      if (candidateRef.current)
+        candidateRef.current.scrollIntoView?.({ block: "nearest" });
+      else listRef.current?.scrollIntoView?.({ block: "start" });
+    }
+    cameToRead.current = inCamera;
+  }, [inCamera]);
+
+  const fieldRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(entry, () => ({
+    scan: () => {
+      scanner.setScanOpen(true);
+      scanner.restartCamera();
+    },
+    typeName: () => {
+      // A product in hand stands where the field was: show it instead.
+      const target = candidateRef.current ?? fieldRef.current;
+      target?.scrollIntoView?.({ block: "center" });
+      fieldRef.current?.focus({ preventScroll: true });
+    },
+  }));
   const card = candidate && (
     <CandidateCard
       candidate={candidate}
@@ -354,6 +396,7 @@ export function PhoneLineByLine({
             }}
           >
             <Input
+              ref={fieldRef}
               label={t("action.phone.scanOrSearch")}
               value={query}
               onChange={(event) => {
@@ -365,20 +408,6 @@ export function PhoneLineByLine({
               disabled={scanner.scanLoading}
             />
           </form>
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full"
-            leftIcon={<Camera size={16} />}
-            aria-pressed={scanner.scanOpen}
-            onClick={() => {
-              const next = !scanner.scanOpen;
-              scanner.setScanOpen(next);
-              if (next) scanner.restartCamera();
-            }}
-          >
-            {scanner.scanOpen ? t("scan.close") : t("scan.open")}
-          </Button>
           {query.trim() && !isLoading && results.length === 0 && (
             <p className="text-sm text-on-secondary">
               {t(reserved ? "picker.allReserved" : "picker.noResults")}
@@ -427,7 +456,7 @@ export function PhoneLineByLine({
       )}
 
       {lines.length > 0 && (
-        <Card className="p-0">
+        <Card ref={listRef} className="scroll-mt-20 p-0">
           <h3 className="border-b border-border px-4 py-3 text-sm font-semibold text-on">
             {t("action.phone.listTitle", { count: lines.length })}
           </h3>

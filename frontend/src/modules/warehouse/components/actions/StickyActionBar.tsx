@@ -7,11 +7,9 @@ import { cn } from "@/lib/utils";
  * stay in reach under a long page: above the module's own bar on a phone.
  */
 export function StickyActionBar({
-  pinnedOnPhone = true,
   className,
   children,
 }: {
-  pinnedOnPhone?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -46,7 +44,6 @@ export function StickyActionBar({
       ref={barRef}
       className={cn(
         "sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-3 p-4 shadow-lg md:bottom-2",
-        !pinnedOnPhone && "max-md:static",
         className,
       )}
     >
