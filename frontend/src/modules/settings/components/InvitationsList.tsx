@@ -301,17 +301,19 @@ function InvitationTable({
   return (
     <div className="relative overflow-x-auto">
       {/* Percentages rather than `fr`: a table has no grid track sizing, and
-          `table-fixed` scales the columns the same way (§14.1). */}
+          `table-fixed` scales the columns the same way (§14.1). The row menu
+          is as wide on a narrow screen as on a wide one, so its column is
+          fixed and the address takes what is left. */}
       <table
         data-testid="invitations-table"
         className="w-full table-fixed text-sm"
       >
         <colgroup>
-          <col className="w-[38%]" />
+          <col />
           <col className="w-[20%]" />
           <col className="w-[18%]" />
           <col className="w-[16%]" />
-          <col className="w-[8%]" />
+          <col className="w-16" />
         </colgroup>
         <thead>
           <tr className="border-b border-border">

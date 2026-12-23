@@ -267,6 +267,9 @@ describe("the records the check seeds", () => {
       if (path === "/api/v1/equipment/items/bulk") {
         return { items: [add("/api/v1/equipment/assets", body)] };
       }
+      if (path.endsWith("/my/invitation-code")) {
+        return add("/api/v1/organizations/my/invitations", body);
+      }
       const owner = parts.at(-1);
       if (["entries", "items"].includes(owner) && parts.length > 2) {
         const parent = rows(path.split("/").slice(0, -2).join("/")).find(
