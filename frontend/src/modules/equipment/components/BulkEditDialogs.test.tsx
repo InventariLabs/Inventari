@@ -199,6 +199,34 @@ describe("BulkEditDialogs — assign to person", () => {
     expect(screen.getByRole("button", { name: /check out/i })).toBeDisabled();
   });
 
+  it.each([
+    ["Cancel", () => fireEvent.click(screen.getByText("Cancel"))],
+    ["Escape", () => fireEvent.keyDown(document, { key: "Escape" })],
+  ])("closes on %s without a further question", (_exit, leave) => {
+    mockDirectories([]);
+    const onCancel = vi.fn();
+    render(
+      <BulkEditDialogs
+        action="assign_to"
+        selectedCount={2}
+        onConfirm={vi.fn()}
+        onCancel={onCancel}
+        isPending={false}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/assigned to \(name\)/i), {
+      target: { value: "Jan Gość" },
+    });
+    fireEvent.change(screen.getByLabelText("Expected Return Date"), {
+      target: { value: "2099-09-30" },
+    });
+
+    leave();
+
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
   it("says that a batch without a return date is never overdue", async () => {
     mockDirectories([anna]);
     render(

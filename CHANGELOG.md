@@ -20,8 +20,7 @@ says what the release does rather than what changed since them.
   Retired, and the category filter lists only equipment categories, not ones no
   asset can be filed under. When a repair is logged today, the choice to mark
   the asset as in maintenance stands beside Save instead of at the end of the
-  scrolling form. The dialogs that change several assets at once ask before
-  closing over what was filled in.
+  scrolling form.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key
