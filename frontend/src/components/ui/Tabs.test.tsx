@@ -88,6 +88,19 @@ describe("TabsList", () => {
     );
   });
 
+  /**
+   * jsdom lays nothing out, so what is pinned is what gives `flex-1` triggers
+   * something to share: a track as wide as the bar, not as wide as the tabs.
+   */
+  it("fills a bar made wider than its tabs, and centres them in it", () => {
+    render(bar({ className: "w-full" }));
+
+    expect(trackOf(screen.getByRole("tablist"))).toHaveClass(
+      "flex-auto",
+      "[justify-content:safe_center]",
+    );
+  });
+
   it("lets a caller opt out", () => {
     render(bar({ scrollable: false }));
 

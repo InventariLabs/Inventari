@@ -151,7 +151,10 @@ const TabsList = React.forwardRef<
               SCROLL_TRACK,
               // Room for the rings a tab draws outside its box from `md:` up,
               // taken back so the bar keeps its size.
-              "flex min-w-0 items-center scroll-px-14 md:-m-1.5 md:p-1.5",
+              "scroll-px-14 md:-m-1.5 md:p-1.5",
+              // The track fills a bar its caller made wider than the tabs, so
+              // triggers that ask to share that width still can.
+              "flex min-w-0 flex-auto items-center [justify-content:safe_center]",
             )}
           >
             {children}

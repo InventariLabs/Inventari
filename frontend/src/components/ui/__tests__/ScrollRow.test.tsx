@@ -177,6 +177,16 @@ describe("ScrollRow — the fade at an edge that still has content behind it", (
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("keeps an arrow 44px high on a row shorter than that", () => {
+    stubLayout(300, 900);
+    render(<ScrollRow data-testid="track">chips</ScrollRow>);
+
+    expect(document.querySelector("[data-scroll-arrow]")).toHaveClass(
+      "min-h-11",
+      "w-11",
+    );
+  });
+
   it("only fades a table, so no arrow covers its cells", () => {
     stubLayout(300, 900);
     const { container } = render(

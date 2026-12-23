@@ -114,7 +114,9 @@ export function ScrollArrows({
               data-scroll-arrow={edge}
               onClick={() => move(edge === "start" ? -1 : 1)}
               className={cn(
-                "absolute inset-y-0 z-10 flex w-11 cursor-pointer items-center justify-center text-on-secondary hover:text-on",
+                // As tall as the row, and never under the 44px a thumb needs:
+                // a shorter row has the arrow reach past it above and below.
+                "absolute top-1/2 z-10 flex h-full min-h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center text-on-secondary hover:text-on",
                 edge === "start" ? "left-0" : "right-0",
               )}
             >

@@ -72,8 +72,25 @@ async function expectArrowLeadsToLast(
   await expect(strip).toBeVisible({ timeout: 15000 });
   const onward = strip.locator('[data-scroll-arrow="end"]');
   await expect(onward).toBeVisible();
+  // Layout sizes, whole pixels, while the page may still be sliding in.
+  const size = await onward.evaluate((el: HTMLElement) => [
+    el.offsetWidth,
+    el.offsetHeight,
+  ]);
+  expect(Math.min(...size), "a thumb hits the arrow").toBeGreaterThanOrEqual(
+    44,
+  );
   const box = (await onward.boundingBox())!;
-  expect(box.width, "a thumb hits the arrow").toBeGreaterThanOrEqual(44);
+  // All of that height answers the thumb, also where it reaches past the row.
+  expect(
+    await onward.evaluate((el) => {
+      const { left, width, top, bottom } = el.getBoundingClientRect();
+      return [top + 1, bottom - 1].every((y) =>
+        el.contains(document.elementFromPoint(left + width / 2, y)),
+      );
+    }),
+    "nothing covers the arrow",
+  ).toBe(true);
   expect(box.x + box.width).toBeLessThanOrEqual(WIDTH);
   await expectNoSidewaysPage(page);
 
@@ -173,19 +190,26 @@ test.describe("tab strips on a phone", () => {
     );
     await expect(last).toBeAttached({ timeout: 15000 });
     await readInPolish(page);
-    const middle = async (locator: Locator) => {
-      const box = (await locator.boundingBox())!;
-      return box.y + box.height / 2;
-    };
-    const first = await middle(strip.locator('a[href="/inventory/stats"]'));
-    expect(await middle(last), "one line of tabs").toBeCloseTo(first, 0);
-    const gear = strip.locator('a[href="/settings/modules/stats"]');
+    // All three read in one go: the page may still be sliding in.
+    const [first, final, gear] = await strip.evaluate((el) =>
+      [
+        'a[href="/inventory/stats"]',
+        'a[href="/inventory/stats/reconciliation"]',
+        'a[href="/settings/modules/stats"]',
+      ].map((selector) => {
+        const box = el.querySelector(selector)!.getBoundingClientRect();
+        return box.y + box.height / 2;
+      }),
+    );
+    expect(final, "one line of tabs").toBeCloseTo(first, 0);
     expect(
-      Math.abs((await middle(gear)) - first),
+      Math.abs(gear - first),
       "the gear stands level with the tabs",
     ).toBeLessThanOrEqual(3);
 
     await expectArrowLeadsToLast(page, strip, last);
-    await expect(gear).toBeInViewport({ ratio: 1 });
+    await expect(
+      strip.locator('a[href="/settings/modules/stats"]'),
+    ).toBeInViewport({ ratio: 1 });
   });
 });
