@@ -10,7 +10,6 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import ImportEquipmentModal from "@/modules/equipment/components/ImportEquipmentModal";
 import { BulkReturnModal } from "@/modules/equipment/components/BulkReturnModal";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { cn } from "@/lib/utils";
 import { GettingStarted } from "@/components/ui/GettingStarted";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { TableOrCards } from "@/module-sdk";
@@ -335,45 +334,42 @@ export default function AssetListPage() {
               ]
             : undefined
         }
-        filterButton={
-          listTab === "active"
-            ? {
-                activeCount:
-                  (locationFilter ? 1 : 0) + (categoryFilter ? 1 : 0),
-                onClick: () => setShowFilters((v) => !v),
-              }
-            : undefined
-        }
+        filterButton={{
+          activeCount: (locationFilter ? 1 : 0) + (categoryFilter ? 1 : 0),
+          onClick: () => setShowFilters((v) => !v),
+          // The archive is not filtered; the button keeps its room so the
+          // Active / Archive tabs do not move under the pointer.
+          held: listTab === "archived",
+        }}
         primaryAction={
           /* Six options do not need the full width of a 1920px screen. Left
              in a flex row of its own below the bar, the select stretched
              across the page as an empty band, and the screen stacked four
              rows of controls before the first record. The bar's own slot is
              where the product list keeps the same control. */
-          <NativeSelect
-            // The archive is not sorted, but the control keeps its place: without
-            // it the Active / Archive tabs jump to the edge under the pointer.
-            wrapperClassName={cn(
-              "w-fit max-w-xs",
-              listTab === "archived" && "hidden sm:block sm:invisible",
-            )}
-            value={`${sort}:${sortDir}`}
-            onChange={(e) => {
-              const [key, dir] = e.target.value.split(":");
-              applySort(key as typeof sort, dir as typeof sortDir);
-            }}
-            className="text-xs"
-            aria-label={t("list.sort.label", "Sort assets")}
-          >
-            <option value="created_at:desc">{t("list.sort.newest")}</option>
-            <option value="created_at:asc">{t("list.sort.oldest")}</option>
-            <option value="name:asc">{t("list.sort.name")}</option>
-            <option value="warranty_until:asc">
-              {t("list.sort.warranty")}
-            </option>
-            <option value="location:asc">{t("list.sort.location")}</option>
-            <option value="purchase_price:desc">{t("list.sort.price")}</option>
-          </NativeSelect>
+          listTab === "active" ? (
+            <NativeSelect
+              wrapperClassName="w-fit max-w-xs"
+              value={`${sort}:${sortDir}`}
+              onChange={(e) => {
+                const [key, dir] = e.target.value.split(":");
+                applySort(key as typeof sort, dir as typeof sortDir);
+              }}
+              className="text-xs"
+              aria-label={t("list.sort.label", "Sort assets")}
+            >
+              <option value="created_at:desc">{t("list.sort.newest")}</option>
+              <option value="created_at:asc">{t("list.sort.oldest")}</option>
+              <option value="name:asc">{t("list.sort.name")}</option>
+              <option value="warranty_until:asc">
+                {t("list.sort.warranty")}
+              </option>
+              <option value="location:asc">{t("list.sort.location")}</option>
+              <option value="purchase_price:desc">
+                {t("list.sort.price")}
+              </option>
+            </NativeSelect>
+          ) : undefined
         }
       />
 

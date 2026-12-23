@@ -250,18 +250,28 @@ describe("AssetListPage — handing out from the list", () => {
 });
 
 describe("AssetListPage — the archive tab", () => {
-  it("keeps the sort select's room, so the tabs stay where they were", async () => {
+  it("keeps the filter button's room, so the tabs stay where they were", async () => {
     const user = renderList();
-    const sortRoom = () =>
-      screen
-        .getByRole("combobox", { name: "Sort assets", hidden: true })
-        .closest(".w-fit");
     await screen.findByRole("tab", { name: /Archived/ });
-    expect(sortRoom()).not.toHaveClass("sm:invisible");
+    const filter = screen.getByRole("button", { name: /filter/i });
+    const tabs = screen.getByRole("tab", { name: /Active/ }).parentElement;
+    expect(filter).not.toHaveClass("invisible");
+    expect(filter).toBeEnabled();
+    expect(filter.compareDocumentPosition(tabs as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
 
     await user.click(screen.getByRole("tab", { name: /Archived/ }));
 
-    expect(sortRoom()).toHaveClass("sm:invisible");
+    // The same button, still in the row before the tabs, unseen and out of
+    // reach.
+    expect(filter).toBeInTheDocument();
+    expect(filter).toHaveClass("invisible");
+    expect(filter).toBeDisabled();
+    expect(filter).toHaveAttribute("aria-hidden", "true");
+    expect(
+      screen.queryByRole("button", { name: /filter/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("restores an archived asset after the confirmation", async () => {

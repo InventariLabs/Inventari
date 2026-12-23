@@ -68,7 +68,7 @@ const ROLE = {
 
 const SYSTEM_ROLE = { ...ROLE, id: "role-2", name: "Manager", is_system: true };
 
-/** A built-in level as the backend sends it: the slug `User.role` stores. */
+/** A built-in role as the backend sends it: the slug `User.role` stores. */
 const BUILTIN_VIEWER = {
   id: "builtin-viewer",
   organization_id: null,
@@ -206,7 +206,7 @@ describe("RolesPage", () => {
     expect(screen.queryByTestId("roles-table")).toBeNull();
   });
 
-  it("names a built-in level the way the members list names it", async () => {
+  it("names a built-in role the way the members list names it", async () => {
     // The backend sends the slug `User.role` holds. Showing "viewer" here
     // while the members screen shows "Viewer" is how a reader concludes the
     // two screens are talking about two different things.
@@ -218,7 +218,7 @@ describe("RolesPage", () => {
     expect(within(table).queryByText("viewer")).toBeNull();
   });
 
-  it("answers what a built-in level may do, read-only", async () => {
+  it("answers what a built-in role may do, read-only", async () => {
     // The question the subtitle promises to answer — "what each role in this
     // organisation may do" — and the one it could not, because the four
     // levels every account holds are not rows in `roles`.
@@ -235,7 +235,7 @@ describe("RolesPage", () => {
   });
 
   it("keeps the advice about custom roles once the table is never empty", async () => {
-    // Built-in levels are always listed, so the table is never empty and has
+    // Built-in roles are always listed, so the table is never empty and has
     // no empty state to carry the advice.
     withRoles([BUILTIN_VIEWER]);
     renderPage();
@@ -245,8 +245,8 @@ describe("RolesPage", () => {
       screen.getByText(/Most cases need no role of your own/i),
     ).toBeInTheDocument();
     // Two paragraphs under the table, and only the first opens with the
-    // built-in levels.
-    expect(screen.getAllByText(/^Built-in levels/)).toHaveLength(1);
+    // built-in roles.
+    expect(screen.getAllByText(/^Built-in roles/)).toHaveLength(1);
   });
 
   it("drops that advice once a custom role exists", async () => {
