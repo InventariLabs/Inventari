@@ -448,58 +448,91 @@ describe("DocumentLinesEditor", () => {
  * partner's, the most specific one the system has.
  */
 // A dispatch takes a batch across its records, and a line that names none
-// takes across all of the product on the shelf; a move takes one record.
+// takes across all of the product on the shelf; a move takes one record. The
+// search states those totals: a summed row names no batch to add them up by.
 describe("DocumentLinesEditor — the stock figure under a picked row", () => {
-  const record = (
-    item_id: string,
-    available_quantity: number,
-    batch_number: string | null,
-    location_name = "Rack A",
+  const row = (
+    over: Partial<LineItemProduct> & { available_quantity: number },
   ): LineItemProduct => ({
     product_template_id: "tmpl-1",
-    item_id,
+    item_id: "a",
     name: "Flour",
     uom_symbol: "kg",
-    available_quantity,
-    batch_number,
-    location_name,
+    location_name: "Rack A",
+    shelf_quantity: 26,
+    ...over,
   });
+  const batch = row({
+    available_quantity: 3,
+    batch_number: "L-1",
+    lot_quantity: 5,
+  });
+  const loose = row({ available_quantity: 4, batchless_quantity: 7 });
+  const summed = row({ available_quantity: 16, merged: true });
 
   it.each([
-    ["a batch on a dispatch", true, 0, "with number L-1: 5 kg"],
-    ["no batch on a dispatch", true, 2, "In stock at Rack A: 9 kg"],
-    ["a record on a move", false, 0, "Available from this record at Rack A: 3"],
-  ])("counts what the line can take: %s", async (_what, merge, row, words) => {
-    searchResults.current = [
-      record("a", 3, "L-1"),
-      record("b", 2, "L-1"),
-      record("c", 4, null),
-      record("d", 7, "L-1", "Rack B"),
-    ];
-    const onUpdateLine = vi.fn();
-    const props = {
-      documentType: "OUT" as const,
-      needsStockRow: true,
-      mergeStockRows: merge,
-    };
-    const user = userEvent.setup();
-    const line = { ...emptyLine, name: "" };
-    const { unmount } = renderEditor({
-      ...props,
-      lines: [line],
-      onUpdateLine,
-    });
-    await user.type(screen.getAllByPlaceholderText("Item")[0], "Flo");
-    await user.click(screen.getAllByRole("option")[row]);
-    // Typing writes the name first; the pick is what writes the figure.
-    const picked = onUpdateLine.mock.calls.find(([, u]) => u.onHand)?.[1];
-    unmount();
+    ["a batch on a dispatch", "OUT", batch, 4, "with number L-1: 5 kg", false],
+    [
+      "no batch on a dispatch",
+      "OUT",
+      summed,
+      20,
+      "In stock at Rack A: 26 kg",
+      false,
+    ],
+    [
+      "a summed row written off",
+      "SCRAP",
+      summed,
+      20,
+      "More than this line can take at Rack A (16 kg)",
+      true,
+    ],
+    [
+      "a batchless record written off",
+      "SCRAP",
+      loose,
+      7,
+      "Available to this line at Rack A: 7 kg",
+      false,
+    ],
+    [
+      "a record on a move",
+      "TRANSFER",
+      batch,
+      4,
+      "More than this record at Rack A has available (3 kg)",
+      true,
+    ],
+  ] as const)(
+    "counts what the line can take: %s",
+    async (_what, documentType, picked, quantity, words, warns) => {
+      searchResults.current = [picked];
+      const onUpdateLine = vi.fn();
+      const props = {
+        documentType,
+        needsStockRow: true,
+        mergeStockRows: documentType !== "TRANSFER",
+      };
+      const user = userEvent.setup();
+      const line = { ...emptyLine, name: "" };
+      const { unmount } = renderEditor({
+        ...props,
+        lines: [line],
+        onUpdateLine,
+      });
+      await user.type(screen.getAllByPlaceholderText("Item")[0], "Flo");
+      await user.click(screen.getAllByRole("option")[0]);
+      // Typing writes the name first; the pick is what writes the figure.
+      const update = onUpdateLine.mock.calls.find(([, u]) => u.onHand)?.[1];
+      unmount();
 
-    renderEditor({ ...props, lines: [{ ...line, ...picked, quantity: 3 }] });
+      renderEditor({ ...props, lines: [{ ...line, ...update, quantity }] });
 
-    expect(screen.getByText(words, { exact: false })).toBeInTheDocument();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-  });
+      expect(screen.getByText(words, { exact: false })).toBeInTheDocument();
+      expect(screen.queryByRole("status") !== null).toBe(warns);
+    },
+  );
 });
 
 describe("DocumentLinesEditor — what it keeps from a price suggestion", () => {
@@ -570,6 +603,7 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
         item_id: "item-b2",
         barcode: "5901234123457",
         available_quantity: 18,
+        shelf_quantity: 41,
         batch_number: "L2612/B2",
         expiry_date: inDays(190),
       },
@@ -578,6 +612,7 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
         item_id: "item-a7",
         barcode: "5901234123457",
         available_quantity: 23,
+        shelf_quantity: 41,
         batch_number: "L2612/A7",
         expiry_date: inDays(87),
       },
@@ -621,7 +656,7 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
       );
     });
 
-    it("gives an entered code all the shelf's rows as its stock figure", async () => {
+    it("gives an entered code all the shelf holds as its stock figure", async () => {
       const onUpdateLine = await enterOnTheList("{Enter}", true);
 
       expect(onUpdateLine).toHaveBeenCalledWith(

@@ -90325,6 +90325,39 @@
             ],
             "title": "Available Quantity"
           },
+          "shelf_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Quantity"
+          },
+          "lot_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Quantity"
+          },
+          "batchless_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batchless Quantity"
+          },
           "expiry_date": {
             "anyOf": [
               {

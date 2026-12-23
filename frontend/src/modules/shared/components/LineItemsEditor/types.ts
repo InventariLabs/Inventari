@@ -10,6 +10,11 @@ export interface LineItemProduct {
   /** Present when the search was scoped to stock in a location. */
   item_id?: string | null;
   available_quantity?: number | string | null;
+  /** What the shelf holds free of the product, of the row's batch and of the
+   *  stock with no batch: a line may draw wider than the row's record. */
+  shelf_quantity?: number | string | null;
+  lot_quantity?: number | string | null;
+  batchless_quantity?: number | string | null;
   /** What makes two rows of one product on one shelf two rows. */
   expiry_date?: string | null;
   serial_number?: string | null;

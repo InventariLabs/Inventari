@@ -64,6 +64,12 @@ class ProductSearchResult(BaseModel):
     product_template_id: str | None = None
     item_id: str | None = None
     available_quantity: Decimal | None = None
+    #: Stock search only, for a line that draws wider than the row's record:
+    #: what the shelf holds free of the product, of the row's batch and of the
+    #: stock with no batch.
+    shelf_quantity: Decimal | None = None
+    lot_quantity: Decimal | None = None
+    batchless_quantity: Decimal | None = None
     #: What makes two rows of one product on one shelf two rows: the records
     #: differ by their best-before or their serial, and the reader sees it.
     expiry_date: date | None = None

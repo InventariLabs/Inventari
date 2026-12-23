@@ -18,7 +18,7 @@ import {
   type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
 import {
-  onHandAcross,
+  onHandDrawn,
   onHandOf,
   OnHandNote,
 } from "@/modules/shared/components/OnHandNote";
@@ -43,6 +43,8 @@ interface PhoneLineByLineProps {
   partnerId?: string | null;
   /** The search may fold identical records into one row per shelf. */
   merge: boolean;
+  /** The goods are written off: see onHandDrawn. */
+  writeOff: boolean;
   /** A record picked from the search starts at all it holds (a move). */
   wholeRecord: boolean;
   lineErrors: LineFieldErrors;
@@ -56,8 +58,8 @@ interface PhoneLineByLineProps {
 function candidateFrom(
   result: ProductSearchResult,
   wholeRecord: boolean,
-  /** The rows listed with it, where the line pulls across records. */
-  pooled?: ProductSearchResult[],
+  /** Set where the line pulls across records. */
+  pulls?: { writeOff: boolean },
 ): Candidate {
   const available =
     result.available_quantity != null
@@ -76,7 +78,9 @@ function candidateFrom(
       image_url: result.image_url ?? undefined,
       quantity: wholeRecord && available ? available : 1,
       uom_id: result.uom_id ?? null,
-      onHand: pooled ? onHandAcross(result, pooled, true) : onHandOf(result),
+      onHand: pulls
+        ? onHandDrawn(result, { named: true, ...pulls })
+        : onHandOf(result),
       batch_number: result.batch_number ?? "",
       serial_number: result.serial_number ?? undefined,
       expiry_date: result.expiry_date ?? "",
@@ -141,6 +145,7 @@ function CandidateCard({
         </h3>
         {!oneRecord &&
           !line.onHand?.number &&
+          !line.onHand?.part &&
           candidate.found?.location_name && (
             <p className="text-sm text-on-secondary">
               {t("action.phone.standsWithQuantity", {
@@ -155,11 +160,12 @@ function CandidateCard({
           )}
         {batch && <p className="text-sm text-on-secondary">{batch}</p>}
         {/* The sentence above says what the place holds. A scanned product has
-            no search row to say it; one record, or one batch, holds only its
-            own part. */}
+            no search row to say it; one record, one batch or one part of the
+            shelf is not all of it. */}
         {line.onHand &&
           (oneRecord ||
             line.onHand.number ||
+            line.onHand.part ||
             !candidate.found ||
             quantity > line.onHand.quantity) && (
             <OnHandNote
@@ -228,6 +234,7 @@ export function PhoneLineByLine({
   stockLocationId,
   partnerId,
   merge,
+  writeOff,
   wholeRecord,
   lineErrors,
   renderLineExtra,
@@ -263,7 +270,7 @@ export function PhoneLineByLine({
       setCandidate((current) => withPieceRead(current, line));
     },
     onOpenQuickAdd: () => toast.warning(t("action.phone.notInStock")),
-    stock: { locationId: stockLocationId, merge },
+    stock: { locationId: stockLocationId, merge, writeOff },
     announceAdded: false,
     onLocationScanned,
   });
@@ -292,7 +299,7 @@ export function PhoneLineByLine({
 
   const choose = (result: ProductSearchResult) => {
     setCandidate(
-      candidateFrom(result, wholeRecord, merge ? results : undefined),
+      candidateFrom(result, wholeRecord, merge ? { writeOff } : undefined),
     );
     setQuery("");
     clearSearch();

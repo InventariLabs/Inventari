@@ -649,7 +649,7 @@ describe("useDocumentScanner — a second piece read during the lookup", () => {
 });
 
 describe("useDocumentScanner — a batch's label scanned into a dispatch", () => {
-  const scanIntoDispatch = async (answer: () => Response) => {
+  const scanIntoDispatch = async (answer: () => Response, writeOff = false) => {
     server.use(http.get("/api/v1/warehouse/product-search", answer));
     scan.mockResolvedValue({
       status: "assigned",
@@ -671,7 +671,7 @@ describe("useDocumentScanner — a batch's label scanned into a dispatch", () =>
       useDocumentScanner({
         onAddOrIncrementLine: onAdd,
         onOpenQuickAdd: vi.fn(),
-        stock: { locationId: "loc-a", merge: true },
+        stock: { locationId: "loc-a", merge: true, writeOff },
       }),
     );
     await act(async () => {
@@ -681,19 +681,25 @@ describe("useDocumentScanner — a batch's label scanned into a dispatch", () =>
     return onAdd.mock.calls[0][0];
   };
 
-  it("counts every record of the batch on the shelf", async () => {
-    const row = (quantity: number, batch_number: string) => ({
-      product_template_id: "tpl-1",
+  it.each([
+    ["the batch of a label that names one", "L-1", false, 5, "L-1"],
+    ["the batch on a write-off too", "L-1", true, 5, "L-1"],
+  ])("counts %s", async (_what, batch, writeOff, quantity, number) => {
+    const row = (item_id: string, available_quantity: number) => ({
+      item_id,
       name: "Flour",
       location_id: "loc-a",
-      available_quantity: quantity,
-      batch_number,
+      available_quantity,
+      batch_number: batch,
+      shelf_quantity: 9,
+      lot_quantity: 5,
     });
-    const line = await scanIntoDispatch(() =>
-      HttpResponse.json([row(3, "L-1"), row(2, "L-1"), row(4, "L-2")]),
+    const line = await scanIntoDispatch(
+      () => HttpResponse.json([row("item-b", 2), row("item-a", 3)]),
+      writeOff,
     );
 
-    expect(line.onHand).toMatchObject({ quantity: 5, number: "L-1" });
+    expect(line.onHand).toMatchObject({ quantity, number });
   });
 
   it("adds the line with no figure when the shelf cannot be read", async () => {

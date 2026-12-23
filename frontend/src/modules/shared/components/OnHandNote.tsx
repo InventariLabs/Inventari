@@ -16,6 +16,8 @@ export interface OnHand {
   location_id?: string | null;
   /** The batch or serial number, where the figure counts that one alone. */
   number?: string;
+  /** The figure leaves out some of what the shelf holds of the product. */
+  part?: boolean;
 }
 
 /** The figure a search hit carries; none for a hit from the catalogue. */
@@ -53,57 +55,52 @@ export function onHandOfRecord(
   });
 }
 
-/** A stock record, or a total of records, as a search answers it. */
-interface StockRow {
-  name: string;
-  product_template_id?: string | null;
-  available_quantity?: number | string | null;
-  uom_id?: string | null;
-  uom_symbol?: string | null;
-  location_name?: string | null;
-  location_id?: string | null;
+/** A stock row as a search answers it, with what its shelf holds around it. */
+type StockRow = Parameters<typeof onHandOf>[0] & {
   batch_number?: string | null;
   serial_number?: string | null;
-}
-
-const numberOf = (row: StockRow) =>
-  row.serial_number || row.batch_number || undefined;
+  merged?: boolean | null;
+  shelf_quantity?: number | string | null;
+  lot_quantity?: number | string | null;
+  batchless_quantity?: number | string | null;
+};
 
 /**
- * What a line may draw on where its document pulls across records: on the
- * picked row's shelf, all of the batch or serial number the row names, else
- * all of the product. A line that names no row (``named`` false) has neither.
+ * What a line built from a stock row may draw where its document pulls across
+ * records, by the rules of its posting. The line takes the whole batch it
+ * names. Without one a dispatch takes all of the product on the shelf; a
+ * write-off does so only for a product code (``named`` false), and otherwise
+ * keeps to the undated stock of a summed row or to the batchless stock.
  */
-export function onHandAcross(
+export function onHandDrawn(
   hit: StockRow,
-  rows: readonly StockRow[],
-  named: boolean,
+  { named, writeOff }: { named: boolean; writeOff: boolean },
 ): OnHand | undefined {
   const own = onHandOf(hit);
   if (!own) return undefined;
-  const number = named ? numberOf(hit) : undefined;
-  const drawn = rows.filter(
-    (row) =>
-      row.product_template_id === hit.product_template_id &&
-      // Goods with no product card are told apart by name.
-      (hit.product_template_id != null || row.name === hit.name) &&
-      (row.location_id ?? row.location_name) ===
-        (hit.location_id ?? hit.location_name) &&
-      (!number || numberOf(row) === number),
-  );
-  return {
-    ...own,
-    quantity: drawn.length
-      ? drawn.reduce((sum, row) => sum + Number(row.available_quantity ?? 0), 0)
-      : own.quantity,
-    ...(number ? { number } : {}),
-  };
+  const number = named ? hit.serial_number || hit.batch_number : undefined;
+  if (number) {
+    // A serial number names one unit, which is the row itself.
+    const held = hit.serial_number ? undefined : hit.lot_quantity;
+    return { ...own, quantity: Number(held ?? own.quantity), number };
+  }
+  const shelf = Number(hit.shelf_quantity ?? own.quantity);
+  let quantity = shelf;
+  if (writeOff && hit.merged) quantity = own.quantity;
+  else if (writeOff && named)
+    quantity = Number(hit.batchless_quantity ?? own.quantity);
+  return { ...own, quantity, ...(quantity < shelf ? { part: true } : {}) };
 }
 
-/** The note's sentence: about the place, or about the one record a line names. */
+/** The note's sentence: about the place, the one record a line names, or the
+ *  part of the place's stock it can take. */
 function noteText(
   t: TFunction,
-  { over, oneRecord }: { over: boolean; oneRecord: boolean },
+  {
+    over,
+    oneRecord,
+    part,
+  }: { over: boolean; oneRecord: boolean; part?: boolean },
   figure: { quantity: string; location?: string; number?: string },
 ) {
   if (oneRecord) {
@@ -115,6 +112,10 @@ function noteText(
       ? t("common:onHand.overRecord", figure)
       : t("common:onHand.record", figure);
   }
+  if (figure.location && part)
+    return over
+      ? t("common:onHand.overPartAt", figure)
+      : t("common:onHand.partAt", figure);
   if (figure.location && figure.number)
     return over
       ? t("common:onHand.overNumberAt", figure)
@@ -160,7 +161,7 @@ export function OnHandNote({
   const location = onHand.location_name?.trim();
   const message = noteText(
     t,
-    { over, oneRecord },
+    { over, oneRecord, part: onHand.part },
     { quantity: stock, location, number: onHand.number },
   );
   return (

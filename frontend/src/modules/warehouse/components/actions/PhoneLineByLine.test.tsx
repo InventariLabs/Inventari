@@ -83,6 +83,7 @@ function renderEntry(
       lines={lines}
       stockLocationId={null}
       merge={merge}
+      writeOff={false}
       wholeRecord={false}
       lineErrors={{}}
       onAdd={onAdd}
@@ -433,6 +434,8 @@ describe("PhoneLineByLine", () => {
       uom_symbol: "kg",
       batch_number: "L2612/A7",
       location_name: "Rack A",
+      shelf_quantity: "9.000",
+      lot_quantity: "5.000",
     });
     server.use(
       http.get("/api/v1/warehouse/product-search", () =>

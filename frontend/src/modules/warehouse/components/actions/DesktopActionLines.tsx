@@ -51,6 +51,7 @@ export default function DesktopActionLines({
     stock: {
       locationId: stockLocationId,
       merge: workspace.splitsAcrossRecords,
+      writeOff: workspace.docType === "SCRAP",
     },
     onLocationScanned,
   });

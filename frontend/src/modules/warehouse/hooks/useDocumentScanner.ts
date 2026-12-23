@@ -7,7 +7,7 @@ import { useScanCamera } from "@/hooks/useScanCamera";
 import { useScanResolver } from "@/hooks/useScanResolver";
 import { placesInsideSource } from "@/modules/warehouse/hooks/useShelvesOffSource";
 import {
-  onHandAcross,
+  onHandDrawn,
   onHandOfRecord,
   type OnHand,
 } from "@/modules/shared/components/OnHandNote";
@@ -38,6 +38,8 @@ interface UseDocumentScannerOptions {
     locationId?: string | null;
     /** A line draws on every record of the product on its shelf. */
     merge?: boolean;
+    /** The goods are written off: see onHandDrawn. */
+    writeOff?: boolean;
   };
   /**
    * Say "added" once the scan became a line. Off where a scan only proposes
@@ -90,27 +92,19 @@ function onHandForScan(
  * What a record label scanned onto a line that pulls across records may draw
  * on, as picking its row says it: the label names one record, not the rest.
  */
-async function onHandAcrossShelf(
+async function onHandOfLabel(
   item: NonNullable<LabelScanView["item"]>,
+  writeOff: boolean,
 ): Promise<OnHand | undefined> {
   try {
-    // One row per record, so each says its batch.
+    // One row per record, so the scanned one is among them.
     const rows = await documentsApi.stockSearch(
       item.name,
       item.location_id,
       50,
     );
-    return onHandAcross(
-      {
-        ...item,
-        product_template_id: item.template_id,
-        available_quantity: item.available_quantity ?? item.quantity,
-        uom_symbol: item.uom?.symbol,
-        batch_number: item.lot_name,
-      },
-      rows,
-      true,
-    );
+    const row = rows.find((r) => r.item_id === item.id);
+    return row && onHandDrawn(row, { named: true, writeOff });
   } catch {
     // No figure beats one that reads as all there is; posting still checks.
     return undefined;
@@ -218,6 +212,7 @@ export function useDocumentScanner({
   const { t } = useTranslation("warehouse");
   const stockLocationId = stock?.locationId;
   const stockMerge = !!stock?.merge;
+  const writeOff = !!stock?.writeOff;
   const [scanOpen, setScanOpen] = useState(false);
   const [scanLoading, setScanLoading] = useState(false);
 
@@ -400,7 +395,8 @@ export function useDocumentScanner({
           stockLocationId === undefined
             ? undefined
             : onHandOfRecord(result.item);
-        if (onHand && stockMerge) onHand = await onHandAcrossShelf(result.item);
+        if (onHand && stockMerge)
+          onHand = await onHandOfLabel(result.item, writeOff);
         onAddOrIncrementLine({ ...lineFromItem(result.item), onHand });
         announce(result.item.name);
         return true;

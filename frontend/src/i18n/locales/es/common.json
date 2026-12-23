@@ -1744,7 +1744,9 @@
     "overRecord": "Más de lo disponible de este registro ({{quantity}})",
     "overRecordAt": "Más de lo disponible de este registro en {{location}} ({{quantity}})",
     "numberAt": "En existencias en {{location}} con el número {{number}}: {{quantity}}",
-    "overNumberAt": "Más de lo que hay en existencias en {{location}} con el número {{number}} ({{quantity}})"
+    "overNumberAt": "Más de lo que hay en existencias en {{location}} con el número {{number}} ({{quantity}})",
+    "partAt": "Disponible para esta línea en {{location}}: {{quantity}}",
+    "overPartAt": "Más de lo disponible para esta línea en {{location}} ({{quantity}})"
   },
   "markdown": {
     "bold": "Negrita",

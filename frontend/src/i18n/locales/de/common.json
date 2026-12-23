@@ -1741,7 +1741,9 @@
     "overRecord": "Mehr als aus diesem Datensatz verfügbar ({{quantity}})",
     "overRecordAt": "Mehr als aus diesem Datensatz in {{location}} verfügbar ({{quantity}})",
     "numberAt": "Auf Lager in {{location}} mit der Nummer {{number}}: {{quantity}}",
-    "overNumberAt": "Mehr als die {{quantity}} auf Lager in {{location}} mit der Nummer {{number}}"
+    "overNumberAt": "Mehr als die {{quantity}} auf Lager in {{location}} mit der Nummer {{number}}",
+    "partAt": "Für diese Position in {{location}} verfügbar: {{quantity}}",
+    "overPartAt": "Mehr als für diese Position in {{location}} verfügbar ({{quantity}})"
   },
   "markdown": {
     "bold": "Fett",

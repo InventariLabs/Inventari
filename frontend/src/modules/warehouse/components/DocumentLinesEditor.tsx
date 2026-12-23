@@ -10,7 +10,7 @@ import {
 } from "@/modules/shared/components/LineItemsEditor";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import {
-  onHandAcross,
+  onHandDrawn,
   onHandOf,
   type OnHand,
 } from "@/modules/shared/components/OnHandNote";
@@ -456,7 +456,7 @@ export function DocumentLinesEditor({
     );
     // A move takes the one record; a dispatch or write-off pulls across them.
     const onHand = mergeStockRows
-      ? onHandAcross(product, results, named)
+      ? onHandDrawn(product, { named, writeOff: documentType === "SCRAP" })
       : onHandOf(product);
     const alreadyPriced =
       existing.unit_price != null && existing.unit_price !== "";

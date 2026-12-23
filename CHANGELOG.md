@@ -2298,8 +2298,10 @@ says what the release does rather than what changed since them.
   place holds, though other records there may hold more. A dispatch or
   write-off line counts all it can take from the place, not just the record
   picked: the whole batch or serial number it names (“In stock at Rack A with
-  number L-1: 5 kg”), else all of the product there. In German, a refusal about
-  a line of a warehouse document says “Position”, as the screens do.
+  number L-1: 5 kg”), else all of the product there. A write-off of a summed
+  row or of stock with no batch counts that part alone (“Available to this
+  line at Rack A: 16 kg”). In German, a refusal about a line of a warehouse
+  document says “Position”, as the screens do.
 - For module authors: `arch lint` now refuses a stock record’s quantity
   assigned directly instead of through `core_api.items` or `core_api.stock`,
   so its movement is always written, and a `router.py` or `module.py` that

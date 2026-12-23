@@ -1744,7 +1744,9 @@
     "overRecord": "Plus que ce qui est disponible sur cet enregistrement ({{quantity}})",
     "overRecordAt": "Plus que ce qui est disponible sur cet enregistrement à {{location}} ({{quantity}})",
     "numberAt": "En stock à {{location}} sous le numéro {{number}} : {{quantity}}",
-    "overNumberAt": "Plus que les {{quantity}} en stock à {{location}} sous le numéro {{number}}"
+    "overNumberAt": "Plus que les {{quantity}} en stock à {{location}} sous le numéro {{number}}",
+    "partAt": "Disponible pour cette ligne à {{location}} : {{quantity}}",
+    "overPartAt": "Plus que ce qui est disponible pour cette ligne à {{location}} ({{quantity}})"
   },
   "markdown": {
     "bold": "Gras",

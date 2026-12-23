@@ -177,6 +177,11 @@ class StockHit(ProductHit):
     location_id: str
     location_name: str | None
     at_partner_name: str | None
+    #: The record's batch; kept out of the answer.
+    lot_id: str | None
+    shelf_quantity: NotRequired[Decimal]
+    lot_quantity: NotRequired[Decimal]
+    batchless_quantity: NotRequired[Decimal]
 
 
 class UnstockedRow(TypedDict):

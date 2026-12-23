@@ -27712,6 +27712,12 @@ export interface components {
             item_id?: string | null;
             /** Available Quantity */
             available_quantity?: string | null;
+            /** Shelf Quantity */
+            shelf_quantity?: string | null;
+            /** Lot Quantity */
+            lot_quantity?: string | null;
+            /** Batchless Quantity */
+            batchless_quantity?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
             /** Serial Number */
