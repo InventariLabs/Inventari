@@ -1592,6 +1592,7 @@
       "doneMissingTwoPlaces": "Przyjęcie jest zakończone. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej:",
       "fromCode": "Odczytane z kodu. Porównaj z opakowaniem.",
       "receivedInFull": "{{complete}} z {{total}} pozycji w pełnej ilości.",
+      "knownLotDate": "Jeśli ta partia jest już zapisana, ta data nie zostanie użyta: partia zachowa swoją datę albo pozostanie bez daty.",
       "suggestedDate": "Data podpowiedziana z okresu przydatności produktu. Zmień ją zgodnie z opakowaniem."
     },
     "start_receiving": "Skanuj przyjęcie",

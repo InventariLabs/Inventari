@@ -309,6 +309,9 @@ describe("WmsReceivingPending", () => {
     expect(
       within(card).getByText(/suggested from the product's shelf life/i),
     ).toBeInTheDocument();
+    expect(
+      within(card).getByText(/already on record, this date is not used/i),
+    ).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "Correct, finish receiving" }),
     );

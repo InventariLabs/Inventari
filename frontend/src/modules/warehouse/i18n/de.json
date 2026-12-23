@@ -1462,6 +1462,7 @@
       "doneMissingTwoPlaces": "Der Wareneingang ist abgeschlossen. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung:",
       "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen.",
       "receivedInFull": "{{complete}} von {{total}} Positionen vollständig erhalten.",
+      "knownLotDate": "Ist diese Charge bereits erfasst, wird dieses Datum nicht verwendet: Die Charge behält ihr eigenes Datum oder bleibt ohne Datum.",
       "suggestedDate": "Aus der Haltbarkeit des Produkts vorgeschlagen. Passen Sie sie an die Verpackung an."
     },
     "start_receiving": "Wareneingang scannen",

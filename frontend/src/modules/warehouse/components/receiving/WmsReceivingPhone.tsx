@@ -409,6 +409,11 @@ function CodeLotFields({
         presets={["plus1Week", "plus1Month", "plus6Months"]}
         onChange={(expiry) => onChange({ ...read, expiry, suggested: false })}
       />
+      {showingSuggestion && read.lot.trim() && (
+        <p role="status" className="text-sm text-on-secondary">
+          {t("receiving.phone.knownLotDate")}
+        </p>
+      )}
     </div>
   );
 }
