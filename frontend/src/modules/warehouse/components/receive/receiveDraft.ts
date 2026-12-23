@@ -43,6 +43,9 @@ export interface ReceiveDraftLine {
   name: string;
   sku: string | null;
   barcode: string | null;
+  /** ``barcode`` is what a pasted sheet wrote, which no product card need
+   *  carry. */
+  barcodeFromSheet?: boolean;
   uomId: string | null;
   uomSymbol: string | null;
   ordered: string | null;
@@ -169,6 +172,7 @@ function lineFromImport(imported: ImportedLine): ReceiveDraftLine {
     itemId: imported.item_id ?? null,
     productTemplateId: imported.product_template_id ?? null,
     barcode: imported.barcode ?? null,
+    barcodeFromSheet: true,
     quantity: decimalForInput(String(Number(imported.quantity) || 0)),
     uomId: imported.uom_id ?? null,
     batchNumber: imported.batch_number ?? "",

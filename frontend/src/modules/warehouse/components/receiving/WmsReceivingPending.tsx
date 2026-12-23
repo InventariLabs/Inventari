@@ -158,9 +158,11 @@ export default function WmsReceivingPending({
           status: "pending",
           received_quantity: 0,
           product_name: line.name,
-          // Not the draft's own barcode: an imported row matched by name keeps
-          // the sheet's, which a scan refuses when no card carries it.
-          product_code: planned?.product_code ?? null,
+          // A plan answers for the card, also when the card has no code. Until
+          // there is one, only a code the row took from the card will scan.
+          product_code: planned
+            ? (planned.product_code ?? null)
+            : (!line.barcodeFromSheet && line.barcode) || line.sku,
           lot_name: line.batchNumber || null,
           batch_number: line.batchNumber || null,
           expiry_date: line.expiryDate || null,

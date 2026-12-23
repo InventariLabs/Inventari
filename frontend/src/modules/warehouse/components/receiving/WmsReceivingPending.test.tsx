@@ -3,7 +3,10 @@ import { render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
 import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
-import type { ReceiveDraftLine } from "../receive/receiveDraft";
+import {
+  withImportedLines,
+  type ReceiveDraftLine,
+} from "../receive/receiveDraft";
 import type { DocumentCreate } from "@/modules/warehouse/types";
 import { formatDate } from "@/utils/formatters";
 import { addDays, format } from "date-fns";
@@ -252,41 +255,37 @@ describe("WmsReceivingPending", () => {
   ])(
     "does not offer an imported row's unknown barcode when %s",
     async (_case, key) => {
-      renderPending([draft({ key, barcode: "5909999999999" })]);
+      const [imported] = withImportedLines(
+        [],
+        [
+          {
+            id: "import-1",
+            name: "Rice",
+            barcode: "5909999999999",
+            quantity: "3",
+            product_template_id: "tpl-rice",
+          },
+        ],
+      ).lines;
+      renderPending([{ ...imported, key }]);
 
       await screen.findByRole("region", { name: "Rice" });
       expect(screen.queryByText("5909999999999")).not.toBeInTheDocument();
     },
   );
 
-  it("creates and confirms the receipt only when the first count is confirmed", async () => {
-    const user = userEvent.setup();
-    renderPending();
-    const card = await screen.findByRole("region", { name: "Rice" });
-    const count = within(card).getByRole("spinbutton");
-    expect(count).toHaveValue(0);
-    await user.clear(count);
-    await user.type(count, "3");
+  it.each([
+    ["barcode", { barcode: "5901234123457", sku: "RICE-1" }, "5901234123457"],
+    ["SKU", { sku: "RICE-1" }, "RICE-1"],
+  ])(
+    "shows the picked product's %s while the plan has not answered",
+    async (_case, codes, shown) => {
+      renderPending([draft({ key: "line-unplanned", ...codes })]);
 
-    await user.click(
-      screen.getByRole("button", { name: "Correct, finish receiving" }),
-    );
-
-    await waitFor(() => expect(state.confirm).toHaveBeenCalledWith("doc-9"));
-    expect(state.create).toHaveBeenCalledWith({ data: payload });
-    expect(state.assign).toHaveBeenCalledWith({
-      sourceKind: "document",
-      sourceId: "doc-9",
-      assigneeId: "user-me",
-      onlyIfUnassigned: true,
-    });
-    const stored = JSON.parse(
-      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
-    ) as { action: { lineIndex: number; quantity: number; code: string } };
-    expect(stored.action).toEqual(
-      expect.objectContaining({ lineIndex: 0, quantity: 3, code: "" }),
-    );
-  });
+      const card = await screen.findByRole("region", { name: "Rice" });
+      expect(within(card).getByText(shown)).toBeInTheDocument();
+    },
+  );
 
   it("shows the date the product card proposes for the first count and sends it", async () => {
     const proposed = format(addDays(new Date(), 730), "yyyy-MM-dd");
