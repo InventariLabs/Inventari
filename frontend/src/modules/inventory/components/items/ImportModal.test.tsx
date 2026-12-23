@@ -293,7 +293,7 @@ describe("ImportModal (products)", () => {
     ).toBeChecked();
     expect(screen.getByRole("radio", { name: "Overwrite" })).toBeChecked();
     expect(
-      screen.getByText(/writes its columns onto that record/),
+      screen.getByText(/writes its columns onto that position/),
     ).toBeInTheDocument();
   });
 
@@ -528,7 +528,7 @@ describe("ImportModal (products)", () => {
     // The mapper suggests by header name, so Label Code lands on label_code.
     fireEvent.click(screen.getByRole("radio", { name: "Overwrite" }));
     expect(
-      await screen.findByText(/not a single row carries a record id/i),
+      await screen.findByText(/not a single row carries a position id/i),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/exactly as in the add mode/i),
@@ -555,20 +555,20 @@ describe("ImportModal (products)", () => {
     await screen.findByText(/File analyzed/);
     fireEvent.click(screen.getByRole("radio", { name: "Overwrite" }));
     expect(
-      screen.queryByText(/not a single row carries a record id/i),
+      screen.queryByText(/not a single row carries a position id/i),
     ).not.toBeInTheDocument();
   });
 
-  it("does not warn about missing codes on an export that names every record by its Record ID", async () => {
+  it("does not warn about missing codes on an export that names every record by its Position ID", async () => {
     // An unedited export without printed labels: the Label Code column is
-    // mapped but empty, yet every row carries its Record ID, so rows match
+    // mapped but empty, yet every row carries its Position ID, so rows match
     // stock already here by that identifier.
     analyzeImport.mockResolvedValue({
-      headers: ["Record ID", "Name", "Quantity", "Label Code"],
+      headers: ["Position ID", "Name", "Quantity", "Label Code"],
       preview_rows: [],
       total_rows: 3,
       filled_counts: {
-        "Record ID": 3,
+        "Position ID": 3,
         Name: 3,
         Quantity: 3,
         "Label Code": 0,
@@ -577,10 +577,10 @@ describe("ImportModal (products)", () => {
     await reachMappingStep();
 
     expect(
-      screen.queryByText(/not a single row carries a record id/i),
+      screen.queryByText(/not a single row carries a position id/i),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/names stock already here by its Record ID/i),
+      screen.getByText(/names stock already here by its Position ID/i),
     ).toBeInTheDocument();
   });
 
@@ -801,7 +801,7 @@ describe("ImportModal (products)", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Overwrite" }));
     expect(
-      screen.getByText(/writes its columns onto that record/),
+      screen.getByText(/writes its columns onto that position/),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
 

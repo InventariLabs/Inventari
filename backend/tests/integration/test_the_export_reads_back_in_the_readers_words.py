@@ -39,7 +39,7 @@ _POLISH_MAPPING = {
     'barcode': 'Kod kreskowy',
     'serial_number': 'Numer seryjny',
     'label_code': 'Kod etykiety',
-    'record_id': 'Identyfikator rekordu',
+    'record_id': 'Identyfikator pozycji',
     'purchase_price': 'Cena zakupu za jednostkę (USD)',
 }
 

@@ -13,7 +13,7 @@
     "barcode": "Código de barras",
     "serialNumber": "Número de serie",
     "labelCode": "Código de etiqueta",
-    "recordId": "ID del registro",
+    "recordId": "ID de la posición",
     "brand": "Marca",
     "sku": "SKU",
     "stockAlert": "Alerta de stock",
@@ -38,10 +38,10 @@
     "goesInto": "va al campo «{column}»",
     "currencyNote": "se aplica la moneda de la organización",
     "labelCodeNote": "al sobrescribir, indica el producto del que trata la fila; en otro caso se ignora, y un producto nuevo recibe su propio código",
-    "recordIdNote": "indica el registro de stock del que trata la fila, aunque se cambien su nombre, marca o ubicación; una fila con un identificador desconocido se empareja por las demás columnas",
+    "recordIdNote": "indica la posición de la que trata la fila, aunque se cambien su nombre, marca o ubicación; una fila con un identificador desconocido se empareja por las demás columnas",
     "packageSizeNote": "lo que contiene un envase lleno; un envase empezado se escribe en su peso o volumen",
     "ignoredNote": "información para quien lee; la importación la ignora",
-    "overwriteNote": "La importación sobrescribe por defecto los registros coincidentes: una fila que señala un registro por su ID del registro, código de etiqueta, SKU o código de barras —o, si no lleva ninguno, un producto por nombre y marca— escribe sus columnas en ese registro, y la cantidad como un movimiento de corrección de stock. «Dejar sin cambios» omite las filas coincidentes, pero añade una fila que señala por SKU, código de barras o nombre un lugar donde el producto aún no tiene registro; «Añadir igualmente» añade todas las filas, y la pantalla avisa de cuántas sumarán stock que ya está aquí. Un código de barras en un producto señala ese producto sea cual sea el nombre de la fila: una fila añadida va bajo ese producto y toma su nombre, y el resultado enumera cada fila con lo que le ocurrió. Una fila que no coincide con nada se convierte en un producto nuevo, y una fila cuyos registros del producto ya han ocupado filas anteriores, en un registro nuevo de ese producto. Se rechaza una fila cuyo número de serie ya está en un registro, y también una cuyo código de barras no lleva ningún producto pero sí lo lleva un registro vigente de otro producto."
+    "overwriteNote": "La importación sobrescribe por defecto las posiciones coincidentes: una fila que señala una posición por su ID de la posición, código de etiqueta, SKU o código de barras —o, si no lleva ninguno, un producto por nombre y marca— escribe sus columnas en esa posición, y la cantidad como un movimiento de corrección de stock. «Dejar sin cambios» omite las filas coincidentes, pero añade una fila que señala por SKU, código de barras o nombre un lugar donde el producto aún no tiene posición; «Añadir igualmente» añade todas las filas, y la pantalla avisa de cuántas sumarán stock que ya está aquí. Un código de barras en un producto señala ese producto sea cual sea el nombre de la fila: una fila añadida va bajo ese producto y toma su nombre, y el resultado enumera cada fila con lo que le ocurrió. Una fila que no coincide con nada se convierte en un producto nuevo, y una fila cuyas posiciones del producto ya han ocupado filas anteriores, en una posición nueva de ese producto. Se rechaza una fila cuyo número de serie ya está en una posición, y también una cuyo código de barras no lleva ningún producto pero sí lo lleva una posición vigente de otro producto."
   },
   "categories": {
     "pork": "Cerdo",

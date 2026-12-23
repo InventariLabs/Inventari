@@ -55,7 +55,9 @@ says what the release does rather than what changed since them.
   "position" instead of "record", and the products list explains the two
   numbers it shows: "161 positions · 78 different products". A place names its
   positions beside its products when the two differ, so its header agrees with
-  the number in the tree. In French and Spanish the line under the products
+  the number in the tree. The product import, its refusals and the exported
+  workbook say "position" too, and the workbook's column with the identifier is
+  headed "Position ID". In French and Spanish the line under the products
   list no longer calls its positions products.
 - A shipment picked together with others in one session counts only its own
   lines in the notice about the open picking. It counted the lines of the whole
@@ -531,7 +533,7 @@ says what the release does rather than what changed since them.
   their quantities a second time. Product import opens in Overwrite, which
   writes the row's columns — the quantity column as a stock correction
   movement — onto the matching record, and matches a row carrying no code by
-  its name and brand. The export writes every record's Record ID, so a row
+  its name and brand. The export writes every record's Position ID, so a row
   whose brand or other columns were edited still reaches its own record; a
   lone row that fits several records without such an id is refused rather than
   overwriting an arbitrary one. A sheet that lists a product on several rows

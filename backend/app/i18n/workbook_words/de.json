@@ -13,7 +13,7 @@
     "barcode": "Barcode",
     "serialNumber": "Seriennummer",
     "labelCode": "Etikettencode",
-    "recordId": "Datensatz-ID",
+    "recordId": "Positions-ID",
     "brand": "Marke",
     "sku": "SKU",
     "stockAlert": "Bestandsalarm",
@@ -38,10 +38,10 @@
     "goesInto": "kommt in das Feld „{column}“",
     "currencyNote": "es gilt die Währung der Organisation",
     "labelCodeNote": "benennt beim Überschreiben das Produkt, um das es in der Zeile geht; sonst wird er ignoriert, und ein neues Produkt erhält einen eigenen Code",
-    "recordIdNote": "benennt den Bestandsdatensatz, um den es in der Zeile geht, auch wenn Name, Marke oder Ort geändert wurden; eine Zeile mit unbekannter ID wird über die übrigen Spalten zugeordnet",
+    "recordIdNote": "benennt die Position, um die es in der Zeile geht, auch wenn Name, Marke oder Ort geändert wurden; eine Zeile mit unbekannter ID wird über die übrigen Spalten zugeordnet",
     "packageSizeNote": "was eine volle Packung enthält; eine angebrochene Packung steht in ihrem Gewicht oder Volumen",
     "ignoredNote": "Information für die Lesenden; der Import ignoriert sie",
-    "overwriteNote": "Der Import überschreibt standardmäßig passende Datensätze: Eine Zeile, die einen Datensatz über Datensatz-ID, Etikettencode, SKU oder Barcode benennt – oder, wenn sie nichts davon trägt, ein Produkt über Name und Marke –, schreibt ihre Spalten in diesen Datensatz, die Menge als Bestandskorrektur. „Unverändert lassen“ überspringt zugeordnete Zeilen, fügt aber eine Zeile hinzu, die über SKU, Barcode oder Namen einen Ort benennt, an dem das Produkt noch keinen Datensatz hat; „Trotzdem anlegen“ fügt jede Zeile hinzu, und der Bildschirm warnt, wie viele Zeilen bereits vorhandenen Bestand hinzufügen. Ein Barcode an einem Produkt benennt dieses Produkt unabhängig vom Namen der Zeile: Eine hinzugefügte Zeile landet unter diesem Produkt und übernimmt dessen Namen, und das Ergebnis führt jede Zeile mit dem auf, was mit ihr geschehen ist. Eine Zeile ohne Treffer wird ein neues Produkt, und eine Zeile, deren Produktdatensätze alle schon von früheren Zeilen belegt sind, ein neuer Datensatz dieses Produkts. Eine Zeile, deren Seriennummer schon an einem Datensatz steht, wird abgelehnt, ebenso eine, deren Barcode kein Produkt trägt, aber ein vorhandener Datensatz eines anderen Produkts trägt."
+    "overwriteNote": "Der Import überschreibt standardmäßig passende Positionen: Eine Zeile, die eine Position über Positions-ID, Etikettencode, SKU oder Barcode benennt – oder, wenn sie nichts davon trägt, ein Produkt über Name und Marke –, schreibt ihre Spalten in diese Position, die Menge als Bestandskorrektur. „Unverändert lassen“ überspringt zugeordnete Zeilen, fügt aber eine Zeile hinzu, die über SKU, Barcode oder Namen einen Ort benennt, an dem das Produkt noch keine Position hat; „Trotzdem anlegen“ fügt jede Zeile hinzu, und der Bildschirm warnt, wie viele Zeilen bereits vorhandenen Bestand hinzufügen. Ein Barcode an einem Produkt benennt dieses Produkt unabhängig vom Namen der Zeile: Eine hinzugefügte Zeile landet unter diesem Produkt und übernimmt dessen Namen, und das Ergebnis führt jede Zeile mit dem auf, was mit ihr geschehen ist. Eine Zeile ohne Treffer wird ein neues Produkt, und eine Zeile, deren Produktpositionen alle schon von früheren Zeilen belegt sind, eine neue Position dieses Produkts. Eine Zeile, deren Seriennummer schon an einer Position steht, wird abgelehnt, ebenso eine, deren Barcode kein Produkt trägt, aber eine vorhandene Position eines anderen Produkts trägt."
   },
   "categories": {
     "pork": "Schweinefleisch",

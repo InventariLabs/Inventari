@@ -171,7 +171,7 @@
       "purchasePrice": "Prix d'achat à l'unité",
       "serialNumber": "Numéro de série",
       "labelCode": "Code d'étiquette",
-      "recordId": "ID d'enregistrement",
+      "recordId": "ID de position",
       "sku": "SKU",
       "sublocation": "Sous-emplacement",
       "stockAlert": "Alerte de stock",
@@ -200,7 +200,7 @@
     "foundedCategories_other": "{{count}} catégories créées",
     "labelMatch": {
       "label": "Lignes portant sur un stock déjà présent",
-      "hint": "Une ligne désigne un stock déjà présent par son ID d’enregistrement, son code d’étiquette, son SKU ou son code-barres ou, à défaut, par son nom et sa marque.",
+      "hint": "Une ligne désigne un stock déjà présent par son ID de position, son code d’étiquette, son SKU ou son code-barres ou, à défaut, par son nom et sa marque.",
       "modes": {
         "add": "Ajouter quand même",
         "skip": "Laisser tel quel",
@@ -209,9 +209,9 @@
       "notes": {
         "add": "Toutes les lignes sont ajoutées : le stock présent augmente.",
         "skip": "Une ligne désignant un stock déjà présent est laissée de côté. Les autres sont ajoutées, y compris celle dont l’emplacement ne contient pas encore le produit.",
-        "overwrite": "Une ligne désignant un stock déjà présent écrit ses colonnes sur cet enregistrement, y compris la colonne quantité via un mouvement de correction."
+        "overwrite": "Une ligne désignant un stock déjà présent écrit ses colonnes dans cette position, y compris la colonne quantité via un mouvement de correction."
       },
-      "noCodesInFile": "Aucune ligne ne porte d’ID d’enregistrement, de code d’étiquette, de SKU ni de code-barres : les lignes ne retrouvent le stock présent que par leur nom et leur marque.",
+      "noCodesInFile": "Aucune ligne ne porte d’ID de position, de code d’étiquette, de SKU ni de code-barres : les lignes ne retrouvent le stock présent que par leur nom et leur marque.",
       "rowsInStock_one": "{{count}} ligne sur {{total}} de ce fichier désigne un produit déjà en stock. L’importer dans ce mode ajoute à nouveau la quantité.",
       "rowsInStock_many": "{{count}} lignes sur {{total}} de ce fichier désignent des produits déjà en stock. Les importer dans ce mode ajoute à nouveau les quantités.",
       "rowsInStock_other": "{{count}} lignes sur {{total}} de ce fichier désignent des produits déjà en stock. Les importer dans ce mode ajoute à nouveau les quantités."
@@ -229,17 +229,17 @@
         "added": "Ajoutées, sans correspondre à un produit déjà présent"
       },
       "matchedBy": {
-        "record_id": "Associée à « {{product}} » par son ID d’enregistrement.",
+        "record_id": "Associée à « {{product}} » par son ID de position.",
         "label_code": "Associée à « {{product}} » par son code d’étiquette.",
         "sku": "Associée à « {{product}} » par son SKU.",
         "barcode": "Associée à « {{product}} » par son code-barres.",
         "name": "Associée à « {{product}} » par son nom."
       },
-      "nameNotUsed": "L’enregistrement s’appelle « {{product}} » ; le nom de la ligne n’a pas été repris.",
+      "nameNotUsed": "La position s’appelle « {{product}} » ; le nom de la ligne n’a pas été repris.",
       "renamed": "Le nom est désormais « {{name}} ».",
       "because": {
-        "new_location": "Le produit n’avait pas encore d’enregistrement à cet emplacement.",
-        "records_written": "Des lignes précédentes avaient déjà mis à jour tous les enregistrements de ce produit ; celle-ci a donc été ajoutée."
+        "new_location": "Le produit n’avait pas encore de position à cet emplacement.",
+        "records_written": "Des lignes précédentes avaient déjà mis à jour toutes les positions de ce produit ; celle-ci a donc été ajoutée."
       }
     },
     "grocyMove": {

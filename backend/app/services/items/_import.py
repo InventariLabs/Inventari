@@ -65,7 +65,7 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-#: What a row does when its Record ID, Label Code, SKU or barcode names stock
+#: What a row does when its Position ID, Label Code, SKU or barcode names stock
 #: the organization already has, or — when it names none — its name and brand
 #: name stock already here. 'overwrite' writes the row's columns onto the
 #: record it names; 'skip' leaves what is there alone; 'add' adds the row
@@ -118,8 +118,8 @@ async def import_items(
     commits the batch there, a request commits the import with its response.
 
     ``on_label_match`` decides what happens to a row naming stock the
-    organization had before the upload — by Record ID (the export's record
-    identifier), else Label Code, else SKU, else barcode, else name and
+    organization had before the upload — by Position ID (the record's id, as
+    the export writes it), else Label Code, else SKU, else barcode, else name and
     brand: the record is written onto ('overwrite', the default), left alone
     ('skip') or the row is added anyway ('add'). A row that names none of it
     is added.
@@ -854,7 +854,7 @@ async def _plan_overwrite(ctx: _ImportContext, df: pd.DataFrame) -> None:
 
     A sheet listing one product on several rows pairs them by position, so
     each product counts its rows. A row carrying a Label Code or the export's
-    Record ID names one physical record: it claims that record before any
+    Position ID names one physical record: it claims that record before any
     unlabelled row of the sheet pairs by position.
     """
     for index, row in df.iterrows():
@@ -960,7 +960,7 @@ async def _record_to_overwrite(
     row that names no location and fits several unclaimed records across
     shelves is refused. A SKU or a barcode naming a location where the product
     has no record is refused too: Overwrite neither moves a record there nor
-    adds one. A Label Code or the export's Record ID names one physical record,
+    adds one. A Label Code or the export's Position ID names one physical record,
     so an identified row claims it wherever the sheet puts it, and its record
     stays reserved for it while unlabelled rows of the same sheet pair by
     position.
