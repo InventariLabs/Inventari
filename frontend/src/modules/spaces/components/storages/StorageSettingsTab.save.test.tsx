@@ -117,6 +117,18 @@ describe("StorageSettingsTab — saving", () => {
       settings: { is_reserve: true, label_show_description: false },
     });
   });
+
+  it("names the emptied name beside the Save it switches off", async () => {
+    const user = userEvent.setup();
+    renderTab();
+
+    const save = await screen.findByRole("button", { name: "Save" });
+    expect(save).not.toHaveAccessibleDescription();
+
+    await user.clear(screen.getByRole("textbox", { name: "Name" }));
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription("Fill in: Name.");
+  });
 });
 
 /**

@@ -26,7 +26,7 @@ import type { EquipmentAssignment } from "@/modules/equipment/api/equipment";
 const WORDED_ON_PHONE = "w-auto px-3 text-xs md:w-10 md:px-2";
 
 /**
- * The one sentence a phone shows under the removal icons: both blocked reads
+ * The one sentence shown under the removal icons: both blocked reads
  * as one reason, not two lines saying the same thing twice.
  */
 function removalReason(
@@ -266,13 +266,12 @@ export function AssetDetailHeaderActions({
         <Archive size={16} />
         <span className="md:hidden">{t("actions.archive", "Archive")}</span>
       </Button>
-      {/* A phone shows the reason too, on a line of its own below the icons:
-          a disabled icon alone does not say why it is grey, and a tooltip
-          never opens under a thumb. Desktop keeps it in the button's title
-          so the sentence does not squeeze the page title between the
-          icons. */}
+      {/* The reason stands on a line of its own below the icons: a disabled
+          icon alone does not say why it is grey. The line fills the toolbar
+          and asks for no width of its own, so the sentence wraps instead of
+          squeezing the page title. */}
       {(cannotRetire || cannotArchive) && (
-        <p className="order-last basis-full text-xs text-on-muted sm:hidden">
+        <p className="order-last w-0 min-w-full text-xs text-on-muted sm:text-right">
           {removalText}
         </p>
       )}

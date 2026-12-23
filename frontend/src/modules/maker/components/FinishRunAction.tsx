@@ -52,6 +52,15 @@ function statedClosingQty(
   return portionCount > 0 ? formatDecimalQty(portionsMade) : "";
 }
 
+/** Why the typed quantity does not close the run, if it does not. */
+function closingQtyFault(
+  typed: string,
+  portionCount: number,
+): "missing" | "refused" | null {
+  if (typed.trim() === "") return portionCount > 0 ? null : "missing";
+  return Number(typed) > 0 ? null : "refused";
+}
+
 /**
  * "Finish run" on a run in progress: the quantity the whole run made — the
  * portions already on the shelf included — the day it closed, the batch,
@@ -102,7 +111,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
       : Number(qty);
   const filesOutput =
     Number.isFinite(totalMade) && totalMade - portionsMade > 0;
-  const hasQty = qty.trim() === "" ? portions.length > 0 : Number(qty) > 0;
+  const qtyFault = closingQtyFault(qty, portions.length);
   const used = useUsedIngredients(
     useMemo(() => rowsFromLines(order.lines), [order.lines]),
     order.consumption_rule,
@@ -199,12 +208,13 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
         cancelLabel={t("create.cancel")}
         variant="default"
         confirmDisabled={
-          !hasQty ||
+          qtyFault !== null ||
           overproduction.blocked ||
           used.invalid ||
           used.blocked ||
           (heldBatch !== null && acknowledged !== effectiveLot)
         }
+        missing={qtyFault === "missing" ? [t("progress.finishQty")] : []}
         errorFallback={t("progress.finishFailed")}
         onConfirm={confirm}
         onCancel={() => setAsking(false)}
@@ -215,6 +225,13 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
           <div className="min-h-0 space-y-3 overflow-y-auto pr-1">
             <Input
               label={t("progress.finishQty")}
+              aria-required={portions.length === 0}
+              // A note, not an error: "0" is also how "0.5" starts.
+              description={
+                qtyFault === "refused"
+                  ? t("detail.completeConfirm.actualQtyPositive")
+                  : undefined
+              }
               suffix={unitLabel(t, order.output_uom_symbol) || undefined}
               inputMode="decimal"
               value={qtyText}

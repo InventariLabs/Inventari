@@ -37,6 +37,12 @@ says what the release does rather than what changed since them.
   without a change no longer adds an entry. Entries already in the log keep
   what was written; a category or a place they hold only the identifier of is
   now shown by its name.
+- A greyed-out button says what it waits for. Adding a product, saving a
+  location, finishing a batch and renaming a recipe tag name the field still
+  to fill in, or ask for a quantity greater than zero. A product form marks an
+  emptied name and a negative quantity at the field while you type. An asset's
+  page prints why Retire and Archive are unavailable on a wide screen too, not
+  only on a phone.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.

@@ -128,6 +128,33 @@ describe("QuickAddModal — what its buttons and children do", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("names the fields the save button waits for", () => {
+    hookState({
+      formData: { name: " ", location_id: "" } as ReturnType<
+        typeof useQuickAdd
+      >["formData"],
+    });
+    open();
+
+    const save = screen.getByRole("button", { name: "Add Product" });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(
+      "Fill in: Product name, Location.",
+    );
+  });
+
+  it("names no field on the camera tab, which shows none", () => {
+    hookState({
+      activeTab: "vision",
+      formData: { name: "", location_id: "" } as ReturnType<
+        typeof useQuickAdd
+      >["formData"],
+    });
+    open();
+
+    expect(screen.queryByText(/^Fill in:/)).not.toBeInTheDocument();
+  });
+
   it("asks which date is right for a known lot, and passes the answer on", async () => {
     const known = format(addDays(new Date(), 200), "yyyy-MM-dd");
     const stated = format(addDays(new Date(), 300), "yyyy-MM-dd");
