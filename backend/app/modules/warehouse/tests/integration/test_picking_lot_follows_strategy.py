@@ -654,6 +654,25 @@ class TestALinePickedFromSeveralBatchesIsBookedFromEach:
         )
         assert second.discrepancy_code is None
 
+    def test_what_was_never_scanned_is_not_counted_twice_by_the_split(
+        self, floor: Callable[..., _Floor], db_session: Session
+    ) -> None:
+        built = floor('FEFO', quantity=25)
+        built.scan(lot_name='LOT-SECOND', quantity=20)
+        built.scan(lot_name='LOT-FIRST', quantity=2)
+        filled = built.client.post(
+            f'/api/v1/warehouse/documents/{built.doc_id}/picking/{built.session_id}/short-pick',
+            headers=built.headers,
+            json={'line_id': built.start_line['id'], 'picked_quantity': 25},
+        )
+        assert filled.status_code == status.HTTP_200_OK, filled.text
+
+        lines = self._lines(db_session, built)
+        assert [(ln.batch_number, int(ln.unscanned_quantity)) for ln in lines] == [
+            ('LOT-SECOND', 0),
+            ('LOT-FIRST', 3),
+        ]
+
     def test_a_count_below_the_scans_takes_the_difference_off_the_last_batch(
         self, floor: Callable[..., _Floor], db_session: Session
     ) -> None:

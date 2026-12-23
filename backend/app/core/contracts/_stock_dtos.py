@@ -193,6 +193,24 @@ class StockLotDTO(BaseModel):
     created_at: datetime | None = None
 
 
+class DrawQuestionDTO(BaseModel):
+    """How much of one product a draw could take, asked among many.
+
+    The fields read as ``plan_draw_async``'s do; ``excluding_shelves`` names
+    shelves whose stock does not count.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    product_template_id: UUID
+    storage_location_id: UUID | None = None
+    among_shelves: tuple[UUID, ...] | None = None
+    excluding_shelves: frozenset[UUID] = frozenset()
+    lot_id: UUID | None = None
+    any_owner: bool = False
+    expires_from: date | None = None
+
+
 class QuantConsumptionDTO(BaseModel):
     """How much a draw or a movement took off one grain of stock.
 

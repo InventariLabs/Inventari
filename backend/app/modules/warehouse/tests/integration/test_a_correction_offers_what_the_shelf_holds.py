@@ -190,6 +190,42 @@ class TestTheCeilingIsWhatTheShelfHolds:
             refused.text
         )
 
+    def test_the_shelfs_finer_figure_is_no_quantity_of_the_line(
+        self,
+        client: TestClient,
+        h: Any,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """A kilogram line keeps three places, so a gram record's 1500.499 g
+        is refused as its quantity rather than stored as 1.500 kg."""
+        template = h.create_template(
+            doc_org,
+            name='Ground coffee',
+            barcode='5907777123463',
+            uom_id=str(h.get_uom('g').id),
+        )
+        receipt = _receipt(
+            client,
+            doc_auth_headers,
+            doc_partner,
+            doc_target_location,
+            template,
+            quantity='2',
+            uom_id=str(h.get_uom('kg').id),
+        )
+        _leave_on_shelf(db_session, receipt, ['1500.499'])
+
+        refused = _correct(client, doc_auth_headers, receipt, '-1.500499')
+
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        assert refused.json()['detail']['code'].startswith('UOM_QUANTITY_'), (
+            refused.text
+        )
+
     def test_the_line_names_the_draft_that_holds_it(
         self,
         client: TestClient,

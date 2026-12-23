@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, NoReturn
 from uuid import UUID
@@ -45,7 +45,7 @@ from ._stock_executor_helpers import (
 )
 from ._stock_executor_outbound import refuse_another_partners_place
 from ._types import Shortfall
-from .document_line_resolver import build_document_line
+from .document_line_resolver import build_document_line, quantities_already_stored
 from .document_line_split import insert_sibling_lines_async
 from .document_numbering_service import (
     is_temporary_number,
@@ -68,7 +68,11 @@ from .document_validation_service import (
     validate_unit_prices_async,
 )
 from .document_value_service import compute_line_values, recompute_document_values
-from .inventory_period_service import check_period_not_closed_async
+from .inventory_period_service import (
+    check_period_not_closed_async,
+    check_stock_change_period_open_async,
+    is_period_closed,
+)
 from .models import FREE_TEXT_REASON_CODE, Document, DocumentLine, DocumentStatus
 from .pre_post_checks import notify_withdrawn_async
 from .schemas import DocumentCreate, DocumentUpdate
@@ -954,6 +958,7 @@ async def create_document(
     stock_already_applied: bool = False,
     post_key: str | None = None,
     created_by_module: str | None = None,
+    quantities_are_stored: bool = False,
 ) -> Document:
     """Create a DRAFT document.
 
@@ -975,6 +980,9 @@ async def create_document(
     ``created_by_module`` names the module creating the document through
     ``warehouse_api``; the document keeps it, and only that module may later
     change its lines or cancel it through the module API.
+
+    ``quantities_are_stored`` is for a copy of a document: its quantities were
+    checked when they were typed and are not held to the unit's step again.
     """
     from . import document_types as dt
     from .document_type_config_service import get_type_config
@@ -1078,6 +1086,7 @@ async def create_document(
                 db=db,
                 org_id=org_id,
                 document_type=data.type,
+                quantity_is_stored=quantities_are_stored,
             )
         )
     await _apply_line_tax_rates(db, org_id, profile, doc.lines)
@@ -1119,6 +1128,22 @@ async def create_document(
     return doc
 
 
+async def _copy_date_async(
+    db: AsyncSession, org_id: UUID, planned: date | None
+) -> date | None:
+    """The date a copy carries: the original's, unless its month is closed.
+
+    Duplicating asks for no date, so one in a closed month gives way to today.
+    A closed current month leaves no date to offer: the refusal then sends the
+    reader to whoever may reopen it, never to a date to change.
+    """
+    if planned is not None and not await is_period_closed(db, org_id, planned):
+        return planned
+    today = await core_api.organizations.today_async(db, org_id)
+    await check_stock_change_period_open_async(db, org_id, today)
+    return today if planned is not None else None
+
+
 async def duplicate_document(
     db: AsyncSession,
     org_id: UUID,
@@ -1127,8 +1152,8 @@ async def duplicate_document(
 ) -> Document:
     """Create a new DRAFT document as a copy of ``source_doc_id``.
 
-    Copies type, partner, locations, scheduled_date, notes,
-    external_reference, the currency the prices were written in, the reason a
+    Copies type, partner, locations, scheduled_date (today when its month is
+    closed), notes, external_reference, the currency the prices were written in, the reason a
     scrap or a return was written with, the fields modules keep in
     ``meta_data`` and all lines (expected_quantity, template,
     name/brand/barcode, uom, batch, serial, expiry, unit_price, tax_rate,
@@ -1196,7 +1221,7 @@ async def duplicate_document(
         partner_id=source.partner_id,
         source_location_id=source.source_location_id,
         target_location_id=source.target_location_id,
-        scheduled_date=source.scheduled_date,
+        scheduled_date=await _copy_date_async(db, org_id, source.scheduled_date),
         notes=source.notes,
         external_reference=source.external_reference,
         lines=line_copies,
@@ -1205,7 +1230,14 @@ async def duplicate_document(
         reason_code=source.reason_code if dt.is_scrap(source.type) else None,
         meta_data=source.meta_data,
     )
-    copy = await create_document(db, org_id, data, user_id, currency=source.currency)
+    copy = await create_document(
+        db,
+        org_id,
+        data,
+        user_id,
+        currency=source.currency,
+        quantities_are_stored=True,
+    )
     if source.reason_code and not dt.is_scrap(source.type):
         copy.reason_code = source.reason_code
         await db.flush()
@@ -1461,6 +1493,7 @@ async def update_document(
         # A return's lines give back lines of its original, and the form
         # does not send that link: read it before the lines are rewritten.
         links = return_links(doc.lines) if getattr(doc, 'return_of_id', None) else []
+        are_stored = quantities_already_stored(doc.lines, data.lines)
         doc.lines.clear()
         await db.flush()
         profile = await get_or_create_profile(db, org_id)
@@ -1473,7 +1506,9 @@ async def update_document(
             db, org_id, profile
         )
         currency = doc.currency
-        for i, line_data in enumerate(data.lines, 1):
+        for i, (line_data, is_stored) in enumerate(
+            zip(data.lines, are_stored, strict=True), 1
+        ):
             doc.lines.append(
                 await build_document_line(
                     line_data,
@@ -1483,6 +1518,7 @@ async def update_document(
                     db=db,
                     org_id=org_id,
                     document_type=doc.type,
+                    quantity_is_stored=is_stored,
                 )
             )
         await _apply_line_tax_rates(db, org_id, profile, doc.lines)

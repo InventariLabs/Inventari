@@ -55,26 +55,44 @@ async def lookup_default(
        data must not depend on the UI language, only on the ingredient name.
        Returns None when no match is found.
     """
-    normalized = normalize_name(name)
+    return (await lookup_defaults(db, [name], lang, org_id)).get(name)
+
+
+async def lookup_defaults(
+    db: AsyncSession,
+    names: list[str],
+    lang: str = 'en',
+    org_id: uuid.UUID | None = None,
+) -> dict[str, IngredientNutritionDefault]:
+    """:func:`lookup_default` for many names in one read.
+
+    Keyed by the name as given; a name nothing matches is left out.
+    """
+    normalized = {name: normalize_name(name) for name in names}
+    if not normalized:
+        return {}
 
     result = await db.execute(
         select(IngredientNutritionDefault).where(
-            IngredientNutritionDefault.name_normalized == normalized,
+            IngredientNutritionDefault.name_normalized.in_(set(normalized.values())),
             or_(
                 IngredientNutritionDefault.organization_id == org_id,
                 IngredientNutritionDefault.organization_id.is_(None),
             ),
         )
     )
-    rows = list(result.scalars().all())
-    if not rows:
-        return None
 
     # Org overrides first; within each group prefer the current language.
     # A single-language user is unaffected (their language still wins), the
     # lookup simply stops going dark after a UI language switch.
-    rows.sort(key=lambda row: (row.organization_id != org_id, row.lang != lang))
-    return rows[0]
+    rows = sorted(
+        result.scalars().all(),
+        key=lambda row: (row.organization_id != org_id, row.lang != lang),
+    )
+    best: dict[str, IngredientNutritionDefault] = {}
+    for row in rows:
+        best.setdefault(row.name_normalized, row)
+    return {name: best[key] for name, key in normalized.items() if key in best}
 
 
 # ---------------------------------------------------------------------------

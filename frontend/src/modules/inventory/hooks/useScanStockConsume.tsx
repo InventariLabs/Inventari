@@ -5,7 +5,6 @@ import { itemsApi } from "@/lib/api/items";
 import { extractApiError } from "@/lib/errors";
 import type { Item, LabelScanView } from "@/types";
 import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
-import { useScanConsume } from "./useScanActions";
 import { useStockExit } from "./useStockExit";
 
 type StockRecord = NonNullable<LabelScanView["stock_summary"]>["items"][number];
@@ -40,18 +39,12 @@ function firstToLeave(items: StockRecord[]): StockRecord | undefined {
 }
 
 /**
- * Taking stock off a scanned label: one unit of the record the draw would
- * give first.
+ * Taking stock off a scanned label: the same amount-and-reason dialog the
+ * product list and the product page open.
  *
- * The button under the list names one unit, its own unit and the pack that
- * leaves first ("Remove 1 kg (opened pack first)"), and this is the only entry
- * to that rule; it takes one unit, not the whole record, so a reader asking
- * for one kilogram keeps the other. The per-location "−" asks the same
- * question and answers it the same way. The pick follows every stock draw: an
- * opened pack before a sealed one, then the earliest date, then the oldest
- * record, so with no opened pack on the shelf the earliest date is the answer
- * the name gives. A record holding less than one unit cannot give "1": the
- * sheet asks how much instead, the way the product list does.
+ * The per-location "−" names its record. The button under the list names none,
+ * so the pick follows every stock draw: an opened pack before a sealed one,
+ * then the earliest date, then the oldest record.
  */
 export function useScanStockConsume(
   scanned: LabelScanView | null,
@@ -61,37 +54,24 @@ export function useScanStockConsume(
   consumeDialog: ReactNode;
 } {
   const { t } = useTranslation("scan");
-  const consumeMutation = useScanConsume();
   const stockExit = useStockExit();
   const [askingItem, setAskingItem] = useState<Item | null>(null);
 
   const consumeFrom = useCallback(
     async (itemId?: string) => {
       const items = scanned?.stock_summary?.items ?? [];
-      let itemToConsumeId = itemId;
-      if (!itemToConsumeId) {
-        itemToConsumeId = firstToLeave(items)?.id;
-      }
-      if (!itemToConsumeId) return;
+      const chosenId = itemId ?? firstToLeave(items)?.id;
+      if (!chosenId) return;
 
       try {
-        const record = items.find((it) => it.id === itemToConsumeId);
-        if (record && record.quantity < 1) {
-          setAskingItem(await itemsApi.getById(itemToConsumeId));
-          return;
-        }
-        await consumeMutation.mutateAsync({
-          itemId: itemToConsumeId,
-          quantity: 1,
-        });
-        await refreshStockSheet();
+        setAskingItem(await itemsApi.getById(chosenId));
       } catch (error: unknown) {
         // "Error while removing from stock" reads as a breakage; a refusal
         // reads as one too unless the server's own sentence is allowed through.
         toast.error(extractApiError(error, t("errorConsuming")));
       }
     },
-    [scanned, consumeMutation, refreshStockSheet, t],
+    [scanned, t],
   );
 
   const consumeDialog = askingItem ? (

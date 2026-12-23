@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.module_sdk import ScannedCode
 
+from .document_backorder_service import ShortfallRemainder
 from .models import DocumentDiscrepancyCode
 
 
@@ -45,7 +46,19 @@ class WmsPickCoverageOut(BaseModel):
     documents: list[WmsPickUncoveredDocumentOut]
 
 
-class WmsPickLineOut(BaseModel):
+class WmsPickHandCount(BaseModel):
+    """What a pick line says that its scans do not."""
+
+    #: How much of the picked quantity was confirmed without a scan.
+    unscanned_quantity: float = 0
+    #: Why the line came up short, and where the rest of it goes. Empty on a
+    #: line that is not short.
+    discrepancy_code: str | None = None
+    discrepancy_reason: str | None = None
+    remainder: ShortfallRemainder | None = None
+
+
+class WmsPickLineOut(WmsPickHandCount):
     id: UUID
     document_line_id: UUID
     #: The document the line belongs to — a session may pick several.
@@ -83,7 +96,7 @@ class WmsPickScanRequest(BaseModel):
     quantity: Decimal = Field(default=Decimal('1'), gt=0)
 
 
-class WmsPickScanResponse(BaseModel):
+class WmsPickScanResponse(WmsPickHandCount):
     status: str
     line_id: UUID | None = None
     product_name: str | None = None

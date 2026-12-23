@@ -6,7 +6,7 @@ import { usePermissionLabel } from "@/modules/shared/hooks/permissionLabel";
 import { scopeLabel } from "../scopes";
 import type { ApiKey } from "../types";
 
-/** What sets a key apart beside its name: the scopes it is confined to, and whether it has expired. */
+/** What sets a key apart beside its name: the scopes it is confined to, and whether it was revoked or has expired. */
 export function ApiKeyBadges({ apiKey }: { apiKey: ApiKey }) {
   const { t } = useTranslation("api_keys");
   return (
@@ -16,10 +16,16 @@ export function ApiKeyBadges({ apiKey }: { apiKey: ApiKey }) {
           {scopeLabel(scope, t)}
         </Badge>
       ))}
-      {isKeyExpired(apiKey.expires_at) && (
-        <Badge variant="secondary" className="shrink-0">
-          {t("table.expired")}
+      {!apiKey.is_active ? (
+        <Badge variant="danger" className="shrink-0">
+          {t("table.revoked")}
         </Badge>
+      ) : (
+        isKeyExpired(apiKey.expires_at) && (
+          <Badge variant="secondary" className="shrink-0">
+            {t("table.expired")}
+          </Badge>
+        )
       )}
     </>
   );

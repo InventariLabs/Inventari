@@ -23,7 +23,7 @@ class TestACompletedDocumentNamesItsOwnDate:
     @pytest.mark.parametrize(
         ('layout', 'plan', 'own'),
         [
-            ('standard', 'Scheduled:', 'Document date:'),
+            ('standard', 'Scheduled:', 'Document date'),
             ('pl_pz', 'Planowana data', 'Data dokumentu'),
         ],
     )
@@ -52,7 +52,10 @@ class TestACompletedDocumentNamesItsOwnDate:
         done_html = render_document_html(doc_draft_pz, profile, lang='en')
         assert own in done_html
         assert plan not in done_html
-        assert '2026-09-28' in done_html
+        assert (
+            format_date_for('en' if layout == 'standard' else 'pl', date(2026, 9, 28))
+            in done_html
+        )
 
     def test_the_header_stamps_the_document_date_not_the_day_it_was_typed_in(
         self,

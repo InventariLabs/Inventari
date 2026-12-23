@@ -56,7 +56,7 @@ from ._pdf_labels import (  # noqa: F401
     _resolve_doc_title,
 )
 from ._types import PickListRow, PrintedPackage, UnitTotal
-from .document_types import carries_value, is_scrap
+from .document_types import carries_value, is_scrap, normalize
 from .models import Document, DocumentLine, DocumentProfile
 
 if TYPE_CHECKING:
@@ -169,16 +169,39 @@ def _get_labels(lang: str) -> dict[str, str]:
     return _svc.get_labels(lang)
 
 
+# What the quantity a type's lines carry out is called.
+_DONE_HEADINGS = {
+    'IN': 'received',
+    'INTERNAL_IN': 'received',
+    'OUT': 'issued',
+    'INTERNAL_OUT': 'issued',
+    'INT': 'moved',
+    'SCRAP': 'scrapped',
+    'ADJUSTMENT': 'difference',
+}
+
+
 def _labels_for_document(document: Document, lang: str) -> dict[str, str]:
-    """The labels a document's printout reads, its date named for what it is.
+    """The labels a document's printout reads, worded for its type and state.
+
+    The keys stay the same for every type, so a layout names a column or a
+    signature once and an organization's own copy of it follows too.
 
     "Scheduled" over a document that is done reads as a plan nobody kept; the
     day is the one the register files the document under, so once the
     document is completed it is the document's own date.
     """
-    labels = _get_labels(lang)
+    labels = dict(_get_labels(lang))
+    doc_type = normalize(document.type)
+    if done := _DONE_HEADINGS.get(doc_type):
+        labels['done'] = labels[done]
+    # Only goods from or to a partner were ordered; the rest was planned.
+    if doc_type not in ('IN', 'OUT'):
+        labels['expected'] = labels['planned']
+    if doc_type == 'OUT':
+        labels['sig_carrier'] = labels['sig_recipient']
     if document.status == 'COMPLETED':
-        return {**labels, 'scheduled': labels['document_date']}
+        labels['scheduled'] = labels['document_date']
     return labels
 
 
@@ -322,6 +345,8 @@ def _issuer_and_places(
 
 def _document_variant(doc_type: str) -> str:
     """The name of the parties and signatures partials a document type prints."""
+    if doc_type == 'SCRAP':
+        return 'scrap'
     if doc_type == 'CORRECTION':
         return 'correction'
     if doc_type == 'ADJUSTMENT':
@@ -440,9 +465,13 @@ def build_pdf_context(
     # A count's adjustment carries the count's machine key as its reference;
     # nobody reading the paper can use it, and the count's name is the note.
     is_adjustment = document.type == 'ADJUSTMENT'
+    # A correction carries the number of the document it corrects as its
+    # reference, and the printout already names that document.
     printed_reference = (
         document.external_reference
-        if document.external_reference != source_order_number and not is_adjustment
+        if document.external_reference
+        not in (source_order_number, corrected_doc_number)
+        and not is_adjustment
         else None
     )
 
@@ -474,6 +503,15 @@ def build_pdf_context(
     #    the identity, the number, the status, the dates and the codes look
     #    the same wherever they are printed.
     doc_status_map = core_api.pdf.get_doc_status_map(lang)
+    own_date_row = _own_date_row(document, labels)
+    # A completed document's scheduled day is the header's first date.
+    planned_rows = print_date_rows(
+        [(labels['scheduled'], document.scheduled_date)]
+        if document.status != 'COMPLETED'
+        else [],
+        lang,
+        country,
+    )
 
     return {
         'document': document,
@@ -489,13 +527,14 @@ def build_pdf_context(
         'print_status': doc_status_map.get(document.status, document.status),
         'print_dates': print_date_rows(
             [
-                _own_date_row(document, labels),
+                own_date_row,
                 (labels['confirmed'], getattr(document, 'confirmed_at', None)),
                 (labels['completed'], getattr(document, 'completed_at', None)),
             ],
             lang,
             country,
         ),
+        'planned_date': planned_rows[0]['value'] if planned_rows else None,
         'source_location': source_location,
         'target_location': target_location,
         'show_value_columns': show_value_columns,

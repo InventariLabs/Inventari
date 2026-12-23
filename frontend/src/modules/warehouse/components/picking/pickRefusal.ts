@@ -3,14 +3,18 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import type { WmsPickScanResult } from "@/modules/warehouse/api/documents_picking";
 
 /**
- * The sentence for a scan the dispatch does not take: a product that is not
- * on it, or one whose line is already picked or skipped. It names the product
- * the picker read.
+ * The sentence for a scan the dispatch does not take: a code no product
+ * carries, a product that is not on the dispatch, or one whose line is already
+ * picked or skipped. It names what the picker read.
  */
 export function pickRefusal(
   t: TFunction,
   result: WmsPickScanResult | null | undefined,
+  barcode: string,
 ): string | null {
+  if (result?.status === "not_found") {
+    return t("warehouse:picking.toast.not_found", { code: barcode });
+  }
   if (result?.status === "not_in_document") {
     return t("warehouse:picking.toast.not_in_document", {
       product: result.product_name ?? "",

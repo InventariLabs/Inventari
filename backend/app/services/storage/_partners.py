@@ -17,6 +17,7 @@ the tree per caller.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any, cast
 from uuid import UUID
 
@@ -119,9 +120,30 @@ async def zone_shelves_async(
     dispatch to anyone else from the warehouse passes the café's shelf by.
     The zone comes first.
     """
-    from app.services.storage._queries import descendant_ids_async
+    draw = (zone_id, serving_partner_id)
+    return (await shelves_of_zones_async(db, organization_id, [draw]))[draw]
 
+
+async def shelves_of_zones_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    draws: Collection[tuple[UUID, UUID | None]],
+) -> dict[tuple[UUID, UUID | None], list[UUID]]:
+    """:func:`zone_shelves_async` for many draws at once.
+
+    Each draw is its zone and the partner it serves, and keys its answer.
+    """
+    from app.services.storage._queries import descendants_of_async
+
+    if not draws:
+        return {}
     at = await partner_by_place_async(db, organization_id)
-    welcome = {None, at.get(zone_id), serving_partner_id}
-    below = await descendant_ids_async(db, organization_id, zone_id)
-    return [place for place in (zone_id, *below) if at.get(place) in welcome]
+    below = await descendants_of_async(db, organization_id, {zone for zone, _ in draws})
+    return {
+        (zone, partner): [
+            place
+            for place in (zone, *below.get(zone, ()))
+            if at.get(place) in {None, at.get(zone), partner}
+        ]
+        for zone, partner in draws
+    }

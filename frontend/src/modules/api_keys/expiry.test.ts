@@ -4,11 +4,16 @@ import type { ApiKey } from "./types";
 
 const NOON = Date.parse("2026-08-26T12:00:00Z");
 
-const key = (id: string, expiresAt: string | null): ApiKey => ({
+const key = (
+  id: string,
+  expiresAt: string | null,
+  revokedAt: string | null = null,
+): ApiKey => ({
   id,
   name: id,
   key_prefix: "inv_live_abcd",
-  is_active: true,
+  is_active: revokedAt === null,
+  revoked_at: revokedAt,
   last_used_at: null,
   expires_at: expiresAt,
   created_at: "2026-08-01T10:00:00Z",
@@ -36,12 +41,14 @@ describe("isKeyExpired", () => {
 });
 
 describe("liveKeysFirst", () => {
-  it("moves the lapsed keys to the end and keeps each group's order", () => {
+  it("puts the lapsed keys after the live ones, the revoked last, and keeps each group's order", () => {
     const ordered = liveKeysFirst(
       [
+        key("revoked-a", null, "2026-03-01T00:00:00Z"),
         key("dead-a", "2026-01-01T00:00:00Z"),
         key("live-a", null),
         key("dead-b", "2026-02-01T00:00:00Z"),
+        key("revoked-b", "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z"),
         key("live-b", "2099-01-01T00:00:00Z"),
       ],
       NOON,
@@ -52,6 +59,8 @@ describe("liveKeysFirst", () => {
       "live-b",
       "dead-a",
       "dead-b",
+      "revoked-a",
+      "revoked-b",
     ]);
   });
 });

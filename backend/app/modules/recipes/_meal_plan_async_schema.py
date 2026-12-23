@@ -21,7 +21,7 @@ from .models import (
     MealSlot,
     PickingSession,
 )
-from .nutrition_service import get_recipe_nutrition
+from .nutrition_service import get_recipe_nutrition, load_nutrition_lookups
 from .schemas import (
     DailyNutritionSummary,
     MealPlanEntrySchema,
@@ -252,10 +252,20 @@ async def _build_daily_nutrition_async(
     seen: dict[date, int] = {}
     measured_by_key: dict[date, dict[str, int]] = {}
     generic_days: set[date] = set()
+    recipes = {e.recipe.id: e.recipe for e in plan.entries if e.recipe is not None}
+    if not recipes:
+        return []
+    lookups = await load_nutrition_lookups(
+        db, [i for r in recipes.values() for i in r.ingredients], org_id
+    )
+    estimates = {
+        recipe_id: await get_recipe_nutrition(db, recipe, org_id, 1, lookups=lookups)
+        for recipe_id, recipe in recipes.items()
+    }
     for entry in plan.entries:
         if entry.recipe is None:
             continue
-        nutrition = await get_recipe_nutrition(db, entry.recipe, org_id, 1)
+        nutrition = estimates[entry.recipe.id]
         total = nutrition['measured_sums']
         if nutrition['generic_values']:
             generic_days.add(entry.date)

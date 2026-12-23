@@ -615,16 +615,9 @@ async def _shortfall_counts(
         line.source_storage_location_id or order.output_storage_location_id
         for line, order in rows
     }
-    storages = {
-        storage.id: storage
-        for location_id in location_ids
-        if (
-            storage := await core_api.locations.get_async(
-                db, organization_id, location_id
-            )
-        )
-        is not None
-    }
+    storages = await core_api.locations.get_many_async(
+        db, organization_id, location_ids
+    )
     counted = await stock_takes_api.last_counted_async(
         db, organization_id, list(storages.values())
     )

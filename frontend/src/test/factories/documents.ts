@@ -29,6 +29,7 @@ export function documentLine(
     // and the document's own status, so the defaults stay "not reported" rather than a value.
     done_quantity: undefined as unknown as string,
     held_quantity: undefined as unknown as string,
+    unscanned_quantity: "0",
     uom_id: null,
     uom: null,
     batch_number: null,

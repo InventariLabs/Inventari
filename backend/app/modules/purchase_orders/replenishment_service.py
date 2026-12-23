@@ -154,11 +154,10 @@ async def _lots_by_id_async(
     db: AsyncSession, org_id: UUID, template_ids: set[UUID]
 ) -> dict[UUID, Any]:
     """Every batch of the named products, by id."""
-    lots: dict[UUID, Any] = {}
-    for template_id in template_ids:
-        for lot in await core_api.stock.list_lots_async(db, org_id, template_id):
-            lots[lot.id] = lot
-    return lots
+    lots = await core_api.stock.list_lots_async(
+        db, org_id, product_template_ids=template_ids
+    )
+    return {lot.id: lot for lot in lots}
 
 
 async def _in_flight_inbound_async(
@@ -345,10 +344,12 @@ async def _shortages_async(
     # Load the quants (the records' view) of every template the rules name.
     template_ids = {rule.product_template_id for rule in rules}
     quants_by_template: dict[UUID, list[Any]] = {tid: [] for tid in template_ids}
-    for tid in template_ids:
-        quants_by_template[tid] = list(
-            await core_api.stock.list_quants_async(db, org_id, product_template_id=tid)
-        )
+    # No ids means no filter to the read, not no products.
+    if template_ids:
+        for quant in await core_api.stock.list_quants_async(
+            db, org_id, product_template_ids=list(template_ids)
+        ):
+            quants_by_template[quant.product_template_id].append(quant)
     # The reserve search reads the tree and the batches once for every rule.
     layout = await _layout_async(db, org_id)
     lots = await _lots_by_id_async(db, org_id, template_ids)

@@ -1392,6 +1392,7 @@
     "noScreensHint": "Funciona en segundo plano: no aporta páginas propias, así que no aparecerá nada en el menú.",
     "offConsequencesApiKeys": "Todas las claves de API emitidas en esta organización dejan de funcionar de inmediato. Cualquier cosa que use una — un script, una automatización, otro sistema — empezará a recibir rechazos, y no podrás ver ni revocar las claves hasta volver a activar el módulo.",
     "offConsequencesGeneral": "Sus pantallas desaparecen en todas partes, pero sus datos se quedan — volver a activar el módulo lo restaura todo.",
+    "offConsequencesMcpServer": "Cada asistente conectado con una clave de API pierde el acceso de inmediato. Las claves en sí no se revocan, así que volver a activar el módulo deja entrar de nuevo a los mismos asistentes. Para cortar el acceso a uno definitivamente, revoca su clave.",
     "offConsequencesWebhooks": "No se enviará nada más a ningún punto final, incluidos los que esperan un reintento. Los puntos finales se conservan, así que volver a activarlo reanuda el envío a las mismas direcciones.",
     "onResumesGeneral_many": "{{count}} elementos guardados vuelven a funcionar en cuanto se active el módulo.",
     "onResumesGeneral_one": "{{count}} elemento guardado vuelve a funcionar en cuanto se active el módulo.",
