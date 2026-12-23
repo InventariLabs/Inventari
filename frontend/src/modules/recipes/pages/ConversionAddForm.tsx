@@ -51,6 +51,8 @@ export function ConversionAddForm({
       <div className="field-row grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Input
           label={t("recipes:unit_conversions.field_name")}
+          placeholder={t("recipes:unit_conversions.name_placeholder")}
+          aria-required
           value={form.ingredient_name || ""}
           onChange={(e) =>
             onFormChange((f) => ({ ...f, ingredient_name: e.target.value }))
@@ -58,6 +60,7 @@ export function ConversionAddForm({
         />
         <NativeSelect
           label={t("recipes:unit_conversions.field_unit")}
+          aria-required
           value={form.source_unit || ""}
           disabled={unitsLoading}
           onChange={(e) =>
@@ -78,6 +81,7 @@ export function ConversionAddForm({
         <Input
           type="number"
           label={t("recipes:unit_conversions.field_metric_qty")}
+          aria-required
           value={form.metric_quantity ?? ""}
           onChange={(e) =>
             onFormChange((f) => ({

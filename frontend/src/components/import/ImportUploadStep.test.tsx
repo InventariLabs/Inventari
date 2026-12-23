@@ -10,14 +10,14 @@ describe("ImportUploadStep", () => {
   it("renders the generic tile and the named source when given one", () => {
     render(<ImportUploadStep onFileSelect={vi.fn()} secondaryUpload={grocy} />);
 
-    expect(screen.getByText("Generic XLSX/CSV")).toBeInTheDocument();
+    expect(screen.getByText("XLSX/CSV file")).toBeInTheDocument();
     expect(screen.getByText("Import from Grocy")).toBeInTheDocument();
   });
 
   it("renders only the generic tile without a named source", () => {
     render(<ImportUploadStep onFileSelect={vi.fn()} />);
 
-    expect(screen.getByText("Generic XLSX/CSV")).toBeInTheDocument();
+    expect(screen.getByText("XLSX/CSV file")).toBeInTheDocument();
     expect(screen.queryByText("Import from Grocy")).not.toBeInTheDocument();
   });
 
@@ -53,7 +53,7 @@ describe("ImportUploadStep", () => {
     expect(fileInput).toHaveAttribute("accept", ".xlsx,.xls,.csv");
   });
 
-  it.each(["Generic XLSX/CSV", "Import from Grocy"])(
+  it.each(["XLSX/CSV file", "Import from Grocy"])(
     "opens the file chooser when the %s tile is pressed",
     async (tile) => {
       render(
@@ -117,7 +117,7 @@ describe("ImportUploadStep", () => {
       />,
     );
     const sheetColumn = screen.getByRole("button", {
-      name: /Generic XLSX\/CSV/,
+      name: /XLSX\/CSV file/,
     }).parentElement as HTMLElement;
 
     expect(sheetColumn).toHaveTextContent(
@@ -138,5 +138,20 @@ describe("ImportUploadStep", () => {
     );
 
     expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(file);
+  });
+});
+
+describe("ImportUploadStep's row of sources", () => {
+  const tileRow = () =>
+    screen.getByRole("button", { name: /XLSX\/CSV file/ }).closest(".grid");
+
+  it("gives a single tile the whole row", () => {
+    render(<ImportUploadStep onFileSelect={vi.fn()} />);
+    expect(tileRow()).not.toHaveClass("sm:grid-cols-2");
+  });
+
+  it("shares the row between two sources", () => {
+    render(<ImportUploadStep onFileSelect={vi.fn()} secondaryUpload={grocy} />);
+    expect(tileRow()).toHaveClass("sm:grid-cols-2");
   });
 });

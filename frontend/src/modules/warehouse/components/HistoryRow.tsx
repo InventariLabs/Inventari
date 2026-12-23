@@ -21,7 +21,7 @@ function gridColumns(tracksValue: boolean, extra: number): string {
   return [
     "var(--history-when) minmax(0,1fr) 9rem var(--history-author)",
     ...Array.from({ length: extra }, () => "minmax(0,9rem)"),
-    ...(tracksValue ? ["6rem"] : []),
+    ...(tracksValue ? ["8rem"] : []),
   ].join(" ");
 }
 
@@ -77,7 +77,7 @@ export function HistoryRow({
         "[--history-author:6rem] xl:[--history-author:15rem]",
         "[--history-when:8rem] min-[1440px]:[--history-when:12.5rem]",
         tracksValue
-          ? "sm:grid-cols-[var(--history-when)_minmax(0,1fr)_9rem_var(--history-author)_6rem]"
+          ? "sm:grid-cols-[var(--history-when)_minmax(0,1fr)_9rem_var(--history-author)_8rem]"
           : "sm:grid-cols-[var(--history-when)_minmax(0,1fr)_9rem_var(--history-author)]",
       )}
       // A module's column widens the grid by one track; the template is

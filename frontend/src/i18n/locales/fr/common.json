@@ -80,7 +80,8 @@
     "discardTitle": "Abandonner la saisie ?",
     "discardMessage": "Tout ce que vous avez saisi dans ce formulaire sera perdu. Cette action est irréversible.",
     "discardConfirm": "Abandonner",
-    "discardCancel": "Continuer à modifier"
+    "discardCancel": "Continuer à modifier",
+    "fillIn": "À renseigner : {{fields}}."
   },
   "templates": {
     "add": "Ajouter un modèle",
@@ -120,6 +121,7 @@
     "import": "Importer un modèle",
     "imported": "Modèle « {{name}} » importé.",
     "preview_unavailable": "L'aperçu n'a pas pu être généré à cause d'un problème de serveur. La mise en page elle-même est peut-être correcte.",
+    "noneTitle": "Aucun modèle pour l'instant",
     "preview_full_size": "Afficher en taille réelle",
     "preview_fit_width": "Ajuster à la largeur"
   },
@@ -1175,7 +1177,6 @@
         "title": "Mot de passe",
         "hint": "Après le changement, vous vous reconnectez avec le nouveau mot de passe. Tous les autres appareils sont aussi déconnectés.",
         "current": "Mot de passe actuel",
-        "currentRequired": "Saisissez votre mot de passe actuel.",
         "currentWrong": "Le mot de passe actuel est incorrect.",
         "submit": "Changer le mot de passe",
         "demoLocked": "Ceci est la démo publique : le mot de passe ne peut donc pas être modifié ici. La démo est effacée chaque nuit."
@@ -1392,6 +1393,7 @@
     "noScreensHint": "Fonctionne en arrière-plan — ce module n'apporte aucune page, rien n'apparaîtra donc dans le menu.",
     "offConsequencesApiKeys": "Toutes les clés d'API émises dans cette organisation cessent de fonctionner immédiatement. Tout ce qui en utilise une — un script, une automatisation, un autre système — sera refusé, et vous ne pourrez ni voir ni révoquer les clés tant que le module n'est pas réactivé.",
     "offConsequencesGeneral": "Ses écrans disparaissent partout, mais ses données restent — réactiver le module restaure tout.",
+    "offConsequencesMcpServer": "Chaque assistant connecté avec une clé API perd immédiatement l'accès. Les clés elles-mêmes ne sont pas révoquées : réactiver le module redonne l'accès aux mêmes assistants. Pour en couper un définitivement, révoquez sa clé.",
     "offConsequencesWebhooks": "Plus rien n'est envoyé à aucun point de terminaison, y compris ceux en attente de nouvelle tentative. Les points de terminaison sont conservés : réactiver le module reprend les envois vers les mêmes adresses.",
     "onResumesGeneral_many": "{{count}} éléments enregistrés reprennent leur travail dès l'activation du module.",
     "onResumesGeneral_one": "{{count}} élément enregistré reprend son travail dès l'activation du module.",
@@ -1564,7 +1566,7 @@
   },
   "import": {
     "title": "Importer des produits",
-    "genericFormat": "XLSX/CSV générique",
+    "genericFormat": "Fichier XLSX/CSV",
     "genericFormatHint": "Importez n'importe quel tableur",
     "noteTitle": "Remarque importante",
     "noteBody": "Vérifiez que le fichier comporte une ligne d'en-tête. Les colonnes sont associées automatiquement lorsque c'est possible et vous pourrez les ajuster à l'étape suivante.",

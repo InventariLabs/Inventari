@@ -10,6 +10,7 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { extractApiError } from "@/lib/errors";
 import { useWmsReceiving } from "@/modules/warehouse/hooks/useWmsReceiving";
 import type { WmsReceivingFailureContext } from "@/modules/warehouse/hooks/useWmsReceiving";
+import { useScanRefusal } from "@/modules/warehouse/hooks/useScanRefusal";
 import WmsCartonSheet from "./WmsCartonSheet";
 import WmsReceivingActive from "./WmsReceivingActive";
 import WmsReceivingPhone from "./WmsReceivingPhone";
@@ -22,6 +23,7 @@ import WmsLotExpiryDialog from "./WmsLotExpiryDialog";
 import WmsLotPartsSheet from "./WmsLotPartsSheet";
 import LotDateQuestion from "../LotDateQuestion";
 import { announceScanResult, receivingRefusal } from "./announceScanResult";
+import { buzzRefusal } from "../refusalBuzz";
 import type {
   WmsReceiveCountTracking,
   WmsReceiveLine,
@@ -615,12 +617,19 @@ export default function WmsReceivingView({
     }
   };
 
+  // The last scan the delivery refused, said beside the scan field.
+  const [refusal, setRefusal] = useScanRefusal(
+    state.lines,
+    (line) => line.received_quantity,
+  );
+
   const handleScan = async (
     barcode: string,
     quantity: number,
     tracking?: WmsReceiveTracking,
     confirmSurplus = false,
   ): Promise<WmsReceiveScanResult | null> => {
+    setRefusal(null);
     const result = await scan(barcode, quantity, tracking, confirmSurplus);
     if (result?.status === "rejected") invalidateDocument();
     if (result?.status === "carton_code") setCarton(result);
@@ -646,12 +655,15 @@ export default function WmsReceivingView({
     // question about its lot is open.
     if (question) return result;
     if (result?.status === "received") refreshLots(result.line_id, tracking);
-    // On a phone the refusal is said beside the scan field and stays there;
-    // a toast over the title is gone before the worker looks up from the
-    // viewfinder. A scan sent again with an answer is not read by that
-    // field, so its refusal is a toast.
+    // A refusal is said beside the scan field and stays there; a toast over
+    // the title is gone before the worker looks up from the goods. A scan
+    // sent again with an answer is not read by that field, so its refusal is
+    // a toast. The phone card holds its own sentence and buzz.
     const answered = tracking !== undefined || confirmSurplus;
-    if (isPhone && !answered && receivingRefusal(t, result, barcode)) {
+    const refused = answered ? null : receivingRefusal(t, result, barcode);
+    setRefusal(refused);
+    if (refused) {
+      if (!isPhone) buzzRefusal();
       return result;
     }
     announceScanResult(t, result, barcode);
@@ -931,6 +943,7 @@ export default function WmsReceivingView({
           error={sessionError}
           targetChangePending={shelves.pending}
           onTargetChange={shelves.aim}
+          refusal={refusal}
           onScan={handleScan}
           onUndoLine={handleUndoLine}
           onFullReceive={handleFullReceive}

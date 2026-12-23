@@ -658,7 +658,8 @@
       "OTHER": "Autre"
     },
     "notes": "Note",
-    "save": "Enregistrer le retour"
+    "save": "Enregistrer le retour",
+    "missingQuantity": "une quantité retournée"
   },
   "standing": {
     "title": "Commandes récurrentes",
@@ -690,7 +691,8 @@
     "everyDays_other": "tous les {{count}} jours",
     "everyWeeks_one": "chaque semaine",
     "everyWeeks_many": "toutes les {{count}} semaines",
-    "everyWeeks_other": "toutes les {{count}} semaines"
+    "everyWeeks_other": "toutes les {{count}} semaines",
+    "missingLines": "toutes les lignes de commande"
   },
   "incoming": {
     "sent": "{{who}} · envoyée le {{when}}",

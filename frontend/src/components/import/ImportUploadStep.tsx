@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Upload, Database, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
 
 /** A second tile naming a known source (Grocy, say). Without `accept` it
  *  opens the sheet picker; with it, a picker of its own that hands the file
@@ -57,7 +58,13 @@ export function ImportUploadStep({
 
   return (
     <div className="space-y-8 py-10">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* One source fills the row; a second one shares it. */}
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-4",
+          secondaryUpload && "sm:grid-cols-2",
+        )}
+      >
         <div className="flex flex-col gap-4">
           {/* Generic upload button */}
           <Button

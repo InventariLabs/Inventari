@@ -170,6 +170,7 @@
       "title": "Finish this batch?",
       "description": "This uses the listed ingredients and adds what was made to stock. While nothing it made has been used, Undo finish takes it back.",
       "actualQtyLabel": "How much came out",
+      "actualQtyPositive": "Enter a quantity greater than zero.",
       "madeOnLabel": "Day it was made",
       "actualQtyHint": "Weigh or count what came out; the plan was {{planned}}. Ingredients used are entered below.",
       "heldBatch": "The output will join this batch and stay unavailable until it is released.",

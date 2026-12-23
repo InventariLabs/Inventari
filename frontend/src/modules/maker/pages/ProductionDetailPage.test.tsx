@@ -190,10 +190,13 @@ describe("ProductionDetailPage — the manager's cancel", () => {
     ).toBeInTheDocument();
     const cancel = screen.getByTestId("maker-detail-cancel-button");
     expect(cancel).toBeDisabled();
-    expect(cancel.parentElement).toHaveAttribute(
-      "title",
-      expect.stringMatching(/ask someone who can manage production/i),
+    // Written on the page and tied to the button, not left to a tooltip.
+    expect(cancel).toHaveAccessibleDescription(
+      /ask someone who can manage production/i,
     );
+    expect(
+      screen.getByText(/ask someone who can manage production/i),
+    ).toBeVisible();
   });
 
   it("offers Cancel to an account holding maker:manage", () => {
@@ -863,10 +866,12 @@ describe("ProductionDetailPage — undoing a completed run", () => {
     renderPage();
     const undo = screen.getByTestId("maker-detail-reverse-button");
     expect(undo).toBeDisabled();
-    expect(undo.parentElement).toHaveAttribute(
-      "title",
-      expect.stringMatching(/ask someone who can manage production/i),
+    expect(undo).toHaveAccessibleDescription(
+      /ask someone who can manage production/i,
     );
+    expect(
+      screen.getByText(/ask someone who can manage production/i),
+    ).toBeVisible();
   });
 
   it("offers no undo where nothing was posted, or once it is undone", () => {

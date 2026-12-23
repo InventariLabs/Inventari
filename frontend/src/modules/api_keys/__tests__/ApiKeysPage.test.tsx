@@ -11,6 +11,7 @@ import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { withLanguage } from "@/test/mocks/i18n";
 import { onePage } from "@/test/mocks/page";
+import { formatDate } from "@/utils/formatters";
 
 // Both layouts at once: these tests hold the table and the cards to the
 // same content, and each screen shows one of the two.
@@ -40,6 +41,7 @@ const key = {
   name: "Home Assistant",
   key_prefix: "inv_live_abcd",
   is_active: true,
+  revoked_at: null,
   last_used_at: null,
   expires_at: null,
   created_at: "2026-08-01T10:00:00Z",
@@ -295,27 +297,12 @@ describe("ApiKeysPage", () => {
     });
   });
 
-  it("says where a revoked key leaves its trace", async () => {
-    // The list holds active keys only: revoking made the row vanish, which
-    // is also what a key that never existed looks like.
+  it("says where to read who revoked a key", async () => {
     renderPage();
 
     expect(
       await screen.findByText(/recorded in the audit log/),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Open the audit log" }),
-    ).toHaveAttribute("href", "/settings/audit-log");
-  });
-
-  it("keeps saying it once the last key is revoked and the list is empty", async () => {
-    server.use(
-      http.get("/api/v1/api-keys", () => HttpResponse.json(onePage([]))),
-    );
-    renderPage();
-
-    expect(await screen.findByText("No active API keys")).toBeInTheDocument();
-    expect(screen.getByText(/recorded in the audit log/)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Open the audit log" }),
     ).toHaveAttribute("href", "/settings/audit-log");
@@ -394,6 +381,44 @@ describe("ApiKeysPage — acting on keys", () => {
   });
 
   afterEach(() => signOut());
+
+  it("keeps a revoked key on the list, marked and dated, with nothing left to revoke", async () => {
+    server.use(
+      http.get("/api/v1/api-keys", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...key,
+              id: "cut",
+              name: "Old assistant",
+              is_active: false,
+              revoked_at: "2026-03-05T12:00:00Z",
+              // Lapsed as well: revoked is the word that answers "why".
+              expires_at: PAST,
+            },
+            { ...key, id: "live", name: "Home Assistant" },
+          ]),
+        ),
+      ),
+    );
+    renderPage();
+
+    const rows = await screen.findAllByTestId("api-key-row");
+    expect(rows).toHaveLength(4);
+    for (const [live, revoked] of [
+      [rows[0], rows[1]],
+      [rows[2], rows[3]],
+    ]) {
+      expect(live).toHaveTextContent("Home Assistant");
+      expect(live).not.toHaveTextContent("Revoked");
+      expect(revoked).toHaveTextContent("Old assistant");
+      expect(within(revoked).getAllByText("Revoked")).not.toHaveLength(0);
+      expect(revoked).toHaveTextContent(formatDate("2026-03-05T12:00:00Z"));
+      expect(revoked).not.toHaveTextContent("Expired");
+      expect(within(revoked).queryByRole("button")).toBeNull();
+      expect(within(live).getByRole("button")).toBeInTheDocument();
+    }
+  });
 
   it("offers retrying a failed list, and shows the keys once the read succeeds", async () => {
     let calls = 0;

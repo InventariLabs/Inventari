@@ -199,4 +199,18 @@ describe("PricelistFormModal — each field writes its own key", () => {
       await screen.findByRole("spinbutton", { name: "Price per 1 kg" }),
     ).toBeInTheDocument();
   });
+
+  it("writes a stored price with the places of the entry's currency", async () => {
+    render(
+      <Harness
+        initial={{ ...emptyForm(), unitPrice: "2.8", currency: "PLN" }}
+      />,
+    );
+
+    // A number field's value is its text: 2.8 and 2.80 differ on screen.
+    const price = await screen.findByRole<HTMLInputElement>("spinbutton", {
+      name: /price/i,
+    });
+    expect(price.value).toBe("2.80");
+  });
 });

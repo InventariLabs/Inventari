@@ -240,14 +240,14 @@ export default function WmsReceivingSummary({
         {/* Stock is booked when the summary is closed, not by the last scan. */}
         <p className="mt-4 text-xs text-on-muted">
           {t("receiving.summary.bookingNote", {
-            action: t("receiving.summary.backToDocument"),
+            action: t("scanSession.complete"),
           })}
         </p>
 
         {/* The end of the path said "Done" and led nowhere. It leads back
             to the document, which is where the received lines are. */}
         <Button onClick={close} className="mt-5 w-full">
-          {t("receiving.summary.backToDocument")}
+          {t("scanSession.complete")}
         </Button>
       </SheetBody>
     </Sheet>

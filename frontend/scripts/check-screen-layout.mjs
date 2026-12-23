@@ -3,9 +3,12 @@
  * Controls of one row line up, labels stay on one line, nothing is cut.
  *
  * Judging screens by eye keeps missing a field shifted by a few pixels, so
- * this opens every screen and main form in Chromium at 1440 and 390 px and
- * reads the element boxes (`screen-layout.mjs` holds the rules), in the three
- * maintained languages with the longest labels: Polish, German and French.
+ * this opens every screen and main form in Chromium at five widths and reads
+ * the element boxes (`screen-layout.mjs` holds the rules): at 1440 and 390 px
+ * in the three maintained languages with the longest labels, Polish, German
+ * and French; at 1024, 768 and 320 px in German alone, to keep it short. The
+ * records it opens are long but plausible, or have nothing optional filled in
+ * (`screen-layout-screens.mjs`).
  *
  * It serves the built `dist/` against the running stack, as the phone budget
  * does, and signs in to the QA organization of `manage.py qa fixture
@@ -46,15 +49,18 @@ const API = process.env.LAYOUT_API ?? "http://127.0.0.1:8000";
 const EMAIL = "qa-one@example.com";
 const PASSWORD = "QaFixture123";
 const PAGES = Number(process.env.LAYOUT_PAGES ?? 5);
-const LANGUAGES = ["pl", "de", "fr"];
-const WIDTHS = {
-  1440: { viewport: { width: 1440, height: 900 } },
-  390: {
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-  },
-};
+const LANGUAGES = ["pl", "fr", "de"];
+/**
+ * A screen is opened once on each device and then narrowed, which costs a
+ * reflow instead of another load. 1024 and 768 px are the first pixel of a
+ * wider layout (`lg`, `md`), where it has the least room; the last pixel
+ * before each is the roomiest of the narrower one.
+ */
+const DEVICES = [
+  { height: 900, widths: [1440, 1024, 768] },
+  { height: 844, widths: [390, 320], isMobile: true, hasTouch: true },
+];
+const WIDTHS = DEVICES.flatMap((device) => device.widths);
 
 const args = process.argv.slice(2);
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
@@ -157,21 +163,26 @@ const navigate = (page, path) =>
     dispatchEvent(new PopStateEvent("popstate"));
   }, path);
 
-/** The faults of what is on screen, in each language, by key. */
-async function measure(page, pending, screen, width) {
-  const faults = new Map();
-  await setLanguage(page, "cimode");
-  await settle(page, pending);
-  await page.evaluate(nameElements, NAME_ATTRIBUTE);
-  for (const language of LANGUAGES) {
+/** The faults of what is on screen, in each of `languages`, by key. */
+async function measure(page, pending, screen, width, languages) {
+  const read = async (language) => {
     await setLanguage(page, language);
     await settle(page, pending);
-    for (const fault of await page.evaluate(measureLayout, NAME_ATTRIBUTE)) {
+    return page.evaluate(measureLayout, NAME_ATTRIBUTE);
+  };
+  const faults = new Map();
+  for (const language of languages) {
+    if ((await read(language)).length === 0) continue;
+    // Only a fault needs names, and they come from the translation keys. Taken
+    // here, they cover what this width or language has just drawn.
+    await setLanguage(page, "cimode");
+    await settle(page, pending);
+    await page.evaluate(nameElements, NAME_ATTRIBUTE);
+    for (const fault of await read(language)) {
       const key = faultKey(screen, width, fault);
       if (!faults.has(key)) faults.set(key, `${fault.detail} (${language})`);
     }
   }
-  await setLanguage(page, "en");
   return faults;
 }
 
@@ -181,6 +192,13 @@ const countFields = (page) =>
     .locator('[role="dialog"], [role="alertdialog"], input, select, textarea')
     .filter({ visible: true })
     .count();
+
+/** A dialog, or, where a form opens in the page, more fields than without it. */
+const formIsOpen = async (page, fieldsBefore) =>
+  (await page
+    .locator('[role="dialog"], [role="alertdialog"]')
+    .filter({ visible: true })
+    .count()) > 0 || (await countFields(page)) > fieldsBefore;
 
 /**
  * Press the button named `name`, from the menu a phone folds it into when it
@@ -209,10 +227,14 @@ async function openForm(page, name) {
   }
 }
 
-/** One screen, or one dialog of it, on a page where the application runs. */
+const resize = ({ page, device }, width) =>
+  page.setViewportSize({ width, height: device.height });
+
+/** One screen, or one dialog of it, at every width of the device. */
 async function visit(worker, job) {
-  const { page, pending, origin, ids, width } = worker;
+  const { page, pending, origin, ids, device } = worker;
   const address = job.path.replace(/:(\w+)/g, (_, name) => ids[name]);
+  await resize(worker, device.widths[0]);
   if (job.signedOut) {
     await page.goto(`${origin}${address}`);
   } else {
@@ -221,15 +243,35 @@ async function visit(worker, job) {
     await navigate(page, address);
   }
   await heading(page, 15_000);
+  // The buttons are found by their English names.
+  await setLanguage(page, "en");
   await settle(page, pending);
+  const fieldsBefore = await countFields(page);
   if (job.button) await openForm(page, job.button);
   if (job.button) await settle(page, pending);
-  return measure(page, pending, job.screen, width);
+  const faults = new Map();
+  for (const [i, width] of device.widths.entries()) {
+    if (i > 0) {
+      await resize(worker, width);
+      await settle(page, pending);
+      // A table that becomes cards takes the form its row had opened with it.
+      if (job.button && !(await formIsOpen(page, fieldsBefore))) {
+        await setLanguage(page, "en");
+        await openForm(page, job.button);
+      }
+    }
+    const languages = i === 0 ? LANGUAGES : ["de"];
+    const found = await measure(page, pending, job.screen, width, languages);
+    found.forEach((detail, key) => faults.set(key, detail));
+  }
+  return faults;
 }
 
-async function openWorker(browser, origin, ids, width, signedOut) {
+async function openWorker(browser, origin, ids, device, signedOut) {
+  const { height, widths, ...touch } = device;
   const context = await browser.newContext({
-    ...WIDTHS[width],
+    ...touch,
+    viewport: { width: widths[0], height },
     locale: "en-US",
     reducedMotion: "reduce",
   });
@@ -247,7 +289,7 @@ async function openWorker(browser, origin, ids, width, signedOut) {
   const pages = [];
   for (let i = 0; i < (signedOut ? 1 : PAGES); i++) {
     const page = await context.newPage();
-    const worker = { page, pending: watchRequests(page), origin, ids, width };
+    const worker = { page, pending: watchRequests(page), origin, ids, device };
     const start = signedOut ? "/login" : "/launcher";
     await visitWithRetry(worker, start, async (_, path) => {
       await page.goto(`${origin}${path}`);
@@ -269,7 +311,7 @@ async function sweep(workers, jobs, found, broken) {
           faults.forEach((detail, key) => found.set(key, detail));
         } catch (error) {
           broken.push(
-            `${job.screen} @${worker.width}: ${error.message.split("\n")[0]}`,
+            `${job.screen} @${worker.device.widths[0]}: ${error.message.split("\n")[0]}`,
           );
         }
       }
@@ -321,7 +363,7 @@ const broken = [];
 const browser = await chromium.launch();
 try {
   await Promise.all(
-    Object.keys(WIDTHS).map(async (width) => {
+    DEVICES.map(async (device) => {
       for (const [signedOut, list] of [
         [false, jobs.filter(wanted)],
         [true, signedOutJobs.filter(wanted)],
@@ -331,7 +373,7 @@ try {
           browser,
           origin,
           ids,
-          width,
+          device,
           signedOut,
         );
         await sweep(workers, list, found, broken);
@@ -350,7 +392,7 @@ const verdict = judgeFaults(found, exceptions);
 const seconds = Math.round((Date.now() - started) / 1000);
 const count = jobs.filter(wanted).length + signedOutJobs.filter(wanted).length;
 console.log(
-  `check:layout: ${count} screens and forms at ${Object.keys(WIDTHS).join(" and ")} px ` +
+  `check:layout: ${count} screens and forms at ${WIDTHS.join(", ")} px ` +
     `in ${LANGUAGES.join(", ")}: ${seconds} s, ${verdict.faults.length} faults.`,
 );
 

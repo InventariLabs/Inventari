@@ -17,7 +17,9 @@
     "issuedByUnknown": "Konto inzwischen entfernt",
     "noExpiry": "Läuft nicht ab",
     "notUsedYet": "Noch nicht benutzt",
-    "revokedTrace": "Ein widerrufener Schlüssel verlässt diese Liste. Der Widerruf steht im Prüfprotokoll.",
+    "revoked": "Widerrufen",
+    "revokedOn": "Widerrufen am {{date}}",
+    "revokedTrace": "Ein widerrufener Schlüssel bleibt in dieser Liste und funktioniert nicht mehr. Wer einen Schlüssel hier widerrufen hat, steht im Prüfprotokoll.",
     "revokedTraceLink": "Prüfprotokoll öffnen",
     "permissions": "Berechtigungen",
     "noPermissions": "Keine Berechtigungen"

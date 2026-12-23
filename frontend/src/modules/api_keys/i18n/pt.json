@@ -17,7 +17,9 @@
     "issuedByUnknown": "Conta já removida",
     "noExpiry": "Não expira",
     "notUsedYet": "Ainda não usada",
-    "revokedTrace": "Uma chave revogada sai desta lista. A revogação fica registrada no log de auditoria.",
+    "revoked": "Revogada",
+    "revokedOn": "Revogada em {{date}}",
+    "revokedTrace": "Uma chave revogada permanece nesta lista e não funciona mais. O log de auditoria mostra quem revogou uma chave aqui.",
     "revokedTraceLink": "Abrir o log de auditoria",
     "permissions": "Permissões",
     "noPermissions": "Sem permissões"

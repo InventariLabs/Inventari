@@ -583,6 +583,7 @@
     "discrepancySummaryWithNote": "{{code}}: {{reason}}",
     "discrepancySummaryCodeOnly": "{{code}}",
     "heldQuantitySummary": "En cuarentena: {{quantity}} {{unit}}",
+    "unscannedSummary": "Sin escanear: {{quantity}} {{unit}}",
     "landedElsewhere": "Ubicado en {{location}}",
     "takenFrom": "Se retira de {{location}}",
     "lineLocation": "Ubicación: {{location}}",
@@ -948,6 +949,11 @@
       "skipped": "Omitido"
     },
     "full_pick": "Recoger la cantidad completa",
+    "fill_confirm": {
+      "title": "¿Confirmar sin escanear?",
+      "message": "{{product}}: {{qty}} {{uom}} sin escanear. La línea contará como preparada por completo y esa cantidad quedará marcada como no escaneada.",
+      "confirm": "Confirmar todo"
+    },
     "short_pick": "Faltante",
     "short_pick_title": "Faltante",
     "short_pick_description": "Esperado {{expected}} · escaneado {{scanned}} · restante {{remaining}}",
@@ -973,7 +979,6 @@
     "discard_confirm_title": "¿Descartar los escaneos?",
     "discard_confirm_message": "Todo lo recogido en esta sesión vuelve a quedar pendiente. No se puede deshacer.",
     "close": "Cerrar",
-    "completeAndBook": "Completar y contabilizar",
     "start_picking": "Escanear preparación",
     "print_list": "Imprimir lista de picking",
     "print_list_failed": "No se pudo crear la lista de picking",
@@ -981,13 +986,17 @@
     "summary_subtitle": "{{picked}} de {{total}} líneas recogidas por completo",
     "summary_picked": "{{count}} recogidos",
     "summary_short": "{{count}} faltantes",
+    "summary_remainder": {
+      "backorder": "Faltante: {{qty}} {{uom}} – pedido pendiente",
+      "order": "Faltante: {{qty}} {{uom}} – sigue en el pedido",
+      "closed": "Faltante: {{qty}} {{uom}} – no se enviará"
+    },
     "summary_skipped": "{{count}} omitidos",
     "toast": {
       "document_closed": "Este documento fue completado o cancelado.",
       "all_picked": "Todas las líneas ya se han recogido.",
       "picked": "{{product}} — {{qty}} {{uom}} pickeado",
-      "not_found": "Ningún producto tiene el código {{code}}",
-      "not_found_hint": "Asígnalo al producto en su formulario de edición, en el campo «Código de producto», y vuelve a escanear.",
+      "not_found": "Ningún producto tiene el código {{code}}, así que no se ha contado nada. Comprueba que has cogido el producto de la lista. Si es así, confírmalo a mano en su línea y pasa el código a quien gestiona los productos.",
       "not_in_document": "{{product}} no está en esta salida",
       "already_picked": "{{product}} ya pickeado: {{qty}} de {{expected}} {{uom}}",
       "line_skipped": "{{product}} se omitió — deshaga la omisión para prepararlo",
@@ -1047,7 +1056,7 @@
       "note": "Recoger no completa un documento. Abre cada uno para empaquetarlo y completarlo."
     },
     "pack": "Embalar",
-    "bookingNote": "«Completar y contabilizar» completa el documento y contabiliza el stock. Salir de este resumen de otra forma deja el documento abierto, tal como se preparó.",
+    "bookingNote": "«{{action}}» completa el documento y contabiliza el stock. Salir de este resumen de otra forma deja el documento abierto, tal como se preparó.",
     "floorShelf": {
       "takeFrom": "Tomar de",
       "takeTo": "Llevar la mercancía a"
@@ -1168,15 +1177,16 @@
       "active": "Activo"
     },
     "placeholders": {
-      "product_template": "Opcional: elegir producto",
-      "category": "Opcional — seleccione una categoría",
-      "context_tag": "Opcional — selecciona un grupo de categorías",
-      "location_type": "Opcional — elegir un tipo",
+      "product_template": "Elegir producto",
+      "category": "Seleccione una categoría",
+      "context_tag": "Selecciona un grupo de categorías",
+      "location_type": "Elegir un tipo",
       "target_location": "Seleccionar ubicación destino"
     },
     "match": {
+      "missing": "al menos una condición",
       "section": "Condiciones de coincidencia",
-      "any_hint": "La regla toma la mercancía que cumple cualquiera de las condiciones: cada condición que añadas la amplía.",
+      "any_hint": "Rellena al menos una. La regla toma la mercancía que cumple cualquiera de las condiciones: cada condición que añadas la amplía.",
       "summary_prefix": "Esta regla se aplica cuando:",
       "or": "o",
       "specificity": "Si coincide más de una, gana la más específica: {{winner}}."
@@ -1216,8 +1226,6 @@
       "moreShelves_other": "+{{count}} ubicaciones más si se llena"
     },
     "errors": {
-      "target_required": "La ubicación destino es obligatoria",
-      "match_key_required": "Se requiere al menos una condición",
       "priority_invalid": "La prioridad debe ser un número no negativo",
       "save_failed": "Error al guardar la regla de almacenamiento"
     },
@@ -1469,8 +1477,7 @@
       "all_received": "Todas las líneas ya se han recibido.",
       "lot_too_small": "El lote {{lot}} no cubre esta cantidad.",
       "received": "{{product}}: {{qty}} {{uom}} recibidos",
-      "not_found": "Ningún producto tiene el código {{code}}",
-      "not_found_hint": "Asígnalo al producto en su formulario de edición, en el campo «Código de producto», y vuelve a escanear.",
+      "not_found": "Ningún producto tiene el código {{code}}, así que no se ha contado nada. Si es un producto de la lista, confírmalo a mano en su línea; si no, apártalo. Pasa el código a quien gestiona los productos.",
       "not_in_document": "{{product}} no está en esta entrega. Termina esta y después recíbelo en una nueva recepción desde «Recepción de mercancías».",
       "already_received": "{{product}} ya recibido: {{qty}} de {{expected}} {{uom}}",
       "undo": "Revertido {{product}}",
@@ -1538,7 +1545,6 @@
     "summary": {
       "title": "Revise y contabilice la recepción",
       "total": "{{received}} de {{expected}} {{unit}} recibidas",
-      "backToDocument": "Completar y registrar el stock",
       "bookingNote": "«{{action}}» completa el documento y contabiliza el stock. Salir de este resumen de otra forma deja el documento abierto, tal como se recibió.",
       "skippedUndo": "Deshacer omisión",
       "skippedBackorder": "Pedido pendiente",
@@ -1600,7 +1606,7 @@
     "closed": "Se descartaron los escaneos de la sesión.",
     "finishedReceiving": "El escaneo de la recepción ha terminado, pero aún no se ha registrado stock: el documento lo registra al completarse.",
     "finishedPicking": "El escaneo de la preparación ha terminado, pero aún no se ha registrado stock: el documento lo registra al completarse.",
-    "finishedPacking": "El escaneo de la preparación ha terminado, pero aún no se ha registrado stock: completa la salida en el paso «Embalaje» de abajo, después de embalar si hace falta.",
+    "finishedPacking": "El escaneo de la preparación ha terminado, pero aún no se ha registrado stock: pulsa «{{action}}» en el paso «Embalaje» de abajo, después de embalar si hace falta.",
     "answerSkipped": "Responder a las líneas omitidas",
     "nothingCountedTitle": "No se recibió nada. ¿Completar la recepción?",
     "nothingCountedMessage": "No se registrará nada: cada línea quedará como faltante. La mercancía sin pedido pasa a un pedido pendiente; la cantidad pedida sigue pendiente en su pedido.",
@@ -1742,7 +1748,7 @@
   },
   "packing": {
     "title": "Embalaje",
-    "subtitle": "Opcional: ponga la mercancía preparada en paquetes, imprima un albarán y una etiqueta para cada uno y luego complete la salida.",
+    "subtitle": "Opcional: coloca las mercancías preparadas en bultos, imprime un albarán y una etiqueta para cada uno y después pulsa «{{action}}».",
     "subtitleReadOnly": "La mercancía preparada y sus paquetes, con el albarán y la etiqueta de cada uno.",
     "subtitleShipped": "Lo que se envió, paquete a paquete, con el albarán y la etiqueta de cada uno.",
     "packAll": "Todo en un paquete",
@@ -1762,7 +1768,6 @@
     "slipAll": "Todos los albaranes",
     "remove": "Quitar paquete",
     "removeLine": "Sacar {{product}} de {{code}}",
-    "complete": "Completar salida",
     "pack": "Embalar",
     "quantity": "Cantidad",
     "intoPackage": "En el paquete {{code}}",

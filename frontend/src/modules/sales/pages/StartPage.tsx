@@ -210,11 +210,18 @@ function StartBody({
 
       {data.todo.length > 0 ? (
         <Card className="p-0">
-          <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4">
-            <h2 className="text-base font-semibold">
-              {t("start.todo")}{" "}
-              <span className="text-on-muted">{data.todo.length}</span>
-            </h2>
+          {/* The hint stays under its heading: the filter stands beside the
+              two, so its height moves neither. */}
+          <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-4">
+            <div className="min-w-0 flex-[1_1_240px]">
+              <h2 className="m-0 text-base font-semibold">
+                {t("start.todo")}{" "}
+                <span className="text-on-muted">{data.todo.length}</span>
+              </h2>
+              <p className="m-0 mt-1 text-sm text-on-muted">
+                {t("start.todoHint")}
+              </p>
+            </div>
             <div className="w-48">
               <NativeSelect
                 label={t("start.filter")}
@@ -231,9 +238,6 @@ function StartBody({
               </NativeSelect>
             </div>
           </div>
-          <p className="px-4 pb-2 pt-1 text-sm text-on-muted">
-            {t("start.todoHint")}
-          </p>
           <ul className="m-0 list-none p-0">
             {todo.map((item) =>
               item.kind === "confirm" ? (

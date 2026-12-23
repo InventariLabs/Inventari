@@ -22,7 +22,7 @@ interface HandedOver {
  * Pack step. A list has none of that, so a one-document session started from
  * one — a single ticked row, a selection the stock check narrowed to one, or
  * Resume — hands the document to its page: Pack lands on the Pack step, and
- * Complete and book on the page completing it with the carrier the summary
+ * Complete and post stock on the page completing it with the carrier the summary
  * took. A session over several documents leaves each picked and open, and the
  * list stays where it is.
  */

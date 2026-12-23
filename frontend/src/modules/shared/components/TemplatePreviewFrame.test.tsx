@@ -1,5 +1,4 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -17,6 +16,24 @@ const renderFrame = () =>
       <TemplatePreviewFrame module="warehouse" bodyHtml="<h1>x</h1>" />
     </QueryClientProvider>,
   );
+
+/** jsdom lays nothing out, so the width the frame measures is stated here. */
+const inFrameOfWidth = async (width: number, run: () => Promise<void>) => {
+  const clientWidth = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    "clientWidth",
+  );
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get: () => width,
+  });
+  try {
+    await run();
+  } finally {
+    if (clientWidth)
+      Object.defineProperty(HTMLElement.prototype, "clientWidth", clientWidth);
+  }
+};
 
 const axiosError = (detail: unknown, status = 422) =>
   Object.assign(new Error("Request failed with status code " + status), {
@@ -86,15 +103,8 @@ describe("TemplatePreviewFrame — a failed render says why", () => {
 
   it("scales by the frame's own width", async () => {
     vi.mocked(templatesApi.preview).mockResolvedValue("<html>ok</html>");
-    const clientWidth = Object.getOwnPropertyDescriptor(
-      HTMLElement.prototype,
-      "clientWidth",
-    );
-    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
-      configurable: true,
-      get: () => 397,
-    });
-    try {
+
+    await inFrameOfWidth(397, async () => {
       renderFrame();
 
       const frame = (await screen.findByTitle(
@@ -102,25 +112,42 @@ describe("TemplatePreviewFrame — a failed render says why", () => {
       )) as HTMLIFrameElement;
       await vi.waitFor(() => expect(frame.style.transform).toBe("scale(0.5)"));
       expect(frame.style.height).toBe("200%");
+    });
+  });
+
+  it("offers a narrow frame the sheet at its own size, and back", async () => {
+    vi.mocked(templatesApi.preview).mockResolvedValue("<html>ok</html>");
+
+    await inFrameOfWidth(397, async () => {
+      renderFrame();
+      const frame = (await screen.findByTitle(
+        /template/i,
+      )) as HTMLIFrameElement;
 
       // Half size cannot be read: the sheet opens at paper size, scrolled.
-      const user = userEvent.setup();
-      await user.click(
-        screen.getByRole("button", { name: "Show at full size" }),
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Show at full size" }),
       );
       expect(frame.style.transform).toBe("scale(1)");
       expect(frame.parentElement).toHaveClass("overflow-auto");
 
-      await user.click(screen.getByRole("button", { name: "Fit to width" }));
+      fireEvent.click(screen.getByRole("button", { name: "Fit to width" }));
       expect(frame.style.transform).toBe("scale(0.5)");
-    } finally {
-      if (clientWidth)
-        Object.defineProperty(
-          HTMLElement.prototype,
-          "clientWidth",
-          clientWidth,
-        );
-    }
+      expect(frame.parentElement).toHaveClass("overflow-hidden");
+    });
+  });
+
+  it("offers no zoom where the sheet already fits", async () => {
+    vi.mocked(templatesApi.preview).mockResolvedValue("<html>ok</html>");
+
+    await inFrameOfWidth(900, async () => {
+      renderFrame();
+
+      await screen.findByTitle(/template/i);
+      expect(
+        screen.queryByRole("button", { name: "Show at full size" }),
+      ).toBeNull();
+    });
   });
 });
 

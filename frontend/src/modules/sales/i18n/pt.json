@@ -658,7 +658,8 @@
       "OTHER": "Outro"
     },
     "notes": "Nota",
-    "save": "Registar a devolução"
+    "save": "Registar a devolução",
+    "missingQuantity": "uma quantidade devolvida"
   },
   "standing": {
     "title": "Pedidos recorrentes",
@@ -690,7 +691,8 @@
     "everyDays_other": "a cada {{count}} dias",
     "everyWeeks_one": "todas as semanas",
     "everyWeeks_many": "a cada {{count}} semanas",
-    "everyWeeks_other": "a cada {{count}} semanas"
+    "everyWeeks_other": "a cada {{count}} semanas",
+    "missingLines": "todas as linhas do pedido"
   },
   "incoming": {
     "sent": "{{who}} · enviado {{when}}",

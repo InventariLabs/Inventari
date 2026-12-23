@@ -80,7 +80,8 @@
     "discardTitle": "Descartar o que você preencheu?",
     "discardMessage": "Tudo o que você preencheu neste formulário será perdido. Isso não pode ser desfeito.",
     "discardConfirm": "Descartar",
-    "discardCancel": "Continuar editando"
+    "discardCancel": "Continuar editando",
+    "fillIn": "Falta preencher: {{fields}}."
   },
   "templates": {
     "add": "Adicionar modelo",
@@ -120,6 +121,7 @@
     "import": "Importar modelo",
     "imported": "\"{{name}}\" importado.",
     "preview_unavailable": "Não foi possível exibir a prévia por causa de um problema no servidor. O layout em si pode estar correto.",
+    "noneTitle": "Ainda não há modelos",
     "preview_full_size": "Ver em tamanho real",
     "preview_fit_width": "Ajustar à largura"
   },
@@ -1175,7 +1177,6 @@
         "title": "Senha",
         "hint": "Depois da alteração, você entra novamente com a nova senha. Todos os outros dispositivos também são desconectados.",
         "current": "Senha atual",
-        "currentRequired": "Informe sua senha atual.",
         "currentWrong": "A senha atual não está correta.",
         "submit": "Alterar senha",
         "demoLocked": "Esta é a demonstração pública, então a senha não pode ser alterada aqui. A demonstração é apagada toda noite."
@@ -1396,6 +1397,7 @@
     "noScreensHint": "Funciona em segundo plano — não traz páginas próprias, então nada aparecerá no menu de aplicativos.",
     "offConsequencesApiKeys": "Todas as chaves de API emitidas nesta organização param de funcionar imediatamente. Tudo o que usa uma — um script, uma automação, outro sistema — passa a ser recusado, e você não poderá ver nem revogar as chaves até este módulo ser ativado novamente.",
     "offConsequencesGeneral": "As telas dele desaparecem em todos os lugares, mas os dados ficam — ativar o módulo novamente traz tudo de volta.",
+    "offConsequencesMcpServer": "Cada assistente conectado com uma chave de API perde o acesso imediatamente. As chaves em si não são revogadas, então ativar o módulo novamente devolve o acesso aos mesmos assistentes. Para cortar um deles de vez, revogue a chave dele.",
     "offConsequencesWebhooks": "Os envios para todos os endpoints param imediatamente, inclusive os que aguardam nova tentativa. Os endpoints em si são mantidos, então ativar novamente retoma o envio para os mesmos endereços.",
     "onResumesGeneral_one": "{{count}} registro salvo volta a funcionar assim que isto for ativado.",
     "onResumesGeneral_other": "{{count}} registros salvos voltam a funcionar assim que isto for ativado.",
@@ -1566,7 +1568,7 @@
   },
   "import": {
     "title": "Importar produtos",
-    "genericFormat": "XLSX/CSV genérico",
+    "genericFormat": "Arquivo XLSX/CSV",
     "genericFormatHint": "Envie qualquer planilha",
     "noteTitle": "Observação importante",
     "noteBody": "Verifique se o arquivo tem uma linha de cabeçalho. As colunas são associadas automaticamente quando possível, e você pode ajustá-las na próxima etapa.",

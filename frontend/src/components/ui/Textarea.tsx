@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { isMarkedInvalid } from "./isMarkedInvalid";
 import { RequiredStar } from "./fieldLabel";
 import { LengthLimitNote } from "./LengthLimitNote";
 import { useLengthLimit } from "./useLengthLimit";
@@ -23,6 +24,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       required,
       "aria-required": ariaRequired,
       "aria-describedby": describedBy,
+      "aria-invalid": ariaInvalid,
       ...props
     },
     ref,
@@ -37,6 +39,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const textareaId = id ?? generatedId;
     const limit = useLengthLimit(props.value, props.maxLength);
     const error = givenError ?? limit.over;
+    const invalid = isMarkedInvalid(error, ariaInvalid);
     const errorId = `${textareaId}-error`;
     const limitId = `${textareaId}-limit`;
     const describedByIds =
@@ -65,7 +68,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={textareaId}
           required={required}
           aria-required={requiredMark || undefined}
-          aria-invalid={error ? true : props["aria-invalid"]}
+          aria-invalid={error ? true : ariaInvalid}
           aria-describedby={describedByIds}
           className={cn(
             "flex w-full rounded-lg border border-border bg-surface-card px-3 py-2 text-sm text-on placeholder:text-on-muted",
@@ -73,7 +76,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             "transition-all duration-200",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             "min-h-24 resize-y",
-            error &&
+            invalid &&
               "border-red-500 focus:ring-red-500/20 focus:border-red-500",
             className,
           )}

@@ -170,6 +170,7 @@
       "title": "Concluir este lote?",
       "description": "Consome os ingredientes listados e põe no estoque o que foi feito. Enquanto nada disso tiver sido usado, \"Desfazer a conclusão\" reverte.",
       "actualQtyLabel": "Quanto saiu",
+      "actualQtyPositive": "Informe uma quantidade maior que zero.",
       "madeOnLabel": "Dia de fabricação",
       "actualQtyHint": "Pese ou conte o que saiu; o plano era {{planned}}. Os ingredientes usados indicam-se abaixo.",
       "heldBatch": "O produto entrará neste lote e ficará indisponível até ser liberado.",

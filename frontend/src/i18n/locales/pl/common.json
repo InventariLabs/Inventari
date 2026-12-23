@@ -80,7 +80,8 @@
     "discardTitle": "Odrzucić wpisane dane?",
     "discardMessage": "Wszystko, co wpisano w tym formularzu, zostanie utracone. Tej operacji nie można cofnąć.",
     "discardConfirm": "Odrzuć",
-    "discardCancel": "Wróć do edycji"
+    "discardCancel": "Wróć do edycji",
+    "fillIn": "Uzupełnij: {{fields}}."
   },
   "templates": {
     "add": "Dodaj szablon",
@@ -122,6 +123,7 @@
     "import": "Importuj szablon",
     "imported": "Zaimportowano szablon „{{name}}”.",
     "preview_unavailable": "Nie udało się wygenerować podglądu z powodu błędu serwera. Sam układ może być poprawny.",
+    "noneTitle": "Nie ma jeszcze szablonów",
     "preview_full_size": "Pokaż w pełnym rozmiarze",
     "preview_fit_width": "Dopasuj do szerokości"
   },
@@ -1179,7 +1181,6 @@
         "title": "Hasło",
         "hint": "Po zmianie zalogujesz się ponownie nowym hasłem. Pozostałe urządzenia też zostaną wylogowane.",
         "current": "Obecne hasło",
-        "currentRequired": "Wpisz obecne hasło.",
         "currentWrong": "Obecne hasło jest nieprawidłowe.",
         "submit": "Zmień hasło",
         "demoLocked": "To publiczne demo, więc hasła nie można tu zmienić. Demo jest czyszczone co noc."
@@ -1468,6 +1469,7 @@
     "noScreensHint": "Działa w tle — nie wnosi własnych stron, więc nic nie pojawi się w menu.",
     "offConsequencesApiKeys": "Każdy klucz API wydany w tej organizacji natychmiast przestanie działać. Wszystko, co z niego korzysta — skrypt, automatyka, inny system — zacznie dostawać odmowy, a kluczy nie zobaczysz ani nie odbierzesz, dopóki nie włączysz modułu z powrotem.",
     "offConsequencesGeneral": "Jego ekrany znikają wszędzie, ale dane zostają — ponowne włączenie modułu przywraca wszystko.",
+    "offConsequencesMcpServer": "Każdy asystent połączony kluczem API natychmiast straci dostęp. Same klucze nie zostaną odwołane, więc ponowne włączenie modułu wpuści tych samych asystentów. Aby odciąć któregoś na stałe, odwołaj jego klucz.",
     "offConsequencesWebhooks": "Do żadnego punktu końcowego nie pójdzie już nic, łącznie z tym, co czeka na ponowienie. Same punkty końcowe zostają, więc ponowne włączenie wznowi wysyłkę pod te same adresy.",
     "onResumesGeneral_few": "{{count}} zapisane rzeczy zaczną znów działać, gdy tylko moduł zostanie włączony.",
     "onResumesGeneral_many": "{{count}} zapisanych rzeczy zacznie znów działać, gdy tylko moduł zostanie włączony.",
@@ -1650,7 +1652,7 @@
   },
   "import": {
     "title": "Importuj produkty",
-    "genericFormat": "Ogólny XLSX/CSV",
+    "genericFormat": "Plik XLSX/CSV",
     "genericFormatHint": "Wgraj dowolny arkusz",
     "noteTitle": "Ważna uwaga",
     "noteBody": "Upewnij się, że plik ma wiersz nagłówka. Kolumny zostaną dopasowane automatycznie tam, gdzie to możliwe — w kolejnym kroku możesz je poprawić.",

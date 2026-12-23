@@ -158,7 +158,7 @@ describe("UnitConversionsPage — a refused save names its field", () => {
     openAddForm();
     type(/^Display name/, "Flour");
     type(/^Source unit/, "cup");
-    type("Metric quantity", "-1");
+    type(/^Metric quantity/, "-1");
     fireEvent.click(
       screen.getAllByRole("button", { name: "Add conversion" }).at(-1)!,
     );
@@ -173,14 +173,12 @@ describe("UnitConversionsPage — a refused save names its field", () => {
   it("names the field an added row leaves empty", () => {
     openAddForm();
     type(/^Source unit/, "cup");
-    type("Metric quantity", "5");
+    type(/^Metric quantity/, "5");
     fireEvent.click(
       screen.getAllByRole("button", { name: "Add conversion" }).at(-1)!,
     );
 
-    expect(toast.error).toHaveBeenCalledWith(
-      "Display name (e.g. Flour, wheat): Required",
-    );
+    expect(toast.error).toHaveBeenCalledWith("Display name: Required");
     expect(mutations.create).not.toHaveBeenCalled();
   });
 

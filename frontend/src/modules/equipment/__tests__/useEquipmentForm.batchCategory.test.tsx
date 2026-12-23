@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
+import { toast } from "sonner";
 import { useEquipmentForm } from "../hooks/useEquipmentForm";
 import { onePage } from "@/test/mocks/page";
 
@@ -76,5 +77,21 @@ describe("useEquipmentForm — a batch asks for the category as one asset does",
 
     await waitFor(() => expect(batches).toHaveLength(1));
     expect(batches[0]).toMatchObject({ category_id: LAPTOPS.id });
+  });
+
+  it("names every field that is still empty, not only the first", async () => {
+    server.use(
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(onePage([LAPTOPS])),
+      ),
+    );
+    const { result } = renderForm();
+    await waitFor(() => expect(result.current.categoryRequired).toBe(true));
+
+    await act(async () => {
+      await result.current.handleBulkSubmit([{ serial_number: "SN-1" }]);
+    });
+
+    expect(toast.error).toHaveBeenCalledWith("Fill in: Category, Location.");
   });
 });

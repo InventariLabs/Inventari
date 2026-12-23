@@ -666,7 +666,8 @@
       "OTHER": "Inny"
     },
     "notes": "Notatka",
-    "save": "Zapisz zwrot"
+    "save": "Zapisz zwrot",
+    "missingQuantity": "zwracaną ilość"
   },
   "standing": {
     "title": "Zamówienia stałe",
@@ -702,7 +703,8 @@
     "everyWeeks_one": "co tydzień",
     "everyWeeks_few": "co {{count}} tygodnie",
     "everyWeeks_many": "co {{count}} tygodni",
-    "everyWeeks_other": "co {{count}} tygodnia"
+    "everyWeeks_other": "co {{count}} tygodnia",
+    "missingLines": "wszystkie pozycje zamówienia"
   },
   "incoming": {
     "sent": "{{who}} · wysłane {{when}}",

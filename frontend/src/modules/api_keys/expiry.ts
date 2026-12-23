@@ -19,7 +19,8 @@ export function isKeyExpired(
 }
 
 /**
- * Live keys first, expired ones after, each group in the order it arrived.
+ * Live keys first, then expired, then revoked, each group in the order it
+ * arrived.
  *
  * Five keys rendered with identical classes and no badge left the only
  * difference in one date cell the reader had to compare against today. The
@@ -30,7 +31,9 @@ export function liveKeysFirst(
   keys: ApiKey[],
   now: number = Date.now(),
 ): ApiKey[] {
-  const live = keys.filter((key) => !isKeyExpired(key.expires_at, now));
-  const expired = keys.filter((key) => isKeyExpired(key.expires_at, now));
-  return [...live, ...expired];
+  const usable = keys.filter((key) => key.is_active);
+  const live = usable.filter((key) => !isKeyExpired(key.expires_at, now));
+  const expired = usable.filter((key) => isKeyExpired(key.expires_at, now));
+  const revoked = keys.filter((key) => !key.is_active);
+  return [...live, ...expired, ...revoked];
 }

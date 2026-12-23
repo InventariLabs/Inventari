@@ -17,7 +17,9 @@
     "issuedByUnknown": "Konto już usunięte",
     "noExpiry": "Nie wygasa",
     "notUsedYet": "Jeszcze nieużywany",
-    "revokedTrace": "Odwołany klucz znika z tej listy. Odwołanie zostaje zapisane w dzienniku audytu.",
+    "revoked": "Odwołany",
+    "revokedOn": "Odwołano {{date}}",
+    "revokedTrace": "Odwołany klucz zostaje na tej liście i już nie działa. Kto odwołał klucz na tym ekranie, sprawdzisz w dzienniku audytu.",
     "revokedTraceLink": "Otwórz dziennik audytu",
     "permissions": "Uprawnienia",
     "noPermissions": "Bez uprawnień"

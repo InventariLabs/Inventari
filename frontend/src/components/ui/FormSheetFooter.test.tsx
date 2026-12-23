@@ -67,3 +67,20 @@ describe("FormSheetFooter", () => {
     expect(props.onSubmit).toHaveBeenCalledOnce();
   });
 });
+
+describe("FormSheetFooter with fields still to fill", () => {
+  it("names them and ties the line to the submit button", () => {
+    renderFooter({ submitDisabled: true, missing: ["Reason", "Notes"] });
+    expect(
+      screen.getByRole("button", { name: "Create" }),
+    ).toHaveAccessibleDescription("Fill in: Reason, Notes.");
+  });
+
+  it("says nothing once nothing is missing", () => {
+    renderFooter({ missing: [] });
+    expect(screen.queryByText(/^Fill in:/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create" })).not.toHaveAttribute(
+      "aria-describedby",
+    );
+  });
+});

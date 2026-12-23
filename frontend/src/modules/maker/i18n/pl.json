@@ -172,6 +172,7 @@
       "title": "Zakończyć partię?",
       "description": "Zużyje wymienione składniki i doda na stan to, co wyszło. Dopóki nic z tego, co wyszło, nie zostało zużyte, „Cofnij zakończenie” to wycofa.",
       "actualQtyLabel": "Ile wyszło",
+      "actualQtyPositive": "Wpisz ilość większą od zera.",
       "madeOnLabel": "Dzień wykonania",
       "actualQtyHint": "Zważ albo policz, co wyszło; w planie było {{planned}}. Zużyte składniki wpisujesz niżej.",
       "heldBatch": "Wyrób dołączy do tej partii i pozostanie niedostępny do czasu jej zwolnienia.",

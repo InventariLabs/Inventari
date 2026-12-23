@@ -170,6 +170,7 @@
       "title": "Diese Charge abschließen?",
       "description": "Verbraucht die aufgeführten Zutaten und bucht das Hergestellte in den Bestand. Solange nichts davon verwendet wurde, nimmt „Abschluss zurücknehmen“ das zurück.",
       "actualQtyLabel": "Wie viel herauskam",
+      "actualQtyPositive": "Geben Sie eine Menge größer als null ein.",
       "madeOnLabel": "Herstellungstag",
       "actualQtyHint": "Wiegen oder zählen Sie, was herauskam; geplant waren {{planned}}. Die verbrauchten Zutaten geben Sie unten ein.",
       "heldBatch": "Das Ergebnis kommt in diese Charge und bleibt bis zu ihrer Freigabe nicht verfügbar.",

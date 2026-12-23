@@ -259,7 +259,7 @@ export default function ReplenishSuggestionsModal({
       {/* Header */}
       <div className="px-5 py-5 border-b flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 bg-primary-50 text-on-primary rounded-xl flex items-center justify-center shrink-0">
             <Sparkles size={20} />
           </div>
           <div>
@@ -286,7 +286,7 @@ export default function ReplenishSuggestionsModal({
       <div className="flex-1 overflow-y-auto p-5 space-y-2">
         {isLoading ? (
           <div className="py-12 flex flex-col items-center justify-center gap-3">
-            <Loader2 className="animate-spin text-indigo-600" size={32} />
+            <Loader2 className="animate-spin text-primary-600" size={32} />
             <p className="text-sm font-medium text-on-muted">
               {t("messages.loading")}
             </p>
@@ -314,7 +314,7 @@ export default function ReplenishSuggestionsModal({
                   isSelected
                     ? isUrgent
                       ? "bg-red-50 border-red-100"
-                      : "bg-indigo-50 border-indigo-50"
+                      : "bg-primary-50 border-primary-100"
                     : "bg-transparent border-transparent hover:bg-surface"
                 }`}
               >
@@ -328,7 +328,7 @@ export default function ReplenishSuggestionsModal({
                       checked={isSelected}
                       onChange={() => handleToggleItem(key)}
                       className={`h-5 w-5 shrink-0 rounded-md ${
-                        isUrgent ? "accent-red-600" : "accent-indigo-600"
+                        isUrgent ? "accent-red-600" : "accent-primary-600"
                       }`}
                     />
                     <div className="row-name">
@@ -337,7 +337,7 @@ export default function ReplenishSuggestionsModal({
                           isSelected
                             ? isUrgent
                               ? "text-red-900"
-                              : "text-indigo-900"
+                              : "text-on"
                             : "text-on"
                         }`}
                       >
@@ -423,26 +423,19 @@ export default function ReplenishSuggestionsModal({
 
       {/* Footer */}
       <SheetFooter>
-        <SheetActions className="gap-3">
-          <Button
-            size="content"
-            onClick={onClose}
-            variant="ghost"
-            className="h-12 rounded-xl text-on-secondary font-medium"
-          >
+        <SheetActions>
+          <Button onClick={onClose} variant="outline">
             {t("actions.cancel")}
           </Button>
           <Button
-            size="content"
             onClick={handleConfirm}
             disabled={
               addItemsMutation.isPending ||
               (suggestions.length > 0 && selectedKeys.length === 0)
             }
-            className="h-12 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-md shadow-indigo-100 transition-all active:scale-95 disabled:opacity-50"
           >
             {addItemsMutation.isPending ? (
-              <Loader2 className="animate-spin" size={20} />
+              <Loader2 className="animate-spin" size={16} />
             ) : (
               t("dashboard.addSelected", { count: selectedKeys.length })
             )}

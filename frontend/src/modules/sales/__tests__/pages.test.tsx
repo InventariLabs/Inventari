@@ -302,8 +302,15 @@ describe("the start screen", () => {
   it("keeps the to-do heading at the top of its card, level with the filter", async () => {
     renderPage(<StartPage />);
     const heading = await screen.findByRole("heading", { name: /To do/ });
-    expect(heading.parentElement).toHaveClass("items-start");
-    expect(heading.parentElement).not.toHaveClass("items-end");
+    // The hint shares the heading's column, so the filter's height cannot
+    // push the two apart.
+    const column = heading.parentElement;
+    expect(column).toContainElement(
+      screen.getByText(/What waits for a person/),
+    );
+    expect(column?.parentElement).toHaveClass("items-start");
+    expect(column?.parentElement).not.toHaveClass("items-end");
+    expect(column).not.toContainElement(screen.getByLabelText("Show"));
   });
 
   it("prints the owed due date and the promised delivery in the reader's date format", async () => {

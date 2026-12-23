@@ -942,7 +942,14 @@ describe("the customer's order page", () => {
       await user.click(
         await screen.findByRole("button", { name: "Withdraw order" }),
       );
-      await user.click(screen.getByRole("button", { name: "Yes, withdraw" }));
+      // Both answers are drawn as buttons, side by side under the question.
+      const yes = screen.getByRole("button", { name: "Yes, withdraw" });
+      const keep = screen.getByRole("button", { name: /keep/i });
+      expect(yes).toHaveClass("border");
+      expect(keep).toHaveClass("border");
+      expect(keep.parentElement).toBe(yes.parentElement);
+      expect(yes.parentElement?.children).toHaveLength(2);
+      await user.click(yes);
 
       expect(await screen.findByText(badge)).toBeInTheDocument();
       await waitFor(() => expect(reads).toBeGreaterThan(1));

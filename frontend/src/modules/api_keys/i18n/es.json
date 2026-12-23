@@ -17,7 +17,9 @@
     "issuedByUnknown": "Cuenta ya eliminada",
     "noExpiry": "No caduca",
     "notUsedYet": "Aún sin usar",
-    "revokedTrace": "Una clave revocada sale de esta lista. La revocación queda en el registro de auditoría.",
+    "revoked": "Revocada",
+    "revokedOn": "Revocada el {{date}}",
+    "revokedTrace": "Una clave revocada permanece en esta lista y ya no funciona. El registro de auditoría indica quién revocó una clave aquí.",
     "revokedTraceLink": "Abrir el registro de auditoría",
     "permissions": "Permisos",
     "noPermissions": "Sin permisos"

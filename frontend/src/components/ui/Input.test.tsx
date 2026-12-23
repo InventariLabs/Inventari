@@ -201,3 +201,10 @@ describe("Input at its length limit", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
+
+describe("Input marked invalid by its form", () => {
+  it("draws the red border without carrying the message itself", () => {
+    render(<Input label="Name" aria-invalid />);
+    expect(screen.getByRole("textbox")).toHaveClass("border-red-500");
+  });
+});

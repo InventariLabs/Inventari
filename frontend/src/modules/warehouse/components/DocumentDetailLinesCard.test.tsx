@@ -376,6 +376,25 @@ describe("DocumentDetailLinesCard — quantity column", () => {
     });
   });
 
+  it("marks the pieces of a line that nobody scanned", () => {
+    renderCard(
+      [
+        line({
+          name: "UHT Milk 3.2%",
+          uom: { id: "u-pcs", symbol: "pcs", name: "pieces", rounding: "1" },
+          quantity: "5",
+          expected_quantity: "5",
+          done_quantity: "5",
+          unscanned_quantity: "3.000",
+        }),
+      ],
+      { status: "COMPLETED" },
+    );
+
+    // Once in the table and once in the card.
+    expect(screen.getAllByText("Not scanned: 3 pcs.")).toHaveLength(2);
+  });
+
   it("does not call a lot short while the receipt is still being worked", () => {
     // While a receipt is in progress, done < planned is work left, not a
     // shortage: neither the lot nor the document has said anything is short.

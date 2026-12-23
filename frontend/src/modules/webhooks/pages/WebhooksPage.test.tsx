@@ -16,7 +16,7 @@ import { http, HttpResponse } from "msw";
 
 // Mock react-i18next
 // Mock LoadingSpinner
-vi.mock("../../../components/LoadingSpinner", () => ({
+vi.mock("@/components/LoadingSpinner", () => ({
   default: () => <div data-testid="loading-spinner">Loading…</div>,
 }));
 

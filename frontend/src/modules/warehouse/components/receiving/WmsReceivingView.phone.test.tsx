@@ -2064,6 +2064,44 @@ describe("a scan the delivery does not take, on a phone", () => {
     );
     expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
   });
+
+  it("drops the refused scan's sentence once a count is confirmed on the card", async () => {
+    serveAnswer({ status: "not_found" });
+    server.use(
+      http.post(`${BASE}/start`, () => HttpResponse.json(reopened())),
+      http.post(`${BASE}/session-1/short-receive`, () =>
+        HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          received_quantity: 10,
+          expected_quantity: 10,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        }),
+      ),
+    );
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    scanIntoField("0000000000000", field());
+    const notice = /No product has the code 0000000000000/;
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+
+    const count = within(card).getByRole("spinbutton", {
+      name: "How many of Damson Plums arrived",
+    });
+    await userEvent.clear(count);
+    await userEvent.type(count, "10");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Correct, next" }),
+    );
+
+    expect(
+      await screen.findByRole("region", { name: "Gouda Cheese" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
 });
 
 describe("a line that arrived in several lots", () => {

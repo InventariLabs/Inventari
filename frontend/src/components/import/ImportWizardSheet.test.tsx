@@ -103,7 +103,7 @@ describe("ImportWizardSheet mapping step", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
 
-    expect(screen.getByText("Generic XLSX/CSV")).toBeInTheDocument();
+    expect(screen.getByText("XLSX/CSV file")).toBeInTheDocument();
     expect(screen.queryByText("Product name")).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });

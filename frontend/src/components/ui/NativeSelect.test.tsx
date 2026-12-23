@@ -89,3 +89,14 @@ describe("NativeSelect in a row of fields", () => {
     );
   });
 });
+
+describe("NativeSelect marked invalid by its form", () => {
+  it("draws the red border without carrying the message itself", () => {
+    render(
+      <NativeSelect label="Name" aria-invalid>
+        <option value="">-</option>
+      </NativeSelect>,
+    );
+    expect(screen.getByRole("combobox")).toHaveClass("border-red-500");
+  });
+});

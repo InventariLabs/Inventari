@@ -180,9 +180,9 @@ async function switchToWarehouse({ api, token }) {
 
 /**
  * The fragment of a customer's order link on the stack at `api`: the page a
- * customer opens from a link with no account. The module and its customer are
- * made if they are not there, and a fresh link is issued, so each run holds
- * one that works. The fragment is the token; it is never sent to the server.
+ * customer opens from a link with no account. The module, its customer and the
+ * link are made if they are not there; a link that works is used again, so a
+ * run adds no record. The fragment is the token; it is never sent to the server.
  */
 export async function orderLinkFragment({ api, token }) {
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
@@ -205,10 +205,13 @@ export async function orderLinkFragment({ api, token }) {
   const partner =
     found.items.find((one) => one.name === name) ??
     (await call("POST", "/api/v1/partners", { name, type: "customer" }));
-  const issued = await call("POST", `/api/v1/order-link/partners/${partner.id}/link`, {
-    send: false,
-  });
-  return new URL(issued.url).hash;
+  const address = `/api/v1/order-link/partners/${partner.id}/link`;
+  const { link } = await call("GET", address);
+  const { url } =
+    link?.state === "active"
+      ? await call("POST", `${address}/copy`)
+      : await call("POST", address, { send: false });
+  return new URL(url).hash;
 }
 
 /** Put `page` on the phone: no cache, slow 4G, the CPU slowed. */

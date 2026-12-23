@@ -80,7 +80,8 @@
     "discardTitle": "Eingaben verwerfen?",
     "discardMessage": "Alles, was Sie in dieses Formular eingegeben haben, geht verloren. Das lässt sich nicht rückgängig machen.",
     "discardConfirm": "Verwerfen",
-    "discardCancel": "Weiter bearbeiten"
+    "discardCancel": "Weiter bearbeiten",
+    "fillIn": "Noch ausfüllen: {{fields}}."
   },
   "templates": {
     "add": "Vorlage hinzufügen",
@@ -120,6 +121,7 @@
     "import": "Vorlage importieren",
     "imported": "Vorlage „{{name}}“ importiert.",
     "preview_unavailable": "Die Vorschau konnte wegen eines Serverproblems nicht erstellt werden. Das Layout selbst ist möglicherweise in Ordnung.",
+    "noneTitle": "Noch keine Vorlagen",
     "preview_full_size": "In voller Größe anzeigen",
     "preview_fit_width": "An die Breite anpassen"
   },
@@ -1175,7 +1177,6 @@
         "title": "Passwort",
         "hint": "Nach der Änderung melden Sie sich mit dem neuen Passwort erneut an. Alle anderen Geräte werden ebenfalls abgemeldet.",
         "current": "Aktuelles Passwort",
-        "currentRequired": "Geben Sie Ihr aktuelles Passwort ein.",
         "currentWrong": "Das aktuelle Passwort ist nicht korrekt.",
         "submit": "Passwort ändern",
         "demoLocked": "Dies ist die öffentliche Demo, daher lässt sich das Passwort hier nicht ändern. Die Demo wird jede Nacht gelöscht."
@@ -1392,6 +1393,7 @@
     "noScreensHint": "Arbeitet im Hintergrund — das Modul bringt keine eigenen Seiten mit, im Menü erscheint also nichts.",
     "offConsequencesApiKeys": "Jeder in dieser Organisation ausgestellte API-Schlüssel wird sofort ungültig. Alles, was einen davon nutzt — ein Skript, eine Automatisierung, ein anderes System — wird abgewiesen, und die Schlüssel sind weder einsehbar noch widerrufbar, bis das Modul wieder eingeschaltet ist.",
     "offConsequencesGeneral": "Seine Ansichten verschwinden überall, aber die Daten bleiben — das erneute Einschalten des Moduls stellt alles wieder her.",
+    "offConsequencesMcpServer": "Jeder über einen API-Schlüssel verbundene Assistent verliert sofort den Zugriff. Die Schlüssel selbst werden nicht widerrufen; beim Wiedereinschalten haben dieselben Assistenten wieder Zugriff. Um einen dauerhaft auszusperren, widerrufen Sie seinen Schlüssel.",
     "offConsequencesWebhooks": "An keinen Endpunkt wird mehr gesendet, auch nicht an solche, die auf einen erneuten Versuch warten. Die Endpunkte selbst bleiben erhalten; beim Wiedereinschalten geht es an dieselben Adressen weiter.",
     "onResumesGeneral_one": "{{count}} gespeicherter Eintrag nimmt die Arbeit wieder auf, sobald das Modul eingeschaltet wird.",
     "onResumesGeneral_other": "{{count}} gespeicherte Einträge nehmen die Arbeit wieder auf, sobald das Modul eingeschaltet wird.",
@@ -1562,7 +1564,7 @@
   },
   "import": {
     "title": "Produkte importieren",
-    "genericFormat": "Generisches XLSX/CSV",
+    "genericFormat": "XLSX/CSV-Datei",
     "genericFormatHint": "Beliebige Tabelle hochladen",
     "noteTitle": "Wichtiger Hinweis",
     "noteBody": "Achten Sie darauf, dass die Datei eine Kopfzeile hat. Spalten werden nach Möglichkeit automatisch zugeordnet und lassen sich im nächsten Schritt anpassen.",

@@ -484,7 +484,7 @@ export default function RecipeNewPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6">
       {(flatUoms.isError || recipeProducts.isError) && (
         <QueryFailure
           error={flatUoms.error ?? recipeProducts.error}

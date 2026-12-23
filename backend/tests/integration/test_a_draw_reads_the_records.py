@@ -22,7 +22,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UserContextDTO
+from app.core.contracts import DrawQuestionDTO, UserContextDTO
 from app.core.testing import ShelfRow
 from app.models.item import Item
 from app.models.organization import Organization
@@ -31,7 +31,12 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_lot import LotStatus, StockLot
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
-from app.services._stock_draw import RecordDraw, plan_draw_async
+from app.modules.warehouse.models import Document, DocumentLine
+from app.services._stock_draw import (
+    RecordDraw,
+    free_for_draws_async,
+    plan_draw_async,
+)
 from tests.integration._holds import hold_async
 from tests.integration._shelf import put_on_shelf, shelf_keeper
 
@@ -360,3 +365,126 @@ async def test_among_shelves_takes_only_the_named_shelves_in_removal_order(
         r['undated'].id,
     ]
     assert both.free == Decimal('22')
+
+
+@pytest.mark.usefixtures('frozen_clock')
+async def test_many_draws_asked_at_once_find_what_each_plan_finds(
+    real_async_db_session: AsyncSession, dairy: _Dairy
+) -> None:
+    """``free_for_draws_async`` answers each question as ``plan_draw_async`` does.
+
+    The questions differ in product, shelf, batch, owner and the shortest
+    date, and the holds are on a batch and, by name, on one record of cream.
+    """
+    db, today = real_async_db_session, date.today()
+    a, b = dairy.shelf_a.id, dairy.shelf_b.id
+    cream = ProductTemplate(name='Cream', organization_id=dairy.org.id)
+    db.add(cream)
+    await db.flush()
+    await put_on_shelf(
+        db, dairy.keeper, cream, a, 4, expiry_date=today + timedelta(days=3)
+    )
+    keeps = await put_on_shelf(
+        db, dairy.keeper, cream, a, 6, expiry_date=today + timedelta(days=40)
+    )
+    order = Document(
+        organization_id=dairy.org.id,
+        type='OUT',
+        number='OUT/1',
+        status='CONFIRMED',
+        source_location_id=a,
+        created_by=dairy.keeper.id,
+    )
+    line = DocumentLine(
+        line_number=1,
+        product_template_id=cream.id,
+        item_id=keeps.id,
+        name=cream.name,
+        quantity=Decimal('5'),
+        expected_quantity=Decimal('5'),
+        done_quantity=Decimal('0'),
+    )
+    order.lines.append(line)
+    db.add(order)
+    await db.flush()
+    for product, lot_id, quantity in (
+        (dairy.milk.id, dairy.early.id, 5),
+        (cream.id, None, 5),
+    ):
+        grain = await db.scalar(
+            select(ShelfRow).where(
+                ShelfRow.product_template_id == product,
+                ShelfRow.storage_location_id == a,
+                ShelfRow.lot_id == lot_id,
+                ShelfRow.owner_id.is_(None),
+            )
+        )
+        assert grain is not None
+        row = await hold_async(db, grain, Decimal(quantity), document_id=order.id)
+        if product == cream.id:
+            row.document_line_id = line.id
+    await db.commit()
+
+    milk = dairy.milk.id
+    soon, later = today + timedelta(days=5), today + timedelta(days=20)
+    asked: list[tuple[DrawQuestionDTO, str]] = [
+        (DrawQuestionDTO(product_template_id=milk, storage_location_id=a), '9'),
+        (DrawQuestionDTO(product_template_id=milk, storage_location_id=b), '8'),
+        (DrawQuestionDTO(product_template_id=milk), '17'),
+        (DrawQuestionDTO(product_template_id=milk, among_shelves=(b,)), '8'),
+        (DrawQuestionDTO(product_template_id=milk, lot_id=dairy.early.id), '9'),
+        (
+            DrawQuestionDTO(
+                product_template_id=milk, storage_location_id=a, any_owner=True
+            ),
+            '15',
+        ),
+        (
+            DrawQuestionDTO(
+                product_template_id=milk, storage_location_id=a, expires_from=soon
+            ),
+            '4',
+        ),
+        (
+            DrawQuestionDTO(
+                product_template_id=milk, storage_location_id=a, expires_from=later
+            ),
+            '3',
+        ),
+        (DrawQuestionDTO(product_template_id=cream.id, storage_location_id=a), '5'),
+        # Of the record that keeps long enough, five are spoken for by name.
+        (
+            DrawQuestionDTO(
+                product_template_id=cream.id, storage_location_id=a, expires_from=later
+            ),
+            '1',
+        ),
+        (DrawQuestionDTO(product_template_id=uuid4(), storage_location_id=a), '0'),
+    ]
+
+    together = await free_for_draws_async(db, dairy.org.id, [q for q, _ in asked])
+
+    alone = [
+        (
+            await plan_draw_async(
+                db,
+                dairy.org.id,
+                q.product_template_id,
+                q.storage_location_id,
+                None,
+                lot_id=q.lot_id,
+                any_owner=q.any_owner,
+                among_shelves=q.among_shelves,
+                expires_from=q.expires_from,
+            )
+        ).free
+        for q, _ in asked
+    ]
+    assert together == alone == [Decimal(expected) for _, expected in asked]
+    # A shelf left out is a draw among the others.
+    [without_a] = await free_for_draws_async(
+        db,
+        dairy.org.id,
+        [DrawQuestionDTO(product_template_id=milk, excluding_shelves=frozenset({a}))],
+    )
+    assert without_a == Decimal('8')

@@ -201,37 +201,93 @@ describe("visitWithRetry", () => {
   });
 });
 
-describe("the draft receipt the check seeds", () => {
-  const fakeStack = (draftLines = []) => {
+describe("the records the check seeds", () => {
+  /** A stack that keeps what it is given and answers it to the next list. */
+  const fakeStack = () => {
+    const kept = new Map([
+      [
+        "/api/v1/partners",
+        [
+          { id: "customer-1", type: "CUSTOMER" },
+          { id: "supplier-1", type: "SUPPLIER" },
+        ],
+      ],
+      ["/api/v1/uoms", [{ id: "uom-kg", symbol: "kg" }]],
+    ]);
+    const rows = (path) => {
+      if (!kept.has(path)) kept.set(path, []);
+      return kept.get(path);
+    };
+    const add = (path, body) => {
+      const row = { id: `${path}-${rows(path).length + 1}`, ...body };
+      rows(path).push(row);
+      return row;
+    };
     const requests = [];
     const call = async (method, path, body) => {
       requests.push({ method, path, body });
+      const url = new URL(path, "http://stack");
+      const [, , , ...parts] = url.pathname.split("/");
       if (method === "GET") {
-        if (path === "/api/v1/partners") {
-          return [
-            { id: "customer-1", type: "CUSTOMER" },
-            { id: "supplier-1", type: "SUPPLIER" },
-          ];
+        const parent = [...kept].find(([, list]) =>
+          list.some((row) => url.pathname === `${row.path}/${row.id}`),
+        );
+        if (parent) {
+          return parent[1].find((row) => url.pathname.endsWith(row.id));
         }
-        if (path === "/api/v1/stock-lots") return [{ id: "lot-1" }];
-        if (path.startsWith("/api/v1/warehouse/documents/")) {
-          return { id: "document-1", lines: draftLines };
-        }
-        return [];
+        const search = url.searchParams.get("search") ?? "";
+        const status = url.searchParams.get("status");
+        const partner = url.searchParams.get("partner_id");
+        const template =
+          url.searchParams.get("product_template_id") ??
+          url.searchParams.get("output_template_id");
+        return rows(url.pathname).filter(
+          (row) =>
+            (row.name ?? "").includes(search) &&
+            (!status || (row.status ?? status) === status) &&
+            (!partner || row.partner_id === partner) &&
+            (!template ||
+              [row.product_template_id, row.output_template_id].includes(
+                template,
+              )),
+        );
       }
-      if (path === "/api/v1/items") {
-        return { id: "item-1", template_id: "template-1" };
-      }
-      if (path === "/api/v1/warehouse/documents") {
-        return { id: "document-1", lines: body.lines };
-      }
-      return { id: `${path.split("/").pop()}-1`, template_id: "template-1" };
+      return write(url.pathname, parts, body);
     };
-    return { call, requests };
+    const write = (path, parts, body) => {
+      if (path.endsWith("/complete")) {
+        const document = rows("/api/v1/warehouse/documents").find((row) =>
+          path.includes(`/${row.id}/`),
+        );
+        document.status = "COMPLETED";
+        for (const line of document.lines) add("/api/v1/stock-lots", line);
+        return document;
+      }
+      if (path.endsWith("/confirm")) return {};
+      if (path === "/api/v1/equipment/items/bulk") {
+        return { items: [add("/api/v1/equipment/assets", body)] };
+      }
+      const owner = parts.at(-1);
+      if (["entries", "items"].includes(owner) && parts.length > 2) {
+        const parent = rows(path.split("/").slice(0, -2).join("/")).find(
+          (row) => path.includes(`/${row.id}/`),
+        );
+        parent[owner].push(body);
+        return body;
+      }
+      return add(path, {
+        path,
+        template_id: `template-${rows(path).length + 1}`,
+        entries: [],
+        items: [],
+        ...body,
+        id: `${owner}-${rows(path).length + 1}`,
+      });
+    };
+    return { call, requests, rows };
   };
-  const writtenLines = (requests) =>
-    requests.find((request) => request.method !== "GET" && request.body?.lines)
-      ?.body.lines;
+  const writes = (requests) =>
+    requests.filter((request) => request.method !== "GET");
 
   it("looks for the confirmed order, not an incoming one the QA fixture seeded", async () => {
     const { call, requests } = fakeStack();
@@ -243,43 +299,41 @@ describe("the draft receipt the check seeds", () => {
     });
   });
 
-  it("gives the draft receipt two equal lines, so its sheet shows consolidate", async () => {
-    const { call, requests } = fakeStack();
-    await seed(call);
-    const lines = writtenLines(requests);
+  it("opens a draft receipt with two equal lines, so its sheet shows consolidate", async () => {
+    const { call, rows } = fakeStack();
+    const ids = await seed(call);
+    const { lines, status } = rows("/api/v1/warehouse/documents").find(
+      (row) => row.id === ids.document,
+    );
+    expect(status).toBeUndefined();
     expect(lines).toHaveLength(2);
     expect(lines[0]).toEqual(lines[1]);
-    expect(lines[0].product_template_id).toBe("template-1");
   });
 
-  it("rewrites an older draft receipt that had only one line", async () => {
-    const { call, requests } = fakeStack([
-      {
-        item_id: null,
-        product_template_id: "template-1",
-        name: "QA Product",
-        uom_id: "uom-1",
-      },
-    ]);
-    await seed(call);
-    const update = requests.find(
-      (request) =>
-        request.method === "PUT" &&
-        request.path === "/api/v1/warehouse/documents/document-1",
+  it("finds every record again on the next run and adds none", async () => {
+    const { call, requests } = fakeStack();
+    const first = await seed(call);
+    expect(writes(requests).length).toBeGreaterThan(0);
+    requests.length = 0;
+    expect(await seed(call)).toEqual(first);
+    expect(writes(requests)).toEqual([]);
+  });
+
+  it("gives an id to every address the check opens", async () => {
+    const ids = await seed(fakeStack().call);
+    const named = SCREENS.flatMap((path) =>
+      [...path.matchAll(/:(\w+)/g)].map(([, name]) => name),
     );
-    expect(update?.body.lines).toHaveLength(2);
-    expect(update?.body.lines[0]).toEqual(update?.body.lines[1]);
+    expect(named.filter((name) => !ids[name])).toEqual([]);
   });
 
-  it("leaves a draft receipt that already has equal lines alone", async () => {
-    const line = {
-      item_id: null,
-      product_template_id: "template-1",
-      name: "QA Product",
-      uom_id: "uom-1",
-    };
-    const { call, requests } = fakeStack([line, { ...line }]);
-    await seed(call);
-    expect(requests.some((request) => request.method === "PUT")).toBe(false);
+  it("opens the long product, and one with nothing optional filled in", async () => {
+    const { call, rows } = fakeStack();
+    const ids = await seed(call);
+    const product = (id) => rows("/api/v1/items").find((row) => row.id === id);
+    expect(product(ids.item).name.length).toBeGreaterThan(100);
+    expect(product(ids.item).quantity).toBe("123456.125");
+    expect(product(ids.emptyItem).category_id).toBeUndefined();
+    expect(product(ids.emptyItem).brand).toBeUndefined();
   });
 });

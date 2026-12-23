@@ -81,27 +81,16 @@ export function BasicInfoSection({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-1.5">
-          <label className={fieldLabel} htmlFor="equipment-name">
-            {t("form.fields.name", "Name")}
-            <span className="text-red-600 dark:text-red-400 ml-1">*</span>
-          </label>
-          <Input
-            id="equipment-name"
-            ref={nameRef}
-            value={form.name}
-            onChange={(e) => onSet("name", e.target.value)}
-            placeholder={t("form.placeholders.name", "e.g. Dell Latitude 5540")}
-            required
-            aria-required="true"
-            aria-invalid={Boolean(fieldErrors.name)}
-          />
-          {fieldErrors.name && (
-            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-              {fieldErrors.name}
-            </p>
-          )}
-        </div>
+        <Input
+          id="equipment-name"
+          ref={nameRef}
+          label={t("form.fields.name", "Name")}
+          value={form.name}
+          onChange={(e) => onSet("name", e.target.value)}
+          placeholder={t("form.placeholders.name", "e.g. Dell Latitude 5540")}
+          required
+          error={fieldErrors.name}
+        />
 
         <EquipmentCategoryField
           ref={categoryRef}

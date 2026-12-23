@@ -61,6 +61,8 @@ export function CompleteRunDialog({
   const effectiveLot =
     run.lotName.trim() || (order.output_lot_name ?? "").trim();
   const heldBatch = heldBatchNamed(order, effectiveLot);
+  const qtyEmpty = run.actualQtyText.trim() === "";
+  const qtyAboveZero = Number(run.actualQty) > 0;
   const [acknowledged, setAcknowledged] = useState("");
   // A cancelled or refused attempt leaves no tick behind for the next one.
   useEffect(() => {
@@ -79,7 +81,7 @@ export function CompleteRunDialog({
       confirmLabel={t("detail.complete", { defaultValue: "Finish batch" })}
       cancelLabel={t("create.cancel", { defaultValue: "Cancel" })}
       confirmDisabled={
-        !(Number(run.actualQty) > 0) ||
+        !qtyAboveZero ||
         bomIsEmpty ||
         anyShort ||
         overproduction.blocked ||
@@ -87,6 +89,7 @@ export function CompleteRunDialog({
         run.used.blocked ||
         (heldBatch !== null && acknowledged !== effectiveLot)
       }
+      missing={qtyEmpty ? [t("detail.completeConfirm.actualQtyLabel")] : []}
       errorFallback={t("detail.completeFailed")}
       onConfirm={run.complete}
       onCancel={() => {
@@ -107,8 +110,15 @@ export function CompleteRunDialog({
           <div className="space-y-2">
             <Input
               label={t("detail.completeConfirm.actualQtyLabel")}
+              aria-required
               suffix={unitLabel(t, order.output_uom_symbol) || undefined}
               inputMode="decimal"
+              // A note, not an error: "0" is also how "0.5" starts.
+              description={
+                qtyEmpty || qtyAboveZero
+                  ? undefined
+                  : t("detail.completeConfirm.actualQtyPositive")
+              }
               value={run.actualQtyText}
               onChange={(e) => run.setActualQty(e.target.value)}
               data-testid="maker-complete-actual-qty-input"

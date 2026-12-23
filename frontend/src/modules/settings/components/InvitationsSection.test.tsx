@@ -116,6 +116,14 @@ describe("InvitationsSection", () => {
     expect(called).toBe(false);
   });
 
+  it("keeps the row level when an error appears under the address", () => {
+    renderSection();
+
+    const address = screen.getByRole("textbox", { name: /e-?mail/i });
+    expect(address.closest(".field-row")).not.toBeNull();
+    expect(address.closest(".field-row")).not.toHaveClass("items-end");
+  });
+
   it("refuses an address that is not one", async () => {
     renderSection();
     await userEvent.type(

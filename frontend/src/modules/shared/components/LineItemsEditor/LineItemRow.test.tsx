@@ -224,6 +224,23 @@ describe("LineItemRow — collapsed", () => {
     expect(screen.getAllByText(/Unit Price/i)[0]).toBeInTheDocument();
   });
 
+  it("gives the price its own row on a phone, clear of its unit", () => {
+    const props = makeProps();
+    render(
+      <LineItemRow
+        {...props}
+        features={{ valueFields: true }}
+        line={makeLine({ unit_price: "4200" })}
+      />,
+    );
+    // The second price field is the narrow layout's.
+    const [, narrow] = screen.getAllByLabelText("Unit Price");
+    expect(narrow.closest(".field-row > *")).toHaveClass(
+      "col-span-2",
+      "sm:col-span-1",
+    );
+  });
+
   it("takes a price with the decimal comma a line editor's reader types", async () => {
     await withLanguage("pl", async () => {
       const props = makeProps();

@@ -583,6 +583,7 @@
     "discrepancySummaryWithNote": "{{code}}: {{reason}}",
     "discrepancySummaryCodeOnly": "{{code}}",
     "heldQuantitySummary": "Quarantined: {{quantity}} {{unit}}",
+    "unscannedSummary": "Not scanned: {{quantity}} {{unit}}",
     "landedElsewhere": "Put away at {{location}}",
     "takenFrom": "Taken from {{location}}",
     "lineLocation": "Location: {{location}}",
@@ -948,6 +949,11 @@
       "skipped": "Skipped"
     },
     "full_pick": "Pick full amount",
+    "fill_confirm": {
+      "title": "Confirm without scanning?",
+      "message": "{{product}}: {{qty}} {{uom}} not scanned. The line will count as picked in full, with this quantity marked as not scanned.",
+      "confirm": "Confirm all"
+    },
     "short_pick": "Short pick",
     "short_pick_title": "Short pick",
     "short_pick_description": "Expected {{expected}} · scanned {{scanned}} · remaining {{remaining}}",
@@ -973,7 +979,6 @@
     "discard_confirm_title": "Discard the scans?",
     "discard_confirm_message": "Everything picked in this session goes back to waiting. This cannot be undone.",
     "close": "Close",
-    "completeAndBook": "Complete and book",
     "start_picking": "Scan picking",
     "print_list": "Print pick list",
     "print_list_failed": "The pick list could not be created",
@@ -981,13 +986,17 @@
     "summary_subtitle": "{{picked}} of {{total}} lines picked in full",
     "summary_picked": "{{count}} picked",
     "summary_short": "{{count}} short picked",
+    "summary_remainder": {
+      "backorder": "Missing: {{qty}} {{uom}} – goes on a backorder",
+      "order": "Missing: {{qty}} {{uom}} – stays on the order",
+      "closed": "Missing: {{qty}} {{uom}} – will not be sent"
+    },
     "summary_skipped": "{{count}} skipped",
     "toast": {
       "document_closed": "This document was completed or cancelled.",
       "all_picked": "All lines have already been picked.",
       "picked": "{{product}} — {{qty}} {{uom}} picked",
-      "not_found": "No product has the code {{code}}",
-      "not_found_hint": "Give it to the product in its edit form, in the “Product code” field, then scan again.",
+      "not_found": "No product has the code {{code}}, so nothing was counted. Check that you took the product on the list. If you did, confirm it by hand on its line and pass the code to whoever looks after the products.",
       "not_in_document": "{{product}} is not on this dispatch",
       "already_picked": "{{product}} already picked: {{qty}} of {{expected}} {{uom}}",
       "line_skipped": "{{product}} was skipped — undo the skip to pick it",
@@ -1047,7 +1056,7 @@
       "note": "Picking does not complete a document. Open each one to pack and complete it."
     },
     "pack": "Pack",
-    "bookingNote": "“Complete and book” completes the document and books the stock. Leaving this summary any other way keeps the document open, as picked.",
+    "bookingNote": "“{{action}}” completes the document and books the stock. Leaving this summary any other way keeps the document open, as picked.",
     "floorShelf": {
       "takeFrom": "Take from",
       "takeTo": "Take the goods to"
@@ -1168,15 +1177,16 @@
       "active": "Active"
     },
     "placeholders": {
-      "product_template": "Optional — select product",
-      "category": "Optional — select category",
-      "context_tag": "Optional — select category group",
-      "location_type": "Optional — pick a type",
+      "product_template": "Select product",
+      "category": "Select category",
+      "context_tag": "Select category group",
+      "location_type": "Pick a type",
       "target_location": "Select a location"
     },
     "match": {
+      "missing": "at least one match condition",
       "section": "Match conditions",
-      "any_hint": "The rule takes goods that meet any one of the conditions, so each condition you add widens it.",
+      "any_hint": "Fill in at least one. The rule takes goods that meet any one of the conditions, so each condition you add widens it.",
       "summary_prefix": "This rule fires when:",
       "or": "or",
       "specificity": "If more than one matches, the most specific wins: {{winner}}."
@@ -1216,8 +1226,6 @@
       "moreShelves_other": "+{{count}} more shelves if it is full"
     },
     "errors": {
-      "target_required": "To location is required",
-      "match_key_required": "At least one match condition is required",
       "priority_invalid": "Priority must be a non-negative number",
       "save_failed": "Failed to save putaway rule"
     },
@@ -1469,8 +1477,7 @@
       "all_received": "All lines have already been received.",
       "lot_too_small": "Lot {{lot}} cannot cover this quantity.",
       "received": "{{product}}: {{qty}} {{uom}} received",
-      "not_found": "No product has the code {{code}}",
-      "not_found_hint": "Give it to the product in its edit form, in the “Product code” field, then scan again.",
+      "not_found": "No product has the code {{code}}, so nothing was counted. If it is a product on the list, confirm it by hand on its line; if not, set it aside. Pass the code to whoever looks after the products.",
       "not_in_document": "{{product}} is not on this delivery. Finish this one, then receive it on a new receipt from Receive goods.",
       "already_received": "{{product}} already received: {{qty}} of {{expected}} {{uom}}",
       "undo": "Reverted {{product}}",
@@ -1538,7 +1545,6 @@
     "summary": {
       "title": "Check and post the receipt",
       "total": "{{received}} of {{expected}} {{unit}} received",
-      "backToDocument": "Complete and post stock",
       "bookingNote": "“{{action}}” completes the document and books the stock. Leaving this summary any other way keeps the document open, as received.",
       "skippedUndo": "Undo skip",
       "skippedBackorder": "Backorder",
@@ -1600,7 +1606,7 @@
     "closed": "The scans of the session were discarded.",
     "finishedReceiving": "The receiving scan is finished, but no stock is booked yet: the document books it when it is completed.",
     "finishedPicking": "The picking scan is finished, but no stock is booked yet: the document books it when it is completed.",
-    "finishedPacking": "The picking scan is finished, but no stock is booked yet: complete the dispatch in the Packing step below, after packing if you need to.",
+    "finishedPacking": "The picking scan is finished, but no stock is booked yet: use “{{action}}” in the Packing step below, after packing if you need to.",
     "answerSkipped": "Answer the skipped lines",
     "nothingCountedTitle": "Nothing was received. Complete the receipt?",
     "nothingCountedMessage": "Nothing will be booked: every line becomes a shortage. Goods with no order behind them move to a backorder; an ordered quantity stays expected on its order.",
@@ -1742,7 +1748,7 @@
   },
   "packing": {
     "title": "Packing",
-    "subtitle": "Optional: put the picked goods into packages, print a slip and a label for each, then complete the dispatch.",
+    "subtitle": "Optional: put the picked goods into packages, print a slip and a label for each, then use “{{action}}”.",
     "subtitleReadOnly": "The picked goods and their packages, with the slip and the label of each.",
     "subtitleShipped": "What was shipped, package by package, with the slip and the label of each.",
     "packAll": "Everything in one package",
@@ -1762,7 +1768,6 @@
     "slipAll": "All packing slips",
     "remove": "Remove package",
     "removeLine": "Take {{product}} out of {{code}}",
-    "complete": "Complete dispatch",
     "pack": "Pack",
     "quantity": "Quantity",
     "intoPackage": "Into package {{code}}",

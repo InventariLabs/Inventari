@@ -16,6 +16,7 @@ import type {
   WmsReceiveSession,
 } from "@/modules/warehouse/api/documents_receiving";
 import WmsReceiveLineRow from "./WmsReceiveLineRow";
+import ScanRefusal from "../ScanRefusal";
 import { shelfConfirmationState } from "../ShelfConfirmation";
 import { useScanQuantity } from "@/modules/warehouse/hooks/useScanQuantity";
 import { formatQuantityValue } from "@/utils/formatters";
@@ -25,6 +26,8 @@ interface Props {
   lines: WmsReceiveLine[];
   isLoading: boolean;
   error: string | null;
+  /** The last scan the delivery refused, kept beside the scan field. */
+  refusal?: string | null;
   onScan: (barcode: string, quantity: number) => void;
   onUndoLine: (line: WmsReceiveLine) => void;
   onFullReceive: (line: WmsReceiveLine) => void;
@@ -43,6 +46,7 @@ export default function WmsReceivingActive({
   lines,
   isLoading,
   error,
+  refusal,
   onScan,
   onUndoLine,
   onFullReceive,
@@ -188,6 +192,7 @@ export default function WmsReceivingActive({
                 </Button>
               </div>
             </div>
+            {refusal && <ScanRefusal message={refusal} />}
             <ScannerReadyHint className="mt-1.5" />
             <ScanCameraPanel
               open={cameraOpen}

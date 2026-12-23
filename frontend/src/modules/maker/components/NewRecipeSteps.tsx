@@ -78,7 +78,9 @@ function StepRow({
         value={step.text}
         onChange={(text) => onChange({ text })}
         rows={3}
-        className="min-w-48 flex-1"
+        // Wide enough for the toolbar to stay on one line; narrower than
+        // that, the durations wrap under the text instead of squeezing it.
+        className="min-w-[min(20rem,calc(100%-2rem))] flex-1"
         aria-label={t("detail.processStepsEditStep", { number })}
         data-testid={`maker-new-recipe-step-${index}`}
       />

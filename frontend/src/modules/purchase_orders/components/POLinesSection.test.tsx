@@ -229,6 +229,17 @@ describe("POLinesSection product pick", () => {
     });
   });
 
+  it("writes a stored price with the places of the order's currency", () => {
+    renderSection({ ...emptyLine, unit_price: "2.800000" }, vi.fn(), "PLN");
+
+    // One field for the wide row, one for the narrow one.
+    const fields = screen.getAllByRole("textbox", {
+      name: translate("form.lineUnitPrice"),
+    });
+    expect(fields).toHaveLength(2);
+    for (const field of fields) expect(field).toHaveValue("2.80");
+  });
+
   describe("with the line kept in state", () => {
     function Harness() {
       const [line, setLine] = useState<POLineInput>(emptyLine);
