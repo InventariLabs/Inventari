@@ -318,7 +318,7 @@ export function TemplateEditorModal({
     if (isEdit && template) {
       const data: DocumentTemplateUpdate = {
         name,
-        // Sent only when changed: a stored type the module no longer accepts
+        // Sent only when changed: a stored type outside the accepted ones
         // would refuse the whole save, a corrected name included.
         ...(docType === template.document_type
           ? {}
