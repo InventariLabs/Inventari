@@ -657,6 +657,7 @@
     "plannedBySerial": "→ {{location}} · numer seryjny",
     "plannedByLine": "→ {{location}} · wskazane na linii",
     "plannedByRecord": "→ {{location}} · rekord",
+    "plannedByDocument": "→ {{location}} · miejsce z dokumentu",
     "plannedRuleUnspecified": "pasująca reguła",
     "plannedOverCapacity": "{{location}} pełne ({{used}}/{{max}}) — linia trafia tam mimo to",
     "plannedOverCapacityShared": "{{location}} zapełnione w {{fill}}%, licząc wszystkie produkty — linia trafia tam mimo to",

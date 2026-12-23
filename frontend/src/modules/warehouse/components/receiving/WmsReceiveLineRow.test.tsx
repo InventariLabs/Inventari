@@ -52,6 +52,20 @@ describe("WmsReceiveLineRow", () => {
     expect(screen.getByText("Widget")).toBeInTheDocument();
   });
 
+  it("prints the code to scan under the name", () => {
+    render(
+      <WmsReceiveLineRow
+        line={{ ...pendingLine, product_code: "5901234123457" }}
+        onUndo={vi.fn()}
+        onShortReceive={vi.fn()}
+        onSkip={vi.fn()}
+        onFullReceive={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("5901234123457")).toBeInTheDocument();
+  });
+
   it("shows the whole name and batch code on a narrow screen instead of cutting them", () => {
     const name = "Espresso Blend Beans 1 kg Whole Bean";
     const lot = "LTC-2026-10-ESPRESSO-BLEND-000417";

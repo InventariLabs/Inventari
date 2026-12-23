@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
+import { receiptShelves } from "@/modules/warehouse/landedLocation";
 import { useDocumentReference } from "@/modules/warehouse/lib/documentReference";
 import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 import {
@@ -104,22 +105,10 @@ function offersPartnerPicker(doc: WarehouseDocument, isDraft: boolean) {
   );
 }
 
-/** A putaway rule can send a delivery elsewhere than the document asked: once
- *  the receipt is booked, it names where the goods are. */
+/** A putaway rule can send a delivery elsewhere than the document asked: a
+ *  receipt names the shelves its lines go to, and falls back to the asked one. */
 function targetPlace(doc: WarehouseDocument): string | null | undefined {
-  const bookedReceipt =
-    doc.status === "COMPLETED" &&
-    (doc.type === "IN" || doc.type === "INTERNAL_IN");
-  const landed = new Set(
-    bookedReceipt
-      ? doc.lines.flatMap((line) =>
-          line.executed_location_id && line.executed_location_name
-            ? [line.executed_location_name]
-            : [],
-        )
-      : [],
-  );
-  return landed.size ? [...landed].join(", ") : doc.target_location_name;
+  return receiptShelves(doc).join(", ") || doc.target_location_name;
 }
 
 /** An adjustment moves nothing to its place: it corrects what stands there. */

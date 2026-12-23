@@ -28,6 +28,7 @@ import type {
 import { useDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { floorPutaway } from "@/modules/warehouse/landedLocation";
 import { ShelfSelect } from "@/modules/warehouse/components/LineTargetPicker";
+import { ProductCode } from "@/modules/warehouse/components/ProductCode";
 import type { LocationChoice } from "@/modules/warehouse/locationChoices";
 import FloorShelf, { type FloorShelfPlace } from "../FloorShelf";
 import ScanField from "../ScanField";
@@ -214,6 +215,7 @@ function ExpectedLines({
           >
             <span className="min-w-0 [overflow-wrap:anywhere]">
               {keepUnitsWithNumbers(ln.product_name)}
+              <ProductCode code={ln.product_code} />
             </span>
             <span className="shrink-0 tabular-nums">
               {formatQuantityValue(counted)}/
@@ -861,6 +863,7 @@ function ReceivingCard({
               <h3 className="text-xl font-semibold text-on [overflow-wrap:anywhere]">
                 {keepUnitsWithNumbers(line.product_name)}
               </h3>
+              <ProductCode code={line.product_code} />
               {lineFigures(t, line) && (
                 <p className="text-sm text-on-secondary">
                   {lineFigures(t, line)}

@@ -302,6 +302,65 @@ describe("DocumentMetadataGrid places", () => {
     expect(screen.getByText("Rack A, Rack B")).toBeInTheDocument();
   });
 
+  const planned = (id: string, name: string) =>
+    documentLine({ planned_location_id: id, planned_location_name: name });
+
+  it.each(["IN", "INTERNAL_IN"] as const)(
+    "names the shelf the plan sends a waiting %s receipt to, not the asked one",
+    (type) => {
+      renderGrid(
+        receipt({
+          ...asked,
+          type,
+          status: "CONFIRMED",
+          lines: [planned("a", "Rack A")],
+        }),
+      );
+
+      expect(screen.getByText("Rack A")).toBeInTheDocument();
+      expect(screen.queryByText("Rack B")).not.toBeInTheDocument();
+    },
+  );
+
+  it("names both shelves when the plan splits a receipt, even of one name", () => {
+    renderGrid(
+      receipt({
+        ...asked,
+        status: "CONFIRMED",
+        lines: [
+          planned("a", "Shelf 1"),
+          planned("b", "Shelf 1"),
+          planned("a", "Shelf 1"),
+        ],
+      }),
+    );
+
+    expect(screen.getByText("Shelf 1, Shelf 1")).toBeInTheDocument();
+  });
+
+  it("keeps the asked shelf on a cancelled receipt", () => {
+    renderGrid(
+      receipt({
+        ...asked,
+        status: "CANCELLED",
+        lines: [planned("a", "Rack A")],
+      }),
+    );
+
+    expect(screen.getByText("Rack B")).toBeInTheDocument();
+  });
+
+  it("leaves out the plan of a line a finished receipt brought nothing on", () => {
+    renderGrid(
+      receipt({
+        ...asked,
+        lines: [landed("c", "Rack C"), planned("a", "Rack A")],
+      }),
+    );
+
+    expect(screen.getByText("Rack C")).toBeInTheDocument();
+  });
+
   it("keeps the asked shelf while nothing has landed", () => {
     renderGrid(receipt({ ...asked, status: "DRAFT", lines: [] }));
 

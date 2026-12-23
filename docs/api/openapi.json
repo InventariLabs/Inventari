@@ -61914,6 +61914,17 @@
             ],
             "title": "Sku"
           },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
+          },
           "quantity": {
             "type": "string",
             "title": "Quantity"
@@ -96387,6 +96398,17 @@
               }
             ],
             "title": "Proposed Expiry Date"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
           }
         },
         "type": "object",
@@ -114340,6 +114362,17 @@
               }
             ],
             "title": "Product Name"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
           },
           "lot_name": {
             "anyOf": [

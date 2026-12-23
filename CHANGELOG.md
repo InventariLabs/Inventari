@@ -42,6 +42,14 @@ says what the release does rather than what changed since them.
 - Sending a recipe to a shopping list again in another language no longer says
   it changed products when nothing it asks for has changed. Those lines count
   as already listed.
+- A receipt shows the code to scan for each product. The barcode, or the SKU of
+  a product without one, stands under the name on the document's lines and on
+  the receiving screens, so a carton can be matched to its line before it is
+  scanned.
+- A receipt that is still waiting names the shelf its goods will go to. "To
+  location" showed the shelf asked for until the receipt was finished, even
+  where a putaway rule had already picked another one; it now names the shelf
+  from the plan, and every shelf when the lines go to several.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key

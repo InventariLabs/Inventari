@@ -241,4 +241,15 @@ describe("ExecutionLineCard — the planned quantity reads like the rest of the 
       await i18n.changeLanguage("en");
     }
   });
+
+  it("prints the code to scan under the name", () => {
+    render(
+      <ExecutionLineCard
+        {...makeProps()}
+        line={{ ...line, product_code: "5901234123457" }}
+      />,
+    );
+
+    expect(screen.getByText("5901234123457")).toBeInTheDocument();
+  });
 });

@@ -17672,6 +17672,8 @@ export interface components {
             barcode: string | null;
             /** Sku */
             sku?: string | null;
+            /** Product Code */
+            product_code?: string | null;
             /** Quantity */
             quantity: string;
             /** Expected Quantity */
@@ -29643,6 +29645,8 @@ export interface components {
             planned_shelf_fill?: number | null;
             /** Proposed Expiry Date */
             proposed_expiry_date?: string | null;
+            /** Product Code */
+            product_code?: string | null;
         };
         /**
          * PutawayPreviewRequest
@@ -36366,6 +36370,8 @@ export interface components {
             received_quantity: number;
             /** Product Name */
             product_name?: string | null;
+            /** Product Code */
+            product_code?: string | null;
             /** Lot Name */
             lot_name?: string | null;
             /**

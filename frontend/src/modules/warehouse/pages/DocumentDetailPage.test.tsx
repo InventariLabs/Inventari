@@ -2083,7 +2083,7 @@ describe("DocumentDetailPage", () => {
       buildDocument({
         type: "IN",
         status: "CONFIRMED",
-        source_location_id: "shelf-1",
+        source_location_id: "shelf-2",
         source_location_name: "Shelf A",
         target_location_id: "shelf-2",
         target_location_name: "Shelf A",
@@ -2113,7 +2113,7 @@ describe("DocumentDetailPage", () => {
 
     const room1 = "Main Store › Room 1 › Shelf A";
     const room2 = "Main Store › Room 2 › Shelf A";
-    // The header's two ends.
+    // The header's two ends: its source, and the shelf the lines go to.
     expect(
       await screen.findByText(room1, { selector: "p.text-on" }),
     ).toBeInTheDocument();

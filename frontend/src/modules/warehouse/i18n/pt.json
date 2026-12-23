@@ -591,6 +591,7 @@
     "plannedBySerial": "→ {{location}} · número de série",
     "plannedByLine": "→ {{location}} · indicado na linha",
     "plannedByRecord": "→ {{location}} · registro",
+    "plannedByDocument": "→ {{location}} · local de destino do documento",
     "plannedRuleUnspecified": "regra correspondente",
     "plannedOverCapacity": "{{location}} está cheio ({{used}}/{{max}}) — a linha vai para lá mesmo assim",
     "plannedOverCapacityShared": "{{location}} está {{fill}}% cheio, contando todos os produtos nele — a linha vai para lá mesmo assim",

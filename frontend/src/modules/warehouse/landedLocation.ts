@@ -31,14 +31,44 @@ export function landedElsewhere(
 }
 
 /**
+ * The shelves a receipt's header names: where its lines landed, and, for
+ * lines still waiting, where the plan sends them. Each shelf once, by id —
+ * two shelves may carry the same name.
+ *
+ * Empty for a document that is no receipt, for a cancelled one, whose plan
+ * nobody will carry out, and for a receipt with neither: the header then
+ * names the document's own target. On a completed receipt a line that brought
+ * nothing keeps its plan, and no goods stand there, so only landings count.
+ */
+export function receiptShelves(
+  document: Pick<WarehouseDocument, "type" | "status" | "lines">,
+): string[] {
+  if (document.type !== "IN" && document.type !== "INTERNAL_IN") return [];
+  if (document.status === "CANCELLED") return [];
+  const shelves = new Map<string, string>();
+  for (const line of document.lines) {
+    if (line.executed_location_id && line.executed_location_name) {
+      shelves.set(line.executed_location_id, line.executed_location_name);
+    } else if (
+      document.status !== "COMPLETED" &&
+      line.planned_location_id &&
+      line.planned_location_name
+    ) {
+      shelves.set(line.planned_location_id, line.planned_location_name);
+    }
+  }
+  return [...shelves.values()];
+}
+
+/**
  * The shelf a receipt line's goods will land on, while they still wait.
  *
  * The backend computes this at read time with the same decision the executor
  * runs, so the sentence on the line and the booking it makes cannot disagree:
  * edit a rule and the next read says the new shelf. Returns `null` once the
- * line has executed — from then on `landedElsewhere` owns the story — and
- * for lines whose plan is the document's own target, which the header
- * already says.
+ * line has executed — from then on `landedElsewhere` owns the story — on a
+ * finished receipt, and for lines whose plan is the document's own target, as
+ * long as that is the one shelf the header names.
  */
 export interface PlannedPutaway {
   locationName: string;
@@ -60,6 +90,7 @@ export interface PlannedPutaway {
 }
 
 export function plannedPutaway(
+  document: Pick<WarehouseDocument, "type" | "status" | "lines">,
   line: Pick<
     DocumentLine,
     | "executed_location_id"
@@ -76,12 +107,19 @@ export function plannedPutaway(
   >,
 ): PlannedPutaway | null {
   if (line.executed_location_id) return null;
+  // A line a finished receipt brought nothing on keeps its plan, and no goods
+  // went there.
+  if (document.status === "COMPLETED") return null;
   // The document target is the header's own sentence; repeating it per line
-  // says nothing the reader did not already read. The one exception is a
-  // warning: a matched rule that had to step aside (archived or virtual
-  // target) is exactly why the line fell back to the document, and that is
-  // worth spelling out.
-  if (line.planned_source === "document" && !line.planned_rule_warning) {
+  // says nothing the reader did not already read. Two exceptions: a header
+  // that names several shelves does not say which one is this line's, and a
+  // warning — a matched rule that had to step aside (archived or virtual
+  // target) — is exactly why the line fell back to the document.
+  if (
+    line.planned_source === "document" &&
+    !line.planned_rule_warning &&
+    receiptShelves(document).length < 2
+  ) {
     return null;
   }
   if (!line.planned_location_id || !line.planned_location_name) return null;

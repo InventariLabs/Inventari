@@ -591,6 +591,7 @@
     "plannedBySerial": "→ {{location}} · Seriennummer",
     "plannedByLine": "→ {{location}} · auf der Position angegeben",
     "plannedByRecord": "→ {{location}} · Datensatz",
+    "plannedByDocument": "→ {{location}} · Ziel-Lagerort des Belegs",
     "plannedRuleUnspecified": "passende Regel",
     "plannedOverCapacity": "{{location}} ist voll ({{used}}/{{max}}) — die Position geht dennoch dorthin",
     "plannedOverCapacityShared": "{{location}} ist mit allen Produkten zu {{fill}}% voll — die Position geht dennoch dorthin",
