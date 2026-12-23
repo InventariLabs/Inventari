@@ -115,7 +115,7 @@ export function PackingFooter({
             disabled={isWritePending}
             onClick={complete}
           >
-            {t("packing.complete")}
+            {t("scanSession.complete")}
           </Button>
         )}
       </div>

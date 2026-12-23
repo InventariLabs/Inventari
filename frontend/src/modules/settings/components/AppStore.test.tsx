@@ -341,6 +341,46 @@ describe("AppStore refusals", () => {
   });
 });
 
+describe("AppStore switching off", () => {
+  it("warns that every assistant is cut off before the MCP server goes off", async () => {
+    vi.spyOn(modulesCtx, "useModules").mockReturnValue({
+      enabledModules: ["mcp_server"],
+      isModuleEnabled: (name: string) => name === "mcp_server",
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    });
+    server.use(
+      http.get("/api/v1/modules/available", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              name: "mcp_server",
+              display_name: "MCP Server",
+              description: "Model Context Protocol.",
+              icon: "server",
+              category: "integrations",
+              requires: [],
+              version: "0.3.0",
+              requires_api_key: false,
+            },
+          ]),
+        ),
+      ),
+    );
+    render(<AppStore />, { wrapper: Wrapper });
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Deactivate MCP Server" }),
+    );
+
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      /Every assistant connected with an API key loses access immediately/,
+    );
+  });
+});
+
 describe("AppStore order", () => {
   beforeEach(() => {
     vi.clearAllMocks();

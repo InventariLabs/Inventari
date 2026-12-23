@@ -448,6 +448,19 @@ async def get_storage_async(
     )
 
 
+async def get_storages_async(
+    db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]
+) -> list[StorageLocation]:
+    """:func:`get_storage_async` for many ids in one read, archived ones too."""
+    result = await db.scalars(
+        select(StorageLocation).where(
+            StorageLocation.organization_id == organization_id,
+            StorageLocation.id.in_(list(storage_ids)),
+        )
+    )
+    return list(result.all())
+
+
 async def find_by_context_tag_async(
     db: AsyncSession, organization_id: UUID, context_tag: str
 ) -> StorageLocation | None:
@@ -521,21 +534,34 @@ async def descendant_ids_async(
     db: AsyncSession, organization_id: UUID, node_id: UUID
 ) -> list[UUID]:
     """All descendant ids below *node_id* (recursive CTE, excludes the node)."""
+    below = await descendants_of_async(db, organization_id, [node_id])
+    return below.get(node_id, [])
+
+
+async def descendants_of_async(
+    db: AsyncSession, organization_id: UUID, node_ids: Iterable[UUID]
+) -> dict[UUID, list[UUID]]:
+    """:func:`descendant_ids_async` for many nodes in one read.
+
+    A node with nothing below it is left out.
+    """
     cte = (
-        select(StorageLocation.id)
+        select(StorageLocation.parent_id.label('node_id'), StorageLocation.id)
         .where(
-            StorageLocation.parent_id == node_id,
+            in_ids(StorageLocation.parent_id, node_ids),
             StorageLocation.organization_id == organization_id,
         )
         .cte(name='descendant_ids', recursive=True)
     )
     cte = cte.union_all(
-        select(StorageLocation.id)
+        select(cte.c.node_id, StorageLocation.id)
         .join(cte, StorageLocation.parent_id == cte.c.id)
         .where(StorageLocation.organization_id == organization_id)
     )
-    result = await db.scalars(select(cte.c.id))
-    return list(result.all())
+    below: dict[UUID, list[UUID]] = {}
+    for node_id, place in (await db.execute(select(cte.c.node_id, cte.c.id))).all():
+        below.setdefault(node_id, []).append(place)
+    return below
 
 
 async def subtree_and_ancestors_async(

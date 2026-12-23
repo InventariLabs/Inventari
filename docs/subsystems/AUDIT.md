@@ -114,8 +114,8 @@ and prints a string as it stands, so both read correctly side by side.
 An API key authenticates as the account behind it, so an entry written through
 one carried that account's address and no `meta_data` at all — the same row a
 person working at the screen leaves. That is the wrong shape for the one
-question a revoked key raises: the key leaves the list of keys, and if the
-journal never named it, nothing left in the installation says what it did.
+question a revoked key raises: the list of keys says that it was revoked, and
+if the journal never named it, nothing in the installation says what it did.
 
 Every entry written by a request authenticated with a key therefore carries
 `meta_data.actor = {'type': 'api_key', 'key_prefix': 'inv_live_…',

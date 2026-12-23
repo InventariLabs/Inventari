@@ -180,13 +180,12 @@ async def create_correction(
         original_line = original_lines_by_number[ln]
         qty_delta = Decimal(str(delta['quantity_delta']))
         # The unit's own step, the same question ``build_document_line`` asks
-        # of every line that comes in through the document form. This path
-        # builds its lines by hand and so asked nobody: a delta of 1.5 on a
-        # line counted in pieces was saved, confirmed and executed, and half
-        # a piece reached the record, the movement ledger and the valuation.
-        # The magnitude is what gets measured — a delta is signed by design,
-        # and the precision gate refuses a negative number outright.
-        if original_line.uom_id is not None:
+        # of every line that comes in through the document form; this path
+        # builds its lines by hand. An undo types nothing: it takes back the
+        # posted figure, such as an opened package's 0.8 of a piece, which
+        # nobody can edit. The magnitude is measured: a delta is signed, and
+        # the precision gate refuses a negative number.
+        if original_line.uom_id is not None and relation_type != 'reverses':
             await core_api.uoms.validate_quantity_precision_async(
                 db, original_line.uom_id, abs(qty_delta), org_id
             )

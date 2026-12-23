@@ -232,6 +232,19 @@ def _refuse_a_shortfall_nobody_chose(
         raise ServiceRejectionError('wms_short_pick_needs_outcome')
 
 
+def _mark_unscanned(
+    direction: WmsDirection, line: WmsPickLine, quantity: Decimal
+) -> None:
+    """Note how much of *quantity* nobody scanned, before it replaces the count.
+
+    Only a pick keeps the mark: a receipt is counted by hand as a matter of
+    course.
+    """
+    if direction.kind == PICKING.kind:
+        scanned = line.picked_quantity - line.unscanned_quantity
+        line.unscanned_quantity = max(quantity - scanned, Decimal('0'))
+
+
 def _held_answer(
     direction: WmsDirection,
     doc_line: DocumentLine | None,
@@ -384,11 +397,13 @@ async def confirm_short_async(
     # has no packages, so the guard passes it by.
     await assert_packed_within_quantity_async(db, doc_line, quantity)
 
+    _mark_unscanned(direction, line, quantity)
     line.picked_quantity = quantity
     line.status = 'short' if quantity < line.expected_quantity else 'picked'
 
     if doc_line:
         doc_line.done_quantity = quantity
+        doc_line.unscanned_quantity = line.unscanned_quantity
         if line.status == 'short':
             # A partial says why, wherever it was entered. The panel
             # has always demanded a code and a skip writes one; here
@@ -499,6 +514,7 @@ async def complete_session_async(
             and line.picked_quantity > 0
         ):
             doc_line.done_quantity = line.picked_quantity
+            doc_line.unscanned_quantity = line.unscanned_quantity
 
     has_short = any(ln.status == 'short' for ln in lines)
     if direction.kind == PICKING.kind:
@@ -571,6 +587,7 @@ async def undo_line_async(
 
     line.status = 'pending'
     line.picked_quantity = Decimal('0')
+    line.unscanned_quantity = Decimal('0')
     await forget_lot_tallies_async(db, [line.id])
 
     if doc_line:
@@ -614,6 +631,7 @@ async def skip_line_async(
 
     line.status = 'skipped'
     line.picked_quantity = Decimal('0')
+    line.unscanned_quantity = Decimal('0')
     await forget_lot_tallies_async(db, [line.id])
 
     if doc_line:

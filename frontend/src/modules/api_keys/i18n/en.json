@@ -17,7 +17,9 @@
     "issuedByUnknown": "Account since removed",
     "noExpiry": "Does not expire",
     "notUsedYet": "Not yet used",
-    "revokedTrace": "A revoked key leaves this list. The revocation is recorded in the audit log.",
+    "revoked": "Revoked",
+    "revokedOn": "Revoked {{date}}",
+    "revokedTrace": "A revoked key stays on this list and no longer works. A key revoked here is recorded in the audit log with who revoked it.",
     "revokedTraceLink": "Open the audit log",
     "permissions": "Permissions",
     "noPermissions": "No permissions"

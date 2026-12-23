@@ -601,7 +601,7 @@ describe("DocumentPackingStep", () => {
     renderStep(pickedDispatch(), { onComplete });
 
     await user.click(
-      await screen.findByRole("button", { name: "Complete dispatch" }),
+      await screen.findByRole("button", { name: "Complete and post stock" }),
     );
 
     expect(onComplete).toHaveBeenCalledOnce();
@@ -630,7 +630,9 @@ describe("DocumentPackingStep", () => {
     });
     await user.type(carrier, " InPost ");
     await user.type(screen.getByLabelText("Tracking number"), "6200 1234");
-    await user.click(screen.getByRole("button", { name: "Complete dispatch" }));
+    await user.click(
+      screen.getByRole("button", { name: "Complete and post stock" }),
+    );
 
     expect(onComplete).toHaveBeenCalledWith({
       carrier: "InPost",
@@ -645,7 +647,7 @@ describe("DocumentPackingStep", () => {
     renderStep({ ...pickedDispatch(), type: "INTERNAL_OUT" }, { onComplete });
 
     await user.click(
-      await screen.findByRole("button", { name: "Complete dispatch" }),
+      await screen.findByRole("button", { name: "Complete and post stock" }),
     );
 
     expect(screen.queryByLabelText("Carrier")).toBeNull();
@@ -660,7 +662,9 @@ describe("DocumentPackingStep", () => {
     renderStep(pickedDispatch(), { onComplete });
 
     expect(await screen.findByLabelText("Carrier")).toHaveValue("InPost");
-    await user.click(screen.getByRole("button", { name: "Complete dispatch" }));
+    await user.click(
+      screen.getByRole("button", { name: "Complete and post stock" }),
+    );
 
     expect(onComplete).toHaveBeenCalledWith({ carrier: "InPost" });
   });
@@ -672,7 +676,9 @@ describe("DocumentPackingStep", () => {
     renderStep(pickedDispatch(), { onComplete });
 
     await user.type(await screen.findByLabelText("Tracking number"), "X1");
-    await user.click(screen.getByRole("button", { name: "Complete dispatch" }));
+    await user.click(
+      screen.getByRole("button", { name: "Complete and post stock" }),
+    );
 
     expect(
       await screen.findByText(
@@ -714,7 +720,7 @@ describe("DocumentPackingStep", () => {
     for (const name of [
       "Add package",
       "Remove package",
-      "Complete dispatch",
+      "Complete and post stock",
       /in one package/,
       /Take Bolt M8/,
     ]) {
@@ -744,7 +750,7 @@ describe("DocumentPackingStep", () => {
     for (const name of [
       "Add package",
       "Remove package",
-      "Complete dispatch",
+      "Complete and post stock",
       /Take Bolt M8/,
     ]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();

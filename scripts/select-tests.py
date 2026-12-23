@@ -5,6 +5,7 @@
     python3 scripts/select-tests.py --run            # print the plan, then run it
     python3 scripts/select-tests.py --files A B      # the plan for these files
     python3 scripts/select-tests.py --base main      # compare with another ref
+    python3 scripts/select-tests.py --round          # never a whole suite: below
 
 The changed files are the difference between the merge base of `--base`
 (default `origin/dev`) with HEAD and the working tree, untracked files
@@ -15,6 +16,29 @@ under the wrapper that names the stack), with the worker count
 A quick run is not the gate: the full suites, with their coverage floors, run
 once before the branch leaves (AGENTS.md, the pre-push gate). A test this
 picker misses is caught there.
+
+`--round` is for a quick round that cannot afford a whole suite. A side that
+would run one gets a bounded set instead, and the plan says so, why, and what
+it left out; a side with a selection of its own keeps it. The backend's set:
+
+- the changed tests, and every test of each module with a changed file (not the
+  tests of the modules that require it, nor those that only name it);
+- the tests that name a changed file, and the tests that import one, directly or
+  through a file of its package. Of a file more than `WIDELY_IMPORTED` tests
+  import, only the tests named after it;
+- for a `conftest.py`, the tests that take a fixture it defines, up to the same
+  number for each fixture;
+- the tests of the migrations and the schema, when a migration, a model or the
+  configuration (dependencies, pytest, image, Makefile, compose file) changes;
+- the tests that read the repository, without those of the migrations and the
+  schema when none of these changed.
+
+The frontend's set, for a deleted source file, the Makefile or a compose file:
+what Vitest relates to the other changed files, the tests that name a changed or
+deleted file, and the tests that read files from disk. Its own build and test
+configuration still runs the whole Vitest suite: no test imports it, so nothing
+smaller would check it, and that suite is as long as a round may be. So does a
+mock the test setup loads.
 
 Backend. A change this picker cannot place runs the whole suite, and the plan
 says why: the core (everything under `backend/app/` outside `modules/`), a
@@ -103,6 +127,17 @@ JSON_SPECIFIER = re.compile(r'[\'"]((?:\.{1,2}|@|/src)/[^\'"\n]*\.json)[\'"]')
 #: directory too.
 COMMON_NAMES = 3
 
+#: A backend test of the migrations or of the schema they build.
+TESTS_THE_SCHEMA = re.compile(
+    r'\balembic\b|migration_doctor|autogenerate_scope|commands_db'
+    r'|migrations/versions|release_databases|previous_head'
+)
+#: In a round, a file or a fixture that more tests than this use says little
+#: about which of them to run.
+WIDELY_IMPORTED = 100
+#: Why the plan holds a test picked by `READS_THE_REPOSITORY` alone.
+READS_IT = 'reads the repository'
+
 
 class Tree:
     """The files of one state of the repository."""
@@ -149,11 +184,16 @@ class Plan:
     #: Why the whole suite runs; empty when a selection does.
     backend_full: list[str] = field(default_factory=list)
     frontend_full: list[str] = field(default_factory=list)
+    #: The same reasons when the round's bounded set runs in its place.
+    backend_narrowed: list[str] = field(default_factory=list)
+    frontend_narrowed: list[str] = field(default_factory=list)
     #: Test file (relative to the repository root) -> why it was picked.
     backend: dict[str, str] = field(default_factory=dict)
     #: Files handed to `vitest related` -> why: changed files and test files.
     frontend: dict[str, str] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    #: What a round's bounded backend set does not run.
+    left_out: list[str] = field(default_factory=list)
 
 
 def _is_backend_test(path: str) -> bool:
@@ -188,6 +228,31 @@ def _is_core(path: str) -> bool:
     return path.startswith('backend/app/') and not (
         _module_of(path) or _in_tests_dir(path)
     )
+
+
+def _is_vitest_config(path: str) -> bool:
+    return bool(FRONTEND_CONFIG.match(path)) and path not in NOT_VITEST_CONFIG
+
+
+def _is_model(path: str) -> bool:
+    pure = PurePosixPath(path)
+    return pure.name == 'models.py' or (_is_core(path) and 'models' in pure.parts)
+
+
+def _fixtures(text: str) -> list[str]:
+    """The names of the fixtures a conftest defines."""
+    try:
+        nodes = list(ast.walk(ast.parse(text)))
+    except (SyntaxError, ValueError):
+        return []
+    found = []
+    for node in nodes:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for decorator in node.decorator_list:
+                call = decorator.func if isinstance(decorator, ast.Call) else decorator
+                if ast.unparse(call).endswith('fixture'):
+                    found.append(node.name)
+    return found
 
 
 def imported_names(path: str, text: str) -> list[tuple[list[str], bool]]:
@@ -260,6 +325,24 @@ class ImportGraph:
             for importer in sorted(self.importers.get(current, ())):
                 if importer not in seen:
                     seen[importer] = seen[current]
+                    queue.append(importer)
+        return seen
+
+    def near(self, root: str) -> set[str]:
+        """The files that import `root`, directly or through its package.
+
+        The package's `__init__.py` is not followed: it re-exports the package
+        to everyone."""
+        package = PurePosixPath(root).parent
+        seen = {root}
+        queue = deque([root])
+        while queue:
+            for importer in self.importers.get(queue.popleft(), ()):
+                if importer in seen:
+                    continue
+                seen.add(importer)
+                pure = PurePosixPath(importer)
+                if pure.parent == package and pure.name != '__init__.py':
                     queue.append(importer)
         return seen
 
@@ -360,7 +443,8 @@ class _Picker:
     """One selection: the changed files are sorted into the plan's refusals and
     into what the rules then follow."""
 
-    def __init__(self, changed: list[str], tree: Tree):
+    def __init__(self, changed: list[str], tree: Tree, quick_round: bool = False):
+        self.quick_round = quick_round
         self.changed = changed
         self.tree = tree
         self.plan = Plan()
@@ -380,6 +464,10 @@ class _Picker:
         # Backend files nothing places unless a test imports or names them.
         self.must_be_named: set[str] = set()
         self.frontend_changed = False
+        # What the rules cannot place: a round runs a bounded set for it.
+        self.unplaced: list[str] = []
+        self.bounded = False
+        self.deleted_sources: list[str] = []
 
     def whole_backend(self, path: str, why: str) -> None:
         self.plan.backend_full.append(f'{path}: {why}')
@@ -391,6 +479,9 @@ class _Picker:
         if BOTH_SUITES.match(path):
             self.whole_backend(path, 'what every test runs on')
             self.whole_frontend(path, 'what every test runs on')
+            self.unplaced.append(path)
+            self.named.append(path)
+            self.frontend_changed = self.frontend_changed or self.quick_round
         elif path.startswith('backend/'):
             self.sort_backend(path)
         elif path.startswith('frontend/'):
@@ -432,6 +523,7 @@ class _Picker:
         why = self.unplaceable(path)
         if why:
             self.whole_backend(path, why)
+            self.unplaced.append(path)
             return
         if _is_backend_test(path):
             if here:
@@ -447,7 +539,7 @@ class _Picker:
 
     def sort_frontend(self, path: str) -> None:
         self.named.append(path)
-        if FRONTEND_CONFIG.match(path) and path not in NOT_VITEST_CONFIG:
+        if _is_vitest_config(path):
             self.whole_frontend(path, 'the build and test configuration')
         elif path.startswith('frontend/tests/e2e/'):
             self.plan.notes.append(
@@ -456,6 +548,10 @@ class _Picker:
             )
         else:
             self.frontend_changed = True
+            if self.quick_round and path.startswith('frontend/src/test/mocks/'):
+                self.plan.notes.append(
+                    f'{path}: the test setup loads it, so every frontend test runs'
+                )
             if path.endswith('.md'):
                 return
             catalog = CATALOG.match(path)
@@ -469,8 +565,112 @@ class _Picker:
                 self.whole_frontend(
                     path, 'a deleted source file: Vitest cannot follow it'
                 )
+                self.deleted_sources.append(path)
+
+    def start_the_bounded_set(self) -> None:
+        """Lets the rules below follow what they cannot place, no further than
+        the changed modules."""
+        self.bounded = True
+        self.modules |= {m for m in map(_module_of, self.unplaced) if m}
+        self.named.extend(p for p in self.unplaced if p not in self.named)
+        if self.modules:
+            self.plan.left_out.append(
+                'the tests of other modules that require or name '
+                + ', '.join(sorted(self.modules))
+            )
+
+    def bound_the_backend(self) -> None:
+        """What a round runs in place of the whole suite, besides the tests of
+        the changed modules and those that name a changed file."""
+        if not self.bounded:
+            return
+        take = self.plan.backend.setdefault
+        for path in [*self.unplaced, *self.roots]:
+            pure = PurePosixPath(path)
+            short = path.removeprefix('backend/')
+            near = self.graph.near(path) & self.backend_tests.keys()
+            if len(near) > WIDELY_IMPORTED:
+                near = self.graph.importers.get(path, set()) & self.backend_tests.keys()
+            if len(near) > WIDELY_IMPORTED:
+                self.plan.left_out.append(
+                    f'{len(near)} tests import {short}: only those named after it run'
+                )
+                near = {t for t in near if pure.stem in PurePosixPath(t).name}
+            for test in near:
+                take(test, f'imports {short}')
+            if pure.name == 'conftest.py':
+                self.take_the_users_of_its_fixtures(path)
+            elif path.startswith('backend/tests/fixtures/'):
+                # A test may list the directory instead of naming the file.
+                folder = pure.parent.name
+                for test, text in self.backend_tests.items():
+                    if folder != 'fixtures' and folder in text:
+                        take(test, f'names {folder}')
+        schema = [
+            t for t, x in self.backend_tests.items() if TESTS_THE_SCHEMA.search(x)
+        ]
+        if any(
+            'migrations' in PurePosixPath(p).parts
+            or _is_model(p)
+            or p in BACKEND_CONFIG
+            or BOTH_SUITES.match(p)
+            for p in self.changed
+        ):
+            for test in schema:
+                take(test, 'tests the migrations or the schema')
+        else:
+            # They build databases: a third of the time of the tests that read
+            # the repository.
+            unread = {t for t in schema if self.plan.backend.get(t) == READS_IT}
+            for test in unread:
+                del self.plan.backend[test]
+            if unread:
+                self.plan.left_out.append(
+                    f'{len(unread)} tests of the migrations and the schema, which'
+                    ' did not change'
+                )
+
+    def take_the_users_of_its_fixtures(self, conftest: str) -> None:
+        folder = conftest.removesuffix('conftest.py')
+        common = []
+        for name in _fixtures(self.tree.read(conftest)):
+            used = re.compile(rf'\b{name}\b')
+            users = [
+                t
+                for t, text in self.backend_tests.items()
+                if t.startswith(folder) and name in text and used.search(text)
+            ]
+            if len(users) > WIDELY_IMPORTED:
+                common.append(name)
+                continue
+            for test in users:
+                self.plan.backend.setdefault(test, f'uses the fixture {name}')
+        if common:
+            self.plan.left_out.append(
+                f'fixtures of {conftest} that over {WIDELY_IMPORTED} tests use: '
+                + ', '.join(sorted(common))
+            )
+
+    def name_the_deleted_sources(self) -> None:
+        """The tests that name a deleted source file by its path, as a mock does.
+
+        An import of it left behind fails the type check."""
+        for path in self.deleted_sources:
+            pure = PurePosixPath(path)
+            stem = re.escape(pure.name.split('.')[0])
+            pattern = re.compile(
+                rf'[\'"][^\'"\n]*/{re.escape(pure.parent.name)}/{stem}[\'"]'
+            )
+            beside = re.compile(rf'[\'"]\.{{1,2}}/{stem}[\'"]')
+            for test, text in self.frontend_tests.items():
+                here = test.startswith(f'{pure.parent}/') and beside.search(text)
+                if here or pattern.search(text):
+                    why = f'names the deleted {pure.name}'
+                    self.plan.frontend.setdefault(test, why)
 
     def follow_imports(self) -> None:
+        if self.bounded:
+            return
         for path, root in self.graph.reaching(self.roots).items():
             if path in self.backend_tests:
                 why = f'imports {root.removeprefix("backend/")}'
@@ -484,9 +684,11 @@ class _Picker:
                 if _module_of(test) == module:
                     why = f'tests of the changed module {module}'
                     self.plan.backend.setdefault(test, why)
-                elif pattern.search(text):
+                elif not self.bounded and pattern.search(text):
                     why = f'names the changed module {module}'
                     self.plan.backend.setdefault(test, why)
+        if self.bounded:
+            return
         for dependent, root in _dependent_modules(self.tree, self.modules).items():
             for test in self.backend_tests:
                 if _module_of(test) == dependent:
@@ -549,30 +751,41 @@ class _Picker:
             if not (p.startswith('backend/') and p.endswith('.md'))
         ]
         if outside_docs:
-            backend = any(p.startswith('backend/') for p in outside_docs)
+            backend = self.quick_round and bool(self.unplaced)
+            backend = backend or any(p.startswith('backend/') for p in outside_docs)
             # For a change outside the backend, only the readers of that part.
             areas = sorted({PurePosixPath(p).parts[0] for p in outside_docs})
             area = re.compile('|'.join(rf'[\'"/]{re.escape(a)}[\'"/]' for a in areas))
             for test, text in self.backend_tests.items():
                 if READS_THE_REPOSITORY.search(text) and (backend or area.search(text)):
-                    self.plan.backend.setdefault(test, 'reads the repository')
+                    self.plan.backend.setdefault(test, READS_IT)
         if self.frontend_changed:
             for test, text in self.frontend_tests.items():
                 if READS_FROM_DISK.search(text):
                     self.plan.frontend.setdefault(test, 'reads files from disk')
 
 
-def select(changed: list[str], tree: Tree) -> Plan:
-    """The tests the changed files (relative to the repository root) can affect."""
-    picker = _Picker(changed, tree)
+def select(changed: list[str], tree: Tree, quick_round: bool = False) -> Plan:
+    """The tests the changed files (relative to the repository root) can affect.
+
+    With `quick_round`, a bounded set of them where that is a whole suite."""
+    picker = _Picker(changed, tree, quick_round)
     for path in changed:
         picker.sort(path)
+    if quick_round and picker.plan.backend_full:
+        picker.start_the_bounded_set()
     picker.follow_imports()
     picker.follow_modules()
     picker.follow_catalogs()
     picker.follow_names()
     picker.add_the_readers()
     plan = picker.plan
+    if quick_round:
+        picker.bound_the_backend()
+        picker.name_the_deleted_sources()
+        plan.backend_narrowed, plan.backend_full = plan.backend_full, []
+        if not any(map(_is_vitest_config, changed)):
+            plan.frontend_narrowed, plan.frontend_full = plan.frontend_full, []
     if plan.backend_full:
         plan.backend = {}
     if plan.frontend_full:
@@ -588,7 +801,10 @@ def render(plan: Plan, tree: Tree) -> list[str]:
         out.append('backend: the whole suite')
         out.extend(f'  because {why}' for why in plan.backend_full)
     elif plan.backend:
-        out.append(f'backend: {len(plan.backend)} of {total} test files')
+        narrowed = 'narrowed to ' if plan.backend_narrowed else ''
+        out.append(f'backend: {narrowed}{len(plan.backend)} of {total} test files')
+        out.extend(_narrowed(plan.backend_narrowed))
+        out.extend(f'  left out: {what}' for what in plan.left_out)
         out.extend(_grouped(plan.backend))
     else:
         out.append('backend: no test is affected')
@@ -596,11 +812,26 @@ def render(plan: Plan, tree: Tree) -> list[str]:
         out.append('frontend: the whole suite')
         out.extend(f'  because {why}' for why in plan.frontend_full)
     elif plan.frontend:
-        out.append(f'frontend: the tests Vitest relates to {len(plan.frontend)} files')
+        narrowed = 'narrowed to ' if plan.frontend_narrowed else ''
+        out.append(
+            f'frontend: {narrowed}the tests Vitest relates to'
+            f' {len(plan.frontend)} files'
+        )
+        out.extend(_narrowed(plan.frontend_narrowed))
         out.extend(_grouped(plan.frontend))
     else:
         out.append('frontend: no test is affected')
     return out
+
+
+def _narrowed(reasons: list[str]) -> list[str]:
+    """Why a round runs less than the rules ask for."""
+    if not reasons:
+        return []
+    return [
+        '  a bounded set for a quick round; every test still runs before the merge',
+        *(f'  the rules ask for every test because {why}' for why in reasons),
+    ]
 
 
 def _grouped(picked: dict[str, str]) -> list[str]:
@@ -664,6 +895,11 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument('--run', action='store_true', help='run the plan')
+    parser.add_argument(
+        '--round',
+        action='store_true',
+        help='a bounded set of tests in place of a whole suite',
+    )
     which = parser.add_mutually_exclusive_group()
     which.add_argument(
         '--files', nargs='+', help='changed files, from the repository root'
@@ -685,7 +921,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 2
     tree = DiskTree(root)
-    plan = select(files, tree)
+    plan = select(files, tree, quick_round=args.round)
     print(f'{len(files)} changed files')
     print('\n'.join(render(plan, tree)), flush=True)
     if not args.run:

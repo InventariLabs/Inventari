@@ -47,6 +47,7 @@ function session(documentIds: string[]): WmsPickSession {
       pick_order: index,
       status: "pending",
       picked_quantity: 0,
+      unscanned_quantity: 0,
       bin_location: "A-01",
       product_name: `Product ${id}`,
       lot_name: null,

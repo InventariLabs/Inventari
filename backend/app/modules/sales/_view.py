@@ -48,14 +48,9 @@ ZERO = Decimal('0')
 async def partner_names(
     db: AsyncSession, org_id: UUID, partner_ids: set[UUID | None]
 ) -> dict[UUID, str]:
-    names: dict[UUID, str] = {}
-    for partner_id in partner_ids:
-        if partner_id is None:
-            continue
-        partner = await core_api.partners.get_async(db, org_id, partner_id)
-        if partner is not None:
-            names[partner_id] = partner.name
-    return names
+    return await core_api.queries.get_partner_display_names_async(
+        db, org_id, [p for p in partner_ids if p is not None]
+    )
 
 
 async def _user_name(
