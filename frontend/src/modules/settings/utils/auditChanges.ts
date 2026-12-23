@@ -1433,10 +1433,6 @@ const UNLISTED_KEYS: ReadonlySet<string> = new Set([
   // What an approval stands in front of is the entry's target, named in the
   // Target column by its number.
   APPROVAL_TARGET_KEY,
-  // A document's line and a holder's answer have no page and no name; the
-  // entry says beside them what happened.
-  "line_id",
-  "response_id",
 ]);
 
 /**

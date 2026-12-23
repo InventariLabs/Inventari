@@ -2875,14 +2875,17 @@ describe("a record inside an entry", () => {
     ).toEqual([{ path: "reason", from: null, to: "A" }]);
   });
 
-  it("leaves out ids that name nothing a reader can open", () => {
+  it("keeps the id that tells one line or answer from another", () => {
     expect(
       auditChanges(
-        { line_id: SHELF, response_id: SHELF, reason: "A" },
+        { line_id: SHELF, response_id: SHELF },
         "UPDATE",
         undefined,
         plT,
-      ),
-    ).toEqual([{ path: "reason", from: null, to: "A" }]);
+      ).map(({ path, to }) => [path, to]),
+    ).toEqual([
+      ["line_id", "67d57628"],
+      ["response_id", "67d57628"],
+    ]);
   });
 });
