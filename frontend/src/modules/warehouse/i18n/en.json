@@ -1463,6 +1463,7 @@
       "doneMissingTwoPlaces": "The receipt is completed. What did not come is still expected: part on the order, part on backorder:",
       "fromCode": "Read from the code. Check against the pack.",
       "receivedInFull": "{{complete}} of {{total}} lines received in full.",
+      "knownLotDate": "If this lot is already on record, this date is not used: the lot keeps its own date, or stays without one.",
       "suggestedDate": "Suggested from the product's shelf life. Change it to match the pack."
     },
     "start_receiving": "Scan receiving",

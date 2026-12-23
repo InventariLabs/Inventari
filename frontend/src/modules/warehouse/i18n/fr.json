@@ -1463,6 +1463,7 @@
       "doneMissingTwoPlaces": "La réception est terminée. Ce qui n'est pas arrivé est encore attendu : une partie sur la commande, une partie sur le reliquat :",
       "fromCode": "Lu sur le code. Vérifiez avec l’emballage.",
       "receivedInFull": "{{complete}} sur {{total}} lignes reçues en totalité.",
+      "knownLotDate": "Si ce lot est déjà enregistré, cette date n’est pas utilisée : le lot garde sa propre date, ou reste sans date.",
       "suggestedDate": "Proposée d’après la durée de conservation du produit. Modifiez-la selon l’emballage."
     },
     "start_receiving": "Scanner la réception",

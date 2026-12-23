@@ -496,7 +496,13 @@ says what the release does rather than what changed since them.
   booked. The lot and date shown are the ones saved to the document and the
   stock, instead of a date calculated at posting that nobody saw: clearing
   the date saves none, and a lot already on record keeps its own date rather
-  than the shelf-life suggestion, whether it was scanned or typed.
+  than the shelf-life suggestion, whether it was scanned or typed. The card
+  says so beside a typed lot while it still shows the suggested date.
+- Goods received without a date into a lot already on record now join that
+  lot's stock on the shelf, under the lot's own date. They were kept as a
+  second, undated entry of the same lot beside the dated one. The document
+  still shows no date for them, and entries split this way before stay as
+  they are.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location

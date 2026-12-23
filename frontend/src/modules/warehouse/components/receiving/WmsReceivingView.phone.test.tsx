@@ -2497,6 +2497,9 @@ describe("the lot and expiry fields on a phone card", () => {
     expect(
       within(card).queryByText(/suggested from the product's shelf life/i),
     ).not.toBeInTheDocument();
+    expect(
+      within(card).queryByText(/already on record, this date is not used/i),
+    ).not.toBeInTheDocument();
     await userEvent.click(
       screen.getByRole("button", { name: /Correct, finish/ }),
     );
@@ -2532,6 +2535,29 @@ describe("the lot and expiry fields on a phone card", () => {
       expiry_date: proposed,
       expiry_suggested: true,
     });
+  });
+
+  it("says beside a typed lot that a lot on record does not take the suggested date", async () => {
+    serveStarted(suggestedExpiry());
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    const notUsed = () =>
+      within(card).queryByText(/already on record, this date is not used/i);
+    expect(notUsed()).not.toBeInTheDocument();
+
+    await user.type(within(card).getByLabelText("Lot"), "B-7");
+    expect(notUsed()).toBeInTheDocument();
+
+    // A date the worker picks is stated, not suggested: it is not dropped.
+    await user.click(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    );
+    await user.click(screen.getAllByTestId("date-preset")[0]);
+    expect(notUsed()).not.toBeInTheDocument();
   });
 
   it("sends no expiry date when the worker clears the suggested one", async () => {

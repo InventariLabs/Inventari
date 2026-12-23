@@ -1463,6 +1463,7 @@
       "doneMissingTwoPlaces": "O recebimento está concluído. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente:",
       "fromCode": "Lido do código. Confira com a embalagem.",
       "receivedInFull": "{{complete}} de {{total}} linhas recebidas por completo.",
+      "knownLotDate": "Se este lote já estiver registrado, esta data não será usada: o lote mantém a própria data ou continua sem data.",
       "suggestedDate": "Sugerida com base na validade do produto. Altere-a conforme a embalagem."
     },
     "start_receiving": "Receber por escaneamento",
