@@ -180,21 +180,22 @@
   },
   "reconciliation": {
     "title": "Conciliação de estoque",
-    "subtitle_one": "Verificado agora há pouco: {{count}} no total. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
-    "subtitle_other": "Verificado agora há pouco: {{count}} no total. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
-    "tableCaption": "As duas comparações em pares e o que cada uma encontrou",
+    "subtitle_one": "Última verificação: {{when}} ({{count}} no total). Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
+    "subtitle_other": "Última verificação: {{when}} ({{count}} no total). Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
+    "tableCaption": "As duas comparações e o que cada uma encontrou",
     "expectedGap": "Uma diferença que não muda é normal; o que preocupa é a que cresce.",
+    "totalUnits": "A diferença total soma peças, quilogramas e outras unidades, por isso só mostra a mudança.",
     "columns": {
       "pair": "Comparado",
-      "count": "Divergências",
-      "total": "Diferença, unidades diferentes somadas"
+      "count": "Resultado",
+      "total": "Diferença total"
     },
     "pairs": {
       "quantMove": {
         "name": "A prateleira x o livro de movimentações",
-        "meaning": "Se tudo o que entrou e saiu soma o que há em estoque.",
-        "count_one": "{{count}} par produto–local",
-        "count_other": "{{count}} pares produto–local"
+        "meaning": "Se, para cada produto em cada local, tudo o que entrou e saiu soma o que há em estoque.",
+        "count_one": "{{count}} diferença",
+        "count_other": "{{count}} diferenças"
       },
       "layerQuant": {
         "name": "O histórico de custos x a prateleira",
@@ -203,7 +204,7 @@
         "count_other": "{{count}} produtos"
       }
     },
-    "previousLine": "Medição anterior ({{when}}): {{howMany}} · diferença {{howMuch}}",
+    "previousLine": "Medição anterior ({{when}}): {{howMany}} · diferença total {{howMuch}}",
     "grown": "aumentou",
     "shrunk": "diminuiu",
     "standing": "estável",

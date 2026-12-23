@@ -1835,7 +1835,7 @@ describe("the prices screen", () => {
     );
     const user = renderPage(<PricesPage />, "/sales/prices");
     expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Search products"), "Vanila");
+    await user.type(screen.getByPlaceholderText("Search products"), "Vanila");
     expect(await screen.findByText("No products match")).toBeInTheDocument();
     expect(
       screen.queryByText("Add products in the catalogue first."),

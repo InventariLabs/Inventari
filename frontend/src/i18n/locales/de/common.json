@@ -90,6 +90,7 @@
     "create_first": "Erste Vorlage hinzufügen",
     "name": "Name",
     "type": "Typ",
+    "typeUnknown": "Unbekannter Dokumenttyp",
     "html_body": "HTML-Body",
     "placeholders": "Platzhalter",
     "set_default": "Als Standardvorlage festlegen",

@@ -90,6 +90,7 @@
     "create_first": "Dodaj pierwszy szablon",
     "name": "Nazwa",
     "type": "Typ",
+    "typeUnknown": "Nieznany typ dokumentu",
     "html_body": "Treść HTML",
     "placeholders": "Placeholdery",
     "set_default": "Ustaw jako domyślny",

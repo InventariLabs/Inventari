@@ -174,21 +174,22 @@
   },
   "reconciliation": {
     "title": "Bestandsabgleich",
-    "subtitle_one": "Gerade eben geprüft: insgesamt {{count}}. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
-    "subtitle_other": "Gerade eben geprüft: insgesamt {{count}}. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
-    "tableCaption": "Die zwei Paarvergleiche und was sie ergeben haben",
+    "subtitle_one": "Zuletzt geprüft: {{when}} (insgesamt {{count}}). Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
+    "subtitle_other": "Zuletzt geprüft: {{when}} (insgesamt {{count}}). Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
+    "tableCaption": "Die zwei Vergleiche und was sie ergeben haben",
     "expectedGap": "Ein Unterschied, der gleich bleibt, ist normal; auffällig ist einer, der wächst.",
+    "totalUnits": "Die Gesamtabweichung addiert Stück, Kilogramm und andere Einheiten und zeigt deshalb nur die Veränderung.",
     "columns": {
       "pair": "Verglichen",
-      "count": "Abweichungen",
-      "total": "Abweichung, alle Einheiten addiert"
+      "count": "Ergebnis",
+      "total": "Gesamtabweichung"
     },
     "pairs": {
       "quantMove": {
         "name": "Regal vs. Bewegungsjournal",
-        "meaning": "Ob alle Zu- und Abgänge zusammen den Bestand ergeben.",
-        "count_one": "{{count}} Paar aus Produkt und Ort",
-        "count_other": "{{count}} Paare aus Produkt und Ort"
+        "meaning": "Ob für jedes Produkt an jedem Lagerort alle Zu- und Abgänge zusammen den Bestand ergeben.",
+        "count_one": "{{count}} Abweichung",
+        "count_other": "{{count}} Abweichungen"
       },
       "layerQuant": {
         "name": "Kostenhistorie vs. Regal",
@@ -197,7 +198,7 @@
         "count_other": "{{count}} Produkte"
       }
     },
-    "previousLine": "Vorherige Messung ({{when}}): {{howMany}} · Abweichung {{howMuch}}",
+    "previousLine": "Vorherige Messung ({{when}}): {{howMany}} · Gesamtabweichung {{howMuch}}",
     "grown": "gestiegen",
     "shrunk": "gesunken",
     "standing": "stabil",

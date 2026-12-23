@@ -42,4 +42,11 @@ describe("TemplateCard", () => {
 
     expect(screen.getByText("Standard")).toBeInTheDocument();
   });
+
+  it("says in words that it does not know a type, not the stored code", () => {
+    renderCard({ CHECKOUT: "Checkout", CHECKIN: "Check-in" });
+
+    expect(screen.getByText("Unknown document type")).toBeInTheDocument();
+    expect(screen.queryByText("STANDARD")).not.toBeInTheDocument();
+  });
 });

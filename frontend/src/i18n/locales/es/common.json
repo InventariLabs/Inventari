@@ -90,6 +90,7 @@
     "create_first": "Añadir la primera plantilla",
     "name": "Nombre",
     "type": "Tipo",
+    "typeUnknown": "Tipo de documento desconocido",
     "html_body": "Cuerpo HTML",
     "placeholders": "Marcadores",
     "set_default": "Establecer como plantilla predeterminada",

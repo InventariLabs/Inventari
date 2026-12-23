@@ -90,6 +90,7 @@
     "create_first": "Ajouter un premier modèle",
     "name": "Nom",
     "type": "Type",
+    "typeUnknown": "Type de document inconnu",
     "html_body": "Corps HTML",
     "placeholders": "Variables",
     "set_default": "Définir comme modèle par défaut",

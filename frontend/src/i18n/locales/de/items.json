@@ -117,8 +117,8 @@
     "title": "Einige Produkte sind ausgeblendet",
     "description": "Produkte, die zu einem Modul gehören, erscheinen nicht in dieser Liste, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "openSettings": "Einstellungen öffnen",
-    "inlineCount_one": "{{count}} Position ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
-    "inlineCount_other": "{{count}} Positionen sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist."
+    "inlineCount_one": "{{count}} Position aus einem Modul ist ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist.",
+    "inlineCount_other": "{{count}} Positionen aus Modulen sind ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist."
   },
   "actions": {
     "edit": "Bearbeiten",
@@ -242,7 +242,7 @@
       }
     },
     "grocyMove": {
-      "pickBody": "Grocy speichert alles in einer Datei, grocy.db, in seinem Ordner data. In einer Docker-Installation ist das das Volume unter /config/data oder /var/www/data. Kopieren Sie die Datei bei angehaltenem Grocy oder nehmen Sie sie aus einer Grocy-Sicherung.",
+      "pickBody": "Die Datei liegt im Ordner data von Grocy. Kopieren Sie sie bei angehaltenem Grocy oder nehmen Sie sie aus einer Grocy-Sicherung.",
       "inFile": "In dieser Datei",
       "counts": {
         "products": "Produkte",

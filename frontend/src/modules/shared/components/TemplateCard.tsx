@@ -76,7 +76,9 @@ export function TemplateCard({
             {/* With one type to choose from, naming it tells the templates
                 apart by nothing. */}
             {Object.keys(typeLabels).length !== 1 && (
-              <span>{typeLabels[tpl.document_type] ?? tpl.document_type}</span>
+              <span>
+                {typeLabels[tpl.document_type] ?? t("templates.typeUnknown")}
+              </span>
             )}
             {/* A bare date next to "Checkout" says nothing about which
                 date it is. The equipment card carried the word; the shared

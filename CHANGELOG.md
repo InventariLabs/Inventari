@@ -14,6 +14,21 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A print template whose document type the module does not know no longer
+  shows the stored code, such as "DEFAULT", under its name. It reads "Unknown
+  document type", the editor offers it under those words, and renaming such an
+  equipment template saves instead of being refused.
+- The stock reconciliation page says when it was last checked instead of
+  "just now", counts plain differences instead of "product-location pairs",
+  and says under the table that its total mixes units.
+- The product search on *Sales prices* looks like the other searches, with a
+  magnifier and its name inside the box instead of a label above it. In
+  Polish, the choice to dispatch from the warehouse's default place reads
+  “Domyślne miejsce magazynu”.
+- The line above a list that leaves module records out says they belong to
+  modules and that showing them is turned off, without naming a setting the
+  reader may never have opened. The Grocy import says where the file is in two
+  sentences, without Docker paths; the user guide keeps those.
 - Statistics no longer says the stock looks good while a product is running
   low. With no other alert, *Analytics* names how many products are low on
   stock and links to them.

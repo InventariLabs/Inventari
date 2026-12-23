@@ -344,7 +344,8 @@ describe("ImportModal (products)", () => {
     async function reviewGrocyFile() {
       serveLocations(storages.list);
       render(<ImportModal onClose={vi.fn()} />);
-      expect(screen.getByText(/one file, grocy\.db/)).toBeInTheDocument();
+      expect(screen.getByText(/grocy\.db/)).toBeInTheDocument();
+      expect(screen.getByText(/in Grocy's data folder/)).toBeInTheDocument();
       const own = document.getElementById(
         "import-file-secondary",
       ) as HTMLInputElement;

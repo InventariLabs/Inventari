@@ -573,7 +573,7 @@ describe("CategoriesPage — module data kept out of the list", () => {
 
     await waitFor(() => expect(screen.getByText("Dairy")).toBeInTheDocument());
     expect(
-      await screen.findByText(/8 categories are hidden/),
+      await screen.findByText(/8 categories that belong to modules are hidden/),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /open settings/i }),
@@ -595,7 +595,7 @@ describe("CategoriesPage — module data kept out of the list", () => {
     renderPage(queryClient);
     await waitFor(() => expect(screen.getByText("Dairy")).toBeInTheDocument());
     expect(
-      await screen.findByText(/8 categories are hidden/),
+      await screen.findByText(/8 categories that belong to modules are hidden/),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText(/search categories/i), {
@@ -603,7 +603,9 @@ describe("CategoriesPage — module data kept out of the list", () => {
     });
 
     await waitFor(() =>
-      expect(screen.queryByText(/categories are hidden/)).toBeNull(),
+      expect(
+        screen.queryByText(/categories that belong to modules are hidden/),
+      ).toBeNull(),
     );
     expect(screen.getByText("Dairy")).toBeInTheDocument();
   });
@@ -639,7 +641,9 @@ describe("CategoriesPage — module data kept out of the list", () => {
     renderPage(queryClient);
 
     await waitFor(() => expect(screen.getByText("Dairy")).toBeInTheDocument());
-    expect(screen.queryByText(/categories are hidden/)).toBeNull();
+    expect(
+      screen.queryByText(/categories that belong to modules are hidden/),
+    ).toBeNull();
   });
 
   it("the module-data switch reaches this list too", async () => {
