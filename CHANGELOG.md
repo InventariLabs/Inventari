@@ -21,6 +21,10 @@ says what the release does rather than what changed since them.
   row. Where part of a row's quantity has a later date or none, the date reads
   "Earliest expiry …, not for the whole quantity", and records that are used
   up no longer set it. The stock API says the same in `expiry_date_varies`.
+- In the new location window, pressing a suggestion now replaces a name taken
+  from an earlier one, also when choosing where the place stands has changed
+  the suggestions and that name is no longer among them. Before, nothing
+  happened. A name you typed or edited stays.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key

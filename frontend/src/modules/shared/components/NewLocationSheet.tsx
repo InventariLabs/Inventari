@@ -50,6 +50,9 @@ export function NewLocationSheet({
   const { t } = useTranslation(["locations", "common"]);
   const [name, setName] = useState(initialName);
   const [parentId, setParentId] = useState("");
+  // A name a chip put there stays swappable after the parent changes the
+  // chips to a list that no longer holds it.
+  const [nameFromChip, setNameFromChip] = useState(false);
   const createStorage = useCreateStorage();
   const queryClient = useQueryClient();
   // The same list the location pickers offer: a parent the reader could not
@@ -72,6 +75,7 @@ export function NewLocationSheet({
     if (!open) return;
     setName(initialName);
     setParentId("");
+    setNameFromChip(false);
     const timer = setTimeout(() => nameRef.current?.focus(), 50);
     return () => clearTimeout(timer);
   }, [open, initialName]);
@@ -114,7 +118,10 @@ export function NewLocationSheet({
           label={t("locations:addNew.nameLabel")}
           ref={nameRef}
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            setNameFromChip(false);
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
@@ -128,7 +135,15 @@ export function NewLocationSheet({
             label={t("locations:onboarding.suggestionsLabel")}
             options={suggestions.map((s) => ({ id: s, label: s }))}
             value={name}
-            onChange={(id) => setName(nameAfterChip(name, id, suggestions))}
+            onChange={(id) => {
+              const next = nameAfterChip(
+                name,
+                id,
+                nameFromChip ? [...suggestions, name] : suggestions,
+              );
+              setName(next);
+              if (next === id) setNameFromChip(true);
+            }}
           />
         )}
         {(offer.total ?? 0) > 0 && (
