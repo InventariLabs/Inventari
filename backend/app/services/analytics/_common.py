@@ -729,11 +729,6 @@ async def org_timezone_async(db: AsyncSession, org_id: UUID) -> ZoneInfo:
     name = await db.scalar(
         select(Organization.timezone).where(Organization.id == org_id)
     )
-    return zone_named(name, org_id)
-
-
-def zone_named(name: str | None, org_id: UUID) -> ZoneInfo:
-    """The zone an organization's ``timezone`` names, or UTC for an unusable one."""
     try:
         return ZoneInfo(name or 'UTC')
     except (ZoneInfoNotFoundError, ValueError):

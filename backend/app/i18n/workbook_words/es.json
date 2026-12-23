@@ -25,7 +25,6 @@
     "description": "Descripción",
     "shelfLocation": "Estante / posición",
     "opened": "Abierto",
-    "useByAfterOpening": "Consumir antes de (tras abrir)",
     "currency": "Moneda",
     "custom": "Campo propio"
   },

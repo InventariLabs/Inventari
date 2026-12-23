@@ -25,7 +25,6 @@
     "description": "Description",
     "shelfLocation": "Étagère / position",
     "opened": "Ouvert",
-    "useByAfterOpening": "À consommer avant (après ouverture)",
     "currency": "Devise",
     "custom": "Champ personnalisé"
   },

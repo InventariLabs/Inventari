@@ -25,7 +25,6 @@
     "description": "Opis",
     "shelfLocation": "Półka / pozycja",
     "opened": "Otwarte",
-    "useByAfterOpening": "Po otwarciu zużyć do",
     "currency": "Waluta",
     "custom": "Pole własne"
   },

@@ -25,7 +25,6 @@
     "description": "Description",
     "shelfLocation": "Shelf Location",
     "opened": "Opened",
-    "useByAfterOpening": "Use by after opening",
     "currency": "Currency",
     "custom": "Custom"
   },

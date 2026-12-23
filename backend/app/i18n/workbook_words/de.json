@@ -25,7 +25,6 @@
     "description": "Beschreibung",
     "shelfLocation": "Regal / Position",
     "opened": "Geöffnet",
-    "useByAfterOpening": "Nach dem Öffnen verbrauchen bis",
     "currency": "Währung",
     "custom": "Eigenes Feld"
   },
