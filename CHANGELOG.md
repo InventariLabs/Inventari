@@ -84,7 +84,7 @@ says what the release does rather than what changed since them.
 - Cutting an assistant or a script off shows what happened. A revoked API key
   stays on the API Keys screen, marked as revoked with the date, instead of
   vanishing from it; keys revoked before this release come back to the list
-  without a date. Switching the MCP Server module off now warns that every
+  saying that the date was not recorded. Switching the MCP Server module off now warns that every
   assistant connected with a key loses access at once, and a key keeps the
   plain name of a permission whose module is off instead of an identifier such
   as `mcp_server:use`.

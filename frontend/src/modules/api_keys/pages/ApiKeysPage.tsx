@@ -190,15 +190,17 @@ export default function ApiKeysPage() {
                       </div>
                       <div>
                         <p className="font-medium text-on-muted uppercase tracking-wide text-[10px] mb-0.5">
-                          {key.revoked_at
+                          {!key.is_active
                             ? t("table.revoked")
                             : isKeyExpired(key.expires_at)
                               ? t("table.expiredOn")
                               : t("table.expires")}
                         </p>
                         <p>
-                          {key.revoked_at
-                            ? formatDate(key.revoked_at)
+                          {!key.is_active
+                            ? key.revoked_at
+                              ? formatDate(key.revoked_at)
+                              : t("table.dateNotRecorded")
                             : key.expires_at
                               ? formatDate(key.expires_at)
                               : t("table.noExpiry")}
@@ -300,10 +302,12 @@ export default function ApiKeysPage() {
                                 : "px-3 py-3 text-on-secondary"
                             }
                           >
-                            {key.revoked_at
-                              ? t("table.revokedOn", {
-                                  date: formatDate(key.revoked_at),
-                                })
+                            {!key.is_active
+                              ? key.revoked_at
+                                ? t("table.revokedOn", {
+                                    date: formatDate(key.revoked_at),
+                                  })
+                                : t("table.revokedDateNotRecorded")
                               : key.expires_at
                                 ? formatDate(key.expires_at)
                                 : t("table.noExpiry")}
