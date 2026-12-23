@@ -291,7 +291,8 @@ are nearly full and which are over the limit putaway works to.
 
 An order comes in by phone, as a message, or from a private page where the
 customer orders at their own prices without an account. Confirming it holds the
-goods; it then ships in as many parts as it takes and shows what is still owed.
+goods that are in stock; it then ships in as many parts as it takes and shows
+what is still owed.
 
 ![Order ZK/2026/D001 for Rose Café, late and partly paid, with a button that reserves the goods that have arrived: 20 packs of almonds and 10 baking powders, five of each shipped, each line with its base price, its total and the buttons that find a source for the rest or order it from a supplier; below them $107.00 shipped, a $100.00 advance, $7.00 owed, and the shipped delivery OUT/2026/003](docs/images/sales-order.webp)
 

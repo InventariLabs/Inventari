@@ -6,6 +6,9 @@ rename fails here instead of sending the reader to a word no screen has. Each
 job a seller or a customer has to do keeps its section with the controls that
 do it, and the chapters a reader meets first point to these two.
 
+Where a control does less than its name suggests, the section says so: what it
+leaves out, what still has to be pressed and how far it reaches.
+
 The numbers in the guide are checked too: Contents lists every chapter under
 its own number, and a "chapter 10" or a "(16.8)" names a heading that is there.
 """
@@ -19,6 +22,9 @@ from functools import cache
 from pathlib import Path
 
 import pytest
+
+from app.modules.order_link._days import DAYS_AHEAD
+from app.modules.order_link._visit import RESEND_EVERY, RESEND_WINDOW
 
 pytestmark = pytest.mark.unit
 
@@ -43,6 +49,7 @@ _ELSEWHERE = {
     'Partners': ('common', 'navigation.partners'),
     'Purchase Orders': ('purchase_orders', 'launcher.title'),
     'AI connections': ('common', 'settings.tabs.ai'),
+    'Save': ('common', 'actions.save'),
 }
 
 #: Bold words that open a paragraph of the guide's own prose.
@@ -69,6 +76,8 @@ _ITALICS = {
     'Reserved, waiting for approval': ('sales', 'documents.waiting_approval'),
     'Find a source for …': ('sales', 'promise.find'),
     'Order … from a supplier': ('sales', 'promise.order'),
+    'Only …': ('sales', 'supply.only'),
+    '… waits for stock': ('sales', 'supply.backorder'),
 }
 
 #: What the reader has to be able to do, and the controls that do it.
@@ -77,19 +86,66 @@ _JOBS = {
     '### 16.2 ': ('New order', 'Add a product', 'Save as offer', 'Save and confirm'),
     '### 16.3 ': ('Confirm', 'Reserve what is there now'),
     '### 16.4 ': ('Plan a run', 'Promise', 'Withdraw promise'),
-    '### 16.5 ': ('Hand over the order', 'Partly shipped', 'Close the order'),
+    '### 16.5 ': (
+        'Hand over the order',
+        'Partly shipped',
+        'Partly picked up',
+        'Picked up',
+        'Close the order',
+    ),
     '### 16.6 ': ('Record a payment', 'Owed now', 'Balance to return'),
     '### 16.7 ': ('Record a return', 'Reason for the return', 'Record the return'),
     '### 16.8 ': ('New standing order', 'Every', 'Next order on'),
     '### 16.9 ': ('Base prices', "A customer's prices", 'Add a list', 'Add price'),
     '### 16.10 ': ('From a message', 'Read the message', 'Not matched to a product'),
-    '### 16.11 ': ('Check and confirm', 'Confirm and reserve', 'Refuse'),
+    '### 16.11 ': (
+        'Check and confirm',
+        'Waits for stock',
+        'Remove line',
+        'Confirm and reserve',
+        'Refuse',
+    ),
     '### 16.12 ': ('Sales before tax', 'Margin', 'By product', 'By customer'),
     '### 17.1 ': ('Issue and copy', 'Issue and send', 'Issue a link'),
     '### 17.2 ': ('Send link', 'New link', 'Switch off', 'Issue a new link'),
-    '### 17.3 ': ('Offer', 'Wanted day', 'Send order', 'Withdraw order'),
-    '### 17.4 ': ('To confirm', 'E-mail to'),
-    '### 17.5 ': ('Days to prepare', 'Cutoff hour', 'Delivery days'),
+    '### 17.3 ': (
+        'Offer',
+        'Wanted day',
+        'Send order',
+        'Send the changed order',
+        'Withdraw order',
+        'Yes, withdraw',
+    ),
+    '### 17.4 ': ('To confirm', 'E-mail to', 'Save'),
+    '### 17.5 ': ('Days to prepare', 'Cutoff hour', 'Delivery days', 'Save'),
+}
+
+_DELIVERY_DAYS_OFFERED = re.search(
+    r'count = (\d+),',
+    (_FRONTEND / 'modules/order_link/lib/wanted.ts').read_text(encoding='utf-8'),
+)
+
+#: What a reader would get wrong without being told, by section.
+_LIMITS = {
+    '### 16.2 ': ('add its services and fees again yourself',),
+    '### 16.3 ': ('confirmed without a delivery',),
+    '### 16.6 ': ('an order you closed or cancelled', 'with goods returned'),
+    '### 16.7 ': ('one document for each shipment', 'Open each of them'),
+    '### 16.8 ': ('needs a price for this customer first',),
+    '### 16.11 ': ('keeps at least one line', 'Where none is there'),
+    '### 16.12 ': ("each customer's number of orders, sales and margin in percent",),
+    '### 17.3 ': (
+        'nothing changes until they press',
+        'the link you replaced last',
+        f'for {RESEND_WINDOW.days} days after the replacement',
+        'can e-mail that customer',
+        'once a day',
+    ),
+    '### 17.5 ': (
+        f'at most {_DELIVERY_DAYS_OFFERED[1]} delivery days',
+        f'more than {DAYS_AHEAD} days after',
+        'takes effect until you press',
+    ),
 }
 
 _BOLD = re.compile(r'\*\*(.+?)\*\*', re.S)
@@ -180,6 +236,17 @@ def test_each_job_has_a_section_that_names_its_controls(heading: str) -> None:
     section = _section(heading, '\n#')
     missing = [label for label in _JOBS[heading] if label not in _labels(section)]
     assert not missing, f'section {heading.strip("# ")} does not name: {missing}'
+
+
+@pytest.mark.parametrize('heading', list(_LIMITS))
+def test_each_section_says_how_far_its_controls_reach(heading: str) -> None:
+    section = re.sub(r'\s+', ' ', _section(heading, '\n#').replace('**', ''))
+    missing = [words for words in _LIMITS[heading] if words not in section]
+    assert not missing, f'section {heading.strip("# ")} does not say: {missing}'
+
+
+def test_the_page_offers_a_resend_once_a_day() -> None:
+    assert RESEND_EVERY.days == 1
 
 
 def test_the_chapters_a_reader_meets_first_point_to_the_two() -> None:

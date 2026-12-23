@@ -2514,12 +2514,13 @@ actions of the search box.
    goods before the others. **Customer's order number** and a **Note** are
    optional.
 3. Under **Lines**, press **Add a product** and type the quantity, or **Add a
-   service** for a fee such as transport. **As last time** fills in the lines
-   of the customer's last order at today's prices. Pressing Enter in the last
-   quantity adds another line. **Discount %** takes a percentage off a line.
-4. Press **Save and confirm** to hold the goods at once, or **Save as offer**
-   to send a proposal that holds nothing. An offer can carry a date in **Offer
-   valid until**.
+   service** for a fee such as transport. **As last time** fills in the
+   products of the customer's last order at today's prices; add its services
+   and fees again yourself. Pressing Enter in the last quantity adds another
+   line. **Discount %** takes a percentage off a line.
+4. Press **Save and confirm** to confirm it and hold at once the goods that
+   are in stock, or **Save as offer** to send a proposal that holds nothing.
+   An offer can carry a date in **Offer valid until**.
 
 **Where a line's price comes from.** You do not type it: choosing a product
 shows its **Price before tax** for this customer. The order's page then says
@@ -2546,15 +2547,17 @@ discount.
 Confirm with **Save and confirm** on a new order, or with **Confirm** on an
 offer. An offer past its date asks for a new **Offer valid until** first.
 
-Confirming writes a delivery in the warehouse and reserves the goods on it, so
-what is sold here cannot be sold again to someone else. The goods come from the
-place set on **Prices** under **Goods ship from** (16.9). If your warehouse
-asks for approval of deliveries, the line says *Reserved, waiting for approval*
-until someone decides.
+Confirming writes a delivery in the warehouse for the goods that are in stock
+and reserves them on it, so what is sold here cannot be sold again to someone
+else. The goods come from the place set on **Prices** under **Goods ship from**
+(16.9). If your warehouse asks for approval of deliveries, the line says
+*Reserved, waiting for approval* until someone decides.
 
 A line with too little in stock is still confirmed: what is there is reserved,
 and the rest waits. When goods arrive for it, Start says so, and **Reserve what
-is there now** on the order takes them.
+is there now** on the order takes them. An order of services only, or of goods
+none of which are in stock, is confirmed without a delivery: there is nothing
+to reserve yet.
 
 ![Order ZK/2026/D001 for Rose Café, late and partly paid, with a button that reserves the goods that have arrived: 20 packs of almonds and 10 baking powders, five of each shipped, each line with its base price, its total and the buttons that find a source for the rest or order it from a supplier; below them $107.00 shipped, a $100.00 advance, $7.00 owed, and the shipped delivery OUT/2026/003](images/sales-order.webp)
 
@@ -2589,8 +2592,9 @@ clears the note about one that was cancelled or brought too little.
 - **From the order.** **Hand over the order** — **Hand over for pickup** when
   the customer collects — ships everything that is there for the order in one
   press and takes it off the shelf. What is missing stays on the order as still
-  to go, and the order reads **Partly shipped**. Press it again when the rest
-  is there.
+  to go, and the order reads **Partly shipped**, or **Partly picked up** when
+  the customer collects. Press it again when the rest is there. Once everything
+  has left, it reads **Shipped**, or **Picked up**.
 - **From the warehouse.** The delivery is an ordinary warehouse document,
   listed on the order under **Delivery documents**. Open it to pick, pack and
   ship it as chapter 10 describes. Picking less than the document asks for
@@ -2617,8 +2621,9 @@ keeps the number that program gave it.
   goods leave is an advance: it lowers what will be owed and is never shown as
   too much;
 - **Due on** — the day it has to be paid by, counted from the shipment;
-- **Balance to return** — what the customer paid too much, shown once nothing
-  more is to ship.
+- **Balance to return** — what the customer paid too much. It shows on an
+  order you closed or cancelled, and on one with goods returned once everything
+  ordered has shipped.
 
 To give money back, record a payment with a negative amount.
 
@@ -2631,11 +2636,12 @@ To give money back, record a payment with a negative amount.
 3. Choose the **Reason for the return**; **Other** needs a **Note**.
 4. Press **Record the return**.
 
-The return is now listed under **Delivery documents** as **Return expected**.
-Open it and receive the goods when they are really back, as any receipt
-(chapter 10). It then reads **Returned**: the goods are in stock, the order
-shows less shipped and the customer owes less. Money already paid is given back
-as a negative payment (16.6).
+The return is now listed under **Delivery documents** as **Return expected**,
+with one document for each shipment the goods left on: goods that went out in
+parts can give several. Open each of them and receive its goods when they are
+really back, as any receipt (chapter 10). Each then reads **Returned**: its
+goods are in stock, the order shows that much less shipped and the customer
+owes less. Money already paid is given back as a negative payment (16.6).
 
 ### 16.8 A customer's terms and standing orders
 
@@ -2645,7 +2651,10 @@ new order for them starts from: their price list, **Days to pay**, the
 **Delivery address**, and **Minimum shelf life left, %** if they only take
 goods with enough time ahead.
 
-A customer who takes the same goods again and again gets a standing order:
+A customer who takes the same goods again and again gets a standing order.
+Every product on it needs a price for this customer first (16.9), or it cannot
+be saved. You do not type a product's price there, only that of a service or
+fee.
 
 1. On the **Sales** tab, press **New standing order**.
 2. Set how often under **Every** — a number of days or weeks — and the first
@@ -2715,12 +2724,14 @@ confirm**. It holds no goods yet, and nobody picking sees it. Open it with
 
 1. Compare **Customer asked** with **Availability**. Type another quantity
    under **You confirm** if you will send less or more.
-2. For a line that is short, answer **What about the rest?** — sell what is
-   there, let the rest wait for stock, or remove the line.
+2. For a line that is short, answer **What about the rest?**. Where some of it
+   is there, choose *Only …* to sell just that, or *… waits for stock*. Where
+   none is there, choose **Waits for stock** or **Remove line**. An order keeps
+   at least one line: if you will send nothing, refuse it.
 3. Check the **Delivery date**; the day the customer asked for stands beside
    it. **Add delivery** adds a delivery charge.
-4. Press **Confirm and reserve**. The goods are held, and the customer sees
-   what you changed beside what they asked for.
+4. Press **Confirm and reserve**. The goods that are in stock are held, and
+   the customer sees what you changed beside what they asked for.
 
 To say no, press **Refuse**. **Quick reason** fills in a common answer, which
 you can rewrite under **Reason for the customer**; then press **Refuse and tell
@@ -2743,9 +2754,10 @@ was shipped in that time, before tax:
   services, are left out of it, and the report says how much that was;
 - **Owed now**, by all customers today.
 
-**By product** and **By customer** break the same figures down. A return lowers
-the month the goods came back in. **Download CSV** takes the figures out line
-by line.
+**By product** lists each product's quantity, sales, cost and margin in
+percent. **By customer** lists each customer's number of orders, sales and
+margin in percent. A return lowers the month the goods came back in.
+**Download CSV** takes the figures out line by line.
 
 ![Sales and margin for December 2026: $107.00 of sales before tax, $44.40 of cost, a margin of $62.60 or 58.5% and $7.00 owed by one customer; by product, almonds with a margin of 65.8% and baking powder with 48.3%, and by customer, Rose Café](images/sales-report.webp)
 
@@ -2800,24 +2812,29 @@ can:
   quantity costs and whether they are available. The customer types quantities,
   chooses a **Wanted day**, may add **Your order number** and **Notes**, and
   presses **Send order**. The page answers with the order's number.
-- **Repeat an order** with **Same as last time**, at today's prices.
+- **Repeat an order** with **Same as last time**, which fills in the products
+  still on offer, at today's prices.
 - **Follow it** under **Your orders**: whether it waits, was confirmed, sent
   out or refused, what you changed when you confirmed, and what is left to pay.
   The page takes no payments.
-- **Change their mind** while the order waits for you: **Change order** sends a
-  new one in its place, **Withdraw order** takes it back.
+- **Change their mind** while the order waits for you. **Change order** puts it
+  back into the form, and nothing changes until they press **Send the changed
+  order**, which sends it under a new number in place of the waiting one.
+  **Withdraw order**, then **Yes, withdraw**, takes it back.
 
-A customer who opens a link you have replaced can press **Send the current
+A customer who opens the link you replaced last can press **Send the current
 link**: the new one goes to the e-mail address you keep for them, and nowhere
-else.
+else. The button is there for 30 days after the replacement, while the new link
+works, and only if the installation can e-mail that customer; it sends once a
+day. An older or switched-off link tells them to contact you.
 
 ![Village Shop's order page on a phone, from Larkspur Trading Co.: baking powder at $8.90, bananas at $24.00 a kilogram, broccoli and almonds, all available now, with 4 baking powders and 6 packs of almonds typed in and the value of each](images/order-link-page.webp)
 
 ### 17.4 When an order arrives
 
 People who may save sales orders get a notification, and the order appears in
-Sales under **To confirm**. Add an address under **E-mail to** in **Order link
-→ Settings** to have a mail sent as well.
+Sales under **To confirm**. To have a mail sent as well, add an address under
+**E-mail to** in **Order link → Settings** and press **Save**.
 
 Nothing is reserved until you answer. Check the order in Sales, then confirm or
 refuse it as section 16.11 describes. The customer's page shows your answer.
@@ -2833,12 +2850,18 @@ refuse it as section 16.11 describes. The customer's page shows your answer.
   is not one of them, the next one that is counts.
 
 The hours are those of your organization's time zone, and the screen says what
-the earliest day is right now.
+the earliest day is right now under the saved settings.
+
+From the earliest day on, the list under **Wanted day** offers at most 60
+delivery days, and none more than 365 days after the earliest one.
 
 The same settings hold what the customer sees. Under **Availability** the page
 says only whether a product is in stock, or shows the exact free quantity.
 **Phone on the page** and **E-mail on the page** tell customers how to reach
 you.
+
+No change on this screen takes effect until you press **Save** in the bar that
+appears at the bottom once you have changed something.
 
 ---
 
