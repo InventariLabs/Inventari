@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The exported item sheet heads the column of an opened package **Opened**, in
+  the reader's language, as the screens name it. It was headed "Custom:
+  opened", as if it were a field a person had added.
 - Price fields on the new purchase order and the price list form keep both
   decimals (2.80, not 2.8) and name the currency inside the field, and a
   document line shows a large price whole instead of cutting its last digit.

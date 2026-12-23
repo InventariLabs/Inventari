@@ -24,6 +24,7 @@
     "purchasePrice": "Precio de compra por unidad",
     "description": "Descripción",
     "shelfLocation": "Estante / posición",
+    "opened": "Abierto",
     "currency": "Moneda",
     "custom": "Campo propio"
   },

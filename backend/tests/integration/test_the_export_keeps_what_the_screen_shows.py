@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
+from app.i18n.service import set_current_lang
 from app.models.category import Category
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
@@ -157,12 +158,52 @@ class TestTheExportKeepsWhatTheScreenShows:
         row = sheets['Inventory'].set_index('Name').loc['Cookies']
         for column, value in (
             ('Custom: import', carried['import']),
-            ('Custom: opened', carried['opened']),
+            ('Opened', carried['opened']),
             ('Custom: colours', carried['colours']),
             ('Nutri: allergens', carried['nutrition']['allergens']),
         ):
             assert json.loads(row[column]) == value
         assert 'żółty' in row['Custom: colours']
+
+    @pytest.mark.parametrize(
+        ('lang', 'sheet', 'name', 'opened'),
+        [
+            ('en', 'Inventory', 'Name', 'Opened'),
+            ('pl', 'Produkty', 'Nazwa produktu', 'Otwarte'),
+        ],
+    )
+    async def test_an_opened_package_is_headed_in_the_words_of_the_screen(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+        async_test_storage_location,
+        lang,
+        sheet,
+        name,
+        opened,
+    ):
+        """The mark a partly used package carries is the application's own,
+        so its column takes the screen's word, not the stored key."""
+        db = real_async_db_session
+        mark = {'at': '2026-11-20T09:30:00+00:00', 'use_by': '2026-11-25'}
+        await create_item_async(
+            db,
+            ItemCreate(
+                name='Cream',
+                quantity=Decimal('1'),
+                location_id=async_test_storage_location.id,
+                metadata={'opened': mark},
+            ),
+            _ctx(async_test_user),
+        )
+        await db.commit()
+
+        set_current_lang(lang)
+        sheets = await _export(db, async_test_user)
+
+        rows = sheets[sheet].set_index(name)
+        assert json.loads(rows.loc['Cream', opened]) == mark
+        assert not [column for column in rows.columns if 'opened' in column]
 
     async def test_the_location_column_names_one_place(
         self, real_async_db_session: AsyncSession, async_test_user

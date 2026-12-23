@@ -14,6 +14,7 @@ from app.core import db_facade
 from app.core.async_utils import run_sync_in_thread
 from app.core.contracts import UserContextDTO
 from app.core.location_path import join_location_path
+from app.core.open_package import OPENED_KEY
 from app.core.xlsx_export import rows_to_xlsx_response, write_rows_xlsx
 from app.i18n._types import Language
 from app.i18n.service import (
@@ -275,18 +276,24 @@ def _meta_entries(
             yield 'custom', k, v
 
 
-def _meta_header(kind: str, key: str, field_labels: dict[str, str], custom: str) -> str:
+def _meta_header(
+    kind: str, key: str, field_labels: dict[str, str], headers: dict[str, str]
+) -> str:
     """The header of a ``meta_data`` column.
 
     Equipment meta columns use the declared field labels (the same source
     the import analyzer suggests) instead of raw database keys, so a sheet
-    can be re-imported without mapping.
+    can be re-imported without mapping. The mark of an opened package is the
+    application's own, not a field a person added, so it takes the screens'
+    word for it.
     """
     if kind == 'nutrition':
         return f'Nutri: {key}'
     if kind == 'equipment':
         return field_labels.get(key) or key.replace('_', ' ').title()
-    return f'{custom}: {field_labels.get(key) or key}'
+    if key == OPENED_KEY:
+        return headers['opened']
+    return f'{headers["custom"]}: {field_labels.get(key) or key}'
 
 
 def _meta_cell(value: object) -> object:
@@ -510,7 +517,7 @@ def _columns(
         *([headers['currency']] if scan.include_currency else []),
         *dict.fromkeys(c for cells in (enrichment or {}).values() for c in cells),
         *(
-            _meta_header(kind, key, field_labels, headers['custom'])
+            _meta_header(kind, key, field_labels, headers)
             for kind, key in scan.meta_specs
         ),
     ):
@@ -662,7 +669,7 @@ def _sheet(
                     row[column] = value
 
             for kind, key, value in _meta_entries(item.meta_data):
-                header = _meta_header(kind, key, field_labels, headers['custom'])
+                header = _meta_header(kind, key, field_labels, headers)
                 row[header] = _meta_cell(value)
             yield [row.get(column) for column in columns]
 
