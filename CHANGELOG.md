@@ -21,6 +21,10 @@ says what the release does rather than what changed since them.
   row. Where part of a row's quantity has a later date or none, the date reads
   "Earliest expiry …, not for the whole quantity", and records that are used
   up no longer set it. The stock API says the same in `expiry_date_varies`.
+- On the period closure screen each month has a button that says what it does,
+  “Close period” or “Reopen period”, where it had a padlock alone. The month
+  lists every closing and reopening with its time and who did it, not only the
+  latest one, and `GET /api/v1/warehouse/periods` returns them as `history`.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key

@@ -18,7 +18,7 @@ from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
 from ._document_day import document_day_column, zone_name
-from ._types import PeriodData
+from ._types import PeriodData, PeriodEventData
 from .models import Document, DocumentStatus, InventoryPeriod
 
 # Re-export for intra-module relative imports (router.py, _document_workflow_crud.py).
@@ -106,6 +106,37 @@ async def get_period(
     return period
 
 
+async def _period_history(
+    db: AsyncSession, period: InventoryPeriod
+) -> list[PeriodEventData]:
+    """Every closing and reopening of the month, newest first.
+
+    Read from the organization log: the period row keeps only the last stamp of
+    each kind.
+    """
+    entries = await core_api.audit_log.list_for_target_async(
+        db,
+        period.organization_id,
+        AuditTargetType.INVENTORY_PERIOD,
+        period.id,
+        limit=None,
+    )
+    users = await core_api.users.get_by_ids_async(
+        db, period.organization_id, [e.user_id for e in entries if e.user_id]
+    )
+    names = {user.id: user.full_name for user in users}
+    return [
+        {
+            'closed': entry.snapshot['after']['closed'],
+            'at': entry.created_at,
+            'by': names.get(entry.user_id) if entry.user_id else None,
+            'notes': entry.reason,
+        }
+        for entry in entries
+        if entry.snapshot
+    ]
+
+
 async def _period_to_dict(db: AsyncSession, period: InventoryPeriod) -> PeriodData:
     return {
         'id': period.id,
@@ -121,6 +152,7 @@ async def _period_to_dict(db: AsyncSession, period: InventoryPeriod) -> PeriodDa
             db, period.organization_id, period.reopened_by
         ),
         'notes': period.notes,
+        'history': await _period_history(db, period),
     }
 
 

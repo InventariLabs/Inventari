@@ -69587,6 +69587,50 @@
         ],
         "title": "InventoryPeriodCreate"
       },
+      "InventoryPeriodEvent": {
+        "properties": {
+          "closed": {
+            "type": "boolean",
+            "title": "Closed"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "closed",
+          "at",
+          "by",
+          "notes"
+        ],
+        "title": "InventoryPeriodEvent",
+        "description": "One closing or reopening of a month."
+      },
       "InventoryPeriodSchema": {
         "properties": {
           "id": {
@@ -69662,6 +69706,13 @@
               }
             ],
             "title": "Notes"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryPeriodEvent"
+            },
+            "type": "array",
+            "title": "History"
           }
         },
         "type": "object",
@@ -69674,7 +69725,8 @@
           "closed_by",
           "reopened_at",
           "reopened_by",
-          "notes"
+          "notes",
+          "history"
         ],
         "title": "InventoryPeriodSchema"
       },

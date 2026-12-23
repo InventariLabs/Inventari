@@ -153,6 +153,16 @@ class RegisterResponse(BaseModel):
 # ─── Inventory Period schemas ─────────────────────────────────────────────────
 
 
+class InventoryPeriodEvent(BaseModel):
+    """One closing or reopening of a month."""
+
+    #: True for a closing, False for a reopening.
+    closed: bool
+    at: datetime
+    by: str | None
+    notes: str | None
+
+
 class InventoryPeriodSchema(BaseModel):
     id: UUID
     year: int
@@ -166,6 +176,8 @@ class InventoryPeriodSchema(BaseModel):
     reopened_at: datetime | None
     reopened_by: str | None
     notes: str | None
+    #: Every closing and reopening of the month, newest first.
+    history: list[InventoryPeriodEvent]
 
     model_config = ConfigDict(from_attributes=True)
 

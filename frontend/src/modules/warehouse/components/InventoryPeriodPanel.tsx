@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Select } from "@/components/ui/Select";
-import { formatDate, formatMonthName } from "@/utils/formatters";
+import { formatDateTime, formatMonthName } from "@/utils/formatters";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import {
@@ -23,38 +23,21 @@ import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import type { InventoryPeriod } from "@/modules/warehouse/types";
 import { extractApiError } from "@/lib/errors";
 
-/**
- * The one line a month has room for about its own history.
- *
- * Closed wins over reopened: a month closed, unlocked and closed again is
- * closed, and that is the state the reader is being asked about. The name is
- * optional because the column is — a period closed by a job rather than a
- * person still gets its date.
- */
-function periodTrace(
-  period: InventoryPeriod | undefined,
-  isClosed: boolean,
+/** One closing or reopening, as a sentence with its moment and its person. */
+function eventLine(
+  event: InventoryPeriod["history"][number],
   t: TFunction<"warehouse">,
-): string | null {
-  if (isClosed && period?.closed_at) {
-    return period.closed_by
-      ? t("periods.closedTrace", {
-          user: period.closed_by,
-          date: formatDate(period.closed_at),
-        })
-      : t("periods.closedTraceAnon", { date: formatDate(period.closed_at) });
+): string {
+  const date = formatDateTime(event.at);
+  const user = event.by;
+  if (event.closed) {
+    return user
+      ? t("periods.closedTrace", { user, date })
+      : t("periods.closedTraceAnon", { date });
   }
-  if (!isClosed && period?.reopened_at) {
-    return period.reopened_by
-      ? t("periods.reopenedTrace", {
-          user: period.reopened_by,
-          date: formatDate(period.reopened_at),
-        })
-      : t("periods.reopenedTraceAnon", {
-          date: formatDate(period.reopened_at),
-        });
-  }
-  return null;
+  return user
+    ? t("periods.reopenedTrace", { user, date })
+    : t("periods.reopenedTraceAnon", { date });
 }
 
 export default function InventoryPeriodPanel() {
@@ -147,8 +130,7 @@ export default function InventoryPeriodPanel() {
   const years = [currentYear - 1, currentYear, currentYear + 1];
 
   // Closing a month that has not happened yet locks out documents nobody has
-  // written, and nothing on the row says so — the padlock looked identical to
-  // the one on a month that is over.
+  // written, so such a month offers no button.
   const isFuture = (month: number) =>
     selectedYear > currentYear ||
     (selectedYear === currentYear && month > currentMonth);
@@ -175,114 +157,109 @@ export default function InventoryPeriodPanel() {
             />
           </div>
 
-          {/* Two columns need room for a month name and the lock beside it.
-              Below 480px a tile is under 140px wide, the lock takes 40 of them, and
-              the name — a single word that cannot break — was painted across
-              the button. One column there; two from 480px up, where the pair
-              measures clear. */}
-          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          {/* One column below 480px: a month name is a single word that cannot
+              break, and two tiles on a phone leave no room for it. */}
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {months.map((month) => {
               const period = getPeriodForMonth(month);
               const isClosed = period?.is_closed ?? false;
               const monthName = formatMonthName(selectedYear, month);
-              // A month that was closed and then unlocked looks different from one nobody
-              // has touched: the API sends `reopened_at`, `reopened_by` and the note,
-              // so whoever asks who took the lock off March gets an answer.
+              // A month that was closed and then unlocked looks different from
+              // one nobody has touched.
               const wasReopened = !isClosed && !!period?.reopened_at;
-              const trace = periodTrace(period, isClosed, t);
 
               return (
                 <div
                   key={month}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                  data-testid={`period-month-${month}`}
+                  className="space-y-1 rounded-lg border border-border px-3 py-2"
                 >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium text-on capitalize">
-                        {monthName}
-                      </span>
-                      {isClosed && (
-                        <Badge variant="danger">{t("periods.closed")}</Badge>
-                      )}
-                      {wasReopened && (
-                        <Badge variant="warning">
-                          {t("periods.reopenedBadge")}
-                        </Badge>
-                      )}
-                      {!isClosed && isCurrent(month) && (
-                        <Badge variant="info">{t("periods.current")}</Badge>
-                      )}
-                      {/* A month over with the lock off is shown as open:
-                          it takes documents, and it is not left blank like
-                          a year with nothing recorded. Every other
-                          state of a month already had its word. */}
-                      {!isClosed &&
-                        !wasReopened &&
-                        !isCurrent(month) &&
-                        !isFuture(month) && (
-                          <Badge variant="success">{t("periods.open")}</Badge>
-                        )}
-                    </div>
-                    {/* Under the name, not beside it. Two columns of tiles on
-                        a phone leave 133px, and a month name and its status do
-                        not both fit on that line: the name overflowed its own
-                        column and was drawn over the status — "Październik"
-                        and "Jeszcze się nie zaczął" on top of each other, on
-                        the screen that closes a month for good. */}
-                    {isFuture(month) && (
-                      <p className="text-xs text-on-muted">
-                        {t("periods.notStarted")}
-                      </p>
+                  {/* The button drops to its own line, still on the right,
+                      where the name and the badge leave it no room. */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-on capitalize">
+                      {monthName}
+                    </span>
+                    {isClosed && (
+                      <Badge variant="danger">{t("periods.closed")}</Badge>
                     )}
-                    {trace && <p className="text-xs text-on-muted">{trace}</p>}
-                    {period?.notes && (
-                      <p className="text-xs text-on-muted italic break-words">
-                        {period.notes}
-                      </p>
+                    {wasReopened && (
+                      <Badge variant="warning">
+                        {t("periods.reopenedBadge")}
+                      </Badge>
+                    )}
+                    {!isClosed && isCurrent(month) && (
+                      <Badge variant="info">{t("periods.current")}</Badge>
+                    )}
+                    {/* A month over with the lock off is shown as open: it
+                        takes documents, and it is not left blank like a year
+                        with nothing recorded. */}
+                    {!isClosed &&
+                      !wasReopened &&
+                      !isCurrent(month) &&
+                      !isFuture(month) && (
+                        <Badge variant="success">{t("periods.open")}</Badge>
+                      )}
+                    {/* Closing and reopening both need warehouse:manage — the
+                        key the periods endpoints check. */}
+                    {!isFuture(month) && canManage && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="ml-auto"
+                        leftIcon={
+                          isClosed ? <Unlock size={14} /> : <Lock size={14} />
+                        }
+                        onClick={() =>
+                          setConfirmAction({
+                            year: selectedYear,
+                            month,
+                            action: isClosed ? "reopen" : "close",
+                          })
+                        }
+                        disabled={
+                          isClosed
+                            ? reopenPeriod.isPending
+                            : closePeriod.isPending
+                        }
+                        aria-label={
+                          isClosed
+                            ? t("periods.reopenAria", {
+                                month: monthName,
+                                year: selectedYear,
+                              })
+                            : t("periods.closeAria", {
+                                month: monthName,
+                                year: selectedYear,
+                              })
+                        }
+                      >
+                        {t(
+                          isClosed
+                            ? "periods.reopenAction"
+                            : "periods.closeAction",
+                        )}
+                      </Button>
                     )}
                   </div>
-                  {/* The lock and the unlock both need warehouse:manage —
-                      the key the periods endpoints check. Without it the row
-                      is a record of the month, and the badge beside the name
-                      already says whether it is closed. */}
-                  {isFuture(month) || !canManage ? null : isClosed ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setConfirmAction({
-                          year: selectedYear,
-                          month,
-                          action: "reopen",
-                        })
-                      }
-                      disabled={reopenPeriod.isPending}
-                      aria-label={t("periods.reopenAria", {
-                        month: monthName,
-                        year: selectedYear,
-                      })}
-                    >
-                      <Unlock size={14} />
-                    </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setConfirmAction({
-                          year: selectedYear,
-                          month,
-                          action: "close",
-                        })
-                      }
-                      disabled={closePeriod.isPending}
-                      aria-label={t("periods.closeAria", {
-                        month: monthName,
-                        year: selectedYear,
-                      })}
-                    >
-                      <Lock size={14} />
-                    </Button>
+                  {isFuture(month) && (
+                    <p className="text-xs text-on-muted">
+                      {t("periods.notStarted")}
+                    </p>
+                  )}
+                  {period && period.history.length > 0 && (
+                    <ul className="space-y-1 text-xs text-on-muted">
+                      {period.history.map((event) => (
+                        <li key={event.at}>
+                          {eventLine(event, t)}
+                          {event.notes && (
+                            <span className="block italic break-words">
+                              {event.notes}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </div>
               );

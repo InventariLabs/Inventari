@@ -820,8 +820,8 @@
     "closedTraceAnon": "Closed on {{date}}",
     "reopenedTrace": "Reopened by {{user}} on {{date}}",
     "reopenedTraceAnon": "Reopened on {{date}}",
-    "closeAria": "Close {{month}} {{year}}",
-    "reopenAria": "Reopen {{month}} {{year}}",
+    "closeAria": "Close period: {{month}} {{year}}",
+    "reopenAria": "Reopen period: {{month}} {{year}}",
     "yearLabel": "Year"
   },
   "corrections": {

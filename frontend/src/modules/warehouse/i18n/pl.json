@@ -908,8 +908,8 @@
     "closedTraceAnon": "Zamknięty {{date}}",
     "reopenedTrace": "Odblokowanie: {{user}} — {{date}}",
     "reopenedTraceAnon": "Odblokowany {{date}}",
-    "closeAria": "Zamknij {{month}} {{year}}",
-    "reopenAria": "Odblokuj {{month}} {{year}}",
+    "closeAria": "Zamknij okres: {{month}} {{year}}",
+    "reopenAria": "Otwórz okres ponownie: {{month}} {{year}}",
     "yearLabel": "Rok"
   },
   "corrections": {
