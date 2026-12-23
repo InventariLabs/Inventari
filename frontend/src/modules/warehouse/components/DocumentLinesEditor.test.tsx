@@ -964,6 +964,27 @@ describe("DocumentLinesEditor — a search limited to the source location", () =
     ).toBeInTheDocument();
   });
 
+  it("says the reservation is the source's beside free stock in another place", async () => {
+    heldAll.current = true;
+    elsewhereResults.current = [
+      { name: "Gouda Cheese", location_name: "Fridge B" },
+    ];
+    renderEditor({
+      ...sourceProps,
+      lines: [{ ...emptyLine, name: "gouda" }],
+      onChangeSource: vi.fn(),
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: /item/i }));
+
+    expect(
+      screen.getByText("Everything that matches here is reserved"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("in Fridge B")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Found, but all of it is reserved"),
+    ).not.toBeInTheDocument();
+  });
+
   it("says the list holds the products in the source location", async () => {
     renderEditor({ ...sourceProps, onChangeSource: vi.fn() });
     await userEvent.click(screen.getByRole("combobox", { name: /item/i }));

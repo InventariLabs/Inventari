@@ -482,6 +482,7 @@
     "searchItems": "Buscar artículos por nombre, código de barras…",
     "noResults": "No se encontraron artículos",
     "allReserved": "Encontrado, pero todo está reservado",
+    "allReservedHere": "Todo lo que coincide aquí está reservado",
     "noResultsAdHoc": "No está en su lista — la línea se conservará tal como la escribió.",
     "inLocation": "Productos en {{location}}",
     "inOtherLocation": "en {{location}}",

@@ -482,6 +482,7 @@
     "searchItems": "Buscar itens por nome, código de barras…",
     "noResults": "Nenhum item encontrado",
     "allReserved": "Encontrado, mas está tudo reservado",
+    "allReservedHere": "Tudo o que corresponde aqui está reservado",
     "inLocation": "Produtos em {{location}}",
     "inOtherLocation": "em {{location}}",
     "changeSource": "Alterar local de origem",

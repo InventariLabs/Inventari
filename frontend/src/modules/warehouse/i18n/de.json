@@ -482,6 +482,7 @@
     "searchItems": "Artikel nach Name, Barcode suchen…",
     "noResults": "Keine Artikel gefunden",
     "allReserved": "Gefunden, aber alles ist reserviert",
+    "allReservedHere": "Alles Passende hier ist reserviert",
     "noResultsAdHoc": "Nicht in Ihrer Liste — die Zeile bleibt so stehen, wie Sie sie eingegeben haben.",
     "inLocation": "Produkte in {{location}}",
     "inOtherLocation": "in {{location}}",

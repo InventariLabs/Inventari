@@ -90,7 +90,12 @@ function MoveForm({
       added.forEach((item) => workspace.appendLine(wholeRecordLine(item)));
       if (added.length > 0) {
         toast.success(t("move.everythingAdded", { count: added.length }));
-      } else if (items.some((item) => Number(item.reserved_quantity) > 0)) {
+      } else if (
+        // Reserved is the reason only where nothing there is free: free
+        // records already on the list are what more stood there.
+        !items.some((item) => freeQuantityOf(item) > 0) &&
+        items.some((item) => Number(item.reserved_quantity) > 0)
+      ) {
         toast.warning(
           t("move.everythingReserved", { location: nameOf(source) }),
         );

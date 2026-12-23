@@ -358,6 +358,88 @@ describe("MoveGoodsPage", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  it("says nothing more stands where the free records are listed and the rest is held", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("/api/v1/locations/shelf-a/items", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...record("rec-rice", "Jasmine Rice", 12),
+              available_quantity: "12",
+              reserved_quantity: "0",
+            },
+            {
+              ...record("rec-held", "Sour Cream 18%", 4),
+              available_quantity: "0",
+              reserved_quantity: "4",
+            },
+          ]),
+        ),
+      ),
+    );
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    const everything = screen.getByRole("button", {
+      name: "Everything in Shelf A",
+    });
+    await user.click(everything);
+    expect(await screen.findByText("1 line")).toBeInTheDocument();
+    await waitFor(() => expect(everything).toBeEnabled());
+    await user.click(everything);
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenLastCalledWith(
+        "Nothing more stands in Shelf A",
+      ),
+    );
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
+
+  it("asks for no quantity on a phone line while a fraction is being typed", async () => {
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "To location" }),
+      "wh",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+    const field = await screen.findByRole("spinbutton", {
+      name: /Jasmine Rice/,
+    });
+    // A browser reports the half-typed "2." of a number field as empty.
+    await user.click(field);
+    fireEvent.change(field, { target: { value: "" } });
+
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.queryByText("Quantity must be greater than 0"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: "2.5" } });
+    await user.click(screen.getByRole("button", { name: "Move" }));
+
+    expect(postMutate).toHaveBeenCalledOnce();
+    expect(postMutate.mock.calls[0][0].data.lines[0]).toMatchObject({
+      item_id: "rec-1",
+      expected_quantity: 2.5,
+    });
+  });
+
   it("refuses to post a phone line whose quantity was cleared", async () => {
     vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
     const user = userEvent.setup();

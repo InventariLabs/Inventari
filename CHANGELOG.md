@@ -19,7 +19,8 @@ says what the release does rather than what changed since them.
   of that nothing stands there or nothing was found. The product search of the
   warehouse API takes `reserved=true` to answer with those records.
 - On a phone, emptying the quantity of a listed line on Issue goods or Move
-  goods now says that a quantity is needed and stops the post. The field used to
+  goods now says, once the field is left, that a quantity is needed, and stops
+  the post. The field used to
   fill up again with the old quantity, as if nothing had been typed.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.

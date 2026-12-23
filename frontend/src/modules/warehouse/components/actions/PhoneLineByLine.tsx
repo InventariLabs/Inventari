@@ -223,6 +223,10 @@ export function PhoneLineByLine({
   const { data: uoms } = useFlatUoms();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [query, setQuery] = useState("");
+  // The listed line whose quantity is being typed. A fraction half typed
+  // ("12.") reads as no number, so the line holds zero meanwhile; the
+  // sentence asking for a quantity waits until the field is left.
+  const [typingLine, setTypingLine] = useState<string | null>(null);
   const candidateRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLUListElement>(null);
   // A scan is answered after a lookup: its answer meets the card of now.
@@ -442,31 +446,39 @@ export function PhoneLineByLine({
                       quantity={Number(line.quantity)}
                       uomId={line.uom_id}
                     />
-                    <LineQuantityStepper
-                      value={Number(line.quantity)}
-                      // An emptied field is a line of zero, which the screen
-                      // refuses to post: never the quantity held before.
-                      onChange={(next) =>
-                        onChangeQuantity(line._key, next ?? 0)
-                      }
-                      error={
-                        error?.quantity ??
-                        (Number(line.quantity) > 0
-                          ? undefined
-                          : t("errors.lineQuantityPositive"))
-                      }
-                      uomId={line.uom_id}
-                      label={t("action.phone.lineQuantityLabel", {
-                        name: line.name,
-                      })}
-                      decreaseLabel={t("action.phone.lineDecrease", {
-                        name: line.name,
-                      })}
-                      increaseLabel={t("action.phone.lineIncrease", {
-                        name: line.name,
-                      })}
-                      allowOpenRemainder
-                    />
+                    <div
+                      onFocus={() => setTypingLine(line._key)}
+                      onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget))
+                          setTypingLine(null);
+                      }}
+                    >
+                      <LineQuantityStepper
+                        value={Number(line.quantity)}
+                        // An emptied field is a line of zero, which the screen
+                        // refuses to post: never the quantity held before.
+                        onChange={(next) =>
+                          onChangeQuantity(line._key, next ?? 0)
+                        }
+                        error={
+                          error?.quantity ??
+                          (Number(line.quantity) > 0 || typingLine === line._key
+                            ? undefined
+                            : t("errors.lineQuantityPositive"))
+                        }
+                        uomId={line.uom_id}
+                        label={t("action.phone.lineQuantityLabel", {
+                          name: line.name,
+                        })}
+                        decreaseLabel={t("action.phone.lineDecrease", {
+                          name: line.name,
+                        })}
+                        increaseLabel={t("action.phone.lineIncrease", {
+                          name: line.name,
+                        })}
+                        allowOpenRemainder
+                      />
+                    </div>
                     {error?.name && (
                       <p className="text-xs text-on-danger">{error.name}</p>
                     )}

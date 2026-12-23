@@ -356,7 +356,15 @@ export function DocumentLinesEditor({
     taxRatePlaceholder: defaultTaxRate,
     removeLine: t("lines.removeLine"),
     clearProduct: t("common:actions.clear"),
-    noResults: t(reserved ? "picker.allReserved" : "picker.noResults"),
+    // Beside the free stock found in other places, "reserved" is said of
+    // the source alone.
+    noResults: t(
+      !reserved
+        ? "picker.noResults"
+        : elsewhere.length > 0
+          ? "picker.allReservedHere"
+          : "picker.allReserved",
+    ),
     // A screen that moves stock refuses a typed name, so it promises nothing.
     noResultsAdHoc: needsStockRow ? undefined : t("picker.noResultsAdHoc"),
     inStock: t("picker.inStock"),
