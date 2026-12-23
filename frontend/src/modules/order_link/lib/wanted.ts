@@ -115,7 +115,7 @@ export function sendingKey(): string {
 }
 
 /** What a form held, with the key it would be sent under. */
-export interface Held {
+export interface FormContents {
   typed: Record<string, string>;
   day: string;
   reference: string;
@@ -129,7 +129,7 @@ export interface Held {
  * edited since the send was made are still unsent, under a key of their own:
  * the arrived key now names the other contents.
  */
-export function afterSend<T extends Held>(
+export function afterSend<T extends FormContents>(
   held: T,
   sent: {
     key: string;
