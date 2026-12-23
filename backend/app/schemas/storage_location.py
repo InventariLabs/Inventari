@@ -132,6 +132,7 @@ class InheritedFieldDefinition(CategoryFieldDefinition):
 class StorageLocationSummary(BaseModel):
     id: UUID
     name: str
+    description: str | None = None
     parent_id: UUID | None = None
     short_code: str | None = None
     sequence: int | None = None

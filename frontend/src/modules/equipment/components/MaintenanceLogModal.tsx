@@ -323,7 +323,11 @@ export function MaintenanceLogModal({
             rows={2}
             className="w-full rounded-lg border border-border bg-surface-card text-on px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none placeholder:text-on-muted"
           />
-
+        </form>
+        {/* Outside the scroll layer: inside it the sheet's lower edge cut the
+            buttons on opening. The status change stands here too: Save makes
+            it, so it is read without scrolling. */}
+        <SheetFooter className="space-y-3">
           {offerTakeIn && (
             <Checkbox
               id="maintenance-take-in"
@@ -332,10 +336,6 @@ export function MaintenanceLogModal({
               label={t("maintenance.take_in_service")}
             />
           )}
-        </form>
-        {/* Outside the scroll layer: inside it the sheet's lower edge cut the
-            buttons on opening. */}
-        <SheetFooter>
           <SheetActions>
             <Button
               type="button"

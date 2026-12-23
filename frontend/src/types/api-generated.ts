@@ -34387,6 +34387,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Description */
+            description?: string | null;
             /** Parent Id */
             parent_id?: string | null;
             /** Short Code */
