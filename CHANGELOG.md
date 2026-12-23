@@ -50,6 +50,10 @@ says what the release does rather than what changed since them.
   location" showed the shelf asked for until the receipt was finished, even
   where a putaway rule had already picked another one; it now names the shelf
   from the plan, and every shelf when the lines go to several.
+- In the new location window, pressing a suggestion now replaces a name taken
+  from an earlier one, also when choosing where the place stands has changed
+  the suggestions and that name is no longer among them. Before, nothing
+  happened. A name you typed or edited stays.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key
