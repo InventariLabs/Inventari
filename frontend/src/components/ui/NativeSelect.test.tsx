@@ -56,6 +56,15 @@ describe("NativeSelect", () => {
     expect(chevron?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("ends a chosen option longer than the field in an ellipsis", () => {
+    render(
+      <NativeSelect aria-label="Connection">
+        <option value="1">Kitchen assistant, shared with the warehouse</option>
+      </NativeSelect>,
+    );
+    expect(screen.getByLabelText("Connection")).toHaveClass("truncate");
+  });
+
   /**
    * A field's explanation reaches the DOM when a caller passes `description` to
    * a select, and names the select's description, the contract `Input` has.

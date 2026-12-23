@@ -135,7 +135,7 @@ function Report({ data }: { data: SalesReport }) {
             key: "margin",
             label: t("report.margin"),
             value: totals.margin_percent
-              ? `${money(totals.margin)} · ${percent(totals.margin_percent)}`
+              ? `${money(totals.margin)} (${percent(totals.margin_percent)})`
               : money(totals.margin),
             note: t("report.marginNote"),
           },

@@ -25,3 +25,25 @@ describe("AuthLayout on a phone", () => {
     expect(column?.parentElement).toHaveClass("min-w-0");
   });
 });
+
+describe("AuthLayout for a page of text", () => {
+  it("gives the text a readable column instead of a form's, with its heading", () => {
+    render(
+      <MemoryRouter>
+        <AuthLayout title="Privacy" reading>
+          <p>What is stored</p>
+        </AuthLayout>
+      </MemoryRouter>,
+    );
+
+    const column = screen.getByText("What is stored").parentElement;
+    expect(column).toHaveClass("max-w-2xl");
+    expect(column).not.toHaveClass("max-w-sm");
+    // The brand panel stays away at every width, so its place as the page's
+    // heading falls to the logo above the text.
+    const [panel, logo] = screen.getAllByText("Inventari");
+    expect(panel.closest(".hidden")).not.toHaveClass("lg:flex");
+    expect(logo.tagName).toBe("H1");
+    expect(logo.closest("[class*='lg:hidden']")).toBeNull();
+  });
+});

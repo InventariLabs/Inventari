@@ -1,32 +1,35 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Clock3,
   Edit2,
   MoveRight,
   PackagePlus,
   Plus,
+  QrCode,
   Check,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ActionMenu, type ActionMenuAction } from "@/components/ui/ActionMenu";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { TypedSlot } from "@/components/Slot";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { recordsMovements } from "@/modules/inventory/moduleApi";
 import { extractApiError } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 import { storagesApi } from "@/lib/api/storages";
 import { downloadBlob } from "@/utils/helpers";
 import {
   isVirtualUsage,
   virtualUsageLabel,
 } from "@/modules/shared/lib/storageUsage";
+import { SendToPrinterButton } from "@/modules/shared/components/SendToPrinterButton";
 import { useUpdateStorage } from "@/modules/shared/hooks/useStorageMutations";
-import { StorageLabelActions } from "./StorageLabelActions";
 import { StoragePath } from "./StoragePath";
 import { StorageContentsTab } from "./StorageContentsTab";
 import { StorageProductsTab } from "./StorageProductsTab";
@@ -79,6 +82,7 @@ export function StorageDetailPane({
   initialTab = "contents",
 }: StorageDetailPaneProps) {
   const { t } = useTranslation(["locations", "common", "items", "labels"]);
+  const navigate = useNavigate();
   const [tab, setTab] = useState<TabValue>(initialTab);
   const [isRenaming, setIsRenaming] = useState(false);
   const [draftName, setDraftName] = useState(storage.name);
@@ -140,6 +144,39 @@ export function StorageDetailPane({
     }
   };
 
+  const canOrganize = canWriteStorage && !isVirtual;
+  const addProductPath = `/inventory/items/add?location_id=${storage.id}`;
+  const actions: (ActionMenuAction & { to?: string })[] = [
+    canOrganize && {
+      id: "add-inside",
+      label: t("locations:detail.addInside"),
+      icon: <Plus size={16} />,
+      onSelect: onAddInside,
+    },
+    canWriteItems &&
+      !isArchived &&
+      !isVirtual && {
+        id: "add-product",
+        label: t("locations:detail.addProductHere"),
+        icon: <PackagePlus size={16} />,
+        to: addProductPath,
+        onSelect: () => void navigate(addProductPath),
+      },
+    // A location without a short code has no label to print.
+    Boolean(storage.short_code) && {
+      id: "download-label",
+      label: t("labels:actions.downloadOne"),
+      icon: <QrCode size={16} />,
+      onSelect: () => void handleDownloadLabel(),
+    },
+    canOrganize && {
+      id: "move",
+      label: t("locations:reorg.moveTo"),
+      icon: <MoveRight size={16} />,
+      onSelect: () => onMove([storage.id]),
+    },
+  ].filter((action) => action !== false);
+
   return (
     <div className="min-w-0 space-y-5">
       <StoragePath path={path} onSelect={onSelect} onAll={() => onSelect("")} />
@@ -153,6 +190,7 @@ export function StorageDetailPane({
                   ref={renameInputRef}
                   aria-label={t("locations:detail.renameLabel")}
                   value={draftName}
+                  maxLength={100}
                   onChange={(event) => setDraftName(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") saveName();
@@ -220,40 +258,44 @@ export function StorageDetailPane({
           </div>
         </div>
 
-        <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-          {canWriteStorage && !isVirtual && (
-            <Button
-              variant="secondary"
-              onClick={onAddInside}
-              leftIcon={<Plus size={16} />}
-            >
-              {t("locations:detail.addInside")}
-            </Button>
-          )}
-          {canWriteItems && !isArchived && !isVirtual && (
-            <Link
-              to={`/inventory/items/add?location_id=${storage.id}`}
-              className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto"
-            >
-              <Button variant="secondary" leftIcon={<PackagePlus size={16} />}>
-                {t("locations:detail.addProductHere")}
+        <div className="flex flex-wrap items-center gap-2">
+          {actions.map(({ id, label, icon, to, onSelect }, index) => {
+            // A phone keeps the first action as a button and folds the rest
+            // into the menu, so the contents start on the first screen.
+            const folded = index > 0 && "hidden sm:inline-flex";
+            return to ? (
+              <Link
+                key={id}
+                to={to}
+                className={cn(buttonVariants({ variant: "secondary" }), folded)}
+              >
+                {icon}
+                {label}
+              </Link>
+            ) : (
+              <Button
+                key={id}
+                variant="secondary"
+                className={cn(folded)}
+                onClick={onSelect}
+                leftIcon={icon}
+              >
+                {label}
               </Button>
-            </Link>
-          )}
-          {storage.short_code && (
-            <StorageLabelActions
-              storage={storage}
-              onDownload={() => void handleDownloadLabel()}
+            );
+          })}
+          {actions.length > 1 && (
+            <ActionMenu
+              label={t("locations:tree.rowActions", { name: storage.name })}
+              actions={actions.slice(1)}
+              triggerClassName="sm:hidden border border-border"
             />
           )}
-          {canWriteStorage && !isVirtual && (
-            <Button
+          {storage.short_code && (
+            <SendToPrinterButton
+              target={{ storageIds: [storage.id] }}
               variant="secondary"
-              onClick={() => onMove([storage.id])}
-              leftIcon={<MoveRight size={16} />}
-            >
-              {t("locations:reorg.moveTo")}
-            </Button>
+            />
           )}
         </div>
       </div>

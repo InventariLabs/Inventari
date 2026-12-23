@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryResult } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
+import { TableOrCards } from "@/module-sdk";
 import { useAiPurposes } from "@/modules/settings/hooks/useAiConnections";
 import IngredientLinkButton from "../components/IngredientLinkButton";
 import { RECIPES_PURPOSE_KEY } from "../components/RecipesAiSettings";
@@ -187,68 +188,101 @@ export default function UnlinkedIngredientsPage() {
     });
   };
 
-  const renderRow = (ingredient: UnlinkedIngredient) => {
+  const rowCheckbox = (ingredient: UnlinkedIngredient) => (
+    <Checkbox
+      checked={proposals[ingredient.id] ? selected.has(ingredient.id) : false}
+      disabled={!proposals[ingredient.id] || !canWrite}
+      onChange={() => toggleOne(ingredient.id)}
+      aria-label={t("linking.select_row", { name: ingredient.name })}
+      touchTarget
+    />
+  );
+
+  const ingredientText = (ingredient: UnlinkedIngredient) => (
+    <>
+      <span className="block text-sm font-semibold text-on">
+        {ingredient.name}
+      </span>
+      <span className="block text-xs text-on-muted tabular-nums">
+        {fmtQty(Number(ingredient.quantity))}
+        {ingredient.uom_symbol ? ` ${unitLabel(t, ingredient.uom_symbol)}` : ""}
+      </span>
+    </>
+  );
+
+  const recipeLink = (ingredient: UnlinkedIngredient) => (
+    <Link
+      to={`/recipes/${ingredient.recipe_id}`}
+      className="text-sm text-on-primary hover:underline"
+    >
+      {ingredient.recipe_name}
+    </Link>
+  );
+
+  const proposalText = (ingredient: UnlinkedIngredient) => {
     const proposal = proposals[ingredient.id];
-    return (
-      <tr
-        key={ingredient.id}
-        className="border-b border-border last:border-b-0"
-      >
-        <td className="py-2.5 pl-4 pr-2 align-middle w-10">
-          <Checkbox
-            checked={proposal ? selected.has(ingredient.id) : false}
-            disabled={!proposal || !canWrite}
-            onChange={() => toggleOne(ingredient.id)}
-            aria-label={t("linking.select_row", { name: ingredient.name })}
-            touchTarget
-          />
-        </td>
-        <td className="py-2.5 pr-4 align-middle">
-          <span className="block text-sm font-semibold text-on">
-            {ingredient.name}
-          </span>
-          <span className="block text-xs text-on-muted tabular-nums">
-            {fmtQty(Number(ingredient.quantity))}
-            {ingredient.uom_symbol
-              ? ` ${unitLabel(t, ingredient.uom_symbol)}`
-              : ""}
-          </span>
-        </td>
-        <td className="py-2.5 pr-4 align-middle">
-          <Link
-            to={`/recipes/${ingredient.recipe_id}`}
-            className="text-sm text-on-primary hover:underline"
-          >
-            {ingredient.recipe_name}
-          </Link>
-        </td>
-        <td className="py-2.5 pr-4 align-middle">
-          {proposal ? (
-            <span className="flex items-center gap-1.5 text-sm text-on">
-              <Link2 size={14} className="shrink-0 text-primary-600" />
-              {proposal.templateName}
-            </span>
-          ) : (
-            <span className="text-sm text-on-muted">
-              {checkedIds.has(ingredient.id)
-                ? t("linking.no_proposal")
-                : t("linking.not_checked")}
-            </span>
-          )}
-        </td>
-        <td className="py-2.5 pr-4 align-middle text-right">
-          {canWrite && (
-            <IngredientLinkButton
-              ingredientId={ingredient.id}
-              recipeId={ingredient.recipe_id}
-              ingredientName={ingredient.name}
-              uomSymbol={ingredient.uom_symbol}
-            />
-          )}
-        </td>
-      </tr>
+    return proposal ? (
+      <span className="flex items-center gap-1.5 text-sm text-on">
+        <Link2 size={14} className="shrink-0 text-primary-600" />
+        {proposal.templateName}
+      </span>
+    ) : (
+      <span className="text-sm text-on-muted">
+        {checkedIds.has(ingredient.id)
+          ? t("linking.no_proposal")
+          : t("linking.not_checked")}
+      </span>
     );
   };
+
+  const linkButton = (ingredient: UnlinkedIngredient) =>
+    canWrite && (
+      <IngredientLinkButton
+        ingredientId={ingredient.id}
+        recipeId={ingredient.recipe_id}
+        ingredientName={ingredient.name}
+        uomSymbol={ingredient.uom_symbol}
+        labelled
+      />
+    );
+
+  const renderRow = (ingredient: UnlinkedIngredient) => (
+    <tr key={ingredient.id} className="border-b border-border last:border-b-0">
+      <td className="py-2.5 pl-4 pr-2 align-middle w-10">
+        {rowCheckbox(ingredient)}
+      </td>
+      <td className="py-2.5 pr-4 align-middle">{ingredientText(ingredient)}</td>
+      <td className="py-2.5 pr-4 align-middle">{recipeLink(ingredient)}</td>
+      <td className="py-2.5 pr-4 align-middle">{proposalText(ingredient)}</td>
+      <td className="py-2.5 pr-4 align-middle text-right">
+        {linkButton(ingredient)}
+      </td>
+    </tr>
+  );
+
+  const renderCard = (ingredient: UnlinkedIngredient) => (
+    <li key={ingredient.id} className="flex items-start gap-1 p-2">
+      {rowCheckbox(ingredient)}
+      <div className="row-name flex-1 space-y-1 py-2 pr-2">
+        {ingredientText(ingredient)}
+        <div>{recipeLink(ingredient)}</div>
+        {proposalText(ingredient)}
+        {linkButton(ingredient)}
+      </div>
+    </li>
+  );
+
+  const selectAll = (label?: string) => (
+    <Checkbox
+      checked={allSelected}
+      indeterminate={selectedCount > 0 && !allSelected}
+      disabled={!canWrite || proposedItems.length === 0}
+      onChange={toggleAll}
+      aria-label={t("linking.select_all")}
+      label={label}
+      touchTarget
+    />
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
@@ -297,52 +331,64 @@ export default function UnlinkedIngredientsPage() {
                   </Button>
                 )}
               </div>
-              <div className="relative rounded-xl border border-border bg-surface-card overflow-x-auto">
-                <table className="w-full text-sm">
-                  <caption className="sr-only">
-                    {t("linking.table_caption")}
-                  </caption>
-                  <thead>
-                    <tr className="border-b border-border bg-surface text-left text-on-muted">
-                      <th scope="col" className="py-2.5 pl-4 pr-2">
-                        <Checkbox
-                          checked={allSelected}
-                          indeterminate={selectedCount > 0 && !allSelected}
-                          disabled={!canWrite || proposedItems.length === 0}
-                          onChange={toggleAll}
-                          aria-label={t("linking.select_all")}
-                          touchTarget
-                        />
-                      </th>
-                      <th
-                        scope="col"
-                        className="py-2.5 pr-4 text-xs font-medium uppercase tracking-wide"
-                      >
-                        {t("linking.column_ingredient")}
-                      </th>
-                      <th
-                        scope="col"
-                        aria-sort="ascending"
-                        className="py-2.5 pr-4 text-xs font-medium uppercase tracking-wide"
-                      >
-                        {t("linking.column_recipe")}
-                      </th>
-                      <th
-                        scope="col"
-                        className="py-2.5 pr-4 text-xs font-medium uppercase tracking-wide"
-                      >
-                        {t("linking.column_product")}
-                      </th>
-                      <th scope="col" className="py-2.5 pr-4">
-                        <span className="sr-only">
-                          {t("linking.column_actions")}
-                        </span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>{data.items.map(renderRow)}</tbody>
-                </table>
-              </div>
+              <TableOrCards
+                table={
+                  <div className="relative rounded-xl border border-border bg-surface-card overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <caption className="sr-only">
+                        {t("linking.table_caption")}
+                      </caption>
+                      <thead>
+                        <tr className="border-b border-border bg-surface text-left text-on-muted">
+                          <th scope="col" className="py-2.5 pl-4 pr-2">
+                            {selectAll()}
+                          </th>
+                          <th
+                            scope="col"
+                            className="py-2.5 pr-4 text-xs font-medium uppercase tracking-wide"
+                          >
+                            {t("linking.column_ingredient")}
+                          </th>
+                          <th
+                            scope="col"
+                            aria-sort="ascending"
+                            className="py-2.5 pr-4 text-xs font-medium uppercase tracking-wide"
+                          >
+                            {t("linking.column_recipe")}
+                          </th>
+                          <th
+                            scope="col"
+                            className="py-2.5 pr-4 text-xs font-medium uppercase tracking-wide"
+                          >
+                            {t("linking.column_product")}
+                          </th>
+                          <th scope="col" className="py-2.5 pr-4">
+                            <span className="sr-only">
+                              {t("linking.column_actions")}
+                            </span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>{data.items.map(renderRow)}</tbody>
+                    </table>
+                  </div>
+                }
+                cards={
+                  <div className="rounded-xl border border-border bg-surface-card">
+                    {proposedItems.length > 0 && (
+                      <div className="border-b border-border px-4 py-1">
+                        {selectAll(t("linking.select_all"))}
+                      </div>
+                    )}
+                    <ul
+                      aria-label={t("linking.table_caption")}
+                      className="divide-y divide-border"
+                    >
+                      {data.items.map(renderCard)}
+                    </ul>
+                  </div>
+                }
+              />
             </>
           )
         }

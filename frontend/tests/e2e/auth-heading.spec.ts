@@ -39,4 +39,15 @@ test.describe("the auth layout's first-level heading", () => {
 		await expect(page.locator("#email")).toBeVisible();
 		await expectExactlyOneLevel1Heading(page);
 	});
+
+	test("is exactly one on a page of text, which has no brand panel", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/privacy");
+		await expect(
+			page.getByRole("heading", { level: 2, name: "Privacy" }),
+		).toBeVisible();
+		await expectExactlyOneLevel1Heading(page);
+	});
 });

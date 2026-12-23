@@ -236,7 +236,7 @@ export default function RolesPage() {
                             )}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-on-secondary truncate">
+                        <td className="px-4 py-3 text-on-secondary">
                           {scopeOf(role)}
                         </td>
                         <td className="px-4 py-3 text-right text-on-muted tabular-nums">
@@ -289,7 +289,7 @@ export default function RolesPage() {
                             />
                           )}
                         </span>
-                        <span className="block text-xs text-on-muted truncate mt-0.5">
+                        <span className="block text-xs text-on-muted mt-0.5">
                           {scopeOf(role)}
                         </span>
                         <span className="block text-xs text-on-muted mt-0.5">

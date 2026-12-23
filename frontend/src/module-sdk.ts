@@ -294,6 +294,8 @@ export { useFilteredList } from "@/hooks/useFilteredList";
 export { Table, Th } from "@/components/ui/Table";
 export type { SortOrder } from "@/components/ui/Table";
 export { TableOrCards } from "@/components/ui/TableOrCards";
+// The search and filters above such a list, in the one look every list has.
+export { ListControlBar } from "@/components/ui/ListControlBar";
 
 // What an import created beside its records, listed by name on the result.
 export { ImportFoundedList } from "@/components/import/ImportFoundedList";

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { render, screen, waitFor } from "@/test/utils";
+import { renderRouted, screen, waitFor, within } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { makeStorageSummary } from "@/test/factories/storage";
@@ -69,8 +69,8 @@ function renderPane(shown: StorageLocation = storage) {
     onAddInside: vi.fn(),
     onDeleted: vi.fn(),
   };
-  render(<StorageDetailPane {...props} />);
-  return props;
+  const { search } = renderRouted(<StorageDetailPane {...props} />);
+  return { ...props, search };
 }
 
 /**
@@ -224,15 +224,59 @@ describe("StorageDetailPane — the header's actions", () => {
     expect(button.querySelector(".hidden")).toBeNull();
   });
 
-  it("stacks the header actions in a column on a phone", () => {
+  it("keeps one action as a button on a phone and the rest in a menu", async () => {
+    const user = userEvent.setup();
+    const props = renderPane();
+
+    // jsdom applies no breakpoint, so what a phone hides is read off the class.
+    expect(
+      screen.getByRole("button", { name: "Add location inside" }),
+    ).not.toHaveClass("hidden");
+    for (const folded of [
+      screen.getByRole("link", { name: "Add product here" }),
+      screen.getByRole("button", { name: "Download label" }),
+      screen.getByRole("button", { name: "Move to…" }),
+    ]) {
+      expect(folded).toHaveClass("hidden", "sm:inline-flex");
+    }
+
+    const menu = screen.getByRole("button", { name: "Actions for Shelf A" });
+    expect(menu).toHaveClass("sm:hidden");
+    await user.click(menu);
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog)
+        .getAllByRole("button")
+        .map((entry) => entry.textContent),
+    ).toEqual(["Add product here", "Download label", "Move to…"]);
+
+    await user.click(within(dialog).getByRole("button", { name: "Move to…" }));
+    expect(props.onMove).toHaveBeenCalledWith(["shelf-a"]);
+  });
+
+  it("opens the new product form on this location from the menu", async () => {
+    const user = userEvent.setup();
+    const { search } = renderPane();
+
+    await user.click(
+      screen.getByRole("button", { name: "Actions for Shelf A" }),
+    );
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Add product here",
+      }),
+    );
+    expect(search()).toBe("location_id=shelf-a");
+  });
+
+  it("holds a new name to the length the server accepts", async () => {
+    const user = userEvent.setup();
     renderPane();
 
-    const inside = screen.getByRole("button", { name: "Add location inside" });
-    expect(inside.parentElement).toHaveClass(
-      "flex-col",
-      "w-full",
-      "sm:flex-row",
-    );
+    await user.click(screen.getByRole("button", { name: "Rename" }));
+    expect(
+      screen.getByRole("textbox", { name: "Location name" }),
+    ).toHaveAttribute("maxlength", "100");
   });
 
   it("says when the label could not be downloaded", async () => {
