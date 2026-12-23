@@ -384,7 +384,11 @@ says what the release does rather than what changed since them.
   month: recording one there, or removing one dated there, is refused and
   names the month. Adding or removing it is recorded in the audit log as a
   change to the receipt's cost with the day it belongs to, not as creating or
-  deleting the receipt.
+  deleting the receipt. The refusal speaks of the delivery cost and no longer
+  asks to change a document date.
+- Adding a delivery cost to a receipt that is not posted yet, or removing one,
+  reads in the audit log as a change to the receipt's cost, not as creating or
+  deleting the receipt. Entries written before the upgrade stay as they are.
 - Phone receiving counts one piece for every scan and saves it as it
   happens, so scanning the same code again adds another and leaving the
   session keeps what was scanned. Each line’s count starts at zero instead

@@ -165,6 +165,30 @@ async def list_async(
     return list(rows.all())
 
 
+async def log_cost_change_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    doc: Document,
+    *,
+    user_id: UUID | None,
+    snapshot: dict[str, object],
+) -> None:
+    """One journal row for the receipt's cost change.
+
+    An update: a cost put on a receipt or taken off it neither creates nor
+    deletes the receipt.
+    """
+    await core_api.audit_log.log_action_async(
+        db,
+        organization_id=organization_id,
+        user_id=user_id,
+        action=AuditAction.UPDATE,
+        target_type=AuditTargetType.DOCUMENT,
+        target_id=doc.id,
+        snapshot=snapshot,
+    )
+
+
 def assert_open(doc: Document) -> None:
     """Refuse a cost on a receipt that is already on the books."""
     if doc.status in OPEN_STATES:
@@ -214,15 +238,14 @@ async def add_async(
     await db.flush()
     # A freight bill on a receipt moves what the delivery cost: the log keeps
     # the kind and the amount, so the document's total has an author.
-    await core_api.audit_log.log_action_async(
+    await log_cost_change_async(
         db,
-        organization_id=organization_id,
+        organization_id,
+        doc,
         user_id=user_id,
-        action=AuditAction.CREATE,
-        target_type=AuditTargetType.DOCUMENT,
-        target_id=doc.id,
         snapshot={
             'number': doc.number,
+            'cost_added': str(amount),
             'cost_kind': kind,
             'amount': str(amount),
             'currency': currency or doc.currency,
@@ -251,18 +274,17 @@ async def delete_async(
     if cost is None:
         return False
     # The row is about to be gone: kind and amount travel in the snapshot.
-    await core_api.audit_log.log_action_async(
+    await log_cost_change_async(
         db,
-        organization_id=organization_id,
+        organization_id,
+        doc,
         user_id=user_id,
-        action=AuditAction.HARD_DELETE,
-        target_type=AuditTargetType.DOCUMENT,
-        target_id=doc.id,
         snapshot={
             'number': doc.number,
+            'cost_removed': str(cost.amount),
             'cost_kind': cost.kind,
             'amount': str(cost.amount),
-            'currency': cost.currency,
+            'currency': cost.currency or doc.currency,
             'allocation_method': cost.allocation_method,
         },
     )
