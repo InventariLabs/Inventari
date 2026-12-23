@@ -420,24 +420,20 @@ describe("ArchivedItemsPage", () => {
   // The tabs stand where the active list has them only while the row holds what
   // that list's row holds: the search before them, the sort after them.
   it.each([
-    ["with rows", () => archiveOf(null)],
+    ["with rows", () => {}],
     [
       "while it loads",
       () =>
-        ({ data: undefined, isLoading: true }) as unknown as ReturnType<
-          typeof useArchivedItems
-        >,
+        vi
+          .mocked(useArchivedItems, { partial: true })
+          .mockReturnValue({ data: undefined, isLoading: true }),
     ],
     [
       "with nothing in it",
-      () =>
-        ({
-          data: { items: [], total: 0, limit: 50, offset: 0, has_more: false },
-          isLoading: false,
-        }) as unknown as ReturnType<typeof useArchivedItems>,
+      () => mockUseArchivedItems.mockReturnValue(archiveOf(null)),
     ],
-  ])("keeps the active list's controls' room %s", (_, answer) => {
-    mockUseArchivedItems.mockReturnValue(answer());
+  ])("keeps the active list's controls' room %s", (_, arrange) => {
+    arrange();
     renderPage();
 
     expect(screen.getByPlaceholderText(/search archived/i)).toBeInTheDocument();
