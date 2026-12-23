@@ -494,6 +494,11 @@
         },
         {
           "kind": "KEYWORD_ONLY",
+          "name": "sentence_key",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
           "name": "plural",
           "required": false
         },
@@ -2403,6 +2408,11 @@
         },
         {
           "kind": "KEYWORD_ONLY",
+          "name": "sentence_key",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
           "name": "plural",
           "required": false
         },
@@ -4059,6 +4069,16 @@
       },
       "type": "InterceptorPipeline"
     },
+    "is_marked_open": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "meta_data",
+          "required": true
+        }
+      ]
+    },
     "is_open_remainder": {
       "kind": "function",
       "params": [
@@ -4130,6 +4150,16 @@
         {
           "kind": "KEYWORD_ONLY",
           "name": "context",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "currency",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "money_keys",
           "required": false
         }
       ]

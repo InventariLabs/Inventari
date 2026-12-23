@@ -2,14 +2,7 @@ import { extractApiError } from "@/lib/errors";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import {
-  AlertTriangle,
-  Info,
-  Lock,
-  Pencil,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { AlertTriangle, Info, Lock, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
@@ -23,22 +16,23 @@ import {
   SheetFooter,
   SheetHeader,
 } from "@/components/ui/Sheet";
-import { useModuleLabels } from "@/hooks/useModuleLabels";
 import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import {
   useDeleteRole,
   useRenameRole,
   useRoleMembers,
   useUpdateRolePermissions,
-  type PermissionDefinition,
   type Role,
 } from "@/modules/settings/hooks/useRoles";
-import { PermissionGroupSection } from "./PermissionGroupSection";
+import { PermissionGroupList } from "@/modules/shared/components/PermissionGroupList";
+import type {
+  ListedPermission,
+  PermissionGroup,
+} from "@/modules/shared/lib/permissionGroups";
 import {
   invisiblePermissions,
   missingReads,
   roleDisplayName,
-  type PermissionGroup,
 } from "./rolePermissions";
 
 interface RolePermissionsSheetProps {
@@ -79,7 +73,6 @@ export function RolePermissionsSheet({
   onClose,
 }: RolePermissionsSheetProps) {
   const { t } = useTranslation("common");
-  const moduleLabels = useModuleLabels();
   const updateMutation = useUpdateRolePermissions();
   const renameMutation = useRenameRole();
   const deleteMutation = useDeleteRole();
@@ -92,21 +85,6 @@ export function RolePermissionsSheet({
 
   const [granted, setGranted] = useState<Set<string>>(
     () => new Set(role.permissions),
-  );
-  const [search, setSearch] = useState("");
-  // Collapsed unless the role holds something there. Opening a role should
-  // show what it can do, not ten headings the reader has to open one by one —
-  // and the per-group count says what is behind the ones that stay shut.
-  const [collapsed, setCollapsed] = useState<Set<string>>(
-    () =>
-      new Set(
-        groups
-          .filter(
-            (g) =>
-              !g.permissions.some((p) => role.permissions?.includes(p.key)),
-          )
-          .map((g) => g.id),
-      ),
   );
 
   const readOnly = role.is_system;
@@ -141,21 +119,11 @@ export function RolePermissionsSheet({
     [granted, groups, readOnly],
   );
 
-  function labelFor(group: PermissionGroup): string {
-    return group.module
-      ? moduleLabels({
-          name: group.module,
-          display_name: group.displayName ?? group.module,
-          description: "",
-        }).name
-      : t("settings.rbac.systemGroup");
-  }
-
   /** The key itself as fallback: a module shipping no translation still reads. */
-  const labelOf = (permission: PermissionDefinition) =>
+  const labelOf = (permission: ListedPermission) =>
     t(permission.label_key, { defaultValue: permission.key });
 
-  const descriptionOf = (permission: PermissionDefinition) =>
+  const descriptionOf = (permission: ListedPermission) =>
     permission.description_key
       ? t(permission.description_key, { defaultValue: "" }) || null
       : null;
@@ -238,68 +206,43 @@ export function RolePermissionsSheet({
         )}
       </SheetHeader>
 
-      <SheetBody className="space-y-3 p-5">
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("settings.rbac.searchPermissions")}
-          leftIcon={<Search size={16} />}
-          aria-label={t("settings.rbac.searchPermissions")}
-        />
+      <SheetBody className="p-5">
+        <PermissionGroupList
+          groups={groups}
+          granted={granted}
+          readOnly={readOnly}
+          onToggle={toggle}
+          onToggleAll={toggleAll}
+          labelOf={labelOf}
+          descriptionOf={descriptionOf}
+        >
+          {carried.length > 0 && (
+            <p className="flex items-start gap-2 rounded-lg bg-surface-raised px-3 py-2 text-xs text-on-secondary">
+              <Info
+                size={14}
+                className="mt-0.5 shrink-0 text-on-muted"
+                aria-hidden
+              />
+              {t("settings.rbac.carriedPermissions", { n: carried.length })}
+            </p>
+          )}
 
-        {carried.length > 0 && (
-          <p className="flex items-start gap-2 rounded-lg bg-surface-raised px-3 py-2 text-xs text-on-secondary">
-            <Info
-              size={14}
-              className="mt-0.5 shrink-0 text-on-muted"
-              aria-hidden
-            />
-            {t("settings.rbac.carriedPermissions", { n: carried.length })}
-          </p>
-        )}
-
-        {unreadable.length > 0 && (
-          <p
-            role="status"
-            className="flex items-start gap-2 rounded-lg bg-surface-raised px-3 py-2 text-xs text-on-secondary"
-          >
-            <AlertTriangle
-              size={14}
-              className="mt-0.5 shrink-0 text-amber-500"
-              aria-hidden
-            />
-            {t("settings.rbac.missingReads", {
-              permissions: unreadable.map(labelOf).join(", "),
-            })}
-          </p>
-        )}
-
-        {groups.map((group) => (
-          <PermissionGroupSection
-            key={group.id}
-            group={group}
-            label={labelFor(group)}
-            granted={granted}
-            readOnly={readOnly}
-            expanded={!collapsed.has(group.id)}
-            search={search}
-            onToggleExpanded={() =>
-              setCollapsed((prev) => {
-                const next = new Set(prev);
-                if (next.has(group.id)) next.delete(group.id);
-                else next.add(group.id);
-                return next;
-              })
-            }
-            onToggle={toggle}
-            onToggleAll={toggleAll}
-            labelOf={labelOf}
-            descriptionOf={descriptionOf}
-            countLabel={(held, total) =>
-              t("settings.rbac.groupCount", { held, total })
-            }
-          />
-        ))}
+          {unreadable.length > 0 && (
+            <p
+              role="status"
+              className="flex items-start gap-2 rounded-lg bg-surface-raised px-3 py-2 text-xs text-on-secondary"
+            >
+              <AlertTriangle
+                size={14}
+                className="mt-0.5 shrink-0 text-amber-500"
+                aria-hidden
+              />
+              {t("settings.rbac.missingReads", {
+                permissions: unreadable.map(labelOf).join(", "),
+              })}
+            </p>
+          )}
+        </PermissionGroupList>
       </SheetBody>
 
       {readOnly ? (

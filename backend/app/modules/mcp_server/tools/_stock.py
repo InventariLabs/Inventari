@@ -5,12 +5,10 @@ from __future__ import annotations
 import functools
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Annotated
 from uuid import UUID
 
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
-from pydantic import Field
 
 from app.core.contracts import ItemDTO
 from app.core.module_sdk import effective_expiry
@@ -60,35 +58,15 @@ def _expiring_views(rows: list[ItemDTO], today: date) -> list[ExpiringItem]:
 def register_stock_tools(server: MCPServer) -> None:
     @server.tool(
         name='get_stock_levels',
-        title='Read stock levels',
-        description=(
-            'Read quantities per product, shelf and batch. Narrow by product '
-            'template, or by shelf. A shelf with no product filter answers '
-            'per-product totals for the whole shelf; otherwise every quant row '
-            'is returned (one row per product/batch/owner). Use search_items '
-            'when you are looking for a record to act on; use this when you '
-            "need the numbers. Products the workspace's general lists hide are "
-            'left out, and notice says so. Example: '
-            'get_stock_levels(shelf_id="<id>").'
-        ),
         annotations=_READ_ONLY,
     )
     async def get_stock_levels(
-        product_template_id: Annotated[
-            UUID | None,
-            Field(description='Only this product template.'),
-        ] = None,
-        shelf_id: Annotated[
-            UUID | None,
-            Field(description='Only this shelf; alone, it answers per-product totals.'),
-        ] = None,
-        limit: Annotated[
-            int, Field(description='Maximum quant rows to answer with (1-1000).')
-        ] = 200,
+        product_template_id: UUID | None = None,
+        shelf_id: UUID | None = None,
+        limit: int = 200,
     ) -> StockLevelsResult:
         """Read quant rows, or per-product totals for one shelf."""
         identity = current_identity()
-        identity.require('items:read')
         limit = max(1, min(limit, 1000))
         async with request_session() as db:
             screens = await general_lists(db, identity.organization_id)
@@ -166,36 +144,17 @@ def register_stock_tools(server: MCPServer) -> None:
 
     @server.tool(
         name='list_lots',
-        title='List batches',
-        description=(
-            'List batches with their status and dates (use_by_date, expiry_date, '
-            'production_date), newest first, or read one batch by lot_id. FEFO '
-            'reads use_by_date before expiry_date. Use it for a recall or before '
-            'choosing stock to issue. Example: list_lots(status="quarantined").'
-        ),
         annotations=_READ_ONLY,
     )
     async def list_lots(
-        lot_id: Annotated[
-            UUID | None, Field(description='Read this batch instead of listing.')
-        ] = None,
-        product_template_id: Annotated[
-            UUID | None, Field(description='Only batches of this product template.')
-        ] = None,
-        status: Annotated[
-            str | None,
-            Field(
-                description='Only batches in this state: active, quarantined, held, expired, recalled.'
-            ),
-        ] = None,
-        limit: Annotated[
-            int, Field(description='Maximum batches per page (1-200).')
-        ] = 50,
-        offset: Annotated[int, Field(description='How many batches to skip.')] = 0,
+        lot_id: UUID | None = None,
+        product_template_id: UUID | None = None,
+        status: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
     ) -> LotsResult:
         """List batches, or read one."""
         identity = current_identity()
-        identity.require('items:read')
         limit = max(1, min(limit, 200))
         offset = max(0, offset)
         async with request_session() as db:
@@ -221,33 +180,15 @@ def register_stock_tools(server: MCPServer) -> None:
 
     @server.tool(
         name='get_expiring_soon',
-        title='Read expiring stock',
-        description=(
-            'List stock expiring within N days (default 7), earliest first, with '
-            'how many days are left, and apart from it, in expired, the stock '
-            'already past its date. Also returns the workspace six-bucket expiry '
-            'forecast, and, when a shelf is named, how many items expire there '
-            "in the window. Records the workspace's general lists hide are left "
-            'out, and notice says so. Use it for "what should we use first" and '
-            'for waste checks. Example: get_expiring_soon(days=3).'
-        ),
         annotations=_READ_ONLY,
     )
     async def get_expiring_soon(
-        days: Annotated[
-            int, Field(description='Window length in days from today (0-365).')
-        ] = 7,
-        shelf_id: Annotated[
-            UUID | None, Field(description='Only this shelf, and count it.')
-        ] = None,
-        limit: Annotated[
-            int,
-            Field(description='Maximum rows in each of items and expired (1-200).'),
-        ] = 50,
+        days: int = 7,
+        shelf_id: UUID | None = None,
+        limit: int = 50,
     ) -> ExpiringSoonResult:
         """List expired stock and stock expiring in *days* days, with the forecast."""
         identity = current_identity()
-        identity.require('items:read')
         days = max(0, min(days, 365))
         limit = max(1, min(limit, 200))
         async with request_session() as db:

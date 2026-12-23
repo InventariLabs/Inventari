@@ -13833,6 +13833,10 @@ export interface components {
             label_key: string;
             /** Description Key */
             description_key?: string | null;
+            /** Module */
+            module?: string | null;
+            /** Module Display Name */
+            module_display_name?: string | null;
         };
         /**
          * ApiKeyResponse

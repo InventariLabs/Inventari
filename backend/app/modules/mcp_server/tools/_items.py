@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Annotated
 from uuid import UUID
 
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
-from pydantic import Field
 
 from app.core.public_api import core_api
 
@@ -33,36 +31,15 @@ def _item_view(item) -> ItemView:
 def register_item_tools(server: MCPServer) -> None:
     @server.tool(
         name='search_items',
-        title='Search stock',
-        description=(
-            'Find stock in this workspace by product name, or by a barcode when '
-            'the text is one. Returns stock on hand grouped into rows a picker '
-            'can choose from; interchangeable records (same product, shelf and '
-            'no date or serial) are one row with the total. When nothing is on '
-            'hand, returns catalogue records matching the text, so a product '
-            'with no stock is still found. Use get_item for one record; use '
-            'list_locations first when you need a shelf id. Records the '
-            "workspace's general lists hide are left out, and notice says so. "
-            'Example: '
-            'search_items(query="olive oil").'
-        ),
         annotations=_READ_ONLY,
     )
     async def search_items(
-        query: Annotated[
-            str, Field(description='Product name, or a barcode to look up.')
-        ],
-        shelf_id: Annotated[
-            UUID | None,
-            Field(description='Only stock on this shelf (a location id).'),
-        ] = None,
-        limit: Annotated[
-            int, Field(description='Maximum rows to answer with (1-50).')
-        ] = 20,
+        query: str,
+        shelf_id: UUID | None = None,
+        limit: int = 20,
     ) -> SearchItemsResult:
         """Search stock and catalogue records by name or barcode."""
         identity = current_identity()
-        identity.require('items:read')
         limit = max(1, min(limit, 50))
         storage_ids = [shelf_id] if shelf_id is not None else None
         async with request_session() as db:
@@ -102,21 +79,13 @@ def register_item_tools(server: MCPServer) -> None:
 
     @server.tool(
         name='get_item',
-        title='Read one stock record',
-        description=(
-            'Read one stock record by id: quantity, shelf, product, batch, '
-            'expiry and namespaced metadata, plus the batch details when the '
-            'record names a batch. Use the id from search_items. Refuses when '
-            'the record is not in this workspace.'
-        ),
         annotations=_READ_ONLY,
     )
     async def get_item(
-        item_id: Annotated[UUID, Field(description='The record id from search_items.')],
+        item_id: UUID,
     ) -> ItemDetail:
         """Read one stock record and, when it has one, its batch."""
         identity = current_identity()
-        identity.require('items:read')
         async with request_session() as db:
             item = await core_api.items.get_async(db, identity.organization_id, item_id)
             if item is None:

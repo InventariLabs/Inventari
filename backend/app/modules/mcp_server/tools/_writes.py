@@ -29,6 +29,7 @@ from mcp_types import ToolAnnotations
 from pydantic import Field
 
 from app.core.contracts import CountDifferenceDTO, ItemCreateDTO
+from app.core.module_sdk import is_marked_open, is_open_remainder
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
@@ -36,6 +37,7 @@ from .._db import request_session
 from .._identity import current_identity, refusal
 from .._screens import add_shelf_paths
 from ..schemas import CorrectStockResult, ItemView
+from ._quantity import StockQuantity
 
 _CREATE = ToolAnnotations(destructiveHint=False, idempotentHint=False)
 _CORRECT = ToolAnnotations(destructiveHint=True, idempotentHint=False)
@@ -56,84 +58,27 @@ def _refuse_a_negative_quantity(quantity: Decimal) -> None:
 def register_write_tools(server: MCPServer) -> None:
     @server.tool(
         name='create_item',
-        title='Create a stock record',
-        description=(
-            'Create one stock record and put its quantity on a shelf: a new '
-            'product, a new batch of one, or a unit of something. The record '
-            'gets its opening movement and its history row, so it counts as '
-            'stock from this call on. Name the product with name, or point at '
-            'an existing product card with template_id to avoid a duplicate. '
-            'Use correct_stock to change a quantity that already exists; use '
-            'search_items first when the product may already be on a shelf. '
-            'A location_id is required: call list_locations when you have no '
-            'shelf id yet. Name the unit the quantity is counted in with '
-            "unit, by its symbol in the workspace's unit catalogue (for "
-            'example g or kg); with no unit the record takes the matched '
-            "product card's unit, or pieces when it has none. A record that "
-            "joins a card kept in another unit keeps the card's unit, with "
-            'the quantity converted into it. Example: create_item(name="Olive '
-            'oil", quantity=6, location_id="<a shelf id>").'
-        ),
         annotations=_CREATE,
     )
     async def create_item(
-        name: Annotated[
-            str, Field(description='What the record is; a product or a unit name.')
-        ],
-        location_id: Annotated[
-            UUID | None,
-            Field(
-                description=(
-                    'The shelf the stock stands on; call list_locations for '
-                    'an id. Required: a record without a shelf is not stock.'
-                )
-            ),
-        ] = None,
+        name: str,
+        location_id: UUID | None = None,
         quantity: Annotated[
-            Decimal, Field(description='How much arrives (0 or more).')
+            # The published default is a number too, not the text a Decimal becomes.
+            StockQuantity,
+            Field(json_schema_extra={'default': 1}),
         ] = Decimal('1'),
-        unit: Annotated[
-            str | None,
-            Field(
-                description=(
-                    'The unit the quantity is counted in, by its symbol in the '
-                    "workspace's unit catalogue (for example g, kg, ml or "
-                    "pcs). Omit to use the matched product card's unit, or "
-                    'pieces when it has none.'
-                )
-            ),
-        ] = None,
-        brand: Annotated[str | None, Field(description='The product brand.')] = None,
-        barcode: Annotated[
-            str | None, Field(description='The package barcode, when there is one.')
-        ] = None,
-        serial_number: Annotated[
-            str | None,
-            Field(description='A serial number, for a record tracked by one.'),
-        ] = None,
-        category_id: Annotated[
-            UUID | None, Field(description='The category to file the product under.')
-        ] = None,
-        template_id: Annotated[
-            UUID | None,
-            Field(
-                description=(
-                    'The product card to attach the record to; omit to match '
-                    'one by name or barcode, or to create one.'
-                )
-            ),
-        ] = None,
-        expiry_date: Annotated[
-            date | None, Field(description='The batch expiry date, when it has one.')
-        ] = None,
-        metadata: Annotated[
-            dict[str, Any] | None,
-            Field(description='Namespaced metadata; a module reads its own key.'),
-        ] = None,
+        unit: str | None = None,
+        brand: str | None = None,
+        barcode: str | None = None,
+        serial_number: str | None = None,
+        category_id: UUID | None = None,
+        template_id: UUID | None = None,
+        expiry_date: date | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> ItemView:
         """Create one stock record, with its opening movement and history."""
         identity = current_identity()
-        identity.require('items:write')
         # Refused by name, not by the parameter check: a client that omits
         # location_id has to learn which shelf the record needs and which
         # tool lists one, not read the server library's validation text.
@@ -199,39 +144,15 @@ def register_write_tools(server: MCPServer) -> None:
 
     @server.tool(
         name='correct_stock',
-        title='Correct a stock quantity',
-        description=(
-            'Set one stock record to the quantity that is actually on the '
-            'shelf, with a reason the journal can show. This writes the '
-            'movement and cost layer and, when the Warehouse module is on, '
-            'one adjustment document in the register; the record history and '
-            'the organization log carry the reason. It is destructive: the '
-            'quantity replaces what the record held. Use it after a count, '
-            'never to receive or issue goods — a receipt or issue is a '
-            'document, not a correction. A reason is required. Example: '
-            'correct_stock(item_id="<id>", quantity=4, reason="Two bottles '
-            'broke in the cold room").'
-        ),
         annotations=_CORRECT,
     )
     async def correct_stock(
-        item_id: Annotated[UUID, Field(description='The record id from search_items.')],
-        quantity: Annotated[
-            Decimal, Field(description='The quantity the shelf actually holds.')
-        ],
-        reason: Annotated[
-            str,
-            Field(
-                description=(
-                    'Why the quantity changes; kept in the record history and '
-                    'the organization journal.'
-                )
-            ),
-        ],
+        item_id: UUID,
+        quantity: StockQuantity,
+        reason: str,
     ) -> CorrectStockResult:
         """Set one record's quantity through a locked, posted correction."""
         identity = current_identity()
-        identity.require('items:write')
         reason = (reason or '').strip()
         if not reason:
             raise refusal('REASON_REQUIRED', 'reason_required')
@@ -281,6 +202,21 @@ def register_write_tools(server: MCPServer) -> None:
 
             previous = item.quantity if item.quantity is not None else Decimal('0')
             delta = quantity - previous
+            # The unit says the smallest step it is counted in, and the Core
+            # asks that of a number a person typed at the door it came through,
+            # not in the update below. An opened package holds a part of one
+            # piece; a number that changes nothing asks nothing of the unit.
+            if delta != 0 and item.uom_id is not None:
+                await core_api.uoms.validate_quantity_precision_async(
+                    db,
+                    item.uom_id,
+                    quantity,
+                    identity.organization_id,
+                    allow_open_remainder=(
+                        is_marked_open(item.meta_data)
+                        or is_open_remainder(item.quantity)
+                    ),
+                )
             # The register's copy is written in the same transaction as the
             # stock, before it, so the movement can name the document as its
             # reference the way a stock take's do and the document's page

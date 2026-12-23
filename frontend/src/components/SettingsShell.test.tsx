@@ -14,6 +14,7 @@ import "@/modules/stats/module";
 // Modules whose settings sections name a key of their own.
 import "@/modules/api_keys/module";
 import "@/modules/maker/module";
+import "@/modules/mcp_server/module";
 
 const authState: {
   user: { role: string; is_superuser: boolean; permissions: string[] } | null;
@@ -230,6 +231,27 @@ describe("SettingsShell access", () => {
       // holds module settings says what it holds.
       expect(screen.queryByText(/integrations/i)).toBeNull();
       expect(screen.getByText("Module settings")).toBeInTheDocument();
+    } finally {
+      modulesState.enabledModules = ["core", "items"];
+    }
+  });
+
+  it("marks the MCP Server entry, and no other, on its settings screen", () => {
+    modulesState.enabledModules = ["core", "items", "api_keys", "mcp_server"];
+    try {
+      renderAt("/settings/modules/mcp_server", "admin", ["admin:access"]);
+
+      const current = screen
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("aria-current") === "page");
+      expect(current.map((link) => link.textContent)).toEqual(["MCP Server"]);
+      expect(current[0]).toHaveAttribute(
+        "href",
+        "/settings/modules/mcp_server",
+      );
+      expect(
+        screen.getByRole("link", { name: "Access & Roles" }).className,
+      ).not.toContain("font-semibold");
     } finally {
       modulesState.enabledModules = ["core", "items"];
     }

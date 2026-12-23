@@ -43,10 +43,11 @@ correction changes stock and the demo is what there is to change.
    Server**.
 
 3. **Issue a key.** Open **Settings → API Keys → Generate new key**. Name it
-   something you will recognize and tick **Use the MCP endpoint** and **Add
-   products and change stock levels**. **Read products and stock levels** is
-   ticked already, as on every new key — leave it ticked; clicking it clears
-   it. Copy the key — it is shown once.
+   something you will recognize and tick **Use the MCP endpoint** (under **MCP
+   Server**; the search above the list finds it) and **Add products and change
+   stock levels**. **Read products and stock levels** is ticked already, as on
+   every new key — leave it ticked; clicking it clears it. Copy the key — it is
+   shown once.
 
 4. **Add the server to Claude Code**, replacing `<key>` with the key. `8005` is
    the port the default compose file publishes the API on; use yours if you
@@ -56,9 +57,8 @@ correction changes stock and the demo is what there is to change.
    claude mcp add --transport http inventari http://localhost:8005/api/v1/mcp-server/mcp --header "X-API-Key: <key>"
    ```
 
-   `X-API-Key` is the header Core accepts without a warning. A client that can
-   send no header other than `Authorization` still works with
-   `Authorization: Bearer <key>`, and Core marks that form `Deprecation`.
+   Send the key in `X-API-Key`. Core deprecates a key sent as
+   `Authorization: Bearer` and stops accepting it in a coming release.
 
    On a **development** stack the address printed on the module page goes
    through the frontend's proxy, which hands the API an internal host name; the
@@ -110,6 +110,18 @@ development stack: 45 seconds on 2026-11-14, with the correction registered as
 Two read-only resources answer workspace context:
 `inventari://org/overview` and `inventari://locations/tree`.
 
+`tools/list` and `resources/list` name only what the calling key may use, so a
+read-only key is not offered `create_item` or `correct_stock`; calling one
+anyway is refused with `PERMISSION_REQUIRED`. The permission of each tool and
+resource is declared once, in `_catalogue.py`, for the list and the refusal
+alike.
+
+The titles, the descriptions, the argument descriptions and the server's
+`instructions` follow the request's `Accept-Language` and live in the module's
+`i18n/` catalog (`tool_*`, `resource_*`, `instructions*`). Names of tools,
+arguments and result fields are the contract and stay as they are, as do the
+English field descriptions of the output schemas.
+
 ## How the writes stay inside the stock posting rules
 
 `create_item` calls `core_api.items.create_async`, so the record's opening
@@ -120,6 +132,14 @@ product screen offers; a symbol the catalogue does not hold is refused with
 `UNIT_NOT_FOUND`, and with no unit the record takes the matched product
 card's unit, or pieces when it has none. A record that joins a card kept in
 another unit keeps the card's unit, with the quantity converted into it.
+
+Both write tools take a quantity as the number that was meant, or not at all
+(`tools/_quantity.py`). More than three decimals, a decimal comma, an exponent
+or a separator in a text (`"1e3"`, `"1_000"`), and a number above what a record
+holds are refused as `ARGUMENT_INVALID`; nothing is rounded for the caller. A
+JSON number written `1e3` is 1000 by the time the request is parsed. A
+corrected quantity also has to fit the decimals the record's unit keeps, as on
+the stock-take screen.
 
 `correct_stock` follows the stock-take path (`backend/AGENTS.md`, Stock Posting
 Rules):
@@ -154,8 +174,8 @@ the sentence in the request's language: a tool's own refusal
 (`ITEM_NOT_FOUND`, `LOCATION_REQUIRED`, …), `PERMISSION_REQUIRED` naming the
 permission the way the API key form does, and `ARGUMENT_REQUIRED` /
 `ARGUMENT_INVALID` for arguments that break the published input schema —
-each argument named with its type and its description from that schema, never
-the value that was sent (`_http._InventariServer`).
+each argument named with its type and its description, or for a quantity with
+how to write it, never the value that was sent (`_http._InventariServer`).
 
 ## Checking the module
 

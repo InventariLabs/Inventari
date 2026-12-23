@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/Input";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
-import { useModuleLabels } from "@/hooks/useModuleLabels";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import {
   useCreateRole,
@@ -21,12 +20,9 @@ import {
   type Role,
 } from "@/modules/settings/hooks/useRoles";
 import { RolePermissionsSheet } from "./RolePermissionsSheet";
-import {
-  permissionGroups,
-  roleDisplayName,
-  summarizeRole,
-  type PermissionGroup,
-} from "./rolePermissions";
+import { usePermissionGroupLabel } from "@/modules/shared/hooks/permissionGroupLabel";
+import { permissionGroups } from "@/modules/shared/lib/permissionGroups";
+import { roleDisplayName, summarizeRole } from "./rolePermissions";
 
 /** How many area names a row spells out before it starts counting. */
 const AREAS_SHOWN = 3;
@@ -67,7 +63,7 @@ function BuiltInChip({ label, title }: { label: string; title: string }) {
 export default function RolesPage() {
   const { t } = useTranslation("common");
   const { setHeader } = useModulePageHeader();
-  const moduleLabels = useModuleLabels();
+  const areaLabel = usePermissionGroupLabel();
   const { data: roles, isLoading, isError, error, refetch } = useRoles();
   const { data: catalog, isLoading: catalogLoading } = usePermissionCatalog();
   const createMutation = useCreateRole();
@@ -107,16 +103,6 @@ export default function RolesPage() {
   }, [setHeader, t, isError]);
 
   const groups = useMemo(() => permissionGroups(catalog), [catalog]);
-
-  function areaLabel(group: PermissionGroup): string {
-    return group.module
-      ? moduleLabels({
-          name: group.module,
-          display_name: group.displayName ?? group.module,
-          description: "",
-        }).name
-      : t("settings.rbac.systemGroup");
-  }
 
   /** "Documents, Stock takes, Products +2" — the areas, not the count. */
   function scopeOf(role: Role): string {

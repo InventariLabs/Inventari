@@ -12,6 +12,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
@@ -364,6 +365,45 @@ class TestCreateItem:
         assert refusal.startswith('ARGUMENT_INVALID: ')
         assert 'decimal point' in refusal
 
+    def test_a_refusal_in_polish_is_polish_to_its_last_word(
+        self, mcp_tool, mcp_write_key: str, item: Item
+    ) -> None:
+        """The argument's description closes the refusal, in one language."""
+        result = mcp_tool(
+            mcp_write_key,
+            'correct_stock',
+            {'item_id': str(item.id), 'quantity': '4,5', 'reason': 'Po liczeniu'},
+            language='pl',
+        )
+
+        refusal = _refusal(result)
+        assert 'kropką dziesiętną' in refusal
+        assert 'Ilość, która naprawdę leży w tym miejscu' in refusal
+        assert 'quantity the shelf' not in refusal
+
+    @pytest.mark.parametrize(
+        ('extra', 'code'),
+        [
+            ({'quantity': 1.5}, 'UOM_QUANTITY_REQUIRES_WHOLE_NUMBER: '),
+            ({'category_id': str(uuid4())}, 'CATEGORY_NOT_FOUND: '),
+        ],
+    )
+    def test_a_rule_the_core_refuses_by_reaches_the_agent(
+        self,
+        mcp_tool,
+        mcp_write_key: str,
+        shelf: StorageLocation,
+        extra: dict[str, Any],
+        code: str,
+    ) -> None:
+        result = mcp_tool(
+            mcp_write_key,
+            'create_item',
+            {'name': 'MCP Rule', 'unit': 'pcs', 'location_id': str(shelf.id), **extra},
+        )
+
+        assert _refusal(result).startswith(code)
+
 
 class TestCorrectStock:
     def test_one_adjustment_movement_named_by_the_calls_uuid(
@@ -423,7 +463,72 @@ class TestCorrectStock:
         }
         assert meta['mcp_request_id'] == str(reference)
 
-    def test_a_correction_with_more_decimals_than_the_unit_keeps_reads_one_stored_quantity(
+    @pytest.mark.parametrize(
+        ('sent', 'says'),
+        [
+            ('412.1234567', 'at most three decimals'),
+            (1.23456789, 'at most three decimals'),
+            ('1e3', 'plain number'),
+            ('1_000', 'plain number'),
+            ('+5', 'plain number'),
+            ('\u0665', 'plain number'),
+            ('five', 'plain number'),
+            ('', 'plain number'),
+            (True, 'plain number'),
+            (None, 'plain number'),
+            ('4,5', 'decimal point'),
+            (1_000_000_000, 'largest quantity'),
+        ],
+    )
+    def test_a_quantity_that_would_be_changed_or_guessed_is_refused(
+        self,
+        mcp_tool,
+        db_session: Session,
+        mcp_org: Organization,
+        mcp_write_key: str,
+        item: Item,
+        sent: Any,
+        says: str,
+    ) -> None:
+        """What the store would round, or a parser would read its own way,
+        is sent back with what to send, and leaves no trace on the record."""
+        result = mcp_tool(
+            mcp_write_key,
+            'correct_stock',
+            {'item_id': str(item.id), 'quantity': sent, 'reason': 'After the count'},
+        )
+
+        refusal = _refusal(result)
+        assert refusal.startswith('ARGUMENT_INVALID: ')
+        assert says in refusal
+        assert 'number or string' not in refusal
+        db_session.expire_all()
+        assert _record(db_session, item.id).quantity == Decimal('5')
+        assert _audit_rows(db_session, mcp_org, item.id) == []
+
+    @pytest.mark.parametrize('sent', [412.123, '412.123', '412.1230', 1e3, 0])
+    def test_a_number_the_record_can_hold_is_stored_as_sent(
+        self, mcp_tool, db_session: Session, mcp_write_key: str, item: Item, sent: Any
+    ) -> None:
+        """``1e3`` without quotes is a JSON number: it arrives as 1000."""
+        payload = _structured(
+            mcp_tool(
+                mcp_write_key,
+                'correct_stock',
+                {
+                    'item_id': str(item.id),
+                    'quantity': sent,
+                    'reason': 'After the count',
+                },
+            )
+        )
+
+        db_session.expire_all()
+        stored = _record(db_session, item.id).quantity
+        assert stored == Decimal(str(sent))
+        assert Decimal(str(payload['quantity'])) == stored
+
+    def test_the_records_unit_decides_which_numbers_it_can_hold(
         self,
         mcp_tool,
         db_session: Session,
@@ -431,38 +536,44 @@ class TestCorrectStock:
         mcp_write_key: str,
         item: Item,
     ) -> None:
-        """One journal row, showing the number the record stores.
+        """Pieces are counted whole; the rule answers in its own words."""
+        piece = db_session.scalars(
+            select(Uom).where(Uom.symbol == 'pcs', Uom.organization_id.is_(None))
+        ).one()
+        item.uom_id = piece.id
+        db_session.commit()
 
-        A quantity keeps three decimals. A correction sent with more is
-        stored rounded, and the journal reads that same number once — not
-        the argument beside the stored value on a second row.
-        """
         result = mcp_tool(
             mcp_write_key,
             'correct_stock',
-            {
-                'item_id': str(item.id),
-                'quantity': '412.1234567',
-                'reason': 'Exact weight after the count',
-            },
+            {'item_id': str(item.id), 'quantity': 4.5, 'reason': 'After the count'},
         )
 
-        payload = _structured(result)
+        assert _refusal(result).startswith('UOM_QUANTITY_REQUIRES_WHOLE_NUMBER: ')
         db_session.expire_all()
-        stored = Decimal(str(_record(db_session, item.id).quantity))
-        assert stored == Decimal('412.123')
-        assert Decimal(str(payload['quantity'])) == stored
+        assert _record(db_session, item.id).quantity == Decimal('5')
+        assert _audit_rows(db_session, mcp_org, item.id) == []
 
-        rows = [
-            row
-            for row in _audit_rows(db_session, mcp_org, item.id)
-            if row.action == 'QUANTITY_CHANGE'
-        ]
-        assert len(rows) == 1, 'one correction leaves one quantity row'
-        snapshot = rows[0].snapshot
-        assert snapshot is not None
-        assert Decimal(snapshot['before']['quantity']) == Decimal('5')
-        assert Decimal(snapshot['after']['quantity']) == stored
+    def test_an_opened_package_is_corrected_to_the_part_that_is_left(
+        self, mcp_tool, db_session: Session, mcp_write_key: str, item: Item
+    ) -> None:
+        piece = db_session.scalars(
+            select(Uom).where(Uom.symbol == 'pcs', Uom.organization_id.is_(None))
+        ).one()
+        item.uom_id = piece.id
+        item.quantity = Decimal('1')
+        item.meta_data = {'opened': {'at': '2026-11-01T08:00:00+00:00'}}
+        db_session.commit()
+
+        payload = _structured(
+            mcp_tool(
+                mcp_write_key,
+                'correct_stock',
+                {'item_id': str(item.id), 'quantity': 0.4, 'reason': 'Partly used'},
+            )
+        )
+
+        assert Decimal(str(payload['quantity'])) == Decimal('0.4')
 
     def test_the_register_copy_is_absent_while_warehouse_is_off(
         self,

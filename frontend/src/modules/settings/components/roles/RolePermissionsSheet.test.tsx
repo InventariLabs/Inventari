@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 import { RolePermissionsSheet } from "./RolePermissionsSheet";
-import { permissionGroups } from "./rolePermissions";
+import { permissionGroups } from "@/modules/shared/lib/permissionGroups";
 import { api } from "@/lib/api/client";
 import type {
   PermissionCatalog,

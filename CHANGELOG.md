@@ -14,6 +14,19 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Connecting an assistant over MCP is clearer from the first step. The MCP
+  Server page asks for the key in the `X-API-Key` header and no longer offers
+  the deprecated Bearer form, and the settings sidebar has an MCP Server entry.
+  A new key's permissions are grouped by module with a search over them; the
+  roles editor's search now also finds a module by its name.
+- An assistant is offered only the tools its key may call, described in the
+  language it asks for, so a read-only key no longer sees tools that change
+  stock. A quantity with more than three decimals, a decimal comma or an odd
+  form such as `"1e3"` is refused with how to write it, where it could be
+  rounded without a word, and a refusal no longer ends in an English sentence.
+- For a module: `app.core.module_sdk` exports `is_marked_open`, which tells an
+  opened package from its attributes, and `@/module-sdk` exports
+  `useModuleLabels`, a module's name in the reader's language.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key

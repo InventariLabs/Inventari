@@ -247,7 +247,9 @@ _META = {
 def mcp_tool(client):
     """Call one tool and return its result, in the 2026-07-28 wire shape."""
 
-    def call(key: str, name: str, arguments: dict | None = None) -> dict:
+    def call(
+        key: str, name: str, arguments: dict | None = None, *, language: str = 'en'
+    ) -> dict:
         response = client.post(
             '/api/v1/mcp-server/mcp',
             json={
@@ -266,6 +268,7 @@ def mcp_tool(client):
                 'Mcp-Protocol-Version': _PROTOCOL,
                 'Mcp-Method': 'tools/call',
                 'Mcp-Name': name,
+                'Accept-Language': language,
             },
         )
         assert response.status_code == 200, response.text
@@ -285,6 +288,7 @@ def mcp_call(client):
         params: dict | None = None,
         name: str | None = None,
         host: str | None = None,
+        language: str | None = None,
     ):
         query = '/api/v1/mcp-server/mcp'
         headers = {
@@ -297,6 +301,8 @@ def mcp_call(client):
             headers['Mcp-Name'] = name
         if host is not None:
             headers['Host'] = host
+        if language is not None:
+            headers['Accept-Language'] = language
         return client.post(
             query,
             json={

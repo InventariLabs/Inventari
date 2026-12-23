@@ -1,5 +1,5 @@
 {
-  "module_version": "0.3.0",
+  "module_version": "0.4.0",
   "resources": [
     {
       "_meta": null,
@@ -2609,17 +2609,10 @@
             "type": "string"
           },
           "quantity": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "default": "1",
-            "description": "How much arrives (0 or more).",
-            "title": "Quantity"
+            "default": 1,
+            "description": "How much arrives: a plain number, 0 or more, with at most three decimals.",
+            "title": "Quantity",
+            "type": "number"
           },
           "serial_number": {
             "anyOf": [
@@ -2928,16 +2921,9 @@
             "type": "string"
           },
           "quantity": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "description": "The quantity the shelf actually holds.",
-            "title": "Quantity"
+            "description": "The quantity the shelf actually holds: a plain number with at most three decimals.",
+            "title": "Quantity",
+            "type": "number"
           },
           "reason": {
             "description": "Why the quantity changes; kept in the record history and the organization journal.",
