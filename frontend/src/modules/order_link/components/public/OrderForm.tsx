@@ -1,10 +1,4 @@
-import {
-  type MutableRefObject,
-  type Ref,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type MutableRefObject, type Ref, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Card, extractApiErrorCode, useDebounce } from "@/module-public-sdk";
@@ -13,6 +7,7 @@ import type { PageContent, PageOrder, SentOrder } from "../../api/publicOrder";
 import { useBasket, useSendOrder } from "../../hooks/usePublicOrder";
 import {
   addsTax,
+  afterSend,
   deliveryDates,
   draftOf,
   quantityProblem,
@@ -28,6 +23,13 @@ const PRICING_DELAY_MS = 600;
 
 /** What the form holds, with the key it would be sent under. */
 export type Draft = ReturnType<typeof draftOf> & { key: string };
+
+/** The new order not sent yet, and the form showing it, if one is. */
+export interface Unsent {
+  draft: Draft | null;
+  /** Applies what an arrived send left of the draft to the form showing it. */
+  adopt: ((left: Draft | null) => void) | null;
+}
 
 /**
  * The offer, the wanted day and the notes, the server's total, and "send".
@@ -56,12 +58,12 @@ export function OrderForm({
   /** Keep what is filled in, as an order of its own. */
   onSeparate: () => void;
   /** The new order not sent yet; a change borrows the form and leaves it. */
-  unsent: MutableRefObject<Draft | null>;
+  unsent: MutableRefObject<Unsent>;
 }) {
   const { t } = useTranslation("order_link");
   const [draft] = useState(
     () =>
-      (!replaces && unsent.current) || {
+      (!replaces && unsent.current.draft) || {
         ...draftOf(replaces, content),
         key: sendingKey(),
       },
@@ -71,22 +73,45 @@ export function OrderForm({
   const [reference, setReference] = useState(draft.reference);
   const [note, setNote] = useState(draft.note);
   // One key per order: a second press, or a retry, writes nothing twice.
-  const key = useRef(draft.key);
+  const [orderKey, setOrderKey] = useState(draft.key);
   const send = useSendOrder(token, (order) => {
-    if (!order.replaces) unsent.current = null;
+    // An order sent for a change leaves the new order alone.
+    const held = order.replaces ? null : unsent.current.draft;
+    if (!held) return;
+    const left = afterSend(held, order, content.products);
+    if (left === held) return;
+    unsent.current.draft = left;
+    unsent.current.adopt?.(left);
   });
 
   useEffect(() => {
+    if (replaces) return;
+    const store = unsent.current;
+    const adopt = (left: Draft | null) => {
+      setOrderKey(left?.key ?? sendingKey());
+      if (left) return;
+      setTyped({});
+      setDay("");
+      setReference("");
+      setNote("");
+    };
+    store.adopt = adopt;
+    return () => {
+      if (store.adopt === adopt) store.adopt = null;
+    };
+  }, [unsent, replaces]);
+
+  useEffect(() => {
     if (replaces || send.isSuccess) return;
-    unsent.current = {
+    unsent.current.draft = {
       typed,
       day,
       reference,
       note,
       leftOut: [],
-      key: key.current,
+      key: orderKey,
     };
-  }, [unsent, replaces, send.isSuccess, typed, day, reference, note]);
+  }, [unsent, replaces, send.isSuccess, typed, day, reference, note, orderKey]);
 
   const lines = wantedLines(content.products, typed);
   const wanted = JSON.stringify(lines);
@@ -128,7 +153,7 @@ export function OrderForm({
   const submit = () => {
     send.mutate(
       {
-        key: key.current,
+        key: orderKey,
         wanted_date: day,
         customer_reference: reference.trim() || null,
         note: note.trim() || null,
@@ -136,18 +161,12 @@ export function OrderForm({
         ...(replaces ? { replaces: replaces.id } : {}),
       },
       {
-        onSuccess: (order) => {
-          key.current = sendingKey();
-          setTyped({});
-          setReference("");
-          setNote("");
-          onSent(order);
-        },
+        onSuccess: onSent,
         onError: (error) => {
           // This key already names an order with other contents: the key is
           // spent, so the next try is a new order under a new key.
           if (extractApiErrorCode(error) === "ORDER_LINK_ORDER_CHANGED") {
-            key.current = sendingKey();
+            setOrderKey(sendingKey());
           }
         },
       },

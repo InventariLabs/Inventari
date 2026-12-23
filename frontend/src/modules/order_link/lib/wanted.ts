@@ -113,3 +113,39 @@ export function sendingKey(): string {
     byte.toString(16).padStart(2, "0"),
   ).join("");
 }
+
+/** What a form held, with the key it would be sent under. */
+export interface Held {
+  typed: Record<string, string>;
+  day: string;
+  reference: string;
+  note: string;
+  key: string;
+}
+
+/**
+ * What of `held` is still to send once `sent` has arrived. Another key leaves
+ * it as it is. The same contents are all sent, so nothing is left. Contents
+ * edited since the send was made are still unsent, under a key of their own:
+ * the arrived key now names the other contents.
+ */
+export function afterSend<T extends Held>(
+  held: T,
+  sent: {
+    key: string;
+    wanted_date: string;
+    customer_reference: string | null;
+    note: string | null;
+    lines: WantedLine[];
+  },
+  products: Product[],
+): T | null {
+  if (held.key !== sent.key) return held;
+  const same =
+    JSON.stringify(wantedLines(products, held.typed)) ===
+      JSON.stringify(sent.lines) &&
+    held.day === sent.wanted_date &&
+    (held.reference.trim() || null) === sent.customer_reference &&
+    (held.note.trim() || null) === sent.note;
+  return same ? null : { ...held, key: sendingKey() };
+}

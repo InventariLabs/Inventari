@@ -1577,6 +1577,115 @@ describe("an order still waiting on the customer's page", () => {
     expect(await quantity()).toHaveValue("");
   });
 
+  /** A send whose answer is held until `arrive` is called, with its keys. */
+  function slowSend(onArrived: () => void = () => {}) {
+    const keys: string[] = [];
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    server.use(
+      http.post(`${ROOT}/orders`, async ({ request }) => {
+        keys.push(((await request.json()) as { key: string }).key);
+        if (keys.length === 1) await held;
+        onArrived();
+        return HttpResponse.json(
+          { order_id: "o-2", number: "ZK/2", receipt_mailed: false },
+          { status: 201 },
+        );
+      }),
+    );
+    return { keys, arrive: () => arrive() };
+  }
+
+  it("keeps what was typed after a send was made, when that send arrives during a change", async () => {
+    let orders = [mine];
+    serve(() => orders);
+    const { keys, arrive } = slowSend(() => {
+      orders = [mine, { ...mine, id: "o-2", number: "ZK/2" }];
+    });
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "4");
+    await send(user);
+    await user.clear(await quantity());
+    await user.type(await quantity(), "5");
+    await user.click(screen.getByRole("button", { name: "Change order" }));
+    arrive();
+    expect(await screen.findByText("ZK/2")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Keep the order as it was" }),
+    );
+
+    expect(await quantity()).toHaveValue("5");
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+    await waitFor(() => expect(keys).toHaveLength(2));
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it("empties the form given back when the order it shows arrives afterwards", async () => {
+    serve(() => [mine]);
+    const { arrive } = slowSend();
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "4");
+    await send(user);
+    await user.click(screen.getByRole("button", { name: "Change order" }));
+    await user.click(
+      screen.getByRole("button", { name: "Keep the order as it was" }),
+    );
+    expect(await quantity()).toHaveValue("4");
+    arrive();
+
+    await waitFor(async () => expect(await quantity()).toHaveValue(""));
+  });
+
+  it("gives back the key a refused retry was moved to, not the spent one", async () => {
+    serve(() => [mine]);
+    const keys: string[] = [];
+    server.use(
+      http.post(
+        `${ROOT}/orders`,
+        async ({ request }) => {
+          keys.push(((await request.json()) as { key: string }).key);
+          return HttpResponse.json(
+            {
+              detail: {
+                code: "ORDER_LINK_ORDER_CHANGED",
+                message: "An order was already received",
+              },
+            },
+            { status: 409 },
+          );
+        },
+        { once: true },
+      ),
+      http.post(`${ROOT}/orders`, async ({ request }) => {
+        keys.push(((await request.json()) as { key: string }).key);
+        return HttpResponse.json(
+          { order_id: "o-2", number: "ZK/2", receipt_mailed: false },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "4");
+    await send(user);
+    await screen.findByRole("alert");
+    await change(user);
+    await user.click(
+      screen.getByRole("button", { name: "Keep the order as it was" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+
+    await waitFor(() => expect(keys).toHaveLength(2));
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
   it("is sent again under its first key when a lost answer is retried after a change", async () => {
     serve(() => [mine]);
     const keys: unknown[] = [];

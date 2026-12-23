@@ -6,7 +6,7 @@ import { CardTitle } from "@/module-public-sdk";
 
 import type { PageContent, PageOrder, PageSeller } from "../../api/publicOrder";
 import { addsTax } from "../../lib/wanted";
-import { type Draft, OrderForm } from "./OrderForm";
+import { OrderForm, type Unsent } from "./OrderForm";
 import { OrderHistory } from "./OrderHistory";
 import { SentView } from "./SentView";
 
@@ -34,7 +34,7 @@ export function LivePage({
     version: number;
     replaces: PageOrder | null;
   }>({ version: 0, replaces: null });
-  const unsent = useRef<Draft | null>(null);
+  const unsent = useRef<Unsent>({ draft: null, adopt: null });
   const openForm = (replaces: PageOrder | null) => {
     setSent(null);
     setForm(({ version }) => ({ version: version + 1, replaces }));
