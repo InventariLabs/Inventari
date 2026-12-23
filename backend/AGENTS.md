@@ -41,14 +41,14 @@ function is a new, uncovered site, never a free rider on the old key.
 
 ## 4. Core Neutrality (Domain-Agnostic Core)
 
-The Core MUST remain neutral — it serves food tracking, IT equipment, warehouses, and future verticals equally. Before adding anything to Core, apply the **3-Vertical Test**:
+The Core stays neutral: it serves food tracking, IT equipment, warehouses, and future verticals equally. Before adding anything to Core, apply the **3-Vertical Test**:
 
 > *Would this concept be needed by at least 3 different verticals (e.g., food, equipment, library)?*
 > If NO → it belongs in a module, not in Core.
 
 ### Rules
 - **No domain columns in Core models** (`warranty_until`, `assigned_to`, `equipment_status`, …). Use `meta_data` (JSONB) or module tables.
-  Permitted exceptions on `Item`, **not a precedent**: `serial_number` and `expiry_date` (a denormalised cache for non-lot items — authoritative expiry lives on `StockLot`). Do not add further domain date columns; `freeze_date`/`production_date` already moved to `meta_data` (`food` / `manufacturing`).
+  Permitted exceptions on `Item`, **not a precedent**: `serial_number` and `expiry_date` (a denormalised cache for non-lot items — authoritative expiry lives on `StockLot`). Do not add further domain date columns; `freeze_date`/`production_date` live in `meta_data` (`food` / `manufacturing`).
 - **Lot/batch tracking: `StockLot` names the batch, the record holds it.** The stock model keeps one record per batch per owner, so the records' quantities are the only stock number and a quant — read from `stock_quants_from_records` — is their sum: `Item.lot_id` and `Item.owner_id` name the batch and owner a record's stock is in (existing records were assigned, and split where they straddled two batches, by archived migration `lotrec02`). The bridge and a record's move change the record's own batch and owner (consuming a held batch is refused there, disposing of it is not); production takes a draw off the records of the batch and owner it came from, a stock take corrects each batch and owner by its own difference, and the document executor opens a record per batch received and takes records off by the batches the draw plan named. Lots flow from document lines into `Item.lot_id`, recall uses `StockLot.status`, and outflows honour lots through the draw planned from the records (`take_from_the_records_async`, cross-lot FIFO/FEFO). A new path that writes stock sets them.
 - **`meta_data` namespace convention.** Write under your module's key — `item.meta_data['equipment'] = {...}`. Flat keys are forbidden.
 - **Neutral defaults and vocabulary.** No food-specific defaults in Core — e.g. defaulting `behavior_mode` to `'EXPIRY'`, `allowed_system_fields` that assume `expiry_date`, a `'PANTRY'` fallback. The action and reason vocabulary is `USED` / `DISPOSED`; the food-era `CONSUMED` / `DISCARDED` left the database and the enum before the first release (archived migration `legacyvals01`), so new code reads and writes the neutral pair only.
@@ -82,9 +82,9 @@ Exactly one of three answers is admissible:
 2. **Nowhere, on purpose** — the behaviour is an invariant of Core and the change says so in a sentence
    naming it. Example: stock posting (ADR-022) and organization scoping are not open to modules; every
    stock change goes through the one posting path so the stock number stays a single number.
-3. **Not yet** — the seam is wanted but not built, and a tracked issue or task names the debt. Example: the
-   putaway ranking (`ReceiptLocationPlanner`) once read the operator's putaway rules only; that gap was
-   recorded as "not yet" until `warehouse_api.register_putaway_criterion` closed it.
+3. **Not yet** — the seam is wanted but not built, and a tracked issue or task names the debt. Example: a
+   ranking that reads the operator's rules only, with an open task to let a module add a criterion (as
+   `warehouse_api.register_putaway_criterion` does for putaway).
 
 Most changes land on answer 2. The question is not a demand that everything be extensible; it is a demand
 that the decision is taken while the feature is written, because a seam added later costs several times
@@ -248,9 +248,9 @@ No line limit on files or functions; ruff's `C901` counts a function's branches.
 
 ---
 
-## ⚠️ Backend Anti-Patterns (NEVER do these)
+## Backend Anti-Patterns
 
-If you generate any of these patterns, correct them immediately:
+Replace each pattern on the left with the one on the right:
 
 | ❌ Anti-Pattern | ✅ Correct Pattern |
 |---|---|
