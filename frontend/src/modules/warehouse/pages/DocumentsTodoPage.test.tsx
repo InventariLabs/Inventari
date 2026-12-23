@@ -513,7 +513,7 @@ describe("DocumentsTodoPage", () => {
     render(<DocumentsTodoPage />);
 
     expect(
-      screen.queryByRole("combobox", { name: /Give to someone/ }),
+      screen.queryByRole("combobox", { name: /^Person: / }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Ann")).toBeInTheDocument();
   });
@@ -523,7 +523,9 @@ describe("DocumentsTodoPage", () => {
     answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
     render(<DocumentsTodoPage />);
 
-    const select = screen.getByRole("combobox", { name: /Give to someone/ });
+    const select = screen.getByRole("combobox", { name: /^Person: / });
+    // What the control asks for is on the screen, not only in its name.
+    expect(screen.getByText("Person")).toBeVisible();
     expect(select.parentElement?.parentElement).toHaveClass("sm:max-w-96");
     const sentence = screen
       .getByTestId("work-item")
@@ -1258,7 +1260,7 @@ describe("DocumentsTodoPage", () => {
     render(<DocumentsTodoPage />);
 
     const select = screen.getByRole("combobox", {
-      name: /Give to someone: Deliver order for Bistro Lato/,
+      name: /^Person: Deliver order for Bistro Lato/,
     });
     expect(select).toHaveValue("user-ann");
     await userEvent.selectOptions(select, "user-me");
@@ -1728,7 +1730,7 @@ describe("DocumentsTodoPage", () => {
       screen.getByText("Finish Receipt – draft 5F1C — 1 line"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("combobox", { name: /Give to someone/ }),
+      screen.queryByRole("combobox", { name: /^Person: / }),
     ).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));

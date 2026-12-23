@@ -64,7 +64,7 @@ export default function DashboardStorages({
   loadError,
   onRetry,
 }: DashboardStoragesProps) {
-  const { t } = useTranslation(["common", "locations"]);
+  const { t } = useTranslation("common");
   const byZone = new Map(composition.map((c) => [c.zoneId, c]));
 
   const zones = storageZones.slice(0, MAX_ZONES);
@@ -158,12 +158,12 @@ export default function DashboardStorages({
                         {label}
                       </span>
                       {/* The markers below are parts of this count, so the
-                          tile counts records and says so. */}
-                      <span className="shrink-0 text-xs text-on-muted">
+                          tile says what it counts. */}
+                      <span className="max-w-[60%] text-right text-xs text-on-muted">
                         <span className="text-xl font-medium tabular-nums text-on">
                           {count}
                         </span>{" "}
-                        {t("locations:card.unit", { count })}
+                        {t("common:dashboard.recordCount", { count })}
                       </span>
                     </div>
                     <div className="flex items-end justify-between gap-3">

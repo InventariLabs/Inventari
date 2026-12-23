@@ -105,6 +105,10 @@ describe("OccupancyPage — the tree", () => {
     const rack = within(rowOf("Rack 1"));
     expect(rack.queryByRole("meter")).not.toBeInTheDocument();
     expect(rack.getByText("No limit")).toBeInTheDocument();
+    // Nothing on it is counted, so there is no rest to speak of.
+    expect(
+      rack.queryByText("Unlimited products are not counted"),
+    ).not.toBeInTheDocument();
     expect(rack.getByText(/30\s*kg · Flour|30 kg · Flour/)).toBeInTheDocument();
     const empty = within(rowOf("Fridge D"));
     expect(empty.queryByRole("meter")).not.toBeInTheDocument();

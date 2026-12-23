@@ -188,9 +188,9 @@ test("a receipt nobody priced is announced before the post and named in the tota
 
   // The flour lies on the shelf worth nothing, so the stock value is a floor.
   await page.goto("/inventory/stats");
-  await expect(
-    page.getByText(
-      /^Receipts in stock posted without a price: \d+\. This value is a lower bound\.$/,
-    ),
-  ).toBeVisible();
+  const floor = page.getByText(
+    /^Receipts in stock posted without a price: \d+\./,
+  );
+  await expect(floor).toBeVisible();
+  await expect(floor).toContainText("This value is a lower bound.");
 });

@@ -266,6 +266,65 @@ const DEGRADED_PART_LABELS: Record<string, string> = {
 };
 
 /**
+ * What a module that did not fully start stops doing, in the reader's words.
+ *
+ * A module may say, per failed step, what that step takes away
+ * (`degradedHintByPart`), and once more for a reader the API withholds the
+ * steps from (`degradedHint`). Steps take away different things: a failed
+ * Nutrition startup loses the barcode lookup while a label is still read. A
+ * failed step the module says nothing about is named; without steps or a
+ * sentence of the module's, the general one stays.
+ */
+function DegradedNotice({ module }: { module: ModuleInfo }) {
+  const { t } = useTranslation(["common", "modules"]);
+  // i18n-keys: nutrition
+  const byPart = t(`modules:modules.${module.name}.degradedHintByPart`, {
+    returnObjects: true,
+    defaultValue: {},
+  }) as unknown;
+  const partHints: Record<string, string> =
+    byPart !== null && typeof byPart === "object"
+      ? (byPart as Record<string, string>)
+      : {};
+  const explained: string[] = [];
+  const unexplained: string[] = [];
+  for (const part of module.degraded_parts ?? []) {
+    // A step this build does not know is left out rather than shown as the
+    // server's identifier.
+    if (!(part in DEGRADED_PART_LABELS)) continue;
+    const hint = partHints[part];
+    if (typeof hint === "string" && hint) {
+      if (!explained.includes(hint)) explained.push(hint);
+    } else {
+      unexplained.push(t(DEGRADED_PART_LABELS[part]));
+    }
+  }
+  // i18n-keys: nutrition
+  const moduleHint = t(`modules:modules.${module.name}.degradedHint`, {
+    defaultValue: "",
+  });
+
+  let text: string;
+  if (unexplained.length > 0) {
+    const named = t("appStore.degradedHintAdmin", {
+      parts: unexplained.join(", "),
+    });
+    text = explained.length > 0 ? `${explained.join(" ")} ${named}` : named;
+  } else if (explained.length > 1 && moduleHint) {
+    // Two steps that each take part of the module away: its own sentence
+    // covers both, where the two in a row would say the barcode twice.
+    text = `${moduleHint} ${t("appStore.degradedAdvice")}`;
+  } else if (explained.length > 0) {
+    text = `${explained.join(" ")} ${t("appStore.degradedAdvice")}`;
+  } else if (moduleHint) {
+    text = `${moduleHint} ${t("appStore.degradedAdvice")}`;
+  } else {
+    text = t("appStore.degradedHint");
+  }
+  return <p className="text-xs text-on-warning mt-1 leading-snug">{text}</p>;
+}
+
+/**
  * What the module declares it needs — this is information
  * for the operator, not a boundary, and the store is where the decision
  * to switch a module on is made.
@@ -312,13 +371,6 @@ export default function ModuleStoreCard({
     ns: "modules",
     defaultValue: module.display_name,
   });
-  // Empty for anyone the API withholds the steps from, so those readers get
-  // the general sentence instead of a technical name they cannot act on.
-  const degradedParts = (module.degraded_parts ?? [])
-    .map((part) =>
-      part in DEGRADED_PART_LABELS ? t(DEGRADED_PART_LABELS[part]) : null,
-    )
-    .filter((part): part is string => part !== null);
 
   return (
     // `h-full` plus a column layout: the grid stretches every card to the
@@ -369,17 +421,8 @@ export default function ModuleStoreCard({
           {/* Both facts arrive from the API and had no reader here:
               `nutrition` comes back degraded and its card looked like every
               other one. They belong before the decision to switch a module on,
-              not after. The API names the failed step only to an
-              administrator; everyone else keeps the general sentence. */}
-          {module.degraded && (
-            <p className="text-xs text-on-warning mt-1 leading-snug">
-              {degradedParts.length > 0
-                ? t("appStore.degradedHintAdmin", {
-                    parts: degradedParts.join(", "),
-                  })
-                : t("appStore.degradedHint")}
-            </p>
-          )}
+              not after. */}
+          {module.degraded && <DegradedNotice module={module} />}
           {module.requires_api_key && (
             <p className="text-xs text-on-secondary mt-1 leading-snug">
               {t("appStore.needsApiKeyHint")}

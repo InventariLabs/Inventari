@@ -59,7 +59,7 @@ and must name each key from this catalog, not from a vocabulary of its own.
 | `purchase_orders` | Purchase Orders | Zamówienia zakupu | Einkaufsbestellungen | Bons de commande | Órdenes de compra | Pedidos de compra | Create and track purchase orders with suppliers. |
 | `rentals` | Rentals | Wypożyczenia | Verleih | Locations de matériel | Alquileres | Aluguéis | Reserve equipment for a window, hand it out and take it back. The calendar shows what is free, and the today view what is late. |
 | `recipes` | Recipes | Przepisy | Rezepte | Recettes | Recetas | Receitas | You cook at home and plan the shopping: recipes with ingredients from your pantry. |
-| `sales` | Sales | Sprzedaż | Verkauf | Ventes | Ventas | Vendas | Offers and orders that hold the goods through a WZ, customer prices, partial shipping and payments. |
+| `sales` | Sales | Sprzedaż | Verkauf | Ventes | Ventas | Vendas | Offers and orders that reserve the goods for delivery, customer prices, partial shipping and payments. |
 | `order_link` | Order link | Zamówienia przez link | Bestelllink | Commandes par lien | Pedidos por enlace | Encomendas por ligação | A private page for each customer to order from at their own prices; you confirm every order. |
 | `shopping_lists` | Shopping Lists | Listy zakupów | Einkaufslisten | Listes de courses | Listas de compras | Listas de compras | Create and manage shopping lists with automatic suggestions. |
 | `stats` | Statistics | Statystyki | Statistiken | Statistiques | Estadísticas | Estatísticas | Advanced consumption analysis and waste tracking. |
@@ -214,7 +214,7 @@ Rules:
 |---|---|---|---|---|---|---|---|---|
 | A place stock is kept — the top level a user opens (`Cold Storage`, `Receiving`) and every node inside it (`Shelf A - Top`, `Bay 3`) | **Location** | Miejsce | Lagerort | Emplacement | Ubicación | Local | storage (as a name for it), place, room, zone, spot, warehouse, shelf (outside shelf life and named shelves); fr stockage; pl magazyn, lokalizacja, miejsce przechowywania; de Standort | The app had five words for one thing — Storages, storage location, target location, Locations (equipment) and Warehouse. The tree already treats the levels alike; the word does too. "Warehouse" became the name of the module that moves stock. |
 | The thing that is stocked | **Product** | Produkt | Produkt | Produit | Producto | Produto | item, article, przedmiot | The sidebar said Items over a subtitle that said products (§14.3). |
-| A product's stock row in a location, counted across modules | **Record** | Rekord | Datensatz | Enregistrement | Registro | Registro | entry, row (in prose) | Boundary with *asset* written down in "asset vs equipment vs record". |
+| A product's stock row in a location, counted across modules | **Record** | Rekord | Datensatz | Enregistrement | Registro | Registro | entry, row (in prose) | Boundary with *asset* written down in "asset vs equipment vs record". Location cards, the location tree and the overview's location tiles show such a count with where it stands and no noun ("3 here and inside", "3 on the product list"): there the word asks the reader to know the database. |
 | One row of the Stock levels register: the records of one product that share a location, batch and owner, added up | **Stock line** | Pozycja stanu | Bestandszeile | Ligne de stock | Línea de stock | Linha de estoque | record (for this row) | The product list counts records; a register that used the same noun gave a second total for the same stock. |
 | The physical quantity | **On hand** | Na stanie | Bestand | En stock | En existencia | Em estoque | in hand, current stock (as a column) | It is the figure the ledger posts against (ADR-022). |
 | Quantity set aside for something | **Reserved** | Zarezerwowane | Reserviert | Réservé | Reservado | Reservado | spoken for, promised, committed, held | "Spoken for" appeared nowhere else, and "reserved" is the column header beside it. |
@@ -341,7 +341,8 @@ Rules:
   delete-refusal, where the module's word would be narrow and outright misleading), and
   where rows have to be told apart from products (the product list, stock takes, imports).
   A location tile on the inventory start screen counts records too: its markers (expired,
-  expiring, low stock) are parts of that count, and it says *records* beside the number.
+  expiring, low stock) are parts of that count, and it says *on the product list* beside
+  the number.
   The badge beside a cross-module count still says the domain word: the count says *how
   much of everything*, the badge says *which module this row's origin is*.
 - `locations.view_assets` ("Show the assets kept at this location") links into the

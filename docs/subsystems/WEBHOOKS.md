@@ -65,7 +65,7 @@ After `consecutive_failures >= circuit_breaker_threshold` (default 10, a per-org
 
 An event raised while an endpoint is off, whether the breaker or a person switched it off, is written to its delivery history as `missed`: the payload, `attempt_number` 0 and no `delivery_id`. Nothing ever sends it. The rows age out with the rest of the log. While the whole module is off, nothing is written.
 
-The endpoint response carries what the card shows: `disable_after_failures` (the organization's threshold), `next_retry_at`, `missed_events`, and, when the last attempt got no answer, `last_error` with `last_error_cause`.
+The endpoint response carries what the card shows: `disable_after_failures` (the organization's threshold), `next_retry_at` (kept until the attempt has ended, so a time in the past means it is due or under way), `missed_events`, and, when the last attempt got no answer, `last_error` with `last_error_cause`.
 
 ## Retry Worker
 

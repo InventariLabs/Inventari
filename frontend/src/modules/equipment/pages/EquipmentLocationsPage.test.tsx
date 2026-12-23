@@ -58,9 +58,6 @@ beforeEach(() => {
   signInWith(["equipment:read", "locations:read", "locations:write"]);
   server.use(
     http.get("/api/v1/locations", () => HttpResponse.json(onePage(LOCATIONS))),
-    http.get("/api/v1/locations/loc-server", () =>
-      HttpResponse.json(LOCATIONS[1]),
-    ),
   );
 });
 
@@ -103,7 +100,7 @@ function renderPage() {
  * the edit form saves name and description to the location's own address.
  * The failures caught: a location created without the module's tag (it
  * would vanish from this screen), an edit that loses the description the
- * detail call loaded, and forms that stay open over a saved record.
+ * row carries, and forms that stay open over a saved record.
  */
 describe("EquipmentLocationsPage — adding and editing", () => {
   it("creates a tagged location with the trimmed name and closes the form", async () => {
@@ -157,6 +154,12 @@ describe("EquipmentLocationsPage — adding and editing", () => {
     expect(created).not.toHaveBeenCalled();
   });
 
+  it("shows a location's description on its row", async () => {
+    renderPage();
+
+    expect(await screen.findByText("Second floor")).toBeInTheDocument();
+  });
+
   it("edits a location in place, starting from the description it already has", async () => {
     let body: Record<string, unknown> = {};
     server.use(
@@ -204,7 +207,6 @@ describe("EquipmentLocationsPage — adding and editing", () => {
       http.get("/api/v1/locations", () =>
         HttpResponse.json(onePage([...LOCATIONS, nested])),
       ),
-      http.get("/api/v1/locations/loc-patch", () => HttpResponse.json(nested)),
       http.put("/api/v1/locations/loc-patch", async ({ request }) => {
         body = (await request.json()) as typeof body;
         return HttpResponse.json({ ...nested, ...body });

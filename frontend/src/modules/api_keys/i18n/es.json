@@ -19,6 +19,8 @@
     "notUsedYet": "Aún sin usar",
     "revoked": "Revocada",
     "revokedOn": "Revocada el {{date}}",
+    "revokedDateNotRecorded": "Revocada, fecha no registrada",
+    "dateNotRecorded": "Fecha no registrada",
     "revokedTrace": "Una clave revocada permanece en esta lista y ya no funciona. El registro de auditoría indica quién revocó una clave aquí.",
     "revokedTraceLink": "Abrir el registro de auditoría",
     "permissions": "Permisos",

@@ -240,7 +240,8 @@ function LocationRow({
       ) : summary?.average_fill != null ? (
         <AverageFill average={summary.average_fill} capped={summary.over > 0} />
       ) : null}
-      {cell?.unmeasured && (
+      {/* Only a bar needs telling what it leaves out. */}
+      {cell?.unmeasured && cell.fill !== null && (
         <p className="text-xs text-on-secondary">{t("occupancy.unmeasured")}</p>
       )}
     </>

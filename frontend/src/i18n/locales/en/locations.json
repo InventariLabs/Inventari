@@ -181,18 +181,18 @@
   },
   "onboarding": {
     "step1Title": "Where do you keep your things?",
-    "step1Desc": "Start by naming your first location — e.g. Cold Storage, Receiving.",
-    "step1Placeholder": "e.g. Cold Storage",
+    "step1Desc": "Start by naming your first location — e.g. {{examples}}.",
+    "step1Placeholder": "e.g. {{example}}",
     "step2Title": "What is inside this location?",
-    "step2Desc": "e.g. Shelf A, Bay 3, Cabinet 1",
-    "step2Placeholder": "e.g. Shelf A",
+    "step2Desc": "e.g. {{examples}}",
+    "step2Placeholder": "e.g. {{example}}",
     "suggestionsLabel": "Suggestions",
     "step3Title": "How to track products here?",
     "done": "Done",
     "next": "Next",
     "back": "Back",
-    "parentLabel": "Existing location",
-    "newLocation": "New location",
+    "parentLabel": "Inside an existing location",
+    "newLocation": "Or a new location",
     "typeOrSelect": "Type or select",
     "trackingFieldsLabel": "You will track",
     "onlyLocation": "what is here and how much",
@@ -206,7 +206,7 @@
     "labelCodeLabel": "Label code",
     "storageTypeLabel": "Location type",
     "storageTypeNone": "None (custom fields)",
-    "step1DescMore": "Name the location you are adding — e.g. Cold Storage, Receiving.",
+    "step1DescMore": "Pick the location to add inside, or name a new one — e.g. {{examples}}.",
     "parentPlaceholder": "Choose a location"
   },
   "edit": {
@@ -269,14 +269,14 @@
     "archive": "Archive…"
   },
   "card": {
-    "unit_one": "record",
-    "unit_other": "records"
+    "unit_one": "here and inside",
+    "unit_other": "here and inside"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sublocation",
     "sublocationCount_other": "{{count}} sublocations",
-    "recordsInside_one": "{{count}} record here and in sublocations",
-    "recordsInside_other": "{{count}} records here and in sublocations"
+    "recordsInside_one": "{{count}} here and in sublocations",
+    "recordsInside_other": "{{count}} here and in sublocations"
   },
   "stats": {},
   "storageNotFound": "Location not found",
@@ -364,7 +364,7 @@
     "code": "Code",
     "type": "Type",
     "inside": "Inside",
-    "products": "Records"
+    "products": "What is here"
   },
   "products": {
     "includeInside": "Include locations inside",

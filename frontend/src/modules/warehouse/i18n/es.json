@@ -92,7 +92,7 @@
     "expiryDate": "Fecha de caducidad",
     "showExpiryField": "Agregar fecha de caducidad",
     "hideExpiryField": "Ocultar fecha de caducidad",
-    "expiryFieldHiddenHint": "Mostrar solo para artículos que realmente necesiten seguimiento de caducidad.",
+    "expiryFieldHiddenHint": "Añádela si el envase lleva fecha de caducidad.",
     "showOptionalFields": "Más campos",
     "hideOptionalFields": "Ocultar campos",
     "notes": "Notas",
@@ -208,8 +208,8 @@
     "complete": "Completar",
     "cancel": "Cancelar",
     "cancelDocument": "Cancelar documento",
-    "cancelNeedsManager": "Cancelar un documento confirmado libera el stock que retiene: pide ayuda a alguien que gestione documentos.",
-    "cancelNeedsManagerNothingHeld": "Solo alguien que gestione documentos puede cancelar un documento confirmado: pídele ayuda.",
+    "cancelNeedsManager": "Cancelar este documento libera el stock que retiene: pide ayuda a alguien que gestione documentos.",
+    "cancelNeedsManagerNothingHeld": "Solo alguien que gestione documentos puede cancelar este documento: pídele ayuda.",
     "deleteNeedsManager": "Solo la persona que escribió este borrador o quien gestiona los documentos puede eliminarlo; pídeselo si es un error. Mientras no lo apliques, no cambia el stock.",
     "numberedDraftCannotBeDeleted": "Este documento ya tiene su número, así que no se puede eliminar; pide a quien gestiona los documentos que lo cancele en su lugar.",
     "delete": "Eliminar",
@@ -374,8 +374,8 @@
       "description": "Revise las líneas, confirme el documento y ejecute el movimiento de stock."
     },
     "step3": {
-      "title": "Configurar perfiles de documentos",
-      "description": "Configure plantillas para tipos de documentos y socios recurrentes."
+      "title": "Ajústalo a tu forma de trabajar",
+      "description": "En Almacén → Configuración puedes partir de unos ajustes ya preparados, por ejemplo los de tu país."
     }
   },
   "errors": {
@@ -387,6 +387,7 @@
     "lineNameRequired": "Cada línea manual requiere un nombre de artículo",
     "itemIdRequiredForDispatch": "Esta línea debe indicar el stock del que sale: elígelo en la ubicación de origen",
     "recordStandsElsewhere": "Este stock está en una ubicación distinta de la elegida: vuelve a elegir la línea en la ubicación elegida o cambia la ubicación",
+    "recordPlaceChecking": "Aún se está comprobando dónde está este stock: inténtalo de nuevo en un momento",
     "createFailed": "Error al crear documento",
     "changedMeanwhile": "Otra persona guardó este documento mientras lo editabas. Actualiza para abrir lo que guardó; lo que escribiste en este formulario no se guarda.",
     "updateFailed": "Error al actualizar documento",
@@ -430,7 +431,7 @@
     "pdfDownloaded": "PDF descargado",
     "approvalRequested": "Aprobación solicitada",
     "undone": "Deshecho — la reversión {{number}} está en el historial",
-    "undoPendingApproval": "Deshacer enviado para aprobación — la reversión {{number}} se contabilizará al aprobarse"
+    "undoPendingApproval": "Deshacer enviado para aprobación — la reversión se contabilizará al aprobarse"
   },
   "approvalQueueLink": "Ver en la cola de aprobaciones",
   "approvalsQueue": {
@@ -605,7 +606,8 @@
       "quarantine": "Una regla coincidente apunta a la ubicación de cuarentena ({{rule}}) — no aplicada; la línea irá a {{location}}"
     },
     "lineTargetLabel": "Destino de la línea",
-    "lineTargetFollowPlan": "Según el plan",
+    "lineTargetFollowPlan": "Automático",
+    "lineTargetFollowPlanNamed": "Automático: {{location}}",
     "lineTargetCurrent": "actual",
     "lineTargetPlanned": "planificada",
     "ruleMatchKeys": {
@@ -737,8 +739,8 @@
     "typeLabels": "Etiquetas de tipo de documento",
     "defaultCurrency": "Moneda predeterminada (ISO 4217)",
     "approvalWorkflow": "Flujo de aprobación",
-    "approvalWorkflowHint": "Requiere aprobación antes de completar documentos de alto valor o sensibles. La decisión depende del permiso «Aprobar solicitudes», no del nombre de un rol: cualquier rol que lo tenga, incluido uno personalizado, puede aprobar.",
-    "approvalHowItWorks": "Estos ajustes deciden qué necesita aprobación: un tipo de la lista de abajo, o un valor neto por encima del umbral. El flujo de documentos decide quién aprueba — y un flujo activo para documentos sin nada configurado aquí hace que espere cada documento confirmado. Los pedidos de compra reparten lo mismo, eligiendo \"siempre\" o un total neto en lugar de una lista de tipos. Alguien con el permiso \"Aprobar solicitudes\" debe aprobar un documento en espera antes de que pueda completarse y ejecutarse el stock.",
+    "approvalWorkflowHint": "Exige aprobación antes de completar documentos de alto valor o sensibles. Puede aprobar cualquiera que tenga el permiso «Aprobar solicitudes», se llame como se llame su rol.",
+    "approvalHowItWorks": "Aquí eliges qué espera aprobación: un tipo de documento marcado o un valor neto por encima del umbral. Quién aprueba se define con un flujo de aprobación en el módulo Aprobaciones. Un documento en espera solo puede completarse una vez aprobado.",
     "approvalConsequenceModuleOff": "Con el módulo de Aprobaciones desactivado, ningún documento espera — la confirmación se ejecuta directamente.",
     "approvalThreshold": "Umbral de aprobación (valor neto)",
     "approvalThresholdHint": "Los documentos por encima de este valor requerirán aprobación. Deje en blanco para desactivar la aprobación basada en valor.",
@@ -1140,7 +1142,8 @@
       "qr_size_mm": "Lado al que debe imprimirse el QR, en milímetros",
       "return_of_number": "Número del documento que revierte esta devolución",
       "source_order_number": "Número del pedido de compra contra el que se recibieron las líneas",
-      "printed_reference": "Referencia externa, vacía cuando solo repite el número de pedido",
+      "planned_date": "Fecha programada, escrita como las fechas del encabezado; vacía cuando el documento está completado, pues la indica el encabezado",
+      "printed_reference": "Referencia externa, vacía cuando solo repite el número de pedido o el documento corregido",
       "scrap_reason": "Por qué se dio de baja la mercancía, en el idioma de impresión",
       "show_line_status": "Verdadero cuando se imprimen los estados por línea",
       "show_payment": "Verdadero cuando se imprime el bloque de totales/pago",
@@ -1166,6 +1169,7 @@
     "updated": "Regla de almacenamiento actualizada",
     "deleted": "Regla de almacenamiento eliminada",
     "empty_title": "Aún no hay reglas de almacenamiento",
+    "nameUnavailable": "nombre no disponible",
     "empty_description": "Todavía no se enruta nada automáticamente. Añade una regla y las recepciones irán solas a la ubicación correcta, por producto, categoría o tipo de ubicación.",
     "empty_description_readonly": "Todavía no se enruta nada automáticamente.",
     "fields": {
@@ -1808,7 +1812,7 @@
     "requestApproval": "Solicitar aprobación",
     "stageWithHolder": "{{stage}} · {{name}}",
     "emptyTitle": "Nada pendiente",
-    "emptySubtitle": "No hay nada esperado, previsto ni pendiente para hoy o antes.",
+    "emptySubtitle": "No hay nada que hacer hoy ni queda nada de días anteriores.",
     "decisionsSubtitle": "Abre uno para decidir: nada aquí se confirma, aprueba ni libera por ti",
     "decisionQuarantine": "Existencias en cuarentena",
     "continueDraft": "Continuar",
@@ -1845,7 +1849,8 @@
     "produce": "Fabricar",
     "count": "Contar",
     "unassigned": "Sin asignar",
-    "assignTo": "Asignar a alguien: {{task}}",
+    "assignTo": "Persona: {{task}}",
+    "person": "Persona",
     "markDone": "Marcar como hecha: {{task}}",
     "deleteTask": "Eliminar la tarea: {{task}}",
     "showing": "Mostrando {{shown}} de {{total}}",
@@ -1904,7 +1909,7 @@
       "yes": "Sí, hacerla habitual",
       "done": "{{location}} es ahora la ubicación habitual de {{product}}; la regla está en Reglas de almacenamiento.",
       "no": "No",
-      "dontAsk": "No volver a preguntar por {{product}}",
+      "dontAsk": "No volver a preguntar por este producto",
       "refused": {
         "receiving": "{{location}} es una zona de recepción: la mercancía solo espera allí, así que no puede ser la ubicación habitual de {{product}}.",
         "quarantine": "{{location}} es para mercancía retenida, así que no puede ser la ubicación habitual de {{product}}.",
@@ -1957,12 +1962,13 @@
     "shippedAt": "Enviado",
     "shippedBy": "Enviado por",
     "linksTitle": "Enlaces de seguimiento",
-    "linksHint": "Las páginas de seguimiento de sus transportistas, con {{token}} donde va el número. InPost, DHL, DPD, GLS, Poczta Polska, UPS y FedEx tienen enlace sin una entrada aquí.",
-    "linksNone": "Aún no hay enlaces propios.",
+    "linksHint": "Añada las páginas de seguimiento de sus transportistas y el número de un envío abrirá su seguimiento. InPost, DHL, DPD, GLS, Poczta Polska, UPS y FedEx tienen enlace sin una entrada aquí.",
+    "linksNone": "Aún no hay enlaces propios",
     "linkTemplate": "Enlace de seguimiento",
     "linkRemove": "Quitar el enlace de {{carrier}}",
     "linkAdd": "Añadir transportista",
-    "suggestionsFailed": "No se pudieron cargar sus transportistas: escriba el nombre."
+    "suggestionsFailed": "No se pudieron cargar sus transportistas: escriba el nombre.",
+    "linksTokenHint": "En el enlace, ponga esto donde va el número del envío:"
   },
   "history": {
     "title": "Historial",
@@ -2200,7 +2206,7 @@
       "ok": "Hay sitio",
       "nearlyFull": "Casi llena, desde el 85 %",
       "over": "Sobre el límite",
-      "noLimit": "Sin límite: cantidad en lugar de barra"
+      "noLimit": "Sin límite: sin barra"
     },
     "noMatch": "Ninguna ubicación coincide.",
     "searchTruncated_one": "Hay más de {{count}} coincidencia: escribe más del nombre para acotar la búsqueda.",
@@ -2349,7 +2355,7 @@
     },
     "shortLine": "Menos de lo pedido",
     "lotAndExpiry": "Lote y caducidad",
-    "damagedOrOnHold": "Dañado o retenido",
+    "damagedOrOnHold": "Marcar como dañado o retenido",
     "heldQuantity": "Dañado o retenido",
     "heldQuantityLabel": "Dañado o retenido: {{product}}",
     "heldHint": "Cuenta en la cantidad recibida, pero queda fuera del stock utilizable.",
@@ -2595,11 +2601,5 @@
     "submit": "Registrar la venta",
     "settled": "Venta registrada como {{number}}",
     "failed": "No se pudo registrar la liquidación"
-  },
-  "lotDate": {
-    "title": "¿Qué fecha de caducidad es la correcta?",
-    "message": "El lote {{lot}} de {{product}} ya consta con la fecha de caducidad {{known}}. Esta entrega indica {{stated}}. El lote llevará la fecha que elijas.",
-    "keep": "Mantener {{date}}",
-    "change": "Cambiar a {{date}}"
   }
 }

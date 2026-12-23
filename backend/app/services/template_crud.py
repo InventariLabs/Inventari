@@ -262,10 +262,17 @@ async def seed_default_templates_async(
     user_id: uuid.UUID,
     built_ins: list[tuple[str, str, str]],
     partials: dict[str, str] | None = None,
+    names: dict[str, str] | None = None,
 ) -> list[DocumentTemplate]:
+    """Copy each built-in the organization has no copy of yet.
+
+    ``names`` gives the name a copy is saved under, by built-in; the
+    built-in's own name stays its identity in ``source_builtin``, so a copy
+    made in another language is recognised.
+    """
     engine = TemplateEngine() if partials else None
     existing = await list_templates_async(db, org_id, module)
-    existing_names = {t.name for t in existing}
+    taken = {t.name for t in existing} | {t.source_builtin for t in existing}
     # A copied built-in is only rendered when it is the default for its
     # document type (PdfServiceBase.try_db_template loads the default only).
     # Make the first seeded template of each type default when the org has
@@ -275,7 +282,8 @@ async def seed_default_templates_async(
 
     created: list[DocumentTemplate] = []
     for tpl_name, doc_type, body_html in built_ins:
-        if tpl_name in existing_names:
+        name = (names or {}).get(tpl_name, tpl_name)
+        if taken & {tpl_name, name}:
             continue
         # Built-in files are ours — stored verbatim, no sanitizer pass
         # (a seeded copy must render exactly like the file it
@@ -293,7 +301,7 @@ async def seed_default_templates_async(
         tpl = DocumentTemplate(
             organization_id=org_id,
             module=module,
-            name=tpl_name,
+            name=name,
             document_type=doc_type,
             body_html=body,
             is_default=is_default,
@@ -427,6 +435,7 @@ async def copy_builtin_alongside_async(
     user_id: uuid.UUID,
     template_id: uuid.UUID,
     built_ins: list[tuple[str, str, str]],
+    names: dict[str, str] | None = None,
 ) -> DocumentTemplate:
     """Make a fresh copy of the built-in an existing copy came from.
 
@@ -448,10 +457,11 @@ async def copy_builtin_alongside_async(
 
     _name, doc_type, body_html = source
     existing_names = {t.name for t in await list_templates_async(db, org_id, module)}
-    name = tpl.source_builtin
+    label = (names or {}).get(tpl.source_builtin, tpl.source_builtin)
+    name = label
     suffix = 2
     while name in existing_names:
-        name = f'{tpl.source_builtin} ({suffix})'
+        name = f'{label} ({suffix})'
         suffix += 1
 
     fresh = DocumentTemplate(

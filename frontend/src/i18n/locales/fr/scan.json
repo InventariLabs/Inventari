@@ -50,7 +50,7 @@
   "aiSuggestion": "L'IA suggère",
   "flashlightNotSupported": "Lampe torche non prise en charge",
   "historyHelp": "Correspond à vos produits précédents",
-  "manualInputHint": "Un code-barres de l'emballage, ou un code d'étiquette comme STM‑0001.",
+  "manualInputHint": "Le code-barres de l’emballage ou le code imprimé sur une étiquette.",
   "manualInputEmpty": "Saisissez d'abord un code, puis appuyez sur « Scanner ».",
   "result": {
     "labelReady": "Étiquette prête à être attribuée",
@@ -71,6 +71,7 @@
     "storage": "C'est un emplacement : {{name}}",
     "document": "C'est le document {{name}}",
     "description": "Cet écran traite un autre type de code.",
+    "formKept": "Le formulaire est resté tel quel.",
     "action": "Ouvrir"
   },
   "torchOn": "Allumer la lampe",

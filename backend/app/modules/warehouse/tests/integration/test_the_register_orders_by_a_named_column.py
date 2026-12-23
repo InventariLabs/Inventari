@@ -130,6 +130,47 @@ class TestTheRegisterOrdersByANamedColumn:
 
         assert [d.number for d in documents] == [newer.number, older.number]
 
+    @pytest.mark.parametrize('sort_by', ['created_at', 'document_date', 'status'])
+    async def test_documents_that_tie_keep_one_order_across_pages(
+        self,
+        real_async_db_session: AsyncSession,
+        org: Organization,
+        user: User,
+        sort_by: str,
+    ) -> None:
+        # One transaction stamps every document it writes with one time. Added
+        # with the highest id first, so the order of writing is not the answer.
+        now = datetime.now(UTC)
+        ids = sorted(uuid.uuid4() for _ in range(6))
+        for number, document_id in enumerate(reversed(ids)):
+            real_async_db_session.add(
+                Document(
+                    id=document_id,
+                    organization_id=org.id,
+                    type='IN',
+                    number=f'2026/{number:04}',
+                    status=DocumentStatus.DRAFT.value,
+                    created_by=user.id,
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+            await real_async_db_session.flush()
+
+        read = []
+        for offset in range(0, 6, 2):
+            page, _ = await list_documents(
+                real_async_db_session,
+                org.id,
+                sort_by=sort_by,
+                sort_order='asc',
+                offset=offset,
+                limit=2,
+            )
+            read += [d.id for d in page]
+
+        assert read == ids
+
 
 class TestWhatWasDoneIsOrderedByWhenItWasDone:
     async def test_the_done_list_is_cut_by_the_time_it_prints(

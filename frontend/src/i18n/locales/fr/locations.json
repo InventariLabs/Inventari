@@ -181,18 +181,18 @@
   },
   "onboarding": {
     "step1Title": "Où rangez-vous vos affaires ?",
-    "step1Desc": "Commencez par nommer votre premier emplacement – ex. Chambre froide, Réception.",
-    "step1Placeholder": "ex. Chambre froide",
+    "step1Desc": "Commencez par nommer votre premier emplacement – ex. {{examples}}.",
+    "step1Placeholder": "ex. {{example}}",
     "step2Title": "Que contient cet emplacement ?",
-    "step2Desc": "ex. Étagère A, Baie 3, Armoire 1",
-    "step2Placeholder": "ex. Étagère A",
+    "step2Desc": "ex. {{examples}}",
+    "step2Placeholder": "ex. {{example}}",
     "suggestionsLabel": "Suggestions",
     "step3Title": "Comment suivre les produits ici ?",
     "done": "Terminé",
     "next": "Suivant",
     "back": "Retour",
-    "parentLabel": "Emplacement existant",
-    "newLocation": "Nouvel emplacement",
+    "parentLabel": "Dans un emplacement existant",
+    "newLocation": "Ou un nouvel emplacement",
     "typeOrSelect": "Saisir ou sélectionner",
     "trackingFieldsLabel": "Vous suivrez",
     "onlyLocation": "ce qui s’y trouve et en quelle quantité",
@@ -206,7 +206,7 @@
     "labelCodeLabel": "Code d'étiquette",
     "storageTypeLabel": "Type d'emplacement",
     "storageTypeNone": "Aucun (champs personnalisés)",
-    "step1DescMore": "Nommez l'emplacement que vous ajoutez – ex. Chambre froide, Réception.",
+    "step1DescMore": "Choisissez l’emplacement où ajouter, ou nommez-en un nouveau – ex. {{examples}}.",
     "parentPlaceholder": "Choisir un emplacement"
   },
   "edit": {
@@ -269,14 +269,14 @@
     "archive": "Archiver…"
   },
   "card": {
-    "unit_one": "enregistrement",
-    "unit_other": "enregistrements"
+    "unit_one": "ici et à l’intérieur",
+    "unit_other": "ici et à l’intérieur"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sous-emplacement",
     "sublocationCount_other": "{{count}} sous-emplacements",
-    "recordsInside_one": "{{count}} enregistrement ici et dans les sous-emplacements",
-    "recordsInside_other": "{{count}} enregistrements ici et dans les sous-emplacements"
+    "recordsInside_one": "{{count}} ici et dans les sous-emplacements",
+    "recordsInside_other": "{{count}} ici et dans les sous-emplacements"
   },
   "stats": {},
   "storageNotFound": "Emplacement introuvable",
@@ -364,7 +364,7 @@
     "code": "Code",
     "type": "Type",
     "inside": "À l’intérieur",
-    "products": "Enregistrements"
+    "products": "Ce qui est ici"
   },
   "products": {
     "includeInside": "Inclure les emplacements à l’intérieur",

@@ -74,8 +74,16 @@ function ArchivedReason({ reason }: { reason?: string | null }) {
       <span className="text-on-muted">{archivedReasonLabel(t, null)}</span>
     );
   }
+  // A reason the catalogue does not know is shown as written, up to a whole
+  // sentence from an API client: the chip wraps, or it widens the table and
+  // takes Restore off a phone screen.
   return (
-    <Badge className={REASON_COLORS[reasonKey(reason)] ?? REASON_COLORS.OTHER}>
+    <Badge
+      className={cn(
+        "whitespace-normal [overflow-wrap:anywhere]",
+        REASON_COLORS[reasonKey(reason)] ?? REASON_COLORS.OTHER,
+      )}
+    >
       {archivedReasonLabel(t, reason)}
     </Badge>
   );

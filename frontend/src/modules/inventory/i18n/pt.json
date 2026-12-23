@@ -99,7 +99,7 @@
       "productDescriptionEverywhere": "Recebimentos, saídas e transferências deste produto aparecerão aqui, onde quer que tenham acontecido."
     },
     "tab": "Movimentações",
-    "itemCaption": "Movimentações deste produto em {{location}}. Dois registros do mesmo produto em um local compartilham estas linhas.",
+    "itemCaption": "Movimentações de todo o estoque deste produto em {{location}}.",
     "thisLocation": "este local",
     "seeProductEverywhere": "Este produto em todos os lugares",
     "locationHeading": "Histórico de movimentações",
@@ -111,7 +111,7 @@
     "movements_other": "movimentações",
     "movedWith": "Movido com {{name}}",
     "topLevel": "Nível principal",
-    "itemCaptionEverywhere": "Movimentações deste produto em todos os locais. O registro está em um local do sistema, que não tem movimentações próprias."
+    "itemCaptionEverywhere": "Movimentações deste produto em todos os locais."
   },
   "lot": {
     "pageTitle": "Lote",
@@ -267,7 +267,7 @@
     "workInProgress": "Produção em curso",
     "caption": "Estoque de {{organization}} em {{date}}",
     "completeFrom": "O registro de movimentações começa em {{date}}. Nada antes disso é conhecido — não é zero.",
-    "noValueSource": "Não há histórico de custos, então nenhum valor é informado. O preço de compra hoje é apenas um campo de formulário; ele não diz quanto valia uma prateleira no mês passado.",
+    "noValueSource": "Só aparecem as quantidades: o Inventari não guarda quanto o estoque custava em dias passados. Para ver o valor de hoje, informe os preços de compra no estoque e abra Estatísticas.",
     "wholeStockOnly": "Os valores são mostrados apenas para todo o estoque. Escolha «Todos os locais» para vê-los.",
     "excludedCurrency_one": "{{count}} linha ficou fora do total: valorizada em {{currencies}}, não na moeda da organização ({{currency}}).",
     "excludedCurrency_other": "{{count}} linhas ficaram fora do total: valorizadas em {{currencies}}, não na moeda da organização ({{currency}}).",

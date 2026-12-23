@@ -307,6 +307,7 @@
     "unitLabel": "Unité",
     "unitLockedByStock": "L’unité est verrouillée tant qu’il y a du stock : une autre ne ferait que réétiqueter la quantité.",
     "unitEmpty": "Choisir",
+    "unitUnset": "Unité…",
     "templateUnitHint": "{{product}} est compté en {{unit}} — cette fiche prend cette unité, sauf si vous en choisissez une autre.",
     "existingProducts": "Déjà dans vos produits :",
     "unitsLoadFailed": "Les unités n'ont pas pu être chargées, aucune unité ne peut donc être choisie."
@@ -400,10 +401,12 @@
     "barcode": "Code produit",
     "generateCode": "Générer un code",
     "scanCode": "Scanner le code produit",
-    "generateCodeHint": "« Générer un code » attribue un code interne commençant par 20, qu'aucun fabricant n'utilise. Il n'est valable qu'au sein de l'organisation : les produits revendus par d'autres commerces exigent un code enregistré pour la vente.",
-    "internalCodeHint": "Un code commençant par 20 est un code interne. Il n'est valable qu'au sein de l'entreprise qui l'a attribué : les produits revendus par d'autres commerces exigent un code enregistré pour la vente.",
+    "generateCodeHint": "Aucun code sur le produit ? « Générer un code » en crée un pour vos propres étiquettes, pas pour des produits revendus par d'autres commerces.",
+    "internalCodeHint": "Un code interne : valable uniquement dans l'entreprise qui l'a attribué, pas pour des produits revendus par d'autres commerces.",
     "sku": "SKU",
     "serial_number": "Numéro de série",
+    "lot_name": "Lot",
+    "lotUnclearHint": "Le code ne montre pas où finit le numéro de lot, il n’a donc pas été rempli. Saisissez-le d’après l’emballage.",
     "purchasePricePer": "Prix d’achat pour 1 {{unit}}",
     "purchasePriceUnitHint": "Pas le montant payé pour la quantité totale.",
     "purchasePriceCurrencyHint": "Le prix enregistré est en {{stored}}. Un prix saisi ici est enregistré en {{current}} — les montants ne sont pas convertis.",
@@ -622,7 +625,7 @@
     "runningLow": "Stock faible",
     "setToCurrent": "Définir sur la quantité actuelle",
     "save": "Définir l'alerte",
-    "scopeNote": "L'alerte appartient au produit : elle se mesure sur tout ce que vous en avez, pas sur ce seul enregistrement.",
+    "scopeNote": "L'alerte porte sur le produit entier : elle compte le stock de tous les emplacements.",
     "saveFailed": "Impossible d'enregistrer l'alerte de stock minimum",
     "negative": "Le seuil d’alerte ne peut pas être négatif."
   },
@@ -709,5 +712,11 @@
     "frozenExpiryHint_one": "Proposée d’après la conservation au congélateur : {{count}} jour. Vide, la date actuelle reste.",
     "frozenExpiryHint_other": "Proposée d’après la conservation au congélateur : {{count}} jours. Vide, la date actuelle reste."
   },
-  "loadFailed": "Les produits n'ont pas pu être chargés."
+  "loadFailed": "Les produits n'ont pas pu être chargés.",
+  "lotDate": {
+    "title": "Quelle date de péremption est la bonne ?",
+    "message": "Le lot {{lot}} de {{product}} est déjà enregistré avec la date de péremption {{known}}. La nouvelle marchandise indique {{stated}}. Le lot portera la date que vous choisissez.",
+    "keep": "Garder le {{date}}",
+    "change": "Passer au {{date}}"
+  }
 }

@@ -72,13 +72,6 @@ export function StatsHealthCard({
 }: Props) {
   const money = useMoney();
 
-  // As many tiles as are on screen — the subtitle counts them. The
-  // needs-attention tile stopped depending on expiry tracking the moment
-  // its number grew to include running low: a workspace with no dates can
-  // still have an empty shelf, and a tile that stayed at zero by definition
-  // was the old number, not this one.
-  const signalCount = 2 + (showInventoryValue ? 1 : 0);
-
   return (
     <Card className="p-4 sm:p-6 border border-transparent">
       <div className="mb-5">
@@ -86,9 +79,7 @@ export function StatsHealthCard({
           {t("stats:health.title")}
         </h2>
         <p className="text-sm text-on-secondary mt-1">
-          {/* As many as are on screen. The sentence said "three" whatever the
-              grid showed, and a workspace that keeps no dates showed two. */}
-          {t("stats:health.subtitle", { count: signalCount })}
+          {t("stats:health.subtitle")}
         </p>
       </div>
 

@@ -37,7 +37,7 @@
     "eventTypes": "Typy zdarzeń",
     "eventTypesPlaceholder": "Wybierz zdarzenia do subskrypcji",
     "maxRetries": "Maks. ponowień",
-    "timeoutSeconds": "Timeout (sekundy)",
+    "timeoutSeconds": "Limit czasu (sekundy)",
     "isActive": "Aktywny",
     "urlHint": "Adres musi być osiągalny z internetu. Adresy prywatne i lokalne są odrzucane, chyba że operator tej instalacji je dopuści.",
     "insecureUrlWarning": "Bez HTTPS dane jadą otwartym tekstem — przeczyta je wszystko po drodze.",
@@ -114,6 +114,7 @@
     "attempt": "Próba {{number}}",
     "change": {
       "amount": "Ilość: {{quantity}}",
+      "removed": "Zdjęto: {{quantity}}",
       "quantityNow": "Ilość po zmianie: {{quantity}}",
       "fields": "Zmienione pola: {{fields}}"
     }
@@ -159,6 +160,7 @@
     "lastAttempt": "Ostatnia próba: {{cause}}",
     "answered": "Odbiorca odpowiedział HTTP {{status}}.",
     "retrying": "Trwa automatyczne ponawianie. Następna próba: {{when}}.",
+    "retryingNow": "Trwa automatyczne ponawianie. Kolejna próba właśnie trwa albo zaraz się zacznie.",
     "noRetry": "Żadne ponowienie nie czeka. Następne zdarzenie zostanie wysłane jak zwykle.",
     "switchOffAt": "Przy {{limit}}. błędzie z rzędu webhook wyłączy się automatycznie."
   }

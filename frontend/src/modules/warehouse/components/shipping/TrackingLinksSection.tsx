@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { useCanManage } from "@/hooks/useCanWrite";
 import { usePageSavePart } from "@/module-sdk";
@@ -74,72 +75,82 @@ export function TrackingLinksSection() {
   const edit = (key: number, change: Partial<Row>) =>
     setRows(rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
 
+  const addCarrier = canManage && (
+    <Button
+      variant="outline"
+      size="sm"
+      leftIcon={<Plus size={16} />}
+      onClick={() => {
+        setRows([...rows, { key: nextKey, carrier: "", url: "" }]);
+        setNextKey(nextKey + 1);
+      }}
+    >
+      {t("shipping.linkAdd")}
+    </Button>
+  );
+
   return (
     <section>
       <SettingsSectionHeader
         title={t("shipping.linksTitle")}
-        // The token is the literal the reader types, not a placeholder of ours.
-        hint={t("shipping.linksHint", { token: "{tracking_number}" })}
+        hint={t("shipping.linksHint")}
       />
-      <Card>
-        <CardContent className="p-4 sm:p-6 space-y-3">
-          {rows.length === 0 && (
-            <p className="text-sm text-on-secondary">
-              {t("shipping.linksNone")}
-            </p>
-          )}
-          {rows.map((row) => (
-            <div
-              key={row.key}
-              className="field-row grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr_auto]"
-            >
-              <Input
-                label={t("shipping.carrier")}
-                value={row.carrier}
-                maxLength={100}
-                disabled={!canManage}
-                onChange={(e) => edit(row.key, { carrier: e.target.value })}
-              />
-              <Input
-                label={t("shipping.linkTemplate")}
-                value={row.url}
-                maxLength={500}
-                inputMode="url"
-                placeholder="https://…?number={tracking_number}"
-                disabled={!canManage}
-                onChange={(e) => edit(row.key, { url: e.target.value })}
-              />
-              {canManage && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("shipping.linkRemove", {
-                    carrier: row.carrier || "—",
-                  })}
-                  onClick={() =>
-                    setRows(rows.filter((other) => other.key !== row.key))
-                  }
-                >
-                  <Trash2 size={16} />
-                </Button>
-              )}
-            </div>
-          ))}
-          {canManage && (
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<Plus size={16} />}
-              onClick={() => {
-                setRows([...rows, { key: nextKey, carrier: "", url: "" }]);
-                setNextKey(nextKey + 1);
-              }}
-            >
-              {t("shipping.linkAdd")}
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={Truck}
+          title={t("shipping.linksNone")}
+          primaryAction={addCarrier}
+        />
+      ) : (
+        <Card>
+          <CardContent className="p-4 sm:p-6 space-y-3">
+            {rows.map((row) => (
+              <div
+                key={row.key}
+                className="field-row grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr_auto]"
+              >
+                <Input
+                  label={t("shipping.carrier")}
+                  value={row.carrier}
+                  maxLength={100}
+                  disabled={!canManage}
+                  onChange={(e) => edit(row.key, { carrier: e.target.value })}
+                />
+                <Input
+                  label={t("shipping.linkTemplate")}
+                  value={row.url}
+                  maxLength={500}
+                  inputMode="url"
+                  placeholder="https://…?number={tracking_number}"
+                  disabled={!canManage}
+                  onChange={(e) => edit(row.key, { url: e.target.value })}
+                />
+                {canManage && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("shipping.linkRemove", {
+                      carrier: row.carrier || "—",
+                    })}
+                    onClick={() =>
+                      setRows(rows.filter((other) => other.key !== row.key))
+                    }
+                  >
+                    <Trash2 size={16} />
+                  </Button>
+                )}
+              </div>
+            ))}
+            {canManage && (
+              <p className="text-xs text-on-secondary">
+                {t("shipping.linksTokenHint")}{" "}
+                <code className="font-mono">{"{tracking_number}"}</code>
+              </p>
+            )}
+            {addCarrier}
+          </CardContent>
+        </Card>
+      )}
     </section>
   );
 }

@@ -438,7 +438,9 @@ describe("the inventory overview", () => {
 
     release();
     expect(
-      await screen.findByRole("img", { name: "1 expired" }),
+      await screen.findByRole("img", {
+        name: "1 expired",
+      }),
     ).toBeInTheDocument();
     expect(document.querySelector('[data-segment="bad"]')).not.toBeNull();
     await settle();

@@ -35,7 +35,7 @@
     "eventTypes": "Ereignistypen",
     "eventTypesPlaceholder": "Ereignisse zum Abonnieren auswählen",
     "maxRetries": "Max. Wiederholungen",
-    "timeoutSeconds": "Timeout (Sekunden)",
+    "timeoutSeconds": "Zeitlimit (Sekunden)",
     "isActive": "Aktiv",
     "urlHint": "Die Adresse muss aus dem Internet erreichbar sein. Private und lokale Adressen werden abgelehnt, sofern der Betreiber dieser Installation sie nicht erlaubt.",
     "insecureUrlWarning": "Ohne HTTPS werden die Daten im Klartext übertragen und sind unterwegs mitlesbar.",
@@ -110,6 +110,7 @@
     "attempt": "Versuch {{number}}",
     "change": {
       "amount": "Menge: {{quantity}}",
+      "removed": "Entfernt: {{quantity}}",
       "quantityNow": "Neue Menge: {{quantity}}",
       "fields": "Geändert: {{fields}}"
     }
@@ -153,6 +154,7 @@
     "lastAttempt": "Letzter Versuch: {{cause}}",
     "answered": "Der Empfänger hat mit HTTP {{status}} geantwortet.",
     "retrying": "Wird automatisch wiederholt. Nächster Versuch: {{when}}.",
+    "retryingNow": "Wird automatisch wiederholt. Der nächste Versuch läuft gerade oder beginnt gleich.",
     "noRetry": "Es steht keine Wiederholung aus. Das nächste Ereignis wird wie gewohnt gesendet.",
     "switchOffAt": "Beim {{limit}}. Fehler in Folge wird er automatisch abgeschaltet."
   }

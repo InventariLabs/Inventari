@@ -1,17 +1,17 @@
 {
   "title": "Statystyki",
   "subtitle": "Przegląd stanu Twoich zapasów",
-  "records": "Rekordów",
-  "recordCount_one": "{{count}} rekord",
-  "recordCount_few": "{{count}} rekordy",
-  "recordCount_many": "{{count}} rekordów",
-  "recordCount_other": "{{count}} rekordu",
+  "records": "Na liście produktów",
+  "recordCount_one": "{{count}} na liście",
+  "recordCount_few": "{{count}} na liście",
+  "recordCount_many": "{{count}} na liście",
+  "recordCount_other": "{{count}} na liście",
   "places": "Miejsc, wszystkie poziomy",
   "expiringSoon": "Wygasa wkrótce",
   "expired": "Przeterminowane",
   "storageDistribution": "Rozkład produktów według miejsca",
   "categoryDistribution": "Rozkład produktów według kategorii",
-  "categoryValueHint": "Wartość tego, co jest teraz na stanie, według cen z rekordów.",
+  "categoryValueHint": "Wartość tego, co jest teraz na stanie, według cen zapisanych przy zapasie.",
   "expiryForecast": "Prognoza wygasania",
   "noData": "Brak danych",
   "noExpiryData": "Brak dat „ważne do”",
@@ -34,12 +34,12 @@
     "excludedOtherCurrency_many": "{{count}} produktów ma ceny w innej walucie i nie wchodzi do tej sumy.",
     "excludedOtherCurrency_other": "{{count}} produktu ma ceny w innej walucie i nie wchodzi do tej sumy.",
     "notValuedYet": "Brak wyceny zapisanej dla tego okresu",
-    "categoriesPricedFromRecords": "To, co kupiono w ostatnich 30 dniach, według cen z rekordów — nie wartość stanu.",
+    "categoriesPricedFromRecords": "To, co kupiono w ostatnich 30 dniach, według cen zapisanych przy zakupie — nie wartość stanu.",
     "categoriesPricedFromLedger": "Kategorie są wycenione według księgi kosztów.",
-    "categoryUnpriced_one": "Jedna pozycja nie ma ceny na rekordzie i nie wchodzi do sumy.",
-    "categoryUnpriced_few": "{{count}} pozycje nie mają ceny na rekordzie i nie wchodzą do sumy.",
-    "categoryUnpriced_many": "{{count}} pozycji nie ma ceny na rekordzie i nie wchodzi do sumy.",
-    "categoryUnpriced_other": "{{count}} pozycji nie ma ceny na rekordzie i nie wchodzi do sumy."
+    "categoryUnpriced_one": "Jedna pozycja nie ma ceny i nie wchodzi do sumy.",
+    "categoryUnpriced_few": "{{count}} pozycje nie mają ceny i nie wchodzą do sumy.",
+    "categoryUnpriced_many": "{{count}} pozycji nie ma ceny i nie wchodzi do sumy.",
+    "categoryUnpriced_other": "{{count}} pozycji nie ma ceny i nie wchodzi do sumy."
   },
   "waste": {
     "period": "Okres",
@@ -166,24 +166,21 @@
   "health": {
     "title": "Kontrola stanu zapasów",
     "needsAttention": "Wymaga uwagi",
-    "needsAttentionHint": "Rekordy po terminie lub z kończącym się terminem i wszystkie rekordy produktów z niskim stanem.",
+    "needsAttentionHint": "Zapas po terminie lub z kończącym się terminem i cały zapas produktów z niskim stanem.",
     "runningLow": "Kończy się",
-    "runningLowHint": "Produkty na progu lub poniżej. Ich rekordy liczą się też w „Wymaga uwagi”.",
+    "runningLowHint": "Produkty na progu lub poniżej. Ich zapas liczy się też w „Wymaga uwagi”.",
     "totalValue": "Szacunkowa wartość",
     "totalValueHint": "Przybliżona łączna wartość wszystkich pozycji.",
-    "totalValueHintLedger": "Koszt zapasu na stanie według księgi kosztów — cała organizacja, nie tylko miejsca liczone powyżej.",
+    "totalValueHintLedger": "Koszt zapasu na stanie według zapisów kosztów, dla wszystkiego, co ma organizacja.",
     "workInProgress": "Zawiera produkcję w toku: {{amount}}.",
     "actionsHint": "Potraktuj to jako szybki codzienny przegląd. Szczegóły otwieraj tylko w razie potrzeby.",
     "hideDetails": "Ukryj szczegółowe statystyki",
     "showDetails": "Pokaż szczegółowe statystyki",
-    "subtitle_one": "Jeden sygnał, żeby szybko zobaczyć, co wymaga uwagi.",
-    "subtitle_few": "{{count}} sygnały, żeby szybko zobaczyć, co wymaga uwagi.",
-    "subtitle_many": "{{count}} sygnałów, żeby szybko zobaczyć, co wymaga uwagi.",
-    "subtitle_other": "{{count}} sygnału, żeby szybko zobaczyć, co wymaga uwagi.",
     "unvaluedStock": "Przyjęcia na stanie bez ceny: {{total}}. Ta wartość jest zaniżona.",
     "valueUnknown": "Nieznana",
     "valueUnknownHint": "Żaden produkt nie ma jeszcze ceny, więc nie ma czego zsumować.",
-    "unpricedItems": "Pozycje bez ceny: {{total}}. Ta wartość jest zaniżona."
+    "unpricedItems": "Pozycje bez ceny: {{total}}. Ta wartość jest zaniżona.",
+    "subtitle": "Co wymaga uwagi, w skrócie."
   },
   "permissions": {
     "read": "Podgląd analiz",
@@ -191,19 +188,19 @@
   },
   "settings": {
     "enableAnalytics": "Włącz analitykę",
-    "enableAnalyticsDescription": "Pokazuj zakładkę analityki (rotacja, prognozy wydatków, wzorce zakupowe). Wyłącz dla małych domowych inwentarzy, gdzie historii jest za mało, by te analizy były sensowne.",
+    "enableAnalyticsDescription": "Zobacz, co schodzi najszybciej, ile prawdopodobnie wydasz i jak kupujesz. Warto włączyć, gdy zbierze się już trochę historii.",
     "showInventoryValue": "Pokaż wartość zapasów",
-    "showInventoryValueDescription": "Pokazuj sumaryczne wartości zapasów w całej aplikacji: w podsumowaniu statystyk, na ekranach produktów oraz w eksportach i wydrukach. To metryka biznesowa — wyłącz dla domowych inwentarzy, które nie przechowują cen zakupu, z których można by ją zsumować. Cena zakupu samego produktu nie zależy od tego przełącznika: decydują o niej pola śledzone w miejscu, w którym leży produkt, więc miejsce śledzące Cenę nadal o nią pyta."
+    "showInventoryValueDescription": "Zobacz, ile warte są Twoje zapasy: w Statystykach, na ekranach produktów oraz w eksportach i wydrukach. Potrzebne są ceny zakupu przy zapasie. Wyłączenie nie ukrywa pola ceny."
   },
   "navigation": {
     "settings": "Statystyki"
   },
   "reconciliation": {
     "title": "Uzgodnienie stanu",
-    "subtitle_one": "Sprawdzone przed chwilą, na {{count}} wpisie. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
-    "subtitle_few": "Sprawdzone przed chwilą, na {{count}} wpisach. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
-    "subtitle_many": "Sprawdzone przed chwilą, na {{count}} wpisach. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
-    "subtitle_other": "Sprawdzone przed chwilą, na {{count}} wpisach. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_one": "Sprawdzone przed chwilą: razem {{count}}. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_few": "Sprawdzone przed chwilą: razem {{count}}. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_many": "Sprawdzone przed chwilą: razem {{count}}. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_other": "Sprawdzone przed chwilą: razem {{count}}. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
     "tableCaption": "Dwa porównania par i co każde z nich znalazło",
     "expectedGap": "Różnica, która się nie zmienia, jest normalna; niepokoi ta, która rośnie.",
     "columns": {

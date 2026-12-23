@@ -81,6 +81,21 @@ function NoticeLinks({ onLogs }: { onLogs: () => void }) {
 const NOTICE_CLASS =
   "flex items-start gap-1.5 mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded text-xs text-yellow-700 dark:text-yellow-300";
 
+/**
+ * What happens next to a failed delivery. Its due time stays on it until the
+ * attempt has ended, so a time already past means the attempt is running or
+ * waits for the worker's next round.
+ */
+function retryText(
+  t: (key: string, values?: Record<string, string>) => string,
+  dueAt: string | null,
+): string {
+  if (!dueAt) return t("health.noRetry");
+  return new Date(dueAt).getTime() > Date.now()
+    ? t("health.retrying", { when: formatDateTimePrecise(dueAt) })
+    : t("health.retryingNow");
+}
+
 /** An endpoint that is on and failing: why, what happens next, and the limit. */
 function FailingNotice({
   webhook,
@@ -104,13 +119,7 @@ function FailingNotice({
       <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
       <div className="min-w-0 [overflow-wrap:anywhere]">
         {cause && <p>{t("health.lastAttempt", { cause })}</p>}
-        <p>
-          {webhook.next_retry_at
-            ? t("health.retrying", {
-                when: formatDateTimePrecise(webhook.next_retry_at),
-              })
-            : t("health.noRetry")}
-        </p>
+        <p>{retryText(t, webhook.next_retry_at)}</p>
         <p>
           {t("health.switchOffAt", { limit: webhook.disable_after_failures })}
         </p>

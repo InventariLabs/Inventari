@@ -77,7 +77,7 @@ describe("the line sheet", () => {
     render(<LineSheet order={order} line={line} onClose={vi.fn()} />);
 
     // 11.50 is the price the discount applies to; 10.70 is what the order charges.
-    const price = screen.getByLabelText("Net price before discount");
+    const price = screen.getByLabelText("Price before tax and discount");
     expect(price).toHaveValue("11.50");
 
     await user.clear(price);

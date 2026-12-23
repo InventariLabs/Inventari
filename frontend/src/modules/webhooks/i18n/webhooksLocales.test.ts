@@ -37,6 +37,8 @@ const BANNER_KEYS = [
   "thresholdLink",
   "inactiveCircuitBreaker",
   "testHint",
+  "health.retryingNow",
+  "delivery.change.removed",
 ];
 
 /**

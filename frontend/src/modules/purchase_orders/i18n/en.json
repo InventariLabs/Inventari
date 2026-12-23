@@ -126,7 +126,6 @@
     "create": "Create order",
     "taxAmount": "VAT",
     "net": "Net",
-    "productLinked": "Linked to product",
     "scanOpen": "Scan",
     "scanClose": "Close scanner",
     "scanning": "Scanning…",
@@ -265,7 +264,8 @@
     "validToInvalid": "Valid to must be on or after valid from",
     "duplicateEffective": "This one applies",
     "duplicateShadowed": "not used — a duplicate of this offer is cheaper",
-    "duplicateRefused": "This supplier already has a price for this product over the same dates and minimum quantity. Edit that entry instead."
+    "duplicateRefused": "This supplier already has a price for this product over the same dates and minimum quantity. Edit that entry instead.",
+    "openEnded": "no end date"
   },
   "reorderRules": {
     "pageTitle": "Reorder rules",

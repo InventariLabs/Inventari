@@ -374,7 +374,7 @@
     "select_model": "Sélectionner un modèle (optionnel)",
     "no_model": "Créer à partir de zéro",
     "empty": "Aucun modèle d'équipement pour le moment",
-    "empty_hint": "Les modèles sont des modèles d'actifs prédéfinis. Une fois disponibles, choisissez-en un lors de l'ajout d'un actif.",
+    "empty_hint": "Un modèle réunit ce que plusieurs actifs ont en commun. Créez-en un, puis choisissez-le en ajoutant un actif.",
     "cloned": "Modèle cloné",
     "cloneFailed": "Échec du clonage du modèle",
     "confirmDelete": "Supprimer le modèle « {{name}} » ?",
@@ -542,7 +542,8 @@
     "removeImage": "Retirer l'image",
     "image_from_model": "C'est la photo du modèle. Chargez-en une ici pour donner la sienne à cet exemplaire.",
     "guardName": "Le formulaire d'actif",
-    "yes": "Oui"
+    "yes": "Oui",
+    "usefulLifeDefault": "Vide, la valeur par défaut de la catégorie s’applique : {{value}}."
   },
   "templates": {
     "title": "Modèles de document",
@@ -633,7 +634,6 @@
     },
     "table": {
       "name": "Catégorie",
-      "code": "Code",
       "assets": "Actifs",
       "fields": "Champs"
     }

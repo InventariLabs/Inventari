@@ -333,6 +333,7 @@
     "unitLabel": "Jednostka",
     "unitLockedByStock": "Jednostka jest zablokowana, dopóki jest stan: inna tylko przemianowałaby tę samą ilość.",
     "unitEmpty": "Wybierz",
+    "unitUnset": "Jednostka…",
     "templateUnitHint": "{{product}} jest liczony w {{unit}} — ta pozycja przyjmie tę jednostkę, jeśli nie wybierzesz innej.",
     "existingProducts": "Już w Twoich produktach:",
     "unitsLoadFailed": "Nie udało się wczytać jednostek, więc nie można wybrać jednostki."
@@ -453,10 +454,12 @@
     "barcode": "Kod produktu",
     "generateCode": "Wygeneruj kod",
     "scanCode": "Zeskanuj kod produktu",
-    "generateCodeHint": "„Wygeneruj kod” nada produktowi kod wewnętrzny zaczynający się od 20, którego nie używa żaden producent. Obowiązuje tylko w organizacji: towar, który dalej sprzedają inne sklepy, wymaga kodu zarejestrowanego do sprzedaży.",
-    "internalCodeHint": "Kod zaczynający się od 20 to kod wewnętrzny. Obowiązuje tylko w firmie, która go nadała: towar, który dalej sprzedają inne sklepy, wymaga kodu zarejestrowanego do sprzedaży.",
+    "generateCodeHint": "Produkt nie ma kodu? „Wygeneruj kod” utworzy własny, na Twoje etykiety — nie dla towaru, który dalej sprzedają inne sklepy.",
+    "internalCodeHint": "Kod wewnętrzny: obowiązuje tylko w firmie, która go nadała — nie dla towaru, który dalej sprzedają inne sklepy.",
     "sku": "SKU",
     "serial_number": "Numer seryjny",
+    "lot_name": "Partia",
+    "lotUnclearHint": "Kod nie pokazuje, gdzie kończy się numer partii, więc nie został wpisany. Przepisz go z opakowania.",
     "purchasePricePer": "Cena zakupu za 1 {{unit}}",
     "purchasePriceUnitHint": "Nie kwota zapłacona za całą ilość.",
     "purchasePriceCurrencyHint": "Zapisana cena jest w {{stored}}. Cena wpisana tutaj zostanie zapisana w {{current}} — kwoty nie są przeliczane.",
@@ -550,7 +553,7 @@
     "reasonLabel": "Powód",
     "notesLabel": "Notatka",
     "notesPlaceholder": "Co to było?",
-    "aboveAvailable": "Na półce jest tylko {{max}}.",
+    "aboveAvailable": "Tylko {{max}} na półce.",
     "confirmNoAmount": "Zdejmij"
   },
   "history": {
@@ -673,7 +676,7 @@
     "runningLow": "Niski stan",
     "setToCurrent": "Ustaw na bieżącą ilość",
     "save": "Ustaw alert",
-    "scopeNote": "Alert należy do produktu: mierzy się go całym zapasem tego produktu, nie tym jednym rekordem.",
+    "scopeNote": "Alert dotyczy całego produktu: liczy zapas ze wszystkich miejsc.",
     "saveFailed": "Nie udało się zapisać alertu o niskim stanie",
     "negative": "Próg alertu nie może być ujemny."
   },
@@ -768,5 +771,11 @@
     "frozenExpiryHint_many": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dni. Puste pole zostawia obecną datę.",
     "frozenExpiryHint_other": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dnia. Puste pole zostawia obecną datę."
   },
-  "loadFailed": "Nie udało się wczytać produktów."
+  "loadFailed": "Nie udało się wczytać produktów.",
+  "lotDate": {
+    "title": "Która data „ważne do” jest właściwa?",
+    "message": "Partia {{lot}} produktu {{product}} ma już zapisaną datę „ważne do” {{known}}. Nowy towar ma {{stated}}. Partia dostanie datę, którą wybierzesz.",
+    "keep": "Zostaw {{date}}",
+    "change": "Zmień na {{date}}"
+  }
 }

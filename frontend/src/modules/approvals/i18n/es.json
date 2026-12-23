@@ -324,9 +324,9 @@
   "documentSetup": {
     "consequenceGuarded": "Los documentos de los tipos listados o por encima del umbral esperan aprobación; los demás se confirman directamente.",
     "consequenceNoWorkflow": "Los documentos de los tipos listados o por encima del umbral se rechazan al confirmar hasta que exista un flujo de aprobación; los demás se confirman directamente.",
-    "consequenceNeedsWorkflow": "Los documentos de los tipos listados o por encima del umbral necesitan aprobación, que debe llevar a cabo un flujo de documentos; los demás se confirman directamente.",
-    "consequenceWorkflowOnly": "Aquí no hay nada configurado, así que el flujo de documentos activo hace que espere cada documento confirmado.",
-    "consequenceNothing": "Aquí no hay nada configurado y no existe un flujo de documentos, así que los documentos confirmados se ejecutan directamente.",
+    "consequenceNeedsWorkflow": "Los documentos de los tipos listados o por encima del umbral necesitan aprobación mediante un flujo de aprobación; los demás se confirman directamente.",
+    "consequenceWorkflowOnly": "Aquí no hay nada configurado, pero hay un flujo de aprobación activo, así que cada documento espera aprobación al confirmarse.",
+    "consequenceNothing": "Aquí no hay nada configurado y no existe ningún flujo de aprobación, así que los documentos se confirman directamente.",
     "workflowMissing": {
       "title": "Se exige aprobación, pero nada la aplica",
       "description": "No existe ningún flujo de aprobación para los documentos, así que confirmar uno será rechazado. Cree el flujo o desactive el requisito.",

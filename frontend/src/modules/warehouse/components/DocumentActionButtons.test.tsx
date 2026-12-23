@@ -264,11 +264,11 @@ describe("DocumentActionButtons cancel reaches every status the API cancels", ()
   it.each([
     [
       "OUT",
-      "Cancelling a confirmed document releases the stock it holds \u2014 ask someone who can manage documents.",
+      "Cancelling this document releases the stock it holds \u2014 ask someone who can manage documents.",
     ],
     [
       "IN",
-      "Only someone who can manage documents can cancel a confirmed document \u2014 ask them.",
+      "Only someone who can manage documents can cancel this document \u2014 ask them.",
     ],
   ])(
     "tells a write-only account who can cancel a confirmed %s instead",

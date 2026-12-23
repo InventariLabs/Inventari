@@ -161,7 +161,7 @@ const CASES: Case[] = [
       "rentals/kits": [],
       "rentals/calendar": { from: NOW, to: LATER, units: [] },
     },
-    shows: "Hand out",
+    shows: "To hand out · 0 of 0",
   },
   {
     page: "MealPlanDetailPage",
@@ -452,7 +452,7 @@ const CASES: Case[] = [
         money: { total_net: "0", total_tax: "0", total_gross: "0" },
       },
     },
-    shows: "Gross",
+    shows: "With tax",
   },
   {
     page: "ModuleSettingsPage",

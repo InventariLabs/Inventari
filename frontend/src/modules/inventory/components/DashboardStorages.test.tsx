@@ -166,11 +166,11 @@ describe("DashboardStorages", () => {
       ],
     );
     const tile = tileOf("Basement freezer");
-    expect(tile).toHaveTextContent("4 records");
+    expect(tile).toHaveTextContent("4 on the product list");
     // The markers do not repeat the count to a screen reader.
     expect(within(tile).getByRole("img")).toHaveAccessibleName("1 expired");
     const shelf = tileOf("Laundry shelf");
-    expect(shelf).toHaveTextContent(/1 record(?!s)/);
+    expect(shelf).toHaveTextContent("1 on the product list");
     expect(within(shelf).queryByRole("img")).toBeNull();
   });
 
@@ -247,7 +247,7 @@ describe("DashboardStorages", () => {
     const tile = tileOf("Laundry shelf");
     expect(within(tile).getByText("6")).toBeInTheDocument();
     expect(within(tile).getByText("0 locations")).toBeInTheDocument();
-    expect(tile).toHaveTextContent("6 records");
+    expect(tile).toHaveTextContent("6 on the product list");
     expect(tile).not.toHaveTextContent(/no locations/i);
   });
 
@@ -262,7 +262,7 @@ describe("DashboardStorages", () => {
       const tile = tileOf("Hala");
       expect(tile).toHaveTextContent("2 miejsca");
       expect(within(tile).getByText("2")).toBeInTheDocument();
-      expect(tile).toHaveTextContent("5 rekordów");
+      expect(tile).toHaveTextContent("5 na liście produktów");
       expect(within(tile).getByRole("img")).toHaveAccessibleName("2 wygasają");
     });
   });

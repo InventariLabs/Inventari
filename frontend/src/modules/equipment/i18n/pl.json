@@ -144,7 +144,7 @@
       "employee_empty": "Brak pracowników. Dodaj kartotekę w module Partnerów.",
       "employee_hint": "Wybierz osobę z kontem w organizacji lub wypełnij ręcznie poniżej.",
       "assigned_to_name": "Przypisany do (imię i nazwisko)",
-      "assigned_to_email": "Przypisany do (email)",
+      "assigned_to_email": "Przypisany do (e-mail)",
       "expected_return": "Planowana data zwrotu",
       "notes": "Uwagi",
       "submit": "Wydaj",
@@ -421,7 +421,7 @@
     "select_model": "Wybierz model (opcjonalnie)",
     "no_model": "Utwórz od zera",
     "empty": "Brak modeli sprzętu",
-    "empty_hint": "Modele są predefiniowanymi szablonami zasobów. Gdy będą dostępne, wybierz jeden przy dodawaniu zasobu.",
+    "empty_hint": "Model zbiera to, co wspólne dla wielu zasobów. Utwórz go, a potem wybierz przy dodawaniu zasobu.",
     "cloned": "Model sklonowany",
     "cloneFailed": "Nie udało się sklonować modelu",
     "confirmDelete": "Usunąć model „{{name}}”?",
@@ -591,7 +591,8 @@
     "removeImage": "Usuń zdjęcie",
     "image_from_model": "To zdjęcie modelu. Wgraj własne, żeby ten egzemplarz miał swoje.",
     "guardName": "Formularz zasobu",
-    "yes": "Tak"
+    "yes": "Tak",
+    "usefulLifeDefault": "Puste pole oznacza wartość domyślną kategorii: {{value}}."
   },
   "templates": {
     "title": "Szablony dokumentów",
@@ -694,7 +695,6 @@
     },
     "table": {
       "name": "Kategoria",
-      "code": "Kod",
       "assets": "Zasoby",
       "fields": "Pola"
     }

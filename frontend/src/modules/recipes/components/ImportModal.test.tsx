@@ -58,7 +58,7 @@ describe("ImportIngredientRow — unit warning", () => {
     );
     expect(screen.getByText("Unrecognized")).toBeInTheDocument();
     // The unrecognised unit is not the end of the row: a unit can be picked.
-    expect(screen.getByRole("button", { name: /Choose/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Unit…" })).toBeInTheDocument();
   });
 
   it("does not show warning when unit is recognized", () => {

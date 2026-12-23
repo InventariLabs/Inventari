@@ -235,7 +235,7 @@ describe("an order drafted from a message", () => {
     // The person fixes the line that did not match.
     await user.click(screen.getAllByRole("combobox", { name: "Product" })[1]);
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "cherry",
     );
     await user.click(await screen.findByRole("button", { name: /Cherry jam/ }));

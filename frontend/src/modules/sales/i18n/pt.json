@@ -1,6 +1,6 @@
 {
   "title": "Vendas",
-  "description": "Ofertas e pedidos que reservam a mercadoria por uma saída, preços de clientes, envios parciais e pagamentos.",
+  "description": "Ofertas e pedidos que reservam a mercadoria para uma entrega, preços de clientes, envios parciais e pagamentos.",
   "navigation": {
     "title": "Vendas"
   },
@@ -10,7 +10,7 @@
     "write": "Receber pedidos",
     "writeDesc": "Pode escrever ofertas e pedidos, confirmá-los e registar pagamentos",
     "manage": "Gerir preços",
-    "manageDesc": "Pode alterar preços base, listas de preços e o local de expedição",
+    "manageDesc": "Pode alterar preços base, listas de preços e o local de onde sai a mercadoria",
     "margin": "Ver custo e margem",
     "marginDesc": "Vê o que custa a mercadoria e o que rende uma venda",
     "invoicing": "Entregar dados para faturar",
@@ -97,7 +97,7 @@
     "standing": "Pedidos recorrentes a verificar",
     "toConfirm": "A confirmar",
     "toConfirmNote": "de clientes",
-    "confirmHint": "Um pedido de cliente não reserva nada e ainda não tem saída, por isso o armazém não o vê. Só a confirmação reserva.",
+    "confirmHint": "Um pedido de cliente não reserva nada e ainda não tem entrega, por isso o armazém não o vê. Só a confirmação reserva.",
     "wants": "quer para {{date}}",
     "lessThanAsked": "{{product}}: há menos livre do que o pedido",
     "checkAndConfirm": "Verificar e confirmar",
@@ -112,7 +112,7 @@
     "arrivedReadOnly": "{{who}}: a mercadoria chegou",
     "waiting": "{{who}}: espera mercadoria",
     "ready": "{{who}}: pronto a enviar",
-    "sent_back": "{{who}}: a saída voltou da aprovação",
+    "sent_back": "{{who}}: a entrega voltou da aprovação",
     "confirm": "{{who}}: um pedido a confirmar",
     "changed": "{{who}}: mudou o que a encomenda espera",
     "invoice_failed": "{{who}}: não foi emitida uma fatura",
@@ -190,11 +190,11 @@
   "lines": {
     "product": "Produto",
     "chooseProduct": "Escolher um produto",
-    "searchProduct": "Nome, SKU ou código de barras",
+    "searchProduct": "Nome, código ou código de barras",
     "noProduct": "Nenhum produto assim",
-    "typeToSearch": "Escreva um nome, SKU ou código de barras",
+    "typeToSearch": "Escreva um nome, código ou código de barras",
     "serviceName": "Serviço ou taxa",
-    "netPrice": "Preço líquido",
+    "netPrice": "Preço sem imposto",
     "quantity": "Quantidade",
     "discount": "Desconto %",
     "addProduct": "Adicionar um produto",
@@ -232,7 +232,7 @@
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} já enviados: a quantidade não pode ser menor.",
-    "priceBeforeDiscount": "Preço líquido antes do desconto",
+    "priceBeforeDiscount": "Preço sem imposto, antes do desconto",
     "priceHint": "O desconto abaixo aplica-se a este preço.",
     "note": "Nota da linha"
   },
@@ -271,9 +271,9 @@
     },
     "lines": "Linhas",
     "progress": "enviado {{shipped}}, reservado {{reserved}}",
-    "net": "Líquido",
+    "net": "Sem imposto",
     "tax": "Imposto",
-    "gross": "Bruto",
+    "gross": "Com imposto",
     "payments": "Pagamentos",
     "paymentsHint": "A pagar agora é o valor enviado menos o pago.",
     "shippedValue": "Valor enviado",
@@ -281,7 +281,7 @@
     "owedNow": "A pagar agora",
     "balanceToReturn": "A devolver",
     "dueOn": "Vence em",
-    "documents": "Saídas (WZ)",
+    "documents": "Documentos de entrega",
     "details": "Dados",
     "currency": "Moeda",
     "termsDays_one": "{{count}} dia",
@@ -293,7 +293,7 @@
     "linkNoEmailPhone": "Este cliente não tem endereço de e-mail. Avise-o por telefone ou mensagem de texto: {{phone}}.",
     "linkNoMail": "Nenhum e-mail sobre este pedido consegue chegar a este cliente. Avise-o por telefone ou SMS.",
     "linkNoMailPhone": "Nenhum e-mail sobre este pedido consegue chegar a este cliente. Avise-o por telefone ou SMS: {{phone}}.",
-    "unitPrice": "{{quantity}} × {{price}} líquido",
+    "unitPrice": "{{quantity}} × {{price}} sem imposto",
     "loadFailed": "Não foi possível carregar a encomenda",
     "loadFailedHint": "O servidor não respondeu ao pedido para esta encomenda.",
     "handover": "Entregar a encomenda",
@@ -354,12 +354,12 @@
     "emptyHint": "Adicione primeiro produtos ao catálogo.",
     "noMatch": "Nenhum produto corresponde",
     "noMatchHint": "Altere a pesquisa.",
-    "net": "Preço líquido",
+    "net": "Preço sem imposto",
     "source": "Origem",
-    "vat": "IVA",
+    "vat": "Imposto",
     "cost": "Custo",
-    "margin": "Margem",
-    "noCost": "sem custo",
+    "margin": "Lucro (% do preço)",
+    "noCost": "desconhecido",
     "priceOf": "Preço de {{name}}",
     "saved": "Preço de {{name}} guardado",
     "removed": "Preço de {{name}} removido",
@@ -390,15 +390,15 @@
   },
   "settings": {
     "title": "De onde saem os pedidos",
-    "hint": "O local de onde a saída retira a mercadoria ao confirmar.",
-    "dispatch": "Local de expedição",
-    "saved": "Local de expedição guardado",
+    "hint": "O local de onde a mercadoria é retirada quando um pedido é confirmado.",
+    "dispatch": "De onde sai a mercadoria",
+    "saved": "Guardado de onde sai a mercadoria",
     "default": "O predefinido do armazém",
     "choose": "Escolha um local"
   },
   "partner": {
     "monthSales": "Encomendas confirmadas este mês",
-    "monthSalesNote": "bruto, pela data da encomenda",
+    "monthSalesNote": "com imposto, pela data da encomenda",
     "owed": "A pagar agora",
     "asLastTime": "Pedir como da última vez",
     "newOrder": "Novo pedido",
@@ -428,7 +428,7 @@
       "sku": "SKU do produto",
       "barcode": "Código de barras (em vez de SKU)",
       "quantity": "Quantidade",
-      "unit_price": "Preço unitário líquido",
+      "unit_price": "Preço unitário sem imposto",
       "discount_percent": "Desconto %",
       "customer_order_number": "Número de pedido do cliente",
       "promised_date": "Data prometida"
@@ -444,7 +444,7 @@
   },
   "guide": {
     "heading": "Como funciona a venda aqui",
-    "intro": "Um pedido retém a mercadoria por uma saída (WZ), por isso o prometido não se vende duas vezes. Os preços são líquidos; as listas mostram bruto.",
+    "intro": "Um pedido reserva a mercadoria num documento de entrega, por isso o prometido não se vende duas vezes. Os preços são sem imposto; as listas mostram valores com imposto.",
     "steps": {
       "prices": {
         "title": "Definir os preços",
@@ -456,11 +456,11 @@
       },
       "confirm": {
         "title": "Confirmar",
-        "body": "Confirmar reserva a mercadoria por uma saída. Uma linha sem nada na prateleira espera; depois reserva o que houver."
+        "body": "Confirmar reserva a mercadoria. Uma linha sem nada na prateleira espera; depois reserva o que houver."
       },
       "ship": {
         "title": "Enviar, se preciso por partes",
-        "body": "Conclua a saída no armazém. O que foi enviado fica; o pedido mostra o que falta."
+        "body": "Conclua a entrega no armazém. O que foi enviado fica; o pedido mostra o que falta."
       },
       "pay": {
         "title": "Registar pagamentos",
@@ -476,7 +476,7 @@
       },
       "consignment": {
         "title": "Faça o acerto com um parceiro à consignação",
-        "body": "No separador Vendas do parceiro, escreva o que resta da mercadoria e prima «Acertar o vendido». São criados o pedido e o seu WZ aos preços do parceiro."
+        "body": "No separador Vendas do parceiro, escreva o que resta da mercadoria e prima «Acertar o vendido». São criados o pedido e a sua entrega aos preços do parceiro."
       },
       "returns": {
         "title": "Receber devoluções",
@@ -492,14 +492,14 @@
       "net": "O preço unitário com desconto arredonda-se primeiro ao cêntimo: 30 × 11,50 com 7 % dão 321,00.",
       "waits": "Uma linha sem mercadoria espera; o início avisa quando chega.",
       "shipped": "O que foi enviado não se altera nem remove; pode fechar o pedido e deixar o resto.",
-      "approval": "Uma saída retida por aprovações aparece reservada e à espera de aprovação.",
+      "approval": "Uma entrega retida por aprovações aparece reservada e à espera de aprovação.",
       "import": "Uma importação responde uma vez com o criado e o recusado; não se envia e-mail por linha.",
       "link": "Um pedido do cliente espera por si; nada é retido até confirmar.",
-      "promise": "A parte em falta de uma linha pode ser prometida a partir de um lote de produção datado ou de uma ordem de compra aberta. O WZ é criado automaticamente quando a mercadoria chega, e uma origem adiada ou insuficiente aparece na encomenda e em Start.",
-      "urgent": "Quem recebe a mercadoria que chega é decidido por: urgente, depois a data de entrega, depois a da encomenda; o que um WZ já reserva nunca é retirado.",
+      "promise": "A parte em falta de uma linha pode ser prometida a partir de um lote de produção datado ou de uma ordem de compra aberta. A entrega é criada automaticamente quando a mercadoria chega, e uma origem adiada ou insuficiente aparece na encomenda e em Start.",
+      "urgent": "Quem recebe a mercadoria que chega é decidido por: urgente, depois a data de entrega, depois a da encomenda; o que uma entrega já reserva nunca é retirado.",
       "message": "Um pedido por e-mail, mensagem de texto ou lista fotografada: com uma ligação de IA escolhida para isso nas definições de IA, «De uma mensagem» prepara as linhas. Uma linha a que não corresponde um único produto indica-o, e nada é guardado até guardar o pedido.",
       "cost": "Uma expedição de custo desconhecido, ou noutra moeda, conta nas vendas mas não na margem. Serviços e taxas nunca aumentam a margem.",
-      "shelfLife": "Um cliente pode exigir uma validade restante mínima. A sua WZ usa então apenas stock que a cumpra, e uma linha impossível diz quanto tem validade demasiado curta. A ficha do produto precisa de uma validade."
+      "shelfLife": "Um cliente pode exigir uma validade restante mínima. A sua entrega usa então apenas stock que a cumpra, e uma linha impossível diz quanto tem validade demasiado curta. A ficha do produto precisa de uma validade."
     },
     "csvTitle": "A folha para importar pedidos",
     "csvIntro": "Um CSV ou folha simples com linha de cabeçalho; indica qual coluna é qual. Uma linha é uma linha de pedido.",
@@ -508,7 +508,7 @@
       "sku": "SKU do produto (este ou o código de barras é obrigatório)",
       "barcode": "código de barras do produto, em vez do SKU",
       "quantity": "a quantidade, um número acima de zero (obrigatório)",
-      "unit_price": "preço líquido de uma peça; vazio usa o preço do cliente",
+      "unit_price": "preço de uma peça sem imposto; vazio usa o preço do cliente",
       "discount_percent": "desconto em percentagem, de 0 a 100",
       "customer_order_number": "número de pedido do cliente; linhas com o mesmo número e cliente formam um pedido",
       "promised_date": "data prometida, p. ex. 2026-12-24 ou 24.12.2026"
@@ -541,17 +541,17 @@
     },
     "partNow": "{{now}} agora, {{rest}} de: {{from}}",
     "from": "{{rest}} de: {{from}}",
-    "leftover": "(mais {{left}} em atraso)",
+    "leftover": "(mais {{left}} à espera de stock)",
     "planRun": "Planear um lote",
     "planRunNamed": "Planear um lote: {{name}}",
     "only": "Apenas {{available}}",
-    "backorder": "{{missing}} em atraso",
+    "backorder": "{{missing}} à espera de stock",
     "runDay": "Dia do lote",
     "onConfirm": "Aplica-se ao confirmar a encomenda; um orçamento não promete nada."
   },
   "urgent": {
     "label": "Urgente",
-    "hint": "As encomendas urgentes são as primeiras a receber a mercadoria que chega; depois contam a data de entrega e a da encomenda. Nunca retiram o que a guia (WZ) de outra encomenda já reserva."
+    "hint": "As encomendas urgentes são as primeiras a receber a mercadoria que chega; depois contam a data de entrega e a da encomenda. Nunca retiram o que a entrega de outra encomenda já reserva."
   },
   "promise": {
     "from": {
@@ -574,7 +574,7 @@
     "sheetTitle": "Origem para {{name}}",
     "sourceLabel": "De onde",
     "newRun": "Planear um novo lote",
-    "none": "Nada está a caminho e não é possível planear um lote; a linha fica em atraso.",
+    "none": "Nada está a caminho e não é possível planear um lote; a linha continua à espera de stock.",
     "save": "Prometer",
     "order": "Encomendar {{quantity}} ao fornecedor",
     "orderNamed": "Encomendar ao fornecedor: {{name}}"
@@ -596,16 +596,16 @@
   },
   "report": {
     "title": "Vendas e margem",
-    "subtitle": "Valores líquidos. Conta o que saiu do armazém no período escolhido.",
+    "subtitle": "Valores sem imposto. Conta o que saiu do armazém no período escolhido.",
     "period": "Período",
     "lastTwelve": "Últimos 12 meses",
     "csv": "Transferir CSV",
-    "sales": "Vendas líquidas",
+    "sales": "Vendas sem imposto",
     "ofWithoutCost": "das quais {{amount}} sem custo conhecido",
     "ofServices": "das quais {{amount}} em serviços",
     "costOfGoods": "Custo do vendido",
     "cost": "Custo",
-    "costNote": "dos lotes que saíram no WZ",
+    "costNote": "dos lotes entregues",
     "margin": "Margem",
     "marginNote": "sobre mercadoria de custo conhecido, sem serviços",
     "owedNow": "A pagar agora",
@@ -616,13 +616,13 @@
     "byCustomer": "Por cliente",
     "customer": "Cliente",
     "service": "serviço",
-    "noCost": "sem custo",
+    "noCost": "desconhecido",
     "orders_one": "{{count}} pedido",
     "orders_many": "{{count}} pedidos",
     "orders_other": "{{count}} pedidos",
     "footnote": "A margem de um cliente calcula-se sobre mercadoria de custo conhecido; os serviços não a aumentam.",
     "empty": "Nada foi expedido neste período",
-    "emptyHint": "As vendas aparecem aqui quando um WZ de um pedido é concluído.",
+    "emptyHint": "As vendas aparecem aqui quando uma entrega de um pedido é concluída.",
     "noAccess": "Não tem acesso à margem",
     "noAccessHint": "Este relatório exige a permissão de ver custo e margem. Peça-a a um administrador da sua organização."
   },
@@ -637,9 +637,9 @@
     "sold": "Vendido",
     "priceOf": "Preço: {{name}}",
     "empty": "Os registos não mostram nada neste local.",
-    "total": "Total líquido",
-    "totalFromList": "Total líquido, tabela «{{name}}»",
-    "explain": "A mercadoria na prateleira do parceiro é sua e conta como stock. O acerto cria um pedido e dá saída ao vendido da prateleira com um WZ; o resto fica.",
+    "total": "Total sem imposto",
+    "totalFromList": "Total sem imposto, tabela «{{name}}»",
+    "explain": "A mercadoria na prateleira do parceiro é sua e conta como stock. O acerto cria um pedido e dá saída ao vendido da prateleira; o resto fica.",
     "settle": "Acertar o vendido",
     "settled": "O vendido está acertado"
   },
@@ -701,7 +701,7 @@
     "confirm": "Confirmar e reservar",
     "viaLink": "Do cliente, pelo link",
     "nextTitle": "Próximo passo",
-    "next": "O cliente espera a confirmação e ainda nada está reservado. Verifique as quantidades e o dia. Ao confirmar, a mercadoria é reservada com uma saída e o cliente recebe um e-mail; o que alterar, ele vê ao lado do que pediu.",
+    "next": "O cliente espera a confirmação e ainda nada está reservado. Verifique as quantidades e o dia. Ao confirmar, a mercadoria é reservada e o cliente recebe um e-mail; o que alterar, ele vê ao lado do que pediu.",
     "nextReadOnly": "O cliente espera a confirmação e ainda nada está reservado.",
     "progress": {
       "title": "Progresso",
@@ -726,7 +726,7 @@
     "confirming": "Você confirma",
     "confirmingOf": "Você confirma: {{name}}",
     "availability": "Disponibilidade",
-    "vat": "IVA",
+    "vat": "Imposto",
     "takenOff": "retirada",
     "added": "adicionada por si",
     "customerSent": "O cliente enviou",
@@ -736,15 +736,15 @@
     "none": "Nada disponível",
     "nothingPlanned": "Nada disponível e nada previsto",
     "rest": "E o resto?",
-    "separately": "Em atraso, entregue à parte",
+    "separately": "À espera de stock",
     "removeLine": "Remover linha",
     "deliveryName": "Entrega",
-    "deliveryPrice": "Preço líquido da entrega",
-    "deliveryTax": "Taxa de IVA %",
+    "deliveryPrice": "Preço da entrega sem imposto",
+    "deliveryTax": "Taxa de imposto %",
     "deliveryTaxHint": "Deixe vazio para a taxa habitual.",
     "lines_one": "{{count}} linha",
     "lines_other": "{{count}} linhas",
-    "nextNoEmail": "O cliente espera a confirmação e ainda nada está reservado. Verifique as quantidades e o dia. Ao confirmar, a mercadoria é reservada com uma saída; o que alterar, ele vê ao lado do que pediu."
+    "nextNoEmail": "O cliente espera a confirmação e ainda nada está reservado. Verifique as quantidades e o dia. Ao confirmar, a mercadoria é reservada; o que alterar, ele vê ao lado do que pediu."
   },
   "history": {
     "title": "Histórico",
@@ -783,6 +783,6 @@
   },
   "errors": {
     "openCustomer": "Abrir o cliente",
-    "dispatchNeedsManager": "Peça a alguém que possa gerenciar vendas que escolha o local de expedição em Vendas → Preços."
+    "dispatchNeedsManager": "Peça a alguém que possa gerenciar vendas que escolha de onde sai a mercadoria em Vendas → Preços."
   }
 }

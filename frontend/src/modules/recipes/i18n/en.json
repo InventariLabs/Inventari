@@ -278,7 +278,7 @@
     "delete_confirm_planned": "Delete recipe “{{name}}”? It is planned in {{meals}}, and those meals will be emptied. This cannot be undone.",
     "delete_planned_more": "+{{rest}} more",
     "start_picking": "Take from stock",
-    "cook_for_stock_hint": "Creates a production order for a batch in the maker module",
+    "cook_for_stock_hint": "Plans a batch to cook; the cooked amount goes into stock",
     "add_to_meal_plan_hint": "Schedules this recipe in the meal calendar",
     "duplicate": "Duplicate"
   },
@@ -727,8 +727,6 @@
     "copy_source": "From the plan “{{name}}”.",
     "copy_overlap": "This range overlaps the source plan, so those days will be planned on both.",
     "date": "Date",
-    "copy_start_date": "Start date",
-    "copy_end_date": "End date",
     "copy_confirm": "Copy",
     "copy_error": "Could not copy the plan",
     "rate_title": "How was it?",
@@ -762,7 +760,8 @@
     "remove_entry_named": "Remove {{recipe}} from plan",
     "drag_to_move_named": "Drag to move: {{recipe}}",
     "delete_plan_for": "Delete plan {{name}}",
-    "load_error": "Could not load the meal plans."
+    "load_error": "Could not load the meal plans.",
+    "copy_note": "The copy is a new plan. Meals already planned in those days stay as they are."
   },
   "cooking": {
     "rateSession_one": "Rate {{count}} star",
@@ -871,8 +870,8 @@
     "yieldLabel": "One batch makes",
     "yieldHint": "The recipe serves {{servings}}; change this if a batch makes a different amount in the product's unit.",
     "yieldAsk": "The recipe serves {{servings}}, which is not an amount in this product's unit. Say how much one batch makes.",
-    "yieldStored": "A production recipe made from this recipe already exists for this product, and one batch makes {{amount}}. Change it there to cook a different amount.",
-    "yieldStoredDoubtful": "A production recipe made from this recipe already exists for this product and makes {{amount}} per batch. That is the number of servings, which may not be an amount in this unit; check the batch yield of that production recipe before cooking.",
+    "yieldStored": "This recipe already has a batch size for this product: one batch makes {{amount}}. Change it in Production to cook a different amount.",
+    "yieldStoredDoubtful": "This recipe already has a batch size for this product: {{amount}} per batch. That is the number of servings, which may not be an amount in this unit; check the batch size in Production before cooking.",
     "scaleLabel": "Batches",
     "scaleHint": "How many times to cook the recipe",
     "plannedQty": "Planned output",
@@ -881,10 +880,10 @@
     "storagePlaceholder": "Choose where the output goes",
     "storageSearchPlaceholder": "Search by name or path…",
     "storageEmpty": "No location matches",
-    "submit": "Create production order",
+    "submit": "Plan the batch",
     "submitting": "Creating…",
-    "success": "Production order created",
-    "error": "Could not create the production order"
+    "success": "Batch planned",
+    "error": "Could not plan the batch"
   },
   "page": {
     "title": "Recipes",

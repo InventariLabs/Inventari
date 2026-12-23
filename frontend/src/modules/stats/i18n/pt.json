@@ -1,15 +1,15 @@
 {
   "title": "Estatísticas",
   "subtitle": "Visão geral do seu estoque",
-  "records": "Registros",
-  "recordCount_one": "{{count}} registro",
-  "recordCount_other": "{{count}} registros",
+  "records": "Na lista de produtos",
+  "recordCount_one": "{{count}} na lista",
+  "recordCount_other": "{{count}} na lista",
   "places": "Locais, todos os níveis",
   "expiringSoon": "Vencendo em breve",
   "expired": "Vencidos",
   "storageDistribution": "Distribuição de produtos por local",
   "categoryDistribution": "Distribuição de produtos por categoria",
-  "categoryValueHint": "Valor do que está em estoque agora, pelos preços dos registros.",
+  "categoryValueHint": "Valor do que está em estoque agora, pelos preços guardados com ele.",
   "expiryForecast": "Previsão de vencimentos",
   "noData": "Sem dados",
   "noExpiryData": "Sem dados sobre datas de validade",
@@ -29,10 +29,10 @@
     "excludedOtherCurrency_one": "Um produto tem preço em outra moeda e não é contabilizado aqui.",
     "excludedOtherCurrency_other": "{{count}} produtos têm preço em outra moeda e não são contabilizados aqui.",
     "notValuedYet": "Nenhuma avaliação registrada neste período",
-    "categoriesPricedFromRecords": "O que foi comprado nos últimos 30 dias, pelos preços dos registros — não o valor em estoque.",
+    "categoriesPricedFromRecords": "O que foi comprado nos últimos 30 dias, pelos preços guardados na compra — não o valor em estoque.",
     "categoriesPricedFromLedger": "As categorias são avaliadas a partir do livro de custos.",
-    "categoryUnpriced_one": "Uma posição não tem preço no registro e não entra na soma.",
-    "categoryUnpriced_other": "{{count}} posições não têm preço nos registros e não entram na soma."
+    "categoryUnpriced_one": "Uma posição não tem preço e não entra na soma.",
+    "categoryUnpriced_other": "{{count}} posições não têm preço e não entram na soma."
   },
   "waste": {
     "period": "Período",
@@ -148,22 +148,21 @@
   "health": {
     "title": "Verificação de saúde do inventário",
     "needsAttention": "Requer atenção",
-    "needsAttentionHint": "Registros vencidos ou vencendo em breve, e todos os de produtos acabando.",
+    "needsAttentionHint": "Estoque vencido ou vencendo em breve, e todo o estoque de produtos acabando.",
     "runningLow": "Acabando",
-    "runningLowHint": "Produtos no limite ou abaixo dele. Os registros deles também contam em “Requer atenção”.",
+    "runningLowHint": "Produtos no limite ou abaixo dele. O estoque deles também conta em “Requer atenção”.",
     "totalValue": "Valor estimado",
     "totalValueHint": "Valor total aproximado de todos os itens.",
-    "totalValueHintLedger": "Quanto custou o estoque disponível, segundo o livro de custos — a organização inteira, não apenas os locais contados acima.",
+    "totalValueHintLedger": "Quanto custou o estoque disponível segundo os custos registrados, para tudo o que a organização tem.",
     "workInProgress": "Inclui a produção em curso: {{amount}}.",
     "actionsHint": "Use como sua verificação rápida do dia a dia. Abra os detalhes só quando precisar.",
     "hideDetails": "Ocultar estatísticas detalhadas",
     "showDetails": "Mostrar estatísticas detalhadas",
-    "subtitle_one": "Um sinal para entender rapidamente o que precisa da sua atenção.",
-    "subtitle_other": "{{count}} sinais para entender rapidamente o que precisa da sua atenção.",
     "valueUnknown": "Desconhecido",
     "valueUnknownHint": "Nenhum produto tem preço ainda, então não há nada para somar.",
     "unpricedItems": "Itens sem preço: {{total}}. Este valor está subestimado.",
-    "unvaluedStock": "Recebimentos em estoque lançados sem preço: {{total}}. Este valor é um limite inferior."
+    "unvaluedStock": "Recebimentos em estoque lançados sem preço: {{total}}. Este valor é um limite inferior.",
+    "subtitle": "O que precisa da sua atenção, num relance."
   },
   "permissions": {
     "read": "Ver análises",
@@ -171,17 +170,17 @@
   },
   "settings": {
     "enableAnalytics": "Ativar análises",
-    "enableAnalyticsDescription": "Mostra a aba de análises (giro, previsão de gastos, padrões de compra). Desative em inventários domésticos pequenos, em que não há histórico suficiente para que sejam relevantes.",
+    "enableAnalyticsDescription": "Veja o que acaba mais depressa, quanto provavelmente vai gastar e como compra. Vale a pena quando já houver algum histórico.",
     "showInventoryValue": "Mostrar valor do inventário",
-    "showInventoryValueDescription": "Mostra os valores agregados do estoque em todo o aplicativo: na visão geral das estatísticas, nas telas dos produtos e nas exportações e impressões. É uma métrica de negócio — desative em inventários domésticos que não guardam preços de compra para somar. O preço de compra de um produto não depende deste ajuste: ele segue os campos que o local do produto controla, então um local que controla Preço continua pedindo esse preço."
+    "showInventoryValueDescription": "Veja quanto vale o seu estoque: em Estatísticas, nas telas dos produtos, nas exportações e impressões. São precisos preços de compra no estoque. Desativar não esconde o campo de preço."
   },
   "navigation": {
     "settings": "Estatísticas"
   },
   "reconciliation": {
     "title": "Conciliação de estoque",
-    "subtitle_one": "Verificado agora há pouco, em {{count}} registro. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
-    "subtitle_other": "Verificado agora há pouco, em {{count}} registros. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
+    "subtitle_one": "Verificado agora há pouco: {{count}} no total. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
+    "subtitle_other": "Verificado agora há pouco: {{count}} no total. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
     "tableCaption": "As duas comparações em pares e o que cada uma encontrou",
     "expectedGap": "Uma diferença que não muda é normal; o que preocupa é a que cresce.",
     "columns": {

@@ -284,9 +284,9 @@ describe("StatsOverviewCards", () => {
     expect(screen.getByText("50")).toBeInTheDocument();
   });
 
-  it("calls the row count records, as the products list does", () => {
+  it("says the count is of the product list, and names no unit it is not", () => {
     // total_items counts stock rows, so a product held as two rows is two
-    // of them; the tile calls that number "records", not "Products".
+    // of them; the tile names the list it counts, not "Products".
     render(
       wrap(
         <StatsOverviewCards
@@ -296,7 +296,7 @@ describe("StatsOverviewCards", () => {
         />,
       ),
     );
-    expect(screen.getByText("Records")).toBeInTheDocument();
+    expect(screen.getByText("On the product list")).toBeInTheDocument();
     expect(screen.queryByText("Products")).toBeNull();
   });
 
@@ -493,13 +493,13 @@ describe("StatsHealthCard", () => {
   it("says the value is a lower bound when some records carry no price", () => {
     const { rerender } = render(wrap(<StatsHealthCard {...defaultProps} />));
     expect(
-      screen.queryByText(/Records without a price/),
+      screen.queryByText(/Positions without a price/),
     ).not.toBeInTheDocument();
 
     rerender(wrap(<StatsHealthCard {...defaultProps} unpricedItemCount={5} />));
     expect(
       screen.getByText(
-        "Records without a price: 5. This value is a lower bound.",
+        "Positions without a price: 5. This value is a lower bound.",
       ),
     ).toBeInTheDocument();
   });
@@ -515,7 +515,7 @@ describe("StatsHealthCard", () => {
     // ("requiring review" is not named here, since the number does not count it).
     expect(
       screen.getByText(
-        "Records expired or expiring soon, and every record of a product running low.",
+        "Stock expired or expiring soon, and all stock of products running low.",
       ),
     ).toBeInTheDocument();
   });
@@ -524,7 +524,7 @@ describe("StatsHealthCard", () => {
     render(wrap(<StatsHealthCard {...defaultProps} />));
     expect(
       screen.getByText(
-        "Products at or below their threshold. Their records also count in Needs Attention.",
+        "Products at or below their threshold. Their stock also counts in Needs Attention.",
       ),
     ).toBeInTheDocument();
   });
@@ -573,19 +573,12 @@ describe("StatsHealthCard", () => {
     expect(screen.getAllByText("\u2014").length).toBeGreaterThan(0);
   });
 
-  it("counts the signals it actually shows", () => {
-    // The sentence read "Three signals" whatever the grid held, and a
-    // workspace that keeps no dates was shown two. The count is the grid:
-    // needs attention + running low, plus the value where the profile
-    // keeps it.
-    const { rerender } = render(wrap(<StatsHealthCard {...defaultProps} />));
-    expect(screen.getByText(/3 signals/i)).toBeInTheDocument();
-
-    rerender(
-      wrap(<StatsHealthCard {...defaultProps} showInventoryValue={false} />),
-    );
-    expect(screen.getByText(/2 signals/i)).toBeInTheDocument();
-    expect(screen.queryByText(/3 signals/i)).not.toBeInTheDocument();
+  it("does not offer the number of tiles as a number of problems", () => {
+    render(wrap(<StatsHealthCard {...defaultProps} />));
+    expect(
+      screen.getByText("What needs your attention, at a glance."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/signals/i)).not.toBeInTheDocument();
   });
 
   it("renders lowStockCount", () => {
@@ -610,8 +603,6 @@ describe("StatsHealthCard", () => {
     expect(container.textContent ?? "").not.toMatch(/1,234/);
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
-    // ...and the subtitle counts the two signals that remain.
-    expect(screen.getByText(/2 signals/i)).toBeInTheDocument();
   });
 
   it("keeps the value signal when the setting is on", () => {
@@ -620,7 +611,6 @@ describe("StatsHealthCard", () => {
     );
     expect(container.textContent ?? "").toMatch(/1,234/);
     expect(screen.getByText("4")).toBeInTheDocument();
-    expect(screen.getByText(/3 signals/i)).toBeInTheDocument();
   });
 
   it("calls onToggleDetails when toggle button clicked", () => {
@@ -756,8 +746,8 @@ describe("StatsDistributionGrid", () => {
         categoryStats={[{ ...categoryStats[0], items_count: 1 }]}
       />,
     );
-    expect(container.textContent).toContain("2 records");
-    expect(container.textContent).toContain("1 record");
+    expect(container.textContent).toContain("2 on the list");
+    expect(container.textContent).toContain("1 on the list");
     expect(container.textContent).not.toMatch(/pcs/i);
   });
 

@@ -14,6 +14,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The exported item sheet heads the column of an opened package **Opened**, in
+  the reader's language, as the screens name it. It was headed "Custom:
+  opened", as if it were a field a person had added.
+- Undo no longer says a document was already reversed when a return or a
+  correction that is not posted yet holds what is left of it. It names that
+  document and says what to do with it, and no longer offers “Correct”, which
+  had nothing to take off.
+- The unit price box on *Receive goods* is wider, so an amount such as
+  4200000.00 is no longer cut off behind the currency and unit written inside
+  it.
 - Price fields on the new purchase order and the price list form keep both
   decimals (2.80, not 2.8) and name the currency inside the field, and a
   document line shows a large price whole instead of cutting its last digit.
@@ -76,12 +86,19 @@ says what the release does rather than what changed since them.
   goods now says, once the field is left, that a quantity is needed, and stops
   the post. The field used to
   fill up again with the old quantity, as if nothing had been typed.
+- Equipment says more where it is asked. Issuing several assets at once takes
+  an expected return date, so those loans reach the overdue report too. A
+  location's description shows on the Locations list. The status filter offers
+  Retired, and the category filter lists only equipment categories, not ones no
+  asset can be filed under. When a repair is logged today, the choice to mark
+  the asset as in maintenance stands beside Save instead of at the end of the
+  scrolling form.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key
   stays on the API Keys screen, marked as revoked with the date, instead of
   vanishing from it; keys revoked before this release come back to the list
-  without a date. Switching the MCP Server module off now warns that every
+  saying that the date was not recorded. Switching the MCP Server module off now warns that every
   assistant connected with a key loses access at once, and a key keeps the
   plain name of a permission whose module is off instead of an identifier such
   as `mcp_server:use`.
@@ -145,14 +162,20 @@ says what the release does rather than what changed since them.
   the key in the product's history and stock movements instead of showing only
   its owner, and both show the reason the assistant gave for a correction. The
   movement export gains `API key` and `Note` columns. Changes made before the
-  upgrade do not name the key there; the audit log shows which key made them,
-  by its name or its prefix.
+  upgrade do not name the key there, and their stock movements do not show that
+  reason either; the audit log shows which key made them, by its name or its
+  prefix.
 - The label window for products, batches and shelves shows the size range each
   field takes and waits for a size in it: typing 50 no longer asks for a 5 mm
   label on the way. A size left out of range is marked on its field, and
   Download and Send to printer wait until it is corrected.
 - On a phone, a long place name written as one word no longer pushes Restore
   off the screen in the archived-products list: it breaks onto the next line.
+- On a phone, the rentals calendar shows a long model name whole above its
+  units: it wraps to the screen's width instead of running off the edge.
+- On a phone, a long place name written as one word, or a sentence stored
+  through the API as the reason for archiving, no longer pushes Restore off
+  the screen in the archived-products list: it breaks onto the next line.
 - Text on a phone is no longer cut off, squeezed or out of reach. Names of
   categories, places, assets and holders wrap in full, launcher tiles show
   their whole description, figures keep their units, and tables, dialogs and
@@ -161,7 +184,10 @@ says what the release does rather than what changed since them.
   tab, and a document layout preview can be opened at paper size. On a wide
   screen, long location paths, movement dates and names read in full too, and
   a location's product list names the category and shelf under each product, so
-  the row's actions are no longer cut off.
+  the row's actions are no longer cut off. Where the screen is narrower, on a
+  tablet or a small laptop, the list moves the dates, and then the quantity,
+  under the product's name, so Edit and Delete stay in view without scrolling
+  the table sideways.
 - Past orders on the customer's order page keep their day. A refused,
   withdrawn or cancelled one says which of these happened and when, with its
   amount struck through, and withdrawing an order is confirmed in words.
@@ -191,6 +217,11 @@ says what the release does rather than what changed since them.
   corrected document once, and the scheduled date is printed once, written like
   the other dates. A copied template picks up only part of this; copy the
   current built-in layout again for the rest.
+- The placeholder help in the warehouse template editor keeps up with the
+  printout, in your language. It describes the new `{{planned_date}}`, the
+  scheduled date, which stays empty once the document is completed, and says
+  that `{{printed_reference}}` is also empty when it only repeats the number
+  of the corrected document.
 - A print layout preview on a narrow screen can be zoomed in to read it.
 - Picking asks before it records a line in full without scans, saying how many
   pieces were not scanned, and the summary and the document keep that mark. The
@@ -217,8 +248,9 @@ says what the release does rather than what changed since them.
   is chosen before it can be added, so a counted product is not left in
   kilograms, which stock then locks. Where the search already asks for a
   counted product it still offers pieces.
-- An asset's history now shows what happened to its record: edited fields with
-  their old and new values, moves, archiving and restoring. The audit log
+- An asset's history now shows what happened to its record: edited fields,
+  named as the asset form names them, with their old and new values, moves,
+  archiving and restoring. The audit log
   lists an edit of one field, such as the serial number, under Asset instead of
   Product, and writes a planned return or a campaign deadline as the day that
   was entered. Entries written before this keep what they said.
@@ -259,7 +291,9 @@ says what the release does rather than what changed since them.
   the delivery log as "Not sent" and counted on the card, so the gap stays in
   sight after it is switched back on; they are still not sent. Each log row
   shows the attempt number and the product or document and quantity it is
-  about.
+  about. A retry that is due or running is described as such, not by a time
+  already past, and a row about used or discarded stock says how much was
+  removed.
 - An import's result lists every row that was added, filed under a product
   already here, updated or left alone, with the product it was matched to and
   what matched it: a barcode, say, or the name. A row filed by its barcode
@@ -336,19 +370,22 @@ says what the release does rather than what changed since them.
   Scanning a product or a record's label into a write-off names the place
   its stock stands, as picking it from the search does. A record's label
   from outside the document's place is refused with where the record
-  stands, as a product's code there already was. A line picked
-  from one place says so at once when the document's place is changed,
-  and the document is not saved until the line is picked again, instead
-  of showing one shelf's stock while the goods leave from another. This
-  holds for dispatches and transfers too. **Breaking** for
+  stands, as a product's code there already was. The document's place may
+  be one with others inside it, such as a zone or a warehouse: a write-off
+  from it takes each line from where its goods stand. When the document's
+  place is changed to one that does not hold a line's goods, the line says
+  so at once, and the document is not saved until the line is picked again,
+  instead of showing one shelf's stock while the goods leave from another.
+  This holds for dispatches and transfers too. **Breaking** for
   API clients and modules that create write-offs: `source_location_id` is
   now required.
 - Order link page: orders that wait for confirmation now stand above the
   order form. Each can be changed: the form opens with its quantities, day and
   notes, and sending it writes the new order and withdraws the old one in one
-  step, unless the seller answered first. A second order sent beside a waiting
-  one says so before it goes, and the seller's notification and e-mail name the
-  order a new one replaces.
+  step, unless the seller answered first. What was typed for a new order and
+  not sent comes back once the change is sent or dropped. A second order sent
+  beside a waiting one says so before it goes, and the seller's notification
+  and e-mail name the order a new one replaces.
 - The customer's order-link page says where the money stands on each order:
   what is owed and by which day, what has been paid, what is to be returned,
   or that nothing is due yet. The figures are the ones Sales records; the page
@@ -2120,10 +2157,17 @@ says what the release does rather than what changed since them.
   DataMatrix or a GS1 Digital Link. Its GTIN finds the product, and its lot
   and expiry or best-before date are filled in for you to check before the
   goods are booked; a different lot or date becomes a further lot of the line.
-  A GTIN no product has yet is offered as the new product's code. Elsewhere a
-  scan of such a code finds the product by its GTIN. The camera and
-  keyboard-wedge scanners keep the separators between a code's elements, and
-  the Digital Link is read from the address itself, without opening it.
+  A GTIN no product has yet is offered as the new product's code.
+  Scanning such a code in **Inventory → Scan** fills in the lot and the date
+  too: the sheet of a product you have names them, the add form starts with
+  them for you to check, and the lot is saved with the record. A pack scanned
+  while the form is open brings its own lot and date, and another product's
+  code starts a new form. A lot already on record with another date is asked
+  about, as in receiving, and goods added without a lot no longer join a record
+  that has one. Elsewhere a scan of such a code finds the product by its GTIN.
+  The camera and keyboard-wedge scanners keep the separators between a code's
+  elements, and the Digital Link is read from the address itself, without
+  opening it.
   A carton's code (a GTIN-14 with indicator digit 1–9) is never offered or
   added as a product's barcode: you are told what it is, choose the product
   and type how many arrived, and its lot and date are kept. Where a code with
@@ -2221,6 +2265,17 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- Interface wording is plainer, in every maintained language. Internal codes
+  are gone from the screens: equipment categories lose their Code column, and
+  the built-in warehouse templates carry translated names. Sales says
+  "delivery" where it used the document code "WZ", hints say what to do rather
+  than how the app works, and awkward or ungrammatical Polish is rewritten.
+  Figures that only looked like data are left out until there is something to
+  show, such as a batch yield before its product is chosen, and the booking
+  form names the hours kept free around bookings only where some are set.
+  Locations, statistics and the overview give a count without calling it
+  "records", and Sales speaks of prices before and with tax, of profit and of
+  where goods ship from.
 - One thing now has one name across screens, in every maintained language.
   Counts say products or assets where that is what they count, a batch that is
   planned reads “Planned” and no longer “Draft”, the batch the goods are filed
@@ -2237,7 +2292,7 @@ says what the release does rather than what changed since them.
   “Show out of stock” in the archive is a chip under the search, where the
   active list has it.
 - A location tile on the inventory start screen says what its number counts
-  (“4 records”).
+  (“4 on the product list”).
 - A line that moves goods words its stock figure as that of the record it
   takes (“Available from this record at Rack A: 2 pcs”). It read as all the
   place holds, though other records there may hold more. In German, a refusal

@@ -45,7 +45,7 @@
     },
     "sales": {
       "name": "Sales",
-      "description": "Offers and orders that hold the goods through a WZ, customer prices, partial shipping and payments."
+      "description": "Offers and orders that reserve the goods for delivery, customer prices, partial shipping and payments."
     },
     "order_link": {
       "name": "Order link",
@@ -69,7 +69,12 @@
     },
     "nutrition": {
       "name": "Nutrition Info",
-      "description": "Display nutritional data and ingredients from Open Food Facts."
+      "description": "Display nutritional data and ingredients from Open Food Facts.",
+      "degradedHint": "Scanning a barcode or a label may not fill in the name and nutrition facts of a new product; type them in yourself.",
+      "degradedHintByPart": {
+        "startup": "Scanning a barcode may not fill in the name and nutrition facts of a new product; type them in yourself.",
+        "contributions": "Scanning a barcode or a label may not fill in the name and nutrition facts of a new product; type them in yourself."
+      }
     },
     "approvals": {
       "name": "Approvals",
@@ -207,7 +212,8 @@
     "capabilityFailedHint": "The model did not manage what this connection claims. It is not offered for purposes that need it until the test passes.",
     "connectionFailedCapability": "{{names}} is not on this list: it failed the {{capability}} test.",
     "connectionsLoadFailed": "Could not load the AI connections.",
-    "purposesLoadFailed": "Could not load the purpose assignments, so no connection can be bound."
+    "purposesLoadFailed": "Could not load the purpose assignments, so no connection can be bound.",
+    "fieldApiKeySaved": "A key is saved, and saving with this empty keeps it. To test the connection, type the key again."
   },
   "fieldBuilder": {
     "title": "Custom Field Definitions",

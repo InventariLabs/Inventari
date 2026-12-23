@@ -88,7 +88,9 @@ describe("MakerSettingsPanel", () => {
         screen.queryByRole("button", { name: /margin/i }),
       ).not.toBeInTheDocument();
       // The promise that every choice saves itself belongs with the choices.
-      expect(screen.queryByText(/there is no undo/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/saves as you make it/i),
+      ).not.toBeInTheDocument();
     },
   );
 

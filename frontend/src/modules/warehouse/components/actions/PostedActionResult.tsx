@@ -270,7 +270,7 @@ export function PostedActionResult({
           className="rounded-lg bg-success-50 px-3 py-2 text-sm text-on-success"
         >
           {reversal.status === "PENDING_APPROVAL"
-            ? t("toast.undoPendingApproval", { number: reversal.number ?? "" })
+            ? t("toast.undoPendingApproval")
             : t("toast.undone", { number: reversal.number ?? "" })}{" "}
           <Link
             to={`/warehouse/documents/${reversal.id}`}

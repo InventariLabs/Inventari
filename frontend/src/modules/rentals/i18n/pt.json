@@ -93,7 +93,7 @@
     "equipment": "Equipamento",
     "empty": "Nenhum equipamento corresponde a estes filtros.",
     "emptyHint": "Altere acima o filtro de modelo ou categoria.",
-    "anyUnitNote": "A linha «qualquer unidade» é uma reserva de um modelo: o sistema mantém unidades livres suficientes e a leitura na entrega escolhe a unidade concreta.",
+    "anyUnitNote": "«Qualquer unidade» é uma reserva de um modelo; a unidade concreta é escolhida na entrega.",
     "noModel": "Sem modelo",
     "units_one": "{{count}} unidade",
     "units_other": "{{count}} unidades",
@@ -128,7 +128,7 @@
     "pickup": "Recolha",
     "return": "Devolução",
     "windowOrder": "A devolução é depois da recolha",
-    "bufferHint": "Entre duas reservas do mesmo modelo o sistema deixa as horas de margem definidas para o modelo ou a sua categoria.",
+    "bufferHint": "Tempo deixado livre em torno das reservas: {{rules}}",
     "what": "O quê",
     "noEquipment": "Ainda não há equipamentos para reservar",
     "noEquipmentHint": "Adicione primeiro equipamentos; depois aparecem aqui com as respetivas unidades.",
@@ -245,7 +245,7 @@
     "scan": "Ler",
     "scanPlaceholder": "Leia um código, número de série ou etiqueta",
     "scanButton": "Ler",
-    "scanHint": "A leitura de uma unidade do modelo certo preenche a linha seguinte «qualquer unidade» e diz isso.",
+    "scanHint": "Leia qualquer unidade do modelo para preencher uma linha «qualquer unidade».",
     "confirm": "Confirmar a entrega",
     "missing_one": "Confirmar a entrega (falta {{count}} linha)",
     "missing_other": "Confirmar a entrega (faltam {{count}} linhas)",
@@ -323,7 +323,7 @@
       },
       "borrower": {
         "title": "Requerentes sem conta",
-        "body": "Uma reserva pode ficar em nome de um parceiro, de um membro ou de outra pessoa. Um nome com e-mail é guardado como parceiro, se puder adicionar parceiros, e reúne o histórico."
+        "body": "Uma reserva pode ficar em nome de um parceiro, de um membro ou de outra pessoa. Com o e-mail dela, e se puder adicionar parceiros, a pessoa é guardada como parceiro e as reservas dela ficam num só histórico."
       }
     },
     "rulesTitle": "Regras que o módulo mantém",
@@ -341,6 +341,7 @@
   "errors": {
     "generic": "Algo correu mal. Tente novamente.",
     "loadChoices": "Não foi possível carregar algumas opções. Tente novamente.",
+    "loadBuffers": "Não foi possível carregar as horas livres em torno das reservas.",
     "checkFailed": "A verificação de disponibilidade falhou. Tente novamente.",
     "noWrite": "A sua conta pode ver os alugueres, mas não os alterar.",
     "loadBookingFailed": "Não foi possível carregar esta reserva."

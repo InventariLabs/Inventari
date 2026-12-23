@@ -133,17 +133,17 @@
   },
   "onboarding": {
     "step1Title": "Где вы храните свои вещи?",
-    "step1Desc": "Сначала назовите первое место хранения, например «Холодильная камера» или «Приёмка».",
-    "step1Placeholder": "Например, холодильная камера",
+    "step1Desc": "Сначала назовите первое место хранения, например: {{examples}}.",
+    "step1Placeholder": "Например: {{example}}",
     "step2Title": "Что находится в этом месте?",
-    "step2Desc": "Например, полка A, секция 3, шкаф 1",
-    "step2Placeholder": "Например, полка A",
+    "step2Desc": "Например: {{examples}}",
+    "step2Placeholder": "Например: {{example}}",
     "step3Title": "Как учитывать товары здесь?",
     "done": "Готово",
     "next": "Далее",
     "back": "Назад",
-    "parentLabel": "Существующее место хранения",
-    "newLocation": "Новое место хранения",
+    "parentLabel": "В существующем месте",
+    "newLocation": "Или новое место",
     "typeOrSelect": "Введите или выберите",
     "trackingFieldsLabel": "Будет вестись учёт",
     "onlyLocation": "Только место хранения — без полей учёта",
@@ -156,7 +156,7 @@
     "labelCodeLabel": "Код этикетки",
     "storageTypeLabel": "Тип места хранения",
     "storageTypeNone": "Нет (пользовательские поля)",
-    "step1DescMore": "Назовите добавляемое место хранения, например «Холодильная камера» или «Приёмка».",
+    "step1DescMore": "Выберите место, внутри которого добавить, или назовите новое, например: {{examples}}.",
     "parentPlaceholder": "Выберите место хранения"
   },
   "reorg": {
@@ -185,20 +185,20 @@
     "weight": "Масса / объём"
   },
   "card": {
-    "unit_one": "запись",
-    "unit_few": "записи",
-    "unit_many": "записей",
-    "unit_other": "записи"
+    "unit_one": "здесь и внутри",
+    "unit_few": "здесь и внутри",
+    "unit_many": "здесь и внутри",
+    "unit_other": "здесь и внутри"
   },
   "counts": {
     "sublocationCount_one": "Вложенных мест: {{count}}",
     "sublocationCount_few": "Вложенных мест: {{count}}",
     "sublocationCount_many": "Вложенных мест: {{count}}",
     "sublocationCount_other": "Вложенных мест: {{count}}",
-    "recordsInside_one": "Здесь и во вложенных местах: {{count}} запись",
-    "recordsInside_few": "Здесь и во вложенных местах: {{count}} записи",
-    "recordsInside_many": "Здесь и во вложенных местах: {{count}} записей",
-    "recordsInside_other": "Здесь и во вложенных местах: {{count}} записи"
+    "recordsInside_one": "{{count}} здесь и во вложенных местах",
+    "recordsInside_few": "{{count}} здесь и во вложенных местах",
+    "recordsInside_many": "{{count}} здесь и во вложенных местах",
+    "recordsInside_other": "{{count}} здесь и во вложенных местах"
   },
   "storageNotFound": "Место хранения не найдено",
   "storageNotFoundDescription": "Возможно, оно было удалено или ссылка устарела.",
@@ -285,7 +285,7 @@
     "code": "Код",
     "type": "Тип",
     "inside": "Внутри",
-    "products": "Записи"
+    "products": "Что здесь лежит"
   },
   "products": {
     "includeInside": "Включая вложенные места хранения",

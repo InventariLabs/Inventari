@@ -39,6 +39,15 @@ export function getCategoryLabel(
   return key ? translate(t, key, category.name) : category.name;
 }
 
+/** Categories in the order of the names the reader sees, not the stored ones. */
+export function sortByCategoryLabel<
+  T extends { code?: string | null; name: string },
+>(t: LabelTranslate, categories: readonly T[], language: string): T[] {
+  return [...categories].sort((a, b) =>
+    getCategoryLabel(t, a).localeCompare(getCategoryLabel(t, b), language),
+  );
+}
+
 /** Whether the category is one the equipment module declares itself.
  *
  * A category the organisation added has no code (or one the module does not

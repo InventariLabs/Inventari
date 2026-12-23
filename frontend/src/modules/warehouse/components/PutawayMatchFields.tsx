@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "@/lib/i18nHelpers";
+import { contextTagLabel } from "@/modules/warehouse/lib/contextTagLabel";
 
 import { ProductCombobox } from "@/components/ui/ProductCombobox";
 import { InlineQueryError } from "@/components/ui/QueryResult";
@@ -42,8 +43,10 @@ export function PutawayMatchFields({
   // the category and the category-group picker are *offers* on a general
   // screen: a rule written on a category the policy keeps off the lists
   // would never fire. `keepId` keeps the edited rule's own category
-  // selectable (and named below) even when a module owns it.
-  const { scoped: categories = [] } = useScopedCategories(form.category_id);
+  // selectable (and named below) even when a module owns it. A group already
+  // on the rule is named from every category for the same reason.
+  const { all: allCategories = [], scoped: categories = [] } =
+    useScopedCategories(form.category_id);
   const {
     data: storageTypes = [],
     isError: storageTypesFailed,
@@ -57,27 +60,29 @@ export function PutawayMatchFields({
   // dialog already loads the categories, and the storage types are one
   // cached query the rest of the app shares.
   const contextTagOptions = useMemo(() => {
-    const byTag = new Map<string, string[]>();
-    for (const category of categories) {
-      if (!category.context_tag) continue;
-      const names = byTag.get(category.context_tag) ?? [];
-      names.push(categoryLabel(t, category.code, category.name));
-      byTag.set(category.context_tag, names);
-    }
-    return [...byTag.entries()].map(([tag, names]) => ({
+    const tags = new Set(
+      categories.flatMap((category) => category.context_tag ?? []),
+    );
+    if (form.context_tag) tags.add(form.context_tag);
+    return [...tags].map((tag) => ({
       id: tag,
-      name: tag,
-      // The tag is an identifier nothing in the app displays; the categories
-      // standing behind it are what the user recognises.
-      path: names.join(", "),
+      name: contextTagLabel(t, allCategories, tag),
     }));
-  }, [categories, t]);
+  }, [allCategories, categories, form.context_tag, t]);
 
-  const storageTypeOptions = useMemo(
-    // The engine matches on `type_code`; the user reads the name.
-    () => storageTypes.map((type) => ({ id: type.type_code, name: type.name })),
-    [storageTypes],
-  );
+  const storageTypeOptions = useMemo(() => {
+    // The engine matches on `type_code`; the user reads the name. A code no
+    // type carries any more stays an option, so the rule still shows that it
+    // asks for one.
+    const options = storageTypes.map((type) => ({
+      id: type.type_code,
+      name: type.name,
+    }));
+    const code = form.location_type_code;
+    if (code && !options.some((option) => option.id === code))
+      options.push({ id: code, name: t("putaway.nameUnavailable") });
+    return options;
+  }, [form.location_type_code, storageTypes, t]);
 
   // the resolver fires on ANY filled key and ranks the match by how
   // specific it is (product → category → category group → storage type);
@@ -86,8 +91,8 @@ export function PutawayMatchFields({
   // same order, turned into the sentence the user is actually writing.
   const matchConditions = useMemo(() => {
     const category = categories.find((c) => c.id === form.category_id);
-    const storageType = storageTypes.find(
-      (type) => type.type_code === form.location_type_code,
+    const storageType = storageTypeOptions.find(
+      (option) => option.id === form.location_type_code,
     );
     return [
       selectedTemplate?.name
@@ -105,7 +110,7 @@ export function PutawayMatchFields({
       form.context_tag
         ? {
             label: t("putaway.fields.context_tag", "Category group"),
-            value: form.context_tag,
+            value: contextTagLabel(t, allCategories, form.context_tag),
           }
         : null,
       storageType
@@ -118,8 +123,9 @@ export function PutawayMatchFields({
       Boolean(condition),
     );
   }, [
+    allCategories,
     categories,
-    storageTypes,
+    storageTypeOptions,
     selectedTemplate,
     form.category_id,
     form.context_tag,

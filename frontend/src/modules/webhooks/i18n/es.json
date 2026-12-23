@@ -35,7 +35,7 @@
     "eventTypes": "Tipos de eventos",
     "eventTypesPlaceholder": "Seleccionar eventos a los que suscribirse",
     "maxRetries": "Reintentos máx.",
-    "timeoutSeconds": "Timeout (segundos)",
+    "timeoutSeconds": "Tiempo límite (segundos)",
     "isActive": "Activo",
     "urlHint": "La dirección debe ser accesible desde internet. Las direcciones privadas y locales se rechazan, salvo que quien opera esta instalación las permita.",
     "insecureUrlWarning": "Sin HTTPS los datos viajan en texto plano y cualquiera en el camino puede leerlos.",
@@ -110,6 +110,7 @@
     "attempt": "Intento {{number}}",
     "change": {
       "amount": "Cantidad: {{quantity}}",
+      "removed": "Retirado: {{quantity}}",
       "quantityNow": "Cantidad actual: {{quantity}}",
       "fields": "Cambiado: {{fields}}"
     }
@@ -154,6 +155,7 @@
     "lastAttempt": "Último intento: {{cause}}",
     "answered": "El receptor respondió HTTP {{status}}.",
     "retrying": "Se está reintentando automáticamente. Próximo intento: {{when}}.",
+    "retryingNow": "Se está reintentando automáticamente. El próximo intento está en curso o a punto de empezar.",
     "noRetry": "No hay ningún reintento pendiente. El próximo evento se envía como siempre.",
     "switchOffAt": "Se desactivará automáticamente al llegar al fallo seguido número {{limit}}."
   }

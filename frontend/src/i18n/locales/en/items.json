@@ -306,6 +306,7 @@
     "unitLabel": "Unit",
     "unitLockedByStock": "The unit is fixed while there is stock: another one would only relabel the quantity.",
     "unitEmpty": "Choose",
+    "unitUnset": "Unit…",
     "templateUnitHint": "{{product}} is counted in {{unit}} — this record takes that unit unless you choose another.",
     "existingProducts": "Already in your products:",
     "unitsLoadFailed": "Could not load the units, so no unit can be chosen."
@@ -399,10 +400,12 @@
     "barcode": "Product code",
     "generateCode": "Generate code",
     "scanCode": "Scan product code",
-    "generateCodeHint": "“Generate code” gives an in-house code starting with 20, which no manufacturer uses. It is valid only inside the organization: goods that other shops resell need a code registered for sale.",
-    "internalCodeHint": "A code starting with 20 is an in-house code. It is valid only inside the business that assigned it: goods that other shops resell need a code registered for sale.",
+    "generateCodeHint": "No code on the product? “Generate code” makes one for your own labels — not for goods that other shops resell.",
+    "internalCodeHint": "An in-house code: valid only inside the business that assigned it, not for goods that other shops resell.",
     "sku": "SKU",
     "serial_number": "Serial Number",
+    "lot_name": "Batch",
+    "lotUnclearHint": "The code does not show where the batch number ends, so it was not filled in. Type it from the pack.",
     "purchasePricePer": "Purchase price per 1 {{unit}}",
     "purchasePriceUnitHint": "Not the amount paid for the whole quantity.",
     "purchasePriceCurrencyHint": "The saved price is in {{stored}}. A price entered here is saved in {{current}} — amounts are not converted.",
@@ -621,7 +624,7 @@
     "runningLow": "Running low",
     "setToCurrent": "Set to current quantity",
     "save": "Set alert",
-    "scopeNote": "The alert belongs to the product: it is measured against everything you have of it, not against this one record.",
+    "scopeNote": "The alert is for the product as a whole: it counts the stock in every location.",
     "saveFailed": "Could not save the minimum stock alert",
     "negative": "The alert level cannot be negative."
   },
@@ -708,5 +711,11 @@
     "frozenExpiryHint_one": "Proposed from how long the product keeps frozen: {{count}} day. Empty keeps the date it has.",
     "frozenExpiryHint_other": "Proposed from how long the product keeps frozen: {{count}} days. Empty keeps the date it has."
   },
-  "loadFailed": "Could not load the products."
+  "loadFailed": "Could not load the products.",
+  "lotDate": {
+    "title": "Which expiry date is right?",
+    "message": "Lot {{lot}} of {{product}} is already known with the expiry date {{known}}. The new goods say {{stated}}. The lot will carry the date you choose.",
+    "keep": "Keep {{date}}",
+    "change": "Change to {{date}}"
+  }
 }

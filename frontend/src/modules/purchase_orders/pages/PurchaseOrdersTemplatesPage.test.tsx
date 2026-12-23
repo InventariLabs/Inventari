@@ -54,7 +54,7 @@ describe("PurchaseOrdersTemplatesPage — the symbol list", () => {
 
       const code = await screen.findByText("{{po_number}}");
       const button = code.closest("button");
-      const described = "Numer ZP (generowany automatycznie)";
+      const described = "Numer zamówienia zakupu (nadawany automatycznie)";
 
       expect(button).toHaveAttribute("title", described);
       expect(button).toHaveTextContent(described);

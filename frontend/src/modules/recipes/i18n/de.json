@@ -278,7 +278,7 @@
     "delete_confirm_planned": "Rezept „{{name}}“ löschen? Es ist eingeplant in {{meals}}; diese Mahlzeiten werden geleert. Dies kann nicht rückgängig gemacht werden.",
     "delete_planned_more": "und {{rest}} weitere",
     "start_picking": "Aus dem Bestand nehmen",
-    "cook_for_stock_hint": "Erstellt einen Produktionslauf für eine Charge im Maker-Modul",
+    "cook_for_stock_hint": "Plant eine Charge zum Kochen; das Gekochte kommt in den Bestand",
     "add_to_meal_plan_hint": "Plant dieses Rezept im Essenskalender",
     "duplicate": "Duplizieren"
   },
@@ -727,8 +727,6 @@
     "copy_source": "Aus dem Plan „{{name}}“.",
     "copy_overlap": "Dieser Zeitraum überschneidet sich mit dem Ausgangsplan; diese Tage erscheinen dann in beiden Plänen.",
     "date": "Datum",
-    "copy_start_date": "Startdatum",
-    "copy_end_date": "Enddatum",
     "copy_confirm": "Kopieren",
     "copy_error": "Plan konnte nicht kopiert werden",
     "rate_title": "Wie war es?",
@@ -762,7 +760,8 @@
     "remove_entry_named": "{{recipe}} aus dem Plan entfernen",
     "drag_to_move_named": "Zum Verschieben ziehen: {{recipe}}",
     "delete_plan_for": "Plan {{name}} löschen",
-    "load_error": "Die Essenspläne konnten nicht geladen werden."
+    "load_error": "Die Essenspläne konnten nicht geladen werden.",
+    "copy_note": "Die Kopie ist ein neuer Plan. Bereits geplante Mahlzeiten an diesen Tagen bleiben unverändert."
   },
   "cooking": {
     "rateSession_one": "Sitzung mit {{count}} Stern bewerten",
@@ -871,8 +870,8 @@
     "yieldLabel": "Eine Charge ergibt",
     "yieldHint": "Das Rezept ist für {{servings}} Portionen; ändern Sie den Wert, wenn eine Charge in der Einheit des Produkts eine andere Menge ergibt.",
     "yieldAsk": "Das Rezept ist für {{servings}} Portionen – das ist keine Menge in der Einheit dieses Produkts. Geben Sie an, wie viel eine Charge ergibt.",
-    "yieldStored": "Für dieses Produkt gibt es aus diesem Rezept bereits ein Produktionsrezept, und eine Charge ergibt {{amount}}. Ändern Sie die Menge dort, wenn Sie eine andere kochen möchten.",
-    "yieldStoredDoubtful": "Aus diesem Rezept gibt es für dieses Produkt bereits ein Produktionsrezept, das {{amount}} pro Charge ergibt. Das entspricht der Portionszahl und ist womöglich keine Menge in dieser Einheit; prüfen Sie die Chargenausbeute dieses Produktionsrezepts, bevor Sie kochen.",
+    "yieldStored": "Für dieses Produkt ist zu diesem Rezept bereits eine Chargengröße gespeichert: Eine Charge ergibt {{amount}}. Ändern Sie sie in der Produktion, wenn Sie eine andere Menge kochen möchten.",
+    "yieldStoredDoubtful": "Für dieses Produkt ist zu diesem Rezept bereits eine Chargengröße gespeichert: {{amount}} pro Charge. Das entspricht der Portionszahl und ist womöglich keine Menge in dieser Einheit; prüfen Sie die Chargengröße in der Produktion, bevor Sie kochen.",
     "scaleLabel": "Ansätze",
     "scaleHint": "Wie oft das Rezept gekocht wird",
     "plannedQty": "Geplante Menge",
@@ -881,10 +880,10 @@
     "storagePlaceholder": "Ziel-Lagerort auswählen",
     "storageSearchPlaceholder": "Nach Name oder Pfad suchen…",
     "storageEmpty": "Kein Ort passt dazu",
-    "submit": "Produktionslauf erstellen",
+    "submit": "Charge planen",
     "submitting": "Wird erstellt…",
-    "success": "Produktionslauf erstellt",
-    "error": "Produktionslauf konnte nicht erstellt werden"
+    "success": "Charge geplant",
+    "error": "Die Charge konnte nicht geplant werden"
   },
   "page": {
     "title": "Rezepte",

@@ -175,18 +175,18 @@
   },
   "onboarding": {
     "step1Title": "Wo bewahren Sie Ihre Sachen auf?",
-    "step1Desc": "Beginnen Sie mit der Benennung Ihres ersten Lagerorts – z. B. Kühllager, Wareneingang.",
-    "step1Placeholder": "z. B. Kühllager",
+    "step1Desc": "Beginnen Sie mit der Benennung Ihres ersten Lagerorts – z. B. {{examples}}.",
+    "step1Placeholder": "z. B. {{example}}",
     "step2Title": "Was gibt es in diesem Lagerort?",
-    "step2Desc": "z. B. Regal A, Bucht 3, Schrank 1",
-    "step2Placeholder": "z. B. Regal A",
+    "step2Desc": "z. B. {{examples}}",
+    "step2Placeholder": "z. B. {{example}}",
     "suggestionsLabel": "Vorschläge",
     "step3Title": "Wie sollen Produkte hier verfolgt werden?",
     "done": "Fertig",
     "next": "Weiter",
     "back": "Zurück",
-    "parentLabel": "Vorhandener Lagerort",
-    "newLocation": "Neuer Lagerort",
+    "parentLabel": "In einem vorhandenen Lagerort",
+    "newLocation": "Oder ein neuer Lagerort",
     "typeOrSelect": "Eingeben oder auswählen",
     "trackingFieldsLabel": "Sie verfolgen",
     "onlyLocation": "was hier liegt und wie viel",
@@ -200,7 +200,7 @@
     "labelCodeLabel": "Label-Code",
     "storageTypeLabel": "Lagerorttyp",
     "storageTypeNone": "Keiner (eigene Felder)",
-    "step1DescMore": "Benennen Sie den Lagerort, den Sie hinzufügen – z. B. Kühllager, Wareneingang.",
+    "step1DescMore": "Wählen Sie den Lagerort, in dem Sie etwas anlegen, oder benennen Sie einen neuen – z. B. {{examples}}.",
     "parentPlaceholder": "Lagerort wählen"
   },
   "edit": {
@@ -263,14 +263,14 @@
     "archive": "Archivieren…"
   },
   "card": {
-    "unit_one": "Datensatz",
-    "unit_other": "Datensätze"
+    "unit_one": "hier und darin",
+    "unit_other": "hier und darin"
   },
   "counts": {
     "sublocationCount_one": "{{count}} Unterort",
     "sublocationCount_other": "{{count}} Unterorte",
-    "recordsInside_one": "{{count}} Datensatz hier und in Unterorten",
-    "recordsInside_other": "{{count}} Datensätze hier und in Unterorten"
+    "recordsInside_one": "{{count}} hier und in Unterorten",
+    "recordsInside_other": "{{count}} hier und in Unterorten"
   },
   "stats": {},
   "storageNotFound": "Lagerort nicht gefunden",
@@ -358,7 +358,7 @@
     "code": "Code",
     "type": "Typ",
     "inside": "Darinnen",
-    "products": "Datensätze"
+    "products": "Was hier liegt"
   },
   "products": {
     "includeInside": "Lagerorte darin einschließen",

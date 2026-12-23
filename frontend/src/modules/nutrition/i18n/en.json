@@ -40,7 +40,7 @@
     "subtitle": "Take a photo of the nutrition table from the package",
     "howItWorksTitle": "How does it work?",
     "howItWorksDesc": "Take a clear photo of the 'Nutrition Facts' table on the package. AI can extract kcal and macronutrients for you.",
-    "takePhoto": "TAKE PHOTO",
+    "takePhoto": "Take photo",
     "success": "AI analyzed the table!",
     "checkData": "Check if the data below is correct.",
     "energy": "Energy (kcal)",

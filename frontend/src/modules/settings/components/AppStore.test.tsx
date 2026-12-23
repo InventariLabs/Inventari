@@ -578,6 +578,76 @@ describe("AppStore taxonomy", () => {
       await screen.findByText(t("appStore.degradedHint")),
     ).toBeInTheDocument();
   });
+
+  const nutritionWith = (degraded_parts: string[]) => ({
+    ...visionModule,
+    name: "nutrition",
+    display_name: "Nutrition Info",
+    degraded_parts,
+  });
+  const mt = tFor("modules");
+  const advice = t("appStore.degradedAdvice");
+
+  it.each([
+    // A failed startup leaves the product tables unmade, so only the barcode
+    // lookup goes; reading a label still works.
+    [["startup"], mt("modules.nutrition.degradedHintByPart.startup")],
+    // The scan provider and the label fields are what contributions add.
+    [
+      ["contributions"],
+      mt("modules.nutrition.degradedHintByPart.contributions"),
+    ],
+    // Both steps: the module's own sentence once, not the barcode twice.
+    [["startup", "contributions"], mt("modules.nutrition.degradedHint")],
+    // A reader the steps are withheld from gets the module's own sentence.
+    [[], mt("modules.nutrition.degradedHint")],
+  ])(
+    "says what a limited Nutrition stops doing when %j did not start",
+    async (degraded_parts, hint) => {
+      withCatalog([nutritionWith(degraded_parts)]);
+      render(<AppStore />, { wrapper: Wrapper });
+
+      expect(await screen.findByText(`${hint} ${advice}`)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Did not start|Part of this module/),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("tells a startup failure apart from a label that cannot be read", async () => {
+    withCatalog([nutritionWith(["startup"])]);
+    render(<AppStore />, { wrapper: Wrapper });
+
+    expect(await screen.findByText(/Scanning a barcode/)).toBeInTheDocument();
+    expect(screen.queryByText(/label/)).not.toBeInTheDocument();
+  });
+
+  it("names a failed step the module says nothing about", async () => {
+    // Nutrition says what startup and contributions take away; its screens
+    // it does not, so an administrator is told which step failed.
+    withCatalog([nutritionWith(["startup", "routes"])]);
+    render(<AppStore />, { wrapper: Wrapper });
+
+    expect(
+      await screen.findByText(
+        `${mt("modules.nutrition.degradedHintByPart.startup")} ${t(
+          "appStore.degradedHintAdmin",
+          { parts: t("appStore.degradedPartRoutes") },
+        )}`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says it in the reader's language", async () => {
+    await withLanguage("pl", async () => {
+      withCatalog([nutritionWith(["startup"])]);
+      render(<AppStore />, { wrapper: Wrapper });
+
+      expect(
+        await screen.findByText(/^Zeskanowanie kodu kreskowego może nie/),
+      ).toBeInTheDocument();
+    });
+  });
 });
 
 describe("AppStore optional companions", () => {

@@ -309,7 +309,7 @@ export default function StorageWizard({
   } = useStorageTypes();
 
   const selectedParent = named.byId.get(parentId ?? "");
-  const { locationSuggestions, filteredParentSuggestions } =
+  const { locationSuggestions, filteredParentSuggestions, examples } =
     useWizardSuggestions(existing.rows, selectedParent);
 
   const isFirstRun =
@@ -474,6 +474,7 @@ export default function StorageWizard({
       hasParents={hasParents}
       filteredParentSuggestions={filteredParentSuggestions}
       locationSuggestions={locationSuggestions}
+      examples={examples}
       parentInputRef={parentInputRef}
       locationInputRef={locationInputRef}
       showAdvanced={showAdvanced}

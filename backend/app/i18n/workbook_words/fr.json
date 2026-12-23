@@ -24,6 +24,7 @@
     "purchasePrice": "Prix d'achat à l'unité",
     "description": "Description",
     "shelfLocation": "Étagère / position",
+    "opened": "Ouvert",
     "currency": "Devise",
     "custom": "Champ personnalisé"
   },

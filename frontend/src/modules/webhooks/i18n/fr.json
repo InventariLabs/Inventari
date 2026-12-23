@@ -110,6 +110,7 @@
     "attempt": "Tentative {{number}}",
     "change": {
       "amount": "Quantité : {{quantity}}",
+      "removed": "Retiré : {{quantity}}",
       "quantityNow": "Nouvelle quantité : {{quantity}}",
       "fields": "Modifié : {{fields}}"
     }
@@ -154,6 +155,7 @@
     "lastAttempt": "Dernière tentative : {{cause}}",
     "answered": "Le destinataire a répondu HTTP {{status}}.",
     "retrying": "Nouvelle tentative automatique. Prochain essai : {{when}}.",
+    "retryingNow": "Nouvelle tentative automatique. Le prochain essai est en cours ou sur le point de commencer.",
     "noRetry": "Aucune nouvelle tentative n’est en attente. Le prochain événement sera envoyé normalement.",
     "switchOffAt": "Il sera désactivé automatiquement à l’échec consécutif n° {{limit}}."
   }

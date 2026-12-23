@@ -32,6 +32,7 @@ from app.core.template_schemas import (
 )
 from app.core.utils import content_disposition
 from app.i18n.service import (
+    find_module_message,
     get_current_lang,
     get_language_from_accept_header,
     get_unit_label,
@@ -597,10 +598,12 @@ def _format_row_example(row: object) -> str:
 def _catalog_entry(key: str, value: object) -> PlaceholderInfo:
     meta = _PLACEHOLDER_META.get(key, {})
     example = _format_example(value)
+    is_image = isinstance(value, str) and value.startswith('data:')
     return PlaceholderInfo(
         key=f'{{{{{key}}}}}',
         description=meta.get('description', key.replace('_', ' ').capitalize()),
-        example=example,
+        # An image has no text to show in any language, and it is not empty.
+        example='' if is_image else example,
         # A field whose example is empty is empty for some documents by
         # definition; the annotation can only add more cases.
         possibly_empty=bool(meta.get('possibly_empty') or not example),
@@ -724,6 +727,16 @@ def _read_built_ins() -> list[tuple[str, str, str]]:
     return found
 
 
+def _built_in_names() -> dict[str, str]:
+    """What a copy of each built-in is called in the reader's language."""
+    lang = get_current_lang()
+    return {
+        name: find_module_message('warehouse', f'builtin_layout.{doc_type}', lang)
+        or name
+        for name, doc_type, _filename in _BUILT_IN_TEMPLATES
+    }
+
+
 @router.get(
     '/built-in',
     # list-envelope-exception: the layouts shipped with the module, fixed in the code
@@ -819,6 +832,7 @@ async def seed_default_templates(
         module='warehouse',
         user_id=current_user.id,
         built_ins=built_ins,
+        names=_built_in_names(),
     )
 
 
@@ -846,6 +860,7 @@ async def refresh_builtin_copy(
         user_id=current_user.id,
         template_id=template_id,
         built_ins=_read_built_ins(),
+        names=_built_in_names(),
     )
 
 

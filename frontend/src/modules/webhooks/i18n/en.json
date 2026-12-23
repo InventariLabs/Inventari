@@ -110,6 +110,7 @@
     "attempt": "Attempt {{number}}",
     "change": {
       "amount": "Quantity: {{quantity}}",
+      "removed": "Removed: {{quantity}}",
       "quantityNow": "Quantity now: {{quantity}}",
       "fields": "Changed: {{fields}}"
     }
@@ -153,6 +154,7 @@
     "lastAttempt": "Last attempt: {{cause}}",
     "answered": "The receiver answered HTTP {{status}}.",
     "retrying": "Retrying automatically. Next attempt: {{when}}.",
+    "retryingNow": "Retrying automatically. The next attempt is under way or about to start.",
     "noRetry": "No retry is waiting. The next event is sent as usual.",
     "switchOffAt": "It is switched off automatically at failure number {{limit}} in a row."
   }

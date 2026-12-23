@@ -363,7 +363,7 @@ describe("a customer's standing orders", () => {
     await user.click(sheet.getByRole("button", { name: "Add a service" }));
     await user.click(sheet.getAllByRole("button", { name: /^Remove line/ })[0]);
     await user.type(sheet.getByLabelText("Service or fee"), "Delivery");
-    await user.type(sheet.getByLabelText("Net price"), "15");
+    await user.type(sheet.getByLabelText("Price before tax"), "15");
     await user.click(sheet.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
@@ -572,7 +572,7 @@ describe("a customer's standing orders", () => {
     const sheet = within(screen.getByRole("dialog"));
     await user.click(sheet.getByRole("combobox", { name: "Product" }));
     await user.type(
-      sheet.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      sheet.getByRole("textbox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
     const option = await sheet.findByRole("button", {
@@ -582,7 +582,7 @@ describe("a customer's standing orders", () => {
     expect(option).toHaveTextContent(/14[.,]00/);
 
     await user.click(sheet.getByRole("button", { name: "Add a service" }));
-    const price = sheet.getByLabelText("Net price");
+    const price = sheet.getByLabelText("Price before tax");
     expect(price.parentElement).toHaveTextContent("EUR");
   });
 });

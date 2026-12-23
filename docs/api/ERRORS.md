@@ -436,6 +436,7 @@ apart.
 | `DOCUMENT_TYPE_REQUIRES_SOURCE_LOCATION` | This document type needs a source location |
 | `DOCUMENT_TYPE_REQUIRES_TARGET_LOCATION` | This document type needs a target location |
 | `DOCUMENT_UNDO_BLOCKED` | This cannot be undone: {reason} Use “New correction” to change what is left instead. |
+| `DOCUMENT_UNDO_HELD_BY_OPEN_DOCUMENT` | This cannot be undone yet: document {number} holds what is left of it and is not posted. Finish or cancel that document first. |
 | `DOCUMENT_UNDO_HELD_GOODS` | This cannot be undone: part of the receipt is held back in quarantine. Use “New correction” to change what is on the shelf, and deal with the held goods separately. |
 | `DOCUMENT_UNDO_NOTHING_LEFT` | Everything this document posted has already been reversed |
 | `DOCUMENT_UNDO_POSTS_NOTHING` | This document only records goods another step already took — it moved no stock, so there is nothing to undo. |
@@ -522,6 +523,7 @@ apart.
 | `INVALID_API_KEY` | Invalid or expired API key |
 | `INVALID_COUNTRY_CODE` | Country must be a two-letter ISO 3166-1 alpha-2 code (e.g. PL). |
 | `INVALID_CURRENCY_CODE` | Currency must be a valid ISO 4217 code (e.g. PLN). |
+| `INVALID_DATE` | Invalid date format |
 | `INVALID_EMAIL` | Invalid email format |
 | `INVALID_INPUT` | Invalid input |
 | `INVALID_MAPPING_JSON` | Invalid mapping JSON |
@@ -647,7 +649,7 @@ apart.
 | `PASSWORD_NEEDS_DIGIT` | Password must contain at least one digit |
 | `PASSWORD_NEEDS_LOWERCASE` | Password must contain at least one lowercase letter |
 | `PASSWORD_NEEDS_UPPERCASE` | Password must contain at least one uppercase letter |
-| `PASSWORD_TOO_LONG` | Password may be at most {max_bytes} bytes long |
+| `PASSWORD_TOO_LONG` | Password may be at most {max_bytes} characters; an accented letter counts as two, a sign such as € as three, an emoji as four or more |
 | `PASSWORD_TOO_SHORT` | Password must be at least 8 characters |
 | `PASTED_TEXT_UNREADABLE` | The pasted text could not be read as a table. Paste rows copied from a spreadsheet, with the same number of columns in each. |
 | `PASTE_EMPTY` | No rows to import — paste at least a header row and one data row |

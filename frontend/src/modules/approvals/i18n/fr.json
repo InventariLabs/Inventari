@@ -324,9 +324,9 @@
   "documentSetup": {
     "consequenceGuarded": "Les documents des types listés ou au-dessus du seuil attendent une approbation ; tous les autres sont confirmés directement.",
     "consequenceNoWorkflow": "Les documents des types listés ou au-dessus du seuil sont refusés à la confirmation tant qu'un workflow d'approbation n'existe pas ; tous les autres sont confirmés directement.",
-    "consequenceNeedsWorkflow": "Les documents des types listés ou au-dessus du seuil nécessitent une approbation, qu'un workflow documentaire doit porter ; tous les autres sont confirmés directement.",
-    "consequenceWorkflowOnly": "Rien n'est configuré ici, donc le workflow documentaire actif fait attendre une approbation à chaque document confirmé.",
-    "consequenceNothing": "Rien n'est configuré ici et aucun workflow documentaire n'existe, donc les documents confirmés s'exécutent directement.",
+    "consequenceNeedsWorkflow": "Les documents des types listés ou au-dessus du seuil doivent être approuvés par un workflow d’approbation ; tous les autres sont confirmés directement.",
+    "consequenceWorkflowOnly": "Rien n’est configuré ici, mais un workflow d’approbation est actif : chaque document attend donc une approbation à sa confirmation.",
+    "consequenceNothing": "Rien n’est configuré ici et il n’y a aucun workflow d’approbation : les documents sont donc confirmés directement.",
     "workflowMissing": {
       "title": "L'approbation est exigée, mais rien ne l'applique",
       "description": "Aucun flux d'approbation n'existe pour les documents : la confirmation sera refusée. Créez le flux ou désactivez cette exigence.",

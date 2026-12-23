@@ -307,6 +307,7 @@
     "unitLabel": "Unidade",
     "unitLockedByStock": "A unidade fica bloqueada enquanto houver estoque: outra só mudaria o rótulo da quantidade.",
     "unitEmpty": "Escolher",
+    "unitUnset": "Unidade…",
     "templateUnitHint": "{{product}} é contado em {{unit}} — este registro usa essa unidade, a menos que você escolha outra.",
     "existingProducts": "Já nos seus produtos:",
     "unitsLoadFailed": "Não foi possível carregar as unidades, por isso não é possível escolher uma unidade."
@@ -400,10 +401,12 @@
     "barcode": "Código do produto",
     "generateCode": "Gerar código",
     "scanCode": "Escanear o código do produto",
-    "generateCodeHint": "“Gerar código” atribui um código interno que começa com 20, que nenhum fabricante usa. Só vale dentro da organização: mercadoria revendida por outras lojas precisa de um código registrado para venda.",
-    "internalCodeHint": "Um código que começa com 20 é um código interno. Só vale dentro da empresa que o atribuiu: mercadoria revendida por outras lojas precisa de um código registrado para venda.",
+    "generateCodeHint": "O produto não tem código? “Gerar código” cria um para as suas próprias etiquetas, não para mercadoria revendida por outras lojas.",
+    "internalCodeHint": "Um código interno: só vale na empresa que o atribuiu, não para mercadoria revendida por outras lojas.",
     "sku": "SKU",
     "serial_number": "Número de série",
+    "lot_name": "Lote",
+    "lotUnclearHint": "O código não mostra onde termina o número do lote, por isso não foi preenchido. Digite-o a partir da embalagem.",
     "purchasePricePer": "Preço de compra por 1 {{unit}}",
     "purchasePriceUnitHint": "Não é o valor pago pela quantidade inteira.",
     "purchasePriceCurrencyHint": "O preço guardado está em {{stored}}. Um preço introduzido aqui é guardado em {{current}} — os valores não são convertidos.",
@@ -622,7 +625,7 @@
     "runningLow": "Estoque baixo",
     "setToCurrent": "Usar a quantidade atual",
     "save": "Definir alerta",
-    "scopeNote": "O alerta pertence ao produto: ele é medido em relação a tudo o que você tem dele, não em relação a este registro.",
+    "scopeNote": "O alerta vale para o produto inteiro: ele conta o estoque de todos os locais.",
     "saveFailed": "Não foi possível salvar o alerta de estoque mínimo",
     "negative": "O limite de alerta não pode ser negativo."
   },
@@ -709,5 +712,11 @@
     "frozenExpiryHint_one": "Proposta a partir de quanto tempo dura congelado: {{count}} dia. Vazio mantém a data atual.",
     "frozenExpiryHint_other": "Proposta a partir de quanto tempo dura congelado: {{count}} dias. Vazio mantém a data atual."
   },
-  "loadFailed": "Não foi possível carregar os produtos."
+  "loadFailed": "Não foi possível carregar os produtos.",
+  "lotDate": {
+    "title": "Qual data de validade está certa?",
+    "message": "O lote {{lot}} de {{product}} já está registrado com a validade {{known}}. A nova mercadoria informa {{stated}}. O lote ficará com a data que você escolher.",
+    "keep": "Manter {{date}}",
+    "change": "Mudar para {{date}}"
+  }
 }

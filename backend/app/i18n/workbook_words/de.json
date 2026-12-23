@@ -24,6 +24,7 @@
     "purchasePrice": "Einkaufspreis pro Einheit",
     "description": "Beschreibung",
     "shelfLocation": "Regal / Position",
+    "opened": "Geöffnet",
     "currency": "Währung",
     "custom": "Eigenes Feld"
   },

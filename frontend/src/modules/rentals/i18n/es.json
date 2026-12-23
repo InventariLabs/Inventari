@@ -93,7 +93,7 @@
     "equipment": "Equipo",
     "empty": "Ningún equipo coincide con estos filtros.",
     "emptyHint": "Cambia arriba el filtro de modelo o categoría.",
-    "anyUnitNote": "La fila «cualquier unidad» es una reserva de un modelo: el sistema mantiene suficientes unidades libres y el escaneo al entregar elige la unidad concreta.",
+    "anyUnitNote": "«Cualquier unidad» es una reserva de un modelo; la unidad concreta se elige al entregar.",
     "noModel": "Sin modelo",
     "units_one": "{{count}} unidad",
     "units_other": "{{count}} unidades",
@@ -128,7 +128,7 @@
     "pickup": "Recogida",
     "return": "Devolución",
     "windowOrder": "La devolución es posterior a la recogida",
-    "bufferHint": "Entre dos reservas del mismo modelo el sistema deja las horas de margen fijadas para el modelo o su categoría.",
+    "bufferHint": "Tiempo que se deja libre alrededor de las reservas: {{rules}}",
     "what": "Qué",
     "noEquipment": "Aún no hay equipos para reservar",
     "noEquipmentHint": "Añade primero equipos; aparecerán aquí con sus unidades.",
@@ -245,7 +245,7 @@
     "scan": "Escanear",
     "scanPlaceholder": "Escanea un código, número de serie o etiqueta",
     "scanButton": "Escanear",
-    "scanHint": "El escaneo de una unidad del modelo correcto rellena la siguiente línea «cualquier unidad» y lo dice.",
+    "scanHint": "Escanee cualquier unidad del modelo para rellenar una línea «cualquier unidad».",
     "confirm": "Confirmar la entrega",
     "missing_one": "Confirmar la entrega (falta {{count}} línea)",
     "missing_other": "Confirmar la entrega (faltan {{count}} líneas)",
@@ -323,7 +323,7 @@
       },
       "borrower": {
         "title": "Prestatarios sin cuenta",
-        "body": "Una reserva puede ir a nombre de un socio, un miembro u otra persona. Un nombre con correo se guarda como socio, si puedes añadir socios, y reúne su historial."
+        "body": "Una reserva puede ir a nombre de un socio, un miembro u otra persona. Con su correo, y si puedes añadir socios, esa persona se guarda como socio y todas sus reservas quedan en un solo historial."
       }
     },
     "rulesTitle": "Reglas que mantiene el módulo",
@@ -341,6 +341,7 @@
   "errors": {
     "generic": "Algo salió mal. Inténtalo de nuevo.",
     "loadChoices": "No se pudieron cargar algunas opciones. Inténtalo de nuevo.",
+    "loadBuffers": "No se pudieron cargar las horas libres alrededor de las reservas.",
     "checkFailed": "La comprobación de disponibilidad falló. Inténtalo de nuevo.",
     "noWrite": "Tu cuenta puede ver los alquileres, pero no cambiarlos.",
     "loadBookingFailed": "No se pudo cargar esta reserva."

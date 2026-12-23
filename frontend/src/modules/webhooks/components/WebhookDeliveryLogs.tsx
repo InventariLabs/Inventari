@@ -178,9 +178,13 @@ function rowDetail(
 
   let change: string | undefined;
   if (isAmount(data.quantity)) {
-    change = t("delivery.change.amount", {
-      quantity: formatQuantityLocale(data.quantity),
-    });
+    const quantity = formatQuantityLocale(data.quantity);
+    // On these two the number is what was taken, not what the record holds.
+    change =
+      delivery.event_type === "item.used" ||
+      delivery.event_type === "item.disposed"
+        ? t("delivery.change.removed", { quantity })
+        : t("delivery.change.amount", { quantity });
   } else if (isAmount(changes.quantity)) {
     change = t("delivery.change.quantityNow", {
       quantity: formatQuantityLocale(changes.quantity),

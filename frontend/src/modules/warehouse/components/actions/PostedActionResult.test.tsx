@@ -181,9 +181,7 @@ describe("PostedActionResult", () => {
     await user.click(screen.getByRole("button", { name: "Undo issue" }));
 
     expect(
-      await screen.findByText(
-        /reversal COR\/2026\/002 posts when it is approved/,
-      ),
+      await screen.findByText(/the reversal posts when it is approved/),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Issued 2 lines" }),

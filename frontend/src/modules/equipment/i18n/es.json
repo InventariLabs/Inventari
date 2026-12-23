@@ -374,7 +374,7 @@
     "select_model": "Seleccionar modelo (opcional)",
     "no_model": "Crear desde cero",
     "empty": "Aún no hay modelos de equipo",
-    "empty_hint": "Los modelos son plantillas de activos predefinidas. Cuando estén disponibles, elija uno al añadir un activo.",
+    "empty_hint": "Un modelo reúne lo que comparten varios activos. Cree uno y elíjalo al añadir un activo.",
     "cloned": "Modelo clonado",
     "cloneFailed": "Error al clonar el modelo",
     "confirmDelete": "¿Eliminar el modelo «{{name}}»?",
@@ -542,7 +542,8 @@
     "removeImage": "Quitar la imagen",
     "image_from_model": "Esta es la foto del modelo. Sube una aquí para que esta unidad tenga la suya.",
     "guardName": "El formulario de activos",
-    "yes": "Sí"
+    "yes": "Sí",
+    "usefulLifeDefault": "Si queda vacío, se aplica el valor predeterminado de la categoría: {{value}}."
   },
   "templates": {
     "title": "Plantillas de documentos",
@@ -633,7 +634,6 @@
     },
     "table": {
       "name": "Categoría",
-      "code": "Código",
       "assets": "Activos",
       "fields": "Campos"
     }

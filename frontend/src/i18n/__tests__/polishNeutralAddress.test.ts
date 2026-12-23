@@ -51,6 +51,9 @@ describe("Polish catalogues", () => {
   it("do not repeat the word organization around the default organization name", () => {
     expect(plLauncher.launcher.createdOrganization).not.toMatch(/organizacj/i);
     expect(plLauncher.launcher.joinedOrganization).not.toMatch(/organizacj/i);
+    // The founder is told it was them; "Utworzono: X" names nobody.
+    expect(plLauncher.launcher.createdOrganization).toMatch(/\bCi\b/);
+    expect(plLauncher.launcher.joinedOrganization).toMatch(/^Masz /);
     // The invitation page says what the person is joining; the quoted name
     // follows "do organizacji", and the inviter is the subject.
     expect(plAuth.inviteContext).toContain("do organizacji „{{organization}}”");

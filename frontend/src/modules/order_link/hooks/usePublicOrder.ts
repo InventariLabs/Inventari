@@ -48,13 +48,19 @@ export function useRefusalText() {
 }
 
 // The page reports every refusal beside what was pressed, so none is a toast.
-export function useSendOrder(token: string) {
+export function useSendOrder(
+  token: string,
+  // Runs even when what sent the order is gone by the time it arrives.
+  delivered: (order: OrderToSend) => void,
+) {
   return useAppMutation(
     (order: OrderToSend) => publicOrderApi.send(token, order),
-    (client) =>
+    (client, _sent, order) => {
+      delivered(order);
       void client.invalidateQueries({
         queryKey: queryKeys.publicPage.read("order_link", token),
-      }),
+      });
+    },
     { silentError: true },
   );
 }

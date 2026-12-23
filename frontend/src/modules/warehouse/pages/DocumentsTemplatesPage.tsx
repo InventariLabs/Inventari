@@ -195,6 +195,10 @@ const PLACEHOLDER_DESCRIPTIONS = [
     descriptionKey: "templates.placeholders.partner.address",
   },
   {
+    key: "{{planned_date}}",
+    descriptionKey: "templates.placeholders.planned_date",
+  },
+  {
     key: "{{printed_reference}}",
     descriptionKey: "templates.placeholders.printed_reference",
   },

@@ -24,6 +24,7 @@
     "purchasePrice": "Cena zakupu za jednostkę",
     "description": "Opis",
     "shelfLocation": "Półka / pozycja",
+    "opened": "Otwarte",
     "currency": "Waluta",
     "custom": "Pole własne"
   },
