@@ -50,6 +50,17 @@ interface UnifiedFieldRendererProps {
   unitLocked?: boolean;
 }
 
+/** A refused control: marked, and pointing at the sentence that says why. */
+function refusedControl(error: string | undefined, messageId: string) {
+  return error
+    ? {
+        className: "border-red-300 bg-red-50",
+        "aria-invalid": true,
+        "aria-describedby": messageId,
+      }
+    : {};
+}
+
 /**
  * Whether the control says its own error, linked to itself. The wrapper
  * prints the message for every other renderer; printing it for these too
@@ -379,9 +390,10 @@ export default function UnifiedFieldRenderer({
                       onChange("quantity", val, false);
                     }}
                     placeholder={getPlaceholder(field, undefined, tDyn)}
-                    className={
-                      errors.quantity ? "border-red-300 bg-red-50" : ""
-                    }
+                    {...refusedControl(
+                      errors.quantity,
+                      `${fieldId(field)}-error`,
+                    )}
                   />
                 </div>
                 <div className="w-28 self-stretch">
@@ -415,7 +427,11 @@ export default function UnifiedFieldRenderer({
               )}
               {unitLocked && <UnitLockedHint />}
               {errors.quantity && (
-                <p className="text-xs text-red-600 font-medium">
+                <p
+                  id={`${fieldId(field)}-error`}
+                  role="alert"
+                  className="text-xs text-red-600 font-medium"
+                >
                   {errors.quantity}
                 </p>
               )}
