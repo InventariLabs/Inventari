@@ -69,7 +69,7 @@ const ROUTES: ListRoute[] = [
     record: testid("item-row"),
   },
   {
-    name: "products running low",
+    name: "products below their threshold",
     path: "/inventory/items?filter=low-stock",
     record: testid("item-row"),
   },
