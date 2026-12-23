@@ -21,13 +21,18 @@ from ._document_workflow_helpers import (
 from ._line_reversals import (
     applied_corrections_async,
     correctable_quantities_async,
+    line_holdings_async,
     reversible_quantities_async,
     stock_the_document_posted_was_used_async,
 )
 from ._over_receipt import assert_over_receipt_allowed_async
 from ._po_receipt_guard import order_line_remaining_async
 from ._types import CorrectionDelta
-from .document_numbering_service import generate_number, temporary_number
+from .document_numbering_service import (
+    generate_number,
+    is_temporary_number,
+    temporary_number,
+)
 from .document_profile_service import get_or_create_profile, resolve_document_currency
 from .document_type_config_service import get_type_config
 from .document_value_service import recompute_document_values
@@ -522,6 +527,35 @@ def _refuse_an_undo_of_held_goods(original: Document) -> None:
         raise ServiceRejectionError('document_undo_held_goods')
 
 
+async def _refuse_an_undo_of_claimed_goods(
+    db: AsyncSession, org_id: UUID, lines: list[DocumentLine]
+) -> None:
+    """Name the unposted document that holds what is left of *lines*.
+
+    It leaves nothing to undo while having reversed nothing.
+    """
+    holdings = await line_holdings_async(db, org_id, lines, unposted_first=True)
+    for line in lines:
+        holding = holdings.get(line.id)
+        if holding is None or holding.document is None or holding.pending <= 0:
+            continue
+        number = holding.document.number
+        sentence_key = None
+        if is_temporary_number(number):
+            sentence_key = (
+                'document_undo_held_by_draft_correction'
+                if holding.document.type == DocumentType.CORRECTION.value
+                else 'document_undo_held_by_draft_return'
+            )
+            # The tail is what the screens call a draft by.
+            number = number[-4:]
+        raise ServiceRejectionError(
+            'document_undo_held_by_open_document',
+            sentence_key=sentence_key,
+            number=number,
+        )
+
+
 async def _undo_document(
     db: AsyncSession,
     org_id: UUID,
@@ -603,6 +637,7 @@ async def _undo_document(
                 }
             )
     if not correction_lines:
+        await _refuse_an_undo_of_claimed_goods(db, org_id, original.lines)
         raise ServiceRejectionError('document_undo_nothing_left')
     if await stock_the_document_posted_was_used_async(db, org_id, original):
         raise ServiceRejectionError('document_undo_stock_used')

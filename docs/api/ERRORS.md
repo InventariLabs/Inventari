@@ -436,6 +436,7 @@ apart.
 | `DOCUMENT_TYPE_REQUIRES_SOURCE_LOCATION` | This document type needs a source location |
 | `DOCUMENT_TYPE_REQUIRES_TARGET_LOCATION` | This document type needs a target location |
 | `DOCUMENT_UNDO_BLOCKED` | This cannot be undone: {reason} Use “New correction” to change what is left instead. |
+| `DOCUMENT_UNDO_HELD_BY_OPEN_DOCUMENT` | This cannot be undone yet: document {number} holds what is left of it and is not posted. Finish or cancel that document first. |
 | `DOCUMENT_UNDO_HELD_GOODS` | This cannot be undone: part of the receipt is held back in quarantine. Use “New correction” to change what is on the shelf, and deal with the held goods separately. |
 | `DOCUMENT_UNDO_NOTHING_LEFT` | Everything this document posted has already been reversed |
 | `DOCUMENT_UNDO_POSTS_NOTHING` | This document only records goods another step already took — it moved no stock, so there is nothing to undo. |

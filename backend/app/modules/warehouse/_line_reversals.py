@@ -192,16 +192,20 @@ class CorrectableLine:
     held_by: HoldingDocument | None = None
 
 
-async def _line_holdings_async(
+async def line_holdings_async(
     db: AsyncSession,
     organization_id: UUID,
     original_lines: Sequence[DocumentLine],
+    *,
+    unposted_first: bool = False,
 ) -> dict[UUID, LineHolding]:
     """Name, per line, one restatement that already takes part of it, and sum
     the goods the restatements not yet applied still claim from its record.
 
     A draft wins over a completed document because it is the answer the
-    reader can still act on; among equals the newest is named. A correction
+    reader can still act on; among equals the newest is named. With
+    *unposted_first* any document not yet completed comes before a completed
+    one, for a caller that can only name what is still open. A correction
     that adds to the line holds nothing back and is skipped.
     """
     ids = [line.id for line in original_lines]
@@ -227,7 +231,14 @@ async def _line_holdings_async(
                 ),
             )
             .order_by(
-                case((Document.status == DocumentStatus.DRAFT.value, 0), else_=1),
+                case(
+                    (Document.status == DocumentStatus.DRAFT.value, 0),
+                    (
+                        Document.status == DocumentStatus.COMPLETED.value,
+                        2 if unposted_first else 1,
+                    ),
+                    else_=1,
+                ),
                 Document.created_at.desc(),
             )
         )
@@ -278,7 +289,7 @@ async def correctable_quantities_async(
     alone.
     """
     left = await reversible_quantities_async(db, organization_id, original_lines)
-    holdings = await _line_holdings_async(db, organization_id, original_lines)
+    holdings = await line_holdings_async(db, organization_id, original_lines)
     records = (
         await core_api.items.get_many_async(
             db,
