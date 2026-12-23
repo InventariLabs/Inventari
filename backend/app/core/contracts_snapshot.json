@@ -1450,6 +1450,39 @@
       },
       "kind": "model"
     },
+    "DrawQuestionDTO": {
+      "fields": {
+        "among_shelves": {
+          "required": false,
+          "type": "tuple[uuid.UUID, ...] | None"
+        },
+        "any_owner": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
+        "excluding_shelves": {
+          "required": false,
+          "type": "frozenset[uuid.UUID]"
+        },
+        "expires_from": {
+          "required": false,
+          "type": "datetime.date | None"
+        },
+        "lot_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "product_template_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "storage_location_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        }
+      },
+      "kind": "model"
+    },
     "EquipmentCheckinPayload": {
       "fields": {
         "assigned_to_name": {

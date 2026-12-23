@@ -23,6 +23,12 @@ says what the release does rather than what changed since them.
   assistant connected with a key loses access at once, and a key keeps the
   plain name of a permission whose module is off instead of an identifier such
   as `mcp_server:use`.
+- To do and a meal plan open faster on a busy installation. Both asked the
+  database again for every document, open order, waiting delivery, reorder
+  rule or meal; they now read them together, so what they show is the same and
+  the work no longer grows with each one. A module can ask the core the same
+  way: several locations, the shelves several zones draw from, the batches of
+  several products and the stock free for several draws, each in one call.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they

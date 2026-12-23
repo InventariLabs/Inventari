@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from decimal import Decimal
 from uuid import UUID
 
@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import ProductTemplateDTO, UomCategoryDTO, UomDTO
 from app.core.logging import get_logger
 from app.core.public_api._access import reads
+from app.services import uom_service
 
 logger = get_logger(__name__)
 
@@ -165,6 +166,18 @@ class CoreUomsAPI:
         from app.services.uom_service import to_canonical_measure_async
 
         measure = await to_canonical_measure_async(db, qty, uom)
+        return (measure.amount, measure.symbol) if measure else None
+
+    @reads
+    def canonical_measure(
+        self, qty: Decimal, uom: UomDTO | None, uoms: Iterable[UomDTO]
+    ) -> tuple[Decimal, str] | None:
+        """A quantity in its canonical unit, from units the caller has listed.
+
+        :meth:`to_canonical_measure_async` without its read, for code
+        restating many quantities. Pure computation (no I/O) — hence sync.
+        """
+        measure = uom_service.canonical_measure(qty, uom, uoms)
         return (measure.amount, measure.symbol) if measure else None
 
     @reads
