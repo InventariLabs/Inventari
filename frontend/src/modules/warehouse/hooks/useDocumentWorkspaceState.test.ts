@@ -1,11 +1,19 @@
-import { describe, expect, it } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { renderHook, act, waitFor } from "@testing-library/react";
+import { useIsFetching } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
 import {
   listedLineCount,
   useDocumentWorkspaceState,
 } from "./useDocumentWorkspaceState";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { documentLine, warehouseDocument } from "@/test/factories/documents";
+import { QueryWrapper } from "@/test/queryWrapper";
+import { server } from "@/test/mocks/server";
+import { serveLocations } from "@/test/serveLocations";
+
+const renderWorkspace = <T>(hook: () => T) =>
+  renderHook(hook, { wrapper: QueryWrapper });
 
 function makeDoc(overrides?: Partial<WarehouseDocument>): WarehouseDocument {
   return warehouseDocument({
@@ -33,7 +41,7 @@ function makeDoc(overrides?: Partial<WarehouseDocument>): WarehouseDocument {
 
 describe("useDocumentWorkspaceState", () => {
   it("defaults to IN type with one empty line when no document", () => {
-    const { result } = renderHook(() => useDocumentWorkspaceState({}));
+    const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
     expect(result.current.docType).toBe("IN");
     expect(result.current.lines).toHaveLength(1);
     expect(result.current.lines[0].name).toBe("");
@@ -42,7 +50,7 @@ describe("useDocumentWorkspaceState", () => {
 
   it("uses document type when document is provided", () => {
     const doc = makeDoc({ type: "OUT" });
-    const { result } = renderHook(() =>
+    const { result } = renderWorkspace(() =>
       useDocumentWorkspaceState({ document: doc }),
     );
     expect(result.current.docType).toBe("OUT");
@@ -50,7 +58,7 @@ describe("useDocumentWorkspaceState", () => {
   });
 
   it("uses initialType when no document", () => {
-    const { result } = renderHook(() =>
+    const { result } = renderWorkspace(() =>
       useDocumentWorkspaceState({ initialType: "INT" }),
     );
     expect(result.current.docType).toBe("INT");
@@ -80,7 +88,7 @@ describe("useDocumentWorkspaceState", () => {
         }),
       ],
     });
-    const { result } = renderHook(() =>
+    const { result } = renderWorkspace(() =>
       useDocumentWorkspaceState({ document: doc }),
     );
     expect(result.current.lines).toHaveLength(1);
@@ -93,7 +101,7 @@ describe("useDocumentWorkspaceState", () => {
 
   describe("requiresSource / requiresTarget / requiresPartner", () => {
     it("IN requires target and partner only", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
       );
       expect(result.current.requiresSource).toBe(false);
@@ -102,7 +110,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("OUT requires source and partner only", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
       expect(result.current.requiresSource).toBe(true);
@@ -111,7 +119,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("INT requires source and target, no partner", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "INT" }),
       );
       expect(result.current.requiresSource).toBe(true);
@@ -120,7 +128,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("PW requires target only", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "INTERNAL_IN" }),
       );
       expect(result.current.requiresSource).toBe(false);
@@ -129,7 +137,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("RW requires source only", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "INTERNAL_OUT" }),
       );
       expect(result.current.requiresSource).toBe(true);
@@ -138,7 +146,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("scrap requires the source place and no partner or target", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "SCRAP" }),
       );
       expect(result.current.requiresSource).toBe(true);
@@ -149,7 +157,7 @@ describe("useDocumentWorkspaceState", () => {
 
   describe("line operations", () => {
     it("appendLine adds a line after one the person has started", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() => result.current.updateLine(0, { name: "First" }));
       act(() =>
         result.current.appendLine({
@@ -166,13 +174,13 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("addEmptyLine adds a blank line", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() => result.current.addEmptyLine());
       expect(result.current.lines).toHaveLength(2);
     });
 
     it("removeLine removes by index", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() => result.current.updateLine(0, { name: "First" }));
       act(() =>
         result.current.appendLine({
@@ -191,14 +199,14 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("updateLine patches a line by index", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() => result.current.updateLine(0, { name: "Updated", quantity: 5 }));
       expect(result.current.lines[0].name).toBe("Updated");
       expect(result.current.lines[0].quantity).toBe(5);
     });
 
     it("addOrIncrementLine increments existing line by item_id", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() =>
         result.current.updateLine(0, { item_id: "item-1", quantity: 2 }),
       );
@@ -218,7 +226,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("addOrIncrementLine appends new line when no match", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() =>
         result.current.updateLine(0, { item_id: "item-1", quantity: 1 }),
       );
@@ -237,7 +245,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("a picked line merged into a scanned line drops the scan marker", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() =>
         result.current.appendLine({
           _key: "scan-1",
@@ -268,7 +276,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("a picked line merged into a summed row drops the summed marker", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() =>
         result.current.appendLine({
           _key: "sum-1",
@@ -298,7 +306,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("a scan merged into a picked line leaves the picked line unscanned", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() =>
         result.current.appendLine({
           _key: "pick-1",
@@ -330,7 +338,7 @@ describe("useDocumentWorkspaceState", () => {
 
   describe("consolidateLines", () => {
     it("merges duplicate lines with same item_id", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() =>
         result.current.updateLine(0, {
           item_id: "item-1",
@@ -359,7 +367,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("does not merge lines with different batch numbers", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() =>
         result.current.updateLine(0, {
           item_id: "item-1",
@@ -384,7 +392,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("does not merge lines that carry different fields of another module", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() =>
         result.current.updateLine(0, {
           item_id: "item-1",
@@ -412,7 +420,7 @@ describe("useDocumentWorkspaceState", () => {
 
   describe("other modules' fields", () => {
     it("keeps what each module writes, and sends it with the document", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       const key = result.current.lines[0]._key;
       act(() => result.current.updateLine(0, { name: "Widget" }));
       // Two modules writing in one go: neither loses the other's key.
@@ -439,7 +447,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("sends no fields at all on a new document nobody wrote any on", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() => result.current.updateLine(0, { name: "Widget" }));
 
       const payload = result.current.toCreatePayload();
@@ -449,7 +457,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("starts an edit from the fields the document has", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({
           document: makeDoc({
             meta_data: { customs: { entry: "PL-77" } },
@@ -473,7 +481,7 @@ describe("useDocumentWorkspaceState", () => {
 
   describe("toCreatePayload", () => {
     it("builds correct payload", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() => result.current.setPartnerId("partner-1"));
       act(() => result.current.setTargetLocationId("loc-1"));
       act(() => result.current.setNotes("test notes"));
@@ -489,7 +497,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("carries product_template_id and serial_number into the payload", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() =>
         result.current.updateLine(0, {
           name: "Widget",
@@ -504,14 +512,14 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("sends expected_quantity on a line", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       act(() => result.current.updateLine(0, { name: "Widget", quantity: 3 }));
       const payload = result.current.toCreatePayload();
       expect(payload.lines[0].expected_quantity).toBe(3);
     });
 
     it("omits empty strings as undefined", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       const payload = result.current.toCreatePayload();
       expect(payload.partner_id).toBeUndefined();
       expect(payload.scheduled_date).toBeUndefined();
@@ -521,7 +529,7 @@ describe("useDocumentWorkspaceState", () => {
 
   describe("validateForm (aggregate)", () => {
     it("includes partnerRequired when IN without partner", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
       );
       expect(result.current.validateForm()).toHaveProperty(
@@ -537,7 +545,7 @@ describe("useDocumentWorkspaceState", () => {
     // that shows its placeholder, and the form has to call that field
     // empty, the way the reader sees it.
     it("reports the partner field as empty when its value is not among the offered partners", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
       );
       act(() => result.current.setPartnerId("partner-gone"));
@@ -548,7 +556,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("accepts a partner the picker can offer, and one it has not decided on yet", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
       );
       act(() => result.current.setPartnerId("partner-1"));
@@ -561,7 +569,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("includes sourceLocationRequired when OUT without source", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
       act(() => result.current.setPartnerId("p1"));
@@ -572,7 +580,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("includes targetLocationRequired when IN without target", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
       );
       act(() => result.current.setPartnerId("p1"));
@@ -583,7 +591,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("includes lineNameRequired when line has no name or item_id", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
       );
       act(() => result.current.setPartnerId("p1"));
@@ -594,7 +602,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("returns an empty object when all required fields are filled", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
       );
       act(() => result.current.setPartnerId("p1"));
@@ -606,7 +614,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("includes itemIdRequiredForDispatch when OUT line has no item_id", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
       act(() => result.current.setPartnerId("p1"));
@@ -636,7 +644,7 @@ describe("useDocumentWorkspaceState", () => {
     ] as const)(
       "line of a %s document needs a record: %s",
       (type, needsRecord) => {
-        const { result } = renderHook(() =>
+        const { result } = renderWorkspace(() =>
           useDocumentWorkspaceState({ initialType: type }),
         );
         act(() => result.current.setPartnerId("p1"));
@@ -656,7 +664,7 @@ describe("useDocumentWorkspaceState", () => {
     );
 
     it("returns ALL applicable errors at once (full list)", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
       );
       // No partner, no target, line has no name and no item_id.
@@ -676,7 +684,7 @@ describe("useDocumentWorkspaceState", () => {
 
   describe("hasLines", () => {
     it("is true when lines exist", () => {
-      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      const { result } = renderWorkspace(() => useDocumentWorkspaceState({}));
       expect(result.current.hasLines).toBe(true);
     });
   });
@@ -693,7 +701,7 @@ describe("useDocumentWorkspaceState", () => {
     };
 
     it("goes when a scanned or chosen line arrives", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
       expect(result.current.lines).toHaveLength(1);
@@ -704,7 +712,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("goes when a quick-added line is appended", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
 
@@ -714,7 +722,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("stays when the person asks for another blank row", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
 
@@ -731,7 +739,7 @@ describe("useDocumentWorkspaceState", () => {
       ["an expiry date", { expiry_date: "2027-01-01" }],
       ["a note", { notes: "fragile" }],
     ])("does not take a row that only has %s typed in", (_label, patch) => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
       act(() => result.current.updateLine(0, patch));
@@ -743,7 +751,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("does not take a row somebody already filled in", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
       act(() =>
@@ -761,14 +769,14 @@ describe("useDocumentWorkspaceState", () => {
 
   describe("how many lines the list holds", () => {
     it("leaves out the untouched row a new form opens with", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
       expect(listedLineCount(result.current.lines)).toBe(0);
     });
 
     it("counts the opening row once somebody worked on it, cleared or not", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
       act(() => result.current.updateLine(0, { name: "Rice" }));
@@ -778,7 +786,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("counts the opening row once another module's field on it is filled", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "OUT" }),
       );
       const key = result.current.lines[0]._key;
@@ -802,7 +810,7 @@ describe("useDocumentWorkspaceState", () => {
     };
 
     it("refuses a line typed by hand, on the line", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "IN" }),
       );
       act(() => result.current.appendLine(typed));
@@ -813,7 +821,7 @@ describe("useDocumentWorkspaceState", () => {
     });
 
     it("takes the product the typed line was made into, at its price", () => {
-      const { result } = renderHook(() =>
+      const { result } = renderWorkspace(() =>
         useDocumentWorkspaceState({ initialType: "INTERNAL_IN" }),
       );
       act(() => result.current.appendLine(typed));
@@ -852,89 +860,166 @@ describe("a picked record standing off the source place", () => {
       ...(shelf ? { location_id: shelf } : {}),
     },
   });
-  const scrap = () =>
-    renderHook(() => useDocumentWorkspaceState({ initialType: "SCRAP" }));
-  const errorOf = (result: {
-    current: ReturnType<typeof useDocumentWorkspaceState>;
-  }) => {
+  const pickedLine = (key: string, shelf: string) => ({
+    _key: key,
+    batch_number: "",
+    expiry_date: "",
+    notes: "",
+    quantity: 1,
+    ...picked(shelf),
+  });
+  let requests: URLSearchParams[];
+  beforeEach(() => {
+    requests = serveLocations([
+      { id: "zone", name: "Zone" },
+      { id: "C", name: "Shelf C", parent_id: "zone" },
+      { id: "A", name: "Shelf A" },
+      { id: "B", name: "Shelf B" },
+    ]);
+  });
+  const workspace = (initialType = "SCRAP") =>
+    renderWorkspace(() => ({
+      ...useDocumentWorkspaceState({ initialType }),
+      fetching: useIsFetching(),
+    }));
+  type Result = ReturnType<typeof workspace>["result"];
+  const errorOf = (result: Result) => {
     const key = `line.${result.current.lines[0]._key}.item_id`;
     return {
       live: result.current.placeErrors[key],
       onPost: result.current.validateForm()[key],
     };
   };
+  const flagged = {
+    live: "errors.recordStandsElsewhere",
+    onPost: "errors.recordStandsElsewhere",
+  };
+  const clear = { live: undefined, onPost: undefined };
+  /** Every question put to the server has its answer on screen. */
+  const answered = async (result: Result, questions: number) => {
+    await waitFor(() => expect(requests).toHaveLength(questions));
+    await waitFor(() => expect(result.current.fetching).toBe(0));
+  };
 
-  it("is flagged once the place changes after the pick", () => {
-    const { result } = scrap();
+  it("is flagged once the place changes after the pick", async () => {
+    const { result } = workspace();
     act(() => result.current.setSourceLocationId("B"));
     act(() => result.current.updateLine(0, picked("B")));
-    expect(errorOf(result)).toEqual({ live: undefined, onPost: undefined });
+    expect(errorOf(result)).toEqual(clear);
 
     act(() => result.current.setSourceLocationId("A"));
-    expect(errorOf(result)).toEqual({
-      live: "errors.recordStandsElsewhere",
-      onPost: "errors.recordStandsElsewhere",
-    });
+    await waitFor(() => expect(errorOf(result)).toEqual(flagged));
   });
 
-  it("clears when the line is picked again under the new place", () => {
-    const { result } = scrap();
+  it("clears when the line is picked again under the new place", async () => {
+    const { result } = workspace();
     act(() => result.current.setSourceLocationId("B"));
     act(() => result.current.updateLine(0, picked("B")));
     act(() => result.current.setSourceLocationId("A"));
+    await waitFor(() => expect(errorOf(result)).toEqual(flagged));
+
     act(() => result.current.updateLine(0, picked("A")));
-    expect(errorOf(result)).toEqual({ live: undefined, onPost: undefined });
+    expect(errorOf(result)).toEqual(clear);
   });
 
-  it("is not flagged for a shelf below the zone it was picked under", () => {
-    const { result } = scrap();
+  it("is not flagged for a shelf below the chosen zone, wherever it was picked", async () => {
+    const { result } = workspace();
+    act(() => result.current.setSourceLocationId("C"));
+    act(() => result.current.updateLine(0, picked("C")));
     act(() => result.current.setSourceLocationId("zone"));
-    act(() => result.current.updateLine(0, picked("zone-shelf")));
-    expect(errorOf(result)).toEqual({ live: undefined, onPost: undefined });
+    await answered(result, 1);
+    expect(requests[0].get("under")).toBe("zone");
+    expect(errorOf(result)).toEqual(clear);
+
+    act(() => result.current.setSourceLocationId("A"));
+    await waitFor(() => expect(errorOf(result)).toEqual(flagged));
+  });
+
+  it("keeps an answer while another line is being asked about", async () => {
+    const { result } = workspace();
+    act(() => result.current.setSourceLocationId("A"));
+    act(() => result.current.updateLine(0, picked("B")));
+    await waitFor(() => expect(errorOf(result)).toEqual(flagged));
+
+    act(() => result.current.appendLine(pickedLine("second", "C")));
+    expect(errorOf(result)).toEqual(flagged);
   });
 
   it.each([
-    ["the chosen place", "A", undefined],
-    ["another place", "B", "errors.recordStandsElsewhere"],
-  ])("picked before any place was chosen, at %s", (_where, shelf, expected) => {
-    const { result } = scrap();
-    act(() => result.current.updateLine(0, picked(shelf)));
+    ["the chosen place", "A", clear],
+    ["another place", "B", flagged],
+  ])(
+    "picked before any place was chosen, at %s",
+    async (_where, shelf, expected) => {
+      const { result } = workspace();
+      act(() => result.current.updateLine(0, picked(shelf)));
+      act(() => result.current.setSourceLocationId("A"));
+      await waitFor(() => expect(errorOf(result)).toEqual(expected));
+    },
+  );
+
+  it("is flagged for a scanned line too", async () => {
+    const { result } = workspace();
+    act(() => result.current.setSourceLocationId("B"));
+    act(() => result.current.addOrIncrementLine(pickedLine("scanned", "B")));
     act(() => result.current.setSourceLocationId("A"));
-    expect(errorOf(result)).toEqual({ live: expected, onPost: expected });
+    await waitFor(() => expect(errorOf(result)).toEqual(flagged));
   });
 
-  it("is flagged for a scanned line too", () => {
-    const { result } = scrap();
-    act(() => result.current.setSourceLocationId("B"));
-    act(() =>
-      result.current.addOrIncrementLine({
-        _key: "scanned",
-        batch_number: "",
-        expiry_date: "",
-        notes: "",
-        quantity: 1,
-        ...picked("B"),
+  it("refuses to be sent while the server has not said where the shelf lies", async () => {
+    let answer: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.get("/api/v1/locations", async () => {
+        await held;
+        return HttpResponse.json({
+          items: [],
+          total: 0,
+          limit: 200,
+          offset: 0,
+          has_more: false,
+        });
       }),
     );
-    act(() => result.current.setSourceLocationId("A"));
-    expect(errorOf(result).live).toBe("errors.recordStandsElsewhere");
-  });
-
-  it("is not flagged for a line whose shelf is unknown", () => {
-    const { result } = scrap();
-    act(() => result.current.setSourceLocationId("B"));
-    act(() => result.current.updateLine(0, picked(null)));
-    act(() => result.current.setSourceLocationId("A"));
-    expect(errorOf(result)).toEqual({ live: undefined, onPost: undefined });
-  });
-
-  it("is not asked of a receipt, which takes nothing off a shelf", () => {
-    const { result } = renderHook(() =>
-      useDocumentWorkspaceState({ initialType: "IN" }),
-    );
+    const { result } = workspace();
     act(() => result.current.setSourceLocationId("B"));
     act(() => result.current.updateLine(0, picked("B")));
     act(() => result.current.setSourceLocationId("A"));
-    expect(errorOf(result).live).toBeUndefined();
+    await waitFor(() => expect(result.current.fetching).toBe(1));
+    const key = `line.${result.current.lines[0]._key}.item_id`;
+
+    expect(result.current.validateForm()[key]).toBe(
+      "errors.recordPlaceChecking",
+    );
+
+    act(() => answer());
+    await waitFor(() => expect(errorOf(result)).toEqual(flagged));
+  });
+
+  it("does not hold a line whose shelf is the chosen place", () => {
+    const { result } = workspace();
+    act(() => result.current.setSourceLocationId("A"));
+    act(() => result.current.updateLine(0, picked("A")));
+    expect(errorOf(result)).toEqual(clear);
+  });
+
+  it("is not flagged for a line whose shelf is unknown", () => {
+    const { result } = workspace();
+    act(() => result.current.setSourceLocationId("B"));
+    act(() => result.current.updateLine(0, picked(null)));
+    act(() => result.current.setSourceLocationId("A"));
+    expect(errorOf(result)).toEqual(clear);
+    expect(requests).toHaveLength(0);
+  });
+
+  it("is not asked of a receipt, which takes nothing off a shelf", () => {
+    const { result } = workspace("IN");
+    act(() => result.current.setSourceLocationId("B"));
+    act(() => result.current.updateLine(0, picked("B")));
+    act(() => result.current.setSourceLocationId("A"));
+    expect(errorOf(result)).toEqual(clear);
+    expect(requests).toHaveLength(0);
   });
 });

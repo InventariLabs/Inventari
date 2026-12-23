@@ -387,6 +387,7 @@
     "lineNameRequired": "Cada línea manual requiere un nombre de artículo",
     "itemIdRequiredForDispatch": "Esta línea debe indicar el stock del que sale: elígelo en la ubicación de origen",
     "recordStandsElsewhere": "Este stock está en una ubicación distinta de la elegida: vuelve a elegir la línea en la ubicación elegida o cambia la ubicación",
+    "recordPlaceChecking": "Aún se está comprobando dónde está este stock: inténtalo de nuevo en un momento",
     "createFailed": "Error al crear documento",
     "changedMeanwhile": "Otra persona guardó este documento mientras lo editabas. Actualiza para abrir lo que guardó; lo que escribiste en este formulario no se guarda.",
     "updateFailed": "Error al actualizar documento",

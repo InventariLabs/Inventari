@@ -4,6 +4,10 @@ import { renderHook, act } from "@testing-library/react";
 import { documentLine } from "@/test/factories/documents";
 import { useDocumentWorkspaceState } from "./useDocumentWorkspaceState";
 import type { WarehouseDocument } from "../types";
+import { QueryWrapper } from "@/test/queryWrapper";
+
+const renderWorkspace = <T,>(hook: () => T) =>
+  renderHook(hook, { wrapper: QueryWrapper });
 
 /**
  * The update payload spells "clear" as null, not as a key left out.
@@ -29,7 +33,9 @@ const draft = (patch: Partial<WarehouseDocument>): WarehouseDocument =>
   }) as unknown as WarehouseDocument;
 
 const render = (document: WarehouseDocument) =>
-  renderHook(() => useDocumentWorkspaceState({ initialType: "IN", document }));
+  renderWorkspace(() =>
+    useDocumentWorkspaceState({ initialType: "IN", document }),
+  );
 
 describe("useDocumentWorkspaceState — the update payload", () => {
   it("sends a cleared field as null, not as a key that is missing", () => {

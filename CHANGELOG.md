@@ -347,11 +347,13 @@ says what the release does rather than what changed since them.
   Scanning a product or a record's label into a write-off names the place
   its stock stands, as picking it from the search does. A record's label
   from outside the document's place is refused with where the record
-  stands, as a product's code there already was. A line picked
-  from one place says so at once when the document's place is changed,
-  and the document is not saved until the line is picked again, instead
-  of showing one shelf's stock while the goods leave from another. This
-  holds for dispatches and transfers too. **Breaking** for
+  stands, as a product's code there already was. The document's place may
+  be one with others inside it, such as a zone or a warehouse: a write-off
+  from it takes each line from where its goods stand. When the document's
+  place is changed to one that does not hold a line's goods, the line says
+  so at once, and the document is not saved until the line is picked again,
+  instead of showing one shelf's stock while the goods leave from another.
+  This holds for dispatches and transfers too. **Breaking** for
   API clients and modules that create write-offs: `source_location_id` is
   now required.
 - Order link page: orders that wait for confirmation now stand above the

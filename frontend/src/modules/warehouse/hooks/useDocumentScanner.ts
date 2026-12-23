@@ -5,11 +5,11 @@ import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import { useScanCamera } from "@/hooks/useScanCamera";
 import { useScanResolver } from "@/hooks/useScanResolver";
+import { placesInsideSource } from "@/modules/warehouse/hooks/useShelvesOffSource";
 import {
   onHandOfRecord,
   type OnHand,
 } from "@/modules/shared/components/OnHandNote";
-import { storagesApi } from "@/lib/api/storages";
 import { formatQuantityLocale } from "@/utils/formatters";
 import { scanSubjectKind } from "@/lib/scan/scanSubject";
 import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
@@ -161,31 +161,6 @@ function recordForLine(
       .map((p) => `${p.name} (${formatQuantityLocale(p.quantity)})`)
       .join(", "),
   };
-}
-
-/**
- * Which of the places a scanned product stands on lie inside the source.
- *
- * Asked of the server for just those places: a zone's shelves are not
- * downloaded to answer it. A source that is itself a shelf has nothing below
- * it, so nothing is asked.
- */
-async function placesInsideSource(
-  places: readonly string[],
-  sourceId: string | null | undefined,
-): Promise<ReadonlySet<string> | undefined> {
-  if (!sourceId) return undefined;
-  const standing = [...new Set(places.filter((id) => id !== sourceId))];
-  if (standing.length === 0) return undefined;
-  const found = await storagesApi.getPage({
-    under: sourceId,
-    ids: standing,
-    usage: "all",
-    include_archived: true,
-    counts: false,
-    limit: 200,
-  });
-  return new Set(found.items.map((place) => place.id));
 }
 
 /** Why a scan into a dispatch found no record to name. */
