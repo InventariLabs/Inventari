@@ -118,6 +118,7 @@ async def _period_history(
         period.organization_id,
         AuditTargetType.INVENTORY_PERIOD,
         period.id,
+        limit=None,
     )
     users = await core_api.users.get_by_ids_async(
         db, period.organization_id, [e.user_id for e in entries if e.user_id]

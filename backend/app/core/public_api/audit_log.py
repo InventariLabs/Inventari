@@ -114,9 +114,12 @@ class CoreAuditLogAPI:
         target_type: str,
         target_id: UUID,
         *,
-        limit: int = 200,
+        limit: int | None = 200,
     ) -> list[AuditLogDTO]:
-        """Return audit entries for one (target_type, target_id), newest first."""
+        """Return audit entries for one (target_type, target_id), newest first.
+
+        ``limit=None`` returns all of them.
+        """
         entries = await audit_service.list_for_target_async(
             db,
             organization_id,

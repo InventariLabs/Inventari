@@ -585,16 +585,21 @@ async def list_for_target_async(
     target_type: str,
     target_id: uuid.UUID,
     *,
-    limit: int = 200,
+    limit: int | None = 200,
 ) -> list[AuditLog]:
-    """Return audit entries for one specific (target_type, target_id)."""
+    """Return audit entries for one specific (target_type, target_id).
+
+    ``limit=None`` returns every entry, for a reader whose answer is the whole
+    sequence rather than the latest few.
+    """
     stmt = (
         select(AuditLog)
         .where(AuditLog.organization_id == organization_id)
         .where(AuditLog.target_type == target_type)
         .where(AuditLog.target_id == target_id)
         .order_by(AuditLog.created_at.desc())
-        .limit(limit)
     )
+    if limit is not None:
+        stmt = stmt.limit(limit)
     result = await db.execute(stmt)
     return list(result.scalars().all())
