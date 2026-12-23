@@ -213,6 +213,56 @@ class TestTheHeldQuantityIsPrinted:
 
         assert (words in html) is (held == '6.000')
 
+    @pytest.mark.parametrize(
+        ('template', 'lang', 'words'),
+        [
+            ('standard.html', 'en', 'Damage · Shortage: 3'),
+            ('pl_pz.html', 'pl', 'Uszkodzenie · Niedobór: 3'),
+        ],
+    )
+    @pytest.mark.parametrize(
+        ('status', 'done', 'held', 'said'),
+        [
+            ('COMPLETED', '7', '2', True),
+            ('COMPLETED', '10', '2', False),
+            ('COMPLETED', '7', '0', False),
+            # Still being counted: what is missing is work left.
+            ('CONFIRMED', '7', '2', False),
+        ],
+    )
+    def test_goods_missing_beside_the_held_ones_are_named_a_shortage(
+        self,
+        template: str,
+        lang: str,
+        words: str,
+        status: str,
+        done: str,
+        held: str,
+        said: bool,
+    ) -> None:
+        doc = Document(
+            organization_id=UUID('00000000-0000-0000-0000-000000000001'),
+            type='IN',
+            number='DOC/2026/001',
+            status=status,
+            lines=[
+                DocumentLine(
+                    line_number=1,
+                    name='Allspice',
+                    expected_quantity=Decimal('10'),
+                    done_quantity=Decimal(done),
+                    held_quantity=Decimal(held),
+                    discrepancy_code='DAMAGE',
+                )
+            ],
+        )
+
+        html = _svc.render_filesystem_template(
+            template, build_pdf_context(doc, None, lang=lang)
+        )
+
+        assert (words in html) is said
+
 
 @pytest.mark.unit
 class TestFooterStaysInsideTheColumn:

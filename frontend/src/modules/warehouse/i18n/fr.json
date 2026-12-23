@@ -1438,6 +1438,8 @@
       "over": "{{quantity}} de plus que commandé.",
       "expected": "Attendu {{quantity}}",
       "shortOfExpected": "{{quantity}} de moins que prévu.",
+      "shortBesideHeld": "La marchandise manquante est enregistrée comme un manque et reste attendue. Le motif ci-dessus ne concerne que la marchandise en quarantaine.",
+      "countNotSaved": "Votre comptage ({{counted}}) n'a pas été enregistré, car cette réception attend une approbation. Une fois approuvée, recomptez toute la livraison depuis le début.",
       "overExpected": "{{quantity}} de plus que prévu.",
       "putOn": "À ranger sur",
       "elsewhere": "Je le range ailleurs",

@@ -3388,18 +3388,44 @@ describe("ReceiveGoodsPage", () => {
         .mockResolvedValue({ id: "doc-9", status: "CONFIRMED" });
     });
 
-    it("puts the cursor in the scan field without moving the page to it", () => {
+    it("puts the cursor in the scan field, keeping it clear of the tab bar until the reader acts", () => {
       // A phone draws the field below the fold: a focus that scrolls opens the
       // page with its title and the choice of the goods' source off screen.
+      const realObserver = globalThis.ResizeObserver;
+      const grown: (() => void)[] = [];
+      const disconnect = vi.fn(() => grown.splice(0));
+      globalThis.ResizeObserver = class implements ResizeObserver {
+        constructor(private readonly tell: ResizeObserverCallback) {}
+        observe(target: Element) {
+          if (target === document.body) grown.push(() => this.tell([], this));
+        }
+        unobserve() {}
+        disconnect = disconnect;
+      };
       const focus = vi.spyOn(HTMLInputElement.prototype, "focus");
-      renderPage();
+      const scroll = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+      try {
+        renderPage();
 
-      const scan = screen.getByRole("combobox", {
-        name: "Scan or search a product",
-      });
-      expect(scan).toHaveFocus();
-      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
-      focus.mockRestore();
+        const scan = screen.getByRole("combobox", {
+          name: "Scan or search a product",
+        });
+        expect(scan).toHaveFocus();
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+
+        // The page grows as its parts load.
+        expect(grown).toHaveLength(1);
+        grown[0]();
+        expect(scroll.mock.contexts).toEqual([scan]);
+        expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+
+        fireEvent.touchStart(document.body);
+        expect(grown).toHaveLength(0);
+      } finally {
+        globalThis.ResizeObserver = realObserver;
+        focus.mockRestore();
+        scroll.mockRestore();
+      }
     });
 
     it("puts what the order expects above the question the order has answered", async () => {
