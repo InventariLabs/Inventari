@@ -1320,6 +1320,7 @@
       "lowProducts_one": "{{count}} producto con stock bajo",
       "lowProducts_other": "{{count}} productos con stock bajo",
       "quiet": "Todo bajo control",
+      "emptyHint": "Lo que requiera atención aparecerá aquí cuando haya productos.",
       "unavailable": "No se pudo cargar lo que necesita atención, así que esto no significa que todo esté bien.",
       "summaryInAll": "En total: {{summary}}",
       "cardShown_one": "{{shown}} de {{count}} registro en esta tarjeta",

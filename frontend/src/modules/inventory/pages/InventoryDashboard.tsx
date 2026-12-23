@@ -70,7 +70,7 @@ export default function InventoryDashboard() {
     // levels; the rest of the tree is not this screen's business.
     depth: 2,
   });
-  const { data: totals } = useItemAggregates({
+  const { data: totals, isPending: areTotalsPending } = useItemAggregates({
     exclude_module_contexts: excludeModuleContexts,
   });
   // The same one level the storages list shows as cards, shared with it so
@@ -103,11 +103,15 @@ export default function InventoryDashboard() {
         ? t("common:dashboard.inPlaces", { count: holding })
         : null;
   const holdings = [products, places].filter(Boolean).join(" ");
-  // The quiet line says what the workspace holds in all, so an all-clear is
-  // not read as an empty workspace.
-  const summary = holdings
-    ? t("common:dashboard.attention.summaryInAll", { summary: holdings })
-    : undefined;
+  // "All under control" is a claim about products: with none there is nothing
+  // to be well, so the quiet line says that instead.
+  const noProducts = totals?.product_count === 0;
+  // Otherwise it says what the workspace holds in all.
+  const summary = noProducts
+    ? t("common:dashboard.attention.emptyHint")
+    : holdings
+      ? t("common:dashboard.attention.summaryInAll", { summary: holdings })
+      : undefined;
 
   return (
     <div className="space-y-6">
@@ -139,11 +143,15 @@ export default function InventoryDashboard() {
         ]}
         summary={summary}
         quiet={{
-          okText: t("common:dashboard.attention.quiet"),
+          okText: noProducts
+            ? t("items:empty.title")
+            : t("common:dashboard.attention.quiet"),
+          neutral: noProducts,
           linkLabel: t("common:dashboard.products"),
           linkHref: "/inventory/items",
         }}
-        loading={attention.isLoading}
+        // Until the totals answer, nobody knows which of the two lines is true.
+        loading={attention.isLoading || areTotalsPending}
         unavailable={
           attention.isError
             ? {

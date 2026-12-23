@@ -1322,6 +1322,7 @@
       "lowProducts_one": "{{count}} produto com estoque baixo",
       "lowProducts_other": "{{count}} produtos com estoque baixo",
       "quiet": "Tudo sob controle",
+      "emptyHint": "O que precisar de atenção aparecerá aqui quando houver produtos.",
       "unavailable": "Não foi possível carregar o que precisa de atenção, então isto não é um sinal de que está tudo bem.",
       "summaryInAll": "No total: {{summary}}",
       "cardShown_one": "{{shown}} de {{count}} registo neste cartão",

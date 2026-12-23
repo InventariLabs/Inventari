@@ -1320,6 +1320,7 @@
       "lowProducts_one": "{{count}} Produkt mit niedrigem Bestand",
       "lowProducts_other": "{{count}} Produkte mit niedrigem Bestand",
       "quiet": "Alles unter Kontrolle",
+      "emptyHint": "Sobald es Produkte gibt, steht hier, was Aufmerksamkeit braucht.",
       "unavailable": "Was Aufmerksamkeit braucht, konnte nicht geladen werden — das ist keine Entwarnung.",
       "summaryInAll": "Insgesamt: {{summary}}",
       "cardShown_one": "{{shown}} von {{count}} Datensatz auf dieser Karte",

@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Statistics no longer says the stock looks good while a product is running
+  low. With no other alert, *Analytics* names how many products are low on
+  stock and links to them.
+- The inventory overview says "No products" when there are none, where it
+  showed a green "All under control", and a place that holds nothing says the
+  same instead of "In order". A module that draws `AttentionCard` can ask for
+  this line without the green check with `quiet.neutral`.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.

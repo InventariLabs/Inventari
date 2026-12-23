@@ -412,6 +412,64 @@ describe("StatsPage", () => {
     expect(screen.queryByText("Total spent")).not.toBeInTheDocument();
   });
 
+  describe("the analytics tab with no alerts", () => {
+    const stockIs = (totalItems: number, lowStock: number) =>
+      server.use(
+        http.get("/api/v1/stats/overview", () =>
+          HttpResponse.json({
+            total_items: totalItems,
+            total_value: null,
+            expiring_soon: 0,
+            expired: 0,
+            low_stock: lowStock,
+            currency: "PLN",
+          }),
+        ),
+        http.get("/api/v1/items/attention-counts", () =>
+          HttpResponse.json({
+            expired: 0,
+            expiring_soon: 0,
+            low_stock: lowStock,
+            records: Math.min(totalItems, lowStock),
+          }),
+        ),
+      );
+    const allClear = "No alerts - your inventory looks good!";
+    const nothingYet = /^Nothing to check yet/;
+
+    // A used-up product is short with no record left on a shelf.
+    it.each([1, 0])(
+      "names the short product instead of an all-clear (%i records)",
+      async (totalItems) => {
+        stockIs(totalItems, 1);
+        renderAnalytics(false);
+
+        expect(
+          await screen.findByRole("link", { name: "1 product low on stock" }),
+        ).toHaveAttribute("href", "/inventory/items?filter=low-stock");
+        expect(screen.getByText("No other alerts.")).toBeInTheDocument();
+        expect(screen.queryByText(allClear)).not.toBeInTheDocument();
+        expect(screen.queryByText(nothingYet)).not.toBeInTheDocument();
+      },
+    );
+
+    it("gives the all-clear when no product is short", async () => {
+      stockIs(3, 0);
+      renderAnalytics(false);
+
+      expect(await screen.findByText(allClear)).toBeInTheDocument();
+      expect(screen.queryByText("No other alerts.")).not.toBeInTheDocument();
+    });
+
+    it("says there is nothing to check when nothing is held", async () => {
+      stockIs(0, 0);
+      renderAnalytics(false);
+
+      expect(await screen.findByText(nothingYet)).toBeInTheDocument();
+      expect(screen.queryByText(allClear)).not.toBeInTheDocument();
+    });
+  });
+
   it("shows the analytics money surfaces when the setting is on", async () => {
     renderAnalytics(true);
 

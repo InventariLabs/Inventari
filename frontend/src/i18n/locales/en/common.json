@@ -1320,6 +1320,7 @@
       "lowProducts_one": "{{count}} product low on stock",
       "lowProducts_other": "{{count}} products low on stock",
       "quiet": "All under control",
+      "emptyHint": "What needs attention will show here once there are products.",
       "unavailable": "What needs attention could not be loaded, so this is not an all-clear.",
       "summaryInAll": "In all: {{summary}}",
       "cardShown_one": "{{shown}} of {{count}} record on this card",

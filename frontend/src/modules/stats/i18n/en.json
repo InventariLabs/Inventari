@@ -94,6 +94,7 @@
       },
       "batch": "Batch {{lot}}",
       "noAlerts": "No alerts - your inventory looks good!",
+      "noOtherAlerts": "No other alerts.",
       "noData": "Nothing to check yet — add items and alerts will follow"
     },
     "forecast": {
