@@ -826,6 +826,14 @@ describe("a picked record standing off the source place", () => {
       ...(shelf ? { location_id: shelf } : {}),
     },
   });
+  const pickedLine = (key: string, shelf: string) => ({
+    _key: key,
+    batch_number: "",
+    expiry_date: "",
+    notes: "",
+    quantity: 1,
+    ...picked(shelf),
+  });
   let requests: URLSearchParams[];
   beforeEach(() => {
     requests = serveLocations([
@@ -899,9 +907,7 @@ describe("a picked record standing off the source place", () => {
     act(() => result.current.updateLine(0, picked("B")));
     await waitFor(() => expect(errorOf(result)).toEqual(flagged));
 
-    act(() =>
-      result.current.appendLine({ _key: "second", ...picked("C") } as never),
-    );
+    act(() => result.current.appendLine(pickedLine("second", "C")));
     expect(errorOf(result)).toEqual(flagged);
   });
 
@@ -921,16 +927,7 @@ describe("a picked record standing off the source place", () => {
   it("is flagged for a scanned line too", async () => {
     const { result } = workspace();
     act(() => result.current.setSourceLocationId("B"));
-    act(() =>
-      result.current.addOrIncrementLine({
-        _key: "scanned",
-        batch_number: "",
-        expiry_date: "",
-        notes: "",
-        quantity: 1,
-        ...picked("B"),
-      }),
-    );
+    act(() => result.current.addOrIncrementLine(pickedLine("scanned", "B")));
     act(() => result.current.setSourceLocationId("A"));
     await waitFor(() => expect(errorOf(result)).toEqual(flagged));
   });

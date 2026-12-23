@@ -304,6 +304,14 @@ function shelfOf(line: ReceiptDraftLine): string | undefined {
   return (line.item_id && line.onHand?.location_id) || undefined;
 }
 
+/** The shelves the lines take from; a type that takes from no place has none. */
+function shelvesTakenFrom(
+  lines: ReceiptDraftLine[],
+  requiresSource: boolean,
+): string[] {
+  return requiresSource ? lines.flatMap((line) => shelfOf(line) ?? []) : [];
+}
+
 export function useDocumentWorkspaceState({
   document,
   initialType,
@@ -463,7 +471,7 @@ export function useDocumentWorkspaceState({
   // from the shelf of the record its line names; a zone holds the shelves
   // below it.
   const shelvesOffSource = useShelvesOffSource(
-    requiresSource ? lines.flatMap((line) => shelfOf(line) ?? []) : [],
+    shelvesTakenFrom(lines, requiresSource),
     sourceLocationId,
   );
 

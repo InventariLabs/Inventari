@@ -110,9 +110,9 @@ def _correction_landing_location(
         return landed or doc.target_location_id or item_location
     if dt.is_dispatch(original_type) or dt.is_scrap(original_type):
         # A write-off leaves by the shelf it recorded, else the one its
-        # document names. The record's own place is the wrong answer once it was emptied and filed under
-        # Consumed — a correction of it would credit a place stock does not
-        # stand in.
+        # document names. The record's own place is the wrong answer once it
+        # was emptied and filed under Consumed — a correction of it would
+        # credit a place stock does not stand in.
         return landed or doc.source_location_id or item_location
     return landed or item_location
 
