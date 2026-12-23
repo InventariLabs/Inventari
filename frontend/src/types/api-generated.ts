@@ -31087,6 +31087,11 @@ export interface components {
             label: string | null;
             /** Document Count */
             document_count: number;
+            /**
+             * Documents Not Counted
+             * @default 0
+             */
+            documents_not_counted: number;
             /** Total Net */
             total_net: string | null;
             /** Total Tax */
@@ -31134,6 +31139,11 @@ export interface components {
         RegisterSummary: {
             /** Total Documents */
             total_documents: number;
+            /**
+             * Documents Not Counted
+             * @default 0
+             */
+            documents_not_counted: number;
             /** Total Net */
             total_net: string | null;
             /** Total Tax */
@@ -61478,7 +61488,7 @@ export interface operations {
                 date_to: string;
                 /** @description Filter by document type */
                 type?: string | null;
-                /** @description Filter by status, default COMPLETED */
+                /** @description List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones. */
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;
@@ -61520,7 +61530,7 @@ export interface operations {
                 date_to: string;
                 /** @description Filter by document type */
                 type?: string | null;
-                /** @description Filter by status, default COMPLETED */
+                /** @description List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones. */
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;
@@ -61568,7 +61578,7 @@ export interface operations {
                 date_to: string;
                 /** @description Filter by document type */
                 type?: string | null;
-                /** @description Filter by status, default COMPLETED */
+                /** @description List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones. */
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;

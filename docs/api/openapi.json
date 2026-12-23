@@ -46407,10 +46407,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by status, default COMPLETED",
+              "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones.",
               "title": "Status"
             },
-            "description": "Filter by status, default COMPLETED"
+            "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones."
           },
           {
             "name": "partner_id",
@@ -46559,10 +46559,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by status, default COMPLETED",
+              "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones.",
               "title": "Status"
             },
-            "description": "Filter by status, default COMPLETED"
+            "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones."
           },
           {
             "name": "partner_id",
@@ -46760,10 +46760,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by status, default COMPLETED",
+              "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones.",
               "title": "Status"
             },
-            "description": "Filter by status, default COMPLETED"
+            "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones."
           },
           {
             "name": "partner_id",
@@ -100476,6 +100476,11 @@
             "type": "integer",
             "title": "Document Count"
           },
+          "documents_not_counted": {
+            "type": "integer",
+            "title": "Documents Not Counted",
+            "default": 0
+          },
           "total_net": {
             "anyOf": [
               {
@@ -100592,6 +100597,11 @@
           "total_documents": {
             "type": "integer",
             "title": "Total Documents"
+          },
+          "documents_not_counted": {
+            "type": "integer",
+            "title": "Documents Not Counted",
+            "default": 0
           },
           "total_net": {
             "anyOf": [

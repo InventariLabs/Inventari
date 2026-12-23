@@ -59,6 +59,18 @@ says what the release does rather than what changed since them.
 - Issue goods and Move goods count the rows added to the list, blank ones
   included, where the footer said “0 lines” beside them. Pressing the button
   then marks what each blank row lacks instead of saying no lines were added.
+- The document register no longer skips numbers. It listed completed documents
+  only, so a confirmed or cancelled one was missing with nothing saying why.
+  Every numbered document is now listed with its status; amounts, totals and
+  the **Documents** card still count completed ones only. **Breaking** for API
+  clients of
+  `GET /warehouse/register`, `/register/summary` and `/register/rows`: without
+  a `status` the list, the CSV and the document counts now include confirmed,
+  cancelled and other unfinished documents; send `status=COMPLETED` to keep
+  the previous answer. `status=PENDING_APPROVAL` now returns the documents
+  waiting for approval instead of being ignored.
+- A draft's row shows its partner in the document lists, the search and To do,
+  instead of only after the document is confirmed.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they

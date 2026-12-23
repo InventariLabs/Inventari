@@ -53,6 +53,7 @@ const row = (
 
 function serveRows(items: ReturnType<typeof row>[]) {
   const money = {
+    documents_not_counted: 0,
     currency: null,
     total_net: null,
     total_tax: null,
