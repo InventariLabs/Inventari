@@ -7,9 +7,11 @@ import { useScanCamera } from "@/hooks/useScanCamera";
 import { useScanResolver } from "@/hooks/useScanResolver";
 import { placesInsideSource } from "@/modules/warehouse/hooks/useShelvesOffSource";
 import {
+  onHandAcross,
   onHandOfRecord,
   type OnHand,
 } from "@/modules/shared/components/OnHandNote";
+import { documentsApi } from "@/modules/warehouse/api/documents";
 import { formatQuantityLocale } from "@/utils/formatters";
 import { scanSubjectKind } from "@/lib/scan/scanSubject";
 import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
@@ -82,6 +84,37 @@ function onHandForScan(
     ...(record.location ? { location_name: record.location } : {}),
     ...(record.location_id ? { location_id: record.location_id } : {}),
   };
+}
+
+/**
+ * What a record label scanned onto a line that pulls across records may draw
+ * on, as picking its row says it: the label names one record, not the rest.
+ */
+async function onHandAcrossShelf(
+  item: NonNullable<LabelScanView["item"]>,
+): Promise<OnHand | undefined> {
+  try {
+    // One row per record, so each says its batch.
+    const rows = await documentsApi.stockSearch(
+      item.name,
+      item.location_id,
+      50,
+    );
+    return onHandAcross(
+      {
+        ...item,
+        product_template_id: item.template_id,
+        available_quantity: item.available_quantity ?? item.quantity,
+        uom_symbol: item.uom?.symbol,
+        batch_number: item.lot_name,
+      },
+      rows,
+      true,
+    );
+  } catch {
+    // No figure beats one that reads as all there is; posting still checks.
+    return undefined;
+  }
 }
 
 /** Earliest first; a record with nothing to compare goes last. */
@@ -363,13 +396,12 @@ export function useDocumentScanner({
       // product's own, not the address the QR happened to carry.
       if (result.action === "show_quick_actions" && result.item) {
         if (!(await standsInSource(result.item))) return true;
-        onAddOrIncrementLine({
-          ...lineFromItem(result.item),
-          onHand:
-            stockLocationId === undefined
-              ? undefined
-              : onHandOfRecord(result.item),
-        });
+        let onHand =
+          stockLocationId === undefined
+            ? undefined
+            : onHandOfRecord(result.item);
+        if (onHand && stockMerge) onHand = await onHandAcrossShelf(result.item);
+        onAddOrIncrementLine({ ...lineFromItem(result.item), onHand });
         announce(result.item.name);
         return true;
       }

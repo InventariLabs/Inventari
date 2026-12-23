@@ -18,7 +18,7 @@ import {
   type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
 import {
-  drawsOneRecord,
+  onHandAcross,
   onHandOf,
   OnHandNote,
 } from "@/modules/shared/components/OnHandNote";
@@ -56,6 +56,8 @@ interface PhoneLineByLineProps {
 function candidateFrom(
   result: ProductSearchResult,
   wholeRecord: boolean,
+  /** The rows listed with it, where the line pulls across records. */
+  pooled?: ProductSearchResult[],
 ): Candidate {
   const available =
     result.available_quantity != null
@@ -74,7 +76,7 @@ function candidateFrom(
       image_url: result.image_url ?? undefined,
       quantity: wholeRecord && available ? available : 1,
       uom_id: result.uom_id ?? null,
-      onHand: onHandOf(result),
+      onHand: pooled ? onHandAcross(result, pooled, true) : onHandOf(result),
       batch_number: result.batch_number ?? "",
       serial_number: result.serial_number ?? undefined,
       expiry_date: result.expiry_date ?? "",
@@ -137,23 +139,27 @@ function CandidateCard({
         <h3 id={headingId} className="text-base font-semibold text-on">
           {line.name}
         </h3>
-        {!oneRecord && candidate.found?.location_name && (
-          <p className="text-sm text-on-secondary">
-            {t("action.phone.standsWithQuantity", {
-              location: candidate.found.location_name,
-              quantity: formatQuantityLocalized(
-                t,
-                candidate.found.available_quantity ?? 0,
-                candidate.found.uom_symbol,
-              ),
-            })}
-          </p>
-        )}
+        {!oneRecord &&
+          !line.onHand?.number &&
+          candidate.found?.location_name && (
+            <p className="text-sm text-on-secondary">
+              {t("action.phone.standsWithQuantity", {
+                location: candidate.found.location_name,
+                quantity: formatQuantityLocalized(
+                  t,
+                  line.onHand?.quantity ?? 0,
+                  candidate.found.uom_symbol,
+                ),
+              })}
+            </p>
+          )}
         {batch && <p className="text-sm text-on-secondary">{batch}</p>}
         {/* The sentence above says what the place holds. A scanned product has
-            no search row to say it, and one record holds only its own part. */}
+            no search row to say it; one record, or one batch, holds only its
+            own part. */}
         {line.onHand &&
           (oneRecord ||
+            line.onHand.number ||
             !candidate.found ||
             quantity > line.onHand.quantity) && (
             <OnHandNote
@@ -285,7 +291,9 @@ export function PhoneLineByLine({
   }, [results]);
 
   const choose = (result: ProductSearchResult) => {
-    setCandidate(candidateFrom(result, wholeRecord));
+    setCandidate(
+      candidateFrom(result, wholeRecord, merge ? results : undefined),
+    );
     setQuery("");
     clearSearch();
   };
@@ -308,7 +316,7 @@ export function PhoneLineByLine({
         <div ref={candidateRef}>
           <CandidateCard
             candidate={candidate}
-            oneRecord={drawsOneRecord(candidate.line, !merge)}
+            oneRecord={!merge}
             onChange={(quantity) =>
               setCandidate({
                 ...candidate,
@@ -457,7 +465,7 @@ export function PhoneLineByLine({
                       onHand={line.onHand}
                       quantity={Number(line.quantity)}
                       uomId={line.uom_id}
-                      oneRecord={drawsOneRecord(line, !merge)}
+                      oneRecord={!merge}
                     />
                     <div
                       onFocus={() => setTypingLine(line._key)}

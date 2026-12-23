@@ -66,4 +66,19 @@ describe("OnHandNote", () => {
       expect(screen.getByText(text)).toBeInTheDocument();
     },
   );
+
+  it.each([
+    [1, "In stock at Fridge B with number L-1: 8 kg"],
+    [9, "More than the 8 kg in stock at Fridge B with number L-1"],
+  ])("names the batch the figure is limited to: %s kg", (quantity, text) => {
+    render(
+      <OnHandNote
+        onHand={{ ...kilograms, location_name: "Fridge B", number: "L-1" }}
+        quantity={quantity}
+        uomId="kg"
+      />,
+    );
+
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
 });

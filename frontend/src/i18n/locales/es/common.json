@@ -1742,7 +1742,9 @@
     "record": "Disponible de este registro: {{quantity}}",
     "recordAt": "Disponible de este registro en {{location}}: {{quantity}}",
     "overRecord": "Más de lo disponible de este registro ({{quantity}})",
-    "overRecordAt": "Más de lo disponible de este registro en {{location}} ({{quantity}})"
+    "overRecordAt": "Más de lo disponible de este registro en {{location}} ({{quantity}})",
+    "numberAt": "En existencias en {{location}} con el número {{number}}: {{quantity}}",
+    "overNumberAt": "Más de lo que hay en existencias en {{location}} con el número {{number}} ({{quantity}})"
   },
   "markdown": {
     "bold": "Negrita",

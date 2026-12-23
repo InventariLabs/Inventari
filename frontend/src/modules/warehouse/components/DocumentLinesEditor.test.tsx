@@ -447,37 +447,58 @@ describe("DocumentLinesEditor", () => {
  * for a product nobody has bought yet — and the rate it dropped was the
  * partner's, the most specific one the system has.
  */
-// A line that names a batch or a serial takes that alone, so the place may
-// hold more than the line can.
-describe("DocumentLinesEditor — the stock figure under a dispatch line", () => {
-  const shelf = {
-    quantity: 3,
-    uom_id: null,
+// A dispatch takes a batch across its records, and a line that names none
+// takes across all of the product on the shelf; a move takes one record.
+describe("DocumentLinesEditor — the stock figure under a picked row", () => {
+  const record = (
+    item_id: string,
+    available_quantity: number,
+    batch_number: string | null,
+    location_name = "Rack A",
+  ): LineItemProduct => ({
+    product_template_id: "tmpl-1",
+    item_id,
+    name: "Flour",
     uom_symbol: "kg",
-    location_name: "Rack A",
-  };
+    available_quantity,
+    batch_number,
+    location_name,
+  });
 
   it.each([
-    [{ batch_number: "L-1" }, "More than this record at Rack A has"],
-    [{ serial_number: "SN-1" }, "More than this record at Rack A has"],
-    [{}, "More than the 3 kg in stock at Rack A"],
-  ])("speaks of what the line can take: %o", (names, words) => {
-    renderEditor({
-      documentType: "OUT",
+    ["a batch on a dispatch", true, 0, "with number L-1: 5 kg"],
+    ["no batch on a dispatch", true, 2, "In stock at Rack A: 9 kg"],
+    ["a record on a move", false, 0, "Available from this record at Rack A: 3"],
+  ])("counts what the line can take: %s", async (_what, merge, row, words) => {
+    searchResults.current = [
+      record("a", 3, "L-1"),
+      record("b", 2, "L-1"),
+      record("c", 4, null),
+      record("d", 7, "L-1", "Rack B"),
+    ];
+    const onUpdateLine = vi.fn();
+    const props = {
+      documentType: "OUT" as const,
       needsStockRow: true,
-      mergeStockRows: true,
-      lines: [
-        {
-          ...emptyLine,
-          product_template_id: "tmpl-1",
-          quantity: 4,
-          onHand: shelf,
-          ...names,
-        },
-      ],
+      mergeStockRows: merge,
+    };
+    const user = userEvent.setup();
+    const line = { ...emptyLine, name: "" };
+    const { unmount } = renderEditor({
+      ...props,
+      lines: [line],
+      onUpdateLine,
     });
+    await user.type(screen.getAllByPlaceholderText("Item")[0], "Flo");
+    await user.click(screen.getAllByRole("option")[row]);
+    // Typing writes the name first; the pick is what writes the figure.
+    const picked = onUpdateLine.mock.calls.find(([, u]) => u.onHand)?.[1];
+    unmount();
 
-    expect(screen.getByRole("status")).toHaveTextContent(words);
+    renderEditor({ ...props, lines: [{ ...line, ...picked, quantity: 3 }] });
+
+    expect(screen.getByText(words, { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
 

@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
 import { useDocumentScanner } from "./useDocumentScanner";
 
@@ -643,5 +645,63 @@ describe("useDocumentScanner — a second piece read during the lookup", () => {
     await act(async () => answers[1]());
 
     expect(onAddOrIncrementLine).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useDocumentScanner — a batch's label scanned into a dispatch", () => {
+  const scanIntoDispatch = async (answer: () => Response) => {
+    server.use(http.get("/api/v1/warehouse/product-search", answer));
+    scan.mockResolvedValue({
+      status: "assigned",
+      label_code: "STM-EHBH",
+      action: "show_quick_actions",
+      item: {
+        id: "item-a",
+        template_id: "tpl-1",
+        name: "Flour",
+        uom_id: null,
+        quantity: 3,
+        lot_name: "L-1",
+        location_id: "loc-a",
+        location_name: "Shelf A",
+      },
+    });
+    const onAdd = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({
+        onAddOrIncrementLine: onAdd,
+        onOpenQuickAdd: vi.fn(),
+        stock: { locationId: "loc-a", merge: true },
+      }),
+    );
+    await act(async () => {
+      result.current.handleCodeScanned("http://host/s/STM-EHBH");
+    });
+    await waitFor(() => expect(onAdd).toHaveBeenCalled());
+    return onAdd.mock.calls[0][0];
+  };
+
+  it("counts every record of the batch on the shelf", async () => {
+    const row = (quantity: number, batch_number: string) => ({
+      product_template_id: "tpl-1",
+      name: "Flour",
+      location_id: "loc-a",
+      available_quantity: quantity,
+      batch_number,
+    });
+    const line = await scanIntoDispatch(() =>
+      HttpResponse.json([row(3, "L-1"), row(2, "L-1"), row(4, "L-2")]),
+    );
+
+    expect(line.onHand).toMatchObject({ quantity: 5, number: "L-1" });
+  });
+
+  it("adds the line with no figure when the shelf cannot be read", async () => {
+    const line = await scanIntoDispatch(
+      () => new HttpResponse(null, { status: 500 }),
+    );
+
+    expect(line.item_id).toBe("item-a");
+    expect(line.onHand).toBeUndefined();
   });
 });

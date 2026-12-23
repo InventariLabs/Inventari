@@ -1742,7 +1742,9 @@
     "record": "Disponible sur cet enregistrement : {{quantity}}",
     "recordAt": "Disponible sur cet enregistrement à {{location}} : {{quantity}}",
     "overRecord": "Plus que ce qui est disponible sur cet enregistrement ({{quantity}})",
-    "overRecordAt": "Plus que ce qui est disponible sur cet enregistrement à {{location}} ({{quantity}})"
+    "overRecordAt": "Plus que ce qui est disponible sur cet enregistrement à {{location}} ({{quantity}})",
+    "numberAt": "En stock à {{location}} sous le numéro {{number}} : {{quantity}}",
+    "overNumberAt": "Plus que les {{quantity}} en stock à {{location}} sous le numéro {{number}}"
   },
   "markdown": {
     "bold": "Gras",

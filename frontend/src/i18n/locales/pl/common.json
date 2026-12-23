@@ -1841,7 +1841,9 @@
     "record": "Dostępne z tego rekordu: {{quantity}}",
     "recordAt": "Dostępne z tego rekordu w miejscu {{location}}: {{quantity}}",
     "overRecord": "Więcej, niż jest dostępne z tego rekordu ({{quantity}})",
-    "overRecordAt": "Więcej, niż jest dostępne z tego rekordu w miejscu {{location}} ({{quantity}})"
+    "overRecordAt": "Więcej, niż jest dostępne z tego rekordu w miejscu {{location}} ({{quantity}})",
+    "numberAt": "Na stanie w miejscu {{location}} z numerem {{number}}: {{quantity}}",
+    "overNumberAt": "Więcej, niż jest na stanie w miejscu {{location}} z numerem {{number}} ({{quantity}})"
   },
   "markdown": {
     "bold": "Pogrubienie",
