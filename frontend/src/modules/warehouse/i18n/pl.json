@@ -1566,6 +1566,8 @@
       "over": "{{quantity}} więcej, niż zamówiono.",
       "expected": "Oczekiwano {{quantity}}",
       "shortOfExpected": "{{quantity}} mniej, niż oczekiwano.",
+      "shortBesideHeld": "Brakujący towar zostanie zapisany jako niedobór i nadal będzie oczekiwany. Powód powyżej dotyczy tylko towaru w kwarantannie.",
+      "countNotSaved": "Liczenie ({{counted}}) nie zostało zapisane, bo to przyjęcie czeka na akceptację. Po akceptacji policz całą dostawę od początku.",
       "overExpected": "{{quantity}} więcej, niż oczekiwano.",
       "putOn": "Połóż na",
       "elsewhere": "Kładę gdzie indziej",

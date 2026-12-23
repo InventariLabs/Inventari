@@ -1438,6 +1438,8 @@
       "over": "{{quantity}} more than ordered.",
       "expected": "Expected {{quantity}}",
       "shortOfExpected": "{{quantity}} fewer than expected.",
+      "shortBesideHeld": "The missing goods are recorded as a shortage and stay expected. The reason above is only for the goods in quarantine.",
+      "countNotSaved": "Your count ({{counted}}) was not saved, because this receipt is waiting for approval. Once it is approved, count the whole delivery from the start.",
       "overExpected": "{{quantity}} more than expected.",
       "putOn": "Put on",
       "elsewhere": "I'm putting it elsewhere",

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { act, render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
 import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   assign: vi.fn(),
   refusalToast: vi.fn(),
   scan: vi.fn(),
+  navigate: vi.fn(),
   proposed: null as string | null,
   plannedCode: null as string | null,
   profile: { confirm_shelf_by_scan: false },
@@ -49,6 +50,11 @@ vi.mock("sonner", () => ({
     success: toast.success,
     error: toast.error,
   }),
+}));
+
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useNavigate: () => state.navigate,
 }));
 
 vi.mock("@/store/authStore", () => ({
@@ -210,6 +216,7 @@ beforeEach(() => {
   state.confirm.mockReset().mockResolvedValue({ id: "doc-9" });
   state.assign.mockReset();
   state.refusalToast.mockReset();
+  state.navigate.mockReset();
   state.scan.mockReset().mockImplementation(async (code: string) => ({
     code,
     product: null,
@@ -247,6 +254,74 @@ describe("WmsReceivingPending", () => {
 
     const card = await screen.findByRole("region", { name: "Rice" });
     expect(within(card).getByText("RICE-1")).toBeInTheDocument();
+  });
+
+  it("creates and confirms the receipt only when the first count is confirmed", async () => {
+    const user = userEvent.setup();
+    renderPending();
+    const card = await screen.findByRole("region", { name: "Rice" });
+    const count = within(card).getByRole("spinbutton");
+    expect(count).toHaveValue(0);
+    await user.clear(count);
+    await user.type(count, "3");
+
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+
+    await waitFor(() => expect(state.confirm).toHaveBeenCalledWith("doc-9"));
+    expect(state.create).toHaveBeenCalledWith({ data: payload });
+    expect(state.assign).toHaveBeenCalledWith({
+      sourceKind: "document",
+      sourceId: "doc-9",
+      assigneeId: "user-me",
+      onlyIfUnassigned: true,
+    });
+    const stored = JSON.parse(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+    ) as { action: { lineIndex: number; quantity: number; code: string } };
+    expect(stored.action).toEqual(
+      expect.objectContaining({ lineIndex: 0, quantity: 3, code: "" }),
+    );
+    expect(state.navigate).toHaveBeenCalledWith(
+      "/warehouse/documents/doc-9#receive",
+      { replace: true },
+    );
+  });
+
+  it("hands the first count over to a receipt that waits for approval, and keeps none of it", async () => {
+    sessionStorage.clear();
+    state.confirm.mockResolvedValue({
+      id: "doc-9",
+      status: "PENDING_APPROVAL",
+    });
+    const user = userEvent.setup();
+    renderPending();
+    const card = await screen.findByRole("region", { name: "Rice" });
+    const count = within(card).getByRole("spinbutton");
+    await user.clear(count);
+    await user.type(count, "2");
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+
+    // No "#receive": the approval would open the receiving by itself.
+    await waitFor(() =>
+      expect(state.navigate.mock.calls).toEqual([
+        [
+          "/warehouse/documents/doc-9",
+          {
+            replace: true,
+            state: {
+              unsavedCount: { product: "Rice", quantity: 2, unit: "pcs" },
+            },
+          },
+        ],
+      ]),
+    );
+    expect(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9"),
+    ).toBeNull();
   });
 
   it.each([
@@ -568,6 +643,54 @@ describe("WmsReceivingPending", () => {
     expect(state.create).toHaveBeenCalledTimes(1);
     expect(state.confirm).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["waits for approval", { status: "PENDING_APPROVAL" }],
+    ["was refused its confirmation", new Error("refused")],
+  ])(
+    "keeps no scan and makes no second receipt when the first %s",
+    async (_case, answer) => {
+      sessionStorage.clear();
+      state.scan.mockResolvedValue(sugarRead);
+      let settle: () => void = () => undefined;
+      state.confirm.mockReturnValue(
+        new Promise((resolve, reject) => {
+          settle = () =>
+            answer instanceof Error
+              ? reject(answer)
+              : resolve({ id: "doc-9", ...answer });
+        }),
+      );
+      renderPending(withSugar());
+      await screen.findByRole("region", { name: "Rice" });
+      const field = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Scan any product",
+      });
+
+      scanIntoField("sugar", field);
+      pauseBeforeScan(400);
+      scanIntoField("sugar", field);
+      await waitFor(() => expect(state.confirm).toHaveBeenCalled());
+      settle();
+
+      await waitFor(() => expect(state.navigate).toHaveBeenCalled());
+      expect(state.navigate).toHaveBeenCalledWith(
+        "/warehouse/documents/doc-9",
+        {
+          replace: true,
+          state:
+            answer instanceof Error
+              ? undefined
+              : { unsavedCount: { product: "Sugar" } },
+        },
+      );
+      // The second scan has had its turn once the queue is through.
+      await act(async () => {});
+      expect(state.scan).toHaveBeenCalledTimes(1);
+      expect(state.create).toHaveBeenCalledTimes(1);
+      expect(keptScans()).toBeUndefined();
+    },
+  );
 
   it("counts no scan before the shelf label, and sends the label first", async () => {
     sessionStorage.clear();

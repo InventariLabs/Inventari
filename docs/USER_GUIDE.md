@@ -1391,8 +1391,9 @@ on which nothing was picked has no destination to confirm.
     **To do**, not on the order. That part arrived, so it is not asked for
     again: no backorder draft is opened for it, on a receipt from an order or
     on one without. Goods that never arrived remain owed on the original
-    purchase order, or on the backorder draft of a receipt without one. The
-    same field is in
+    purchase order, or on the backorder draft of a receipt without one; the
+    line's reason covers only the quarantined part, and the missing goods are
+    named a shortage beside it. The same field is in
     the **Record received quantity** window on the floor, where **All
     received goods are quarantined** fills it with the whole count.
   - Nothing in quarantine is picked. A held batch is released under

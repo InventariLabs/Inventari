@@ -1,5 +1,5 @@
 import { setShelfScanRule } from "./helpers/shelf-scan-rule";
-import { type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
 import { test, expect } from "./fixtures/camera";
 import {
   startSeed,
@@ -51,6 +51,51 @@ async function taskRow(page: Page, sentence: string) {
     await more.click();
   }
   return text.locator("xpath=ancestor::div[.//button][1]");
+}
+
+/** Where a field is once the parts above it have loaded and pushed it down. */
+async function settledBox(field: Locator) {
+  let last = "";
+  await expect
+    .poll(
+      async () => {
+        const now = JSON.stringify(await field.boundingBox());
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [700] },
+    )
+    .toBe(true);
+  const box = await field.boundingBox();
+  if (!box) throw new Error("The field is not drawn");
+  return box;
+}
+
+/**
+ * The receive screen as it opens: the scan field has the cursor and the page
+ * has not moved, so its title and what the goods come from are where the
+ * reader looks. Returns where the field and the tab bar are drawn.
+ */
+async function openedScreen(page: Page) {
+  const field = page.getByRole("combobox", {
+    name: "Scan or search a product",
+  });
+  await expect(field).toBeFocused({ timeout: 30000 });
+  const box = await settledBox(field);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(
+    page.getByRole("heading", { name: "Receive goods", level: 1 }),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByRole("radio", { name: /From a supplier/ }),
+  ).toBeInViewport({ ratio: 1 });
+  const nav = await page
+    .getByRole("navigation", { name: "Module navigation" })
+    .last()
+    .boundingBox();
+  if (!nav) throw new Error("The tab bar is not drawn");
+  return { field, box, nav };
 }
 
 async function openFromStart(page: Page) {
@@ -652,6 +697,102 @@ test.describe("Receiving on a phone", () => {
       session(page).getByText("0 of 1", { exact: true }),
     ).toBeVisible();
     await expect(session(page).getByText("Still due 4 pcs.")).toBeVisible();
+  });
+
+  test("the receive screen opens at its top, with the search field clear of the tab bar", async ({
+    page,
+    playwright,
+    baseURL,
+    authenticatedPage: _auth,
+  }, testInfo) => {
+    const seed = await startSeed({ playwright }, baseURL, testInfo);
+    const d = await waitingDelivery(seed);
+
+    const doors = [
+      () => page.goto("/warehouse/receive"),
+      () => openFromStart(page),
+    ];
+    for (const open of doors) {
+      await open();
+      const { field, box, nav } = await openedScreen(page);
+      expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+
+      // Tapped by its place on the screen, as a finger does: a locator's own
+      // tap would scroll the field clear first.
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 2);
+      await expect(page).toHaveURL(/\/warehouse\/receive/);
+      await expect(field).toBeFocused();
+    }
+
+    // An order puts its own parts above the field, which then starts below
+    // the screen: never half under the tab bar, and never a reason to move.
+    const fromOrder = async () => {
+      // A second load of an address returns to where the reader left it; this
+      // visit is a first one.
+      await page.evaluate(() => sessionStorage.removeItem("inventari.scroll"));
+      await page.goto(`/warehouse/receive?order=${d.order.id}`);
+      const { box, nav } = await openedScreen(page);
+      expect(box.y + box.height <= nav.y || box.y >= 844).toBe(true);
+    };
+    await fromOrder();
+
+    // And with a receipt of this order already open.
+    await openSession(page, d.supplier.name, d.shelf.name);
+    await scanShelf(page, d.shelf.code);
+    await countField(page, d.rice.name).fill("6");
+    await session(page).getByRole("button", { name: "Correct, next" }).click();
+    await expect(
+      session(page).getByText("1 of 2", { exact: true }),
+    ).toBeVisible({ timeout: 15000 });
+    await fromOrder();
+  });
+
+  test("a receipt that waits for approval says the first count was not saved", async ({
+    page,
+    playwright,
+    baseURL,
+    authenticatedPage: _auth,
+  }, testInfo) => {
+    const seed = await startSeed({ playwright }, baseURL, testInfo);
+    const d = await waitingDelivery(seed);
+    const workflow = await seed.api.createWorkflow(seed.token, {
+      target_type: "document",
+      is_active: true,
+      name: `E2E-PhoneReceipt-${Date.now().toString(36)}`,
+      stages: [
+        {
+          order: 1,
+          role: "manager",
+          label: "Manager approval",
+          approver_user_ids: [],
+        },
+      ],
+    });
+    try {
+      await page.goto(`/warehouse/receive?order=${d.order.id}`);
+      await openSession(page, d.supplier.name, d.shelf.name);
+      await scanShelf(page, d.shelf.code);
+      await countField(page, d.rice.name).fill("8");
+      await session(page)
+        .getByRole("button", { name: "Correct, next" })
+        .click();
+
+      await expect(
+        page.getByText(
+          `Your count (${d.rice.name} · 8 pcs.) was not saved, because this receipt is waiting for approval.`,
+        ),
+      ).toBeVisible({ timeout: 15000 });
+      await expect(page).toHaveURL(/\/warehouse\/documents\/[^#]+$/);
+      expect(
+        await page.evaluate(() =>
+          Object.keys(sessionStorage).filter((key) =>
+            /wms-receiving-first-(count|scans)/.test(key),
+          ),
+        ),
+      ).toEqual([]);
+    } finally {
+      await seed.api.deleteWorkflow(seed.token, workflow.id);
+    }
   });
 
   test("Back out of the first card leaves the receive sheet, with no receipt", async ({

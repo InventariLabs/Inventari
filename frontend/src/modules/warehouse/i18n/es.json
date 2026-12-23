@@ -1438,6 +1438,8 @@
       "over": "{{quantity}} más de lo pedido.",
       "expected": "Esperado {{quantity}}",
       "shortOfExpected": "{{quantity}} menos de lo esperado.",
+      "shortBesideHeld": "La mercancía que falta se registra como faltante y sigue pendiente. El motivo de arriba es solo para la mercancía en cuarentena.",
+      "countNotSaved": "Tu recuento ({{counted}}) no se guardó, porque esta recepción espera aprobación. Cuando se apruebe, cuenta toda la entrega desde el principio.",
       "overExpected": "{{quantity}} más de lo esperado.",
       "putOn": "Colocar en",
       "elsewhere": "Lo pongo en otro sitio",

@@ -1438,6 +1438,8 @@
       "over": "{{quantity}} mehr als bestellt.",
       "expected": "Erwartet {{quantity}}",
       "shortOfExpected": "{{quantity}} weniger als erwartet.",
+      "shortBesideHeld": "Die fehlende Ware wird als Fehlmenge erfasst und bleibt erwartet. Der Grund oben gilt nur für die Ware in Quarantäne.",
+      "countNotSaved": "Ihre Zählung ({{counted}}) wurde nicht gespeichert, weil dieser Wareneingang auf Genehmigung wartet. Zählen Sie nach der Genehmigung die ganze Lieferung von vorn.",
       "overExpected": "{{quantity}} mehr als erwartet.",
       "putOn": "Ablegen auf",
       "elsewhere": "Ich lege es woanders hin",

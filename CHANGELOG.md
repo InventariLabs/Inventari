@@ -54,6 +54,20 @@ says what the release does rather than what changed since them.
   from an earlier one, also when choosing where the place stands has changed
   the suggestions and that name is no longer among them. Before, nothing
   happened. A name you typed or edited stays.
+- Counting a delivery on a phone says what happens to goods missing beside
+  goods already in quarantine. With 2 of 10 set aside as damaged and 7 counted,
+  nothing was said about the other 3 and the line read "Damage" alone. The card
+  now says the missing goods are recorded as a shortage and stay expected, and
+  the printed receipt names them next to the damage. When nothing arrived at
+  all, the card asks why.
+- The first count on a phone no longer disappears in silence when receipts
+  need approval. The receipt opens with a note naming the product and the
+  count that was not saved, and says to count the delivery once it is approved.
+  A product scanned while the receipt was being made no longer starts a second
+  one.
+- On a phone, Receive goods opens with its search field above the bottom bar.
+  The field lay partly under the bar, so a tap on it could open History. With
+  nothing ordered, the explanation now follows the field and the camera button.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key

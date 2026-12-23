@@ -3432,6 +3432,18 @@ describe("ReceiveGoodsPage", () => {
       ).toBeTruthy();
     });
 
+    it("puts the search field first when nothing was ordered, its explanation after", async () => {
+      renderAt("/warehouse/receive");
+
+      const note = await screen.findByText(/^Nothing was ordered/);
+      const scan = screen.getByRole("combobox", {
+        name: "Scan or search a product",
+      });
+      expect(
+        scan.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
     it("opens the line-by-line card without making a receipt, and Back leaves none", async () => {
       const user = userEvent.setup();
       renderAt("/warehouse/receive?order=po-1");

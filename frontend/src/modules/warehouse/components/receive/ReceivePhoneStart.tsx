@@ -143,11 +143,11 @@ function PhoneLineLot({
  */
 function PhoneGoodsEntry({
   goods,
-  intro,
+  hasOrder,
   disabled,
 }: {
   goods: PhoneGoods;
-  intro: string;
+  hasOrder: boolean;
   disabled: boolean;
 }) {
   const { t } = useTranslation("warehouse");
@@ -163,7 +163,9 @@ function PhoneGoodsEntry({
     useCartonCode(select);
   return (
     <>
-      <p className="text-sm text-on-secondary">{intro}</p>
+      {hasOrder && (
+        <p className="text-sm text-on-secondary">{t("receive.phone.extra")}</p>
+      )}
       <ReceiveScanField
         ref={goods.scanRef}
         disabled={disabled}
@@ -175,6 +177,13 @@ function PhoneGoodsEntry({
         onSelect={selectProduct}
         onCarton={keepCarton}
       />
+      {/* Below the tools: above them it pushes the search field, where the
+          work starts, under the phone's tab bar as the screen opens. */}
+      {!hasOrder && (
+        <p className="text-sm text-on-secondary">
+          {t("receive.phone.noOrder")}
+        </p>
+      )}
       {carton && <CartonNotice code={carton.code} onDismiss={dropCarton} />}
       {onOrder && (
         <p role="status" className="text-sm text-on-secondary">
@@ -254,7 +263,7 @@ export function ReceivePhoneStart({
       )}
       <PhoneGoodsEntry
         goods={goods}
-        intro={hasOrder ? t("receive.phone.extra") : t("receive.phone.noOrder")}
+        hasOrder={hasOrder}
         disabled={!door.canWrite}
       />
       {error && (

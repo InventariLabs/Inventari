@@ -18,6 +18,7 @@ import { TypedSlot } from "@/components/Slot";
 import { DocumentHeaderActions } from "@/modules/warehouse/components/ModuleDocumentActions";
 import { DocumentDetailExtra } from "@/modules/warehouse/components/DocumentLineExtra";
 import { DocumentExecutionSection } from "@/modules/warehouse/components/DocumentExecutionSection";
+import UnsavedCountNotice from "@/modules/warehouse/components/receiving/UnsavedCountNotice";
 import { ApprovalRequiredNotice } from "@/modules/warehouse/components/ApprovalRequiredNotice";
 import { DocumentApprovalCard } from "@/modules/warehouse/components/DocumentApprovalCard";
 import { DocumentDetailLinesCard } from "@/modules/warehouse/components/DocumentDetailLinesCard";
@@ -658,6 +659,7 @@ function DocumentWriteOffsSection({
 function DocumentStateNotes({ doc }: { doc: WarehouseDocument }) {
   return (
     <>
+      <UnsavedCountNotice status={doc.status} />
       <UndoRefusedNote doc={doc} />
       <ManagerOnlyNote doc={doc} />
     </>

@@ -36,6 +36,7 @@ import {
   rememberPendingFirstCount,
   rememberPendingScan,
 } from "./pendingFirstCount";
+import type { UnsavedCount, UnsavedCountState } from "./UnsavedCountNotice";
 import { useLineLocations } from "./useLineLocations";
 import type { LocationChoice } from "@/modules/warehouse/locationChoices";
 
@@ -131,6 +132,9 @@ export default function WmsReceivingPending({
   const [submitting, setSubmitting] = useState(false);
   // The receipt being made, or made: there is only ever one.
   const receipt = useRef<Promise<string | null> | null>(null);
+  // The receipt is made but takes no count yet, and its page is opening: a
+  // scan still waiting for it must not make another.
+  const handedOver = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [held, setHeld] = useState<HeldAsk | null>(null);
   const [splitting, setSplitting] = useState<HeldAsk | null>(null);
@@ -250,9 +254,20 @@ export default function WmsReceivingPending({
     };
   };
 
-  /** Creates, confirms and claims the receipt; null when that was refused. */
+  /** Opens the page of a receipt that no session can be opened on. */
+  const handOver = (documentId: string, state?: UnsavedCountState) => {
+    handedOver.current = true;
+    setSubmitting(false);
+    navigate(`/warehouse/documents/${documentId}`, { replace: true, state });
+  };
+
+  /**
+   * Creates, confirms and claims the receipt; null when nothing can be counted
+   * on it, because that was refused or the receipt waits for an approval.
+   */
   const makeReceipt = async (
     payload: DocumentCreate,
+    count: UnsavedCount,
   ): Promise<string | null> => {
     setSubmitting(true);
     setError(null);
@@ -264,12 +279,12 @@ export default function WmsReceivingPending({
       setSubmitting(false);
       return null;
     }
+    let confirmed;
     try {
-      await confirmReceipt.mutateAsync(document.id);
+      confirmed = await confirmReceipt.mutateAsync(document.id);
     } catch (refused) {
       toastConfirmRefusal(refused, t("receive.errors.startFailed"));
-      setSubmitting(false);
-      navigate(`/warehouse/documents/${document.id}`, { replace: true });
+      handOver(document.id);
       return null;
     }
     if (userId) {
@@ -280,14 +295,19 @@ export default function WmsReceivingPending({
         onlyIfUnassigned: true,
       });
     }
+    if (confirmed.status === "PENDING_APPROVAL") {
+      handOver(document.id, { unsavedCount: count });
+      return null;
+    }
     return document.id;
   };
 
   const openReceipt = async (
+    count: UnsavedCount,
     remember: (documentId: string) => void,
     payload: DocumentCreate = buildPayload(targets),
   ) => {
-    receipt.current = makeReceipt(payload);
+    receipt.current = makeReceipt(payload, count);
     const documentId = await receipt.current;
     if (!documentId) {
       receipt.current = null;
@@ -317,7 +337,13 @@ export default function WmsReceivingPending({
       );
       return;
     }
+    const line = provisionalLines[lineIndex];
     await openReceipt(
+      {
+        product: line.product_name ?? "",
+        quantity,
+        unit: line.uom_symbol,
+      },
       (documentId) =>
         rememberPendingFirstCount(documentId, {
           lineIndex,
@@ -498,12 +524,15 @@ export default function WmsReceivingPending({
     if (shelf.waiting !== null) {
       return { ...identified, status: "shelf_required", shelf: shelf.waiting };
     }
-    const opened = await openReceipt((documentId) => {
-      if (shelf.confirmed) {
-        rememberPendingScan(documentId, shelf.confirmed.code);
-      }
-      rememberPendingScan(documentId, barcode);
-    });
+    const opened = await openReceipt(
+      { product: line.product_name ?? "" },
+      (documentId) => {
+        if (shelf.confirmed) {
+          rememberPendingScan(documentId, shelf.confirmed.code);
+        }
+        rememberPendingScan(documentId, barcode);
+      },
+    );
     return opened ? identified : null;
   };
 
@@ -517,6 +546,7 @@ export default function WmsReceivingPending({
       rememberPendingScan(made, barcode);
       return null;
     }
+    if (handedOver.current) return null;
     const shelf = await shelfScanAnswer(barcode);
     if (shelf) return shelf;
     let result: WmsReceiveScanResult;
