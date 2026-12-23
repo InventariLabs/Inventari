@@ -26,7 +26,8 @@ says what the release does rather than what changed since them.
   A product scanned while the receipt was being made no longer starts a second
   one.
 - On a phone, Receive goods opens with its search field above the bottom bar.
-  The field lay partly under the bar, so a tap on it could open History.
+  The field lay partly under the bar, so a tap on it could open History. With
+  nothing ordered, the explanation now follows the field and the camera button.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key

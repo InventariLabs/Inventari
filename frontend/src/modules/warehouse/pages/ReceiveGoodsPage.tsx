@@ -516,41 +516,6 @@ function focusProblem(issue: ProblemKey | null, scan: HTMLInputElement | null) {
 }
 
 /**
- * The scan field is where the work starts; the result screen has none. It takes
- * the focus without the page jumping to it: a phone would otherwise open with
- * the title and the choice of where the goods come from above the screen. The
- * page moves only as far as brings the field clear of the tab bar, where a tap
- * on it would open another screen.
- *
- * The parts above the field arrive one answer at a time and push it down, so
- * its place is checked at every change of height until the reader acts.
- */
-function useStartAtScanField(
-  scanRef: RefObject<HTMLInputElement>,
-  active: boolean,
-) {
-  useEffect(() => {
-    if (!active) return;
-    scanRef.current?.focus({ preventScroll: true });
-    const settle = new ResizeObserver(() =>
-      scanRef.current?.scrollIntoView?.({ block: "nearest" }),
-    );
-    settle.observe(document.body);
-    const stop = () => settle.disconnect();
-    const acts = ["wheel", "touchstart", "pointerdown", "keydown"];
-    acts.forEach((act) =>
-      window.addEventListener(act, stop, { capture: true, passive: true }),
-    );
-    return () => {
-      stop();
-      acts.forEach((act) =>
-        window.removeEventListener(act, stop, { capture: true }),
-      );
-    };
-  }, [active, scanRef]);
-}
-
-/**
  * A priced receipt is worth something in the register; one posted without a
  * price is worth nothing there, and says "Goods are in stock" all the same.
  * The sheet says so before the post, with the way to the price column when
@@ -1401,7 +1366,12 @@ export default function ReceiveGoodsPage() {
     setTargetLocationId,
   );
 
-  useStartAtScanField(scanRef, !result);
+  // The scan field is where the work starts; the result screen has none. It
+  // takes the focus without the page moving: a phone would otherwise open with
+  // the title and the choice of where the goods come from above the screen.
+  useEffect(() => {
+    if (!result) scanRef.current?.focus({ preventScroll: true });
+  }, [result]);
 
   const plan = useReceiptPlan(lines, targetLocationId || null);
   const totals = useMemo(() => draftTotals(lines), [lines]);

@@ -159,9 +159,6 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
         <Input
           ref={ref}
           type="text"
-          // A tap on the edge of a field flush with the phone's tab bar is
-          // taken by the bar's button.
-          className="scroll-mb-4"
           disabled={disabled}
           value={query}
           leftIcon={<Search size={16} />}
