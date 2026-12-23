@@ -1609,6 +1609,8 @@
     "close": "Discard scans",
     "closeTitle": "Discard the scans of this session?",
     "closeMessage": "Discarding puts back every scan recorded in the session. This cannot be undone.",
+    "closeOthers_one": "The scans of {{count}} other document picked in the same session are discarded too.",
+    "closeOthers_other": "The scans of {{count}} other documents picked in the same session are discarded too.",
     "takeOver": "Take over {{owner}}'s session and continue",
     "continueOwn": "Continue that session",
     "discardAndStart": "Discard {{owner}}'s scans and start over",

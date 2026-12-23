@@ -276,7 +276,7 @@ describe("useCommandPaletteSearch", () => {
       await waitFor(() => expect(result.current.results).toHaveLength(2));
       const [product, other] = result.current.results;
       expect(product.title).toBe("Tuna in Oil");
-      expect(product.subtitle).toBe("71 pcs. in 3 records");
+      expect(product.subtitle).toBe("71 pcs. in 3 positions");
       expect(product.path).toBe("/inventory/items/r1");
       expect(other.title).toBe("Tuna Pasta Salad");
     });
@@ -303,7 +303,7 @@ describe("useCommandPaletteSearch", () => {
       );
 
       await waitFor(() => expect(result.current.results).toHaveLength(1));
-      expect(result.current.results[0].subtitle).toBe("50 pcs. in 2 records");
+      expect(result.current.results[0].subtitle).toBe("50 pcs. in 2 positions");
       expect(result.current.failed).toBe(false);
     });
   });

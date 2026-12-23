@@ -117,8 +117,8 @@
     "title": "Einige Produkte sind ausgeblendet",
     "description": "Produkte, die zu einem Modul gehören, erscheinen nicht in dieser Liste, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "openSettings": "Einstellungen öffnen",
-    "inlineCount_one": "{{count}} Datensatz ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
-    "inlineCount_other": "{{count}} Datensätze sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist."
+    "inlineCount_one": "{{count}} Position ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
+    "inlineCount_other": "{{count}} Positionen sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist."
   },
   "actions": {
     "edit": "Bearbeiten",
@@ -156,8 +156,8 @@
     "quotedName": "„{{name}}“",
     "added_one": "{{count}} Produkt hinzugefügt.",
     "added_other": "{{count}} Produkte hinzugefügt.",
-    "addedToExisting_one": "{{count}} Datensatz zu einem vorhandenen Produkt hinzugefügt. Er steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
-    "addedToExisting_other": "{{count}} Datensätze zu vorhandenen Produkten hinzugefügt. Jeder steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
+    "addedToExisting_one": "{{count}} Position zu einem vorhandenen Produkt hinzugefügt. Sie steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
+    "addedToExisting_other": "{{count}} Positionen zu vorhandenen Produkten hinzugefügt. Jede steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
     "fields": {
       "name": "Produktname",
       "quantity": "Menge",
@@ -572,10 +572,10 @@
   "itemNotFound": "Produkt nicht gefunden",
   "itemNotFoundDescription": "Das gesuchte Produkt wurde entfernt oder existierte nie.",
   "onlyLowStock": "Wird knapp",
-  "recordsCount_one": "Datensatz",
-  "recordsCount_other": "Datensätze",
+  "recordsCount_one": "Position",
+  "recordsCount_other": "Positionen",
   "ofProductsCount_one": "· {{count}} Produkt",
-  "ofProductsCount_other": "· {{count}} Produkte",
+  "ofProductsCount_other": "· {{count}} verschiedene Produkte",
   "stock": {
     "batch": "Charge {{name}}",
     "opened": "Geöffnet",

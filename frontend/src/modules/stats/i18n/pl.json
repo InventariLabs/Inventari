@@ -167,7 +167,7 @@
   "health": {
     "title": "Kontrola stanu zapasów",
     "needsAttention": "Wymaga uwagi",
-    "needsAttentionHint": "Zapas po terminie lub z kończącym się terminem i cały zapas produktów z niskim stanem.",
+    "needsAttentionHint": "Pozycje po terminie lub z kończącym się terminem i wszystkie pozycje produktów z niskim stanem. Przegląd inwentarza pokazuje tę samą liczbę.",
     "runningLow": "Kończy się",
     "runningLowHint": "Produkty na progu lub poniżej. Ich zapas liczy się też w „Wymaga uwagi”.",
     "totalValue": "Szacunkowa wartość",

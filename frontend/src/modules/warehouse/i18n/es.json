@@ -1609,6 +1609,8 @@
     "close": "Descartar los escaneos",
     "closeTitle": "¿Descartar los escaneos de esta sesión?",
     "closeMessage": "Al descartarla se revierte cada escaneo registrado en la sesión. Esto no se puede deshacer.",
+    "closeOthers_one": "También se descartan los escaneos de {{count}} documento más preparado en la misma sesión.",
+    "closeOthers_other": "También se descartan los escaneos de {{count}} documentos más preparados en la misma sesión.",
     "takeOver": "Asumir la sesión de {{owner}} y continuar",
     "continueOwn": "Continuar esa sesión",
     "discardAndStart": "Descartar los escaneos de {{owner}} y empezar de nuevo",

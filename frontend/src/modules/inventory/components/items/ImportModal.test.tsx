@@ -880,7 +880,7 @@ describe("ImportModal (products)", () => {
 
     expect(
       await screen.findByText(
-        "Added 1 product. · 1 record added to a product you already had. It is listed as its own row under that product's name.",
+        "Added 1 product. · 1 position added to a product you already had. It is listed as its own row under that product's name.",
       ),
     ).toBeInTheDocument();
   });
@@ -907,7 +907,7 @@ describe("ImportModal (products)", () => {
 
     expect(
       await screen.findByText(
-        "2 records added to products you already had. Each is listed as its own row under that product's name.",
+        "2 positions added to products you already had. Each is listed as its own row under that product's name.",
       ),
     ).toBeInTheDocument();
   });

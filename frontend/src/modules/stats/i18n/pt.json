@@ -149,7 +149,7 @@
   "health": {
     "title": "Verificação de saúde do inventário",
     "needsAttention": "Requer atenção",
-    "needsAttentionHint": "Estoque vencido ou vencendo em breve, e todo o estoque de produtos acabando.",
+    "needsAttentionHint": "Posições vencidas ou vencendo em breve, e todas as posições de produtos acabando. A visão geral do inventário mostra o mesmo número.",
     "runningLow": "Acabando",
     "runningLowHint": "Produtos no limite ou abaixo dele. O estoque deles também conta em “Requer atenção”.",
     "totalValue": "Valor estimado",

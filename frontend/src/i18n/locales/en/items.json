@@ -117,8 +117,8 @@
     "title": "Some products are hidden",
     "description": "Products that belong to a module stay out of this list while \"Module data in general lists\" is off. Turn it on in Settings to see everything in one list.",
     "openSettings": "Open settings",
-    "inlineCount_one": "{{count}} record is hidden while “Module data in general lists” is off.",
-    "inlineCount_other": "{{count}} records are hidden while “Module data in general lists” is off."
+    "inlineCount_one": "{{count}} position is hidden while “Module data in general lists” is off.",
+    "inlineCount_other": "{{count}} positions are hidden while “Module data in general lists” is off."
   },
   "actions": {
     "edit": "Edit",
@@ -156,8 +156,8 @@
     "quotedName": "“{{name}}”",
     "added_one": "Added {{count}} product.",
     "added_other": "Added {{count}} products.",
-    "addedToExisting_one": "{{count}} record added to a product you already had. It is listed as its own row under that product's name.",
-    "addedToExisting_other": "{{count}} records added to products you already had. Each is listed as its own row under that product's name.",
+    "addedToExisting_one": "{{count}} position added to a product you already had. It is listed as its own row under that product's name.",
+    "addedToExisting_other": "{{count}} positions added to products you already had. Each is listed as its own row under that product's name.",
     "fields": {
       "name": "Product name",
       "quantity": "Quantity",
@@ -572,10 +572,10 @@
   "itemNotFound": "Product not found",
   "itemNotFoundDescription": "The product you're looking for has been removed or never existed.",
   "onlyLowStock": "Running low",
-  "recordsCount_one": "record",
-  "recordsCount_other": "records",
+  "recordsCount_one": "position",
+  "recordsCount_other": "positions",
   "ofProductsCount_one": "· {{count}} product",
-  "ofProductsCount_other": "· {{count}} products",
+  "ofProductsCount_other": "· {{count}} different products",
   "stock": {
     "batch": "Batch {{name}}",
     "opened": "Opened",

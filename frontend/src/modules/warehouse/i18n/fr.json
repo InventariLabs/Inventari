@@ -1609,6 +1609,8 @@
     "close": "Abandonner les scans",
     "closeTitle": "Abandonner les scans de cette session ?",
     "closeMessage": "L'abandon annule chaque scan enregistré dans la session. Cette action est irréversible.",
+    "closeOthers_one": "Les scans de {{count}} autre document préparé dans la même session sont aussi abandonnés.",
+    "closeOthers_other": "Les scans de {{count}} autres documents préparés dans la même session sont aussi abandonnés.",
     "takeOver": "Reprendre la session de {{owner}} et continuer",
     "continueOwn": "Poursuivre cette session",
     "discardAndStart": "Abandonner les scans de {{owner}} et recommencer",

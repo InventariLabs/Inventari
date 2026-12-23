@@ -298,14 +298,14 @@
     "archive": "Arquivar…"
   },
   "card": {
-    "unit_one": "aqui e dentro",
-    "unit_other": "aqui e dentro"
+    "unit_one": "posição aqui e dentro",
+    "unit_other": "posições aqui e dentro"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sublocal",
     "sublocationCount_other": "{{count}} sublocais",
-    "recordsInside_one": "{{count}} aqui e nos sublocais",
-    "recordsInside_other": "{{count}} aqui e nos sublocais"
+    "recordsInside_one": "{{count}} posição aqui e nos sublocais",
+    "recordsInside_other": "{{count}} posições aqui e nos sublocais"
   },
   "stats": {},
   "storageNotFound": "Local não encontrado",
