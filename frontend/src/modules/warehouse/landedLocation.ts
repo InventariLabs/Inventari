@@ -66,8 +66,8 @@ export function receiptShelves(
  * The backend computes this at read time with the same decision the executor
  * runs, so the sentence on the line and the booking it makes cannot disagree:
  * edit a rule and the next read says the new shelf. Returns `null` once the
- * line has executed — from then on `landedElsewhere` owns the story — and
- * for lines whose plan is the document's own target, as long as that is the
+ * line has executed — from then on `landedElsewhere` owns the story — on a
+ * finished receipt, and for lines whose plan is the document's own target, as long as that is the
  * one shelf the header names.
  */
 export interface PlannedPutaway {
@@ -107,6 +107,9 @@ export function plannedPutaway(
   >,
 ): PlannedPutaway | null {
   if (line.executed_location_id) return null;
+  // A line a finished receipt brought nothing on keeps its plan, and no goods
+  // went there.
+  if (document.status === "COMPLETED") return null;
   // The document target is the header's own sentence; repeating it per line
   // says nothing the reader did not already read. Two exceptions: a header
   // that names several shelves does not say which one is this line's, and a

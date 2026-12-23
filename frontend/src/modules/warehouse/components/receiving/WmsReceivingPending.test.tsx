@@ -238,21 +238,26 @@ describe("WmsReceivingPending", () => {
     expect(state.create).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["the plan's, for a line filled from an order", "RICE-1", null, "RICE-1"],
-    [
-      "the draft's while the plan has none",
-      null,
-      "5901234123457",
-      "5901234123457",
-    ],
-  ])("shows the code to scan: %s", async (_case, planned, barcode, shown) => {
-    state.plannedCode = planned;
-    renderPending([draft({ barcode })]);
+  it("shows the code to scan of a line filled from an order", async () => {
+    state.plannedCode = "RICE-1";
+    renderPending();
 
     const card = await screen.findByRole("region", { name: "Rice" });
-    expect(within(card).getByText(shown)).toBeInTheDocument();
+    expect(within(card).getByText("RICE-1")).toBeInTheDocument();
   });
+
+  it.each([
+    ["the product has no code", "line-1"],
+    ["the plan has not answered", "line-unplanned"],
+  ])(
+    "does not offer an imported row's unknown barcode when %s",
+    async (_case, key) => {
+      renderPending([draft({ key, barcode: "5909999999999" })]);
+
+      await screen.findByRole("region", { name: "Rice" });
+      expect(screen.queryByText("5909999999999")).not.toBeInTheDocument();
+    },
+  );
 
   it("creates and confirms the receipt only when the first count is confirmed", async () => {
     const user = userEvent.setup();

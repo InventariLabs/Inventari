@@ -67,6 +67,30 @@ describe("PlannedPutawayLine", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["the document's shelf", toTarget],
+    ["a rule's shelf", byRule],
+  ])(
+    "does not send a line a finished receipt brought nothing on to %s",
+    (_case, empty) => {
+      const landed = (id: string) =>
+        line({
+          executed_location_id: id,
+          executed_location_name: `Rack ${id}`,
+        });
+      const { container } = render(
+        <PlannedPutawayLine
+          document={warehouseDocument({
+            status: "COMPLETED",
+            lines: [landed("c"), landed("d"), empty],
+          })}
+          line={empty}
+        />,
+      );
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
+
   it("does not repeat the document's shelf when the header names only that", () => {
     const { container } = render(
       <PlannedPutawayLine
