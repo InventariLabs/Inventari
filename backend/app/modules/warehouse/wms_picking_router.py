@@ -34,11 +34,13 @@ from ._wms_session_ops import (
 )
 from ._wms_session_release import pause_session_async
 from ._wms_shelf import confirmed_shelf_id, shelf_scan_required
+from .document_backorder_service import shortfall_remainder
 from .models import Document, DocumentLine, WmsPickLine, WmsPickSession
 from .pick_list_service import dispatch_pick_list_async, session_pick_list_async
 from .wms_picking_schemas import (
     WmsPickCoverageOut,
     WmsPickDocumentProgressOut,
+    WmsPickHandCount,
     WmsPickLineOut,
     WmsPickScanRequest,
     WmsPickScanResponse,
@@ -64,13 +66,39 @@ from .wms_picking_service import (
 router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
 
 
+def _hand_count(
+    line: WmsPickLine, row: tuple[DocumentLine, Document] | None
+) -> WmsPickHandCount:
+    said = WmsPickHandCount(unscanned_quantity=float(line.unscanned_quantity))
+    if row is not None and line.status == 'short':
+        doc_line, doc = row
+        said.discrepancy_code = doc_line.discrepancy_code
+        said.discrepancy_reason = doc_line.discrepancy_reason
+        said.remainder = shortfall_remainder(doc.type, doc_line)
+    return said
+
+
+async def _document_lines_of_async(
+    db: AsyncSession, lines: list[WmsPickLine]
+) -> dict[UUID, tuple[DocumentLine, Document]]:
+    """Each pick line's document line and document, by the document line's id."""
+    rows = await db.execute(
+        select(DocumentLine, Document)
+        .join(Document, Document.id == DocumentLine.document_id)
+        .where(DocumentLine.id.in_([ln.document_line_id for ln in lines]))
+    )
+    return {doc_line.id: (doc_line, doc) for doc_line, doc in rows.tuples().all()}
+
+
 def _line_to_out(
     line: WmsPickLine,
-    doc: Document | None,
+    row: tuple[DocumentLine, Document] | None,
     shelf: StorageDTO | None = None,
     shelf_code: str | None = None,
 ) -> WmsPickLineOut:
+    doc = row[1] if row else None
     return WmsPickLineOut(
+        **_hand_count(line, row).model_dump(),
         id=line.id,
         document_line_id=line.document_line_id,
         document_id=doc.id if doc else None,
@@ -142,12 +170,8 @@ async def _session_to_out(
     db: AsyncSession, session: WmsPickSession
 ) -> WmsPickSessionOut:
     lines = session.lines or []
-    rows = await db.execute(
-        select(DocumentLine.id, Document)
-        .join(Document, Document.id == DocumentLine.document_id)
-        .where(DocumentLine.id.in_([ln.document_line_id for ln in lines]))
-    )
-    doc_of_line = dict(rows.tuples().all())
+    rows = await _document_lines_of_async(db, lines)
+    doc_of_line = {line_id: doc for line_id, (_, doc) in rows.items()}
     docs = {doc.id: doc for doc in doc_of_line.values()}
     by_doc: dict[UUID, list[WmsPickLine]] = {}
     for ln in lines:
@@ -187,7 +211,7 @@ async def _session_to_out(
         lines=[
             _line_to_out(
                 ln,
-                doc_of_line.get(ln.document_line_id),
+                rows.get(ln.document_line_id),
                 shelves.get(ln.location_id) if ln.location_id else None,
                 shelf_codes.get(ln.location_id) if ln.location_id else None,
             )
@@ -378,7 +402,9 @@ async def short_pick(
         replace_scans=data.replace_scans,
     )
     session_obj = await get_pick_session_async(db, session_id, org_id)
+    rows = await _document_lines_of_async(db, [updated])
     return WmsPickScanResponse(
+        **_hand_count(updated, rows.get(updated.document_line_id)).model_dump(),
         status='short_pick_confirmed',
         line_id=updated.id,
         product_name=updated.product_name,

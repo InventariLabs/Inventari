@@ -331,6 +331,9 @@ async def execute_scan_async(
 
     if doc_line:
         doc_line.done_quantity = new_qty
+        # A pending line has nothing confirmed by hand; a mark an earlier
+        # session left on the document line does not outlive the new count.
+        doc_line.unscanned_quantity = line.unscanned_quantity
         if over_expected:
             # a surplus records why, the way a short line does: the code
             # travels with the line into the document, where the office

@@ -24,7 +24,7 @@ with a cache of its own to keep in step.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
@@ -103,6 +103,17 @@ class StockContext:
         if uom is None:
             return None
         return conversion_for_line(self.conversions, ingredient_name, uom.symbol)
+
+    def for_lines(self, ingredients: list[RecipeIngredient]) -> StockContext:
+        """This context as one built for *ingredients* alone would answer.
+
+        A context shared by several recipes holds the conversion table as soon
+        as one of them asks in a household measure; the others must not start
+        reading it because of their neighbour.
+        """
+        if _asks_household_measure(ingredients, self.uoms_by_id):
+            return self
+        return replace(self, conversions={})
 
 
 async def build_stock_context(
@@ -190,6 +201,17 @@ async def build_stock_context(
     )
 
 
+def _asks_household_measure(
+    ingredients: list[RecipeIngredient], uoms_by_id: dict[UUID, UomDTO]
+) -> bool:
+    return any(
+        (uom := uoms_by_id.get(ingredient.uom_id) if ingredient.uom_id else None)
+        is not None
+        and canonical_unit_symbol(uom.symbol) in HOUSEHOLD_UNIT_SYMBOLS
+        for ingredient in ingredients
+    )
+
+
 async def _household_conversions(
     db: AsyncSession,
     ingredients: list[RecipeIngredient],
@@ -203,13 +225,7 @@ async def _household_conversions(
     language-preferring one the settings screen and the AI import use, so a
     Polish line is weighed by the Polish table.
     """
-    asks = any(
-        (uom := uoms_by_id.get(ingredient.uom_id) if ingredient.uom_id else None)
-        is not None
-        and canonical_unit_symbol(uom.symbol) in HOUSEHOLD_UNIT_SYMBOLS
-        for ingredient in ingredients
-    )
-    if not asks:
+    if not _asks_household_measure(ingredients, uoms_by_id):
         return {}
     rows = await list_conversions(db, organization_id, get_current_lang())
     return index_conversions(rows)

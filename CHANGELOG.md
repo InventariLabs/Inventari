@@ -21,6 +21,25 @@ says what the release does rather than what changed since them.
   asset can be filed under. When a repair is logged today, the choice to mark
   the asset as in maintenance stands beside Save instead of at the end of the
   scrolling form.
+- Issue goods and Move goods no longer say "0 lines" under a form that shows
+  its empty first row. The count appears once a product is on the list.
+- Cutting an assistant or a script off shows what happened. A revoked API key
+  stays on the API Keys screen, marked as revoked with the date, instead of
+  vanishing from it; keys revoked before this release come back to the list
+  without a date. Switching the MCP Server module off now warns that every
+  assistant connected with a key loses access at once, and a key keeps the
+  plain name of a permission whose module is off instead of an identifier such
+  as `mcp_server:use`.
+- To do and a meal plan open faster on a busy installation. Both asked the
+  database again for every document, open order, waiting delivery, reorder
+  rule or meal; they now read them together, so what they show is the same and
+  the work no longer grows with each one. A module can ask the core the same
+  way: several locations, the shelves several zones draw from, the batches of
+  several products and the stock free for several draws, each in one call.
+- Removing stock from a scanned product now asks how much and why, as the
+  product list and product page do. The **−** beside a location and the
+  **Remove 1** button under them took one unit at once, with no way to say it
+  was damaged or expired.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they
@@ -58,6 +77,31 @@ says what the release does rather than what changed since them.
   person is not asked for an order number of their own. The wanted day is no
   longer filled in: the customer chooses it before sending. The link's texts
   no longer assume the customer is a company.
+- A document dated in a closed month can be duplicated: the copy takes
+  today's date. Where the current month is closed too, the refusal asks for the
+  period to be reopened instead of naming a date to change. A copy also keeps
+  the quantity of an opened package that has been used up since (0.8 of a
+  piece) instead of asking for it to be rounded, and the copy, like a return
+  still in draft, can be saved with a new date or note without touching it.
+- Undo, and a return of everything left on a line, take back the posted
+  quantity as it is, so an issue or a move of an opened package (0.8 of a
+  piece) is no longer refused with advice to round a quantity nobody can edit.
+- Document PDFs use the words of their type. An issue is headed "Issued" and
+  signed by the recipient, not the supplier; a write-off is headed "Scrapped",
+  names the place the goods left and asks for no supplier or driver; a stock
+  count adjustment shows one "Difference" column. A correction names the
+  corrected document once, and the scheduled date is printed once, written like
+  the other dates. A copied template picks up only part of this; copy the
+  current built-in layout again for the rest.
+- A print layout preview on a narrow screen can be zoomed in to read it.
+- Picking asks before it records a line in full without scans, saying how many
+  pieces were not scanned, and the summary and the document keep that mark. The
+  summary also shows why a line is short and what happens to the rest. A scan
+  that picking or receiving refuses, such as a code no product has, now stays
+  beside the scan field, until the next scan or count, and says what to do. The
+  button that completes the dispatch is called Complete and post stock on the
+  picking summary and in the Packing step, as on the receiving summary. Document
+  lines in the API gain `unscanned_quantity`.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
