@@ -77,14 +77,17 @@ class FocusModeDiff(BaseModel):
     """The planned enabled-set delta for entering single-module focus mode.
 
     Mirrors the profile-switch diff: ``disable``/``cascade_disable`` are what
-    switches off (with the cascade naming its reason in ``warnings``), and
-    ``final_enabled_modules`` is the enabled set the mode settles on.
+    switches off, ``cascade_reasons`` maps each module of the cascade to the
+    module it requires that goes away (``warnings`` says the same as English
+    text with technical names), and ``final_enabled_modules`` is the enabled
+    set the mode settles on.
     """
 
     focus_module: str
     enable: list[str]
     disable: list[str]
     cascade_disable: list[str]
+    cascade_reasons: dict[str, str]
     disable_all: list[str]
     unchanged: list[str]
     manual_kept: list[str]

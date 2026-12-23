@@ -362,6 +362,7 @@
       "diffTitle": "Co się zmieni",
       "diffDisable": "Zostanie wyłączone",
       "reasons": "Powody",
+      "reasonRequires": "Moduł „{{name}}” nie działa bez modułu „{{required}}”.",
       "diffEnableBackground": "Zostaną włączone w tle",
       "diffEnableBackgroundHint": "Zostaną ponownie wyłączone, gdy pokażesz wszystkie moduły. Dane zostaną zachowane; włącz moduł ponownie, aby je zobaczyć.",
       "diffHide": "Zniknie z nawigacji",

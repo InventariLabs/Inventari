@@ -590,6 +590,7 @@ class TestDeltaSemantics:
             source=food,
         )
         assert plan.cascade_disable == ['meal_photos']
+        assert plan.cascade_reasons == {'meal_photos': 'vision'}
         assert plan.warnings == [
             'meal_photos will be disabled because it requires vision.'
         ]
@@ -622,6 +623,7 @@ class TestDeltaSemantics:
         )
         assert plan.disable == ['vision']
         assert set(plan.cascade_disable) == {'a', 'b'}
+        assert plan.cascade_reasons == {'a': 'b', 'b': 'vision'}
         # reverse-topological: dependents are disabled before their deps
         assert plan.disable_all.index('a') < plan.disable_all.index('b')
         assert plan.disable_all.index('b') < plan.disable_all.index('vision')
