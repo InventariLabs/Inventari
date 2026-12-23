@@ -11,10 +11,13 @@ import { formatDate } from "@/utils/formatters";
 import WmsReceivingView from "./WmsReceivingView";
 import type {
   WmsReceiveLine,
+  WmsReceiveScanResult,
   WmsReceiveSession,
 } from "@/modules/warehouse/api/documents_receiving";
 import { gate, nextTurn, settle, turns } from "@/test/time";
 import {
+  openedCounts,
+  rememberOpenedCounts,
   rememberPendingCamera,
   rememberPendingFirstCount,
   rememberPendingScan,
@@ -722,6 +725,124 @@ describe("WmsReceivingView on a phone", () => {
       else expect(note).not.toBeInTheDocument();
     },
   );
+
+  describe("goods counted on the sheet", () => {
+    const typed = (id: string, name: string, quantity: number) =>
+      line(id, name, {
+        expected_quantity: quantity,
+        from_order: false,
+        expected_is_count: true,
+      });
+    const countOf = (name: string) =>
+      screen.getByRole("spinbutton", { name: `How many of ${name} arrived` });
+    const listed = () =>
+      within(screen.getByRole("list", { name: "Lines" })).getAllByRole(
+        "listitem",
+      );
+    /** Serves the lines, a scan that counts one sugar, and any count. */
+    const serve = (lines: WmsReceiveLine[]) => {
+      const counts: unknown[] = [];
+      let scanned = 0;
+      serveDocument();
+      server.use(
+        http.post(`${BASE}/start`, () => HttpResponse.json(session(lines))),
+        http.post(`${BASE}/session-1/scan`, () => {
+          scanned += 1;
+          return HttpResponse.json({
+            status: "received",
+            line_id: "sugar",
+            product_name: "Sugar",
+            received_quantity: scanned,
+            expected_quantity: 5,
+            uom_symbol: "pcs",
+            message: "",
+            session_complete: false,
+          });
+        }),
+        http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+          const asked = (await request.json()) as WmsReceiveScanResult;
+          counts.push(asked.received_quantity);
+          return HttpResponse.json({
+            status: "short_receive_confirmed",
+            line_id: asked.line_id,
+            product_name: "Sugar",
+            received_quantity: asked.received_quantity,
+            expected_quantity: 5,
+            uom_symbol: "pcs",
+            message: "",
+            session_complete: false,
+          });
+        }),
+      );
+      return counts;
+    };
+
+    it("receives the count typed there when it is confirmed untouched", async () => {
+      const counts = serve([
+        typed("sugar", "Sugar", 5),
+        typed("tea", "Tea", 2),
+      ]);
+      const user = userEvent.setup();
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+      await screen.findByRole("region", { name: "Sugar" });
+      expect(countOf("Sugar")).toHaveValue(5);
+      // One figure: nobody expected these goods.
+      expect(listed()[0]).toHaveTextContent(/^Sugar5 pcs\.$/);
+      await user.click(screen.getByRole("button", { name: "Correct, next" }));
+
+      await screen.findByRole("region", { name: "Tea" });
+      expect(countOf("Tea")).toHaveValue(2);
+      expect(counts).toEqual([5]);
+    });
+
+    it("keeps a count confirmed at nothing at nothing", async () => {
+      serve([
+        { ...typed("sugar", "Sugar", 5), status: "short" },
+        typed("tea", "Tea", 2),
+      ]);
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+      await screen.findByRole("region", { name: "Tea" });
+      expect(listed()[0]).toHaveTextContent(/^Sugar0 pcs\.$/);
+    });
+
+    it("does not lower the count when the product is scanned to find its card", async () => {
+      serve([typed("tea", "Tea", 2), typed("sugar", "Sugar", 5)]);
+      const user = userEvent.setup();
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+      await screen.findByRole("region", { name: "Tea" });
+
+      scanIntoField(
+        "SUGAR",
+        screen.getByRole("textbox", { name: "Scan any product" }),
+      );
+      const card = await screen.findByRole("region", { name: "Sugar" });
+      expect(countOf("Sugar")).toHaveValue(5);
+      expect(within(card).queryByText(/counted so far/)).toBeNull();
+
+      // Corrected down, then scanned again: the correction stands.
+      await user.click(within(card).getByRole("button", { name: "Decrease" }));
+      pauseBeforeScan(400);
+      scanIntoField(
+        "SUGAR",
+        screen.getByRole("textbox", { name: "Scan any product" }),
+      );
+      await screen.findByText("Scanned");
+      expect(countOf("Sugar")).toHaveValue(4);
+    });
+
+    it("keeps a count corrected before the receipt was made", async () => {
+      rememberOpenedCounts(DOC, [3, null]);
+      serve([typed("sugar", "Sugar", 5), typed("tea", "Tea", 2)]);
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+      await screen.findByRole("region", { name: "Sugar" });
+      expect(countOf("Sugar")).toHaveValue(3);
+      expect(listed()[1]).toHaveTextContent(/^Tea2 pcs\.$/);
+      expect(openedCounts(DOC)).toEqual([]);
+    });
+  });
 
   it("brings back a count typed and not confirmed after Back and resume", async () => {
     serveDocument();
