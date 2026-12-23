@@ -2601,11 +2601,5 @@
     "submit": "Lançar a venda",
     "settled": "Venda lançada como {{number}}",
     "failed": "Não foi possível lançar o acerto"
-  },
-  "lotDate": {
-    "title": "Qual data de validade está certa?",
-    "message": "O lote {{lot}} de {{product}} já está registrado com a validade {{known}}. Esta entrega informa {{stated}}. O lote ficará com a data que você escolher.",
-    "keep": "Manter {{date}}",
-    "change": "Mudar para {{date}}"
   }
 }

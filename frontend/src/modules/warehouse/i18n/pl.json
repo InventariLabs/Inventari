@@ -2797,11 +2797,5 @@
     "submit": "Zaksięguj sprzedaż",
     "settled": "Sprzedaż zaksięgowana jako {{number}}",
     "failed": "Nie udało się zaksięgować rozliczenia"
-  },
-  "lotDate": {
-    "title": "Która data „ważne do” jest właściwa?",
-    "message": "Partia {{lot}} produktu {{product}} ma już zapisaną datę „ważne do” {{known}}. Ta dostawa podaje {{stated}}. Partia dostanie datę, którą wybierzesz.",
-    "keep": "Zostaw {{date}}",
-    "change": "Zmień na {{date}}"
   }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { extractApiErrorCode, extractApiErrorRows } from "@/lib/errors";
-import { lotDateConflictsFrom } from "@/modules/warehouse/components/lotDateConflicts";
+import { lotDateConflictsFrom } from "@/modules/shared/lib/lotDateConflicts";
 import type {
   DocumentCompletePayload,
   DocumentTrackingPayload,

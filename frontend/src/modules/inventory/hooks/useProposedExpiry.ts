@@ -14,6 +14,7 @@ interface MatchedShelfLife {
  * Proposed once per matched product, into a field that is empty or still
  * holds the previous product's proposal: a date typed, or read off the pack
  * by the camera, stays as it is, and one the reader cleared stays cleared.
+ * The ref holds the last date proposed, or "".
  */
 export function useProposedExpiry(
   matched: MatchedShelfLife | null,
@@ -31,6 +32,7 @@ export function useProposedExpiry(
     lastProposal.current = proposal;
     setExpiry(proposal);
   }, [matched, expiry, setExpiry]);
+  return lastProposal;
 }
 
 /**

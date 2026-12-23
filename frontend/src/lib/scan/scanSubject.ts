@@ -18,6 +18,17 @@ export type ScanSubjectKind =
   | "archivedLocation"
   | "document";
 
+/** Static keys, so the i18n gate can see them — a template literal is
+ *  invisible to it, and an orphaned key is indistinguishable from a dead one. */
+export const ELSEWHERE_KEY: Record<ScanSubjectKind, string> = {
+  product: "elsewhere.product",
+  blankLabel: "elsewhere.blankLabel",
+  archived: "elsewhere.archived",
+  storage: "elsewhere.storage",
+  archivedLocation: "elsewhere.archivedLocation",
+  document: "elsewhere.document",
+};
+
 export interface ScanSubject {
   kind: ScanSubjectKind;
   /** What to call the thing when telling the reader what they scanned. */

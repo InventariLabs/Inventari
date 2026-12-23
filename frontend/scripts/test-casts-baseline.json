@@ -97,7 +97,7 @@
   "src/modules/inventory/hooks/useQuickAdd.test.tsx": 2,
   "src/modules/inventory/pages/ArchivedItemsPage.actions.test.tsx": 2,
   "src/modules/inventory/pages/ArchivedItemsPage.test.tsx": 7,
-  "src/modules/inventory/pages/ScanPage.sheets.test.tsx": 11,
+  "src/modules/inventory/pages/ScanPage.sheets.test.tsx": 10,
   "src/modules/inventory/pages/StockMovesPage.test.tsx": 1,
   "src/modules/inventory/utils/historyChanges.test.ts": 5,
   "src/modules/launcher/components/ModuleTile.test.tsx": 1,

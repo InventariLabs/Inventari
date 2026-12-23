@@ -42,7 +42,7 @@ export type ArchivedStorageLocation =
  * `context_schema`, `behavior_mode`, `field_definitions` — so a screen holding
  * the list could not see data the endpoint was already sending it.
  *
- * Note what is *not* here, and so is not on the wire for a list: `description`,
+ * Note what is *not* here, and so is not on the wire for a list:
  * `location_details`, `location_type_id`, `created_at`, `organization_id`.
  * Those belong to the detail response.
  */
@@ -293,6 +293,10 @@ export interface LabelScanView {
    */
   message_key?: string | null;
   message_params?: Record<string, string> | null;
+  /** What a supplier's GS1 code says besides the product; empty for others. */
+  expiry_date?: string | null;
+  lot_name?: string | null;
+  lot_unclear?: boolean;
   action:
     | "show_quick_add"
     | "show_quick_actions"

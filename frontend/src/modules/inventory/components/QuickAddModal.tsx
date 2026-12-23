@@ -11,6 +11,8 @@ import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { MissingFieldsNote } from "@/module-sdk";
 import type { Item } from "@/types";
 import type { ItemFormData } from "@/modules/inventory/hooks/useItemForm";
+import type { ScannedBatch } from "../lib/scannedBatch";
+import LotDateQuestion from "@/modules/shared/components/LotDateQuestion";
 import { UnitChoiceDialog } from "./UnitChoiceDialog";
 import { AttachLabelToItemSheet } from "./AttachLabelToItemSheet";
 import { isLabelCode } from "@/lib/scan/scanSubject";
@@ -19,6 +21,8 @@ interface Props {
   labelCode?: string;
   initialStorageId?: string;
   initialData?: Partial<ItemFormData>;
+  /** The lot and date the scanned code states. */
+  scanned?: ScannedBatch;
   /**
    * What the scan said about the code, as the catalogue key the server sends.
    * The difference between a brand-new product, one matched from history and
@@ -36,6 +40,7 @@ export default function QuickAddModal({
   labelCode,
   initialStorageId,
   initialData,
+  scanned,
   messageKey,
   onClose,
   onSuccess,
@@ -69,6 +74,9 @@ export default function QuickAddModal({
     templateUnit,
     pendingUnitChoice,
     resolveUnitChoice,
+    lotDateConflict,
+    answerLotDate,
+    dismissLotDate,
     assignMutation,
     handleFileSelect,
     handleImageSelect,
@@ -76,6 +84,7 @@ export default function QuickAddModal({
     labelCode,
     initialStorageId,
     initialData,
+    scanned,
     onSuccess: (newItem) => {
       onSuccess(newItem);
       onClose();
@@ -315,6 +324,18 @@ export default function QuickAddModal({
         <UnitChoiceDialog
           choice={pendingUnitChoice}
           onResolve={resolveUnitChoice}
+        />
+      )}
+
+      {lotDateConflict && (
+        <LotDateQuestion
+          product={lotDateConflict.product}
+          lotName={lotDateConflict.lotName}
+          known={lotDateConflict.known}
+          stated={lotDateConflict.stated}
+          zIndex="confirm"
+          onChoose={answerLotDate}
+          onCancel={dismissLotDate}
         />
       )}
     </Sheet>

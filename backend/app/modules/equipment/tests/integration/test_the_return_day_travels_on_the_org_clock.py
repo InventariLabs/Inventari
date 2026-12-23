@@ -21,8 +21,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import status
+from sqlalchemy import select
 from starlette.testclient import TestClient
 
+from app.models.audit_log import AuditLog
 from app.models.item import Item
 
 
@@ -59,3 +61,67 @@ class TestTheReturnDayOnTheOrgClock:
         assert la.date().isoformat() == '2026-09-30'
         # The end of that day — "last day to return", never a moment inside it.
         assert (la.hour, la.minute, la.second) == (23, 59, 59)
+
+    def test_a_batch_issue_pins_the_same_day_and_falls_overdue(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_org: Any,
+        eq_item: Item,
+        db_session: Any,
+    ) -> None:
+        eq_org.timezone = 'America/Los_Angeles'
+        db_session.commit()
+
+        issued = client.patch(
+            '/api/v1/equipment/assets/bulk',
+            headers=eq_auth_headers,
+            json={
+                'item_ids': [str(eq_item.id)],
+                'action': 'assign_to',
+                'data': {
+                    'assigned_to_name': 'Alice',
+                    # Noon of Sep 30 2025 in Los Angeles.
+                    'expected_return_at': '2025-09-30T19:00:00.000Z',
+                },
+            },
+        )
+        assert issued.json() == {'updated': 1, 'errors': []}
+
+        overdue = client.get(
+            '/api/v1/equipment/assignments/overdue', headers=eq_auth_headers
+        ).json()['items']
+        assert [row['item_id'] for row in overdue] == [str(eq_item.id)]
+        stored = datetime.fromisoformat(overdue[0]['expected_return_at'])
+        la = stored.astimezone(ZoneInfo('America/Los_Angeles'))
+        assert la.date().isoformat() == '2025-09-30'
+        assert (la.hour, la.minute, la.second) == (23, 59, 59)
+
+        entry = db_session.scalars(
+            select(AuditLog).where(
+                AuditLog.organization_id == eq_org.id,
+                AuditLog.target_type == 'equipment_assignment',
+            )
+        ).one()
+        assert entry.snapshot['after']['expected_return_at'] == '2025-09-30'
+
+    def test_a_batch_issue_refuses_a_return_date_that_is_not_one(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_item: Item,
+    ) -> None:
+        refused = client.patch(
+            '/api/v1/equipment/assets/bulk',
+            headers=eq_auth_headers,
+            json={
+                'item_ids': [str(eq_item.id)],
+                'action': 'assign_to',
+                'data': {
+                    'assigned_to_name': 'Alice',
+                    'expected_return_at': 'next Friday',
+                },
+            },
+        ).json()
+        assert refused['updated'] == 0
+        assert [e['code'] for e in refused['errors']] == ['INVALID_DATE']

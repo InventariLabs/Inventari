@@ -42,7 +42,12 @@ import type {
   EquipmentSortKey,
 } from "@/modules/equipment/api/equipment_assets";
 
-const ASSET_STATUSES = ["AVAILABLE", "DEPLOYED", "MAINTENANCE"] as const;
+const ASSET_STATUSES = [
+  "AVAILABLE",
+  "DEPLOYED",
+  "MAINTENANCE",
+  "RETIRED",
+] as const;
 type AssetStatus = (typeof ASSET_STATUSES)[number];
 type ListTab = "active" | "archived";
 
