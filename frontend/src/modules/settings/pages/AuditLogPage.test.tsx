@@ -2667,4 +2667,101 @@ describe("AuditLogPage — places that share a name", () => {
     expect(screen.queryByText(/Virtual/)).not.toBeInTheDocument();
     expect(screen.queryByText(/cccccccc|aaaaaaaa/)).not.toBeInTheDocument();
   });
+
+  it("names a place an entry recorded by its id alone", async () => {
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: KITCHEN_FRIDGE,
+              name: "Fridge",
+              full_path: "Kitchen › Fridge",
+              usage: "internal",
+            },
+          ],
+          total: 1,
+        }),
+      ),
+    );
+    serveEntries({
+      action: "UPDATE",
+      target_type: "document",
+      target_id: "bbbbbbbb-2222-4333-8444-555555555555",
+      snapshot: {
+        number: "IN/2026/001",
+        new_target_location_id: KITCHEN_FRIDGE,
+        // Gone from the register: no name to show for it.
+        old_target_location_id: "dddddddd-2222-4333-8444-555555555555",
+      },
+    });
+
+    renderPage();
+
+    expect(
+      await screen.findByText("Kitchen › Fridge", { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/aaaaaaaa/)).not.toBeInTheDocument();
+    expect(screen.getByText("dddddddd", { exact: false })).toBeInTheDocument();
+  });
+});
+
+describe("AuditLogPage — a buffer rule recorded by its category's id", () => {
+  const CATEGORY = "1a1d1d1d-2222-4333-8444-555555555555";
+  const RULE = "522de205-2222-4333-8444-555555555555";
+
+  it("is titled by the category, read once the page needs it", async () => {
+    server.use(
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json({
+          items: [{ id: CATEGORY, name: "Laptops", code: null }],
+          has_more: false,
+        }),
+      ),
+    );
+    serveEntries({
+      action: "UPDATE",
+      target_type: "rental_buffer_rule",
+      target_id: RULE,
+      snapshot: {
+        model: null,
+        category_id: CATEGORY,
+        hours_before: 2,
+        hours_after: 4,
+      },
+    });
+
+    renderPage();
+
+    // The title, and the category's own line under Details.
+    expect(await screen.findAllByText(/Laptops/)).toHaveLength(2);
+    expect(screen.queryByText(/522de205|1a1d1d1d/)).not.toBeInTheDocument();
+  });
+
+  it("does not read the categories when every entry names its own", async () => {
+    const reads = vi.fn();
+    server.use(
+      http.get("/api/v1/categories", () => {
+        reads();
+        return HttpResponse.json({ items: [], has_more: false });
+      }),
+    );
+    serveEntries({
+      action: "CREATE",
+      target_type: "rental_buffer_rule",
+      target_id: RULE,
+      snapshot: {
+        name: "Laptops",
+        hours_before: 2,
+        category_id: CATEGORY,
+        category_name: "Laptops",
+        category_code: null,
+      },
+    });
+
+    renderPage();
+
+    expect(await screen.findAllByText(/Laptops/)).toHaveLength(2);
+    expect(reads).not.toHaveBeenCalled();
+  });
 });

@@ -535,6 +535,7 @@
         "module_name": "Módulo",
         "name": "Nombre",
         "new_status": "Estado nuevo",
+        "note": "Nota",
         "notes": "Notas",
         "not_delivered": "No entregado",
         "number": "Número",

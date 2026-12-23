@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import AuditAction, AuditTargetType
+from app.core.contracts import AuditAction, AuditTargetType, CategoryDTO
 from app.core.db_utils import acquire_advisory_lock, paginate_async
 from app.core.module_sdk import (
     NotFoundException,
@@ -19,6 +20,7 @@ from app.core.public_api import core_api
 from app.modules.equipment.equipment_api import EquipmentAssetDTO
 
 from ._availability import Fleet, displaced_bookings, load_fleet, load_world
+from ._journal import moved_sides
 from .exceptions import RentalConflictError, payload
 from .models import RentalBlock, RentalBufferRule
 from .schemas import (
@@ -110,12 +112,27 @@ async def _blocking_bookings(
     return conflicts
 
 
+def _block_shape(block: RentalBlock) -> dict[str, Any]:
+    """What an edit of a block can move. One instant reads one way, whatever
+    offset the request wrote it in."""
+    return {
+        'starts_at': block.starts_at.astimezone(UTC).isoformat(),
+        'ends_at': block.ends_at.astimezone(UTC).isoformat(),
+        'reason': block.reason,
+    }
+
+
 async def _journal_block(
     db: AsyncSession,
     block: RentalBlock,
     action: AuditAction,
     user_id: UUID | None,
+    fields: dict[str, Any],
+    assets: dict[UUID, EquipmentAssetDTO],
 ) -> None:
+    """One journal row, titled by the unit the block takes out of booking."""
+    asset = assets.get(block.item_id)
+    name = asset.name if asset is not None else None
     await core_api.audit_log.log_action_async(
         db,
         organization_id=block.organization_id,
@@ -124,11 +141,11 @@ async def _journal_block(
         target_type=AuditTargetType.RENTAL_BLOCK,
         target_id=block.id,
         snapshot={
-            'item_id': str(block.item_id),
-            'starts_at': block.starts_at.isoformat(),
-            'ends_at': block.ends_at.isoformat(),
-            'reason': block.reason,
+            'name': name,
+            **fields,
             'source': block.source,
+            'item_id': str(block.item_id),
+            'item_name': name,
         },
     )
 
@@ -201,7 +218,9 @@ async def create_block(
     )
     db.add(block)
     await db.flush()
-    await _journal_block(db, block, AuditAction.CREATE, user_id)
+    await _journal_block(
+        db, block, AuditAction.CREATE, user_id, _block_shape(block), fleet.named
+    )
     return block_schema(block, fleet.named)
 
 
@@ -209,10 +228,12 @@ async def _require_block(db: AsyncSession, org_id: UUID, block_id: UUID) -> Rent
     block = (
         (
             await db.execute(
-                select(RentalBlock).where(
+                select(RentalBlock)
+                .where(
                     RentalBlock.id == block_id,
                     RentalBlock.organization_id == org_id,
                 )
+                .execution_options(populate_existing=True)
             )
         )
         .scalars()
@@ -237,6 +258,9 @@ async def update_block(
         await _lock_asset_and_model(db, org_id, asset)
     else:
         await acquire_advisory_lock(db, f'rentals:item:{org_id}:{block.item_id}')
+    # Read again under the lock: another edit may have moved the window since.
+    block = await _require_block(db, org_id, block_id)
+    before = _block_shape(block)
     conflicts = await _blocking_bookings(
         db, org_id, block.item_id, data.starts_at, data.ends_at, fleet
     )
@@ -250,7 +274,9 @@ async def update_block(
     block.ends_at = data.ends_at
     block.reason = data.reason.strip()
     await db.flush()
-    await _journal_block(db, block, AuditAction.UPDATE, user_id)
+    moved = moved_sides(before, _block_shape(block))
+    if moved is not None:
+        await _journal_block(db, block, AuditAction.UPDATE, user_id, moved, fleet.named)
     return block_schema(block, fleet.named)
 
 
@@ -258,46 +284,82 @@ async def delete_block(
     db: AsyncSession, org_id: UUID, block_id: UUID, user_id: UUID
 ) -> None:
     block = await _require_block(db, org_id, block_id)
+    assets = (await load_fleet(db, org_id)).named
     await db.delete(block)
     await db.flush()
-    await _journal_block(db, block, AuditAction.HARD_DELETE, user_id)
+    await _journal_block(
+        db, block, AuditAction.HARD_DELETE, user_id, _block_shape(block), assets
+    )
+
+
+async def _categories(db: AsyncSession, org_id: UUID) -> dict[UUID, CategoryDTO]:
+    return {
+        category.id: category
+        for category in await core_api.categories.list_async(db, org_id)
+    }
+
+
+def _rule_schema(
+    rule: RentalBufferRule, categories: dict[UUID, CategoryDTO]
+) -> BufferRuleSchema:
+    category = categories.get(rule.category_id) if rule.category_id else None
+    return BufferRuleSchema(
+        id=rule.id,
+        model=rule.model,
+        category_id=rule.category_id,
+        category_code=category.code if category is not None else None,
+        category_name=category.name if category is not None else None,
+        hours_before=rule.hours_before,
+        hours_after=rule.hours_after,
+    )
+
+
+def _hours_shape(rule: RentalBufferRule) -> dict[str, Any]:
+    """What a saved rule can move; a rule never changes what it is about."""
+    return {'hours_before': rule.hours_before, 'hours_after': rule.hours_after}
+
+
+async def _journal_rule(
+    db: AsyncSession,
+    rule: RentalBufferRule,
+    action: AuditAction,
+    user_id: UUID | None,
+    fields: dict[str, Any],
+    categories: dict[UUID, CategoryDTO],
+) -> None:
+    """One journal row, titled by the model or the category the rule is for."""
+    category = categories.get(rule.category_id) if rule.category_id else None
+    category_name = category.name if category is not None else None
+    await core_api.audit_log.log_action_async(
+        db,
+        organization_id=rule.organization_id,
+        user_id=user_id,
+        action=action,
+        target_type=AuditTargetType.RENTAL_BUFFER_RULE,
+        target_id=rule.id,
+        snapshot={
+            'name': rule.model or category_name,
+            **fields,
+            'model': rule.model,
+            'category_id': str(rule.category_id) if rule.category_id else None,
+            'category_name': category_name,
+            'category_code': category.code if category is not None else None,
+        },
+    )
 
 
 async def list_buffer_rules(db: AsyncSession, org_id: UUID) -> list[BufferRuleSchema]:
     rules = await _buffer_rules(db, org_id)
-    categories = {
-        category.id: category
-        for category in await core_api.categories.list_async(db, org_id)
-    }
-    return [
-        BufferRuleSchema(
-            id=rule.id,
-            model=rule.model,
-            category_id=rule.category_id,
-            category_code=(
-                categories[rule.category_id].code
-                if rule.category_id in categories
-                else None
-            ),
-            category_name=(
-                categories[rule.category_id].name
-                if rule.category_id in categories
-                else None
-            ),
-            hours_before=rule.hours_before,
-            hours_after=rule.hours_after,
-        )
-        for rule in rules
-    ]
+    categories = await _categories(db, org_id)
+    return [_rule_schema(rule, categories) for rule in rules]
 
 
 async def set_buffer_rule(
     db: AsyncSession, org_id: UUID, data: BufferRuleIn, user_id: UUID
 ) -> BufferRuleSchema:
-    if data.category_id is not None:
-        categories = await core_api.categories.list_async(db, org_id)
-        if all(category.id != data.category_id for category in categories):
-            raise ServiceRejectionError('category_not_found')
+    categories = await _categories(db, org_id)
+    if data.category_id is not None and data.category_id not in categories:
+        raise ServiceRejectionError('category_not_found')
     await acquire_advisory_lock(db, f'rentals:buffer:{org_id}')
     stmt = select(RentalBufferRule).where(RentalBufferRule.organization_id == org_id)
     if data.model is not None:
@@ -305,6 +367,8 @@ async def set_buffer_rule(
     else:
         stmt = stmt.where(RentalBufferRule.category_id == data.category_id)
     rule = (await db.execute(stmt)).scalars().first()
+    action = AuditAction.CREATE
+    fields: dict[str, Any] | None
     if rule is None:
         rule = RentalBufferRule(
             organization_id=org_id,
@@ -314,45 +378,17 @@ async def set_buffer_rule(
             hours_after=data.hours_after,
         )
         db.add(rule)
+        fields = _hours_shape(rule)
     else:
+        action = AuditAction.UPDATE
+        before = _hours_shape(rule)
         rule.hours_before = data.hours_before
         rule.hours_after = data.hours_after
+        fields = moved_sides(before, _hours_shape(rule))
     await db.flush()
-    await core_api.audit_log.log_action_async(
-        db,
-        organization_id=org_id,
-        user_id=user_id,
-        action=AuditAction.UPDATE,
-        target_type=AuditTargetType.RENTAL_BUFFER_RULE,
-        target_id=rule.id,
-        snapshot={
-            'model': rule.model,
-            'category_id': str(rule.category_id) if rule.category_id else None,
-            'hours_before': rule.hours_before,
-            'hours_after': rule.hours_after,
-        },
-    )
-    category_map = {
-        category.id: category
-        for category in await core_api.categories.list_async(db, org_id)
-    }
-    return BufferRuleSchema(
-        id=rule.id,
-        model=rule.model,
-        category_id=rule.category_id,
-        category_code=(
-            category_map[rule.category_id].code
-            if rule.category_id in category_map
-            else None
-        ),
-        category_name=(
-            category_map[rule.category_id].name
-            if rule.category_id in category_map
-            else None
-        ),
-        hours_before=rule.hours_before,
-        hours_after=rule.hours_after,
-    )
+    if fields is not None:
+        await _journal_rule(db, rule, action, user_id, fields, categories)
+    return _rule_schema(rule, categories)
 
 
 async def delete_buffer_rule(
@@ -372,14 +408,9 @@ async def delete_buffer_rule(
     )
     if rule is None:
         raise NotFoundException('rental_buffer_rule', get_current_lang())
+    categories = await _categories(db, org_id)
     await db.delete(rule)
     await db.flush()
-    await core_api.audit_log.log_action_async(
-        db,
-        organization_id=org_id,
-        user_id=user_id,
-        action=AuditAction.HARD_DELETE,
-        target_type=AuditTargetType.RENTAL_BUFFER_RULE,
-        target_id=rule.id,
-        snapshot={'model': rule.model},
+    await _journal_rule(
+        db, rule, AuditAction.HARD_DELETE, user_id, _hours_shape(rule), categories
     )

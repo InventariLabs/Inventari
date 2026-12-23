@@ -14,6 +14,7 @@ import plItems from "@/i18n/locales/pl/items.json";
 import plModules from "@/i18n/locales/pl/modules.json";
 import plPartners from "@/modules/partners/i18n/pl.json";
 import plRecipes from "@/modules/recipes/i18n/pl.json";
+import plRentals from "@/modules/rentals/i18n/pl.json";
 import plStockTakes from "@/modules/stock_takes/i18n/pl.json";
 import { buildVolumeUnits } from "@/test/factories/uom";
 import type { TranslateFn } from "@/types/i18n";
@@ -21,6 +22,7 @@ import {
   auditChanges,
   auditFieldLabel,
   auditFieldTitles,
+  bufferRuleTitle,
   formatAuditValue,
   snapshotIdentity,
 } from "./auditChanges";
@@ -2744,5 +2746,143 @@ describe("a document's entry about one of its products", () => {
     expect(
       auditChanges(snapshot, "UPDATE", undefined, undefined, "document"),
     ).toEqual([{ path: "name", from: null, to: "Butter Extra 82%" }]);
+  });
+});
+
+describe("the rentals' entries", () => {
+  const plT = namespacedT({ common: plCommon, rentals: plRentals });
+  const SCREEN = "8d937145-0000-4000-8000-000000000000";
+
+  it.each([
+    [
+      "the names recorded with it",
+      [
+        { name: "Ekran 2 m #1", quantity: 1, item_id: SCREEN, model: null },
+        { name: "Statyw", quantity: 2, item_id: null, model: "Statyw" },
+      ],
+    ],
+    [
+      "the page's name for a unit recorded by id alone",
+      [
+        { item_id: SCREEN, model: null, quantity: 1 },
+        { item_id: null, model: "Statyw", quantity: 2 },
+      ],
+    ],
+  ])("lists a kit's equipment by %s", (_, members) => {
+    const changes = auditChanges(
+      { name: "QA loan kit", code: "KIT-1", members },
+      "CREATE",
+      (id, kind) => (id === SCREEN && kind === "item" ? "Ekran 2 m #1" : null),
+      plT,
+      "rental_kit",
+    );
+
+    expect(changes).toEqual([
+      { path: "code", from: null, to: "KIT-1" },
+      { path: "members", from: null, to: "Ekran 2 m #1 × 1; Statyw × 2" },
+    ]);
+  });
+
+  it("shortens the id of a unit nobody can name any more", () => {
+    const [change] = auditChanges(
+      { members: [{ item_id: SCREEN, model: null, quantity: 1 }] },
+      "CREATE",
+      undefined,
+      plT,
+      "rental_kit",
+    );
+
+    expect(change.to).toBe("8d937145 × 1");
+  });
+
+  it("words who set a block, and leaves another writer's source alone", () => {
+    const sourceOf = (source: string) =>
+      auditChanges({ source }, "CREATE", undefined, plT)[0].to;
+
+    expect(sourceOf("MANUAL")).toBe("Ręczna");
+    expect(sourceOf("openfoodfacts")).toBe("openfoodfacts");
+  });
+
+  it("calls a kit's members and a block's unit equipment", () => {
+    const equipment = "settings.audit.fields.rental_equipment";
+
+    expect(auditFieldTitles("rental_kit")?.members).toBe(equipment);
+    expect(auditFieldTitles("rental_block")?.item_id).toBe(equipment);
+  });
+
+  it("titles a buffer rule by its model or its category", () => {
+    const DAIRY = "1a1d1d1d-0000-4000-8000-000000000000";
+    const title = (snapshot: Record<string, unknown>) =>
+      bufferRuleTitle(
+        "rental_buffer_rule",
+        snapshot,
+        (_, kind) => (kind === "category" ? "Nabiał dziś" : null),
+        plT,
+      );
+
+    expect(title({ model: "Statyw", category_id: null })).toBe("Statyw");
+    expect(title({ model: null, category_id: DAIRY })).toBe("Nabiał dziś");
+    // What the entry recorded wins over what the category is called now.
+    expect(
+      title({ model: null, category_id: DAIRY, category_name: "Sery" }),
+    ).toBe("Sery");
+    expect(title({ model: null })).toBeNull();
+  });
+});
+
+describe("a record inside an entry", () => {
+  const commonT = namespacedT({ common: plCommon });
+  // `auditFieldLabel` asks the page's own namespace.
+  const plT = ((key: string, opts?: { defaultValue?: string }) =>
+    key.includes(":")
+      ? commonT(key, opts)
+      : catalogueT(plCommon)(key, opts)) as typeof commonT;
+  const SHELF = "67d57628-0000-4000-8000-000000000000";
+
+  it("reads as its fields, a reference by its name", () => {
+    expect(
+      formatAuditValue(
+        {
+          storage_location_id: SHELF,
+          storage_location_name: "Regał A",
+          reason: "Przegląd",
+          notes: null,
+        },
+        undefined,
+        plT,
+      ),
+    ).toBe("Miejsce: Regał A, Powód: Przegląd");
+  });
+
+  it("is told apart from the next one in a list", () => {
+    expect(
+      formatAuditValue(
+        [{ reason: "A", quantity: "2.000" }, { reason: "B" }],
+        undefined,
+        plT,
+      ),
+    ).toBe("Powód: A, Ilość: 2; Powód: B");
+  });
+
+  it("names its fields as stored while no catalogue is loaded", () => {
+    expect(formatAuditValue({ reason: "A" })).toBe("reason: A");
+    expect(formatAuditValue({})).toBe("—");
+  });
+
+  it("is no line of its own while it holds nothing", () => {
+    expect(
+      auditChanges({ meta_data: {}, reason: "A" }, "CREATE", undefined, plT),
+    ).toEqual([{ path: "reason", from: null, to: "A" }]);
+  });
+
+  it("leaves out ids that name nothing a reader can open", () => {
+    expect(
+      auditChanges(
+        { line_id: SHELF, response_id: SHELF, reason: "A" },
+        "UPDATE",
+        undefined,
+        plT,
+      ),
+    ).toEqual([{ path: "reason", from: null, to: "A" }]);
   });
 });

@@ -47,7 +47,7 @@ const ENUM_CODE_PATTERN = /^[A-Z][A-Z0-9_]*$/;
 const DECIMAL_STRING_PATTERN = /^-?\d+\.\d+$/;
 
 /**
- * How deep the walk goes before a value is printed as JSON.
+ * How deep the walk goes before a value is printed whole.
  *
  * A product's `meta_data` from a food database nests three levels, and past
  * that a path stops being something a reader can hold in their head.
@@ -516,6 +516,9 @@ function absentAsEmpty(value: unknown): Record<string, unknown> | null {
  * UUIDs are evidence, not reading: they shorten unless the page can name
  * what they point at — and *kind* says which kind of thing this one is, so
  * the page can only answer with a name of that kind.
+ *
+ * A record inside the entry reads as its fields, each under the name the
+ * journal gives it; braces and quotes are the store's notation.
  */
 export function formatAuditValue(
   value: unknown,
@@ -524,10 +527,12 @@ export function formatAuditValue(
   kind?: string,
 ): string {
   if (Array.isArray(value)) {
+    // A record is itself a comma-separated list, so records part by more.
+    const separator = value.some(isPlainObject) ? "; " : ", ";
     return (
       value
         .map((item) => formatAuditValue(item, resolveId, t, kind))
-        .join(", ") || "—"
+        .join(separator) || "—"
     );
   }
   if (value === null || value === undefined) return "—";
@@ -550,7 +555,7 @@ export function formatAuditValue(
       ? String(value)
       : String(Number(value.toPrecision(6)));
   }
-  if (typeof value === "object") return JSON.stringify(value);
+  if (isPlainObject(value)) return recordText(value, resolveId, t);
   const text = String(value);
   if (UUID_PATTERN.test(text)) {
     return resolveId?.(text, kind) ?? text.slice(0, 8);
@@ -576,6 +581,23 @@ export function formatAuditValue(
     if (word) return word;
   }
   return text;
+}
+
+/** A record as "Label: value" pairs, a reference by the name beside it. */
+function recordText(
+  record: Record<string, unknown>,
+  resolveId?: IdResolver,
+  t?: TranslateFn,
+): string {
+  const fields = Object.entries(record).flatMap(([key, value]) => {
+    if (isReferenceLabel(key, record)) return [];
+    const text =
+      referenceNameOf(record, key, t) ?? leafText(key, value, resolveId, t);
+    return isEmptyValue(text)
+      ? []
+      : [`${t ? auditFieldLabel(key, t) : key}: ${text}`];
+  });
+  return fields.join(", ") || "—";
 }
 
 /**
@@ -697,6 +719,10 @@ const VALUE_RESOLVERS: Record<
   maintenance_type: (t, code) => mappedWord(t, MAINTENANCE_TYPE_KEYS, code),
   // What a person reported on an attestation: the attestation screen's words.
   dispute_type: (t, code) => mappedWord(t, DISPUTE_TYPE_KEYS, code),
+  // Who took a unit out of booking: the words of the rentals' own screen.
+  // Other writers use the key for a source of data, which stays as written.
+  source: (t, code) =>
+    t(`rentals:blocks.source.${code.toLowerCase()}`, { defaultValue: "" }),
   // What a module row is about: the configuration it changed, in words.
   subject: (t, code) => subjectWord(t, code),
 };
@@ -895,6 +921,8 @@ function leafText(
   if (returnedUnits) return returnedUnits;
   const orderLines = purchaseOrderLinesText(leaf, value, resolveId, t);
   if (orderLines) return orderLines;
+  const kitMembers = kitMembersText(leaf, value, resolveId, t);
+  if (kitMembers) return kitMembers;
   const text = formatAuditValue(value, resolveId, t, referenceKindOf(path));
   if (text === "UNKNOWN" && leaf === "equipment_status") {
     return "—";
@@ -1023,6 +1051,31 @@ function purchaseOrderLinesText(
   if (!value.every(isPlainObject)) return null;
   return value
     .map((line) => purchaseOrderLineText(line, resolveId, t))
+    .join("; ");
+}
+
+/**
+ * What a rental kit holds, worded like the lines of a booking. A member is a
+ * model or one unit; an entry without the unit's name asks the page for it.
+ */
+function kitMembersText(
+  leaf: string,
+  value: unknown,
+  resolveId: IdResolver | undefined,
+  t: TranslateFn | undefined,
+): string | null {
+  if (!t || leaf !== "members" || !Array.isArray(value) || !value.length) {
+    return null;
+  }
+  if (!value.every(isPlainObject)) return null;
+  return value
+    .map((member) => {
+      const name =
+        member.name ??
+        member.model ??
+        formatAuditValue(member.item_id, resolveId, t, "item");
+      return purchaseOrderLineText({ ...member, name }, resolveId, t);
+    })
     .join("; ");
 }
 
@@ -1375,6 +1428,10 @@ const UNLISTED_KEYS: ReadonlySet<string> = new Set([
   // What an approval stands in front of is the entry's target, named in the
   // Target column by its number.
   APPROVAL_TARGET_KEY,
+  // A document's line and a holder's answer have no page and no name; the
+  // entry says beside them what happened.
+  "line_id",
+  "response_id",
 ]);
 
 /**
@@ -1422,6 +1479,7 @@ function flatFields(
         value !== undefined &&
         value !== "" &&
         !(typeof value === "number" && value === 0) &&
+        !(isPlainObject(value) && Object.keys(value).length === 0) &&
         !(
           key === FIELD_DEFINITIONS_KEY &&
           Array.isArray(value) &&
@@ -1600,6 +1658,18 @@ export function auditFieldTitles(
       ...moduleTitles,
     };
   }
+  if (targetType === "rental_kit") {
+    return {
+      members: "settings.audit.fields.rental_equipment",
+      ...moduleTitles,
+    };
+  }
+  if (targetType === "rental_block") {
+    return {
+      item_id: "settings.audit.fields.rental_equipment",
+      ...moduleTitles,
+    };
+  }
   // A purchase order's edit holds the lines themselves; a document's count
   // holds a number. The value says which, so the label does not call a list
   // "Number of lines".
@@ -1607,6 +1677,40 @@ export function auditFieldTitles(
     ? "settings.audit.fields.order_lines"
     : "settings.audit.fields.line_count";
   return { lines, ...moduleTitles };
+}
+
+/** Whether the entry points at a category it does not name. */
+export function hasUnnamedCategory(snapshot: unknown): boolean {
+  if (!isPlainObject(snapshot)) return false;
+  return [snapshot, snapshot.before, snapshot.after].some(
+    (side) =>
+      isPlainObject(side) &&
+      typeof side.category_id === "string" &&
+      referenceNameOf(side, "category_id") === null,
+  );
+}
+
+/**
+ * What a buffer rule's row is titled by: the model or the category the rule
+ * is for. A category reads by its code, as on every other screen, and one the
+ * entry holds only the id of is asked of the page.
+ */
+export function bufferRuleTitle(
+  targetType: string,
+  snapshot: unknown,
+  resolveId: IdResolver,
+  t: TranslateFn,
+): string | null {
+  if (targetType !== "rental_buffer_rule" || !isPlainObject(snapshot)) {
+    return null;
+  }
+  const { model, category_id: categoryId } = snapshot;
+  if (typeof model === "string" && model !== "") return model;
+  if (typeof categoryId !== "string") return null;
+  return (
+    referenceNameOf(snapshot, "category_id", t) ??
+    resolveId(categoryId, "category")
+  );
 }
 
 function holdsLineList(snapshot: unknown): boolean {
