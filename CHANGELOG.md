@@ -107,6 +107,12 @@ says what the release does rather than what changed since them.
   screen, long location paths, movement dates and names read in full too, and
   a location's product list names the category and shelf under each product, so
   the row's actions are no longer cut off.
+- Past orders on the customer's order page keep their day. A refused,
+  withdrawn or cancelled one says which of these happened and when, with its
+  amount struck through, and withdrawing an order is confirmed in words.
+  “Keep it” in the withdraw question looks like a button. “Same as last time”
+  names the items it fills in and the day of the order they come from, and is
+  also offered when no order has been confirmed yet, from the newest one.
 - The customer's order page reads plainly. Where no tax is charged it shows one
   price, with no net, gross or tax lines, and its mails call the total just
   "Total". The instruction stands above the offer, every quantity box is

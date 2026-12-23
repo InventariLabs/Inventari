@@ -81885,6 +81885,18 @@
             "type": "string",
             "title": "Number"
           },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
           "note": {
             "anyOf": [
               {
@@ -81907,6 +81919,7 @@
         "type": "object",
         "required": [
           "number",
+          "day",
           "note",
           "lines"
         ],
