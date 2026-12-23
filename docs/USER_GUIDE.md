@@ -2158,9 +2158,10 @@ them no longer has enough, the batch is refused and says which.
 A finished batch shows its output batch with the day it was made and its
 best-before:
 
-- **Print batch labels** prints one label per unit made — the product, the
-  batch code in bars, the production date and the best-before — on a printer
-  or as a PNG; the number of labels can be changed.
+- **Print batch labels** prints the labels — the product, the batch code in
+  bars, the production date and the best-before — on a printer or as a PNG. It
+  starts at one label per unit made, or at one label where the output is a
+  weight or a volume; the number can be changed.
 - **Batch record** opens one page with the recipe, the planned and the actual
   quantity, every ingredient with the batches and quantities taken, the costs,
   who planned and who closed the batch, the notes and the files. **Print** sends
@@ -2450,7 +2451,7 @@ form or finer than three decimals is refused instead of rounded. An
 administrator lists the hosts the address answers on under **Settings → MCP
 Server**.
 
-![The demo's module store: seventeen of the nineteen modules switched on — API keys, approvals, equipment tracking, label printing, MCP server, nutrition info, order link, partners, production, purchase orders, recipes, rentals, sales, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each marked official, with its version and what it uses: the database, files, background tasks or internet access](images/app-store.webp)
+![The demo's module store: seventeen of the nineteen modules switched on — API keys, approvals, equipment tracking, label printing, MCP server, nutrition info, order link, partners, production, purchase orders, recipes, rentals, sales, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; label printing and statistics marked core and always on, every other module official; each with its version and what it uses: the database, files, background tasks or internet access](images/app-store.webp)
 
 ---
 

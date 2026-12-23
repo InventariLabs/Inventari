@@ -217,8 +217,9 @@ click away.
 
 ![The Batch labels dialog of the plum butter batch with Ingredients and allergens ticked: the ingredient list and may contain nuts under the name, the batch code in bars, the day it was made and the best-before date](images/production-batch-labels.webp)
 
-**Batch labels** — one label per unit made, with the ingredient list and the
-allergens when the label is large enough for them.
+**Batch labels** — one label per unit made, or one to start from where the
+output is a weight or a volume, with the ingredient list and the allergens when
+the label is large enough for them.
 
 ![The batch record of the plum butter batch PR/2026/0001: the batch, the day it was made, planned and made quantity, each ingredient with the quantity taken and its cost, the costs, who planned and who closed the batch and the notes](images/production-batch-record.webp)
 

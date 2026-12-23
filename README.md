@@ -343,7 +343,7 @@ touches on the server. What you do not switch on, you do not see: the
 wholesaler above runs the business modules its launcher shows, the demo almost
 all of them.
 
-![The demo's module store: seventeen of the nineteen modules switched on — API keys, approvals, equipment tracking, label printing, MCP server, nutrition info, order link, partners, production, purchase orders, recipes, rentals, sales, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each marked official, with its version and what it uses: the database, files, background tasks or internet access](docs/images/app-store.webp)
+![The demo's module store: seventeen of the nineteen modules switched on — API keys, approvals, equipment tracking, label printing, MCP server, nutrition info, order link, partners, production, purchase orders, recipes, rentals, sales, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; label printing and statistics marked core and always on, every other module official; each with its version and what it uses: the database, files, background tasks or internet access](docs/images/app-store.webp)
 
 ### In the dark
 
