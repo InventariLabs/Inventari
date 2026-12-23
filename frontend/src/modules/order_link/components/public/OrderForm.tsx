@@ -1,4 +1,10 @@
-import { type Ref, useRef, useState } from "react";
+import {
+  type MutableRefObject,
+  type Ref,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { Card, extractApiErrorCode, useDebounce } from "@/module-public-sdk";
@@ -20,6 +26,9 @@ import { Terms } from "./Terms";
 
 const PRICING_DELAY_MS = 600;
 
+/** What the form holds, with the key it would be sent under. */
+export type Draft = ReturnType<typeof draftOf> & { key: string };
+
 /**
  * The offer, the wanted day and the notes, the server's total, and "send".
  * With `replaces`, it opens filled from that order and sends its replacement.
@@ -33,6 +42,7 @@ export function OrderForm({
   changingRef,
   onKeep,
   onSeparate,
+  unsent,
 }: {
   token: string;
   content: PageContent;
@@ -45,16 +55,38 @@ export function OrderForm({
   onKeep: () => void;
   /** Keep what is filled in, as an order of its own. */
   onSeparate: () => void;
+  /** The new order not sent yet; a change borrows the form and leaves it. */
+  unsent: MutableRefObject<Draft | null>;
 }) {
   const { t } = useTranslation("order_link");
-  const [draft] = useState(() => draftOf(replaces, content));
+  const [draft] = useState(
+    () =>
+      (!replaces && unsent.current) || {
+        ...draftOf(replaces, content),
+        key: sendingKey(),
+      },
+  );
   const [typed, setTyped] = useState(draft.typed);
   const [day, setDay] = useState(draft.day);
   const [reference, setReference] = useState(draft.reference);
   const [note, setNote] = useState(draft.note);
   // One key per order: a second press, or a retry, writes nothing twice.
-  const key = useRef(sendingKey());
-  const send = useSendOrder(token);
+  const key = useRef(draft.key);
+  const send = useSendOrder(token, (order) => {
+    if (!order.replaces) unsent.current = null;
+  });
+
+  useEffect(() => {
+    if (replaces || send.isSuccess) return;
+    unsent.current = {
+      typed,
+      day,
+      reference,
+      note,
+      leftOut: [],
+      key: key.current,
+    };
+  }, [unsent, replaces, send.isSuccess, typed, day, reference, note]);
 
   const lines = wantedLines(content.products, typed);
   const wanted = JSON.stringify(lines);

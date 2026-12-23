@@ -263,9 +263,10 @@ says what the release does rather than what changed since them.
 - Order link page: orders that wait for confirmation now stand above the
   order form. Each can be changed: the form opens with its quantities, day and
   notes, and sending it writes the new order and withdraws the old one in one
-  step, unless the seller answered first. A second order sent beside a waiting
-  one says so before it goes, and the seller's notification and e-mail name the
-  order a new one replaces.
+  step, unless the seller answered first. What was typed for a new order and
+  not sent comes back once the change is sent or dropped. A second order sent
+  beside a waiting one says so before it goes, and the seller's notification
+  and e-mail name the order a new one replaces.
 - The customer's order-link page says where the money stands on each order:
   what is owed and by which day, what has been paid, what is to be returned,
   or that nothing is due yet. The figures are the ones Sales records; the page
