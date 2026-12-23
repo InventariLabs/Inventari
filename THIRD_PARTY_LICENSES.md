@@ -157,7 +157,7 @@ and the static assets the frontend serves.
 | `yarl` | 1.25.1 | Apache-2.0 |  |
 | `zopfli` | 0.4.3 | Apache-2.0 |  |
 
-## Frontend production bundle (303 packages)
+## Frontend production bundle (302 packages)
 
 | Package | Version | Licence | Note |
 |---|---|---|---|
@@ -245,7 +245,7 @@ and the static assets the frontend serves.
 | `arg` | 5.0.2 | MIT |  |
 | `aria-hidden` | 1.2.6 | MIT |  |
 | `asynckit` | 0.4.0 | MIT |  |
-| `axios` | 1.21.1 | MIT |  |
+| `axios` | 1.22.0 | MIT |  |
 | `bail` | 2.0.2 | MIT |  |
 | `binary-extensions` | 2.3.0 | MIT |  |
 | `braces` | 3.0.3 | MIT |  |
@@ -398,7 +398,6 @@ and the static assets the frontend serves.
 | `postcss-selector-parser` | 6.1.6 | MIT |  |
 | `postcss-value-parser` | 4.2.0 | MIT |  |
 | `property-information` | 7.2.0 | MIT |  |
-| `proxy-from-env` | 2.1.0 | MIT |  |
 | `queue-microtask` | 1.2.3 | MIT |  |
 | `react` | 18.3.1 | MIT |  |
 | `react-dom` | 18.3.1 | MIT |  |
