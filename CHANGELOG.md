@@ -29,6 +29,10 @@ says what the release does rather than what changed since them.
   modules and that showing them is turned off, without naming a setting the
   reader may never have opened. The Grocy import says where the file is in two
   sentences, without Docker paths; the user guide keeps those.
+- The places on the inventory overview and the location lists count a change
+  at once: a product added, deleted or restored, or stock received. They could
+  keep the earlier number, and say "In order" for an emptied place, until a
+  reload.
 - Statistics no longer says the stock looks good while a product is running
   low. With no other alert, *Analytics* names how many products are low on
   stock and links to them.
