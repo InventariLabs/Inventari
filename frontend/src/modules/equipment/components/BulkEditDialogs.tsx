@@ -1,5 +1,9 @@
 import { useRef, useState } from "react";
-import { LocationCombobox } from "@/module-sdk";
+import {
+  DiscardDraftDialog,
+  LocationCombobox,
+  useDiscardGuard,
+} from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import {
@@ -95,8 +99,16 @@ export function BulkEditDialogs({
     ),
   };
 
+  // Only what this action shows was filled in by the reader.
+  const isDirty = {
+    change_status: status !== "AVAILABLE",
+    change_location: locationId !== "",
+    assign_to: name.trim() !== "" || returnDate !== "",
+  }[action];
+  const discard = useDiscardGuard(isDirty, onCancel, titles[action]);
+
   return (
-    <Dialog open onOpenChange={() => !isPending && onCancel()}>
+    <Dialog open onOpenChange={() => !isPending && discard.requestClose()}>
       <DialogContent
         onOpenAutoFocus={(event) => {
           // The person field opens its suggestions on focus, over the name
@@ -211,7 +223,11 @@ export function BulkEditDialogs({
         )}
 
         <SheetActions>
-          <Button variant="outline" onClick={onCancel} disabled={isPending}>
+          <Button
+            variant="outline"
+            onClick={discard.requestClose}
+            disabled={isPending}
+          >
             {t("common:actions.cancel", "Cancel")}
           </Button>
           <Button
@@ -228,6 +244,7 @@ export function BulkEditDialogs({
               : t("common:actions.apply", "Apply")}
           </Button>
         </SheetActions>
+        <DiscardDraftDialog {...discard.dialogProps} />
       </DialogContent>
     </Dialog>
   );

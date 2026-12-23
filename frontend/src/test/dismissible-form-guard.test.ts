@@ -112,8 +112,6 @@ function findUnguarded(
  * of the areas above: every other sheet or dialog with a field in them asks.
  */
 const ALLOWED_UNGUARDED: Record<string, string> = {
-  "src/modules/equipment/components/BulkEditDialogs.tsx":
-    "One pick — a status, a place or a person from a list — applied to a selection; nothing is typed, and redoing it is one tap.",
   "src/modules/equipment/components/ImportEquipmentModal.tsx":
     "A file and a column mapping preselected from its headers, with two switches; no text is typed, and the file is picked again in one step.",
   "src/modules/equipment/components/QuickAddLocationModal.tsx":
