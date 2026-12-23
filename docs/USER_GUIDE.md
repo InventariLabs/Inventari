@@ -501,8 +501,8 @@ The actions at the bottom:
 
 ### 3.4 Taking things out
 
-The **Remove from stock** dialog (the row's **Remove 1 unit**) asks how much
-and why:
+The **Remove from stock** dialog (the row's **Remove 1 unit**, and **−** on a
+scanned product) asks how much and why:
 
 - **Consumed** and **Other** count as consumed.
 - **Disposed**, **Damaged** and **Expired** are booked as disposals: the reports count them as waste, not as use.
@@ -591,9 +591,12 @@ scan. It reads QR codes and EAN/UPC barcodes.
 | A barcode you have had before, now at zero | A new product form, filled in from it. |
 | An unknown barcode | A new product form, filled in from Open Food Facts when that database is installed. |
 
-On the *In Stock* sheet, **−** takes one unit from that location, and
-**Remove 1 (opened pack first)** takes one unit from an opened pack when there
-is one, otherwise from the earliest date; the oldest record settles a tie.
+On the *In Stock* sheet, **−** and **Remove 1 (opened pack first)** open the
+**Remove from stock** dialog (3.4), which asks how much and why before anything
+leaves. **−** takes from the record in its row; the button below takes from an
+opened pack when there is one, otherwise from the earliest date, and the oldest
+record settles a tie. For a product counted in grams or millilitres the button
+names no amount.
 
 **A USB or Bluetooth barcode scanner** is supported without any setup, as long
 as it acts as a keyboard — most do, and so do the scanning keyboards on
