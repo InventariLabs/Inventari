@@ -9,7 +9,6 @@ together and carries the code a scanner reads.
 from __future__ import annotations
 
 import uuid
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -113,7 +112,9 @@ async def _load_kit(db: AsyncSession, org_id: UUID, kit_id: UUID) -> RentalKit |
     return result.scalars().first()
 
 
-def _kit_shape(kit: RentalKit, assets: dict[UUID, EquipmentAssetDTO]) -> dict[str, Any]:
+def _kit_shape(
+    kit: RentalKit, assets: dict[UUID, EquipmentAssetDTO]
+) -> dict[str, object]:
     """The kit as the journal records it, each member with the name it has now.
 
     An edit writes every member row anew, so the order of the rows says
@@ -154,7 +155,7 @@ async def _journal(
     kit: RentalKit,
     action: AuditAction,
     user_id: UUID | None,
-    snapshot: dict[str, Any],
+    snapshot: dict[str, object],
 ) -> None:
     await core_api.audit_log.log_action_async(
         db,

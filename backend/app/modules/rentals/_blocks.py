@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -112,7 +111,7 @@ async def _blocking_bookings(
     return conflicts
 
 
-def _block_shape(block: RentalBlock) -> dict[str, Any]:
+def _block_shape(block: RentalBlock) -> dict[str, object]:
     """What an edit of a block can move. One instant reads one way, whatever
     offset the request wrote it in."""
     return {
@@ -127,7 +126,7 @@ async def _journal_block(
     block: RentalBlock,
     action: AuditAction,
     user_id: UUID | None,
-    fields: dict[str, Any],
+    fields: dict[str, object],
     assets: dict[UUID, EquipmentAssetDTO],
 ) -> None:
     """One journal row, titled by the unit the block takes out of booking."""
@@ -314,7 +313,7 @@ def _rule_schema(
     )
 
 
-def _hours_shape(rule: RentalBufferRule) -> dict[str, Any]:
+def _hours_shape(rule: RentalBufferRule) -> dict[str, object]:
     """What a saved rule can move; a rule never changes what it is about."""
     return {'hours_before': rule.hours_before, 'hours_after': rule.hours_after}
 
@@ -324,7 +323,7 @@ async def _journal_rule(
     rule: RentalBufferRule,
     action: AuditAction,
     user_id: UUID | None,
-    fields: dict[str, Any],
+    fields: dict[str, object],
     categories: dict[UUID, CategoryDTO],
 ) -> None:
     """One journal row, titled by the model or the category the rule is for."""
@@ -368,7 +367,7 @@ async def set_buffer_rule(
         stmt = stmt.where(RentalBufferRule.category_id == data.category_id)
     rule = (await db.execute(stmt)).scalars().first()
     action = AuditAction.CREATE
-    fields: dict[str, Any] | None
+    fields: dict[str, object] | None
     if rule is None:
         rule = RentalBufferRule(
             organization_id=org_id,

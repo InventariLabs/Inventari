@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 
 def moved_sides(
-    before: dict[str, Any], after: dict[str, Any]
-) -> dict[str, dict[str, Any]] | None:
+    before: dict[str, object], after: dict[str, object]
+) -> dict[str, object] | None:
     """The two sides of an edit cut to the keys that moved, ``None`` for none.
 
     Both are the same shape read before and after the write, with values
