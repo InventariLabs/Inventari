@@ -8,8 +8,9 @@ import {
 
 /**
  * The screen layout check itself, on pages written by hand: it must go red on
- * a field shifted out of its row, a label on a second line and a control cut
- * at the edge of its box, and stay quiet on a layout that is meant to differ.
+ * a field shifted out of its row, a label on a second line, and a control or a
+ * text cut at the edge of its box, and stay quiet on a layout that is meant to
+ * differ.
  */
 
 interface Fault {
@@ -114,6 +115,74 @@ test.describe("the screen layout check", () => {
         detail: expect.stringContaining("past the edge of the screen"),
       }),
     ]);
+  });
+
+  test("fails a name that leaves its box, and passes one that breaks or ends in an ellipsis", async ({
+    page,
+  }) => {
+    const name = (style: string) =>
+      `<div style="width: 100px; ${style}">Gemeinschaftsverpflegung</div>`;
+    const running = await faultsOf(page, name(""));
+    expect(running).toEqual([
+      expect.objectContaining({
+        kind: "text",
+        elements: ['div "Gemeinschaftsverpflegung"'],
+      }),
+    ]);
+    const cut = await faultsOf(page, name("overflow: hidden"));
+    expect(cut.map((fault) => fault.kind)).toEqual(["text"]);
+
+    expect(await faultsOf(page, name("overflow-wrap: anywhere"))).toEqual([]);
+    expect(
+      await faultsOf(
+        page,
+        name("overflow: hidden; text-overflow: ellipsis; white-space: nowrap"),
+      ),
+    ).toEqual([]);
+  });
+
+  test("fails a name squeezed into a column a few letters wide", async ({
+    page,
+  }) => {
+    const name = (width: number) =>
+      `<h3 style="width: ${width}px; font-size: 16px; line-height: 20px; overflow-wrap: anywhere">Roggenvollkornmehl aus kontrolliertem Landbau</h3>`;
+    expect(await faultsOf(page, name(42))).toEqual([
+      expect.objectContaining({
+        kind: "text",
+        detail: expect.stringContaining("squeezed into"),
+      }),
+    ]);
+    expect(await faultsOf(page, name(160))).toEqual([]);
+  });
+
+  test("fails a name its neighbour leaves no room for", async ({ page }) => {
+    const pair = (wrap: string) =>
+      `<div style="display: flex; flex-wrap: ${wrap}; width: 160px">
+        <p style="margin: 0; min-width: 0; overflow: hidden; overflow-wrap: anywhere">Roggenvollkornmehl</p>
+        <span style="flex: 0 0 160px">Oberhauser Mühlen</span></div>`;
+    expect(await faultsOf(page, pair("nowrap"))).toEqual([
+      expect.objectContaining({
+        kind: "text",
+        elements: ['p "Roggenvollkornmehl"'],
+      }),
+    ]);
+    expect(await faultsOf(page, pair("wrap"))).toEqual([]);
+  });
+
+  test("fails a text that sticks out of its table cell to the left", async ({
+    page,
+  }) => {
+    const table = (width: number) =>
+      `<table style="table-layout: fixed; width: 300px"><tr><td>Shelf</td><td>
+        <div style="display: flex; justify-content: flex-end"><span style="flex: 0 0 ${width}px">Low 123456</span></div>
+      </td></tr></table>`;
+    expect(await faultsOf(page, table(180))).toEqual([
+      expect.objectContaining({
+        kind: "text",
+        detail: expect.stringContaining("past the side of its cell"),
+      }),
+    ]);
+    expect(await faultsOf(page, table(100))).toEqual([]);
   });
 
   test("measures the open dialog and not the page behind it", async ({

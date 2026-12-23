@@ -136,7 +136,7 @@ function QuantityBadge({
     );
   }
   return (
-    <div className="w-11 shrink-0 flex flex-col items-center justify-center rounded-xl shadow-inner overflow-hidden aspect-square bg-surface-raised text-on">
+    <div className="h-11 min-w-11 shrink-0 flex flex-col items-center justify-center rounded-xl px-1 shadow-inner overflow-hidden bg-surface-raised text-on">
       <span
         // Measured on what the badge shows, not on what the column stores:
         // "1.000" is five characters and "1" is one.
@@ -444,9 +444,11 @@ export default memo(function ItemMobileCard({
             )}
 
             {getCategoryName(item.category_id) && (
-              <div className="flex items-center gap-1 text-[10px] font-medium text-on-secondary uppercase tracking-tight">
+              <div className="flex min-w-0 max-w-full items-center gap-1 text-[10px] font-medium text-on-secondary uppercase tracking-tight">
                 <span className="w-2 h-2 rounded-full bg-current opacity-50 shrink-0" />
-                <span>{getCategoryName(item.category_id)}</span>
+                <span className="row-name">
+                  {getCategoryName(item.category_id)}
+                </span>
               </div>
             )}
 

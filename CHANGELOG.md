@@ -33,6 +33,13 @@ says what the release does rather than what changed since them.
   product list and product page do. The **−** beside a location and the
   **Remove 1** button under them took one unit at once, with no way to say it
   was damaged or expired.
+- Long names, large quantities and long words, such as German compounds, stay
+  inside their cards, tables and forms on phones and tablets, where they ran
+  over the edge or under a button. On a narrow phone the product cards of a
+  location show the name in a readable column, and the opening stock import
+  keeps its close button on the screen. In the product table a long brand no
+  longer pushes the product's name out, and the "Low" badge no longer covers
+  the location.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they

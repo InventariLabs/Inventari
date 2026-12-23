@@ -544,14 +544,14 @@ const DocumentListItem = memo(function DocumentListItem({
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            {/* break-all — plain truncate cut "ADJUSTMENT/2026/047"
+            {/* row-name — plain truncate cut "ADJUSTMENT/2026/047"
                 down to "ADJUSTM…". */}
             <Button
               type="button"
               variant="ghost"
               size="contentSm"
               onClick={handleNumberClick}
-              className="min-h-11 items-center px-0 py-0 font-medium after:absolute after:inset-0 cursor-pointer active:![transform:none] sm:min-h-0 text-on break-all text-left justify-start hover:bg-transparent hover:text-primary-600"
+              className="min-h-11 items-center px-0 py-0 font-medium after:absolute after:inset-0 cursor-pointer active:![transform:none] sm:min-h-0 text-on row-name text-left justify-start hover:bg-transparent hover:text-primary-600"
             >
               {documentTitle(t, doc)}
             </Button>

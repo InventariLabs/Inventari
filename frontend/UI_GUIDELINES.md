@@ -1144,9 +1144,13 @@ them has a hint or an error under it. `Input` and `NativeSelect` mark their own
 hint; a hint written by hand carries `data-field-note`.
 
 `make check-layout` (part of `make check-frontend`) opens every screen and main
-form at 1440 and 390 px, in Polish, German and French, and fails on controls of
-one row that differ in top or height by more than 2 px, a button or badge label
-on a second line, and a control or table cell cut at the edge of its container.
+form at 1440 and 390 px in Polish, German and French, and at 1024, 768 and
+320 px in German. The records it opens are as long as people really type, or
+have every optional field empty (`scripts/screen-layout-screens.mjs`). It fails
+on controls of one row that differ in top or height by more than 2 px, a button
+or badge label on a second line, a control or table cell cut at the edge of its
+container, and a text that leaves its box, is cut without an ellipsis or is
+squeezed into a column a few letters wide.
 Every such fault fails; there is no baseline. A layout that is meant to differ
 goes to `scripts/screen-layout-exceptions.json` with its reason; a control with
 no box of its own, a tile and two cards side by side are never compared as one

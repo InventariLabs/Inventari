@@ -82,7 +82,7 @@ export default function IngredientLinkButton({
           type="button"
           variant="ghost"
           size="contentSm"
-          className={`gap-1 rounded px-1 py-1 text-xs hover:bg-primary-50 shrink-0 ${
+          className={`gap-1 rounded px-1 py-1 text-xs whitespace-nowrap hover:bg-primary-50 shrink-0 ${
             primary ? "text-on-primary" : "text-on-muted"
           }`}
           aria-label={linkName}

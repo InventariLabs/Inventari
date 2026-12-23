@@ -376,6 +376,8 @@ export default function RecipeAvailabilityChecker({
                 <Button
                   variant="secondary"
                   size="sm"
+                  // As tall as the list select beside it.
+                  className="shrink-0 md:h-10"
                   onClick={handleAddToShoppingList}
                   // Until the open lists are known the target is unknown: a click
                   // now would omit the list id and start a new list.
@@ -389,7 +391,6 @@ export default function RecipeAvailabilityChecker({
                       ? t("availability.add_missing_disabled_tooltip")
                       : undefined
                   }
-                  className="shrink-0"
                 >
                   {addToShoppingListMutation.isPending ? (
                     <Loader2 size={16} className="animate-spin" />

@@ -387,7 +387,7 @@ function ItemTableRowBase({
 
   const quantityContent = (
     <>
-      <span className="flex items-center justify-end gap-1.5">
+      <span className="flex flex-wrap items-center justify-end gap-x-1.5">
         {/* Right-aligned digits against a left-aligned unit slot, so the
                   numbers form a column. Aligning the pair as one block put the
                   digits wherever the unit's width left them: "10 szt." sat far
@@ -470,7 +470,7 @@ function ItemTableRowBase({
             />
           ) : null}
           <div className="min-w-0">
-            <div className="flex items-start gap-2">
+            <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
               <p
                 data-testid="item-name"
                 className="self-center text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight line-clamp-2 break-words"
@@ -479,7 +479,7 @@ function ItemTableRowBase({
                 {item.name}
               </p>
               {item.brand && (
-                <span className="shrink-0 text-[10px] font-medium text-on-secondary uppercase tracking-tight bg-surface-raised px-1.5 py-0.5 rounded">
+                <span className="row-name text-[10px] font-medium text-on-secondary uppercase tracking-tight bg-surface-raised px-1.5 py-0.5 rounded">
                   {item.brand}
                 </span>
               )}
@@ -556,7 +556,7 @@ function ItemTableRowBase({
           anyone who does not separate those two hues; the second state is
           a product setting, not list information, and now shows nothing. */}
       <td className={cell}>
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
           {/* Before the figure: after it, the badge would push this row's
               number out of the column the other rows line up in. */}
           {isLow && (

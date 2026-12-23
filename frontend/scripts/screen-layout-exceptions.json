@@ -7,6 +7,110 @@
     {
       "match": "button \"actions.listView\"",
       "reason": "The grid and list switch is a compact inset pair (ListControlBar's ViewToggle), centred beside the taller search field on purpose."
+    },
+    {
+      "match": "@320: wrapped: button \"launcher.title navigation.switchModule\"",
+      "reason": "The module switcher breaks a long module name over two lines on purpose (ModuleSwitcher), so the name stays whole beside the bar's icons."
+    },
+    {
+      "match": "@320: wrapped: button \"navigation.shopping navigation.switchModule\"",
+      "reason": "The module switcher breaks a long module name over two lines on purpose (ModuleSwitcher), so the name stays whole beside the bar's icons."
+    },
+    {
+      "match": "@320: wrapped: button \"workflow-submit-btn\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"workflows.addApprover\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"attestation.create\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"fieldBuilder.title\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"quickActions.addOne\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"quickActions.consume\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"maker-label-edit\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"status.generateFirst\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"count.chooseFirst\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"maker-steps-edit\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"pickup.missing\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"invoice.pdf\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"generateKey\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"webhooks-add-btn\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"receive.phone.start\"",
+      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"draftTitle\"",
+      "reason": "The title of a draft document is its name in the list, not a label: it is read in full on two lines rather than cut."
+    },
+    {
+      "match": "/inventory/locations/:location @320: wrapped: span \"Getreideerzeugnisse und Backzutaten\"",
+      "reason": "A category's name on the phone card of a product is read in full on two lines rather than cut."
+    },
+    {
+      "match": "/inventory/locations/:location @390: wrapped: span \"Getreideerzeugnisse und Backzutaten\"",
+      "reason": "A category's name on the phone card of a product is read in full on two lines rather than cut."
+    },
+    {
+      "match": "/recipes @768: wrapped: button \"Resteverwertung-Wochenende\"",
+      "reason": "A tag is the user's own word. On a narrow recipe card a long one is read in full on two lines rather than cut."
+    },
+    {
+      "match": "/recipes @1024: wrapped: button \"Resteverwertung-Wochenende\"",
+      "reason": "A tag is the user's own word. On a narrow recipe card a long one is read in full on two lines rather than cut."
+    },
+    {
+      "match": "/recipes/meal-planner/:mealPlan @768: wrapped: button \"meal_planner.cook_now_named\"",
+      "reason": "A day of the week plan is 100 px wide on a tablet. The action takes two lines inside its card and is read in full."
+    },
+    {
+      "match": "/inventory/items/:item + Edit @768: row: input \"untitledField\" | combobox \"untitledField\"",
+      "reason": "SearchableCombobox grows to show a long chosen value whole, so it is taller than the one-line field beside it; their tops still line up."
+    },
+    {
+      "match": "/inventory/items/:item + Edit @1024: row: input \"untitledField\" | combobox \"untitledField\"",
+      "reason": "SearchableCombobox grows to show a long chosen value whole, so it is taller than the one-line field beside it; their tops still line up."
+    },
+    {
+      "match": "/equipment/:asset/edit @768: row: combobox \"equipment-location\" | button \"locations.addTitle\"",
+      "reason": "SearchableCombobox grows to show a long chosen value whole, so it is taller than the button beside it."
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
 import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
 import type {
@@ -111,7 +112,13 @@ export function LineItemValueFieldsMobile({
         />
       )}
       {lineValue && (
-        <div className="space-y-1.5">
+        // Beside a price and a tax rate it is alone in a phone's second row.
+        <div
+          className={cn(
+            "space-y-1.5",
+            features.taxField && "max-sm:col-span-2",
+          )}
+        >
           <span className="text-xs font-medium uppercase text-on-secondary tracking-wide block">
             {labels.lineValue}
           </span>

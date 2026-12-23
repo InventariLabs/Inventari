@@ -466,7 +466,7 @@ function Row({
   return (
     <div className="flex border-b border-border">
       <div
-        className={`sticky left-0 z-10 flex w-[210px] flex-none items-center bg-surface-card pl-6 pr-4 py-2 text-sm shadow-[1px_0_0_0_rgb(var(--border-default))] ${
+        className={`row-name sticky left-0 z-10 flex w-[210px] flex-none items-center bg-surface-card pl-6 pr-4 py-2 text-sm shadow-[1px_0_0_0_rgb(var(--border-default))] ${
           italic ? "italic text-on-muted" : "text-on"
         }`}
         style={{ minHeight: height }}

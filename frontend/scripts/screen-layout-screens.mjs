@@ -3,8 +3,11 @@
  *
  * The check works in an organization of its own (`manage.py qa fixture
  * --variant one`), so what it measures depends on the code and not on what a
- * stack happens to hold. `seed` adds one record of each kind a screen needs;
- * it is found again on the next run, never added twice.
+ * stack happens to hold. `seed` adds what the screens need: of each kind an
+ * easy record, one as long as people really type, and, where a kind has many
+ * optional fields, one that leaves them empty. The lists show them together;
+ * an address of one record opens the long one, and `:empty…` the one with
+ * nothing filled in. Each is found again on the next run, never added twice.
  */
 
 /** A day far enough ahead that no screen reads it as overdue. */
@@ -38,46 +41,20 @@ export async function seed(call) {
   const supplier = partners.find((p) => p.type === "SUPPLIER") ?? partners[0];
   const line = { product_template_id: item.template_id };
 
-  // Two equal lines so the lines header shows its consolidate action in the
-  // draft receipt's sheet at both widths.
-  const receiptLines = [
-    { ...line, expected_quantity: "2" },
-    { ...line, expected_quantity: "2" },
-  ];
-  const document = await one(
+  await one(
     "/api/v1/warehouse/documents",
     () => ({
       type: "IN",
       partner_id: supplier.id,
       target_location_id: location.id,
-      lines: receiptLines,
+      lines: [{ ...line, expected_quantity: "2" }],
     }),
     "/api/v1/warehouse/documents?type=IN&status=DRAFT",
   );
-  // A draft seeded before the receipt carried two equal lines is brought to
-  // that shape, so the check measures the consolidate action on an old stack.
-  const draft = await call("GET", `/api/v1/warehouse/documents/${document.id}`);
-  const lineKey = (row) =>
-    JSON.stringify([
-      row.item_id ?? row.product_template_id ?? row.name?.trim() ?? "",
-      row.batch_number ?? "",
-      row.expiry_date ?? "",
-      row.unit_price ?? "",
-      row.tax_rate ?? "",
-      row.uom_id ?? "",
-    ]);
-  const hasDuplicates = (draft.lines ?? []).some((row, index, rows) =>
-    rows.slice(0, index).some((other) => lineKey(other) === lineKey(row)),
-  );
-  if (!hasDuplicates) {
-    await call("PUT", `/api/v1/warehouse/documents/${document.id}`, {
-      lines: receiptLines,
-    });
-  }
   // A confirmed order: the QA fixture holds an incoming order (AWAITING) whose
   // screen asks the seller to confirm it instead of opening the seller's order
   // sheets (a payment, added lines, edited details).
-  const order = await one(
+  await one(
     "/api/v1/sales/orders",
     () => ({
       partner_id: customer.id,
@@ -85,7 +62,7 @@ export async function seed(call) {
     }),
     "/api/v1/sales/orders?status=CONFIRMED",
   );
-  const purchase = await one("/api/v1/purchase-orders", () => ({
+  await one("/api/v1/purchase-orders", () => ({
     partner_id: supplier.id,
     lines: [{ ...line, quantity_ordered: "10", unit_price: "8.00" }],
   }));
@@ -101,14 +78,14 @@ export async function seed(call) {
     drills,
   );
   const assetId = asset.id ?? (await list(drills))[0]?.id ?? item.id;
-  const booking = await one("/api/v1/rentals/bookings", () => ({
+  await one("/api/v1/rentals/bookings", () => ({
     borrower_name: "Alex Borrower",
     starts_at: `${day(AHEAD)}T09:00:00Z`,
     ends_at: `${day(AHEAD + 2)}T17:00:00Z`,
     lines: [{ item_id: assetId }],
   }));
-  const recipe = await one("/api/v1/recipes", () => ({ name: "Porridge" }));
-  const mealPlan = await one("/api/v1/recipes/meal-plans", () => ({
+  await one("/api/v1/recipes", () => ({ name: "Porridge" }));
+  await one("/api/v1/recipes/meal-plans", () => ({
     start_date: day(0),
     end_date: day(6),
   }));
@@ -116,18 +93,18 @@ export async function seed(call) {
     output_template_id: item.template_id,
     name: "Granola",
   }));
-  const production = await one("/api/v1/maker/production/orders", () => ({
+  await one("/api/v1/maker/production/orders", () => ({
     output_template_id: item.template_id,
     output_location_id: location.id,
     recipe_id: bom.id,
     planned_qty: "1",
     confirm_shortage: true,
   }));
-  const stockTake = await one("/api/v1/stock-takes", () => ({
+  await one("/api/v1/stock-takes", () => ({
     name: "Shelf count",
     location_id: location.id,
   }));
-  const shopping = await one("/api/v1/shopping-lists", () => ({
+  await one("/api/v1/shopping-lists", () => ({
     name: "Weekly",
   }));
 
@@ -153,10 +130,288 @@ export async function seed(call) {
     });
     [lot] = await list("/api/v1/stock-lots");
   }
-  const campaign = await one("/api/v1/equipment/campaigns", () => ({
+  await one("/api/v1/equipment/campaigns", () => ({
     name: "Yearly check",
     deadline: `${day(AHEAD)}T12:00:00Z`,
   }));
+
+  const long = await seedLong({ call, list, shortItem: item });
+  const empty = await seedEmpty({ call, list });
+  return { ...long, ...empty };
+}
+
+/**
+ * The long records. Names people really give things, close to what the forms
+ * accept: several words, a German compound with nowhere to break,
+ * quantities and prices with all their digits.
+ */
+const LONG = {
+  location:
+    "Kühlhaus Nord, Tiefkühllagerbereich 3, Schwerlastregal 14, oberste Ebene hinter der Verladerampe",
+  product:
+    "Bio-Roggenvollkornmehl Type 1150 aus kontrolliert ökologischem Landbau, Großgebinde für Bäckereien und Gemeinschaftsverpflegung",
+  brand: "Getreidemühlenbetriebe Oberhauser-Wettstein & Söhne",
+  sku: "BIO-RVM-1150-KBA-GROSSGEBINDE-25KG-2026",
+  barcode: "05901234123457",
+  partner:
+    "Przedsiębiorstwo Produkcyjno-Handlowo-Usługowe Wiśniewska-Kowalczyk i Wspólnicy Spółka z ograniczoną odpowiedzialnością Spółka komandytowa",
+  email: "bartholomew.fitzgerald@northwind-industries-holdings.example.com",
+  person: "María José de la Cruz y Fernández-Oberhauser",
+  recipe:
+    "Roggenvollkornbrot nach Großmutters Art mit Natursauerteig, Sonnenblumenkernen und gerösteten Zwiebeln",
+  batch: "CHARGE-2026-12-ROGGENVOLLKORNMEHL-0000184467-NACHLIEFERUNG",
+  asset:
+    "Akku-Schlagbohrschrauber Professional 18 V mit zwei Ersatzakkus, Schnellladegerät und Transportkoffer",
+  serial: "SN-2026-AKKUSCHLAGBOHRSCHRAUBER-000018446744",
+  stockTake:
+    "Jahresinventur Kühlhaus Nord einschließlich Tiefkühllagerbereich und Außenlager, zweite Zählung",
+  shopping:
+    "Wocheneinkauf für die Betriebskantine und das Sommerfest der Nachbarschaftshilfe",
+  campaign:
+    "Jährliche Bestätigung der ausgegebenen Elektrowerkzeuge für alle Außendienstmitarbeiter",
+  reference: "BESTELLUNG-2026-12-NACHLIEFERUNG-BETRIEBSKANTINE-0000184467",
+  quantity: "123456.125",
+  price: "12345.67",
+};
+
+/** The long records, and their ids for the screens with an address. */
+async function seedLong({ call, list, shortItem }) {
+  /** The record whose `field` is `value`, made with `body` when missing. */
+  const named = async (path, [field, value], body, query = "") =>
+    (await list(`${path}${query}`)).find((row) => row[field] === value) ??
+    (await call("POST", path, { [field]: value, ...body }));
+  const search = (text) => `?search=${encodeURIComponent(text)}`;
+
+  const location = await named("/api/v1/locations", ["name", LONG.location], {
+    description: "Schlüssel beim Schichtleiter, Zugang nur mit Kälteschutz",
+  });
+  const category = await named(
+    "/api/v1/categories",
+    ["name", "Getreideerzeugnisse und Backzutaten"],
+    {},
+    "?limit=200",
+  );
+  const kilogram = (await list("/api/v1/uoms")).find(
+    (uom) => uom.symbol === "kg",
+  );
+  // The batch received below is a second row of the same product, so the
+  // first one is told by its barcode, which only it was given.
+  const item = await named(
+    "/api/v1/items",
+    ["name", LONG.product],
+    {
+      quantity: LONG.quantity,
+      location_id: location.id,
+      category_id: category.id,
+      brand: LONG.brand,
+      sku: LONG.sku,
+      barcode: LONG.barcode,
+      uom_id: kilogram.id,
+      purchase_price: LONG.price,
+      expiry_date: day(AHEAD),
+      min_quantity: 234567,
+      description: "Trocken lagern und angebrochene Säcke zuerst verbrauchen.",
+    },
+    `${search("Bio-Roggenvollkornmehl")}&sort_by=created_at&sort_order=asc`,
+  );
+  const partner = (type) =>
+    named(
+      "/api/v1/partners",
+      ["code", `WISNIEWSKA-KOWALCZYK-${type}-0001`],
+      {
+        name: LONG.partner,
+        type,
+        tax_id: "PL5260250995",
+        email: LONG.email,
+        phone: "+48 22 123 45 67 wew. 8901",
+        website:
+          "https://www.northwind-industries-holdings.example.com/pl/kontakt",
+        contact_person: LONG.person,
+        address: {
+          street: "ul. Marszałka Józefa Piłsudskiego 123/125 lok. 47",
+          city: "Konstantynów Łódzki",
+          postal_code: "95-050",
+          country: "PL",
+        },
+      },
+      `?type=${type}&limit=100`,
+    );
+  const supplier = await partner("SUPPLIER");
+  const customer = await partner("CUSTOMER");
+
+  const line = { product_template_id: item.template_id };
+  const received = {
+    ...line,
+    expected_quantity: LONG.quantity,
+    unit_price: LONG.price,
+    batch_number: LONG.batch,
+    expiry_date: day(AHEAD * 6),
+  };
+  const receipt = (external_reference, lines) =>
+    named(
+      "/api/v1/warehouse/documents",
+      ["external_reference", external_reference],
+      {
+        type: "IN",
+        partner_id: supplier.id,
+        target_location_id: location.id,
+        lines,
+      },
+      "?type=IN&limit=100",
+    );
+  const theLot = async () =>
+    (
+      await list(`/api/v1/stock-lots?product_template_id=${item.template_id}`)
+    )[0];
+  let lot = await theLot();
+  if (!lot) {
+    const { id } = await receipt(`${LONG.reference}-1`, [received]);
+    await call("PATCH", `/api/v1/warehouse/documents/${id}/confirm`);
+    await call("PATCH", `/api/v1/warehouse/documents/${id}/complete`, {
+      complete_as_planned: true,
+    });
+    lot = await theLot();
+  }
+  // Two equal lines, so the draft's sheet shows its consolidate action.
+  const document = await receipt(LONG.reference, [received, received]);
+  const order = await named(
+    "/api/v1/sales/orders",
+    ["customer_reference", LONG.reference],
+    {
+      partner_id: customer.id,
+      dispatch_location_id: location.id,
+      delivery_address:
+        "ul. Marszałka Józefa Piłsudskiego 123/125 lok. 47, 95-050 Konstantynów Łódzki",
+      lines: [{ ...line, quantity: LONG.quantity, unit_price: LONG.price }],
+    },
+    `?status=CONFIRMED&partner_id=${customer.id}`,
+  );
+  const purchase = await named(
+    "/api/v1/purchase-orders",
+    ["partner_id", supplier.id],
+    {
+      lines: [
+        { ...line, quantity_ordered: LONG.quantity, unit_price: LONG.price },
+      ],
+    },
+    `?partner_id=${supplier.id}`,
+  );
+  const assets = `/api/v1/equipment/assets${search("Akku-Schlagbohrschrauber")}`;
+  if ((await list(assets)).length === 0) {
+    await call("POST", "/api/v1/equipment/items/bulk", {
+      name: LONG.asset,
+      location_id: location.id,
+      brand: LONG.brand,
+      purchase_price: LONG.price,
+      entries: [
+        { serial_number: LONG.serial, asset_tag: `WERKZEUG-${LONG.serial}` },
+      ],
+    });
+  }
+  const [asset] = await list(assets);
+  const booking = await named(
+    "/api/v1/rentals/bookings",
+    ["borrower_name", LONG.person],
+    {
+      borrower_email: LONG.email,
+      starts_at: `${day(AHEAD)}T09:00:00Z`,
+      ends_at: `${day(AHEAD + 2)}T17:00:00Z`,
+      lines: [{ item_id: asset.id }],
+    },
+  );
+  const recipe = await named(
+    "/api/v1/recipes",
+    ["name", LONG.recipe],
+    {
+      description:
+        "Den Sauerteig am Vortag ansetzen und über Nacht reifen lassen.",
+      servings: 120,
+      prep_time_minutes: 1440,
+      tags: ["Betriebskantine", "Resteverwertung-Wochenende", "Glutenfrei"],
+      ingredients: [
+        {
+          name: LONG.product,
+          quantity: LONG.quantity,
+          uom_id: kilogram.id,
+          template_id: item.template_id,
+        },
+        { name: "Salz", quantity: "2.5", uom_id: kilogram.id },
+      ],
+    },
+    search("Roggenvollkornbrot"),
+  );
+  // Next to this week's easy plan, so each week has one.
+  const mealPlan = await named(
+    "/api/v1/recipes/meal-plans",
+    ["name", "Speiseplan der Betriebskantine und der Nachbarschaftshilfe"],
+    { start_date: day(7), end_date: day(13) },
+  );
+  const { entries = [] } = await call(
+    "GET",
+    `/api/v1/recipes/meal-plans/${mealPlan.id}`,
+  );
+  if (entries.length === 0) {
+    for (const slot of ["LUNCH", "DINNER"]) {
+      await call("POST", `/api/v1/recipes/meal-plans/${mealPlan.id}/entries`, {
+        // The plan's own start: on a later run it is not a week from today.
+        date: mealPlan.start_date,
+        slot,
+        recipe_id: recipe.id,
+      });
+    }
+  }
+  const bom = await named(
+    "/api/v1/maker/recipes",
+    ["name", LONG.recipe],
+    {
+      output_template_id: item.template_id,
+      batch_yield_qty: LONG.quantity,
+      batch_yield_uom_id: kilogram.id,
+      lines: [
+        {
+          child_template_id: shortItem.template_id,
+          qty_per_batch: 12345,
+          unit: "pcs",
+        },
+      ],
+    },
+    search("Roggenvollkornbrot"),
+  );
+  const production = await named(
+    "/api/v1/maker/production/orders",
+    ["output_template_id", item.template_id],
+    {
+      output_location_id: location.id,
+      recipe_id: bom.id,
+      planned_qty: LONG.quantity,
+      output_lot_name: LONG.batch,
+      confirm_shortage: true,
+    },
+    `?output_template_id=${item.template_id}`,
+  );
+  const stockTake = await named(
+    "/api/v1/stock-takes",
+    ["name", LONG.stockTake],
+    { location_id: location.id },
+  );
+  const shopping = await named(
+    "/api/v1/shopping-lists",
+    ["name", LONG.shopping],
+    {},
+  );
+  const listed = await call("GET", `/api/v1/shopping-lists/${shopping.id}`);
+  if (listed.items.length === 0) {
+    await call("POST", `/api/v1/shopping-lists/${shopping.id}/items`, {
+      name: LONG.product,
+      quantity: LONG.quantity,
+      estimated_price: LONG.price,
+    });
+  }
+  const campaign = await named(
+    "/api/v1/equipment/campaigns",
+    ["name", LONG.campaign],
+    { deadline: `${day(AHEAD)}T12:00:00Z` },
+  );
 
   return {
     lot: lot.id,
@@ -167,7 +422,7 @@ export async function seed(call) {
     document: document.id,
     order: order.id,
     purchase: purchase.id,
-    asset: assetId,
+    asset: asset.id,
     booking: booking.id,
     recipe: recipe.id,
     mealPlan: mealPlan.id,
@@ -175,6 +430,27 @@ export async function seed(call) {
     production: production.id,
     stockTake: stockTake.id,
     shopping: shopping.id,
+  };
+}
+
+/** Records with only what the API insists on, and their ids. */
+async function seedEmpty({ call, list }) {
+  const bare = async (path, name, body = {}) =>
+    (await list(`${path}?search=${name}`)).find((row) => row.name === name) ??
+    (await call("POST", path, { name, ...body }));
+  const { id: location_id } = (await list("/api/v1/locations")).find(
+    (row) => row.name !== LONG.location,
+  );
+  const item = await bare("/api/v1/items", "Twine", {
+    location_id,
+    quantity: 0,
+  });
+  const partner = await bare("/api/v1/partners", "Jo", { type: "CUSTOMER" });
+  const recipe = await bare("/api/v1/recipes", "Tea");
+  return {
+    emptyItem: item.id,
+    emptyPartner: partner.id,
+    emptyRecipe: recipe.id,
   };
 }
 
@@ -188,6 +464,7 @@ export const SCREENS = [
   "/inventory/items/add",
   "/inventory/items/archived",
   "/inventory/items/:item",
+  "/inventory/items/:emptyItem",
   "/inventory/stock",
   "/inventory/stock/as-of",
   "/inventory/stock/value-movement",
@@ -210,6 +487,7 @@ export const SCREENS = [
   "/inventory/stock-takes/:stockTake/report",
   "/partners",
   "/partners/:partner",
+  "/partners/:emptyPartner",
   "/warehouse/all",
   "/warehouse/todo",
   "/warehouse/board",
@@ -279,6 +557,7 @@ export const SCREENS = [
   "/maker/settings",
   "/recipes",
   "/recipes/:recipe",
+  "/recipes/:emptyRecipe",
   "/recipes/meal-planner",
   "/recipes/meal-planner/:mealPlan",
   "/recipes/unlinked-ingredients",
