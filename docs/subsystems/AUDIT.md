@@ -142,10 +142,16 @@ id — `storage_location_id` with `storage_location_name`, `parent_id` with
 record of what the record was called when the act was done: a shelf renamed
 next week must not rewrite last month's entry. In a `before`/`after` pair the
 name belongs to the side it describes; in a flat snapshot (a create, a delete)
-it is a flat sibling. The Detail column prints the name and falls back to the
-shortened id only when the snapshot carries none — it cannot resolve an id per
-row, and a settings screen may not reach into the inventory modules for their
-dictionaries.
+it is a flat sibling. The Detail column prints that name. Where an entry holds
+the id alone, the page fills in what its shared lists can answer in one read
+for the whole page — a storage location and a category, by the name they have
+now — and shortens any other id: a settings screen may not reach into the
+inventory modules for their dictionaries. That is a remedy for entries already
+written, never a reason to leave the name out of a new one.
+
+The same holds for a record inside a list: a rental kit writes each member as
+`{name, quantity, item_id, model}`. A list or record the reader has no wording
+of its own for is printed as "Label: value" pairs, never as JSON.
 
 Where the app reads a reference by **code**, the code is written beside the
 name (`category_id`, `category_name`, `category_code`). A seeded category

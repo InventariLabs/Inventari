@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/Badge";
 import { DateInput } from "@/components/ui/DateInput";
 import Pagination from "@/components/ui/Pagination";
 import { useListedPermissionLabel } from "@/modules/shared/hooks/permissionLabel";
+import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
 import { useKeysetPaging } from "@/hooks/useKeysetPaging";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -39,6 +40,8 @@ import {
 import {
   auditChanges,
   auditFieldTitles,
+  bufferRuleTitle,
+  hasUnnamedCategory,
   snapshotIdentity,
   type AuditChange,
 } from "@/modules/settings/utils/auditChanges";
@@ -67,6 +70,7 @@ import {
   withReadablePlaces,
 } from "@/modules/settings/utils/auditPlaces";
 import { useLocationsById } from "@/module-sdk";
+import { categoryLabel } from "@/lib/i18nHelpers";
 import type { AuditActorFilter } from "@/lib/api/auditLog";
 
 const PAGE_SIZE = 100;
@@ -372,7 +376,7 @@ export default function AuditLogPage() {
   /**
    * A name for an id, from what this page can vouch for.
    *
-   * Three sources, in the order they can be trusted:
+   * Four sources, in the order they can be trusted:
    *
    * 1. Rows of the *same* kind as the field asks for. A module switch-on puts
    *    the organization's id in its target column while its snapshot names the
@@ -383,6 +387,8 @@ export default function AuditLogPage() {
    *    already loaded: every entry in the journal is about it, and its name
    *    does not depend on which rows the page is showing.
    * 3. The members, loaded above for the filter — a user id is a user id.
+   * 4. The category list, asked for only when an entry on the page points at
+   *    a category without naming it.
    *
    * Anything else is an id this page has no name for, and it says so.
    */
@@ -392,6 +398,9 @@ export default function AuditLogPage() {
     (row) => row.target_type === "api_key" || row.target_type === "role",
   );
   const permissionLabel = useListedPermissionLabel(showsPermissions);
+  const { data: categories } = useAllCategories({
+    enabled: rows.some((row) => hasUnnamedCategory(row.snapshot)),
+  });
   const resolveId = useMemo(() => {
     const namesByKind = new Map<string, Map<string, string>>();
     for (const row of rows) {
@@ -414,12 +423,16 @@ export default function AuditLogPage() {
       if (kind === "organization" && organization?.id === uuid) {
         return organization.name ?? null;
       }
+      if (kind === "category") {
+        const category = categories?.find(({ id }) => id === uuid);
+        if (category) return categoryLabel(t, category.code, category.name);
+      }
       const named = kind
         ? namesByKind.get(referenceTargetType(kind))?.get(uuid)
         : undefined;
       return named ?? memberEmails.get(uuid) ?? null;
     };
-  }, [members, rows, organization, permissionLabel]);
+  }, [members, rows, organization, permissionLabel, categories, t]);
 
   const { data: units } = useUoms();
   // Places that share a name are told apart by their paths, and the system's
@@ -427,6 +440,10 @@ export default function AuditLogPage() {
   const { byId: places } = useLocationsById(
     useMemo(() => placeIdsOf(rows), [rows]),
   );
+
+  const titleOf = (row: AuditLogEntry): string | null =>
+    placeTitle(row, places) ??
+    bufferRuleTitle(row.target_type, row.snapshot, resolveId, t);
 
   const changesOf = (row: AuditLogEntry): AuditChange[] =>
     auditChanges(
@@ -602,7 +619,7 @@ export default function AuditLogPage() {
                     onCopy={onCopy}
                     t={t}
                     titles={titlesOf(r)}
-                    placeTitle={placeTitle(r, places)}
+                    title={titleOf(r)}
                   />
                 ))}
               </div>
@@ -652,7 +669,7 @@ export default function AuditLogPage() {
                             row={r}
                             t={t}
                             onCopy={onCopy}
-                            placeTitle={placeTitle(r, places)}
+                            title={titleOf(r)}
                           />
                         </td>
                         <td className="px-3 py-2 align-top text-on-secondary text-xs">

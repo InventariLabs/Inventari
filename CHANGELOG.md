@@ -30,6 +30,13 @@ says what the release does rather than what changed since them.
   does not work without “Sales”." It listed English sentences with technical
   names. The focus preview in the API returns the same as `cascade_reasons`,
   which maps such a module to the one it requires.
+- The audit log says in words what happened to rental kits, service blocks and
+  buffer rules. A kit lists its equipment by name where it printed raw data, a
+  rule is titled by its model or category where it showed part of an
+  identifier, and an edit shows the old value beside the new one. Saving
+  without a change no longer adds an entry. Entries already in the log keep
+  what was written; a category or a place they hold only the identifier of is
+  now shown by its name.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.
