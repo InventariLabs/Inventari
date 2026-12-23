@@ -25,6 +25,11 @@ says what the release does rather than what changed since them.
   Modules page, where it can be enabled. It said the module had no settings.
   An address with an unknown module is titled "Module settings", not with the
   word from the address.
+- The question before showing only one module gives its reasons in the reader's
+  language and with the names the app shows, such as "The “Order link” module
+  does not work without “Sales”." It listed English sentences with technical
+  names. The focus preview in the API returns the same as `cascade_reasons`,
+  which maps such a module to the one it requires.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.

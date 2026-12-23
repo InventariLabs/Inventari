@@ -96,6 +96,41 @@ class TestFocusPreview:
         assert food_home_org.focus_module is None
         assert sorted(food_home_org.enabled_modules) == sorted(FOOD_HOME_DEFAULTS)
 
+    def test_preview_names_the_requirement_that_takes_a_module_down(
+        self,
+        client: TestClient,
+        admin_headers: dict[str, str],
+        db_session: Session,
+        food_home_org: Organization,
+    ) -> None:
+        food_home_org.active_profile_id = 'equipment_wms'
+        food_home_org.enabled_modules = [
+            'core',
+            'items',
+            'warehouse',
+            'partners',
+            'equipment',
+            'rentals',
+            'sales',
+            'order_link',
+        ]
+        db_session.commit()
+
+        response = client.post(
+            '/api/v1/modules/focus/preview',
+            json={'module_name': 'warehouse'},
+            headers=admin_headers,
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        diff = response.json()['diff']
+        assert diff['cascade_reasons'] == {
+            'rentals': 'equipment',
+            'sales': 'partners',
+            'order_link': 'sales',
+        }
+        assert set(diff['cascade_disable']) == set(diff['cascade_reasons'])
+
 
 @pytest.mark.integration
 class TestEnterFocusMode:

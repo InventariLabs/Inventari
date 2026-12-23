@@ -495,19 +495,26 @@ export function FocusDiffPreview({
             variant="remove"
             describe={describe}
           />
-          {/* Cascade explanations come from the backend already
-              human-readable — render them verbatim, never invent
-              reasons client-side. */}
-          {diff.warnings && diff.warnings.length > 0 && (
+          {/* The backend says which requirement takes each module down;
+              `diff.warnings` is the same in English with technical names. */}
+          {diff.cascade_disable.length > 0 && (
             <div className="mt-1">
               <dt className="text-xs font-medium text-on-muted">
                 {t("settings.focus.reasons")}
               </dt>
               <dd>
                 <ul className="mt-0.5 list-disc pl-4 space-y-0.5 text-xs text-on-muted">
-                  {diff.warnings.map((warning) => (
-                    <li key={warning}>{warning}</li>
-                  ))}
+                  {diff.cascade_disable.map((id) => {
+                    const required = diff.cascade_reasons[id];
+                    return (
+                      <li key={id}>
+                        {t("settings.focus.reasonRequires", {
+                          name: describe(id) ?? id,
+                          required: describe(required) ?? required,
+                        })}
+                      </li>
+                    );
+                  })}
                 </ul>
               </dd>
             </div>

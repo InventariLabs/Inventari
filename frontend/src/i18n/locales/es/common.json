@@ -360,6 +360,7 @@
       "diffTitle": "Qué cambiará",
       "diffDisable": "Se desactivará",
       "reasons": "Motivos",
+      "reasonRequires": "El módulo «{{name}}» no funciona sin el módulo «{{required}}».",
       "diffEnableBackground": "Se activarán en segundo plano",
       "diffEnableBackgroundHint": "Se desactivarán de nuevo cuando muestres todos los módulos. Tus datos se conservan; vuelve a activar el módulo para verlos.",
       "diffHide": "Se ocultará de la navegación",

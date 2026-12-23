@@ -561,6 +561,7 @@ def _focus_diff(focus_module: str, plan: ProfileSwitchPlan) -> FocusModeDiff:
         enable=plan.enable,
         disable=plan.disable,
         cascade_disable=plan.cascade_disable,
+        cascade_reasons=plan.cascade_reasons,
         disable_all=plan.disable_all,
         unchanged=plan.unchanged,
         manual_kept=plan.manual_kept,

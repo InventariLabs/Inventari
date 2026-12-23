@@ -360,6 +360,7 @@
       "diffTitle": "What will change",
       "diffDisable": "Will switch off",
       "reasons": "Reasons",
+      "reasonRequires": "The “{{name}}” module does not work without “{{required}}”.",
       "diffEnableBackground": "Will switch on in the background",
       "diffEnableBackgroundHint": "Switched off again when you show all modules. Your data is kept; enable the module again to see it.",
       "diffHide": "Will hide from navigation",
