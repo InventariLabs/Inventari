@@ -314,7 +314,7 @@ export function DocumentLinesEditor({
   const { t, i18n } = useTranslation(["warehouse", "scan"]);
   const hasTorch = useTorchAvailable();
   const dateLang = i18n.language?.substring(0, 2) ?? "en";
-  const { results, elsewhere, isLoading, search, clearSearch } =
+  const { results, elsewhere, reserved, isLoading, search, clearSearch } =
     useProductSearch({
       locationId: stockLocationId,
       stockOnly: needsStockRow,
@@ -356,7 +356,7 @@ export function DocumentLinesEditor({
     taxRatePlaceholder: defaultTaxRate,
     removeLine: t("lines.removeLine"),
     clearProduct: t("common:actions.clear"),
-    noResults: t("picker.noResults"),
+    noResults: t(reserved ? "picker.allReserved" : "picker.noResults"),
     // A screen that moves stock refuses a typed name, so it promises nothing.
     noResultsAdHoc: needsStockRow ? undefined : t("picker.noResultsAdHoc"),
     inStock: t("picker.inStock"),

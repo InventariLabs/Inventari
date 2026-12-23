@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A shelf whose stock is all reserved no longer reads as empty. “Everything in…”
+  on Move goods and the product search say that the stock is reserved, instead
+  of that nothing stands there or nothing was found. The product search of the
+  warehouse API takes `reserved=true` to answer with those records.
+- On a phone, emptying the quantity of a listed line on Issue goods or Move
+  goods now says that a quantity is needed and stops the post. The field used to
+  fill up again with the old quantity, as if nothing had been typed.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key

@@ -90,6 +90,29 @@ describe("useProductSearch", () => {
     );
   });
 
+  it("asks whether the stock is reserved only after an empty answer", async () => {
+    vi.mocked(documentsApi.stockSearch).mockResolvedValueOnce([]);
+    vi.mocked(documentsApi.stockSearch).mockResolvedValueOnce([
+      { name: "Gouda", is_stub: false },
+    ]);
+    const { result } = renderHook(() => useProductSearch({ stockOnly: true }));
+    await act(async () => {
+      await result.current.search("gouda");
+    });
+    expect(documentsApi.stockSearch).toHaveBeenLastCalledWith(
+      "gouda",
+      undefined,
+      1,
+      false,
+      undefined,
+      true,
+    );
+    expect(result.current.reserved).toBe(true);
+
+    act(() => result.current.clearSearch());
+    expect(result.current.reserved).toBe(false);
+  });
+
   it("keeps an empty query away from the network", async () => {
     const { result } = renderHook(() =>
       useProductSearch({ locationId: "loc-1" }),
@@ -185,7 +208,11 @@ describe("useProductSearch — the merge flag rides only where it was set", () =
       await act(async () => {
         await result.current.search("Gouda");
       });
-      expect(documentsApi.stockSearch).toHaveBeenCalledTimes(1);
+      // The search and the question whether it is reserved, no third one.
+      const limits = vi
+        .mocked(documentsApi.stockSearch)
+        .mock.calls.map((call) => call[2]);
+      expect(limits).toEqual([undefined, 1]);
     });
 
     it("forgets what it found when the search is cleared", async () => {

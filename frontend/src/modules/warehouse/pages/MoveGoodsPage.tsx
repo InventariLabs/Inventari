@@ -88,11 +88,15 @@ function MoveForm({
         (item) => freeQuantityOf(item) > 0 && !listed.has(item.id),
       );
       added.forEach((item) => workspace.appendLine(wholeRecordLine(item)));
-      toast.success(
-        added.length > 0
-          ? t("move.everythingAdded", { count: added.length })
-          : t("move.everythingNone", { location: nameOf(source) }),
-      );
+      if (added.length > 0) {
+        toast.success(t("move.everythingAdded", { count: added.length }));
+      } else if (items.some((item) => Number(item.reserved_quantity) > 0)) {
+        toast.warning(
+          t("move.everythingReserved", { location: nameOf(source) }),
+        );
+      } else {
+        toast.success(t("move.everythingNone", { location: nameOf(source) }));
+      }
     } catch (error) {
       toast.error(extractApiError(error, t("move.everythingFailed")));
     } finally {

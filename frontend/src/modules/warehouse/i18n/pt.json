@@ -481,6 +481,7 @@
     "manualEntry": "Entrada manual",
     "searchItems": "Buscar itens por nome, código de barras…",
     "noResults": "Nenhum item encontrado",
+    "allReserved": "Encontrado, mas está tudo reservado",
     "inLocation": "Produtos em {{location}}",
     "inOtherLocation": "em {{location}}",
     "changeSource": "Alterar local de origem",
@@ -2115,6 +2116,7 @@
     "everythingAdded_one": "{{count}} produto do local adicionado",
     "everythingAdded_other": "{{count}} produtos do local adicionados",
     "everythingNone": "Não há mais nada em {{location}}",
+    "everythingReserved": "Não é possível mover mais nada de {{location}}: o estoque que está lá está reservado",
     "everythingFailed": "Não foi possível ler o que há no local",
     "linesTitle": "O que é movido",
     "post": "Mover"

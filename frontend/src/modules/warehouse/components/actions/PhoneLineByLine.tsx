@@ -246,12 +246,13 @@ export function PhoneLineByLine({
     announceAdded: false,
     onLocationScanned,
   });
-  const { results, isLoading, search, clearSearch } = useProductSearch({
-    locationId: stockLocationId,
-    stockOnly: true,
-    merge,
-    partnerId,
-  });
+  const { results, reserved, isLoading, search, clearSearch } =
+    useProductSearch({
+      locationId: stockLocationId,
+      stockOnly: true,
+      merge,
+      partnerId,
+    });
 
   // The pinned action bar floats over the bottom of the page. A result or a
   // picked product that appears below it scrolls just clear of the bar, the
@@ -351,7 +352,9 @@ export function PhoneLineByLine({
             onClose={() => scanner.setScanOpen(false)}
           />
           {query.trim() && !isLoading && results.length === 0 && (
-            <p className="text-sm text-on-secondary">{t("picker.noResults")}</p>
+            <p className="text-sm text-on-secondary">
+              {t(reserved ? "picker.allReserved" : "picker.noResults")}
+            </p>
           )}
           {results.length > 0 && (
             <ul
@@ -441,12 +444,17 @@ export function PhoneLineByLine({
                     />
                     <LineQuantityStepper
                       value={Number(line.quantity)}
-                      onChange={(next) => {
-                        // A line holds a positive quantity: an emptied or
-                        // zero field waits for a number, as a draft does.
-                        if (next !== null && next > 0)
-                          onChangeQuantity(line._key, next);
-                      }}
+                      // An emptied field is a line of zero, which the screen
+                      // refuses to post: never the quantity held before.
+                      onChange={(next) =>
+                        onChangeQuantity(line._key, next ?? 0)
+                      }
+                      error={
+                        error?.quantity ??
+                        (Number(line.quantity) > 0
+                          ? undefined
+                          : t("errors.lineQuantityPositive"))
+                      }
                       uomId={line.uom_id}
                       label={t("action.phone.lineQuantityLabel", {
                         name: line.name,
@@ -459,10 +467,8 @@ export function PhoneLineByLine({
                       })}
                       allowOpenRemainder
                     />
-                    {(error?.name || error?.quantity) && (
-                      <p className="text-xs text-on-danger">
-                        {error.name ?? error.quantity}
-                      </p>
+                    {error?.name && (
+                      <p className="text-xs text-on-danger">{error.name}</p>
                     )}
                     {renderLineExtra?.(line)}
                   </div>

@@ -14,6 +14,7 @@ import { serveLocations } from "@/test/serveLocations";
 import { makeStorageSummary } from "@/test/factories/storage";
 import { formatDate } from "@/utils/formatters";
 import { fireEvent } from "@testing-library/react";
+import { toast } from "sonner";
 
 const soonDate = new Date(Date.now() + 30 * 86_400_000)
   .toISOString()
@@ -321,6 +322,71 @@ describe("MoveGoodsPage", () => {
     expect(
       screen.getAllByText(new RegExp(formatDate(soonDate))).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("says the stock is reserved where everything on the shelf is held", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("/api/v1/locations/shelf-a/items", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...record("rec-gouda", "Gouda Cheese", 18),
+              available_quantity: "0",
+              reserved_quantity: "18",
+            },
+          ]),
+        ),
+      ),
+    );
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith(
+        "Nothing more can be moved from Shelf A: the stock there is reserved",
+      ),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("refuses to post a phone line whose quantity was cleared", async () => {
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "To location" }),
+      "wh",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+    const field = await screen.findByRole("spinbutton", {
+      name: /Jasmine Rice/,
+    });
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: "Move" }));
+
+    expect(postMutate).not.toHaveBeenCalled();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).not.toHaveValue(12);
+    expect(
+      screen.getByText("Quantity must be greater than 0"),
+    ).toBeInTheDocument();
   });
 
   it("lets a phone trim a loaded line and tells duplicate products apart by batch and date", async () => {
