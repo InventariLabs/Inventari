@@ -1107,7 +1107,8 @@
       "saved": "Paramètres enregistrés",
       "guardName": "Les réglages du module",
       "saveFailed": "Les paramètres n'ont pas pu être enregistrés.",
-      "offHint": "Tant qu'il ne l'est pas, rien ici ne prend effet."
+      "offHint": "Tant qu'il ne l'est pas, rien ici ne prend effet.",
+      "enableHint": "Activez-le sur la page Modules pour l'utiliser."
     },
     "modules": {
       "openAppStore": "Ouvrir Modules"

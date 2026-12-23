@@ -1107,7 +1107,8 @@
       "saved": "Configurações guardadas",
       "guardName": "As configurações do módulo",
       "saveFailed": "Não foi possível guardar as configurações.",
-      "offHint": "Enquanto não estiver ativado, nada aqui tem efeito."
+      "offHint": "Enquanto não estiver ativado, nada aqui tem efeito.",
+      "enableHint": "Ative-o na página Módulos para usá-lo."
     },
     "modules": {
       "openAppStore": "Abrir Módulos"

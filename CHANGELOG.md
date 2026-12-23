@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The settings page of a module that is not enabled says so and links to the
+  Modules page, where it can be enabled. It said the module had no settings.
+  An address with an unknown module is titled "Module settings", not with the
+  word from the address.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.
