@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Price fields on the new purchase order and the price list form keep both
+  decimals (2.80, not 2.8) and name the currency inside the field, and a
+  document line shows a large price whole instead of cutting its last digit.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key

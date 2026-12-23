@@ -121,13 +121,13 @@ const GRID_COLUMN_CLASSES = {
   "value:off,optional:off": "xl:grid-cols-[minmax(0,1fr)_110px_100px_40px]",
   "value:off,optional:on": "xl:grid-cols-[minmax(0,1fr)_110px_100px_40px_20px]",
   "value:on,tax:off,optional:off":
-    "xl:grid-cols-[minmax(0,1fr)_110px_100px_110px_110px_40px]",
+    "xl:grid-cols-[minmax(0,1fr)_110px_100px_160px_110px_40px]",
   "value:on,tax:off,optional:on":
-    "xl:grid-cols-[minmax(0,1fr)_110px_100px_110px_110px_40px_20px]",
+    "xl:grid-cols-[minmax(0,1fr)_110px_100px_160px_110px_40px_20px]",
   "value:on,tax:on,optional:off":
-    "xl:grid-cols-[minmax(0,1fr)_110px_100px_110px_90px_110px_40px]",
+    "xl:grid-cols-[minmax(0,1fr)_110px_100px_160px_90px_110px_40px]",
   "value:on,tax:on,optional:on":
-    "xl:grid-cols-[minmax(0,1fr)_110px_100px_110px_90px_110px_40px_20px]",
+    "xl:grid-cols-[minmax(0,1fr)_110px_100px_160px_90px_110px_40px_20px]",
 } as const;
 
 export function buildGridClass(features: LineItemsEditorFeatures): string {

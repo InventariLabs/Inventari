@@ -272,8 +272,8 @@ describe("PurchaseOrderFormModal — what a save sends", () => {
 
       const price = screen.getAllByLabelText(/^Cena netto/)[0];
       // The field asks a gram product's price per kilogram: 0,125 a gram
-      // reads 125 a kilogram once the unit catalogue has arrived.
-      await waitFor(() => expect(price).toHaveValue("125"));
+      // reads 125,00 a kilogram once the unit catalogue has arrived.
+      await waitFor(() => expect(price).toHaveValue("125,00"));
 
       await user.clear(price);
       await user.type(price, "125,5");
