@@ -45,6 +45,19 @@ function proposalsById(
   return byId;
 }
 
+/** The row's own way to a product, the same in the table and on a card. */
+function RowLinkButton({ ingredient }: { ingredient: UnlinkedIngredient }) {
+  return (
+    <IngredientLinkButton
+      ingredientId={ingredient.id}
+      recipeId={ingredient.recipe_id}
+      ingredientName={ingredient.name}
+      uomSymbol={ingredient.uom_symbol}
+      labelled
+    />
+  );
+}
+
 /**
  * The global screen that links recipe ingredients to stock products.
  *
@@ -235,17 +248,6 @@ export default function UnlinkedIngredientsPage() {
     );
   };
 
-  const linkButton = (ingredient: UnlinkedIngredient) =>
-    canWrite && (
-      <IngredientLinkButton
-        ingredientId={ingredient.id}
-        recipeId={ingredient.recipe_id}
-        ingredientName={ingredient.name}
-        uomSymbol={ingredient.uom_symbol}
-        labelled
-      />
-    );
-
   const renderRow = (ingredient: UnlinkedIngredient) => (
     <tr key={ingredient.id} className="border-b border-border last:border-b-0">
       <td className="py-2.5 pl-4 pr-2 align-middle w-10">
@@ -255,7 +257,7 @@ export default function UnlinkedIngredientsPage() {
       <td className="py-2.5 pr-4 align-middle">{recipeLink(ingredient)}</td>
       <td className="py-2.5 pr-4 align-middle">{proposalText(ingredient)}</td>
       <td className="py-2.5 pr-4 align-middle text-right">
-        {linkButton(ingredient)}
+        {canWrite && <RowLinkButton ingredient={ingredient} />}
       </td>
     </tr>
   );
@@ -267,7 +269,7 @@ export default function UnlinkedIngredientsPage() {
         {ingredientText(ingredient)}
         <div>{recipeLink(ingredient)}</div>
         {proposalText(ingredient)}
-        {linkButton(ingredient)}
+        {canWrite && <RowLinkButton ingredient={ingredient} />}
       </div>
     </li>
   );
