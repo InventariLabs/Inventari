@@ -406,8 +406,10 @@ says what the release does rather than what changed since them.
   left of it: its page and PDF carry the current quantities, value and line
   status, link to the correction or write-off that changed it, and a receipt
   whose quarantined goods were written off — batchless or by batch — no
-  longer says they wait in quarantine. Returns and Undo leave the filed
-  figures of the original as they were.
+  longer says they wait in quarantine. Receipts of the same batch share a
+  write-off: each written-off unit leaves one of their holds, the oldest
+  receipt's first, and a receipt whose hold it did not touch does not name it.
+  Returns and Undo leave the filed figures of the original as they were.
 - Phone receiving: each item's card now shows the lot and expiry date for one
   batch without opening “Several lots”, with the date the product card
   proposes already filled in so it can be changed before the receipt is

@@ -171,6 +171,80 @@ class TestTheOriginalAfterACorrection:
             assert original_number in flat
 
 
+def _receive_held(
+    client: TestClient,
+    headers: dict[str, str],
+    location: StorageLocation,
+    partner: Partner,
+    lines: list[dict[str, Any]],
+) -> str:
+    """A completed receipt whose lines are each received with a part held."""
+    created = create_document(
+        client,
+        headers,
+        {
+            'type': 'IN',
+            'partner_id': str(partner.id),
+            'target_location_id': str(location.id),
+            'lines': [
+                {key: value for key, value in line.items() if key != 'held_quantity'}
+                for line in lines
+            ],
+        },
+    )
+    receipt_id = str(created['id'])
+    confirm_document(client, headers, receipt_id)
+    completed = client.patch(
+        f'{API}/documents/{receipt_id}/complete',
+        headers=headers,
+        json={
+            'lines': [
+                {
+                    'line_id': filed['id'],
+                    'done_quantity': line['expected_quantity'],
+                    'held_quantity': line['held_quantity'],
+                    'discrepancy_code': 'QUALITY_HOLD',
+                    'discrepancy_reason': 'Jar cracked',
+                }
+                for filed, line in zip(created['lines'], lines, strict=True)
+            ]
+        },
+    )
+    assert completed.status_code == status.HTTP_200_OK, completed.text
+    return receipt_id
+
+
+def _scrap(
+    client: TestClient,
+    headers: dict[str, str],
+    location: StorageLocation,
+    lines: list[dict[str, Any]],
+) -> str:
+    posted = client.post(
+        f'{API}/documents/post',
+        headers=headers,
+        json={
+            'type': 'SCRAP',
+            'reason_code': 'DAMAGED',
+            'source_location_id': str(location.id),
+            'lines': lines,
+        },
+    )
+    assert posted.status_code == status.HTTP_201_CREATED, posted.text
+    return str(posted.json()['number'])
+
+
+def _held_and_write_offs(
+    client: TestClient, headers: dict[str, str], receipt_id: str
+) -> tuple[list[str], list[str]]:
+    """What each line of a receipt still holds, and the write-offs it names."""
+    current = client.get(f'{API}/documents/{receipt_id}', headers=headers).json()
+    return (
+        [line['held_quantity'] for line in current['lines']],
+        [ref['number'] for ref in current['write_offs']],
+    )
+
+
 @pytest.mark.integration
 class TestTheOriginalAfterAWriteOff:
     def test_the_read_and_the_pdf_drop_the_quarantine_and_name_the_write_off(
@@ -492,6 +566,144 @@ class TestTheOriginalAfterAWriteOff:
         else:
             assert 'W kwarantannie: 2' in flat, flat
             assert 'Wyjątek' in flat, flat
+
+    @pytest.mark.parametrize(
+        ('scrapped', 'older', 'newer'),
+        [
+            ([1], ('1.000', [0]), ('2.000', [])),
+            ([1, 1], ('0.000', [0, 1]), ('2.000', [])),
+            ([3], ('0.000', [0]), ('1.000', [0])),
+            ([2, 1], ('0.000', [0]), ('1.000', [1])),
+        ],
+    )
+    def test_receipts_sharing_a_batch_give_up_each_written_off_unit_once(
+        self,
+        scrapped: list[int],
+        older: tuple[str, list[int]],
+        newer: tuple[str, list[int]],
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+        doc_org: Organization,
+        db_session: Session,
+    ) -> None:
+        """A written-off unit leaves one receipt's hold, the oldest first.
+
+        A receipt names only the write-offs that took something it held.
+        """
+        line = {
+            'product_template_id': str(doc_template.id),
+            'expected_quantity': 3,
+            'held_quantity': 2,
+            'batch_number': 'P-0044',
+        }
+        receipts = [
+            _receive_held(
+                client, doc_auth_headers, doc_target_location, doc_partner, [line]
+            )
+            for _ in range(2)
+        ]
+        db_session.expire_all()
+        record = db_session.scalars(
+            select(Item).where(
+                Item.organization_id == doc_org.id,
+                Item.template_id == doc_template.id,
+                Item.lot_id.is_not(None),
+            )
+        ).one()
+        numbers = [
+            _scrap(
+                client,
+                doc_auth_headers,
+                doc_target_location,
+                [{'item_id': str(record.id), 'expected_quantity': quantity}],
+            )
+            for quantity in scrapped
+        ]
+
+        for receipt_id, (held, named) in zip(receipts, (older, newer), strict=True):
+            assert _held_and_write_offs(client, doc_auth_headers, receipt_id) == (
+                [held],
+                [numbers[index] for index in named],
+            )
+
+    def test_a_write_off_releasing_a_batchless_hold_too_stays_named(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_quarantine_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+        doc_org: Organization,
+        doc_user: User,
+        h: ModuleTestHelper,
+        db_session: Session,
+    ) -> None:
+        """A receipt keeps naming a write-off that released its batchless goods
+        even when the batch unit on the same write-off left an older receipt."""
+        # Received onto the quarantine shelf, both kinds stand on one shelf
+        # and one write-off can take both.
+        named = client.put(
+            f'{API}/profile',
+            headers=doc_auth_headers,
+            json={'quarantine_location_id': str(doc_quarantine_location.id)},
+        )
+        assert named.status_code == status.HTTP_200_OK, named.text
+        plain = h.create_template(doc_org, name='Loose lids')
+        batch_line = {
+            'product_template_id': str(doc_template.id),
+            'expected_quantity': 2,
+            'held_quantity': 1,
+            'batch_number': 'P-0044',
+        }
+        plain_line = {
+            'product_template_id': str(plain.id),
+            'expected_quantity': 2,
+            'held_quantity': 1,
+        }
+        older = _receive_held(
+            client, doc_auth_headers, doc_quarantine_location, doc_partner, [batch_line]
+        )
+        newer = _receive_held(
+            client,
+            doc_auth_headers,
+            doc_quarantine_location,
+            doc_partner,
+            [batch_line, plain_line],
+        )
+        db_session.expire_all()
+        records = db_session.scalars(
+            select(Item).where(
+                Item.organization_id == doc_org.id,
+                Item.storage_location_id == doc_quarantine_location.id,
+            )
+        ).all()
+        by_template = {record.template_id: record for record in records}
+        number = _scrap(
+            client,
+            doc_auth_headers,
+            doc_quarantine_location,
+            [
+                {
+                    'item_id': str(by_template[doc_template.id].id),
+                    'expected_quantity': 1,
+                },
+                # All of the loose goods: a batchless hold gives way only to
+                # what the free stock cannot cover.
+                {'item_id': str(by_template[plain.id].id), 'expected_quantity': 2},
+            ],
+        )
+
+        assert _held_and_write_offs(client, doc_auth_headers, older) == (
+            ['0.000'],
+            [number],
+        )
+        assert _held_and_write_offs(client, doc_auth_headers, newer) == (
+            ['1.000', '0.000'],
+            [number],
+        )
 
 
 @pytest.mark.integration
