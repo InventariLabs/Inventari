@@ -2601,11 +2601,5 @@
     "submit": "Registrar la venta",
     "settled": "Venta registrada como {{number}}",
     "failed": "No se pudo registrar la liquidación"
-  },
-  "lotDate": {
-    "title": "¿Qué fecha de caducidad es la correcta?",
-    "message": "El lote {{lot}} de {{product}} ya consta con la fecha de caducidad {{known}}. Esta entrega indica {{stated}}. El lote llevará la fecha que elijas.",
-    "keep": "Mantener {{date}}",
-    "change": "Cambiar a {{date}}"
   }
 }

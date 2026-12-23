@@ -73125,6 +73125,35 @@
             ],
             "title": "Freeze Date"
           },
+          "lot_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Name"
+          },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
+          },
           "image_url": {
             "anyOf": [
               {
@@ -74093,6 +74122,34 @@
               }
             ],
             "title": "Document Mode"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "lot_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Name"
+          },
+          "lot_unclear": {
+            "type": "boolean",
+            "title": "Lot Unclear",
+            "default": false
           }
         },
         "type": "object",

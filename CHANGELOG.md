@@ -2150,10 +2150,17 @@ says what the release does rather than what changed since them.
   DataMatrix or a GS1 Digital Link. Its GTIN finds the product, and its lot
   and expiry or best-before date are filled in for you to check before the
   goods are booked; a different lot or date becomes a further lot of the line.
-  A GTIN no product has yet is offered as the new product's code. Elsewhere a
-  scan of such a code finds the product by its GTIN. The camera and
-  keyboard-wedge scanners keep the separators between a code's elements, and
-  the Digital Link is read from the address itself, without opening it.
+  A GTIN no product has yet is offered as the new product's code.
+  Scanning such a code in **Inventory → Scan** fills in the lot and the date
+  too: the sheet of a product you have names them, the add form starts with
+  them for you to check, and the lot is saved with the record. A pack scanned
+  while the form is open brings its own lot and date, and another product's
+  code starts a new form. A lot already on record with another date is asked
+  about, as in receiving, and goods added without a lot no longer join a record
+  that has one. Elsewhere a scan of such a code finds the product by its GTIN.
+  The camera and keyboard-wedge scanners keep the separators between a code's
+  elements, and the Digital Link is read from the address itself, without
+  opening it.
   A carton's code (a GTIN-14 with indicator digit 1–9) is never offered or
   added as a product's barcode: you are told what it is, choose the product
   and type how many arrived, and its lot and date are kept. Where a code with

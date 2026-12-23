@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
@@ -32,8 +32,18 @@ import { useScanCamera } from "@/hooks/useScanCamera";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { documentScanTarget } from "@/lib/scan/scanSubject";
-import { scanFailure } from "@/lib/scan/toastScanError";
+import {
+  documentScanTarget,
+  ELSEWHERE_KEY,
+  scanSubject,
+} from "@/lib/scan/scanSubject";
+import { scanFailure, scanLookupError } from "@/lib/scan/toastScanError";
+import {
+  continuesTheForm,
+  isForTheForm,
+  scannedBatchOf,
+  withBatchOf,
+} from "../lib/scannedBatch";
 import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
 import type { ProductTemplateLookupResult } from "@/modules/shared/lib/productLookup";
 import type { TFunction } from "i18next";
@@ -128,11 +138,26 @@ export default function ScanPage() {
 
   const [scannedLabelData, setScannedLabelData] =
     useState<LabelScanView | null>(null);
-  const partly = useScanUsePartially(scannedLabelData, setScannedLabelData);
+  const scannedBatch = useMemo(
+    () => scannedBatchOf(scannedLabelData),
+    [scannedLabelData],
+  );
+  const showReread = useCallback(
+    (reread: LabelScanView) =>
+      setScannedLabelData((scanned) => withBatchOf(scanned, reread)),
+    [],
+  );
+  const partly = useScanUsePartially(scannedLabelData, showReread);
   const [lookupFailure, setLookupFailure] = useState<LookupFailure | null>(
     null,
   );
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  /** Counts the products the open form was started for: another one is another
+   * form, so nothing typed for the first is saved under the second's code. */
+  const [formNumber, setFormNumber] = useState(0);
+  /** The latest scan taken while the form is open; an earlier one, or one
+   * answered after the form closed, is dropped. */
+  const formScan = useRef(0);
   /** A code nothing recognized, opened in the same quick-add sheet. Kept
    * apart from `scannedLabelData`: no label answered, so the form starts from
    * what the catalogue lookup knows about the code instead. */
@@ -250,16 +275,52 @@ export default function ScanPage() {
     });
   };
 
+  const closeForm = () => {
+    formScan.current += 1;
+    setShowQuickAdd(false);
+    setUnknownProduct(null);
+    resumeCamera();
+  };
+
+  /** Batch mode: the next pack scanned with the form still open. What cannot
+   * be added from the form is named, and the form stays as it was. */
+  const scanIntoForm = async (code: string) => {
+    formScan.current += 1;
+    const asked = formScan.current;
+    let next: LabelScanView;
+    try {
+      next = await labelsApi.scan(code);
+    } catch (error) {
+      if (asked === formScan.current) {
+        toast.error(scanLookupError(error, tScan("errorScanning"), tScan), {
+          description: tScan("elsewhere.formKept"),
+        });
+      }
+      return;
+    }
+    if (asked !== formScan.current) return;
+    if (!isForTheForm(next)) {
+      const { kind, name } = scanSubject(next, code);
+      toast.error(tScan(ELSEWHERE_KEY[kind], { name }), {
+        description: tScan("elsewhere.formKept"),
+      });
+      return;
+    }
+    triggerSuccessFeedback();
+    if (unknownProduct || !continuesTheForm(scannedLabelData, next)) {
+      setFormNumber((n) => n + 1);
+    }
+    setUnknownProduct(null);
+    setScannedLabelData(next);
+    setShowQuickAdd(true);
+  };
+
   const handleLabelScan = async (code: string) => {
     if (!code) return;
     setLookupFailure(null);
 
-    // Batch mode: QuickAddModal already open — just update the label code
-    if (showQuickAdd && scannedLabelData) {
-      triggerSuccessFeedback();
-      setScannedLabelData((prev) =>
-        prev ? { ...prev, label_code: code } : null,
-      );
+    if (showQuickAdd || unknownProduct) {
+      await scanIntoForm(code);
       return;
     }
 
@@ -351,12 +412,12 @@ export default function ScanPage() {
       data.action === "show_stock_actions" &&
       data.stock_summary?.items.length
     ) {
-      setScannedLabelData(data);
+      showReread(data);
     } else {
       setShowStockActions(false);
       resumeCamera();
     }
-  }, [scannedLabelData, resumeCamera]);
+  }, [scannedLabelData, showReread, resumeCamera]);
 
   const { consumeFrom: handleStockConsume, consumeDialog } =
     useScanStockConsume(scannedLabelData, refreshStockSheet);
@@ -451,20 +512,16 @@ export default function ScanPage() {
           own layer is above the bar again. */}
       {showQuickAdd && scannedLabelData && (
         <QuickAddModal
+          key={formNumber}
           labelCode={scannedLabelData.label_code}
           initialStorageId={selectedStorageId}
           initialData={
             scannedLabelData.stock_summary?.template as Partial<ItemFormData>
           }
+          scanned={scannedBatch}
           messageKey={scannedLabelData.message_key}
-          onClose={() => {
-            setShowQuickAdd(false);
-            resumeCamera();
-          }}
-          onSuccess={() => {
-            setShowQuickAdd(false);
-            resumeCamera();
-          }}
+          onClose={closeForm}
+          onSuccess={closeForm}
         />
       )}
       {unknownProduct && (
@@ -472,14 +529,8 @@ export default function ScanPage() {
           labelCode={unknownProduct.code}
           initialStorageId={selectedStorageId}
           initialData={unknownProduct.initialData}
-          onClose={() => {
-            setUnknownProduct(null);
-            resumeCamera();
-          }}
-          onSuccess={() => {
-            setUnknownProduct(null);
-            resumeCamera();
-          }}
+          onClose={closeForm}
+          onSuccess={closeForm}
         />
       )}
       {showQuickActions && scannedLabelData?.item && (

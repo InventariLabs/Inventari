@@ -293,6 +293,10 @@ export interface LabelScanView {
    */
   message_key?: string | null;
   message_params?: Record<string, string> | null;
+  /** What a supplier's GS1 code says besides the product; empty for others. */
+  expiry_date?: string | null;
+  lot_name?: string | null;
+  lot_unclear?: boolean;
   action:
     | "show_quick_add"
     | "show_quick_actions"

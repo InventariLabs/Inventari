@@ -458,6 +458,8 @@
     "internalCodeHint": "Kod wewnętrzny: obowiązuje tylko w firmie, która go nadała — nie dla towaru, który dalej sprzedają inne sklepy.",
     "sku": "SKU",
     "serial_number": "Numer seryjny",
+    "lot_name": "Partia",
+    "lotUnclearHint": "Kod nie pokazuje, gdzie kończy się numer partii, więc nie został wpisany. Przepisz go z opakowania.",
     "purchasePricePer": "Cena zakupu za 1 {{unit}}",
     "purchasePriceUnitHint": "Nie kwota zapłacona za całą ilość.",
     "purchasePriceCurrencyHint": "Zapisana cena jest w {{stored}}. Cena wpisana tutaj zostanie zapisana w {{current}} — kwoty nie są przeliczane.",
@@ -769,5 +771,11 @@
     "frozenExpiryHint_many": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dni. Puste pole zostawia obecną datę.",
     "frozenExpiryHint_other": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dnia. Puste pole zostawia obecną datę."
   },
-  "loadFailed": "Nie udało się wczytać produktów."
+  "loadFailed": "Nie udało się wczytać produktów.",
+  "lotDate": {
+    "title": "Która data „ważne do” jest właściwa?",
+    "message": "Partia {{lot}} produktu {{product}} ma już zapisaną datę „ważne do” {{known}}. Nowy towar ma {{stated}}. Partia dostanie datę, którą wybierzesz.",
+    "keep": "Zostaw {{date}}",
+    "change": "Zmień na {{date}}"
+  }
 }

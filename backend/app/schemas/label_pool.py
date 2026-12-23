@@ -1,8 +1,14 @@
-from datetime import datetime
-from typing import Any
+from datetime import date, datetime
+from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 from app.core.contracts._documents_dtos import LabelScanDTO
 from app.core.label_codes import LABEL_PREFIX_MAX_LENGTH, LABEL_PREFIX_PATTERN
@@ -116,6 +122,17 @@ class LabelAssignRequest(BaseModel):
     weight_uom_id: UUID | None = None
     expiry_date: str | None = None
     freeze_date: str | None = None
+    #: The batch the goods are from, by the name printed on them. One not yet
+    #: on record is opened with ``expiry_date``.
+    lot_name: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None
+    ) = None
+    #: ``expiry_date`` is only what the product's shelf life proposes, so a
+    #: batch already on record keeps its own date.
+    expiry_suggested: bool = False
+    #: The answer to ``LOT_EXPIRY_CONFLICT``: ``expiry_date`` is the date
+    #: chosen for the batch and this is the one turned down.
+    rejected_expiry_date: date | None = None
     image_url: str | None = None
     metadata: dict[str, Any] | None = None
     # The form after a scan is the product form, so it renders these four

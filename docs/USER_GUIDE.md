@@ -591,6 +591,16 @@ scan. It reads QR codes and EAN/UPC barcodes.
 | A barcode you have had before, now at zero | A new product form, filled in from it. |
 | An unknown barcode | A new product form, filled in from Open Food Facts when that database is installed. |
 
+**A supplier's GS1 code** (a GS1 DataMatrix, a GS1-128 or a GS1 Digital Link)
+says more than the product. When it holds a batch number and an expiry or
+best-before date, the *In Stock* sheet names them under **Scanned pack**, and
+the product form starts with both filled in; check them against the pack and
+change what is wrong before you save. While the form is open, scanning the next
+pack of the same product replaces the batch and the date with its own, and
+scanning another product starts a new form. A batch you already have with
+another date is asked about: **Which expiry date is right?** The code on a
+carton is not a product's barcode, so it opens no form.
+
 On the *In Stock* sheet, **−** and **Remove 1 (opened pack first)** open the
 **Remove from stock** dialog (3.4), which asks how much and why before anything
 leaves. **−** takes from the record in its row; the button below takes from an

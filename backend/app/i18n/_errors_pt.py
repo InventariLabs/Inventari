@@ -791,7 +791,7 @@ ERRORS_PT: ErrorMessages = {
     'document_complete_unanswered_lines': 'Concluir sem uma resposta para cada linha registraria as linhas sem resposta como entregues por completo. Números das linhas sem resposta: {lines}. Envie as quantidades delas ou peça expressamente que sejam registradas como planejadas',
     'document_complete_skipped_lines': 'Concluir registraria as linhas puladas como separadas ou recebidas por completo, sem que ninguém tenha dito o que acontece com elas. Números das linhas puladas: {lines}. Devolva cada uma à lista, ou responda que está incompleta com um motivo, antes de concluir',
     'document_receipt_lines_need_expiry': 'Um produto retirado por validade mais próxima não pode ser recebido sem data de validade, ou ficaria atrás de todos os registros com data. Linhas: {lines}. Envie o lote e a validade com a conclusão ou coloque a data na linha',
-    'document_lot_expiry_conflict': 'O lote {lot} de {product} está registrado com validade {known}, e esta entrega informa {stated}. Indique qual data está correta',
+    'document_lot_expiry_conflict': 'O lote {lot} de {product} está registrado com validade {known}, e a mercadoria nova informa {stated}. Indique qual data está correta',
     'wms_lot_parts_do_not_add_up': 'Os lotes não somam a quantidade recebida',
     'wms_lot_part_needs_expiry': 'Cada lote deste produto precisa de uma data de validade',
     'document_held_quantity_needs_one_lot': 'Esta linha chegou em vários lotes, então não dá para saber qual reter. Receba-a e depois bloqueie esse lote na página dele',

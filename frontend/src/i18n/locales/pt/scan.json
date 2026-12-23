@@ -71,6 +71,7 @@
     "storage": "Isto é um local: {{name}}",
     "document": "Isto é o documento {{name}}",
     "description": "Esta tela trata de outro tipo de código.",
+    "formKept": "O formulário ficou como estava.",
     "action": "Abrir"
   },
   "torchOn": "Ligar a luz",

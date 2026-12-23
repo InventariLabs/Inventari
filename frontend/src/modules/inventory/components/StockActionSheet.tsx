@@ -48,6 +48,30 @@ function takeFirstLabel(t: TFunction<["labels", "common"]>, unit: string) {
       });
 }
 
+/** The lot and date the scanned code states, apart from those in stock. */
+function ScannedPackLine({ data }: { data: LabelScanView }) {
+  const { t } = useTranslation("labels");
+  const details = [
+    data.lot_name && t("stockActions.lotLabel", { lot: data.lot_name }),
+    data.expiry_date &&
+      t("stockActions.scannedExpiry", { date: formatDate(data.expiry_date) }),
+  ].filter(Boolean);
+  return (
+    <>
+      {details.length > 0 && (
+        <p className="text-on-secondary text-xs mt-1 break-words">
+          {t("stockActions.scannedPack", { details: details.join(", ") })}
+        </p>
+      )}
+      {data.lot_unclear && (
+        <p className="text-on-secondary text-xs mt-1">
+          {t("stockActions.scannedLotUnclear")}
+        </p>
+      )}
+    </>
+  );
+}
+
 interface Props {
   data: LabelScanView;
   onClose: () => void;
@@ -345,6 +369,7 @@ export default function StockActionSheet({
               <p className="text-on-muted text-xs mt-1 font-mono">
                 {data.label_code}
               </p>
+              <ScannedPackLine data={data} />
             </div>
           </div>
           <Button

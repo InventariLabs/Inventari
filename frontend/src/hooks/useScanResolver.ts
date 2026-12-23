@@ -7,23 +7,12 @@ import { extractApiErrorCode } from "@/lib/errors";
 import { scannedCode } from "@/lib/scan/scannedCode";
 import { scanLookupError } from "@/lib/scan/toastScanError";
 import {
+  ELSEWHERE_KEY,
   scanSubject,
   searchActionFor,
   type ScanSubject,
-  type ScanSubjectKind,
 } from "@/lib/scan/scanSubject";
 import type { LabelScanView } from "@/types";
-
-/** Static keys, so the i18n gate can see them — a template literal is
- *  invisible to it, and an orphaned key is indistinguishable from a dead one. */
-const ELSEWHERE_KEY: Record<ScanSubjectKind, string> = {
-  product: "elsewhere.product",
-  blankLabel: "elsewhere.blankLabel",
-  archived: "elsewhere.archived",
-  storage: "elsewhere.storage",
-  archivedLocation: "elsewhere.archivedLocation",
-  document: "elsewhere.document",
-};
 
 interface UseScanResolverOptions {
   /**

@@ -21468,6 +21468,12 @@ export interface components {
             expiry_date?: string | null;
             /** Freeze Date */
             freeze_date?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
             /** Image Url */
             image_url?: string | null;
             /** Metadata */
@@ -21771,6 +21777,15 @@ export interface components {
             } | null;
             /** Document Mode */
             document_mode?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
+            /**
+             * Lot Unclear
+             * @default false
+             */
+            lot_unclear: boolean;
         };
         /** LabelUnassignResponse */
         LabelUnassignResponse: {
