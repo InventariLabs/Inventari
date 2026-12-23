@@ -369,6 +369,7 @@
     "priceOf": "Cena: {{name}}",
     "saved": "Zapisano cenę: {{name}}",
     "removed": "Usunięto cenę: {{name}}",
+    "unreadable": "Nie zapisano ceny: {{name}}. Nie udało się odczytać „{{typed}}”. Wpisz ją tak: {{example}}.",
     "lists": {
       "title": "Cenniki",
       "hint": "Cennik daje własne ceny, także niższe od pewnej ilości, albo procent od ceny bazowej.",

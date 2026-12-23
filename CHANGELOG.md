@@ -123,6 +123,8 @@ says what the release does rather than what changed since them.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
+  A price it cannot read, such as "1 200" or "abc", is named in a message
+  instead of being dropped without a word.
 - The purchase price field names the unit its figure is per, such as
   "Purchase price per 1 l" for a product kept in millilitres. The audit log and
   a product's history show a purchase price per that same unit, as the product
