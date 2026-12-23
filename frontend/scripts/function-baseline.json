@@ -9,7 +9,7 @@
     },
     "src/modules/equipment/pages/AssetListPage.tsx": {
       "AssetListPage": [
-        39
+        38
       ]
     },
     "src/modules/inventory/hooks/useItemForm.ts": {
