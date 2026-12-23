@@ -269,14 +269,14 @@
     "archive": "Archiver…"
   },
   "card": {
-    "unit_one": "ici et à l’intérieur",
-    "unit_other": "ici et à l’intérieur"
+    "unit_one": "position ici et à l’intérieur",
+    "unit_other": "positions ici et à l’intérieur"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sous-emplacement",
     "sublocationCount_other": "{{count}} sous-emplacements",
-    "recordsInside_one": "{{count}} ici et dans les sous-emplacements",
-    "recordsInside_other": "{{count}} ici et dans les sous-emplacements"
+    "recordsInside_one": "{{count}} position ici et dans les sous-emplacements",
+    "recordsInside_other": "{{count}} positions ici et dans les sous-emplacements"
   },
   "stats": {},
   "storageNotFound": "Emplacement introuvable",

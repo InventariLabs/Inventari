@@ -185,7 +185,9 @@ describe("AttentionCard with something to report", () => {
 
   it("says when it holds fewer rows than the heading counts", () => {
     renderCard({ totalCount: 6 });
-    expect(screen.getByText("4 of 6 records on this card")).toBeInTheDocument();
+    expect(
+      screen.getByText("4 of 6 positions on this card"),
+    ).toBeInTheDocument();
   });
 
   it("says nothing when every counted record has a row", () => {

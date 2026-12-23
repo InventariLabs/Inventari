@@ -117,8 +117,8 @@
     "title": "Certains produits sont masqués",
     "description": "Les produits qui appartiennent à un module n'apparaissent pas dans cette liste tant que « Données des modules dans les listes générales » est désactivé. Activez l'option dans les paramètres pour tout voir dans une seule liste.",
     "openSettings": "Ouvrir les paramètres",
-    "inlineCount_one": "{{count}} enregistrement est masqué, car « Données des modules dans les listes générales » est désactivé.",
-    "inlineCount_other": "{{count}} enregistrements sont masqués, car « Données des modules dans les listes générales » est désactivé."
+    "inlineCount_one": "{{count}} position est masquée, car « Données des modules dans les listes générales » est désactivé.",
+    "inlineCount_other": "{{count}} positions sont masquées, car « Données des modules dans les listes générales » est désactivé."
   },
   "actions": {
     "edit": "Modifier",
@@ -156,8 +156,8 @@
     "quotedName": "« {{name}} »",
     "added_one": "{{count}} produit ajouté.",
     "added_other": "{{count}} produits ajoutés.",
-    "addedToExisting_one": "{{count}} enregistrement ajouté à un produit déjà existant. Il figure sur sa propre ligne sous le nom de ce produit.",
-    "addedToExisting_other": "{{count}} enregistrements ajoutés à des produits déjà existants. Chacun figure sur sa propre ligne sous le nom de ce produit.",
+    "addedToExisting_one": "{{count}} position ajoutée à un produit déjà existant. Elle figure sur sa propre ligne sous le nom de ce produit.",
+    "addedToExisting_other": "{{count}} positions ajoutées à des produits déjà existants. Chacune figure sur sa propre ligne sous le nom de ce produit.",
     "fields": {
       "name": "Nom du produit",
       "quantity": "Quantité",
@@ -571,10 +571,10 @@
   "itemNotFound": "Produit introuvable",
   "itemNotFoundDescription": "Le produit recherché a été supprimé ou n'a jamais existé.",
   "onlyLowStock": "Stock bas",
-  "recordsCount_one": "enregistrement",
-  "recordsCount_other": "enregistrements",
+  "recordsCount_one": "position",
+  "recordsCount_other": "positions",
   "ofProductsCount_one": "· {{count}} produit",
-  "ofProductsCount_other": "· {{count}} produits",
+  "ofProductsCount_other": "· {{count}} produits différents",
   "stock": {
     "batch": "Lot {{name}}",
     "opened": "Ouvert",
@@ -668,8 +668,8 @@
   "totals": {
     "label": "Total",
     "moduleSlice": "Les données des modules ne comptent pas dans cette somme — le total des statistiques les compte.",
-    "positions_one": "{{count}} produit",
-    "positions_other": "{{count}} produits",
+    "positions_one": "{{count}} position",
+    "positions_other": "{{count}} positions",
     "unlistedLayers": "Le coût que le registre conserve pour des produits sans position dans cette liste n'entre pas dans ce total — la tuile Statistiques le compte.",
     "unpriced_one": "{{count}} position n’a pas de coût en stock et n’entre pas dans la valeur.",
     "unpriced_other": "{{count}} positions n’ont pas de coût en stock et n’entrent pas dans la valeur.",

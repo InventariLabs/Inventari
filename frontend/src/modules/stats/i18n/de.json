@@ -142,7 +142,7 @@
   "health": {
     "title": "Lagerbestands-Check",
     "needsAttention": "Braucht Aufmerksamkeit",
-    "needsAttentionHint": "Abgelaufener oder bald ablaufender Bestand und der gesamte Bestand von Produkten, die knapp werden.",
+    "needsAttentionHint": "Abgelaufene oder bald ablaufende Positionen und alle Positionen von Produkten, die knapp werden. Die Übersicht des Inventars zeigt dieselbe Zahl.",
     "runningLow": "Wird knapp",
     "runningLowHint": "Produkte auf oder unter ihrem Schwellenwert. Ihr Bestand zählt auch unter „Braucht Aufmerksamkeit“.",
     "totalValue": "Geschätzter Wert",

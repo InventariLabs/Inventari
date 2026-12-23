@@ -66,13 +66,23 @@ export default function StorageItemsSection({
     return categoryLabel(t, cat.code, cat.name);
   };
 
+  const products = productCount(filteredItems);
+  const positions = filteredItems.length;
+
   return (
     <div>
-      <h2 className="text-lg font-semibold text-on mb-4 px-1">
-        {t("locations:detail.products", {
-          count: productCount(filteredItems),
-        })}
-      </h2>
+      {/* The tree and the parent's list count positions, so the header names
+          them too once one product stands in several. */}
+      <div className="mb-4 flex flex-wrap items-baseline gap-x-2 px-1">
+        <h2 className="text-lg font-semibold text-on">
+          {t("locations:detail.products", { count: products })}
+        </h2>
+        {positions !== products && (
+          <span className="text-sm text-on-secondary">
+            {t("items:totals.positions", { count: positions })}
+          </span>
+        )}
+      </div>
 
       <StorageItemsFilters
         t={t}

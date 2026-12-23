@@ -148,7 +148,7 @@
   "health": {
     "title": "Contrôle de l'état des stocks",
     "needsAttention": "Nécessite attention",
-    "needsAttentionHint": "Stock périmé ou bientôt périmé, et tout le stock des produits en stock faible.",
+    "needsAttentionHint": "Positions périmées ou bientôt périmées, et toutes les positions des produits en stock faible. L’aperçu de l’inventaire affiche le même nombre.",
     "runningLow": "Stock faible",
     "runningLowHint": "Produits à leur seuil ou en dessous. Leur stock compte aussi dans « Nécessite attention ».",
     "totalValue": "Valeur estimée",

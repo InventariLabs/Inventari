@@ -14,6 +14,18 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Counts of stock are named the same way on every screen that shows them. The
+  products list, the places, the search and the notice about hidden rows say
+  "position" instead of "record", and the products list explains the two
+  numbers it shows: "161 positions · 78 different products". A place names its
+  positions beside its products when the two differ, so its header agrees with
+  the number in the tree. In French and Spanish the line under the products
+  list no longer calls its positions products.
+- A shipment picked together with others in one session counts only its own
+  lines in the notice about the open picking. It counted the lines of the whole
+  session, so a one-line shipment read "0/2". Skipped and short lines of the
+  other shipments no longer show up on it either, and discarding the scans now
+  says that the other documents lose theirs.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.

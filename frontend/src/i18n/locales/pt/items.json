@@ -117,8 +117,8 @@
     "title": "Alguns produtos estão ocultos",
     "description": "Os produtos que pertencem a um módulo ficam fora desta lista enquanto \"Dados de módulos nas listas gerais\" estiver desativado. Ative em Configurações para ver tudo em uma só lista.",
     "openSettings": "Abrir configurações",
-    "inlineCount_one": "{{count}} registro está oculto, porque Dados de módulos está desativado.",
-    "inlineCount_other": "{{count}} registros estão ocultos, porque Dados de módulos está desativado."
+    "inlineCount_one": "{{count}} posição está oculta, porque Dados de módulos está desativado.",
+    "inlineCount_other": "{{count}} posições estão ocultas, porque Dados de módulos está desativado."
   },
   "actions": {
     "edit": "Editar",
@@ -156,8 +156,8 @@
     "quotedName": "“{{name}}”",
     "added_one": "{{count}} produto adicionado.",
     "added_other": "{{count}} produtos adicionados.",
-    "addedToExisting_one": "{{count}} registro adicionado a um produto que você já tinha. Ele aparece como uma linha própria com o nome desse produto.",
-    "addedToExisting_other": "{{count}} registros adicionados a produtos que você já tinha. Cada um aparece como uma linha própria com o nome desse produto.",
+    "addedToExisting_one": "{{count}} posição adicionada a um produto que você já tinha. Ela aparece como uma linha própria com o nome desse produto.",
+    "addedToExisting_other": "{{count}} posições adicionadas a produtos que você já tinha. Cada uma aparece como uma linha própria com o nome desse produto.",
     "fields": {
       "name": "Nome do produto",
       "quantity": "Quantidade",
@@ -571,10 +571,10 @@
   "itemNotFound": "Produto não encontrado",
   "itemNotFoundDescription": "O produto que você procura foi removido ou nunca existiu.",
   "onlyLowStock": "Estoque baixo",
-  "recordsCount_one": "registro",
-  "recordsCount_other": "registros",
+  "recordsCount_one": "posição",
+  "recordsCount_other": "posições",
   "ofProductsCount_one": "· {{count}} produto",
-  "ofProductsCount_other": "· {{count}} produtos",
+  "ofProductsCount_other": "· {{count}} produtos diferentes",
   "stock": {
     "batch": "Lote {{name}}",
     "opened": "Aberto",

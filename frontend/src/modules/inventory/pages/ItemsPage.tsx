@@ -95,7 +95,7 @@ function itemTotals(
   return { total, exactTotal: totalCapped ? aggregates?.count : total };
 }
 
-/** "records", and how many products they are of once that differs. */
+/** "positions", and how many different products they are of once that differs. */
 function recordsLabel(
   t: TranslateFn,
   records: number,
@@ -515,7 +515,7 @@ export default function ItemsPage() {
           resultCount={isError ? undefined : exactTotal}
           // One row per record of stock, not per product: the count says so,
           // and names the products too, the unit a shortage is counted in and
-          // a category card says: "6 records · 3 products".
+          // a category card says: "6 positions · 3 different products".
           resultCountLabel={recordsLabel(t, exactTotal ?? 0, aggregates)}
           primaryAction={
             /* Eight options do not need a search box, but they do not need the

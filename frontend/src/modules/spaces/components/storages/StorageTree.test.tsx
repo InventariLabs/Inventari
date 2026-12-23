@@ -259,9 +259,9 @@ describe("StorageTree — branches that have not been read yet", () => {
       />,
     );
 
-    expect(screen.getByTitle("40 here and in sublocations")).toHaveTextContent(
-      "40",
-    );
+    expect(
+      screen.getByTitle("40 positions here and in sublocations"),
+    ).toHaveTextContent("40");
   });
 });
 
