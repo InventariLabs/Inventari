@@ -228,13 +228,13 @@ async def _shelves_below_the_source(
 ) -> list[UUID] | None:
     """The shelves under the document's source when that source is a zone.
 
-    A dispatch or a transfer may name a zone, a location with locations
-    under it, as its source. Its lines then take from the shelves below —
-    each line on the shelf its share is drawn from. Any other source is an
-    exact shelf and answers None, as does a location with nothing under it.
+    A dispatch, a transfer or a write-off may name a zone, a location with
+    locations under it, as its source. Its lines then take from the shelves
+    below, each pinned to one. Any other source is an exact shelf and answers
+    None, as does a location with nothing under it.
     """
     if doc.source_location_id is None or not (
-        dt.is_dispatch(doc.type) or dt.is_transfer(doc.type)
+        dt.is_dispatch(doc.type) or dt.is_transfer(doc.type) or dt.is_scrap(doc.type)
     ):
         return None
     below = await core_api.locations.descendant_ids_async(
@@ -262,9 +262,9 @@ async def _reserve_quants_for_doc(db: AsyncSession, doc: Document) -> None:
     the same.
 
     When the document's source is a zone, a dispatch line is first split over
-    the shelves below it (``_hold_a_zone_line``), and a transfer line is
-    pinned to the shelf its record stands on; either way each line then holds
-    on the shelf it is pinned to.
+    the shelves below it (``_hold_a_zone_line``), and a transfer or write-off
+    line is pinned to the shelf its record stands on; either way each line then
+    holds on the shelf it is pinned to.
 
     The line may be written in the supplier's unit; the stock it reserves
     against is kept in the product's, and execution converts before it takes
@@ -321,8 +321,8 @@ async def _reserve_lines_async(
             continue
         try:
             if below is not None and line.source_location_id is None:
-                if dt.is_transfer(doc.type):
-                    await _pin_a_transfer_line(db, doc, line, item, below)
+                if dt.is_transfer(doc.type) or dt.is_scrap(doc.type):
+                    await _pin_to_the_records_shelf(db, doc, line, item, below)
                 else:
                     await _hold_a_zone_line(
                         db, doc, line, item, template_id, needed, below
@@ -708,17 +708,18 @@ async def _the_batch_the_door_takes(
     return lot_id
 
 
-async def _pin_a_transfer_line(
+async def _pin_to_the_records_shelf(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
     item: ItemDTO | None,
     below: list[UUID],
 ) -> None:
-    """Pin a transfer line from a zone to the shelf its record stands on.
+    """Pin a line from a zone to the shelf its record stands on.
 
-    A transfer moves exactly the record its line names, so it needs no split:
-    the record must stand under the zone, and the line takes from its shelf.
+    A transfer moves exactly the record its line names, and a write-off removes
+    the goods somebody picked, so neither is split: the record must stand
+    under the zone, and the line takes from its shelf.
     """
     if item is None:
         return
@@ -764,53 +765,22 @@ async def _hold_a_zone_line(
     )
     if item is not None and item.location_id not in shelves:
         await refuse_another_partners_place(db, doc, item.location_id)
-    if dt.is_scrap(doc.type):
-        takes = await _write_off_takes_async(
-            db,
-            doc,
-            line,
-            item,
-            template_id=template_id,
-            location_id=None,
-            quantity=needed,
-            among_shelves=shelves,
-        )
-        expired_blocked = _expired_stock_is_left_out(takes)
-        draws = []
-        for take in takes:
-            draws.extend(
-                await core_api.stock.plan_draw_async(
-                    db,
-                    doc.organization_id,
-                    template_id,
-                    None,
-                    take.quantity,
-                    any_owner=True,
-                    by_record=True,
-                    lot_id=take.lot_id,
-                    require_active_lot=take.require_active_lot,
-                    batchless=take.batchless,
-                    undated=take.undated,
-                    among_shelves=shelves,
-                )
-            )
-    else:
-        lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
-        if lot_id is None:
-            lot_id = await _the_batch_the_door_takes(db, doc, line, item)
-        expired_blocked = lot_id is None or not _is_a_release_door(doc)
-        draws = await core_api.stock.plan_draw_async(
-            db,
-            doc.organization_id,
-            template_id,
-            None,
-            needed,
-            any_owner=True,
-            by_record=True,
-            lot_id=lot_id,
-            require_active_lot=expired_blocked,
-            among_shelves=shelves,
-        )
+    lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
+    if lot_id is None:
+        lot_id = await _the_batch_the_door_takes(db, doc, line, item)
+    expired_blocked = lot_id is None or not _is_a_release_door(doc)
+    draws = await core_api.stock.plan_draw_async(
+        db,
+        doc.organization_id,
+        template_id,
+        None,
+        needed,
+        any_owner=True,
+        by_record=True,
+        lot_id=lot_id,
+        require_active_lot=expired_blocked,
+        among_shelves=shelves,
+    )
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
     if taken < needed:
         raise await _stock_shortage(
@@ -881,7 +851,7 @@ async def _hold_a_zone_line(
 def _unpin_the_lines(doc: Document) -> None:
     """Forget the shelves the lines were pinned to, once their holds are let go.
 
-    A line pinned by a dispatch from a zone keeps its shelf only while the
+    A line pinned from a zone keeps its shelf only while the
     hold on it stands; a document that goes back to a draft or is cancelled
     gives the holds back, so the next confirmation plans the zone again. The
     split lines themselves stay.

@@ -438,6 +438,9 @@ async def scrap_item(
         user_id=user_id,
         takes=takes,
     )
+    if line.source_location_id is not None:
+        # As in dispatch_item, and before the split below for the same reason.
+        line.executed_location_id = scrap_location
     taken_by_line = [(line, executed_quantity)]
     if consumed:
         # A write-off stands on the line(s) the draw actually served: each

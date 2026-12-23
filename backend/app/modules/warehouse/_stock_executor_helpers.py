@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -563,9 +562,9 @@ def line_source_shelf(
 ) -> UUID | None:
     """The shelf a line takes from: its own pin, else the document's, else the record's.
 
-    A dispatch from a zone pins each line to the shelf its share is drawn
-    from at confirmation (``DocumentLine.source_location_id``); every other
-    line has no pin and takes from the document's source, or, when the
+    A dispatch, transfer or write-off from a zone pins each line to the shelf
+    it takes from at confirmation (``DocumentLine.source_location_id``); every
+    other line has no pin and takes from the document's source, or, when the
     document names none, from the shelf its record stands on. The hold, the
     draw, the picking and the correction all answer by this one order, so a
     line cannot be held on one shelf and taken from another.
@@ -802,8 +801,6 @@ async def _expired_first_takes_async(
     location_id: UUID | None,
     quantity: Decimal,
     today: date,
-    *,
-    among_shelves: Sequence[UUID] | None = None,
 ) -> list[_WriteOffTake]:
     """Expired batches earliest first, then the rest by removal order."""
     quants = await core_api.stock.list_quants_async(
@@ -811,9 +808,6 @@ async def _expired_first_takes_async(
         doc.organization_id,
         product_template_id=template_id,
         storage_location_id=location_id,
-        storage_location_ids=(
-            list(among_shelves) if among_shelves is not None else None
-        ),
     )
     lot_ids = sorted({q.lot_id for q in quants if q.lot_id is not None})
     if not lot_ids:
@@ -837,7 +831,6 @@ async def _expired_first_takes_async(
             any_owner=True,
             lot_id=lot.id,
             require_active_lot=False,
-            among_shelves=among_shelves,
         )
         give = sum((part.consumed for part in plan), Decimal('0'))
         if give > 0:
@@ -857,7 +850,6 @@ async def _write_off_takes_async(
     template_id: UUID | None,
     location_id: UUID | None,
     quantity: Decimal,
-    among_shelves: Sequence[UUID] | None = None,
 ) -> list[_WriteOffTake]:
     """The draws a write-off line makes, in the order it makes them.
 
@@ -890,7 +882,6 @@ async def _write_off_takes_async(
             location_id,
             quantity,
             today,
-            among_shelves=among_shelves,
         )
     if _is_merged_stock_line(line):
         return [_WriteOffTake(None, quantity, undated=True)]

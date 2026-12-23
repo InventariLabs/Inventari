@@ -3,6 +3,10 @@ import { renderHook, act } from "@testing-library/react";
 
 import { useDocumentWorkspaceState } from "./useDocumentWorkspaceState";
 import type { WarehouseDocument } from "../types";
+import { QueryWrapper } from "@/test/queryWrapper";
+
+const renderWorkspace = <T,>(hook: () => T) =>
+  renderHook(hook, { wrapper: QueryWrapper });
 
 /**
  * A quantity that arrived over the wire is a number here, not text.
@@ -42,7 +46,7 @@ const wireDocument = (quantity: unknown): WarehouseDocument =>
 
 describe("useDocumentWorkspaceState — quantities add up", () => {
   it("adds to a line that came from an existing document", () => {
-    const { result } = renderHook(() =>
+    const { result } = renderWorkspace(() =>
       useDocumentWorkspaceState({
         initialType: "IN",
         document: wireDocument("2.000"),
@@ -72,7 +76,7 @@ describe("useDocumentWorkspaceState — quantities add up", () => {
   });
 
   it("keeps the loaded quantity numeric before anything is added", () => {
-    const { result } = renderHook(() =>
+    const { result } = renderWorkspace(() =>
       useDocumentWorkspaceState({
         initialType: "IN",
         document: wireDocument("2.500"),
@@ -88,7 +92,7 @@ describe("useDocumentWorkspaceState — quantities add up", () => {
     // appending a line taken straight off a response hands consolidation
     // whatever that response carried — here the wire's decimal text. With
     // the raw addition this was "12.000" + 1 = "12.0001".
-    const { result } = renderHook(() =>
+    const { result } = renderWorkspace(() =>
       useDocumentWorkspaceState({ initialType: "IN", partnersEnabled: false }),
     );
 

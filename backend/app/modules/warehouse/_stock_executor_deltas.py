@@ -101,16 +101,16 @@ def _correction_landing_location(
     moved the ledger without the record, and the record's shelf read 12
     where it held 10.
 
-    The document's own location stays the answer for doors that record no
-    executed place (dispatches, scrap, transfers), and for documents seeded
-    before the column existed.
+    The document's own location stays the answer for lines that record no
+    executed place (a dispatch or write-off pinned to no shelf, a transfer),
+    and for documents seeded before the column existed.
     """
     landed = original_line.executed_location_id if original_line else None
     if dt.is_receipt(original_type):
         return landed or doc.target_location_id or item_location
     if dt.is_dispatch(original_type) or dt.is_scrap(original_type):
-        # A write-off leaves by the shelf its document names. The record's own
-        # place is the wrong answer once it was emptied and filed under
+        # A write-off leaves by the shelf it recorded, else the one its
+        # document names. The record's own place is the wrong answer once it was emptied and filed under
         # Consumed — a correction of it would credit a place stock does not
         # stand in.
         return landed or doc.source_location_id or item_location
