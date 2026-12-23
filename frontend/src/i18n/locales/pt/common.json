@@ -1280,8 +1280,8 @@
     "thisMonth": "Este mês",
     "locationCount_one": "{{count}} local",
     "locationCount_other": "{{count}} locais",
-    "recordCount_one": "{{count}} na lista de produtos",
-    "recordCount_other": "{{count}} na lista de produtos",
+    "recordCount_one": "na lista de produtos",
+    "recordCount_other": "na lista de produtos",
     "journal": {
       "title": "Movimentações recentes",
       "link": "Diário",
@@ -1744,7 +1744,15 @@
     "inStock": "Em stock: {{quantity}}",
     "inStockAt": "Em stock em {{location}}: {{quantity}}",
     "over": "Mais do que há em stock ({{quantity}})",
-    "overAt": "Mais do que há em stock em {{location}} ({{quantity}})"
+    "overAt": "Mais do que há em stock em {{location}} ({{quantity}})",
+    "record": "Disponível deste registro: {{quantity}}",
+    "recordAt": "Disponível deste registro em {{location}}: {{quantity}}",
+    "overRecord": "Mais do que o disponível deste registro ({{quantity}})",
+    "overRecordAt": "Mais do que o disponível deste registro em {{location}} ({{quantity}})",
+    "numberAt": "Em stock em {{location}} com o número {{number}}: {{quantity}}",
+    "overNumberAt": "Mais do que há em stock em {{location}} com o número {{number}} ({{quantity}})",
+    "partAt": "Disponível para esta linha em {{location}}: {{quantity}}",
+    "overPartAt": "Mais do que o disponível para esta linha em {{location}} ({{quantity}})"
   },
   "markdown": {
     "bold": "Negrito",

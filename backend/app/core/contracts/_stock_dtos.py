@@ -211,6 +211,7 @@ class DrawQuestionDTO(BaseModel):
     excluding_shelves: frozenset[UUID] = frozenset()
     lot_id: UUID | None = None
     any_owner: bool = False
+    undated: bool = False
     expires_from: date | None = None
 
 

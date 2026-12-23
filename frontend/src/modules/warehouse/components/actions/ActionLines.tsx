@@ -72,6 +72,7 @@ export function ActionLines({
       stockLocationId={workspace.sourceLocationId || null}
       partnerId={workspace.partnerId}
       merge={workspace.splitsAcrossRecords}
+      writeOff={workspace.docType === "SCRAP"}
       wholeRecord={wholeRecord}
       lineErrors={lineFieldErrors(draft.errors, workspace.lines, t)}
       onLocationScanned={onLocationScanned}

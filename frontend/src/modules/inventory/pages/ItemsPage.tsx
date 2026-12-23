@@ -26,12 +26,12 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useItemFilters } from "@/modules/inventory/hooks/useItemFilters";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { useArchiveTabs } from "@/hooks/useArchiveTabs";
-import { NativeSelect } from "@/components/ui/NativeSelect";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { LocationCombobox } from "@/module-sdk";
 import { Slot } from "@/components/Slot";
 import { useModules } from "@/contexts/ModulesContext";
 import type { Item } from "@/types";
+import { ItemsSortSelect } from "@/modules/inventory/components/items/ItemsSortSelect";
 import ItemsBulkActionBar from "@/modules/inventory/components/items/ItemsBulkActionBar";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import { useTracksExpiry } from "@/modules/shared/hooks/useTracksExpiry";
@@ -354,6 +354,13 @@ export default function ItemsPage() {
   // three ways to filter it. They come back the moment there is a row — or the
   // moment the reader narrows the list themselves and needs to widen it again.
   const showControls = isLoading || total > 0 || isNarrowed;
+  // Their room stays held either way: the tabs share the row with them.
+  const usedUpChip = {
+    key: "used_up",
+    label: t("showUsedUp"),
+    active: filters.usedUpFilter,
+    onToggle: () => filters.setUsedUpFilter(!filters.usedUpFilter),
+  };
   // The archive is a state of this list, not a place of its own — so the pair
   // of tabs stays even when the narrowing tools go, or an account whose only
   // products are archived would have no way back to them.
@@ -474,93 +481,65 @@ export default function ItemsPage() {
         onConsumeCancel={() => setConsumeDialogItem(null)}
       />
 
-      {showControls ? (
-        <ListControlBar
-          primaryTabs={archiveTabs}
-          search={{
-            value: filters.searchInput,
-            onChange: filters.setSearchInput,
-            placeholder: t("searchPlaceholder"),
-          }}
-          filterButton={{
-            activeCount:
-              (filters.storageFilter ? 1 : 0) +
-              (filters.categoryFilter ? 1 : 0) +
-              (filters.usedUpFilter ? 1 : 0),
-            onClick: () => filters.setShowFilters(!filters.showFilters),
-          }}
-          secondaryFilters={withDateChips([
-            attentionChip(filters, t("needsAttention")),
-            {
-              key: "low_stock",
-              label: t("onlyLowStock"),
-              active: filters.lowStockFilter,
-              onToggle: () =>
-                filters.setLowStockFilter(!filters.lowStockFilter),
-            },
-            {
-              key: "used_up",
-              label: t("showUsedUp"),
-              active: filters.usedUpFilter,
-              onToggle: () => filters.setUsedUpFilter(!filters.usedUpFilter),
-            },
-            {
-              key: "group_by_category",
-              label: t("groupByCategory"),
-              active: groupByCategory,
-              onToggle: () => setGroupByCategory((prev) => !prev),
-            },
-            ...moduleFilters.chips,
-          ])}
-          resultCount={isError ? undefined : exactTotal}
-          // One row per record of stock, not per product: the count says so,
-          // and names the products too, the unit a shortage is counted in and
-          // a category card says: "6 positions · 3 different products".
-          resultCountLabel={recordsLabel(t, exactTotal ?? 0, aggregates)}
-          primaryAction={
-            /* Eight options do not need a search box, but they do not need the
-             full width of a 1920px screen either. The bar's own slot keeps
-             the sort control off its own band. */
-            <NativeSelect
-              wrapperClassName="w-fit max-w-xs"
-              aria-label={t("sort.label")}
-              className="text-xs"
-              value={`${filters.sortBy}_${filters.sortOrder}`}
-              onChange={(e) => {
-                const parts = e.target.value.split("_");
-                const order = parts.pop() as "asc" | "desc";
-                const by = parts.join("_") as typeof filters.sortBy;
-                filters.setSort(by, order);
-              }}
-            >
-              <option value="created_at_desc">{t("sort.newest")}</option>
-              <option value="created_at_asc">{t("sort.oldest")}</option>
-              <option value="name_asc">{t("sort.nameAsc")}</option>
-              <option value="name_desc">{t("sort.nameDesc")}</option>
-              <option value="quantity_asc">{t("sort.quantityAsc")}</option>
-              <option value="quantity_desc">{t("sort.quantityDesc")}</option>
-              <option value="expiry_date_asc">{t("sort.expiryAsc")}</option>
-              <option value="expiry_date_desc">{t("sort.expiryDesc")}</option>
-            </NativeSelect>
-          }
-        />
-      ) : (
-        <ListControlBar
-          primaryTabs={archiveTabs}
-          // An empty default view is exactly the state a consumed record
-          // leaves behind, and the narrowing tools are gone with it — keep
-          // the one chip that asks whether something is hiding, so the way
-          // back does not depend on other rows existing.
-          secondaryFilters={[
-            {
-              key: "used_up",
-              label: t("showUsedUp"),
-              active: filters.usedUpFilter,
-              onToggle: () => filters.setUsedUpFilter(!filters.usedUpFilter),
-            },
-          ]}
-        />
-      )}
+      <ListControlBar
+        primaryTabs={archiveTabs}
+        search={{
+          value: filters.searchInput,
+          onChange: filters.setSearchInput,
+          placeholder: t("searchPlaceholder"),
+        }}
+        filterButton={{
+          activeCount:
+            (filters.storageFilter ? 1 : 0) +
+            (filters.categoryFilter ? 1 : 0) +
+            (filters.usedUpFilter ? 1 : 0),
+          onClick: () => filters.setShowFilters(!filters.showFilters),
+          held: !showControls,
+        }}
+        secondaryFilters={
+          showControls
+            ? withDateChips([
+                attentionChip(filters, t("needsAttention")),
+                {
+                  key: "low_stock",
+                  label: t("onlyLowStock"),
+                  active: filters.lowStockFilter,
+                  onToggle: () =>
+                    filters.setLowStockFilter(!filters.lowStockFilter),
+                },
+                usedUpChip,
+                {
+                  key: "group_by_category",
+                  label: t("groupByCategory"),
+                  active: groupByCategory,
+                  onToggle: () => setGroupByCategory((prev) => !prev),
+                },
+                ...moduleFilters.chips,
+              ])
+            : // An empty default view is exactly the state a consumed record
+              // leaves behind: the one chip that asks whether something is
+              // hiding stays, so the way back does not depend on other rows
+              // existing.
+              [usedUpChip]
+        }
+        resultCount={isError || !showControls ? undefined : exactTotal}
+        // One row per record of stock, not per product: the count says so,
+        // and names the products too, the unit a shortage is counted in and
+        // a category card says: "6 positions · 3 different products".
+        resultCountLabel={recordsLabel(t, exactTotal ?? 0, aggregates)}
+        primaryAction={
+          <ItemsSortSelect
+            held={!showControls}
+            value={`${filters.sortBy}_${filters.sortOrder}`}
+            onChange={(value) => {
+              const parts = value.split("_");
+              const order = parts.pop() as "asc" | "desc";
+              const by = parts.join("_") as typeof filters.sortBy;
+              filters.setSort(by, order);
+            }}
+          />
+        }
+      />
 
       {filters.showFilters && (
         <div

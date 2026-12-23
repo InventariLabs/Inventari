@@ -374,7 +374,7 @@ describe("the inventory overview", () => {
     render(<InventoryDashboard />, { wrapper });
 
     const markers = await screen.findByRole("img", {
-      name: /24 on the product list: 1 expired/,
+      name: "1 expired",
     });
     expect(markers).toBeInTheDocument();
     expect(markers.querySelector('[data-segment="bad"]')).toBeInTheDocument();
@@ -482,7 +482,7 @@ describe("the inventory overview", () => {
     release();
     expect(
       await screen.findByRole("img", {
-        name: /24 on the product list: 1 expired/,
+        name: "1 expired",
       }),
     ).toBeInTheDocument();
     expect(document.querySelector('[data-segment="bad"]')).not.toBeNull();

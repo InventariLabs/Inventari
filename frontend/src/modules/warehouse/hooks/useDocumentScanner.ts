@@ -7,9 +7,11 @@ import { useScanCamera } from "@/hooks/useScanCamera";
 import { useScanResolver } from "@/hooks/useScanResolver";
 import { placesInsideSource } from "@/modules/warehouse/hooks/useShelvesOffSource";
 import {
+  onHandDrawn,
   onHandOfRecord,
   type OnHand,
 } from "@/modules/shared/components/OnHandNote";
+import { documentsApi } from "@/modules/warehouse/api/documents";
 import { formatQuantityLocale } from "@/utils/formatters";
 import { scanSubjectKind } from "@/lib/scan/scanSubject";
 import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
@@ -36,6 +38,8 @@ interface UseDocumentScannerOptions {
     locationId?: string | null;
     /** A line draws on every record of the product on its shelf. */
     merge?: boolean;
+    /** The goods are written off: see onHandDrawn. */
+    writeOff?: boolean;
   };
   /**
    * Say "added" once the scan became a line. Off where a scan only proposes
@@ -82,6 +86,29 @@ function onHandForScan(
     ...(record.location ? { location_name: record.location } : {}),
     ...(record.location_id ? { location_id: record.location_id } : {}),
   };
+}
+
+/**
+ * What a record label scanned onto a line that pulls across records may draw
+ * on, as picking its row says it: the label names one record, not the rest.
+ */
+async function onHandOfLabel(
+  item: NonNullable<LabelScanView["item"]>,
+  writeOff: boolean,
+): Promise<OnHand | undefined> {
+  try {
+    // One row per record, so the scanned one is among them.
+    const rows = await documentsApi.stockSearch(
+      item.name,
+      item.location_id,
+      50,
+    );
+    const row = rows.find((r) => r.item_id === item.id);
+    return row && onHandDrawn(row, { named: true, writeOff });
+  } catch {
+    // No figure beats one that reads as all there is; posting still checks.
+    return undefined;
+  }
 }
 
 /** Earliest first; a record with nothing to compare goes last. */
@@ -185,6 +212,7 @@ export function useDocumentScanner({
   const { t } = useTranslation("warehouse");
   const stockLocationId = stock?.locationId;
   const stockMerge = !!stock?.merge;
+  const writeOff = !!stock?.writeOff;
   const [scanOpen, setScanOpen] = useState(false);
   const [scanLoading, setScanLoading] = useState(false);
 
@@ -363,13 +391,13 @@ export function useDocumentScanner({
       // product's own, not the address the QR happened to carry.
       if (result.action === "show_quick_actions" && result.item) {
         if (!(await standsInSource(result.item))) return true;
-        onAddOrIncrementLine({
-          ...lineFromItem(result.item),
-          onHand:
-            stockLocationId === undefined
-              ? undefined
-              : onHandOfRecord(result.item),
-        });
+        let onHand =
+          stockLocationId === undefined
+            ? undefined
+            : onHandOfRecord(result.item);
+        if (onHand && stockMerge)
+          onHand = await onHandOfLabel(result.item, writeOff);
+        onAddOrIncrementLine({ ...lineFromItem(result.item), onHand });
         announce(result.item.name);
         return true;
       }

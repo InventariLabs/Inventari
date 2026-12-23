@@ -19,7 +19,11 @@ import {
   type LineFieldErrors,
   type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
-import { onHandOf, OnHandNote } from "@/modules/shared/components/OnHandNote";
+import {
+  onHandDrawn,
+  onHandOf,
+  OnHandNote,
+} from "@/modules/shared/components/OnHandNote";
 import { useDocumentScanner } from "@/modules/warehouse/hooks/useDocumentScanner";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
 import { LineQuantityStepper } from "@/modules/warehouse/components/LineQuantityStepper";
@@ -41,6 +45,8 @@ interface PhoneLineByLineProps {
   partnerId?: string | null;
   /** The search may fold identical records into one row per shelf. */
   merge: boolean;
+  /** The goods are written off: see onHandDrawn. */
+  writeOff: boolean;
   /** A record picked from the search starts at all it holds (a move). */
   wholeRecord: boolean;
   lineErrors: LineFieldErrors;
@@ -54,6 +60,8 @@ interface PhoneLineByLineProps {
 function candidateFrom(
   result: ProductSearchResult,
   wholeRecord: boolean,
+  /** Set where the line pulls across records. */
+  pulls?: { writeOff: boolean },
 ): Candidate {
   const available =
     result.available_quantity != null
@@ -72,7 +80,9 @@ function candidateFrom(
       image_url: result.image_url ?? undefined,
       quantity: wholeRecord && available ? available : 1,
       uom_id: result.uom_id ?? null,
-      onHand: onHandOf(result),
+      onHand: pulls
+        ? onHandDrawn(result, { named: true, ...pulls })
+        : onHandOf(result),
       batch_number: result.batch_number ?? "",
       serial_number: result.serial_number ?? undefined,
       expiry_date: result.expiry_date ?? "",
@@ -99,12 +109,15 @@ function withPieceRead(
 /** The card of the product in hand: how many, with buttons a thumb can hit. */
 function CandidateCard({
   candidate,
+  oneRecord,
   onChange,
   onConfirm,
   onCancel,
   inCamera = false,
 }: {
   candidate: Candidate;
+  /** The line draws on the picked record alone, not on all the place holds. */
+  oneRecord: boolean;
   onChange: (quantity: number) => void;
   onConfirm: () => void;
   onCancel: () => void;
@@ -142,26 +155,36 @@ function CandidateCard({
         <h3 id={headingId} className="text-base font-semibold text-on">
           {line.name}
         </h3>
-        {candidate.found?.location_name && (
-          <p className="text-sm text-on-secondary">
-            {t("action.phone.standsWithQuantity", {
-              location: candidate.found.location_name,
-              quantity: formatQuantityLocalized(
-                t,
-                candidate.found.available_quantity ?? 0,
-                candidate.found.uom_symbol,
-              ),
-            })}
-          </p>
-        )}
+        {!oneRecord &&
+          !line.onHand?.number &&
+          !line.onHand?.part &&
+          candidate.found?.location_name && (
+            <p className="text-sm text-on-secondary">
+              {t("action.phone.standsWithQuantity", {
+                location: candidate.found.location_name,
+                quantity: formatQuantityLocalized(
+                  t,
+                  line.onHand?.quantity ?? 0,
+                  candidate.found.uom_symbol,
+                ),
+              })}
+            </p>
+          )}
         {batch && <p className="text-sm text-on-secondary">{batch}</p>}
-        {/* A scanned product has no search row above to say what it holds. */}
+        {/* The sentence above says what the place holds. A scanned product has
+            no search row to say it; one record, one batch or one part of the
+            shelf is not all of it. */}
         {line.onHand &&
-          (!candidate.found || quantity > line.onHand.quantity) && (
+          (oneRecord ||
+            line.onHand.number ||
+            line.onHand.part ||
+            !candidate.found ||
+            quantity > line.onHand.quantity) && (
             <OnHandNote
               onHand={line.onHand}
               quantity={quantity}
               uomId={line.uom_id}
+              oneRecord={oneRecord}
             />
           )}
       </div>
@@ -223,6 +246,7 @@ export function PhoneLineByLine({
   stockLocationId,
   partnerId,
   merge,
+  writeOff,
   wholeRecord,
   lineErrors,
   renderLineExtra,
@@ -258,7 +282,7 @@ export function PhoneLineByLine({
       setCandidate((current) => withPieceRead(current, line));
     },
     onOpenQuickAdd: () => toast.warning(t("action.phone.notInStock")),
-    stock: { locationId: stockLocationId, merge },
+    stock: { locationId: stockLocationId, merge, writeOff },
     announceAdded: false,
     onLocationScanned,
   });
@@ -286,7 +310,9 @@ export function PhoneLineByLine({
   }, [results]);
 
   const choose = (result: ProductSearchResult) => {
-    setCandidate(candidateFrom(result, wholeRecord));
+    setCandidate(
+      candidateFrom(result, wholeRecord, merge ? { writeOff } : undefined),
+    );
     setQuery("");
     clearSearch();
   };
@@ -308,6 +334,7 @@ export function PhoneLineByLine({
   const card = candidate && (
     <CandidateCard
       candidate={candidate}
+      oneRecord={!merge}
       onChange={(quantity) =>
         setCandidate({
           ...candidate,
@@ -469,6 +496,7 @@ export function PhoneLineByLine({
                       onHand={line.onHand}
                       quantity={Number(line.quantity)}
                       uomId={line.uom_id}
+                      oneRecord={!merge}
                     />
                     <div
                       onFocus={() => setTypingLine(line._key)}

@@ -74,6 +74,7 @@ function renderEntry(
   lines: ReceiptDraftLine[] = [],
   onAdd: (line: ReceiptDraftLine) => void = vi.fn(),
   onChangeQuantity: (key: string, quantity: number) => void = vi.fn(),
+  merge = false,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -82,7 +83,8 @@ function renderEntry(
     <PhoneLineByLine
       lines={lines}
       stockLocationId={null}
-      merge={false}
+      merge={merge}
+      writeOff={false}
       wholeRecord={false}
       lineErrors={{}}
       onAdd={onAdd}
@@ -446,6 +448,41 @@ describe("PhoneLineByLine", () => {
     expect(
       screen.getByText(new RegExp(`Expiry date: ${formatDate(expiry)}`)),
     ).toBeInTheDocument();
+  });
+
+  it("counts all of a picked batch on the shelf for a dispatch", async () => {
+    const row = (item_id: string, available_quantity: string) => ({
+      item_id,
+      product_template_id: "tpl-choc",
+      name: "Dark chocolate",
+      available_quantity,
+      uom_symbol: "kg",
+      batch_number: "L2612/A7",
+      location_name: "Rack A",
+      shelf_quantity: "9.000",
+      lot_quantity: "5.000",
+    });
+    server.use(
+      http.get("/api/v1/warehouse/product-search", () =>
+        HttpResponse.json([row("item-a", "3.000"), row("item-b", "2.000")]),
+      ),
+    );
+    renderEntry([], vi.fn(), vi.fn(), true);
+
+    fireEvent.change(screen.getByLabelText("Scan or type a name"), {
+      target: { value: "Dark chocolate" },
+    });
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: /Dark chocolate/ }))[0],
+    );
+    const card = await screen.findByRole("region", { name: "Dark chocolate" });
+    for (let pressed = 0; pressed < 3; pressed += 1)
+      fireEvent.click(within(card).getByRole("button", { name: "Increase" }));
+
+    expect(card).toHaveTextContent(
+      "In stock at Rack A with number L2612/A7: 5 kg",
+    );
+    expect(card).not.toHaveTextContent(/More than|Rack A.*Rack A/);
   });
 
   it("names the unit beside a listed line's quantity", async () => {

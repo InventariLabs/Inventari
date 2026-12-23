@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import ItemDTO, ProductTemplateDTO
+from app.core.contracts import DrawQuestionDTO, ItemDTO, ProductTemplateDTO
 from app.core.public_api import core_api
 
 from ._types import ProductHit, StockHit
@@ -284,15 +284,18 @@ async def _apply_shelf_claims_async(
     )
     seen: set[tuple[str | None, str]] = set()
     claimable: dict[tuple[str | None, str], Decimal] = {}
+    in_batch: dict[tuple[str | None, str, str | None], Decimal] = {}
     for quant in quants:
         key: tuple[str | None, str] = (
             str(quant.product_template_id),
             str(quant.location_id),
         )
         seen.add(key)
-        claimable[key] = claimable.get(key, Decimal('0')) + (
-            quant.quantity - quant.reserved_quantity
-        )
+        free = quant.quantity - quant.reserved_quantity
+        claimable[key] = claimable.get(key, Decimal('0')) + free
+        batch = (*key, str(quant.lot_id) if quant.lot_id else None)
+        in_batch[batch] = in_batch.get(batch, Decimal('0')) + free
+    _state_what_the_shelf_holds(rows, claimable, in_batch)
 
     def _keep(row: StockHit) -> bool:
         if not row['product_template_id']:
@@ -328,11 +331,68 @@ async def _apply_shelf_claims_async(
         offered = min(available, claimable[key])
         claimable[key] -= offered
         row['available_quantity'] = offered
-    return [
+    bookable = [
         row
         for row in kept
         if row['available_quantity'] is None or row['available_quantity'] > 0
     ]
+    await _state_what_a_summed_row_draws_async(db, org_id, bookable)
+    return bookable
+
+
+async def _state_what_a_summed_row_draws_async(
+    db: AsyncSession, org_id: UUID, rows: list[StockHit]
+) -> None:
+    """Put on each summed row all a write-off of it can take.
+
+    That draw takes the free undated stock, which is more than the row offers
+    while a hold on dated stock comes out of the shelf's pool.
+    """
+    summed = [r for r in rows if r['merged'] and r['product_template_id']]
+    free = await core_api.stock.free_for_draws_async(
+        db,
+        org_id,
+        [
+            DrawQuestionDTO(
+                product_template_id=UUID(r['product_template_id']),
+                storage_location_id=UUID(r['location_id']),
+                any_owner=True,
+                undated=True,
+            )
+            for r in summed
+        ],
+    )
+    for row, quantity in zip(summed, free, strict=True):
+        row['undated_quantity'] = quantity
+
+
+def _state_what_the_shelf_holds(
+    rows: list[StockHit],
+    claimable: Mapping[tuple[str | None, str], Decimal],
+    in_batch: Mapping[tuple[str | None, str, str | None], Decimal],
+) -> None:
+    """Put on each row what a draw wider than its own record can take.
+
+    A line may draw on every record of its batch, of the shelf's batchless
+    stock or of the product there. A picker cannot add these up from its rows:
+    a summed row names no batch, and a page may not hold every record.
+    """
+    for row in rows:
+        key = (row['product_template_id'], row['location_id'])
+        if key not in claimable:
+            continue
+        shelf = max(claimable[key], Decimal('0'))
+        row['shelf_quantity'] = shelf
+        row['batchless_quantity'] = _free_within(shelf, in_batch.get((*key, None)))
+        if row['lot_id']:
+            row['lot_quantity'] = _free_within(
+                shelf, in_batch.get((*key, row['lot_id']))
+            )
+
+
+def _free_within(shelf: Decimal, held: Decimal | None) -> Decimal:
+    """A batch's free stock, never more than its shelf has free."""
+    return max(min(held or Decimal('0'), shelf), Decimal('0'))
 
 
 async def _offer_what_each_record_can_give_async(
@@ -411,6 +471,7 @@ def _item_dto_to_dict(
         'item_id': str(item.id),
         'available_quantity': offered if offered is not None else item.quantity,
         'merged': merged,
+        'lot_id': str(item.lot_id) if item.lot_id and not merged else None,
         'batch_number': (
             lot_names.get(item.lot_id)
             if not merged and lot_names and item.lot_id is not None
