@@ -324,7 +324,7 @@ function MeasureField({
           aria-invalid={invalid || undefined}
           onChange={(e) => onChange({ ...measure, value: e.target.value })}
         />
-        <div className="w-24">
+        <div className="w-28">
           <UomSelect
             compact
             inline

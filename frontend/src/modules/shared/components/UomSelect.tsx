@@ -327,7 +327,10 @@ export const UomSelect: React.FC<UomSelectProps> = ({
         // The box every field and select on the line draws: one border weight
         // (UI_GUIDELINES §2.10), and no tint for holding a value, which a
         // neighbouring select holding one does not wear.
-        "w-full justify-between gap-1.5 px-3 py-0",
+        // An unset unit is a word, not a symbol: "Jednostka…" fits a narrow
+        // row only with the padding of a compact control.
+        "w-full justify-between py-0",
+        shownSymbol ? "gap-1.5 px-3" : "gap-0.5 px-2",
         "border rounded-lg outline-none",
         error ? "border-red-300" : "border-border",
         className,
@@ -352,7 +355,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
           {t("items:form.unitUnset")}
         </span>
       )}
-      <ChevronDown size={14} className="text-on-muted" />
+      <ChevronDown size={14} className="shrink-0 text-on-muted" />
     </Button>
   ) : (
     <Button
