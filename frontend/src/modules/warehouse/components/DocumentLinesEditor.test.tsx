@@ -447,6 +447,40 @@ describe("DocumentLinesEditor", () => {
  * for a product nobody has bought yet — and the rate it dropped was the
  * partner's, the most specific one the system has.
  */
+// A line that names a batch or a serial takes that alone, so the place may
+// hold more than the line can.
+describe("DocumentLinesEditor — the stock figure under a dispatch line", () => {
+  const shelf = {
+    quantity: 3,
+    uom_id: null,
+    uom_symbol: "kg",
+    location_name: "Rack A",
+  };
+
+  it.each([
+    [{ batch_number: "L-1" }, "More than this record at Rack A has"],
+    [{ serial_number: "SN-1" }, "More than this record at Rack A has"],
+    [{}, "More than the 3 kg in stock at Rack A"],
+  ])("speaks of what the line can take: %o", (names, words) => {
+    renderEditor({
+      documentType: "OUT",
+      needsStockRow: true,
+      mergeStockRows: true,
+      lines: [
+        {
+          ...emptyLine,
+          product_template_id: "tmpl-1",
+          quantity: 4,
+          onHand: shelf,
+          ...names,
+        },
+      ],
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent(words);
+  });
+});
+
 describe("DocumentLinesEditor — what it keeps from a price suggestion", () => {
   const product = {
     product_template_id: "tmpl-1",

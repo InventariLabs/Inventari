@@ -17,7 +17,11 @@ import {
   type LineFieldErrors,
   type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
-import { onHandOf, OnHandNote } from "@/modules/shared/components/OnHandNote";
+import {
+  drawsOneRecord,
+  onHandOf,
+  OnHandNote,
+} from "@/modules/shared/components/OnHandNote";
 import { useDocumentScanner } from "@/modules/warehouse/hooks/useDocumentScanner";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
 import { LineQuantityStepper } from "@/modules/warehouse/components/LineQuantityStepper";
@@ -304,7 +308,7 @@ export function PhoneLineByLine({
         <div ref={candidateRef}>
           <CandidateCard
             candidate={candidate}
-            oneRecord={!merge}
+            oneRecord={drawsOneRecord(candidate.line, !merge)}
             onChange={(quantity) =>
               setCandidate({
                 ...candidate,
@@ -453,7 +457,7 @@ export function PhoneLineByLine({
                       onHand={line.onHand}
                       quantity={Number(line.quantity)}
                       uomId={line.uom_id}
-                      oneRecord={!merge}
+                      oneRecord={drawsOneRecord(line, !merge)}
                     />
                     <div
                       onFocus={() => setTypingLine(line._key)}

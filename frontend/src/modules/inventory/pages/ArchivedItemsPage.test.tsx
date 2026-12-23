@@ -3,7 +3,11 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderRouted as renderWithProviders } from "@/test/utils";
 import { useAuthStore } from "@/store/authStore";
-import { PageHeaderContext } from "@/hooks/useModulePageHeader";
+import {
+  PageHeaderContext,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useArchivedItems } from "@/modules/inventory/hooks/useItems";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 import {
@@ -452,6 +456,28 @@ describe("ArchivedItemsPage", () => {
     expect(screen.getByTestId("filter-used_up")).toHaveTextContent(
       "Show out of stock",
     );
+  });
+
+  // The tabs stand under the header, so it has to be as tall as the list's:
+  // the same line under the title and the same buttons, unseen.
+  it("keeps the active list's header height without offering its actions", () => {
+    let header: PageHeaderData = {};
+    renderWithProviders(
+      <PageHeaderContext.Provider
+        value={{ data: {}, setHeader: (data) => (header = data) }}
+      >
+        <ArchivedItemsPage />
+      </PageHeaderContext.Provider>,
+    );
+    renderWithProviders(<PageHeader {...header} />);
+
+    expect(header.subtitle).toBe("Browse and manage your products");
+    for (const name of ["Import", "Export", "Add product"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      expect(
+        screen.getByText(name).closest('[aria-hidden="true"].invisible'),
+      ).not.toBeNull();
+    }
   });
 
   it("points from the archive to the used-up products", async () => {

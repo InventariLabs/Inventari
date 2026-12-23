@@ -2295,8 +2295,10 @@ says what the release does rather than what changed since them.
   (“4 on the product list”).
 - A line that moves goods words its stock figure as that of the record it
   takes (“Available from this record at Rack A: 2 pcs”). It read as all the
-  place holds, though other records there may hold more. In German, a refusal
-  about a line of a warehouse document says “Position”, as the screens do.
+  place holds, though other records there may hold more. So does a dispatch
+  or write-off line that names a batch or a serial number, which takes nothing
+  else. In German, a refusal about a line of a warehouse document says
+  “Position”, as the screens do.
 - For module authors: `arch lint` now refuses a stock record’s quantity
   assigned directly instead of through `core_api.items` or `core_api.stock`,
   so its movement is always written, and a `router.py` or `module.py` that

@@ -51,6 +51,16 @@ export function onHandOfRecord(
   });
 }
 
+/** Whether a line draws on one record alone: every line of a document that
+ *  does not split across records does, and on any other a line that names its
+ *  batch or serial. */
+export function drawsOneRecord(
+  line: { batch_number?: string; serial_number?: string },
+  everyLine = false,
+): boolean {
+  return everyLine || Boolean(line.batch_number || line.serial_number);
+}
+
 /** The note's sentence: about the place, or about the one record a line names. */
 function noteText(
   t: TFunction,

@@ -72,6 +72,7 @@ function renderEntry(
   lines: ReceiptDraftLine[] = [],
   onAdd: (line: ReceiptDraftLine) => void = vi.fn(),
   onChangeQuantity: (key: string, quantity: number) => void = vi.fn(),
+  merge = false,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -80,7 +81,7 @@ function renderEntry(
     <PhoneLineByLine
       lines={lines}
       stockLocationId={null}
-      merge={false}
+      merge={merge}
       wholeRecord={false}
       lineErrors={{}}
       onAdd={onAdd}
@@ -420,6 +421,69 @@ describe("PhoneLineByLine", () => {
     expect(
       screen.getByText(new RegExp(`Expiry date: ${formatDate(expiry)}`)),
     ).toBeInTheDocument();
+  });
+
+  it("words a listed line's figure as its batch's on a dispatch", async () => {
+    renderEntry(
+      [
+        {
+          _key: "line-1",
+          name: "Gouda Cheese",
+          quantity: 1,
+          uom_id: null,
+          batch_number: "L-2601",
+          expiry_date: "",
+          notes: "",
+          unit_price: "",
+          tax_rate: "",
+          onHand: {
+            quantity: 3,
+            uom_id: null,
+            uom_symbol: "kg",
+            location_name: "Rack A",
+          },
+        },
+      ],
+      vi.fn(),
+      vi.fn(),
+      true,
+    );
+
+    expect(
+      await screen.findByText("Available from this record at Rack A: 3 kg"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not call a picked batch's figure the place's on the card", async () => {
+    server.use(
+      http.get("/api/v1/warehouse/product-search", () =>
+        HttpResponse.json([
+          {
+            item_id: "item-a7",
+            product_template_id: "tpl-choc",
+            name: "Dark chocolate",
+            available_quantity: "3.000",
+            uom_symbol: "kg",
+            batch_number: "L2612/A7",
+            location_name: "Rack A",
+          },
+        ]),
+      ),
+    );
+    renderEntry([], vi.fn(), vi.fn(), true);
+
+    fireEvent.change(screen.getByLabelText("Scan or type a name"), {
+      target: { value: "Dark chocolate" },
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Dark chocolate/ }),
+    );
+
+    const card = await screen.findByRole("region", { name: "Dark chocolate" });
+    expect(card).toHaveTextContent(
+      "Available from this record at Rack A: 3 kg",
+    );
+    expect(card).not.toHaveTextContent(/Rack A.*Rack A/);
   });
 
   it("names the unit beside a listed line's quantity", async () => {

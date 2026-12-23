@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { formatDate } from "@/utils/formatters";
-import { OnHandNote } from "@/modules/shared/components/OnHandNote";
+import {
+  drawsOneRecord,
+  OnHandNote,
+} from "@/modules/shared/components/OnHandNote";
 import { LineItemSearchDropdown } from "./LineItemSearchDropdown";
 import { LineItemOptionalPanel } from "./LineItemOptionalPanel";
 import {
@@ -390,7 +393,7 @@ export const LineItemRow = memo(function LineItemRow({
                       onHand={line.onHand}
                       quantity={line.quantity}
                       uomId={line.uom_id}
-                      oneRecord={oneRecordPerLine}
+                      oneRecord={drawsOneRecord(line, oneRecordPerLine)}
                     />
                   </div>
                   <Button

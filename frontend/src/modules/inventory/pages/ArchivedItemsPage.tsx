@@ -13,6 +13,7 @@ import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Pagination, useAllowPermanentDelete, useCanPurge } from "@/module-sdk";
 import { ItemsSortSelect } from "@/modules/inventory/components/items/ItemsSortSelect";
+import { HeldItemsHeaderActions } from "./ItemsPage/ItemsHeaderActions";
 import { Textarea } from "@/components/ui/Textarea";
 import { Table, Th } from "@/module-sdk";
 import { QueryResult } from "@/components/ui/QueryResult";
@@ -255,12 +256,16 @@ export default function ArchivedItemsPage() {
 
   // The archive is no longer a tab in the module's navigation, so the shell
   // has no nav item to read a title from — the page names itself.
+  // The line under the title and the list's buttons, unseen, keep the header
+  // as tall as the list's, so the tabs under it stay where they were.
   useEffect(() => {
     setHeader({
       title: t("items:archivedItems"),
+      subtitle: t("items:subtitle"),
       backTo: "/inventory/items",
+      actions: <HeldItemsHeaderActions canWrite={canRestore} />,
     });
-  }, [setHeader, t]);
+  }, [setHeader, t, canRestore]);
 
   return (
     <div className="space-y-6">
