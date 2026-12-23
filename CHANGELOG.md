@@ -2313,6 +2313,13 @@ says what the release does rather than what changed since them.
   one is shown with its quantity, lot and date to correct, and a new product, a
   carton or a lot that cannot be read is settled there too. What was scanned
   then stands above the form, and the bar receives it.
+- The module store shows new version numbers. Rentals, Partners, Shopping Lists
+  and Statistics are at 0.6.0, where the new Sales and Order link start too;
+  Stock Takes is at 0.7.0, Approvals and Production at 0.8.0, and Label
+  Printing at 0.5.0. Warehouse (0.9.1) and MCP Server (0.4.0) moved with their
+  own changes since 0.14.0. The number says how mature a module is, not how
+  many changes it had. Nothing has to be done: a server takes the new numbers
+  at its next start, and the modules stay switched on.
 - Interface wording is plainer, in every maintained language. Internal codes
   are gone from the screens: equipment categories lose their Code column, and
   the built-in warehouse templates carry translated names. Sales says

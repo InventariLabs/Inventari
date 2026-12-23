@@ -142,7 +142,7 @@ def get_available_modules_list(
             description='Manage suppliers, customers, and service providers for B2B workflows.',
             icon='building-2',
             requires=[],
-            version='0.5.0',
+            version='0.6.0',
             author='Core Team',
             module_type='official',
             category='business',

@@ -67,47 +67,48 @@ The numbers in this repository were calibrated three times before the first
 public release: on 24 August 2026, because the previous ones correlated with
 nothing; on 17 October 2026, by the same four signals, to confirm what the
 first pass set; and on 2 November 2026, on the release commit itself, before
-the numbers went into the store listing. From the second calibration on they
+the numbers went into the store listing. The fourth pass, on 23 December 2026
+before 0.15.0, is the one recorded below. From the second calibration on they
 only go up.
 
-### Record of the 2 November 2026 calibration
+### Record of the 23 December 2026 calibration
 
-Every module the repository ships was measured again: the fifteen with a manifest
-(the store lists fourteen of them; `example_widgets` is a reference module and
-has no card), and partners, whose card is built in `backend/app/api/modules.py`.
-The tree measured is the release commit `246a05d4e`, the commit the publication
-export was taken from. The public history is a single squashed commit, so that
-hash names the private source the numbers were read from; the published tree is
-the same tree, and the counts can be repeated on it.
+Every module the repository ships was measured again, twenty of twenty: the
+nineteen with a manifest (the store lists eighteen of them; `example_widgets` is
+a reference module and has no card), and partners, whose card is built in
+`backend/app/api/modules.py`. The tree measured is commit `abdbfd8915`, the head
+of the 0.15.0 line that day.
 
 How each signal was read, so it can be repeated:
 
-- **Review cycles** — the only signal with no mechanical count; read from the
-  tests that pin a defect a review found (the changelog names fixes only from
-  0.11.0 on, so the readings come from the tests). This calibration searched the
-  module test files for review-found wording. It found such a note in the
-  equipment tests (fixes dated to the review of 22 and 23 September), in the
-  warehouse tests (a total that was wrong while reviewing the PDF localisation
-  work) and in the example-widgets permissions test (three holes found in one
-  review). The search does not reproduce the October readings, so the other
-  readings are carried forward, not re-derived.
-- **Open** — what the issue tracker holds against the module that day: its
-  bug-typed items, and open defects filed as findings whose titles name the
-  module's area, read from the titles of the open items. Plus four counts from
-  the tree: untranslated refusals raised through refusal exceptions in
-  `backend/app/core/refusal_sentences_baseline.txt`, untranslated plain
-  `ValueError` sentences in `backend/app/core/value_error_sentences_baseline.txt`
-  (both ledgers are debt, and each row gives the two counts as "refusals" and
-  "value errors"; a module that names neither has none in either ledger), commit
-  sites that do not leave the transaction to the caller in
-  `backend/app/core/transaction_ownership_baseline.txt`, and the query errors a
-  screen never reads, which the frontend gate
-  `frontend/scripts/check-query-error-read.mjs` reports. The frozen functions
-  in `frontend/scripts/function-baseline.json` are counted alongside.
+- **Review cycles** — the only signal with no mechanical count. Searching the
+  module tests for review-found wording, as November did, no longer works: the
+  tests name the behaviour they pin, not how the defect was found. The reading
+  comes from the defect record instead. The whole application was walked twice
+  since November, before 0.14.0 and before 0.15.0. The defects found were fixed
+  and then checked again, apart from those a row lists as open. A walk counts as
+  a closed cycle for a module when three or more of the fixed defects were the
+  module's own; one or two are too few to say it was looked through. The fixes stand under "Fixed" in the 0.14.0 and
+  Unreleased sections of `CHANGELOG.md`. Cycles that the November record counted
+  are carried forward.
+- **Open** — what the issue tracker holds against the module that day, defects
+  only. Plus the counts from the tree. The refusal ledger
+  (`backend/app/core/refusal_sentences_baseline.txt`) and the
+  transaction-ownership baseline
+  (`backend/app/core/transaction_ownership_baseline.txt`) hold no entry for any
+  module, so the rows leave them out. The rows give the untranslated plain
+  `ValueError` sentences in
+  `backend/app/core/value_error_sentences_baseline.txt` ("value errors"), the
+  reads `frontend/scripts/check-query-error-read.mjs` lists when run without its
+  baseline ("unread queries"), and the frozen functions in
+  `frontend/scripts/function-baseline.json`. A count a row does not name is zero.
+  The query gate has grown stricter since November: it now also lists a read
+  that is still loading, so its counts do not compare with November's.
 - **Tests to source** — test lines against source lines. Backend: the module's
   own `tests/` directory and the tests under `backend/tests/` whose file name
   carries the module's name (partners, which has no module directory, counts its
-  core files: its router, model, schema, services and `core_api` facade). Frontend:
+  core files: its router, model, schema, services, the storage one included, and
+  `core_api` facade, and the tests whose file name carries `partner`). Frontend:
   the unit specs under `frontend/src/modules/<module>/`; end-to-end specs under
   `frontend/tests/e2e/` are not in the ratio. The module's migrations are left out
   of the source lines.
@@ -115,62 +116,49 @@ How each signal was read, so it can be repeated:
   owns, and the six-language catalogue under its `i18n/`. Every module has all
   six backend languages (de, en, es, fr, pt, pl).
 
-What changed since 17 October. The ledgers shrank where the debt was paid down:
-the refusal ledger has no entries at all, where October counted refusals in
-recipes, shopping lists, stock takes, vision, equipment and stats; value errors
-fell in recipes (43 to 9) and warehouse (58 to 12). The transaction-ownership
-baseline is empty, where October counted commit sites in warehouse, purchase
-orders, api keys, webhooks, partners, approvals and nutrition; the allowlist of
-legal owners holds no module entries, so those sites were fixed rather than
-reclassified. The query-error gate reports no failed-load site (the last one,
-in recipes, was fixed). Open work grew in the tracker: approvals and maker both gained open
-defects since October, and the two items the October record named for them are
-still open or not shown closed (see their rows). Test-to-source ratios moved by a
-few tenths in most modules; nutrition's backend ratio is higher because the
-backend tests named for it are counted under this method, and October's count of
-those is not known. Every version and `inventari_min_version` is the same as in
-October; the wrapper change the October row named is that `printing` now declares
-its `printing:agent` permission. **Nothing was lowered and nothing was raised.**
+How the cycles were turned into a number, the same way for every module. One
+closed cycle is the top of the 0.5–0.6 range, `0.6.0`, as stock takes and
+webhooks were placed in November. 0.7 takes a heavily built module with more than
+one, and tests past parity on both sides. A small surface or an incomplete
+wrapper holds a module down however many cycles it has closed. The two numbers in
+"Tests to source" are the backend's and then the frontend's.
 
 | Module | Version | Review cycles | Open on the day | Tests to source | Wrapper | Decision |
 |---|---|---|---|---|---|---|
-| `warehouse` | 0.9.0 | several closed | 0 untranslated refusals and 12 value errors; 0 commit sites in the baseline; 4 bug-typed items and 5 other open defects (receiving, picking, locations, documents); 9 frozen functions; 0 unread query errors | 2.53x backend, 1.07x frontend | complete | **Unchanged.** Keeps 0.9.0 on its closed cycles and its complete wrapper. Its open list is still long, including a locations list that counts records below their ancestors, so the 0.9 condition "nothing substantial open" is not met |
-| `equipment` | 0.9.0 | several closed | 0 refusals and 1 value error; 0 commit sites; 4 frozen functions; 1 bug-typed item and 5 other open defects (borrower and checkout screens, attachment deletion, an import answering 500, a location delete guard); 0 unread query errors | 2.21x, 1.27x | complete | **Unchanged.** Keeps 0.9.0 on its closed cycles. The open list is not shorter than in October, so nothing is lowered and nothing is closed |
-| `recipes` | 0.8.0 | some closed | 0 refusals (14 in October) and 9 value errors (43 in October); 1 unread query error (a tags panel that shows an empty list when its request fails); 4 bug-typed items and 2 other open defects; 7 frozen functions | 1.82x, 0.95x | complete | **Unchanged.** Its debt fell sharply, but defects remain open, which the 0.8 row describes |
-| `purchase_orders` | 0.8.0 | some closed | 0 refusals, 1 value error; 0 commit sites in the baseline (6 in October); 0 bug-typed items and 3 other open defects (a 500 on concurrent reads of a fresh organization's settings, placeholders that print nothing in a custom template) | 1.95x, 1.20x | complete | **Unchanged.** Fewer open items than in October, still more than a 0.9 allows |
-| `approvals` | 0.7.0 | some closed | 0 refusals, 0 value errors, 0 commit sites, 0 unread query errors; 3 bug-typed items and 3 other open defects. The one bug October named, the 404 console error from a workflow's waiting count on delete, is still open | 1.63x, 1.55x | complete | **Unchanged.** Candidate for 0.8.0 is not met: the listed bug is open, and the list has grown (see below) |
-| `maker` | 0.7.0 | some closed | 0 refusals, 0 value errors, 0 commit sites, 0 unread query errors; 4 bug-typed items and 5 other open defects, including the three October named (see below) | 2.48x, 0.92x | complete | **Unchanged.** Candidate for 0.8.0 is not met (see below) |
-| `stock_takes` | 0.6.0 | one closed | 0 refusals (5 in October), 0 value errors (8 in October); 1 bug-typed item (a false orphaned-navigation warning when the module is off) and 2 other open defects (Draft and Start states and cyclic schedules without UI; no edit screen) | 2.08x, 1.36x | complete | **Unchanged.** One closed cycle, own migrations |
-| `webhooks` | 0.6.0 | one closed | 0 refusals, 2 value errors; 0 commit sites in the baseline (4 in October); 2 bug-typed items (integration papercuts) and 1 other open defect (the webhook card's layout and its breaker-recovery spec) | 2.38x, 1.24x | no declared permissions | **Unchanged.** Still no declared permissions |
-| `partners` | 0.5.0 | none of its own | 0 refusals and 0 value errors (its refusals travel through the catalogue); 0 commit sites in the baseline (the import sites counted in October are no longer in it); 0 bug-typed items and 1 other open item | 2.08x, 1.03x | no declared permissions, no migrations (its tables are core tables) | **Unchanged.** Placed on the ladder on its own |
-| `shopping_lists` | 0.5.0 | none | 0 refusals and 0 value errors (6 and 2 in October); 0 bug-typed items and 2 other open defects (report overlaps in the preview; a stock failure naming the list) | 1.60x, 0.90x | complete | **Unchanged.** Complete and exercised, never audited |
-| `stats` | 0.5.0 | none | 0 refusals and 0 value errors (2 refusals in October); 0 bug-typed items and 1 other open defect (a date built in a hardcoded order) | 2.45x, 1.09x | no migrations of its own to complete | **Unchanged.** Complete for what it does |
-| `printing` | 0.4.0 | none | 0 refusals and 0 value errors; 0 bug-typed items and 1 other open defect in the print templates | 1.37x, 1.84x | complete: `printing:agent` is now declared, which October's row listed as missing | **Unchanged.** Small surface, as October read it. Its wrapper gap is closed, so this is the one row where a raise to 0.5 is arguable; the surface reading is judgement and is left as it stands |
-| `nutrition` | 0.4.0 | none | 0 refusals, 0 value errors, 0 commit sites (1 in October); 0 bug-typed items and 1 other open defect (nutrition sums per meal-plan serving). The product-lookup-order bug October named is not among the open items found | 2.16x, 0.70x | no declared permissions, no endpoints, no migration revisions (`migrations/` holds only `env.py`) | **Unchanged.** Partial surface |
-| `api_keys` | 0.3.0 | none | 0 refusals, 0 value errors, 0 commit sites in the baseline (4 in October); 0 bug-typed items and 2 other open defects | 2.06x, 1.06x | no declared permissions | **Unchanged.** Small surface |
-| `vision` | 0.3.0 | none | 0 refusals (3 in October), 0 value errors (1 in October); 0 bug-typed items and 1 other open item (wording) | 1.89x backend; the frontend module has one 25-line source file and no specs | no migrations | **Unchanged.** Two endpoints; its weight sits in the core LLM subsystem |
-| `example_widgets` | 0.2.0 | one review-found note in its permissions test (three holes found in one review) | nothing | 1.52x, 1.38x | complete | **Unchanged.** A worked example of part of the extension API; the 0.1–0.2 row describes it whatever the review note says |
+| `warehouse` | 0.9.1 | several closed | about ten defects, most of them small; the heaviest are a phone layout where the button that posts a document covers a quantity field, and scan errors hidden in full-screen views; 12 value errors, 3 unread queries, 5 frozen functions | 2.51x, 1.24x | complete | **Unchanged.** "Nothing substantial open" is still not met, so it goes no higher; it keeps 0.9 because numbers only go up |
+| `equipment` | 0.9.0 | several closed | a handful of small defects (the currency of a book value, where a warranty notice leads, screens shown to people without the permission); 1 value error, 2 unread queries, 1 frozen function | 2.33x, 1.41x | complete | **Unchanged.** The open list is short and small, but it is not empty |
+| `recipes` | 0.8.0 | several closed | small defects (an ingredient's energy value overwritten when its name is left, labels cut on a phone); 9 value errors, 5 unread queries, 2 frozen functions | 2.02x, 1.10x | complete | **Unchanged.** The most unread queries and, after `warehouse`, the most value errors of any module; 0.9 waits for them |
+| `purchase_orders` | 0.8.0 | several closed | small defects (a supplier price rounded to four places, tabs cut on a phone); 1 value error, 3 unread queries | 2.26x, 1.36x | complete | **Unchanged.** Defects and unread queries remain, which the 0.8 row describes |
+| `approvals` | 0.8.0 | some closed | one small layout defect on a phone; 1 frozen function | 1.67x, 1.55x | complete | **Raised from 0.7.0.** The condition the November record set is met (see below) |
+| `maker` | 0.8.0 | several closed | small wording and layout defects; 1 unread query | 1.92x, 1.07x | complete | **Raised from 0.7.0.** The items the November record named are closed (see below) |
+| `stock_takes` | 0.7.0 | more than one closed | drafts and recurring count schedules exist in the API and have no screen; one defect in what a person without the permission is shown | 2.16x, 1.58x | complete | **Raised from 0.6.0.** Two more cycles closed, on counting an opened pack and on a record that appears during a count among others |
+| `sales` | 0.6.0 | one closed | small defects (a product picked before the currency keeps its price, a refusal that points at the wrong remedy, wording and layout) | 0.79x, 0.73x | complete | **Raised from 0.1.0.** A complete module whose first cycle is closed. Tests below parity and a single cycle keep it out of 0.7 |
+| `order_link` | 0.6.0 | one closed | nothing of its own | 0.97x, 0.70x | complete | **Raised from 0.1.0.** Complete for what it does, first cycle closed; tests below parity |
+| `rentals` | 0.6.0 | more than one closed | the browser's Back button leaves an unfinished hand-out without asking; screens shown to people without the permission | 0.98x, 0.74x | complete | **Raised from 0.1.0.** Complete, and walked through before both releases. Tests below parity on both sides keep it out of 0.7 |
+| `partners` | 0.6.0 | more than one closed | one small layout defect on a phone; 1 frozen function | 2.40x, 1.18x | no declared permissions, no migrations (its tables are core tables) | **Raised from 0.5.0.** It had no cycle of its own in November. Without declared permissions it goes no higher, like `webhooks` |
+| `shopping_lists` | 0.6.0 | one closed | two small defects (a suggestion that counts an empty record, a long name cut on a phone); 3 unread queries | 1.79x, 1.06x | complete | **Raised from 0.5.0.** It had never been through a cycle in November. A single cycle keeps it out of 0.7 |
+| `stats` | 0.6.0 | one closed | counts that disagree between two screens, wording; 1 frozen function | 3.61x, 1.22x | no tables, so no migrations of its own | **Raised from 0.5.0.** Totals that did not add up were found, fixed and checked |
+| `webhooks` | 0.6.0 | more than one closed | a delivery's next retry time goes stale on an open page; 2 value errors, 1 frozen function | 2.38x, 1.39x | no declared permissions | **Unchanged.** Its cycles and tests would carry it further; the missing permissions hold it |
+| `printing` | 0.5.0 | none; one or two defects of its own found and fixed | nothing of its own | 1.54x, 1.89x | complete | **Raised from 0.4.0.** November called this raise arguable once the wrapper was complete. The module is now larger than some placed in 0.5–0.6 and covers labels, the code pool and the print queue, so "small surface" no longer describes it |
+| `mcp_server` | 0.4.0 | one closed | small layout defects on its settings screen | 1.36x, 0.89x | complete; no tables, so no migrations | **Unchanged.** New since November. Seven read tools and two write tools cover part of what the application does: a partial surface, whatever its cycles |
+| `nutrition` | 0.4.0 | none; two defects of its own found and fixed | nothing of its own; 1 frozen function | 2.18x, 0.74x | no declared permissions, no endpoints, no migrations | **Unchanged.** Partial surface |
+| `api_keys` | 0.3.0 | one closed | nothing of its own | 2.59x, 1.27x | no declared permissions | **Unchanged.** Small surface and no declared permissions |
+| `vision` | 0.3.0 | none | nothing of its own | 2.11x backend (three of the named tests carry the word only inside "revision" or "provisions"; without them 1.96x); the frontend module has one 25-line source file and no specs | no migrations | **Unchanged.** Two endpoints; its weight sits in the core LLM subsystem |
+| `example_widgets` | 0.2.0 | one, on its permissions | nothing | 1.42x, 1.37x | complete | **Unchanged.** A worked example of part of the extension API; the 0.1–0.2 row describes it whatever its other signals say |
 
-**Approvals.** October's one open item was the 404 console error after deleting a
-workflow. It is still open: the delete confirmation still calls the waiting-count
-hook for the workflow it is deleting, and that hook is enabled for any workflow id,
-so nothing in the code has changed the behaviour. The open list has grown since
-October with a dead-end verdict that judges only the first waiting stage, a
-request accepted for a target that does not exist, a gap in the self-approval
-rule, and papercuts on the workflow screens.
-The 0.8.0 condition ("the day the last bug is fixed") is not met.
+**Approvals.** November set 0.8.0 for the day the last bug it named is fixed.
+Deleting a workflow no longer asks for the waiting count of a workflow that is
+gone, and `useApprovalWorkflows.test.tsx` pins it. The dead-end verdict judges
+every stage a request has to pass, a stage that names only the requester beside
+somebody who cannot decide no longer reads as decidable, and a request for a
+target that does not exist is refused; backend tests pin each of the three.
 
-**Maker.** October named three items. (1) The flaky "New formula" spec is still
-open in the tracker, and nothing in the tree shows it fixed. (2) A product
-created in a BOM staying invisible on the product list until it is stocked: no
-tracker item with that wording was found, open or closed, and no test or change
-shows a BOM-created product listed without stock; it is treated as open. (3) One
-role word used two ways in the module settings notice: the notice now reads
-"administrator" in both of its sentences, and the module-settings test pins both
-sentences, so this one is fixed. Two of the three are not shown closed, and the
-open list has grown (a shortage-warning spec failure, production-order audit
-quantities, a batch of making papercuts, among others). The 0.8.0 condition is
-not met.
+**Maker.** November held it at 0.7.0 for two items and a grown list. The product
+search that made the "New formula" browser spec flaky now stays open while its
+form settles. The product list still holds only what has stock, by design, and an
+empty list now says that a product created inside a recipe appears there once
+it is stocked, which was the gap. The failing shortage specs and the
+production-order quantities in the audit log are fixed as well.
 
 For a module you write yourself, the ladder matters less than the habit behind
 it: whatever you use as a signal, be able to answer "why 0.6 and not 0.8?" with
@@ -300,10 +288,11 @@ needs and starts describing when its author last looked at it.
 A worked way to find the answer: for every platform API the module imports,
 find the commit that introduced it and the platform version current at that
 commit. The newest one is your floor. That is how the numbers in this
-repository were set — thirteen of the fifteen modules this repository ships import something
-that arrived after the platform reached 0.9.0, so they declare `0.9.0`;
-`nutrition` and `stats` import nothing newer than the 0.8.0 consolidation and
-declare `0.8.0`.
+repository were set: thirteen of the nineteen modules with a manifest import
+something that arrived after the platform reached 0.9.0, so they declare
+`0.9.0`; `nutrition` and `stats` import nothing newer than the
+0.8.0 consolidation and declare `0.8.0`; `mcp_server` declares `0.11.0`,
+`rentals` `0.13.0`, `sales` and `order_link` `0.14.0`.
 
 ## Shipping the new version to an installation
 
