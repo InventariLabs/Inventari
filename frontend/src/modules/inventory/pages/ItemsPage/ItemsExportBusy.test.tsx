@@ -6,6 +6,7 @@ import { ItemsMobileActionsSheet } from "./ItemsMobileActionsSheet";
 
 const list = {
   canWrite: false,
+  canAddProduct: false,
   hasRows: true,
   listFailed: false,
   refused: false,

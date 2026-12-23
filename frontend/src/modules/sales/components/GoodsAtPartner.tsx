@@ -18,6 +18,7 @@ import {
   formatQuantityLocalized,
   useCanWrite,
   useDebounce,
+  useHasPermission,
   useOrganizationCurrency,
 } from "@/module-sdk";
 
@@ -134,6 +135,8 @@ function HeldCard({
   const organizationCurrency = useOrganizationCurrency();
   // Settling and bringing goods both go through the warehouse's doors.
   const canWrite = useCanWrite("warehouse");
+  // The move form searches the stock, which asks for the read as well.
+  const readsWarehouse = useHasPermission("warehouse:read");
   const settle = useSettle();
   // One press, one key: a retry of the same press settles once.
   const press = useRef<string | null>(null);
@@ -191,7 +194,7 @@ function HeldCard({
               : null}
           </p>
         </div>
-        {canWrite ? (
+        {canWrite && readsWarehouse ? (
           <Link
             to="/warehouse/move"
             className={buttonVariants({ variant: "outline" })}

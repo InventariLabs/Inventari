@@ -251,7 +251,12 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     mocks.enabledModules = ["shopping_lists"];
     mocks.camera.scannerError = null;
     mocks.camera.isCameraActive = true;
-    signInWith(["items:read", "items:write", "shopping_lists:write"]);
+    signInWith([
+      "items:read",
+      "items:write",
+      "locations:read",
+      "shopping_lists:write",
+    ]);
     useScanStore.getState().setStorageContext(null);
   });
 
@@ -390,6 +395,20 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     expect(
       screen.getByRole("button", { name: "search code" }),
     ).toBeInTheDocument();
+  });
+
+  it("offers no add to a writer who may not see locations", async () => {
+    signInWith(["items:read", "items:write"]);
+    scanRefusesUnrecognized("5901234567890");
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+
+    expect(
+      await screen.findByRole("button", { name: "search code" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "add product" })).toBeNull();
   });
 
   it("opens the form on the code the server says a product can save", async () => {

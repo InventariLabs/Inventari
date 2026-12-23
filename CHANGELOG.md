@@ -12,18 +12,14 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
-### Changed
-
-- A role that may not open a screen gets one answer in its place, in the same
-  words in every module and in the settings, naming the permission the role
-  lacks. Search, filters and buttons that could only be refused are gone from
-  there, and so are the messages that called the refusal a failed load. A
-  module from outside gets the same by declaring `readPermission`.
-
 ### Fixed
 
 - The settings no longer offer *Export* to a role that may not read products,
   nor a search over a member list the role may not see.
+- A role that may add products but not see locations is no longer offered *Add
+  product*, whose form it could not save. Opened by its address, or from a
+  scanned code, the form names the missing permission. The same goes for adding
+  equipment, a new recipe, and receiving, issuing and moving goods.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.
@@ -2261,6 +2257,11 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- A role that may not open a screen gets one answer in its place, in the same
+  words in every module and in the settings, naming the permission the role
+  lacks. Search, filters and buttons that could only be refused are gone from
+  there, and so are the messages that called the refusal a failed load. A
+  module from outside gets the same by declaring `readPermission`.
 - Interface wording is plainer, in every maintained language. Internal codes
   are gone from the screens: equipment categories lose their Code column, and
   the built-in warehouse templates carry translated names. Sales says

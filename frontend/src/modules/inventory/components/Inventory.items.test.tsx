@@ -468,4 +468,17 @@ describe("ItemsEmptyState for an account that cannot write", () => {
       /add your first/i,
     );
   });
+
+  it("offers no form to a writer who may not add", () => {
+    render(
+      <Shell>
+        <ItemsEmptyState hasFilters={false} canWrite canAddProduct={false} />
+      </Shell>,
+    );
+
+    expect(screen.getByTestId("empty-state")).toHaveTextContent(
+      "Products appear here once somebody adds them.",
+    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
 });

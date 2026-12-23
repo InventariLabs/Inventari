@@ -8,6 +8,7 @@ interface ItemsHeaderActionsProps {
   selectionMode: boolean;
   /** Whether the account may change products (`items:write`). */
   canWrite: boolean;
+  canAddProduct: boolean;
   /** Export is offered over rows, so it has nothing to do over none. */
   hasRows: boolean;
   /** The list's request failed: "no rows" then means "not known", not "empty". */
@@ -36,6 +37,7 @@ interface ItemsHeaderActionsProps {
 export function ItemsHeaderActions({
   selectionMode,
   canWrite,
+  canAddProduct,
   hasRows,
   listFailed,
   refused,
@@ -109,7 +111,7 @@ export function ItemsHeaderActions({
         </span>
       )}
       {/* UI_GUIDELINES §11.3: never wrap the CTA in <Link>. */}
-      {canWrite && (
+      {canAddProduct && (
         <Button
           onClick={onAddProduct}
           leftIcon={<Plus size={16} />}

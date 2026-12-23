@@ -55,6 +55,8 @@ interface ItemsContentProps {
   selectionMode: boolean;
   /** Whether the reader may change products; threaded to every row. */
   canWrite?: boolean;
+  /** Whether an empty list may offer to add the first product. */
+  canAddProduct?: boolean;
   consumingId: string | null;
   onItemClick: (item: Item) => void;
   onConsume: (id: string) => void;
@@ -116,6 +118,7 @@ export default function ItemsContent({
   onPageChange,
   onLimitChange,
   canWrite = true,
+  canAddProduct = canWrite,
 }: ItemsContentProps) {
   const { t } = useTranslation(["items", "common"]);
   // Deleting a product is `items:delete`, not `items:write`: the endpoint
@@ -164,6 +167,7 @@ export default function ItemsContent({
     return (
       <ItemsEmptyState
         canWrite={canWrite}
+        canAddProduct={canAddProduct}
         hasFilters={hasFilters}
         searchTerm={searchTerm}
         onClearSearch={searchTerm ? onClear : undefined}

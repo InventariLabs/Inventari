@@ -20,7 +20,7 @@ import QuickAddModal from "../QuickAddModal";
  */
 describe("the new-product form with a category list that failed", () => {
   beforeEach(() => {
-    signInWith(["items:read", "items:write"]);
+    signInWith(["items:read", "items:write", "locations:read"]);
     server.use(
       http.get("/api/v1/categories", () =>
         HttpResponse.json({ detail: "boom" }, { status: 500 }),

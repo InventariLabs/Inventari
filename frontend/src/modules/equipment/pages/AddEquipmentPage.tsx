@@ -7,7 +7,7 @@ import { Layers3, Loader2, Monitor, Save } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import { useCanAddEquipment, useCanWrite } from "@/hooks/useCanWrite";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -39,6 +39,7 @@ import {
 } from "@/modules/equipment/hooks/useEquipmentBulkCreate";
 import type { CategoryDTO, FieldDefinition, LabelScanView } from "@/types";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { AccessRefused } from "@/module-sdk";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -241,12 +242,35 @@ function BatchAddOutcome({
   );
 }
 
+/** What a reader without the write gets in the form's place. */
+function FormReadOnly({ editItemId }: { editItemId: string | undefined }) {
+  const { t } = useTranslation("equipment");
+  const navigate = useNavigate();
+  return (
+    <div className="space-y-6">
+      <ReadOnlyNotice module="equipment" />
+      {/* The notice says the reader may look; the form is not the place to
+          look. Point at the one that is: the asset's card when there is
+          one, the register otherwise. */}
+      <Button
+        variant="outline"
+        onClick={() =>
+          navigate(editItemId ? `/equipment/${editItemId}` : "/equipment")
+        }
+      >
+        {editItemId ? t("form.readOnlyOpenAsset") : t("list.back")}
+      </Button>
+    </div>
+  );
+}
+
 export default function AddEquipmentPage() {
   const { t } = useTranslation(["equipment", "common"]);
   const navigate = useNavigate();
   const location = useLocation();
 
   const canWrite = useCanWrite("equipment");
+  const canAddEquipment = useCanAddEquipment();
   const { id: editItemId } = useParams<{ id?: string }>();
   const state = (location.state ?? {}) as ScanPrefill;
 
@@ -393,22 +417,13 @@ export default function AddEquipmentPage() {
   // not the whole guard. A reader gets the same sentence the list gives them,
   // before filling anything in.
   if (!canWrite) {
-    return (
-      <div className="space-y-6">
-        <ReadOnlyNotice module="equipment" />
-        {/* The notice says the reader may look; the form is not the place to
-            look. Point at the one that is: the asset's card when there is
-            one, the register otherwise. */}
-        <Button
-          variant="outline"
-          onClick={() =>
-            navigate(editItemId ? `/equipment/${editItemId}` : "/equipment")
-          }
-        >
-          {editItemId ? t("form.readOnlyOpenAsset") : t("list.back")}
-        </Button>
-      </div>
-    );
+    return <FormReadOnly editItemId={editItemId} />;
+  }
+
+  // A new asset needs a location and a category. An asset being edited has
+  // both already, so its form stays open to whoever may read the asset.
+  if (!editItemId && !canAddEquipment) {
+    return <AccessRefused permission="equipment:read" />;
   }
 
   if (isFetchingItem) {

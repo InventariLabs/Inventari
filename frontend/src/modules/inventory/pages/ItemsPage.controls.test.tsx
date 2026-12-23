@@ -348,6 +348,15 @@ describe("ItemsPage — a role that adds products without reading them", () => {
     const header = within(screen.getByTestId("page-header"));
     expect(header.queryByText("Export")).not.toBeInTheDocument();
     expect(header.getByText("Import")).toBeInTheDocument();
-    expect(header.getByText("Add product")).toBeInTheDocument();
+    // The product form asks for the locations as well, and this role has none.
+    expect(header.queryByText("Add product")).not.toBeInTheDocument();
+  });
+
+  it("offers adding once the role sees the locations too", async () => {
+    signInWith(["items:write", "locations:read"]);
+    renderWithHeader("/inventory/items");
+
+    const header = within(await screen.findByTestId("page-header"));
+    expect(await header.findByText("Add product")).toBeInTheDocument();
   });
 });

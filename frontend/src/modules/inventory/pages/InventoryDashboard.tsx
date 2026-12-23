@@ -8,7 +8,7 @@ import { AttentionCard } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import { useCanAddProduct } from "@/hooks/useCanWrite";
 import { cn } from "@/lib/utils";
 import { useStoragesTree } from "@/modules/shared/hooks/useStorages";
 import { useModules } from "@/contexts/ModulesContext";
@@ -207,15 +207,15 @@ export default function InventoryDashboard() {
   );
 }
 
-/** "Add product" in the module header, for those who may write. */
+/** "Add product" in the module header, for those who may add one. */
 function useAddProductHeader() {
   const { t } = useTranslation("items");
   const { setHeader } = useModulePageHeader();
-  const canWrite = useCanWrite("items");
+  const canAddProduct = useCanAddProduct();
   const navigate = useNavigate();
   useEffect(() => {
     setHeader({
-      actions: canWrite ? (
+      actions: canAddProduct ? (
         <div className="ml-auto">
           <Button
             leftIcon={<Plus size={16} />}
@@ -226,5 +226,5 @@ function useAddProductHeader() {
         </div>
       ) : undefined,
     });
-  }, [t, setHeader, canWrite, navigate]);
+  }, [t, setHeader, canAddProduct, navigate]);
 }

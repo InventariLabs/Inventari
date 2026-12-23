@@ -39,7 +39,7 @@ import ItemsContent from "./ItemsPage/ItemsContent";
 import ItemsModalsContainer from "./ItemsPage/ItemsModalsContainer";
 import { ItemsHeaderActions } from "./ItemsPage/ItemsHeaderActions";
 import { ItemsMobileActionsSheet } from "./ItemsPage/ItemsMobileActionsSheet";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import { useCanAddProduct, useCanWrite } from "@/hooks/useCanWrite";
 import { isForbiddenError } from "@/lib/errors";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 
@@ -200,6 +200,7 @@ export default function ItemsPage() {
   const { t } = useTranslation(["items", "categories", "common", "labels"]);
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("items");
+  const canAddProduct = useCanAddProduct();
   const { enabledModules } = useModules();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -422,6 +423,7 @@ export default function ItemsPage() {
         <ItemsHeaderActions
           selectionMode={selectionMode}
           canWrite={canWrite}
+          canAddProduct={canAddProduct}
           hasRows={total > 0}
           listFailed={isError}
           refused={refused}
@@ -443,6 +445,7 @@ export default function ItemsPage() {
     isError,
     refused,
     canWrite,
+    canAddProduct,
   ]);
 
   const itemsFilters = useMemo(
@@ -600,6 +603,7 @@ export default function ItemsPage() {
 
       <ItemsContent
         canWrite={canWrite}
+        canAddProduct={canAddProduct}
         failure={isError ? { error } : undefined}
         isLoading={isLoading}
         itemsResponse={itemsResponse}

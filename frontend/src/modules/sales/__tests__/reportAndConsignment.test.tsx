@@ -188,7 +188,12 @@ function renderWithin(element: React.ReactElement) {
 }
 
 beforeEach(() => {
-  signInWith(["sales:read", "sales:margin", "warehouse:write"]);
+  signInWith([
+    "sales:read",
+    "sales:margin",
+    "warehouse:read",
+    "warehouse:write",
+  ]);
   withModules("sales", "warehouse", "partners");
 });
 
@@ -329,6 +334,23 @@ describe("the goods at a partner", () => {
       expect((await screen.findAllByText("10 szt.")).length).toBeGreaterThan(0);
       expect(screen.queryByText(/10 pcs/)).not.toBeInTheDocument();
     });
+  });
+
+  it("offers no move to who may write in the warehouse but not read it", async () => {
+    signInWith(["sales:read", "warehouse:write"]);
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json(held(null)),
+      ),
+    );
+    renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+
+    expect(
+      await screen.findByRole("button", { name: "Settle what sold" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Bring goods" }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers no settling to who may not write in the warehouse", async () => {

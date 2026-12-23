@@ -78,7 +78,7 @@ const recent = vi.hoisted(() => ({
 }));
 
 const account = vi.hoisted(() => ({
-  user: { id: 1, role: "user", permissions: ["items:write"] },
+  user: { id: 1, role: "user", permissions: ["items:write", "locations:read"] },
 }));
 
 vi.mock("@/store/authStore", () => ({
@@ -714,7 +714,7 @@ describe("CommandPalette — quick actions of a read-only account", () => {
   });
 
   afterEach(() => {
-    account.user.permissions = ["items:write"];
+    account.user.permissions = ["items:write", "locations:read"];
   });
 
   it("offers adding a product to an account that may write one", async () => {
@@ -724,8 +724,11 @@ describe("CommandPalette — quick actions of a read-only account", () => {
     ).toBeInTheDocument();
   });
 
-  it("does not offer a form that can only refuse", async () => {
-    account.user.permissions = ["items:read"];
+  it.each([
+    ["cannot write products", ["items:read"]],
+    ["cannot see locations", ["items:read", "items:write"]],
+  ])("does not offer adding to an account that %s", async (_, permissions) => {
+    account.user.permissions = permissions;
     renderPalette();
     expect(
       await screen.findByRole("option", { name: "Scan barcode" }),

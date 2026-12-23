@@ -54,12 +54,8 @@ describe("the read each module screen asks for", () => {
     ["/equipment/locations/archived", "locations:read"],
     ["/equipment/settings", "admin:access"],
     ["/recipes/settings", "admin:access"],
-    ["/maker/recipes/new", "maker:manage"],
     ["/sales/import", "sales:write"],
     ["/sales/report", "sales:margin"],
-    ["/warehouse/receive", "warehouse:write"],
-    ["/warehouse/issue", "warehouse:write"],
-    ["/warehouse/move", "warehouse:write"],
   ])("opens %s to a role holding only %s", (path, permission) => {
     expect(routes.find((r) => r.path === path)?.readPermission).toContain(
       permission,
@@ -71,6 +67,11 @@ describe("the read each module screen asks for", () => {
     ["/recipes/settings", "recipes:read"],
     ["/equipment/locations/archived", "equipment:read"],
     ["/inventory/locations", "warehouse:read"],
+    // The forms read the module's own lists, which the write alone does not open.
+    ["/maker/recipes/new", "maker:manage"],
+    ["/warehouse/receive", "warehouse:write"],
+    ["/warehouse/issue", "warehouse:write"],
+    ["/warehouse/move", "warehouse:write"],
   ])("refuses %s to a role the server refuses with %s", (path, permission) => {
     expect(routes.find((r) => r.path === path)?.readPermission).not.toContain(
       permission,

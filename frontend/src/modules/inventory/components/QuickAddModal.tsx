@@ -5,12 +5,14 @@ import { useQuickAdd } from "@/modules/inventory/hooks/useQuickAdd";
 import { VisionTab } from "./quick-add/VisionTab";
 import { ManualTab } from "./quick-add/ManualTab";
 import CategoryCreateModal from "./CategoryCreateModal";
+import { AccessRefused } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import type { Item } from "@/types";
 import type { ItemFormData } from "@/modules/inventory/hooks/useItemForm";
 import { UnitChoiceDialog } from "./UnitChoiceDialog";
 import { AttachLabelToItemSheet } from "./AttachLabelToItemSheet";
+import { useCanAddProduct } from "@/hooks/useCanWrite";
 import { isLabelCode } from "@/lib/scan/scanSubject";
 
 interface Props {
@@ -81,6 +83,7 @@ export default function QuickAddModal({
   });
 
   const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
+  const canAddProduct = useCanAddProduct();
   const [attaching, setAttaching] = useState(false);
   const isFromHistory = messageKey === "scan:result.foundInHistory";
   // A free pool label can name a product that already exists; a scanned
@@ -157,7 +160,9 @@ export default function QuickAddModal({
       )}
 
       {/* No storages guard */}
-      {noStorages === true ? (
+      {!canAddProduct ? (
+        <AccessRefused permission="locations:read" />
+      ) : noStorages === true ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center">
             <MapPin size={32} className="text-amber-500" />

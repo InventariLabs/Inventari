@@ -29,7 +29,7 @@ import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { useScanStore } from "@/store/scanStore";
 import { useScanCamera } from "@/hooks/useScanCamera";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import { useCanAddProduct, useCanWrite } from "@/hooks/useCanWrite";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { documentScanTarget } from "@/lib/scan/scanSubject";
@@ -193,6 +193,7 @@ export default function ScanPage() {
   // offer afterwards. The shopping list is a second module with a second key,
   // so it is asked separately rather than folded into the first answer.
   const canWrite = useCanWrite("items");
+  const canAddProduct = useCanAddProduct();
   // Permission alone is not enough: an administrator passes every module key,
   // enabled or not, while the API refuses a module the organization has off.
   const shoppingListsEnabled =
@@ -327,7 +328,7 @@ export default function ScanPage() {
           code,
           tScan,
           navigate,
-          canWrite
+          canAddProduct
             ? (saveCode) => void openUnknownProduct(saveCode)
             : undefined,
         ),

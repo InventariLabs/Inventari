@@ -92,12 +92,7 @@ moduleRegistry.register({
   readPermission: ["maker:read"],
   routes: [
     { path: "/maker", component: RecipeCatalogPage },
-    // The form asks for the right to manage; a reader is told so by the page.
-    {
-      path: "/maker/recipes/new",
-      component: RecipeNewPage,
-      readPermission: ["maker:manage", "maker:read"],
-    },
+    { path: "/maker/recipes/new", component: RecipeNewPage },
     { path: "/maker/recipes/:recipeId", component: RecipeDetailPage },
     { path: "/maker/production", component: ProductionListPage },
     { path: "/maker/production/plan", component: ProductionPlanPage },
