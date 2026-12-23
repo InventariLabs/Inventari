@@ -182,7 +182,8 @@
     "subtitle_one": "Última comprobación: {{when}} ({{count}} en total). También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
     "subtitle_other": "Última comprobación: {{when}} ({{count}} en total). También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
     "tableCaption": "Las dos comparaciones y lo que encontró cada una",
-    "expectedGap": "Una diferencia que no cambia es normal; la que preocupa es la que crece. La diferencia total suma piezas, kilogramos y otras unidades, así que solo muestra el cambio.",
+    "expectedGap": "Una diferencia que no cambia es normal; la que preocupa es la que crece.",
+    "totalUnits": "La diferencia total suma piezas, kilogramos y otras unidades, así que solo muestra el cambio.",
     "columns": {
       "pair": "Comparación",
       "count": "Resultado",

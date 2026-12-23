@@ -176,7 +176,8 @@
     "subtitle_one": "Zuletzt geprüft: {{when}} (insgesamt {{count}}). Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
     "subtitle_other": "Zuletzt geprüft: {{when}} (insgesamt {{count}}). Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
     "tableCaption": "Die zwei Vergleiche und was sie ergeben haben",
-    "expectedGap": "Ein Unterschied, der gleich bleibt, ist normal; auffällig ist einer, der wächst. Die Gesamtabweichung addiert Stück, Kilogramm und andere Einheiten und zeigt deshalb nur die Veränderung.",
+    "expectedGap": "Ein Unterschied, der gleich bleibt, ist normal; auffällig ist einer, der wächst.",
+    "totalUnits": "Die Gesamtabweichung addiert Stück, Kilogramm und andere Einheiten und zeigt deshalb nur die Veränderung.",
     "columns": {
       "pair": "Verglichen",
       "count": "Ergebnis",

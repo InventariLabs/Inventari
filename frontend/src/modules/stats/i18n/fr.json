@@ -182,7 +182,8 @@
     "subtitle_one": "Dernière vérification : {{when}} ({{count}} au total). L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
     "subtitle_other": "Dernière vérification : {{when}} ({{count}} au total). L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
     "tableCaption": "Les deux comparaisons et ce qu’elles ont trouvé",
-    "expectedGap": "Un écart qui reste le même est normal ; celui qui inquiète est celui qui grandit. L'écart total additionne pièces, kilogrammes et autres unités : il ne montre donc que l'évolution.",
+    "expectedGap": "Un écart qui reste le même est normal ; celui qui inquiète est celui qui grandit.",
+    "totalUnits": "L'écart total additionne pièces, kilogrammes et autres unités : il ne montre donc que l'évolution.",
     "columns": {
       "pair": "Comparaison",
       "count": "Résultat",

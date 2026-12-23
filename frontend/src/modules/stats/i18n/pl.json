@@ -202,7 +202,8 @@
     "subtitle_many": "Ostatnie sprawdzenie: {{when}} (razem {{count}}). Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
     "subtitle_other": "Ostatnie sprawdzenie: {{when}} (razem {{count}}). Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
     "tableCaption": "Dwa porównania i co każde z nich znalazło",
-    "expectedGap": "Różnica, która się nie zmienia, jest normalna; niepokoi ta, która rośnie. Łączna różnica dodaje sztuki, kilogramy i inne jednostki, więc pokazuje tylko zmianę.",
+    "expectedGap": "Różnica, która się nie zmienia, jest normalna; niepokoi ta, która rośnie.",
+    "totalUnits": "Łączna różnica dodaje sztuki, kilogramy i inne jednostki, więc pokazuje tylko zmianę.",
     "columns": {
       "pair": "Porównanie",
       "count": "Wynik",

@@ -211,6 +211,17 @@ def test_the_one_row_organization_has_exactly_one_of_each(provisioned):
     ):
         assert org.count(model) == 1, model.__name__
     assert org.count(DocumentTemplate, DocumentTemplate.module == 'equipment') == 1
+    # A type the module does not offer, as an older database can hold: the
+    # templates screen has a row that must be named in words.
+    assert (
+        org.db.scalars(
+            select(DocumentTemplate.document_type).where(
+                DocumentTemplate.organization_id == org.org.id,
+                DocumentTemplate.module == 'equipment',
+            )
+        ).one()
+        == 'DEFAULT'
+    )
     assert _issued_to(org, org.admin.email) == 1
     assert org.count(EquipmentAssignment) == 1
     # Due back on a day, so the one asset is still there to be booked later.

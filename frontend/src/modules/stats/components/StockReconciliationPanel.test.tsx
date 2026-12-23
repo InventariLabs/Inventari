@@ -156,9 +156,13 @@ describe("StockReconciliationPanel", () => {
     expect(
       screen.getByRole("columnheader", { name: "Total gap" }),
     ).toBeInTheDocument();
+  });
+
+  it.each([0, 4])("says once that the total mixes units, with %i gaps", (n) => {
+    renderPanel({ quant_move_drift_count: n, layer_quant_drift_count: n });
     expect(
-      screen.getAllByText(/adds up pieces, kilograms and other units/),
-    ).toHaveLength(2);
+      screen.getByText(/adds up pieces, kilograms and other units/),
+    ).toBeInTheDocument();
   });
 
   it("puts the watched pairs beside their previous measurement", () => {

@@ -182,7 +182,8 @@
     "subtitle_one": "Última verificação: {{when}} ({{count}} no total). Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
     "subtitle_other": "Última verificação: {{when}} ({{count}} no total). Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
     "tableCaption": "As duas comparações e o que cada uma encontrou",
-    "expectedGap": "Uma diferença que não muda é normal; o que preocupa é a que cresce. A diferença total soma peças, quilogramas e outras unidades, por isso só mostra a mudança.",
+    "expectedGap": "Uma diferença que não muda é normal; o que preocupa é a que cresce.",
+    "totalUnits": "A diferença total soma peças, quilogramas e outras unidades, por isso só mostra a mudança.",
     "columns": {
       "pair": "Comparado",
       "count": "Resultado",

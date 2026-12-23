@@ -176,7 +176,8 @@
     "subtitle_one": "Last checked: {{when}} ({{count}} in all). Equipment and other things the modules keep count too; the Overview counts products only.",
     "subtitle_other": "Last checked: {{when}} ({{count}} in all). Equipment and other things the modules keep count too; the Overview counts products only.",
     "tableCaption": "The two comparisons and what each found",
-    "expectedGap": "A difference that stays the same is normal; worry about one that grows. The total adds up pieces, kilograms and other units, so it only shows the change.",
+    "expectedGap": "A difference that stays the same is normal; worry about one that grows.",
+    "totalUnits": "The total adds up pieces, kilograms and other units, so it only shows the change.",
     "columns": {
       "pair": "Compared",
       "count": "Result",

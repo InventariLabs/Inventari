@@ -278,6 +278,9 @@ export default function StockReconciliationPanel({
             </tbody>
           </table>
         </div>
+        <p className="text-xs text-on-muted px-4 py-3">
+          {t("stats:reconciliation.totalUnits")}
+        </p>
       </Card>
     </div>
   );
