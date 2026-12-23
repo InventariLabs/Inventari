@@ -1600,11 +1600,11 @@ reason.
 - **Register** lists every document that has a number, grouped by type,
   partner, location or month, and exports to CSV. A confirmed, cancelled or
   otherwise unfinished one is marked with its status and shows no amounts: the
-  net, tax and gross totals add up completed documents only, and the screen
-  says how many listed documents they leave out. A draft that has no number
-  yet, and a document that was undone together with its reversal, are not
-  listed. Once anything in the period was shipped, it also shows the carrier
-  and the tracking number (10.5).
+  **Documents** count and the net, tax and gross totals above the list take in
+  completed documents only, and the screen says how many listed documents they
+  leave out. A draft that has no number yet, and a document that was undone
+  together with its reversal, are not listed. Once anything in the period was
+  shipped, it also shows the carrier and the tracking number (10.5).
 - **Numbering.** The format is built from `{TYPE}` (the short type code —
   `COR` for a correction), `{TYPE_LABEL}` (the label the profile gives the
   type — `KOR` in the Polish preset), `{YEAR}`, `{MONTH}` and `{SEQ:03d}`

@@ -16,8 +16,9 @@ says what the release does rather than what changed since them.
 
 - The document register no longer skips numbers. It listed completed documents
   only, so a confirmed or cancelled one was missing with nothing saying why.
-  Every numbered document is now listed with its status; amounts and totals
-  still count completed ones only. **Breaking** for API clients of
+  Every numbered document is now listed with its status; amounts, totals and
+  the **Documents** card still count completed ones only. **Breaking** for API
+  clients of
   `GET /warehouse/register`, `/register/summary` and `/register/rows`: without
   a `status` the list, the CSV and the document counts now include confirmed,
   cancelled and other unfinished documents; send `status=COMPLETED` to keep

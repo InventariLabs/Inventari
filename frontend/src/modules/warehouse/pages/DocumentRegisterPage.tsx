@@ -403,7 +403,7 @@ function SummaryCards({
           {t("register.totalDocuments")}
         </p>
         <p className="text-xl font-semibold text-on tabular-nums">
-          {summary.total_documents}
+          {summary.total_documents - summary.documents_not_counted}
         </p>
       </Card>
       <Card className="p-4 text-center">

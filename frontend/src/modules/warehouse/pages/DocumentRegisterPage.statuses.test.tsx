@@ -159,6 +159,14 @@ describe.each([
     ).toBeInTheDocument();
   });
 
+  it("counts on the Documents card only what the totals add", () => {
+    render(<DocumentRegisterPage />);
+
+    expect(screen.getByText("Documents").nextElementSibling).toHaveTextContent(
+      /^1$/,
+    );
+  });
+
   it("says nothing of the kind when every document listed is summed", () => {
     serveRegister([row("IN/2026/001", "COMPLETED")]);
     render(<DocumentRegisterPage />);
