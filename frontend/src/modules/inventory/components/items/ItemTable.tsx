@@ -152,7 +152,7 @@ export default memo(function ItemTable({
       ...extraBeforeName.map((c) => c.width ?? "1fr"),
       // The location column holds a path, the longest text after the name.
       "1.5fr",
-      "1.4fr",
+      "1.1fr",
       ...(showFreezeDate ? ["1fr"] : []),
       ...(showExpiryDate ? ["1.2fr"] : []),
       ...extraBeforeActions.map((c) => c.width ?? "1fr"),

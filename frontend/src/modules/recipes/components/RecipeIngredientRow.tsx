@@ -257,7 +257,7 @@ export default function RecipeIngredientRow({
           </span>
         ) : (
           <span
-            className="col-start-2 inline-flex items-center gap-1 justify-self-start text-xs text-on-secondary bg-surface-raised rounded-full px-2 py-0.5 sm:col-start-3"
+            className="col-start-2 inline-flex items-center gap-1 justify-self-start text-xs text-on-secondary bg-surface-raised rounded-full px-2 py-0.5 whitespace-nowrap sm:col-start-3"
             title={t("form.ingredient_unlinked_tooltip")}
           >
             <Link2 size={10} className="opacity-50" />
