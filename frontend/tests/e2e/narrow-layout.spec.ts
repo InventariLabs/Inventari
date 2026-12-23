@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures/polish";
 import { ApiHelper } from "./helpers/api";
@@ -16,6 +17,15 @@ const TAG = Date.now().toString(36);
 const LONG = (length: number) => `E2E-${TAG}-`.padEnd(length, "N");
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
+
+/** The placeholder of the order list's search in a language's catalog. */
+const orderSearch = (language: string): string =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../src/modules/sales/i18n/${language}.json`, import.meta.url),
+      "utf8",
+    ),
+  ).orders.search;
 
 /** Neither side of `inner` reaches past the sides of `outer`. */
 async function expectInside(inner: Locator, outer: Locator) {
@@ -71,7 +81,12 @@ test.describe("text in a narrow column", () => {
       await expect(areas.filter({ hasText: /\+\d/ })).toHaveCount(0);
       // The administrator's row reaches modules far down the catalog.
       const widest = areas.filter({ hasText: "Magazyn" }).first();
-      for (const name of ["Śledzenie sprzętu", "Przepisy", "Sprzedaż", "Serwer MCP"])
+      for (const name of [
+        "Śledzenie sprzętu",
+        "Przepisy",
+        "Sprzedaż",
+        "Serwer MCP",
+      ])
         await expect(widest).toContainText(name);
       const cut = await areas.evaluateAll((cells) =>
         cells.some((cell) => cell.scrollWidth > cell.clientWidth),
@@ -188,6 +203,28 @@ test.describe("text in a narrow column", () => {
       );
     });
   }
+
+  test("the order search names what it finds in full in every language", async ({
+    page,
+    polishPage,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/sales/orders");
+    const field = page.getByTestId("list-search-input");
+    await expect(field).toBeVisible({ timeout: 15000 });
+    await expect(field).toHaveAttribute("placeholder", orderSearch("pl"));
+    for (const language of ["en", "pl", "de", "fr", "es", "pt"]) {
+      // A placeholder reports no overflow of its own; the same words as the
+      // field's value do, in the same font.
+      const cut = await field.evaluate((input: HTMLInputElement, text) => {
+        input.value = text;
+        const over = input.scrollWidth - input.clientWidth;
+        input.value = "";
+        return over;
+      }, orderSearch(language));
+      expect(cut, language).toBe(0);
+    }
+  });
 
   test("a place opens on its contents, not on a stack of buttons", async ({
     page,

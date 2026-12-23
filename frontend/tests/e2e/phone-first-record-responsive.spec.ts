@@ -194,7 +194,7 @@ const ROUTES: ListRoute[] = [
   {
     name: "ingredients to link",
     path: "/recipes/unlinked-ingredients",
-    record: css("main tbody tr"),
+    record: css("main ul > li"),
   },
   {
     name: "meal planner",
