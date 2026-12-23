@@ -50,8 +50,8 @@ export function NewLocationSheet({
   const { t } = useTranslation(["locations", "common"]);
   const [name, setName] = useState(initialName);
   const [parentId, setParentId] = useState("");
-  // A name a chip put there stays swappable after the parent changes the
-  // chips to a list that no longer holds it.
+  // A name a chip put there stays swappable even when the chosen parent
+  // brings up a list of chips without it.
   const [nameFromChip, setNameFromChip] = useState(false);
   const createStorage = useCreateStorage();
   const queryClient = useQueryClient();
