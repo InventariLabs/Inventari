@@ -33,6 +33,7 @@ from mcp_types import InputRequiredResult
 from mcp_types import Resource as MCPResource
 from mcp_types import Tool as MCPTool
 from pydantic import AnyUrl, ValidationError
+from starlette.requests import Request
 
 from app.core.module_sdk import (
     EntityNotFoundError,
@@ -130,16 +131,19 @@ def _core_refusal(error: BaseException | None) -> ToolError | None:
     return None
 
 
-async def _as_written(arguments: dict[str, Any], context: Any) -> dict[str, Any]:
+async def _as_written(
+    arguments: dict[str, object], context: Context[object, Request] | None
+) -> dict[str, object]:
     """*arguments* with each fractional or exponent number as it was sent.
 
     The SDK hands a tool parsed JSON, where ``1e3`` is already ``1000.0``; the
     request keeps its body, and only that still has the literal.
     """
-    if context is None or not any(isinstance(v, float) for v in arguments.values()):
+    request = context.request_context.request if context is not None else None
+    if request is None or not any(isinstance(v, float) for v in arguments.values()):
         return arguments
     body = json.loads(
-        await context.request_context.request.body(),
+        await request.body(),
         parse_float=WrittenNumber,
         parse_constant=WrittenNumber,
     )
