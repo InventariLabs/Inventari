@@ -274,7 +274,7 @@ export default function RecipeDetailPage() {
       >
         {/* Four tabs with their icons do not fit a 390 px phone, and the last
             reads as cut off: there the words go alone. */}
-        <TabsList className="w-full sm:w-auto [&_svg]:hidden sm:[&_svg]:block">
+        <TabsList className="w-full sm:w-auto [&_[role=tab]_svg]:hidden sm:[&_[role=tab]_svg]:block">
           <TabsTrigger value="composition" icon={<FlaskConical size={16} />}>
             {t("detail.tabs.composition")}
           </TabsTrigger>

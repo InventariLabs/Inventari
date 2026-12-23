@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import { LayoutGrid, Scale, Settings, Trash2, Zap } from "lucide-react";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { ScrollRow } from "@/components/ui/ScrollRow";
 import { cn } from "@/lib/utils";
 
 // `to:` rather than `path:` — this is a list of links, and that is the shape
@@ -50,10 +51,12 @@ export default function StatsTabs({
 
   return (
     <nav className="flex items-center gap-0.5 border-b border-border -mx-3 md:-mx-4 lg:-mx-6 px-3 md:px-4 lg:px-6 -mt-1 pb-0">
-      {/* The tabs break onto another line when a phone cannot show them all,
-          so every label is read whole; the module settings link stands
-          outside the list, so no number of tabs hides it. */}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
+      {/* One line that scrolls where a phone cannot show every tab. The module
+          settings link stands outside it, so no number of tabs moves it. */}
+      <ScrollRow
+        containerClassName="flex-1"
+        className="flex items-center gap-0.5"
+      >
         {STATS_TABS.filter(
           (tab) => tab.to !== "/inventory/stats/analytics" || analyticsEnabled,
         ).map((tab) => {
@@ -68,7 +71,7 @@ export default function StatsTabs({
               to={tab.to}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px",
+                "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px",
                 active
                   ? "font-semibold text-primary-700 border-primary-600"
                   : "text-on-secondary hover:text-on hover:bg-surface-raised/50 border-transparent",
@@ -79,7 +82,7 @@ export default function StatsTabs({
             </Link>
           );
         })}
-      </div>
+      </ScrollRow>
       {isAdmin && (
         <Link
           to="/settings/modules/stats"

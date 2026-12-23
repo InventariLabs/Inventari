@@ -227,7 +227,8 @@ describe("StorageItemsFilters", () => {
     }
     // The track hides its scrollbar with real CSS (ScrollRow), not with a
     // class that is defined nowhere.
-    const track = container.firstElementChild as HTMLElement;
+    const track = chips[0].parentElement as HTMLElement;
+    expect(track.className).toContain("overflow-x-auto");
     expect(track.className).toContain("scrollbar-width:none");
   });
 });

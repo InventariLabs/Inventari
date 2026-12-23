@@ -764,11 +764,18 @@ When everything is framed nothing stands out.
 
 A row with `overflow-x-auto` and nothing else hides its overflow behind a hard
 edge, while the browser's own scrollbar reads like a UI element. Use `<ScrollRow>` (`@/components/ui/ScrollRow`) for any horizontally scrolling
-row of controls. It hides the scrollbar and fades the content at whichever end
-still has content behind it, using a mask so it works on any background. A `TabsList` scrolls its
-own tabs; one that must not goes inside a `<ScrollRow>` (`lint:ui`, `overflow-row`). A page's own
-handful of sections, whose labels have to be read at once, takes `<TabsList wrap>` and breaks onto a
-second line instead.
+row of controls. It hides the scrollbar, and whichever end still has content behind it shows an arrow
+that moves the row on, over content faded with a mask, so it works on any background. A `TabsList`
+does the same for its own tabs; one that must not goes inside a `<ScrollRow>` (`lint:ui`,
+`overflow-row`).
+
+- What gives the row its place in the parent (`flex-1`, `h-full`, a margin) goes in
+  `containerClassName`; `className` lays out the entries.
+- A table or a calendar takes `arrows={false}` and only fades: an arrow as tall as the content would
+  cover cells.
+- A page's own handful of sections, whose labels have to be read at once, takes `<TabsList wrap>` and
+  breaks onto a second line instead. A row of underlined links never wraps: the line under it belongs
+  to one row, and whatever stands beside it loses its place.
 
 ### 2.13a Destructive actions in a row are separated and coloured
 

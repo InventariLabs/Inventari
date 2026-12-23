@@ -62,6 +62,12 @@ says what the release does rather than what changed since them.
   session, so a one-line shipment read "0/2". Skipped and short lines of the
   other shipments no longer show up on it either, and discarding the scans now
   says that the other documents lose theirs.
+- On a phone, a row of status filters or tabs that does not fit shows an arrow
+  at the edge, and a tap on it brings the rest into view. The last options were
+  cut off there and looked missing. The filter button beside the row stays in
+  place, and the Statistics tabs keep to one line, level with the settings gear.
+- On a phone, the line above the list of labels says "Select all" beside its
+  checkbox, where it said only "labels".
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.

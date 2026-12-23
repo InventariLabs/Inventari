@@ -252,10 +252,10 @@ describe("StatsPage", () => {
   describe("tab bar", () => {
     afterEach(() => signOut());
 
-    it("wraps its tabs so every label is whole and keeps the module settings link outside them", async () => {
-      // On a phone the last tab was cut at the edge with no hint that it could
-      // be swiped into view. The tabs now break onto another line, and the
-      // module settings link stands beside them instead of over them.
+    it("keeps its tabs on one scrolling line and the module settings link outside it", async () => {
+      // Wrapped onto a second line, the tabs left the settings link floating
+      // between the two. On one line it stays level with them, and the row
+      // says at its end that there is more.
       signInWith(["admin:access"]);
       render(<StatsPage />, { wrapper: Wrapper });
 
@@ -265,10 +265,10 @@ describe("StatsPage", () => {
       const overview = await screen.findByRole("link", { name: "Overview" });
       const settings = screen.getByRole("link", { name: /module settings/i });
       const track = overview.parentElement as HTMLElement;
-      expect(track.className).toContain("flex-wrap");
-      expect(track.className).not.toContain("overflow-x-auto");
+      expect(track.className).toContain("overflow-x-auto");
+      expect(track.className).not.toContain("flex-wrap");
       expect(track).not.toContainElement(settings);
-      expect(track.parentElement).toContainElement(settings);
+      expect(track.closest("nav")).toContainElement(settings);
       expect(settings).toHaveClass("sm:py-2", "sm:border-b-2");
     });
 

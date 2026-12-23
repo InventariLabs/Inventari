@@ -50,14 +50,31 @@ describe("ScrollRow", () => {
   it("brings the entry for the current page into view", () => {
     render(row(350));
 
-    // 450 is the entry's right edge; 24 more keeps it clear of the fade.
-    expect(screen.getByTestId("track").scrollLeft).toBe(84);
+    // 450 is the entry's right edge; 56 more keeps it clear of the arrow.
+    expect(screen.getByTestId("track").scrollLeft).toBe(116);
   });
 
   it("stays put when the current entry already fits", () => {
     render(row(100));
 
     expect(screen.getByTestId("track").scrollLeft).toBe(0);
+  });
+
+  it("brings back an entry that would stand under the arrow at the start", () => {
+    const { rerender } = render(row(350));
+    const track = screen.getByTestId("track");
+    track.scrollLeft = 200;
+
+    rerender(
+      <ScrollRow data-testid="track">
+        <a href="#stock" data-left="20" data-width="100" aria-current="page">
+          Stock
+        </a>
+      </ScrollRow>,
+    );
+
+    // It starts 20 into the track; the arrow and its fade take 56.
+    expect(track.scrollLeft).toBe(164);
   });
 
   it("leaves the reader's own scrolling be on a later render", () => {

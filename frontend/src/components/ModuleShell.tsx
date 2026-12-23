@@ -172,7 +172,10 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
           {/* The scroller is the inner row, not the bar: the bar's own borders
               run the full width of the page and a mask would fade them at the
               edges. Six tabs already overflow a 768px viewport. */}
-          <ScrollRow className="flex items-center gap-0.5 h-full">
+          <ScrollRow
+            containerClassName="h-full"
+            className="flex items-center gap-0.5 h-full"
+          >
             {desktopItems.map((item) => {
               const active = isActive(item.path);
               const Icon = item.icon;

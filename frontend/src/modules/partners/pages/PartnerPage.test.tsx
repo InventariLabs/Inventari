@@ -204,7 +204,9 @@ describe("PartnerPage", () => {
     // The page tabs scroll sideways on a phone instead of wrapping out of order.
     const tablist = screen.getByRole("tablist");
     expect(tablist).not.toHaveClass("flex-wrap");
-    expect(tablist.className).toContain("overflow-x-auto");
+    expect(tablist.querySelector(".overflow-x-auto")).toContainElement(
+      tabs[0]!,
+    );
   });
 
   it("puts a tab for each enabled module after the data, in priority order, with its count", async () => {
