@@ -1,8 +1,10 @@
 import json
 from collections.abc import Callable, Iterable, Iterator, Sequence
+from datetime import datetime
 from decimal import Decimal
 from typing import Any, NamedTuple
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 from fastapi.responses import StreamingResponse
@@ -14,6 +16,7 @@ from app.core import db_facade
 from app.core.async_utils import run_sync_in_thread
 from app.core.contracts import UserContextDTO
 from app.core.location_path import join_location_path
+from app.core.open_package import OPENED_KEY, USE_BY_KEY
 from app.core.xlsx_export import rows_to_xlsx_response, write_rows_xlsx
 from app.i18n._types import Language
 from app.i18n.service import (
@@ -25,9 +28,11 @@ from app.i18n.service import (
 from app.i18n.workbook import category_label, workbook_words
 from app.models.category import Category
 from app.models.item import Item
+from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.uom import PIECE_CATEGORY, Uom, UomCategory
+from app.services.analytics._common import zone_named
 from app.services.items._consumed_place import EMPTIED_FROM
 from app.services.items.weight import (
     CONTINUOUS_UOM_CATEGORIES,
@@ -46,15 +51,15 @@ from app.services.items.weight import (
 _TRACKED_FIELD_ALIASES = {'notes': 'description', 'price': 'purchase_price'}
 
 
-def _org_currency(db: Session, organization_id: UUID | None) -> str:
-    if not organization_id:
-        return 'USD'
-    from app.models.organization import Organization
-
+def _org_currency_and_zone(
+    db: Session, organization_id: UUID | None
+) -> tuple[str, ZoneInfo]:
     org = db.scalars(
         select(Organization).where(Organization.id == organization_id)
     ).first()
-    return (org.currency or 'USD') if org else 'USD'
+    if not org:
+        return 'USD', ZoneInfo('UTC')
+    return org.currency or 'USD', zone_named(org.timezone, org.id)
 
 
 #: How many records one read of the export fetches.
@@ -258,12 +263,21 @@ def _format_cell(value: object) -> object:
     return float(value) if isinstance(value, (int, float, Decimal)) else value
 
 
+#: The columns the mark of an opened package is written in: the field of the
+#: mark, and the workbook's word for its column.
+_OPENED_COLUMNS = {'at': 'opened', USE_BY_KEY: 'useByAfterOpening'}
+
+
 def _meta_entries(
     meta_data: dict[str, Any] | None,
 ) -> Iterator[tuple[str, str, object]]:
     """The columns ``meta_data`` spreads into: ``(kind, key, value)`` each."""
     for k, v in (meta_data or {}).items():
-        if k == 'nutrition' and isinstance(v, dict):
+        if k == OPENED_KEY and isinstance(v, dict) and v.keys() & _OPENED_COLUMNS:
+            for field in _OPENED_COLUMNS:
+                if v.get(field):
+                    yield 'opened', field, v[field]
+        elif k == 'nutrition' and isinstance(v, dict):
             for nutry_k, nutry_v in v.items():
                 yield 'nutrition', nutry_k, nutry_v
         elif k == 'equipment' and isinstance(v, dict):
@@ -275,27 +289,44 @@ def _meta_entries(
             yield 'custom', k, v
 
 
-def _meta_header(kind: str, key: str, field_labels: dict[str, str], custom: str) -> str:
+def _meta_header(
+    kind: str, key: str, field_labels: dict[str, str], headers: dict[str, str]
+) -> str:
     """The header of a ``meta_data`` column.
 
     Equipment meta columns use the declared field labels (the same source
     the import analyzer suggests) instead of raw database keys, so a sheet
     can be re-imported without mapping.
     """
+    if kind == 'opened':
+        return headers[_OPENED_COLUMNS[key]]
     if kind == 'nutrition':
         return f'Nutri: {key}'
     if kind == 'equipment':
         return field_labels.get(key) or key.replace('_', ' ').title()
-    return f'{custom}: {field_labels.get(key) or key}'
+    return f'{headers["custom"]}: {field_labels.get(key) or key}'
 
 
 def _meta_cell(value: object) -> object:
     """What a ``meta_data`` column holds: a cell takes one value, so a mapping
-    or a list (an import stamp, the mark of an opened package) is written as
-    its JSON text."""
+    or a list (an import stamp) is written as its JSON text."""
     if isinstance(value, (dict, list)):
         return json.dumps(value, ensure_ascii=False)
     return value
+
+
+def _opening_day(value: object, zone: ZoneInfo) -> object:
+    """The day a package was opened, on the organization's clock.
+
+    The mark holds a moment, or a bare day where it was imported as one; a
+    value that is neither is written as it stands.
+    """
+    if not isinstance(value, str) or 'T' not in value:
+        return _meta_cell(value)
+    try:
+        return datetime.fromisoformat(value).astimezone(zone).date().isoformat()
+    except ValueError:
+        return value
 
 
 #: What the list and the product page show about a product, so the sheet
@@ -510,7 +541,7 @@ def _columns(
         *([headers['currency']] if scan.include_currency else []),
         *dict.fromkeys(c for cells in (enrichment or {}).values() for c in cells),
         *(
-            _meta_header(kind, key, field_labels, headers['custom'])
+            _meta_header(kind, key, field_labels, headers)
             for kind, key in scan.meta_specs
         ),
     ):
@@ -575,7 +606,7 @@ def _sheet(
     The rows are read when they are written, on *db*, so the sheet is written
     before the session closes.
     """
-    org_currency = _org_currency(db, current_user.organization_id)
+    org_currency, zone = _org_currency_and_zone(db, current_user.organization_id)
     filters = filters or {}
     lang = get_current_lang()
     words = workbook_words(lang)
@@ -662,8 +693,12 @@ def _sheet(
                     row[column] = value
 
             for kind, key, value in _meta_entries(item.meta_data):
-                header = _meta_header(kind, key, field_labels, headers['custom'])
-                row[header] = _meta_cell(value)
+                header = _meta_header(kind, key, field_labels, headers)
+                row[header] = (
+                    _opening_day(value, zone)
+                    if (kind, key) == ('opened', 'at')
+                    else _meta_cell(value)
+                )
             yield [row.get(column) for column in columns]
 
     return _Sheet(

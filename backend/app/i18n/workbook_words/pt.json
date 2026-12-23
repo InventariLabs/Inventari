@@ -24,6 +24,8 @@
     "purchasePrice": "Preço de compra por unidade",
     "description": "Descrição",
     "shelfLocation": "Prateleira / posição",
+    "opened": "Aberto",
+    "useByAfterOpening": "Consumir até, após aberto",
     "currency": "Moeda",
     "custom": "Campo próprio"
   },

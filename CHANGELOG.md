@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The exported item sheet writes an opened package the way the screens name it:
+  the day it was opened under **Opened** and its use-by under **Use by after
+  opening**, in the reader's language. It put a column headed "Custom: opened"
+  in their place, holding the stored record as text.
 - Price fields on the new purchase order and the price list form keep both
   decimals (2.80, not 2.8) and name the currency inside the field, and a
   document line shows a large price whole instead of cutting its last digit.

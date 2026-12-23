@@ -16,8 +16,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
+from app.i18n.service import set_current_lang
 from app.models.category import Category
 from app.models.item import Item
+from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.schemas.item import ItemCreate
 from app.services.items._create import create_item_async
@@ -131,12 +133,11 @@ class TestTheExportKeepsWhatTheScreenShows:
         async_test_storage_location,
     ):
         """A record's data may hold a mapping or a list: the stamp of a move
-        from Grocy, the mark of an opened package, a list sent over the API.
-        The sheet is still written, and the cell carries the value."""
+        from Grocy, a list sent over the API. The sheet is still written, and
+        the cell carries the value."""
         db = real_async_db_session
         carried = {
             'import': {'source': 'grocy', 'id': '7'},
-            'opened': {'at': '2026-11-20'},
             'colours': ['red', 'żółty'],
             'nutrition': {'allergens': ['gluten']},
         }
@@ -157,12 +158,62 @@ class TestTheExportKeepsWhatTheScreenShows:
         row = sheets['Inventory'].set_index('Name').loc['Cookies']
         for column, value in (
             ('Custom: import', carried['import']),
-            ('Custom: opened', carried['opened']),
             ('Custom: colours', carried['colours']),
             ('Nutri: allergens', carried['nutrition']['allergens']),
         ):
             assert json.loads(row[column]) == value
         assert 'żółty' in row['Custom: colours']
+
+    @pytest.mark.parametrize(
+        ('lang', 'sheet', 'name', 'opened', 'use_by'),
+        [
+            ('en', 'Inventory', 'Name', 'Opened', 'Use by after opening'),
+            ('pl', 'Produkty', 'Nazwa produktu', 'Otwarte', 'Po otwarciu zużyć do'),
+        ],
+    )
+    async def test_an_opened_package_is_written_in_the_words_of_the_screen(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user,
+        async_test_storage_location,
+        lang,
+        sheet,
+        name,
+        opened,
+        use_by,
+    ):
+        """The mark of an opened package is two dates under the screen's words,
+        the opening one on the organization's own day."""
+        db = real_async_db_session
+        organization = await db.get(Organization, async_test_user.organization_id)
+        assert organization is not None
+        organization.timezone = 'Pacific/Auckland'
+        for record, mark in (
+            ('Cream', {'at': '2026-11-20T23:30:00+00:00', 'use_by': '2026-11-25'}),
+            # An opening brought over from another system is a bare day.
+            ('Jam', {'at': '2026-11-18'}),
+        ):
+            await create_item_async(
+                db,
+                ItemCreate(
+                    name=record,
+                    quantity=Decimal('1'),
+                    location_id=async_test_storage_location.id,
+                    metadata={'opened': mark},
+                ),
+                _ctx(async_test_user),
+            )
+        await db.commit()
+
+        set_current_lang(lang)
+        sheets = await _export(db, async_test_user)
+
+        rows = sheets[sheet].set_index(name)
+        assert rows.loc['Cream', opened] == '2026-11-21'
+        assert rows.loc['Cream', use_by] == '2026-11-25'
+        assert rows.loc['Jam', opened] == '2026-11-18'
+        assert pd.isna(rows.loc['Jam', use_by])
+        assert not [column for column in rows.columns if 'opened' in column]
 
     async def test_the_location_column_names_one_place(
         self, real_async_db_session: AsyncSession, async_test_user
