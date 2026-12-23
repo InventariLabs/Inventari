@@ -70,7 +70,11 @@
     "nutrition": {
       "name": "Nutrition Info",
       "description": "Display nutritional data and ingredients from Open Food Facts.",
-      "degradedHint": "Scanning a barcode or a label may not fill in the name and nutrition facts of a new product; type them in yourself."
+      "degradedHint": "Scanning a barcode or a label may not fill in the name and nutrition facts of a new product; type them in yourself.",
+      "degradedHintByPart": {
+        "startup": "Scanning a barcode may not fill in the name and nutrition facts of a new product; type them in yourself.",
+        "contributions": "Scanning a barcode or a label may not fill in the name and nutrition facts of a new product; type them in yourself."
+      }
     },
     "approvals": {
       "name": "Approvals",

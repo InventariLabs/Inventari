@@ -70,7 +70,11 @@
     "nutrition": {
       "name": "Wartości odżywcze",
       "description": "Wyświetlaj dane odżywcze i składniki z Open Food Facts.",
-      "degradedHint": "Zeskanowanie kodu lub etykiety może nie uzupełnić nazwy i wartości odżywczych nowego produktu; wpisz je ręcznie."
+      "degradedHint": "Zeskanowanie kodu lub etykiety może nie uzupełnić nazwy i wartości odżywczych nowego produktu; wpisz je ręcznie.",
+      "degradedHintByPart": {
+        "startup": "Zeskanowanie kodu kreskowego może nie uzupełnić nazwy i wartości odżywczych nowego produktu; wpisz je ręcznie.",
+        "contributions": "Zeskanowanie kodu lub etykiety może nie uzupełnić nazwy i wartości odżywczych nowego produktu; wpisz je ręcznie."
+      }
     },
     "approvals": {
       "name": "Zatwierdzenia",

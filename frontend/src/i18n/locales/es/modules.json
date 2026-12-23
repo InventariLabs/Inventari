@@ -70,7 +70,11 @@
     "nutrition": {
       "name": "Información nutricional",
       "description": "Muestre datos nutricionales e ingredientes de Open Food Facts.",
-      "degradedHint": "Escanear un código de barras o una etiqueta puede no rellenar el nombre y los valores nutricionales de un producto nuevo; escríbalos a mano."
+      "degradedHint": "Escanear un código de barras o una etiqueta puede no rellenar el nombre y los valores nutricionales de un producto nuevo; escríbalos a mano.",
+      "degradedHintByPart": {
+        "startup": "Escanear un código de barras puede no rellenar el nombre y los valores nutricionales de un producto nuevo; escríbalos a mano.",
+        "contributions": "Escanear un código de barras o una etiqueta puede no rellenar el nombre y los valores nutricionales de un producto nuevo; escríbalos a mano."
+      }
     },
     "approvals": {
       "name": "Aprobaciones",

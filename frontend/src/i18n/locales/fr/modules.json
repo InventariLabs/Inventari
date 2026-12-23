@@ -70,7 +70,11 @@
     "nutrition": {
       "name": "Informations nutritionnelles",
       "description": "Affichez les données nutritionnelles et les ingrédients d'Open Food Facts.",
-      "degradedHint": "La lecture d'un code-barres ou d'une étiquette peut ne pas remplir le nom et les valeurs nutritionnelles d'un nouveau produit ; saisissez-les vous-même."
+      "degradedHint": "La lecture d'un code-barres ou d'une étiquette peut ne pas remplir le nom et les valeurs nutritionnelles d'un nouveau produit ; saisissez-les vous-même.",
+      "degradedHintByPart": {
+        "startup": "La lecture d'un code-barres peut ne pas remplir le nom et les valeurs nutritionnelles d'un nouveau produit ; saisissez-les vous-même.",
+        "contributions": "La lecture d'un code-barres ou d'une étiquette peut ne pas remplir le nom et les valeurs nutritionnelles d'un nouveau produit ; saisissez-les vous-même."
+      }
     },
     "approvals": {
       "name": "Approbations",

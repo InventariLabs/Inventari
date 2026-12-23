@@ -70,7 +70,11 @@
     "nutrition": {
       "name": "Nährwertinformationen",
       "description": "Nährwertdaten und Zutaten von Open Food Facts anzeigen.",
-      "degradedHint": "Das Scannen eines Barcodes oder Etiketts trägt Name und Nährwerte eines neuen Produkts womöglich nicht ein; geben Sie sie selbst ein."
+      "degradedHint": "Das Scannen eines Barcodes oder Etiketts trägt Name und Nährwerte eines neuen Produkts womöglich nicht ein; geben Sie sie selbst ein.",
+      "degradedHintByPart": {
+        "startup": "Das Scannen eines Barcodes trägt Name und Nährwerte eines neuen Produkts womöglich nicht ein; geben Sie sie selbst ein.",
+        "contributions": "Das Scannen eines Barcodes oder Etiketts trägt Name und Nährwerte eines neuen Produkts womöglich nicht ein; geben Sie sie selbst ein."
+      }
     },
     "approvals": {
       "name": "Genehmigungen",
