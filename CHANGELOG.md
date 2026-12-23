@@ -125,8 +125,9 @@ says what the release does rather than what changed since them.
   field takes and waits for a size in it: typing 50 no longer asks for a 5 mm
   label on the way. A size left out of range is marked on its field, and
   Download and Send to printer wait until it is corrected.
-- On a phone, a long place name written as one word no longer pushes Restore
-  off the screen in the archived-products list: it breaks onto the next line.
+- On a phone, a long place name written as one word, or a sentence stored
+  through the API as the reason for archiving, no longer pushes Restore off
+  the screen in the archived-products list: it breaks onto the next line.
 - Text on a phone is no longer cut off, squeezed or out of reach. Names of
   categories, places, assets and holders wrap in full, launcher tiles show
   their whole description, figures keep their units, and tables, dialogs and

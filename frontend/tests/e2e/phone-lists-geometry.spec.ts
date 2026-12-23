@@ -70,7 +70,13 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
         location_id: longPlaceId,
       })
     ).id;
-    await api.deleteItem(token, longArchivedId, "TEST_DATA");
+    // A reason the catalogue does not know is shown as it was written, and an
+    // API client may write a sentence.
+    await api.deleteItem(
+      token,
+      longArchivedId,
+      "Given to the neighbours when the garage was cleared out in spring",
+    );
   });
 
   test.afterAll(async () => {
