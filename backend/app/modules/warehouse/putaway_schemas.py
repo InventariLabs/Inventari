@@ -318,6 +318,8 @@ class PutawayPreviewLineOut(BaseModel):
     #: The expiry the line's product card proposes when it names none and
     #: its lot is new; the form shows it before the receipt exists.
     proposed_expiry_date: date | None = None
+    #: What to scan for the line: its product card's barcode or SKU.
+    product_code: str | None = None
 
 
 class PutawayOccupancySummary(BaseModel):

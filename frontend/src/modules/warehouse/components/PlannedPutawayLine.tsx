@@ -1,7 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { formatQuantityLocale } from "@/utils/formatters";
 import { plannedPutaway } from "@/modules/warehouse/landedLocation";
-import type { DocumentLine } from "@/modules/warehouse/types";
+import type {
+  DocumentLine,
+  WarehouseDocument,
+} from "@/modules/warehouse/types";
 
 /**
  * The putaway sentence on a line that still waits for execution:
@@ -14,7 +17,13 @@ import type { DocumentLine } from "@/modules/warehouse/types";
  * cannot become its product's stock unit shows that instead, so the document
  * opens and the line is marked for correction.
  */
-export function PlannedPutawayLine({ line }: { line: DocumentLine }) {
+export function PlannedPutawayLine({
+  document,
+  line,
+}: {
+  document: WarehouseDocument;
+  line: DocumentLine;
+}) {
   const { t } = useTranslation("warehouse");
   // A unit that does not convert to the product's stock unit has no plan to
   // show: the line says what to correct, in the server's own words.
@@ -25,7 +34,7 @@ export function PlannedPutawayLine({ line }: { line: DocumentLine }) {
       </p>
     );
   }
-  const planned = plannedPutaway(line);
+  const planned = plannedPutaway(document, line);
   if (!planned) return null;
 
   // An over-full shelf is the headline: the goods still go there (they
@@ -100,6 +109,10 @@ export function PlannedPutawayLine({ line }: { line: DocumentLine }) {
         });
       case "record":
         return t("detail.plannedByRecord", {
+          location: planned.locationName,
+        });
+      case "document":
+        return t("detail.plannedByDocument", {
           location: planned.locationName,
         });
       case "receiving":

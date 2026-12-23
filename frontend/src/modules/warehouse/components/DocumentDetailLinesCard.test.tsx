@@ -1263,3 +1263,14 @@ describe("DocumentDetailLinesCard — a cancelled document", () => {
     expect(screen.queryByText("Status")).not.toBeInTheDocument();
   });
 });
+
+describe("DocumentDetailLinesCard — the code to scan", () => {
+  it("prints the product's code under its name in the table and on the card", () => {
+    renderCard([
+      line({ barcode: "5900000000008", product_code: "5901234123457" }),
+    ]);
+
+    expect(screen.getAllByText("5901234123457")).toHaveLength(2);
+    expect(screen.queryByText("5900000000008")).not.toBeInTheDocument();
+  });
+});

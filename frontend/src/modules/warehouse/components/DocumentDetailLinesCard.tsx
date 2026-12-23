@@ -10,6 +10,7 @@ import { landedElsewhere } from "@/modules/warehouse/landedLocation";
 import { LineTargetPicker } from "@/modules/warehouse/components/LineTargetPicker";
 import { LineProductName } from "@/modules/warehouse/components/LineProductName";
 import { PlannedPutawayLine } from "./PlannedPutawayLine";
+import { ProductCode } from "./ProductCode";
 import {
   documentHasExecution,
   documentShowsLineStatus,
@@ -428,12 +429,13 @@ function LineNameCell({
           templateId={line.product_template_id}
         />
       </div>
+      <ProductCode code={line.product_code} />
       {place && (
         <div className="mt-1 text-xs text-on-secondary">
           {t("detail.lineLocation", { location: place })}
         </div>
       )}
-      <PlannedPutawayLine line={line} />
+      <PlannedPutawayLine document={document} line={line} />
       {onLineTargetChange && (
         <LineTargetPicker
           document={document}

@@ -386,6 +386,9 @@ class DocumentLineSchema(BaseModel):
     brand: str | None
     barcode: str | None
     sku: str | None = None
+    #: What to scan for this line: the product card's own barcode or SKU, or
+    #: the line's barcode when it names no product.
+    product_code: str | None = None
     quantity: Decimal
     expected_quantity: Decimal
     done_quantity: Decimal

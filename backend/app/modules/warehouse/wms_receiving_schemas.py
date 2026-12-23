@@ -43,6 +43,8 @@ class WmsReceiveLineOut(BaseModel):
     status: ReceiveLineStatus
     received_quantity: float
     product_name: str | None = None
+    #: What to scan for this line, as on the document line.
+    product_code: str | None = None
     lot_name: str | None = None
     #: What has arrived of the line, by lot and expiry; empty while nothing
     #: has arrived with either.

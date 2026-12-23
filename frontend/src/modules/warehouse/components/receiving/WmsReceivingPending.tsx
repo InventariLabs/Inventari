@@ -158,6 +158,7 @@ export default function WmsReceivingPending({
           status: "pending",
           received_quantity: 0,
           product_name: line.name,
+          product_code: planned?.product_code || line.barcode || line.sku,
           lot_name: line.batchNumber || null,
           batch_number: line.batchNumber || null,
           expiry_date: line.expiryDate || null,

@@ -187,6 +187,30 @@ describe("WmsReceivingView on a phone", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows each line's code to scan, on the card and in the list", async () => {
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session([
+            line("rice", "Jasmine Rice", { product_code: "5901234123457" }),
+            line("plums", "Damson Plums", { product_code: "PLUM-1" }),
+          ]),
+        ),
+      ),
+    );
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+    const card = await screen.findByRole("region", { name: "Jasmine Rice" });
+    expect(within(card).getByText("5901234123457")).toBeInTheDocument();
+    const rows = within(
+      screen.getByRole("list", { name: "Lines" }),
+    ).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("5901234123457");
+    expect(rows[1]).toHaveTextContent("PLUM-1");
+  });
+
   it("records the first count that opened the receipt, once", async () => {
     serveDocument();
     const posted: Record<string, unknown>[] = [];

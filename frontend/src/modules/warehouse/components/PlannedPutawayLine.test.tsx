@@ -6,6 +6,7 @@ import { render, screen } from "@/test/utils";
 import { describe, expect, it } from "vitest";
 import { PlannedPutawayLine } from "./PlannedPutawayLine";
 import type { DocumentLine } from "@/modules/warehouse/types";
+import { warehouseDocument } from "@/test/factories/documents";
 
 function line(over: Partial<DocumentLine>): DocumentLine {
   return {
@@ -17,10 +18,14 @@ function line(over: Partial<DocumentLine>): DocumentLine {
   } as DocumentLine;
 }
 
+const receipt = (lines: DocumentLine[] = []) =>
+  warehouseDocument({ status: "CONFIRMED", lines });
+
 describe("PlannedPutawayLine", () => {
   it("shows the unit refusal instead of a plan", () => {
     render(
       <PlannedPutawayLine
+        document={receipt()}
         line={line({
           unit_conversion_error:
             "Quantity in box cannot be converted to the stock unit pcs",
@@ -33,7 +38,42 @@ describe("PlannedPutawayLine", () => {
   });
 
   it("shows nothing for a line with no plan and no refusal", () => {
-    const { container } = render(<PlannedPutawayLine line={line({})} />);
+    const { container } = render(
+      <PlannedPutawayLine document={receipt()} line={line({})} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  const toTarget = line({
+    planned_location_id: "b",
+    planned_location_name: "Rack B",
+    planned_source: "document",
+  });
+  const byRule = line({
+    planned_location_id: "a",
+    planned_location_name: "Rack A",
+    planned_source: "rule",
+  });
+
+  it("names the document's shelf on its line when the header names two", () => {
+    render(
+      <PlannedPutawayLine
+        document={receipt([toTarget, byRule])}
+        line={toTarget}
+      />,
+    );
+    expect(
+      screen.getByText("→ Rack B · the document's destination"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not repeat the document's shelf when the header names only that", () => {
+    const { container } = render(
+      <PlannedPutawayLine
+        document={receipt([toTarget, toTarget])}
+        line={toTarget}
+      />,
+    );
     expect(container).toBeEmptyDOMElement();
   });
 });

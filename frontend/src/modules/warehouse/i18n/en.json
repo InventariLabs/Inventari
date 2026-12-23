@@ -591,6 +591,7 @@
     "plannedBySerial": "→ {{location}} · serial number",
     "plannedByLine": "→ {{location}} · named on the line",
     "plannedByRecord": "→ {{location}} · record",
+    "plannedByDocument": "→ {{location}} · the document's destination",
     "plannedRuleUnspecified": "matching rule",
     "plannedOverCapacity": "{{location}} is full ({{used}}/{{max}}) — the line goes there anyway",
     "plannedOverCapacityShared": "{{location}} is {{fill}}% full with every product on it counted — the line goes there anyway",

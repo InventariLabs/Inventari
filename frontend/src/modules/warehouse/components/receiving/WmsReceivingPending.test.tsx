@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   refusalToast: vi.fn(),
   scan: vi.fn(),
   proposed: null as string | null,
+  plannedCode: null as string | null,
   profile: { confirm_shelf_by_scan: false },
   choices: [
     {
@@ -91,6 +92,7 @@ vi.mock("@/modules/warehouse/hooks/useReceiptPlan", () => ({
           planned_capacity_max: null,
           planned_shelf_fill: null,
           proposed_expiry_date: state.proposed,
+          product_code: state.plannedCode,
         },
       ],
       [
@@ -212,6 +214,7 @@ beforeEach(() => {
     carton: false,
   }));
   state.proposed = null;
+  state.plannedCode = null;
   state.profile.confirm_shelf_by_scan = false;
   toast.show.mockReset();
   toast.success.mockReset();
@@ -233,6 +236,22 @@ describe("WmsReceivingPending", () => {
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(state.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the plan's, for a line filled from an order", "RICE-1", null, "RICE-1"],
+    [
+      "the draft's while the plan has none",
+      null,
+      "5901234123457",
+      "5901234123457",
+    ],
+  ])("shows the code to scan: %s", async (_case, planned, barcode, shown) => {
+    state.plannedCode = planned;
+    renderPending([draft({ barcode })]);
+
+    const card = await screen.findByRole("region", { name: "Rice" });
+    expect(within(card).getByText(shown)).toBeInTheDocument();
   });
 
   it("creates and confirms the receipt only when the first count is confirmed", async () => {
