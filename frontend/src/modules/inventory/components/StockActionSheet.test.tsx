@@ -2,6 +2,7 @@ import React from "react";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
+import { addDays, format } from "date-fns";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import StockActionSheet from "./StockActionSheet";
 import type { LabelScanView } from "@/types";
@@ -16,6 +17,8 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router-dom")>()),
   useNavigate: () => navigate,
 }));
+
+const packExpiry = format(addDays(new Date(), 300), "yyyy-MM-dd");
 
 const mockData: LabelScanView = {
   status: "product_stock",
@@ -98,6 +101,34 @@ describe("StockActionSheet", () => {
     expect(
       screen.getByText(`Opened ${formatDateTime("2026-10-15T10:00:00Z")}`),
     ).toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<LabelScanView>, string | null]>([
+    ["a code that states neither lot nor date", {}, null],
+    [
+      "a date alone",
+      { expiry_date: packExpiry },
+      `Scanned pack: expiry date ${formatDate(packExpiry)}`,
+    ],
+    ["a lot alone", { lot_name: "AB12" }, "Scanned pack: Batch AB12"],
+    [
+      "a lot whose end the code does not show",
+      { lot_unclear: true },
+      "The scanned code does not show where the batch number ends, so it is not read.",
+    ],
+  ])("says what the scanned code read: %s", (_, stated, line) => {
+    render(
+      <StockActionSheet
+        data={{ ...mockData, ...stated }}
+        onClose={vi.fn()}
+        onConsume={vi.fn()}
+        onAddOne={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+      { wrapper: createWrapper() },
+    );
+    if (line) expect(screen.getByText(line)).toBeInTheDocument();
+    else expect(screen.queryByText(/^(The s|S)canned/)).toBeNull();
   });
 
   it("calls onClose when close button is clicked", () => {

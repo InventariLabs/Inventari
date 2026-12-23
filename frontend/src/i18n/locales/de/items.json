@@ -404,6 +404,8 @@
     "internalCodeHint": "Ein interner Code: Er gilt nur in dem Unternehmen, das ihn vergeben hat – nicht für Ware, die andere Geschäfte weiterverkaufen.",
     "sku": "SKU",
     "serial_number": "Seriennummer",
+    "lot_name": "Charge",
+    "lotUnclearHint": "Der Code zeigt nicht, wo die Chargennummer endet, deshalb wurde sie nicht übernommen. Geben Sie sie von der Verpackung ein.",
     "purchasePricePer": "Einkaufspreis pro 1 {{unit}}",
     "purchasePriceUnitHint": "Nicht der Betrag für die gesamte Menge.",
     "purchasePriceCurrencyHint": "Der gespeicherte Preis steht in {{stored}}. Ein hier eingegebener Preis wird in {{current}} gespeichert — Beträge werden nicht umgerechnet.",
@@ -709,5 +711,11 @@
     "frozenExpiryHint_one": "Vorgeschlagen aus der Haltbarkeit eingefroren: {{count}} Tag. Leer lässt das bisherige Datum.",
     "frozenExpiryHint_other": "Vorgeschlagen aus der Haltbarkeit eingefroren: {{count}} Tage. Leer lässt das bisherige Datum."
   },
-  "loadFailed": "Die Produkte konnten nicht geladen werden."
+  "loadFailed": "Die Produkte konnten nicht geladen werden.",
+  "lotDate": {
+    "title": "Welches Verfallsdatum stimmt?",
+    "message": "Die Charge {{lot}} von {{product}} ist bereits mit dem Verfallsdatum {{known}} erfasst. Die neue Ware nennt {{stated}}. Die Charge erhält das Datum, das Sie wählen.",
+    "keep": "{{date}} behalten",
+    "change": "Auf {{date}} ändern"
+  }
 }

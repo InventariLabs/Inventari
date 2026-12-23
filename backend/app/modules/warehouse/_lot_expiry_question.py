@@ -18,41 +18,13 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AppException
+from app.core.exceptions import LotExpiryConflictError
 from app.core.public_api import core_api
-from app.i18n.service import get_current_lang, get_error_message
 
 from . import document_types as dt
 from ._lot_parts import LotPart, lot_name_of, parts_of
 from ._wms_line_utils import _line_template_id
 from .models import Document, DocumentLine
-
-
-class LotExpiryConflictError(AppException):
-    """409: a lot is on record with another date than the delivery states.
-
-    One row per line and lot, naming both dates. The same call goes again
-    with the chosen ``expiry_date`` and the other as ``rejected_expiry_date``.
-    """
-
-    def __init__(self, rows: list[dict[str, Any]]) -> None:
-        lang = get_current_lang()
-        super().__init__(
-            status_code=409,
-            code='LOT_EXPIRY_CONFLICT',
-            message=' '.join(
-                get_error_message(
-                    'document_lot_expiry_conflict',
-                    lang,
-                    lot=row['lot_name'],
-                    product=row['product'],
-                    known=row['known_expiry_date'],
-                    stated=row['expiry_date'],
-                )
-                for row in rows
-            ),
-            extra={'lines': rows},
-        )
 
 
 @dataclass(frozen=True)

@@ -2620,11 +2620,5 @@
     "submit": "Verkauf buchen",
     "settled": "Verkauf als {{number}} gebucht",
     "failed": "Die Abrechnung konnte nicht gebucht werden"
-  },
-  "lotDate": {
-    "title": "Welches Verfallsdatum stimmt?",
-    "message": "Die Charge {{lot}} von {{product}} ist bereits mit dem Verfallsdatum {{known}} erfasst. Diese Lieferung nennt {{stated}}. Die Charge erhält das Datum, das Sie wählen.",
-    "keep": "{{date}} behalten",
-    "change": "Auf {{date}} ändern"
   }
 }

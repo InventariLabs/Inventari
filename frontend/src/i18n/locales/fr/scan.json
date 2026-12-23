@@ -73,6 +73,7 @@
     "storage": "C'est un emplacement : {{name}}",
     "document": "C'est le document {{name}}",
     "description": "Cet écran traite un autre type de code.",
+    "formKept": "Le formulaire est resté tel quel.",
     "action": "Ouvrir"
   },
   "torchOn": "Allumer la lampe",

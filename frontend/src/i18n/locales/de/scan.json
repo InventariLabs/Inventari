@@ -73,6 +73,7 @@
     "storage": "Das ist ein Lagerort: {{name}}",
     "document": "Das ist Beleg {{name}}",
     "description": "Dieser Bildschirm verarbeitet eine andere Art von Code.",
+    "formKept": "Das Formular bleibt unverändert.",
     "action": "Öffnen"
   },
   "torchOn": "Licht einschalten",

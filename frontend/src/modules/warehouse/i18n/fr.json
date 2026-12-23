@@ -2620,11 +2620,5 @@
     "submit": "Enregistrer la vente",
     "settled": "Vente enregistrée sous {{number}}",
     "failed": "Le règlement n'a pas pu être enregistré"
-  },
-  "lotDate": {
-    "title": "Quelle date de péremption est la bonne ?",
-    "message": "Le lot {{lot}} de {{product}} est déjà enregistré avec la date de péremption {{known}}. Cette livraison indique {{stated}}. Le lot portera la date que vous choisissez.",
-    "keep": "Garder le {{date}}",
-    "change": "Passer au {{date}}"
   }
 }

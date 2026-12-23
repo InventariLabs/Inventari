@@ -405,6 +405,8 @@
     "internalCodeHint": "Um código interno: só vale na empresa que o atribuiu, não para mercadoria revendida por outras lojas.",
     "sku": "SKU",
     "serial_number": "Número de série",
+    "lot_name": "Lote",
+    "lotUnclearHint": "O código não mostra onde termina o número do lote, por isso não foi preenchido. Digite-o a partir da embalagem.",
     "purchasePricePer": "Preço de compra por 1 {{unit}}",
     "purchasePriceUnitHint": "Não é o valor pago pela quantidade inteira.",
     "purchasePriceCurrencyHint": "O preço guardado está em {{stored}}. Um preço introduzido aqui é guardado em {{current}} — os valores não são convertidos.",
@@ -710,5 +712,11 @@
     "frozenExpiryHint_one": "Proposta a partir de quanto tempo dura congelado: {{count}} dia. Vazio mantém a data atual.",
     "frozenExpiryHint_other": "Proposta a partir de quanto tempo dura congelado: {{count}} dias. Vazio mantém a data atual."
   },
-  "loadFailed": "Não foi possível carregar os produtos."
+  "loadFailed": "Não foi possível carregar os produtos.",
+  "lotDate": {
+    "title": "Qual data de validade está certa?",
+    "message": "O lote {{lot}} de {{product}} já está registrado com a validade {{known}}. A nova mercadoria informa {{stated}}. O lote ficará com a data que você escolher.",
+    "keep": "Manter {{date}}",
+    "change": "Mudar para {{date}}"
+  }
 }

@@ -73,6 +73,7 @@
     "storage": "That is a location: {{name}}",
     "document": "That is document {{name}}",
     "description": "This screen handles a different kind of code.",
+    "formKept": "The form was left as it was.",
     "action": "Open"
   },
   "torchOn": "Turn the light on",

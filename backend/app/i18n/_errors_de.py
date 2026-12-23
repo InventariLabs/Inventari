@@ -933,7 +933,7 @@ ERRORS_DE: ErrorMessages = {
     'document_complete_unanswered_lines': 'Der Abschluss ohne Antwort für jede Position würde die unbeantworteten Positionen als vollständig geliefert verbuchen. Nummern der unbeantworteten Positionen: {lines}. Senden Sie deren Mengen oder verlangen Sie ausdrücklich, sie wie geplant zu verbuchen',
     'document_complete_skipped_lines': 'Der Abschluss würde die übersprungenen Positionen als vollständig kommissioniert oder angenommen verbuchen, ohne dass jemand gesagt hätte, was daraus wird. Nummern der übersprungenen Positionen: {lines}. Legen Sie jede vor dem Abschluss zurück auf die Liste oder beantworten Sie sie als Fehlmenge mit Grund',
     'document_receipt_lines_need_expiry': 'Ein Produkt, das nach dem frühesten Verfallsdatum entnommen wird, kann nicht ohne Verfallsdatum angenommen werden — es würde hinter jedem datierten Bestand einsortiert. Positionen: {lines}. Senden Sie Charge und Verfallsdatum mit dem Abschluss oder tragen Sie das Datum in der Position ein',
-    'document_lot_expiry_conflict': 'Charge {lot} von {product} ist mit dem Verfallsdatum {known} erfasst, diese Lieferung nennt {stated}. Geben Sie an, welches Datum stimmt',
+    'document_lot_expiry_conflict': 'Charge {lot} von {product} ist mit dem Verfallsdatum {known} erfasst, die neue Ware nennt {stated}. Geben Sie an, welches Datum stimmt',
     'wms_lot_parts_do_not_add_up': 'Die Chargen ergeben zusammen nicht die angenommene Menge',
     'wms_lot_part_needs_expiry': 'Jede Charge dieses Produkts braucht ein Verfallsdatum',
     'document_held_quantity_needs_one_lot': 'Diese Position kam in mehreren Chargen an, daher ist nicht klar, welche gesperrt werden soll. Nehmen Sie sie an und sperren Sie dann die Charge auf ihrer Chargenseite',

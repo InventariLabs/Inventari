@@ -405,6 +405,8 @@
     "internalCodeHint": "Un code interne : valable uniquement dans l'entreprise qui l'a attribué, pas pour des produits revendus par d'autres commerces.",
     "sku": "SKU",
     "serial_number": "Numéro de série",
+    "lot_name": "Lot",
+    "lotUnclearHint": "Le code ne montre pas où finit le numéro de lot, il n’a donc pas été rempli. Saisissez-le d’après l’emballage.",
     "purchasePricePer": "Prix d’achat pour 1 {{unit}}",
     "purchasePriceUnitHint": "Pas le montant payé pour la quantité totale.",
     "purchasePriceCurrencyHint": "Le prix enregistré est en {{stored}}. Un prix saisi ici est enregistré en {{current}} — les montants ne sont pas convertis.",
@@ -710,5 +712,11 @@
     "frozenExpiryHint_one": "Proposée d’après la conservation au congélateur : {{count}} jour. Vide, la date actuelle reste.",
     "frozenExpiryHint_other": "Proposée d’après la conservation au congélateur : {{count}} jours. Vide, la date actuelle reste."
   },
-  "loadFailed": "Les produits n'ont pas pu être chargés."
+  "loadFailed": "Les produits n'ont pas pu être chargés.",
+  "lotDate": {
+    "title": "Quelle date de péremption est la bonne ?",
+    "message": "Le lot {{lot}} de {{product}} est déjà enregistré avec la date de péremption {{known}}. La nouvelle marchandise indique {{stated}}. Le lot portera la date que vous choisissez.",
+    "keep": "Garder le {{date}}",
+    "change": "Passer au {{date}}"
+  }
 }

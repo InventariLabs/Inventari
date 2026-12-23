@@ -113,7 +113,7 @@ function findUnguarded(
  */
 const ALLOWED_UNGUARDED: Record<string, string> = {
   "src/modules/equipment/components/BulkEditDialogs.tsx":
-    "One pick — a status, a place or a person from a list — applied to a selection; nothing is typed, and redoing it is one tap.",
+    "Short answers applied to a selection: a status or a place is one pick, issuing is a name and an optional return day, given again in a few taps.",
   "src/modules/equipment/components/ImportEquipmentModal.tsx":
     "A file and a column mapping preselected from its headers, with two switches; no text is typed, and the file is picked again in one step.",
   "src/modules/equipment/components/QuickAddLocationModal.tsx":

@@ -90,11 +90,11 @@ import {
   withChosenDates,
   type ChosenLotDate,
 } from "@/modules/warehouse/components/receive/receiveDraft";
-import LotDateQuestion from "@/modules/warehouse/components/LotDateQuestion";
+import LotDateQuestion from "@/modules/shared/components/LotDateQuestion";
 import {
   lotDateConflictsFrom,
   type LotDateConflict,
-} from "@/modules/warehouse/components/lotDateConflicts";
+} from "@/modules/shared/lib/lotDateConflicts";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import type {
   DocumentCreate,
