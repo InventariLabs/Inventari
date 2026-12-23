@@ -115,7 +115,7 @@ describe("ApiKeysPage", () => {
     expect(await screen.findByText("Never on a key")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Administer the organization: AI connections, equipment document templates, the organization-wide SKU naming and the API key register",
+        "Change organization settings: AI connections, equipment document templates, the organization-wide SKU naming and the API key register",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Manage members")).toBeInTheDocument();

@@ -38,9 +38,9 @@
     "storageRestored": "Local restaurado"
   },
   "detail": {
-    "records": "Registros ({{count}})",
-    "records_one": "Registro ({{count}})",
-    "records_other": "Registros ({{count}})",
+    "products": "Produtos ({{count}})",
+    "products_one": "Produto ({{count}})",
+    "products_other": "Produtos ({{count}})",
     "table": {
       "product": "Produto",
       "quantity": "Quantidade",
@@ -380,9 +380,8 @@
   },
   "contents": {
     "emptyTitle": "Não há nada dentro deste local",
-    "emptyDescriptionNone": "Não contém registros nem locais dentro.",
-    "emptyDescription_one": "O registro dele ({{count}}) está na aba Produtos.",
-    "emptyDescription_other": "Os {{count}} registros dele estão na aba Produtos.",
+    "emptyDescriptionNone": "Não contém produtos nem locais dentro.",
+    "emptyDescription": "Os produtos dele estão na aba Produtos.",
     "noLocationsInside": "Nenhum local dentro",
     "showProducts": "Mostrar produtos",
     "selected_one": "{{count}} local selecionado",
@@ -398,9 +397,8 @@
   },
   "products": {
     "includeInside": "Incluir locais dentro",
-    "noneHere": "Nenhum registro diretamente aqui",
-    "insideDescription_one": "{{count}} registro está nos locais dentro.",
-    "insideDescription_other": "{{count}} registros estão nos locais dentro.",
+    "noneHere": "Nenhum produto diretamente aqui",
+    "insideDescription": "Há produtos nos locais dentro.",
     "includingInside_one": "Incluindo 1 local dentro",
     "includingInside_other": "Incluindo {{count}} locais dentro"
   },

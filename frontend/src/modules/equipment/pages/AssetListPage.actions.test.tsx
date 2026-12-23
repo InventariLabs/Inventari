@@ -108,13 +108,13 @@ function PageHeaderHost({ children }: { children: React.ReactNode }) {
   );
 }
 
-function renderList() {
+function renderList(url = "/equipment/assets") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/equipment/assets"]}>
+      <MemoryRouter initialEntries={[url]}>
         <PageHeaderHost>
           <AssetListPage />
         </PageHeaderHost>
@@ -250,6 +250,63 @@ describe("AssetListPage — handing out from the list", () => {
 });
 
 describe("AssetListPage — the archive tab", () => {
+  it("keeps the filter button's room, so the tabs stay where they were", async () => {
+    const user = renderList();
+    await screen.findByRole("tab", { name: /Archived/ });
+    const filter = screen.getByRole("button", { name: /filter/i });
+    const tabs = screen.getByRole("tab", { name: /Active/ }).parentElement;
+    expect(filter).not.toHaveClass("invisible");
+    expect(filter).toBeEnabled();
+    expect(filter.compareDocumentPosition(tabs as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+    await user.click(screen.getByRole("tab", { name: /Archived/ }));
+
+    // The same button, still in the row before the tabs, unseen and out of
+    // reach.
+    expect(filter).toBeInTheDocument();
+    expect(filter).toHaveClass("invisible");
+    expect(filter).toBeDisabled();
+    expect(filter).toHaveAttribute("aria-hidden", "true");
+    expect(
+      screen.queryByRole("button", { name: /filter/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the sort select's room too, since the tabs share its row", async () => {
+    const user = renderList();
+    await screen.findByRole("tab", { name: /Archived/ });
+    const sort = screen.getByRole("combobox", { name: "Sort assets" });
+    const room = sort.closest(".w-fit");
+    expect(room).not.toHaveClass("sm:invisible");
+    expect(sort).toBeEnabled();
+
+    await user.click(screen.getByRole("tab", { name: /Archived/ }));
+
+    // Still in the row after the tabs: unseen from sm up, out of the way
+    // below it, and out of reach either way.
+    expect(sort.closest(".w-fit")).toBe(room);
+    expect(room).toHaveClass("sm:invisible", "hidden", "sm:block");
+    expect(sort).toBeDisabled();
+    expect(sort).toHaveAttribute("aria-hidden", "true");
+    expect(
+      screen.queryByRole("combobox", { name: "Sort assets" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the filter button's badge once the archive drops the narrowing", async () => {
+    const user = renderList("/equipment/assets?location=loc-1");
+    const filter = await screen.findByRole("button", { name: /^filter/i });
+    expect(filter).toHaveTextContent("1");
+
+    await user.click(screen.getByRole("tab", { name: /Archived/ }));
+
+    // The address loses the location, the button keeps its width.
+    await waitFor(() => expect(filter).toHaveClass("invisible"));
+    expect(filter).toHaveTextContent("1");
+  });
+
   it("restores an archived asset after the confirmation", async () => {
     const restored = vi.fn();
     server.use(

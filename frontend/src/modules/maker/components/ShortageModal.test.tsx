@@ -37,14 +37,14 @@ function renderModal(
 describe("ShortageModal", () => {
   it("WARN variant offers a working confirm button", () => {
     const { onConfirm } = renderModal();
-    fireEvent.click(screen.getByRole("button", { name: "Create anyway" }));
+    fireEvent.click(screen.getByRole("button", { name: "Plan anyway" }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it("BLOCK variant hides the confirm button", () => {
     renderModal({ variant: "danger", canConfirm: false, onConfirm: undefined });
     expect(
-      screen.queryByRole("button", { name: "Create anyway" }),
+      screen.queryByRole("button", { name: "Plan anyway" }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByText("Cannot create — ingredients missing"),
@@ -123,7 +123,7 @@ describe("ShortageModal", () => {
       variant: "danger",
       canConfirm: false,
       title: "Cannot complete — insufficient stock",
-      hint: "These ingredients ran out since the draft was created.",
+      hint: "These ingredients ran out since the batch was planned.",
     });
     expect(
       screen.getByText("Cannot complete — insufficient stock"),

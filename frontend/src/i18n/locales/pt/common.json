@@ -231,7 +231,7 @@
         "readOnly": "somente leitura"
       },
       "memberRoleGroups": {
-        "builtin": "Níveis integrados",
+        "builtin": "Funções integradas",
         "custom": "Funções personalizadas",
         "customBadge": "Personalizada"
       },
@@ -1032,7 +1032,7 @@
     },
     "rbac": {
       "builtInBadge": "Integrada",
-      "builtInNote": "Os níveis integrados são iguais em todas as organizações, então suas permissões são somente leitura. Para conceder um conjunto diferente, crie uma função própria:",
+      "builtInNote": "As funções integradas são iguais em todas as organizações, então suas permissões são somente leitura. Para conceder um conjunto diferente, crie uma função própria:",
       "carriedPermissions": "Esta função também tem {{n}} permissões de módulos que estão desativados. Elas são mantidas como estão.",
       "missingReads": "Este perfil concede ações em módulos cujas listas ele não pode ler: adicione “{{permissions}}”, ou um membro verá esses módulos e uma recusa em cada lista. Você ainda pode salvá-lo assim.",
       "countColumn": "Permissões",
@@ -1040,7 +1040,7 @@
       "createHint": "Você escolherá as permissões na próxima etapa.",
       "createRole": "Criar função",
       "createSuccess": "Função criada.",
-      "deleteBlocked": "Estas pessoas ainda têm esta função. Atribua a elas outra função na lista de membros primeiro — excluí-la agora as devolveria ao nível integrado, o que, para uma função que restringe o acesso, significa mais acesso, não menos.",
+      "deleteBlocked": "Estas pessoas ainda têm esta função. Atribua a elas outra função na lista de membros primeiro — excluí-la agora as devolveria à função integrada, o que, para uma função que restringe o acesso, significa mais acesso, não menos.",
       "deleteError": "Não foi possível excluir a função.",
       "deleteMessage": "Ninguém tem esta função, então nada muda para ninguém.",
       "deleteSuccess": "Função excluída.",
@@ -1329,8 +1329,8 @@
       "showAll_one": "Mostrar todos os {{count}}",
       "showAll_other": "Mostrar todos os {{count}}"
     },
-    "recordCountMore_one": "mais de {{count}} registro",
-    "recordCountMore_other": "mais de {{count}} registros",
+    "productCount_other": "{{count}} produtos",
+    "productCount_one": "{{count}} produto",
     "replenishAlreadyListed": "Já está na sua lista de compras:"
   },
   "search": "Buscar",

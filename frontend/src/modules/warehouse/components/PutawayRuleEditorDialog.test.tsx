@@ -256,7 +256,7 @@ describe("PutawayRuleEditorDialog", () => {
     renderDialog();
 
     expect(
-      screen.getByText(/applies when any one of these matches/i),
+      screen.getByText(/takes goods that meet any one of the conditions/i),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("combobox", { name: /Category$/i }));
@@ -275,12 +275,12 @@ describe("PutawayRuleEditorDialog", () => {
 
   it("scopes the priority hint to what priority actually decides", () => {
     // "Lower number = higher priority" read as though priority settled
-    // everything; it only ranks rules of the same specificity tier.
+    // everything; it only ranks rules whose condition is of the same kind.
     renderDialog();
 
     expect(
       screen.getByText(
-        /only breaks a tie between rules that match equally specifically/i,
+        /only decides between rules with the same kind of condition/i,
       ),
     ).toBeInTheDocument();
   });

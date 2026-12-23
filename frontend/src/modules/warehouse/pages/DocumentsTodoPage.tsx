@@ -125,7 +125,7 @@ function useOffersStartActions(canWrite: boolean): boolean {
   return canWrite || canCount;
 }
 
-/** What a phone calls the list it is showing; the desktop names the queue once. */
+/** What a phone calls the list it is showing: the desktop's name, unless narrowed. */
 function phoneTasksTitle(t: TranslateFn, filter: Filter): string {
   switch (filter) {
     case "mine":
@@ -133,7 +133,7 @@ function phoneTasksTitle(t: TranslateFn, filter: Filter): string {
     case "overdue":
       return t("todo.filter.overdue");
     default:
-      return t("start.phone.allTasksTitle");
+      return t("todo.title");
   }
 }
 

@@ -840,15 +840,14 @@
     "delta": "Change",
     "minDelta": "You can remove up to {{max}}",
     "overMinDelta": "Can't remove more than {{max}}",
-    "limitByDraftCorrection": "The draft correction {{number}} already holds part of this line — delete it to remove more.",
-    "limitByDraftReturn": "The draft return {{number}} already holds part of this line — delete it to remove more.",
+    "limitByDraft": "{{number}} already holds part of this line — delete that draft to remove more.",
     "limitByDocument": "Document {{number}} already holds part of this line.",
     "limitOnShelf": "On hand: {{quantity}}",
     "limitHeld": "Reserved away from stock: {{quantity}}",
     "limitTaken": "Part of this line has already been taken or is no longer in stock.",
     "lineNotesPlaceholder": "Reason for this line",
     "creating": "Creating…",
-    "created": "Correction {{number}} created",
+    "created": "Created: {{number}}",
     "createButton": "Create correction ({{count}} lines)",
     "createButton_one": "Create correction (1 line)",
     "createButton_other": "Create correction ({{count}} lines)",
@@ -1189,14 +1188,14 @@
     "match": {
       "missing": "at least one match condition",
       "section": "Match conditions",
-      "any_hint": "Fill in at least one. The rule applies when any one of these matches; it does not need all of them.",
+      "any_hint": "Fill in at least one. The rule takes goods that meet any one of the conditions, so each condition you add widens it.",
       "summary_prefix": "This rule fires when:",
       "or": "or",
       "specificity": "If more than one matches, the most specific wins: {{winner}}."
     },
     "hints": {
       "priority": "Lower number = higher priority",
-      "priority_scope": "Priority only breaks a tie between rules that match equally specifically.",
+      "priority_scope": "A product rule beats a category rule, then a group, then a type; the number only decides between rules with the same kind of condition.",
       "location_order": "Goods go to the first shelf they fit; full shelves hand the line to the next one."
     },
     "actions": {
@@ -1212,12 +1211,12 @@
       "priority": "Priority",
       "status": "Status",
       "actions": "Actions",
-      "target": "Target"
+      "target": "To location"
     },
     "status": {
       "active": "Active",
       "inactive": "Inactive",
-      "targetInactive": "Target inactive",
+      "targetInactive": "Location inactive",
       "shelfHeld": {
         "archived": "Archived",
         "not_internal": "Virtual location",
@@ -1691,10 +1690,10 @@
     }
   },
   "costVariances": {
-    "title": "Costs that reached no product",
-    "subtitle": "Amounts recorded as variances, with the reason and the day each belongs to",
+    "title": "Cost variances",
+    "subtitle": "Delivery costs that reached no product, each with its reason and day",
     "navLabel": "Cost variances",
-    "sectionTitle": "Costs that reached no product",
+    "sectionTitle": "Cost variances",
     "sectionSubtitle": "A cost that arrives after the receipt is posted cannot be spread over the goods — some of them may be gone. Record it here instead: it is kept with its reason and listed, and it never becomes part of the stock value.",
     "reasonLabel": "Reason",
     "dayLabel": "Day it belongs to",
@@ -1703,8 +1702,9 @@
     "removeLabel": "Remove this variance",
     "total": "Total",
     "loadFailed": "The cost variances could not be loaded.",
-    "empty": "No cost has been recorded as a variance.",
-    "notValued": "These amounts are part of no stock value: no report adds them to what the stock is worth. Each is the figure and the reason it was not spread over the goods.",
+    "empty": "No cost variances",
+    "emptyHint": "A cost that arrives after a receipt is posted can be recorded on that receipt.",
+    "notValued": "These amounts are not part of the stock value.",
     "columns": {
       "date": "Date",
       "document": "Receipt",
@@ -1840,7 +1840,7 @@
     "receiveDelivery": "Receive delivery",
     "produce": "Make it",
     "count": "Count",
-    "unassigned": "Nobody",
+    "unassigned": "Unassigned",
     "assignTo": "Give to someone: {{task}}",
     "markDone": "Mark as done: {{task}}",
     "deleteTask": "Delete task: {{task}}",
@@ -2057,7 +2057,6 @@
     "phone": {
       "greeting": "Hello, {{name}}",
       "tasksTitle": "My work today",
-      "allTasksTitle": "Work today",
       "tasksOrder": "in order"
     },
     "todo": {
@@ -2073,7 +2072,7 @@
       "error": "Today's entries could not be loaded."
     },
     "readOnly": {
-      "title": "Work today",
+      "title": "To do",
       "subtitle": "What is waiting and what has happened today."
     }
   },

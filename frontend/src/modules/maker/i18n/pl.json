@@ -49,7 +49,7 @@
     "resetFilters": "Wyczyść",
     "status": {
       "all": "Wszystkie",
-      "draft": "Szkic",
+      "draft": "Zaplanowane",
       "completed": "Zakończone",
       "cancelled": "Anulowane",
       "reversed": "Cofnięte",
@@ -180,7 +180,7 @@
     },
     "cancelConfirm": {
       "title": "Anulować partię?",
-      "description": "Anulowanie oznacza szkic jako anulowany. Stan magazynu nie zmieni się.",
+      "description": "Anulowanie oznacza partię jako anulowaną. Stan magazynu nie zmieni się.",
       "confirm": "Tak, anuluj partię",
       "keep": "Zachowaj partię"
     },
@@ -435,10 +435,10 @@
     "yieldConfirm": {
       "title": "Zmienić, ile powstaje z tej receptury?"
     },
-    "openDraftsChange": "Otwarte szkice: {{number}}. Zmiana receptury wpłynie na to, co zużyją przy zakończeniu.",
-    "openDraftsUnknown": "Otwarte szkice odczytają recepturę przy zakończeniu; ile ich jest, nie wiadomo.",
-    "openDraftsKeepPlan": "Otwarte szkice: {{number}}. Każdy zachowa zaplanowaną ilość; receptura zostanie odczytana przy zakończeniu.",
-    "openDraftsKeepPlanUnknown": "Otwarte szkice zachowają zaplanowaną ilość; receptura zostanie odczytana przy zakończeniu. Ile ich jest, nie wiadomo.",
+    "openDraftsChange": "Zaplanowane partie: {{number}}. Zmiana receptury wpłynie na to, co zużyją przy zakończeniu.",
+    "openDraftsUnknown": "Zaplanowane partie odczytają recepturę przy zakończeniu; ile ich jest, nie wiadomo.",
+    "openDraftsKeepPlan": "Zaplanowane partie: {{number}}. Każda zachowa zaplanowaną ilość; receptura zostanie odczytana przy zakończeniu.",
+    "openDraftsKeepPlanUnknown": "Zaplanowane partie zachowają zaplanowaną ilość; receptura zostanie odczytana przy zakończeniu. Ile ich jest, nie wiadomo.",
     "perKgOfClasses": "{{qty}} na kg klas razem",
     "classLabel": "Klasa (opcjonalnie)",
     "classPlaceholder": "np. Klasa I",
@@ -597,12 +597,12 @@
     "blocked": "Nie można utworzyć — brak składników",
     "blockedHint": "Uzupełnij te składniki lub zmień strategię w ustawieniach.",
     "warnTitle": "Brakuje niektórych składników",
-    "warnHint": "Możesz utworzyć szkic — dostępność zostanie sprawdzona ponownie przy zakończeniu.",
-    "warnConfirm": "Utwórz mimo to",
+    "warnHint": "Możesz mimo to zaplanować partię — dostępność sprawdzimy ponownie przy zakończeniu.",
+    "warnConfirm": "Zaplanuj mimo to",
     "completeShortage": "Nie można zakończyć — brak stanu",
     "completeNeedsStock": "Tylko „Już zrobione” zapisuje partię mimo braków, bo ona już powstała.",
     "startShortage": "Nie można zacząć — brakuje składników",
-    "completeShortageHint": "Te składniki skończyły się od utworzenia szkicu.",
+    "completeShortageHint": "Te składniki skończyły się od zaplanowania partii.",
     "unknown_one": "{{count}} składnika nie da się porównać",
     "unknown_few": "{{count}} składników nie da się porównać",
     "unknown_many": "{{count}} składników nie da się porównać",
@@ -749,7 +749,7 @@
     "portionQty": "Gotowa część",
     "portionDay": "Dzień",
     "pastDayNote": "Zestawienia stanu i wartości liczą ruchy partii w dniu zapisu, a nie w tym dniu.",
-    "portionLot": "Partia (opcjonalnie)",
+    "portionLot": "Partia wyrobu (opcjonalnie)",
     "addPortion": "Odłóż gotową część",
     "portionAdded": "Gotowa część odłożona na półkę",
     "portionFailed": "Nie udało się odłożyć gotowej części",
@@ -1127,7 +1127,7 @@
     "expectedLoss": "Spodziewany był ubytek {{percent}}%"
   },
   "closing": {
-    "batch": "Partia",
+    "batch": "Partia wyrobu",
     "batchNamedAfterDay": "Jeśli zostawisz puste, partia dostanie nazwę od dnia produkcji, np. {{example}}."
   },
   "goodBatch": {

@@ -47,7 +47,7 @@
     "resetFilters": "Limpar",
     "status": {
       "all": "Todas",
-      "draft": "Rascunho",
+      "draft": "Planejada",
       "completed": "Concluída",
       "cancelled": "Cancelada",
       "reversed": "Desfeita",
@@ -178,7 +178,7 @@
     },
     "cancelConfirm": {
       "title": "Cancelar o lote?",
-      "description": "Cancelar marca este rascunho como cancelado. Nenhum estoque será movimentado.",
+      "description": "Cancelar marca este lote como cancelado. Nenhum estoque será movimentado.",
       "confirm": "Sim, cancelar o lote",
       "keep": "Manter o lote"
     },
@@ -217,7 +217,7 @@
     "ingredients": "O que entrou neste lote",
     "emptyLines": "Nenhum ingrediente foi registrado neste lote.",
     "plannedIngredients": "Consumo planejado",
-    "plannedIngredientsHint": "O que este lote vai retirar. Nada saiu do estoque ainda. As quantidades são lidas da fórmula ao fechar o lote, então alterações na fórmula mudam um rascunho em aberto.",
+    "plannedIngredientsHint": "O que este lote vai retirar. Nada saiu do estoque ainda. As quantidades são lidas da fórmula ao fechar o lote, então alterações na fórmula mudam um lote planejado.",
     "emptyLinesPlanned": "Este lote não consumiria nada — a fórmula não tem ingredientes.",
     "cancelReason": "Motivo do cancelamento",
     "cancelReasonPlaceholder": "Motivo (opcional)…",
@@ -415,10 +415,10 @@
     "yieldConfirm": {
       "title": "Alterar o que esta fórmula produz?"
     },
-    "openDraftsChange": "Rascunhos abertos: {{number}}. A fórmula decide o que consomem ao fechar.",
-    "openDraftsUnknown": "Os rascunhos abertos consomem segundo a fórmula ao fechar; não se sabe quantos são.",
-    "openDraftsKeepPlan": "Rascunhos abertos: {{number}}. Cada um mantém a quantidade planejada; a fórmula é lida ao fechar.",
-    "openDraftsKeepPlanUnknown": "Os rascunhos abertos mantêm a quantidade planejada; a fórmula é lida ao fechar. Não se sabe quantos são.",
+    "openDraftsChange": "Lotes planejados: {{number}}. A fórmula decide o que consomem ao fechar.",
+    "openDraftsUnknown": "Os lotes planejados consomem segundo a fórmula ao fechar; não se sabe quantos são.",
+    "openDraftsKeepPlan": "Lotes planejados: {{number}}. Cada um mantém a quantidade planejada; a fórmula é lida ao fechar.",
+    "openDraftsKeepPlanUnknown": "Os lotes planejados mantêm a quantidade planejada; a fórmula é lida ao fechar. Não se sabe quantos são.",
     "unitMismatch": "A unidade desta linha não pode ser lida como a unidade de estoque do ingrediente — defina uma antes do próximo lote.",
     "typedPrice": "Preço informado",
     "typedPriceUnused": "não usado — um custo de estoque ou um preço de fornecedor responde primeiro",
@@ -579,12 +579,12 @@
     "blocked": "Não é possível criar — faltam ingredientes",
     "blockedHint": "Reponha esses ingredientes ou mude a estratégia de falta nas configurações.",
     "warnTitle": "Faltam alguns ingredientes",
-    "warnHint": "Você ainda pode criar o rascunho — a disponibilidade será verificada de novo na conclusão.",
-    "warnConfirm": "Criar mesmo assim",
+    "warnHint": "Você ainda pode planejar o lote — a disponibilidade será verificada de novo na conclusão.",
+    "warnConfirm": "Planejar mesmo assim",
     "completeShortage": "Não é possível concluir o lote — estoque insuficiente",
     "completeNeedsStock": "Só “Já produzido” salva um lote sem isso, porque ele já existe.",
     "startShortage": "Não é possível começar — faltam ingredientes",
-    "completeShortageHint": "Esses ingredientes acabaram desde que o rascunho foi criado.",
+    "completeShortageHint": "Esses ingredientes acabaram desde que o lote foi planejado.",
     "unknown_one": "{{count}} ingrediente não pode ser comparado",
     "unknown_other": "{{count}} ingredientes não podem ser comparados",
     "shortUnknown": "desconhecido",
@@ -797,7 +797,7 @@
     "portionQty": "Parte pronta",
     "portionDay": "Dia",
     "pastDayNote": "Os relatórios de estoque e valor contam os movimentos do lote no dia em que é registrado, não neste dia.",
-    "portionLot": "Lote (opcional)",
+    "portionLot": "Lote do produto fabricado (opcional)",
     "addPortion": "Adicionar uma parte pronta",
     "portionAdded": "Parte pronta adicionada ao estoque",
     "portionFailed": "Não foi possível adicionar a parte pronta",
@@ -1071,7 +1071,7 @@
     "expectedLoss": "Era esperada uma perda de {{percent}}%"
   },
   "closing": {
-    "batch": "Lote",
+    "batch": "Lote do produto fabricado",
     "batchNamedAfterDay": "Se ficar vazio, o lote recebe o nome do dia em que foi feito, por exemplo {{example}}."
   },
   "goodBatch": {

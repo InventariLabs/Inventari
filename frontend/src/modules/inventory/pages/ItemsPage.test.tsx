@@ -420,6 +420,14 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
           total: 587,
         }),
       ),
+      http.get("*/items/aggregates", () =>
+        HttpResponse.json({
+          count: 587,
+          product_count: 116,
+          total_weight: 0,
+          total_value: 0,
+        }),
+      ),
     );
 
     render(
@@ -428,7 +436,7 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
       </PageHeaderContext.Provider>,
     );
 
-    expect(await screen.findByText("587 records")).toBeInTheDocument();
+    expect(await screen.findByText(/^587 records\b/)).toBeInTheDocument();
   });
 
   it("names the products beside the records, the unit a shortage is counted in", async () => {

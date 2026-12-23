@@ -11,7 +11,7 @@
   "signOut": "Wyloguj się",
   "currencyHint": "Dotyczy całej organizacji. Możesz ją później zmienić w ustawieniach.",
   "countryLabel": "Kraj",
-  "countryHint": "Ustawia standardową stawkę podatku i reguły dla kontrahentów w dokumentach. Możesz go później zmienić w ustawieniach.",
+  "countryHint": "Ustawia standardową stawkę podatku i reguły dla partnerów w dokumentach. Możesz go później zmienić w ustawieniach.",
   "countryNone": "Nie ustawiono",
   "countryPresetLabel": "Użyj nazw i numeracji dokumentów przyjętych w kraju: {{country}}",
   "countryPresetHint": "Przyjęcia, wydania i ich numery będą zgodne z lokalną praktyką. Śledzenie wartości zostaje takie, jak ustawia je Twoja konfiguracja. Możesz to później zmienić w ustawieniach magazynu.",

@@ -840,15 +840,14 @@
     "delta": "Écart",
     "minDelta": "Vous pouvez retirer au plus {{max}}",
     "overMinDelta": "Impossible de retirer plus de {{max}}",
-    "limitByDraftCorrection": "Le brouillon de correction {{number}} retient déjà une partie de cette ligne — supprimez-le pour en retirer davantage.",
-    "limitByDraftReturn": "Le brouillon de retour {{number}} retient déjà une partie de cette ligne — supprimez-le pour en retirer davantage.",
+    "limitByDraft": "« {{number}} » retient déjà une partie de cette ligne — supprimez ce brouillon pour en retirer davantage.",
     "limitByDocument": "Le document {{number}} retient déjà une partie de cette ligne.",
     "limitOnShelf": "En stock : {{quantity}}",
     "limitHeld": "Réservé hors stock : {{quantity}}",
     "limitTaken": "Une partie de cette ligne a déjà été retirée ou n'est plus en stock.",
     "lineNotesPlaceholder": "Motif pour cette ligne",
     "creating": "Création…",
-    "created": "Correction {{number}} créée",
+    "created": "Créé : {{number}}",
     "createButton": "Créer correction ({{count}} lignes)",
     "createButton_one": "Créer correction (1 ligne)",
     "createButton_other": "Créer correction ({{count}} lignes)",
@@ -1189,14 +1188,14 @@
     "match": {
       "missing": "au moins une condition",
       "section": "Conditions de correspondance",
-      "any_hint": "Remplissez-en au moins une. La règle s'applique dès qu'une des conditions est remplie ; il n'en faut pas toutes.",
+      "any_hint": "Remplissez-en au moins une. La règle prend les marchandises qui remplissent l'une des conditions : chaque condition ajoutée l'élargit.",
       "summary_prefix": "Cette règle s'applique quand :",
       "or": "ou",
       "specificity": "Si plusieurs correspondent, la plus spécifique l'emporte : {{winner}}."
     },
     "hints": {
       "priority": "Nombre inférieur = priorité plus élevée",
-      "priority_scope": "La priorité ne départage que les règles qui correspondent avec la même spécificité.",
+      "priority_scope": "Une règle de produit passe avant celle de catégorie, puis de groupe, puis de type ; le numéro ne départage que les règles avec le même genre de condition.",
       "location_order": "La marchandise va à la première étagère où elle tient ; les étagères pleines passent la ligne à la suivante."
     },
     "actions": {
@@ -1212,12 +1211,12 @@
       "priority": "Priorité",
       "status": "Statut",
       "actions": "Actions",
-      "target": "Cible"
+      "target": "Emplacement cible"
     },
     "status": {
       "active": "Actif",
       "inactive": "Inactif",
-      "targetInactive": "Cible inactive",
+      "targetInactive": "Emplacement inactif",
       "shelfHeld": {
         "archived": "Archivé",
         "not_internal": "Emplacement virtuel",
@@ -1691,10 +1690,10 @@
     }
   },
   "costVariances": {
-    "title": "Coûts qui n'ont atteint aucun produit",
-    "subtitle": "Montants enregistrés comme écarts, avec le motif et le jour auquel ils se rapportent",
+    "title": "Écarts de coût",
+    "subtitle": "Frais de livraison qui n'ont atteint aucun produit, avec leur motif et leur jour",
     "navLabel": "Écarts de coût",
-    "sectionTitle": "Coûts qui n'ont atteint aucun produit",
+    "sectionTitle": "Écarts de coût",
     "sectionSubtitle": "Un coût qui arrive après la comptabilisation de la réception ne peut plus être réparti sur la marchandise : une partie peut déjà être partie. Enregistrez-le ici : il est conservé avec son motif, listé, et n'entre jamais dans la valeur du stock.",
     "reasonLabel": "Motif",
     "dayLabel": "Jour concerné",
@@ -1703,8 +1702,9 @@
     "removeLabel": "Supprimer cet écart",
     "total": "Total",
     "loadFailed": "Les écarts de coût n'ont pas pu être chargés.",
-    "empty": "Aucun coût n'a été enregistré comme écart.",
-    "notValued": "Ces montants n'entrent dans aucune valeur de stock : aucun rapport ne les ajoute à ce que valent les étagères. Chacun est le chiffre et le motif pour lequel il n'a pas été réparti sur la marchandise.",
+    "empty": "Aucun écart de coût",
+    "emptyHint": "Un frais qui arrive après la comptabilisation d'une réception s'enregistre sur cette réception.",
+    "notValued": "Ces montants n'entrent pas dans la valeur du stock.",
     "columns": {
       "date": "Date",
       "document": "Réception",
@@ -1840,7 +1840,7 @@
     "receiveDelivery": "Réceptionner la livraison",
     "produce": "Fabriquer",
     "count": "Compter",
-    "unassigned": "Personne",
+    "unassigned": "Non attribué",
     "assignTo": "Confier à quelqu'un : {{task}}",
     "markDone": "Marquer comme fait : {{task}}",
     "deleteTask": "Supprimer la tâche : {{task}}",
@@ -2057,7 +2057,6 @@
     "phone": {
       "greeting": "Bonjour, {{name}}",
       "tasksTitle": "Mon travail aujourd'hui",
-      "allTasksTitle": "Travail du jour",
       "tasksOrder": "dans l'ordre"
     },
     "todo": {
@@ -2073,7 +2072,7 @@
       "error": "Les entrées du jour n'ont pas pu être chargées."
     },
     "readOnly": {
-      "title": "Travail du jour",
+      "title": "À faire",
       "subtitle": "Ce qui attend et ce qui s'est passé aujourd'hui."
     }
   },

@@ -11,7 +11,7 @@
   "signOut": "Abmelden",
   "currencyHint": "Gilt für die gesamte Organisation. Sie lässt sich später in den Einstellungen ändern.",
   "countryLabel": "Land",
-  "countryHint": "Legt den Standardsteuersatz und die Regeln für Geschäftspartner Ihrer Belege fest. Es lässt sich später in den Einstellungen ändern.",
+  "countryHint": "Legt den Standardsteuersatz und die Regeln für Partner in Ihren Belegen fest. Es lässt sich später in den Einstellungen ändern.",
   "countryNone": "Nicht festgelegt",
   "countryPresetLabel": "Dokumentnamen und Nummerierung wie in {{country}} üblich verwenden",
   "countryPresetHint": "Wareneingänge, Warenausgänge und ihre Nummern folgen der örtlichen Praxis. Die Wertverfolgung bleibt so, wie Ihre Einrichtung sie vorsieht. Sie können dies später in den Lagereinstellungen ändern.",

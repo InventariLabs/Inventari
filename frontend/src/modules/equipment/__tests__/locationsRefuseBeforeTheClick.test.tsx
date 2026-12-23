@@ -138,7 +138,7 @@ describe("deleting a location that holds something", () => {
     });
 
     const refused = screen.getByRole("button", {
-      name: /Cannot delete: 3 records/,
+      name: /Cannot delete: 3 assets/,
     });
 
     expect(refused).toHaveAttribute("aria-disabled", "true");
@@ -149,11 +149,11 @@ describe("deleting a location that holds something", () => {
     await screen.findByText("Desk 14");
 
     await userEvent.click(
-      screen.getByRole("button", { name: /Cannot delete: 3 records/ }),
+      screen.getByRole("button", { name: /Cannot delete: 3 assets/ }),
     );
 
     expect(toast.info).toHaveBeenCalledWith(
-      expect.stringContaining("Cannot delete: 3 records"),
+      expect.stringContaining("Cannot delete: 3 assets"),
     );
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -282,9 +282,12 @@ describe("deleting a location that holds something", () => {
 
     // A disabled button with the reason in a tooltip still leaves the reader
     // guessing what is in there. The count speaks for what this screen
-    // lists — and the row calls it by the name the delete conversation
-    // uses, not by a private second noun.
-    expect(screen.getByText("3 records here")).toBeInTheDocument();
+    // lists — and the row and the delete refusal both call it by the name
+    // the rest of the module uses.
+    expect(screen.getByText("3 assets here")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Cannot delete: 3 assets/ }),
+    ).toHaveAttribute("aria-disabled", "true");
   });
 });
 

@@ -1452,7 +1452,7 @@ class TestPOLifecycle:
         assert response.status_code == status.HTTP_200_OK
         # The print sets some labels in capitals; the words are what is checked.
         text = _extract_pdf_text(response.content).casefold()
-        assert 'zamówienie zakupowe' in text
+        assert 'zamówienie zakupu' in text
         assert 'dostawca' in text
         # The VAT column prints the line rate, not 0.00%.
         assert '23,00%' in text

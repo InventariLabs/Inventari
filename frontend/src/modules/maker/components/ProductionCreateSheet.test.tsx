@@ -314,7 +314,7 @@ describe("ProductionCreateSheet — shortage strategy flows", () => {
     expect(screen.getByText("Some ingredients are short")).toBeInTheDocument();
 
     // Confirm → re-POST with confirm_shortage=true.
-    fireEvent.click(screen.getByRole("button", { name: "Create anyway" }));
+    fireEvent.click(screen.getByRole("button", { name: "Plan anyway" }));
     expect(mocks.mutate).toHaveBeenCalledTimes(2);
     expect(mocks.mutate.mock.calls[1][0].confirm_shortage).toBe(true);
     expect(mocks.navigate).toHaveBeenCalledWith("/maker/production/order-1");
@@ -345,9 +345,9 @@ describe("ProductionCreateSheet — shortage strategy flows", () => {
     expect(
       screen.getByText("Cannot create — ingredients missing"),
     ).toBeInTheDocument();
-    // BLOCK offers no "Create anyway" action.
+    // BLOCK offers no "Plan anyway" action.
     expect(
-      screen.queryByRole("button", { name: "Create anyway" }),
+      screen.queryByRole("button", { name: "Plan anyway" }),
     ).not.toBeInTheDocument();
 
     // Closing the modal must not retry the create.

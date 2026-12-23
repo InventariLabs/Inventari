@@ -20,7 +20,7 @@
     "clear_tags": "Limpiar",
     "show_more_tags": "Mostrar todas las etiquetas",
     "show_less_tags": "Mostrar menos",
-    "ready_to_cook": "Listas para cocinar ({{total}})",
+    "ready_to_cook": "Puedo cocinar ({{total}})",
     "almost_ready": "Casi listas ({{total}})",
     "sort_newest": "Modificadas recientemente",
     "sort_name": "Nombre A-Z",

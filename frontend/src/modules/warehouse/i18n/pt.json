@@ -840,15 +840,14 @@
     "delta": "Alteração",
     "minDelta": "Você pode remover até {{max}}",
     "overMinDelta": "Não é possível remover mais de {{max}}",
-    "limitByDraftCorrection": "O rascunho de correção {{number}} já ocupa parte desta linha — elimine-o para retirar mais.",
-    "limitByDraftReturn": "O rascunho de devolução {{number}} já ocupa parte desta linha — elimine-o para retirar mais.",
+    "limitByDraft": "“{{number}}” já ocupa parte desta linha — elimine esse rascunho para retirar mais.",
     "limitByDocument": "O documento {{number}} já ocupa parte desta linha.",
     "limitOnShelf": "Em stock: {{quantity}}",
     "limitHeld": "Reservado fora do stock: {{quantity}}",
     "limitTaken": "Parte desta linha já foi retirada ou já não está em stock.",
     "lineNotesPlaceholder": "Motivo desta linha",
     "creating": "Criando…",
-    "created": "Correção {{number}} criada",
+    "created": "Criado: {{number}}",
     "createButton": "Criar correção ({{count}} linhas)",
     "createButton_one": "Criar correção (1 linha)",
     "createButton_other": "Criar correção ({{count}} linhas)",
@@ -1189,14 +1188,14 @@
     "match": {
       "missing": "pelo menos uma condição",
       "section": "Condições de correspondência",
-      "any_hint": "Preencha pelo menos uma. A regra se aplica quando qualquer uma destas corresponde; não são necessárias todas.",
+      "any_hint": "Preencha pelo menos uma. A regra abrange as mercadorias que atendem a qualquer uma das condições: cada condição adicionada a amplia.",
       "summary_prefix": "Esta regra é aplicada quando:",
       "or": "ou",
       "specificity": "Se mais de uma corresponder, vence a mais específica: {{winner}}."
     },
     "hints": {
       "priority": "Número menor = prioridade maior",
-      "priority_scope": "A prioridade só desempata regras que correspondem com a mesma especificidade.",
+      "priority_scope": "Uma regra de produto vale antes da de categoria, depois da de grupo e da de tipo; o número só decide entre regras com a mesma espécie de condição.",
       "location_order": "As mercadorias vão para a primeira prateleira em que couberem; prateleiras cheias passam a linha para a seguinte."
     },
     "actions": {
@@ -1212,12 +1211,12 @@
       "priority": "Prioridade",
       "status": "Status",
       "actions": "Ações",
-      "target": "Destino"
+      "target": "Local de destino"
     },
     "status": {
       "active": "Ativa",
       "inactive": "Inativa",
-      "targetInactive": "Destino inativo",
+      "targetInactive": "Local inativo",
       "shelfHeld": {
         "archived": "Arquivado",
         "not_internal": "Local virtual",
@@ -1691,10 +1690,10 @@
     }
   },
   "costVariances": {
-    "title": "Custos que não chegaram a nenhum produto",
-    "subtitle": "Valores registrados como desvios, com o motivo e o dia a que pertencem",
+    "title": "Desvios de custo",
+    "subtitle": "Custos de entrega que não chegaram a nenhum produto, com o motivo e o dia",
     "navLabel": "Desvios de custo",
-    "sectionTitle": "Custos que não chegaram a nenhum produto",
+    "sectionTitle": "Desvios de custo",
     "sectionSubtitle": "Um custo que chega depois do lançamento do recebimento não pode ser rateado entre as mercadorias — parte delas pode já ter saído. Registre-o aqui: ele fica guardado com o motivo, aparece na lista e nunca entra no valor do estoque.",
     "reasonLabel": "Motivo",
     "dayLabel": "Dia a que pertence",
@@ -1703,8 +1702,9 @@
     "removeLabel": "Remover este desvio",
     "total": "Total",
     "loadFailed": "Não foi possível carregar os desvios de custo.",
-    "empty": "Nenhum custo foi registrado como desvio.",
-    "notValued": "Estes valores não fazem parte de nenhum valor de estoque: nenhum relatório os soma ao que valem as prateleiras. Cada um é o número e o motivo pelo qual não foi rateado entre as mercadorias.",
+    "empty": "Nenhum desvio de custo",
+    "emptyHint": "Um custo que chega depois de o recebimento ser lançado é registrado nesse recebimento.",
+    "notValued": "Estes valores não fazem parte do valor do estoque.",
     "columns": {
       "date": "Data",
       "document": "Recebimento",
@@ -1832,7 +1832,7 @@
     "receiveDelivery": "Receber entrega",
     "produce": "Produzir",
     "count": "Contar",
-    "unassigned": "Ninguém",
+    "unassigned": "Sem responsável",
     "assignTo": "Atribuir a alguém: {{task}}",
     "markDone": "Marcar como concluída: {{task}}",
     "deleteTask": "Excluir tarefa: {{task}}",
@@ -2057,7 +2057,6 @@
     "phone": {
       "greeting": "Olá, {{name}}",
       "tasksTitle": "Meu trabalho de hoje",
-      "allTasksTitle": "Trabalho de hoje",
       "tasksOrder": "em ordem"
     },
     "todo": {
@@ -2073,7 +2072,7 @@
       "error": "Não foi possível carregar os lançamentos de hoje."
     },
     "readOnly": {
-      "title": "Trabalho de hoje",
+      "title": "A fazer",
       "subtitle": "O que está pendente e o que aconteceu hoje."
     }
   },

@@ -447,41 +447,35 @@ export function PutawayRuleEditorDialog({
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                {/* The shared control owns the label wiring: the hand-rolled
-                    `<label>` here had no `htmlFor`, so the field was announced
-                    as a spinbutton with no name and clicking the word did
-                    nothing. */}
-                <Input
-                  label={t("putaway.fields.priority", "Priority")}
-                  type="number"
-                  min={0}
-                  value={form.priority}
-                  onChange={(e) => set("priority", e.target.value)}
-                />
-                <p className="text-xs text-on-secondary">
-                  {t(
-                    "putaway.hints.priority",
-                    "Lower number = higher priority",
-                  )}
-                  {". "}
-                  {t(
-                    "putaway.hints.priority_scope",
-                    "Priority only decides between rules of the same specificity.",
-                  )}
-                </p>
-              </div>
-              <div className="flex items-end pb-6">
-                {/* The shared control owns the label wiring and the focus ring
-             a hand-rolled `<input type="checkbox">` did not. */}
-                <Checkbox
-                  checked={form.is_active}
-                  onChange={(e) => set("is_active", e.target.checked)}
-                  label={t("putaway.fields.active", "Active")}
-                />
-              </div>
+            <div className="space-y-1.5">
+              {/* The shared control owns the label wiring: the hand-rolled
+                  `<label>` here had no `htmlFor`, so the field was announced
+                  as a spinbutton with no name and clicking the word did
+                  nothing. */}
+              <Input
+                label={t("putaway.fields.priority", "Priority")}
+                type="number"
+                min={0}
+                value={form.priority}
+                onChange={(e) => set("priority", e.target.value)}
+              />
+              <p className="text-xs text-on-secondary">
+                {t("putaway.hints.priority", "Lower number = higher priority")}
+                {". "}
+                {t(
+                  "putaway.hints.priority_scope",
+                  "A product rule beats a category rule, then a group, then a type; the number only decides between rules with the same kind of condition.",
+                )}
+              </p>
             </div>
+
+            {/* The shared control owns the label wiring and the focus ring
+                a hand-rolled `<input type="checkbox">` did not. */}
+            <Checkbox
+              checked={form.is_active}
+              onChange={(e) => set("is_active", e.target.checked)}
+              label={t("putaway.fields.active", "Active")}
+            />
           </div>
 
           {(error || serverError) && (

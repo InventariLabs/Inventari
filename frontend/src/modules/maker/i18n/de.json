@@ -47,7 +47,7 @@
     "resetFilters": "Zurücksetzen",
     "status": {
       "all": "Alle",
-      "draft": "Entwurf",
+      "draft": "Geplant",
       "completed": "Abgeschlossen",
       "cancelled": "Storniert",
       "reversed": "Zurückgenommen",
@@ -178,7 +178,7 @@
     },
     "cancelConfirm": {
       "title": "Charge stornieren?",
-      "description": "Stornierung markiert den Entwurf als storniert. Keine Bestandsänderung.",
+      "description": "Stornierung markiert die Charge als storniert. Keine Bestandsänderung.",
       "confirm": "Ja, Charge stornieren",
       "keep": "Charge behalten"
     },
@@ -217,7 +217,7 @@
     "ingredients": "Was in diese Charge ging",
     "emptyLines": "Für diese Charge wurden keine Zutaten erfasst.",
     "plannedIngredients": "Geplanter Verbrauch",
-    "plannedIngredientsHint": "So viel wird die Charge entnehmen. Noch hat nichts das Lager verlassen. Die Mengen werden erst beim Abschluss aus der Formel gelesen — Änderungen an der Formel wirken sich auf offene Entwürfe aus.",
+    "plannedIngredientsHint": "So viel wird die Charge entnehmen. Noch hat nichts das Lager verlassen. Die Mengen werden erst beim Abschluss aus der Formel gelesen — Änderungen an der Formel wirken sich auf geplante Chargen aus.",
     "emptyLinesPlanned": "Diese Charge würde nichts verbrauchen — ihre Formel nennt keine Zutaten.",
     "cancelReason": "Stornogrund",
     "cancelReasonPlaceholder": "Grund (optional)…",
@@ -427,10 +427,10 @@
     "yieldConfirm": {
       "title": "Ändern, was diese Formel ergibt?"
     },
-    "openDraftsChange": "Offene Entwürfe: {{number}}. Die Formel bestimmt, was sie beim Abschluss verbrauchen.",
-    "openDraftsUnknown": "Offene Entwürfe verbrauchen beim Abschluss nach der Formel; wie viele es sind, ist nicht bekannt.",
-    "openDraftsKeepPlan": "Offene Entwürfe: {{number}}. Jeder behält die geplante Menge; die Formel wird beim Abschluss gelesen.",
-    "openDraftsKeepPlanUnknown": "Offene Entwürfe behalten die geplante Menge; die Formel wird beim Abschluss gelesen. Wie viele es sind, ist nicht bekannt.",
+    "openDraftsChange": "Geplante Chargen: {{number}}. Die Formel bestimmt, was sie beim Abschluss verbrauchen.",
+    "openDraftsUnknown": "Geplante Chargen verbrauchen beim Abschluss nach der Formel; wie viele es sind, ist nicht bekannt.",
+    "openDraftsKeepPlan": "Geplante Chargen: {{number}}. Jede behält die geplante Menge; die Formel wird beim Abschluss gelesen.",
+    "openDraftsKeepPlanUnknown": "Geplante Chargen behalten die geplante Menge; die Formel wird beim Abschluss gelesen. Wie viele es sind, ist nicht bekannt.",
     "perKgOfClasses": "{{qty}} je kg aller Klassen",
     "classLabel": "Klasse (optional)",
     "classPlaceholder": "z. B. Klasse I",
@@ -579,12 +579,12 @@
     "blocked": "Erstellung nicht möglich — Zutaten fehlen",
     "blockedHint": "Füllen Sie diese Zutaten auf oder ändern Sie die Strategie in den Einstellungen.",
     "warnTitle": "Einige Zutaten fehlen",
-    "warnHint": "Sie können den Entwurf dennoch erstellen — die Verfügbarkeit wird beim Abschluss erneut geprüft.",
-    "warnConfirm": "Trotzdem erstellen",
+    "warnHint": "Sie können die Charge dennoch planen — die Verfügbarkeit wird beim Abschluss erneut geprüft.",
+    "warnConfirm": "Trotzdem planen",
     "completeShortage": "Charge kann nicht abgeschlossen werden — Bestand reicht nicht",
     "completeNeedsStock": "Nur „Schon hergestellt“ speichert eine Charge ohne diese Menge, denn sie ist schon fertig.",
     "startShortage": "Start nicht möglich — zu wenig Zutaten",
-    "completeShortageHint": "Diese Zutaten sind seit der Erstellung des Entwurfs ausgelaufen.",
+    "completeShortageHint": "Diese Zutaten sind seit der Planung der Charge ausgegangen.",
     "unknown_one": "{{count}} Zutat ist nicht vergleichbar",
     "unknown_other": "{{count}} Zutaten sind nicht vergleichbar",
     "shortUnknown": "unbekannt",
@@ -713,7 +713,7 @@
     "portionQty": "Fertiger Teil",
     "portionDay": "Tag",
     "pastDayNote": "Bestands- und Wertauswertungen zählen die Bewegungen der Charge an dem Tag, an dem sie erfasst wird, nicht an diesem Tag.",
-    "portionLot": "Charge (optional)",
+    "portionLot": "Charge des Erzeugnisses (optional)",
     "addPortion": "Fertigen Teil hinzufügen",
     "portionAdded": "Fertiger Teil eingelagert",
     "portionFailed": "Der fertige Teil konnte nicht hinzugefügt werden",
@@ -1071,7 +1071,7 @@
     "expectedLoss": "Erwartet war ein Verlust von {{percent}}%"
   },
   "closing": {
-    "batch": "Charge",
+    "batch": "Charge des Erzeugnisses",
     "batchNamedAfterDay": "Leer gelassen, wird die Charge nach dem Herstellungstag benannt, etwa {{example}}."
   },
   "goodBatch": {

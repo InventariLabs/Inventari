@@ -490,7 +490,7 @@
       },
       "standing": {
         "title": "Ustaw zamówienia stałe",
-        "body": "Na karcie Sprzedaż kontrahenta wpisz, co bierze i jak często. Zamówienie powstaje w swoim dniu, potwierdzone albo jako oferta — zgodnie z warunkami klienta. Plan produkcji pokazuje, co nadchodzi."
+        "body": "Na karcie Sprzedaż partnera wpisz, co bierze i jak często. Zamówienie powstaje w swoim dniu, potwierdzone albo jako oferta — zgodnie z warunkami klienta. Plan produkcji pokazuje, co nadchodzi."
       }
     },
     "rulesTitle": "Warto wiedzieć",
@@ -674,7 +674,7 @@
     "title": "Zamówienia stałe",
     "add": "Nowe zamówienie stałe",
     "editTitle": "Zamówienie stałe",
-    "none": "Ten kontrahent nie ma zamówień stałych.",
+    "none": "Ten partner nie ma zamówień stałych.",
     "hint": "W każdym terminie powstaje zamówienie w cenach z tego dnia.",
     "every": "Co ile",
     "unit": "Jednostka",

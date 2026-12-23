@@ -77,7 +77,7 @@
     },
     "webhooks": {
       "name": "Webhooks",
-      "description": "Ausgehende HTTP-Benachrichtigungen über Ereignisse in Ihrem Arbeitsbereich."
+      "description": "Ausgehende HTTP-Benachrichtigungen über Ereignisse in Ihrer Organisation."
     },
     "api_keys": {
       "name": "API-Schlüssel",
@@ -101,7 +101,7 @@
     },
     "mcp_server": {
       "name": "MCP-Server",
-      "description": "Lassen Sie einen KI-Agenten über das Model Context Protocol mit diesem Arbeitsbereich arbeiten — mit einem Schlüssel, der nur sieht, was er darf."
+      "description": "Lassen Sie einen KI-Agenten über das Model Context Protocol mit dieser Organisation arbeiten — mit einem Schlüssel, der nur sieht, was er darf."
     }
   },
   "config": {

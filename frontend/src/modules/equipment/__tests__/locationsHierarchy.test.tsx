@@ -167,16 +167,28 @@ describe("equipment locations and the hierarchy they live in", () => {
     render(<EquipmentLocationsPage />, { wrapper: createWrapper() });
     await screen.findByText("Server room");
 
-    // Two rows hold four records: the location itself, and the site counting
-    // its subtree. Both refuse.
-    const refused = await screen.findAllByRole("button", {
+    // Two rows hold four of them: the room itself, which holds assets only,
+    // and the site counting its subtree, where the number is not all assets.
+    const assetsOnly = await screen.findByRole("button", {
+      name: /Cannot delete: 4 assets/,
+    });
+    const mixed = await screen.findByRole("button", {
       name: /Cannot delete: 4 records/,
     });
 
-    expect(refused).toHaveLength(2);
-    for (const button of refused) {
+    for (const button of [assetsOnly, mixed]) {
       expect(button).toHaveAttribute("aria-disabled", "true");
     }
+    expect(
+      screen.getAllByRole("button", { name: /Cannot delete/ }),
+    ).toHaveLength(2);
+    // Each refusal stands on its own row.
+    const rowOf = (name: string) =>
+      screen.getByText(name).closest("div[class*='flex']")?.parentElement;
+    expect(rowOf("Server room")).toContainElement(assetsOnly);
+    expect(rowOf("Warsaw office")).toContainElement(mixed);
+    expect(rowOf("Server room")).not.toContainElement(mixed);
+    expect(rowOf("Warsaw office")).not.toContainElement(assetsOnly);
   });
 
   it("still deletes an empty one", async () => {

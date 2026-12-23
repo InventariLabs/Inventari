@@ -44,6 +44,17 @@ const props = {
   getCategoryName: () => "",
 };
 
+describe("taking a unit off at a location", () => {
+  it.each([
+    ["table", StorageItemsTable],
+    ["cards", StorageItemsCards],
+  ])("wears the product list's minus icon in the %s", (_view, View) => {
+    render(<View {...props} />);
+    const button = screen.getByRole("button", { name: "Remove" });
+    expect(button.querySelector("svg")).toHaveClass("lucide-circle-minus");
+  });
+});
+
 describe("StorageItemsTable date column", () => {
   it("keeps the column headings on one line", () => {
     render(<StorageItemsTable {...props} />);

@@ -79,7 +79,7 @@
       "categories_read": "Ler a lista de categorias",
       "locations_read": "Ler locais",
       "org_read": "Ler os detalhes da organização",
-      "org_settings_write": "Administrar a organização: conexões de IA, modelos de documentos de equipamentos, a nomenclatura de SKU de toda a organização e o registro de chaves de API"
+      "org_settings_write": "Alterar configurações da organização: conexões de IA, modelos de documentos de equipamentos, a nomenclatura de SKU de toda a organização e o registro de chaves de API"
     },
     "loadFailed": "Não foi possível carregar o que uma chave pode fazer."
   },

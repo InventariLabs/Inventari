@@ -231,7 +231,7 @@
         "readOnly": "read only"
       },
       "memberRoleGroups": {
-        "builtin": "Built-in levels",
+        "builtin": "Built-in roles",
         "custom": "Custom roles",
         "customBadge": "Custom"
       },
@@ -1032,7 +1032,7 @@
     },
     "rbac": {
       "builtInBadge": "Built-in",
-      "builtInNote": "Built-in levels are the same in every organization, so their permissions are read-only. To grant a different set, create a role of your own:",
+      "builtInNote": "Built-in roles are the same in every organization, so their permissions are read-only. To grant a different set, create a role of your own:",
       "carriedPermissions": "This role also holds {{n}} permissions from modules that are switched off. They are kept as they are.",
       "missingReads": "This role grants actions in modules whose lists it cannot read: add “{{permissions}}”, or a member will see these modules and a refusal on every list. You can still save it as it is.",
       "countColumn": "Permissions",
@@ -1040,7 +1040,7 @@
       "createHint": "You will choose the permissions in the next step.",
       "createRole": "Create role",
       "createSuccess": "Role created.",
-      "deleteBlocked": "These people still hold this role. Give them another role on the members list first — deleting it now would drop them back to their built-in level, which for a role that narrows access means more, not less.",
+      "deleteBlocked": "These people still hold this role. Give them another role on the members list first — deleting it now would drop them back to their built-in role, which for a role that narrows access means more, not less.",
       "deleteError": "Failed to delete the role.",
       "deleteMessage": "Nobody holds this role, so nothing changes for anyone.",
       "deleteSuccess": "Role deleted.",
@@ -1275,8 +1275,8 @@
     "locationCount_other": "{{count}} locations",
     "recordCount_one": "{{count}} record",
     "recordCount_other": "{{count}} records",
-    "recordCountMore_one": "more than {{count}} record",
-    "recordCountMore_other": "more than {{count}} records",
+    "productCount_other": "{{count}} products",
+    "productCount_one": "{{count}} product",
     "journal": {
       "title": "Recent moves",
       "link": "Journal",

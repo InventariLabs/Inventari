@@ -204,5 +204,5 @@ class TestPoImportGuardsInReadersLanguage:
             )
 
         assert str(refusal.value) == (
-            'Można importować linie tylko do zamówienia zakupowego w wersji ROBOCZEJ'
+            'Można importować pozycje tylko do zamówienia zakupu w wersji ROBOCZEJ'
         )

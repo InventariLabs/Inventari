@@ -172,9 +172,7 @@ export function StorageProductsTab({
         <EmptyState
           icon={PackageOpen}
           title={t("locations:products.noneHere")}
-          description={t("locations:products.insideDescription", {
-            count: recordsInside,
-          })}
+          description={t("locations:products.insideDescription")}
           primaryAction={
             <EmptyStateAction
               label={t("locations:products.includeInside")}

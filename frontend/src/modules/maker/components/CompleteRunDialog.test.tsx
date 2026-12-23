@@ -123,6 +123,14 @@ describe("closing a run asks what it needs", () => {
     expect(hint.textContent).not.toContain("..");
   });
 
+  it("calls the goods' batch by a name the run does not already wear", () => {
+    openDialog();
+
+    expect(screen.getByLabelText("Output batch")).toBe(
+      screen.getByTestId("maker-complete-batch"),
+    );
+  });
+
   it("opens on the run's batch and sends it", async () => {
     openDialog({ ...order, output_lot_name: "Barn smoke" } as ProductionOrder);
 

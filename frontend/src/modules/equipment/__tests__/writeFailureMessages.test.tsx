@@ -67,11 +67,11 @@ const CASES = [
     message: "Failed to return the asset",
   },
   {
-    name: "service entry",
+    name: "maintenance entry",
     handler: http.post("/api/v1/equipment/maintenance", serverError),
     hook: useCreateMaintenanceLog,
     vars: { item_id: "i-1", maintenance_type: "REPAIR", title: "Fan" },
-    message: "Failed to add the service entry",
+    message: "Failed to add the maintenance entry",
   },
   {
     name: "bulk return",

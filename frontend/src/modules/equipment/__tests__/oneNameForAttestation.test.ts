@@ -44,6 +44,9 @@ const ACTIVE = {
   pt: /^ativa$/i,
 };
 
+/** Strings about a stock take, which is a different thing with its own name. */
+const ABOUT_STOCK_TAKES = ["list.purge_blocked_stock_takes"];
+
 /** What it must no longer be called. */
 const FORBIDDEN = {
   en: /campaign|audit/i,
@@ -67,8 +70,9 @@ function leaves(node: unknown, prefix: string[] = []): Array<[string, string]> {
 describe("the attestation has one name in every language", () => {
   it.each(Object.keys(CATALOGS))("%s says nothing about campaigns", (lang) => {
     const forbidden = FORBIDDEN[lang as keyof typeof FORBIDDEN];
-    const offenders = leaves(CATALOGS[lang]).filter(([, value]) =>
-      forbidden.test(value),
+    const offenders = leaves(CATALOGS[lang]).filter(
+      ([key, value]) =>
+        !ABOUT_STOCK_TAKES.includes(key) && forbidden.test(value),
     );
 
     expect(offenders).toEqual([]);

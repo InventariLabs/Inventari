@@ -840,15 +840,14 @@
     "delta": "Cambio",
     "minDelta": "Puedes quitar como máximo {{max}}",
     "overMinDelta": "No se puede quitar más de {{max}}",
-    "limitByDraftCorrection": "El borrador de corrección {{number}} ya ocupa parte de esta línea; elimínalo para quitar más.",
-    "limitByDraftReturn": "El borrador de devolución {{number}} ya ocupa parte de esta línea; elimínalo para quitar más.",
+    "limitByDraft": "«{{number}}» ya ocupa parte de esta línea; elimina ese borrador para quitar más.",
     "limitByDocument": "El documento {{number}} ya ocupa parte de esta línea.",
     "limitOnShelf": "En existencias: {{quantity}}",
     "limitHeld": "Apartado fuera del stock: {{quantity}}",
     "limitTaken": "Parte de esta línea ya se retiró o ya no está en existencias.",
     "lineNotesPlaceholder": "Motivo de esta línea",
     "creating": "Creando…",
-    "created": "Corrección {{number}} creada",
+    "created": "Creado: {{number}}",
     "createButton": "Crear corrección ({{count}} líneas)",
     "createButton_one": "Crear corrección (1 línea)",
     "createButton_other": "Crear corrección ({{count}} líneas)",
@@ -1189,14 +1188,14 @@
     "match": {
       "missing": "al menos una condición",
       "section": "Condiciones de coincidencia",
-      "any_hint": "Rellene al menos una. La regla se aplica cuando se cumple cualquiera de estas condiciones; no hacen falta todas.",
+      "any_hint": "Rellena al menos una. La regla toma la mercancía que cumple cualquiera de las condiciones: cada condición que añadas la amplía.",
       "summary_prefix": "Esta regla se aplica cuando:",
       "or": "o",
       "specificity": "Si coincide más de una, gana la más específica: {{winner}}."
     },
     "hints": {
       "priority": "Número menor = mayor prioridad",
-      "priority_scope": "La prioridad solo desempata entre reglas que coinciden con la misma especificidad.",
+      "priority_scope": "Una regla de producto prevalece sobre la de categoría, luego la de grupo y la de tipo; el número solo decide entre reglas con la misma clase de condición.",
       "location_order": "La mercancía va a la primera ubicación donde cabe; las ubicaciones llenas pasan la línea a la siguiente."
     },
     "actions": {
@@ -1212,12 +1211,12 @@
       "priority": "Prioridad",
       "status": "Estado",
       "actions": "Acciones",
-      "target": "Destino"
+      "target": "Ubicación destino"
     },
     "status": {
       "active": "Activo",
       "inactive": "Inactivo",
-      "targetInactive": "Destino inactivo",
+      "targetInactive": "Ubicación inactiva",
       "shelfHeld": {
         "archived": "Archivada",
         "not_internal": "Ubicación virtual",
@@ -1691,10 +1690,10 @@
     }
   },
   "costVariances": {
-    "title": "Costes que no llegaron a ningún producto",
-    "subtitle": "Importes registrados como desviaciones, con el motivo y el día al que pertenecen",
+    "title": "Desviaciones de coste",
+    "subtitle": "Costes de entrega que no llegaron a ningún producto, con su motivo y su día",
     "navLabel": "Desviaciones de coste",
-    "sectionTitle": "Costes que no llegaron a ningún producto",
+    "sectionTitle": "Desviaciones de coste",
     "sectionSubtitle": "Un coste que llega después de contabilizar la entrada no se puede repartir entre la mercancía: parte puede haber salido ya. Regístralo aquí: se guarda con su motivo, aparece en la lista y nunca pasa a formar parte del valor del stock.",
     "reasonLabel": "Motivo",
     "dayLabel": "Día al que corresponde",
@@ -1703,8 +1702,9 @@
     "removeLabel": "Quitar esta desviación",
     "total": "Total",
     "loadFailed": "No se pudieron cargar las desviaciones de coste.",
-    "empty": "Ningún coste se ha registrado como desviación.",
-    "notValued": "Estos importes no forman parte de ningún valor del stock: ningún informe los suma a lo que valen las estanterías. Cada uno es la cifra y el motivo por el que no se repartió entre la mercancía.",
+    "empty": "Sin desviaciones de coste",
+    "emptyHint": "Un coste que llega después de contabilizar una recepción se registra en esa recepción.",
+    "notValued": "Estos importes no forman parte del valor del stock.",
     "columns": {
       "date": "Fecha",
       "document": "Entrada",
@@ -1840,7 +1840,7 @@
     "receiveDelivery": "Recibir la entrega",
     "produce": "Fabricar",
     "count": "Contar",
-    "unassigned": "Nadie",
+    "unassigned": "Sin asignar",
     "assignTo": "Asignar a alguien: {{task}}",
     "markDone": "Marcar como hecha: {{task}}",
     "deleteTask": "Eliminar la tarea: {{task}}",
@@ -2057,7 +2057,6 @@
     "phone": {
       "greeting": "Hola, {{name}}",
       "tasksTitle": "Mi trabajo de hoy",
-      "allTasksTitle": "Trabajo de hoy",
       "tasksOrder": "en orden"
     },
     "todo": {
@@ -2073,7 +2072,7 @@
       "error": "No se pudieron cargar las entradas de hoy."
     },
     "readOnly": {
-      "title": "Trabajo de hoy",
+      "title": "Por hacer",
       "subtitle": "Lo que está pendiente y lo que ha pasado hoy."
     }
   },

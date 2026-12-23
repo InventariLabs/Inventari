@@ -617,6 +617,7 @@ function DocumentWriteOffsSection({
   formatReason: (code: string) => string;
   formatDate: (dateStr: string | null) => string;
 }) {
+  const { t } = useTranslation("warehouse");
   if (!writeOffs || writeOffs.length === 0) return null;
   return (
     <Card className="p-4 sm:p-6 space-y-3">
@@ -632,7 +633,7 @@ function DocumentWriteOffsSection({
                 to={`/warehouse/documents/${writeOff.id}`}
                 className="text-xs font-mono font-medium text-on-primary hover:underline shrink-0"
               >
-                {writeOff.number}
+                {documentTitle(t, writeOff)}
               </Link>
               {writeOff.created_at && (
                 <span className="text-xs text-on-secondary shrink-0">

@@ -115,7 +115,7 @@ describe("RecipesPage — the cook tab keeps its promise", () => {
     await openTheCookTab();
 
     await waitFor(() => {
-      expect(screen.getByText("Ready to cook (1)")).toBeInTheDocument();
+      expect(screen.getByText("I can cook (1)")).toBeInTheDocument();
     });
     const almost = screen.getByText("Nearly there (1)");
 

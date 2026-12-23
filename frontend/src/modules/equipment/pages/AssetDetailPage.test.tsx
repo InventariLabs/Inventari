@@ -414,7 +414,7 @@ describe("AssetDetailPage — changing the status", () => {
       await screen.findByRole("tab", { name: "Maintenance" }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "End service" }),
+      await screen.findByRole("button", { name: "End maintenance" }),
     );
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Status changed to Available"),
@@ -571,7 +571,7 @@ describe("AssetDetailPage — an archived card", () => {
       screen.queryByRole("button", { name: "Add Entry" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "End service" }),
+      screen.queryByRole("button", { name: "End maintenance" }),
     ).not.toBeInTheDocument();
   });
 

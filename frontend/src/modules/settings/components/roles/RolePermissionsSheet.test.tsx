@@ -132,7 +132,7 @@ describe("RolePermissionsSheet — deleting and renaming", () => {
     await openMenu(user);
     await user.click(await screen.findByRole("button", { name: /delete/i }));
 
-    expect(await screen.findByText(/built-in level/i)).toBeInTheDocument();
+    expect(await screen.findByText(/built-in role/i)).toBeInTheDocument();
   });
 
   it("deletes a role nobody holds", async () => {
