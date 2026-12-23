@@ -167,7 +167,6 @@ export default function InventoryPeriodPanel() {
               // A month that was closed and then unlocked looks different from
               // one nobody has touched.
               const wasReopened = !isClosed && !!period?.reopened_at;
-              const action = isClosed ? "reopen" : "close";
 
               return (
                 <div
@@ -215,7 +214,7 @@ export default function InventoryPeriodPanel() {
                           setConfirmAction({
                             year: selectedYear,
                             month,
-                            action,
+                            action: isClosed ? "reopen" : "close",
                           })
                         }
                         disabled={
@@ -223,12 +222,23 @@ export default function InventoryPeriodPanel() {
                             ? reopenPeriod.isPending
                             : closePeriod.isPending
                         }
-                        aria-label={t(`periods.${action}Aria` as const, {
-                          month: monthName,
-                          year: selectedYear,
-                        })}
+                        aria-label={
+                          isClosed
+                            ? t("periods.reopenAria", {
+                                month: monthName,
+                                year: selectedYear,
+                              })
+                            : t("periods.closeAria", {
+                                month: monthName,
+                                year: selectedYear,
+                              })
+                        }
                       >
-                        {t(`periods.${action}Action` as const)}
+                        {t(
+                          isClosed
+                            ? "periods.reopenAction"
+                            : "periods.closeAction",
+                        )}
                       </Button>
                     )}
                   </div>
