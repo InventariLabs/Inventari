@@ -2045,7 +2045,8 @@ says what the release does rather than what changed since them.
 ### Changed
 
 - For module authors: `arch lint` now refuses a stock record’s quantity
-  assigned without its stock posting, and a `router.py` or `module.py` that
+  assigned directly instead of through `core_api.items` or `core_api.stock`,
+  so its movement is always written, and a `router.py` or `module.py` that
   imports the database layer under the read-bypass marker. ESLint refuses an
   import that climbs three or more levels; use the `@/` alias.
 - A record with nothing left reads **Out of stock** instead of **Consumed** or

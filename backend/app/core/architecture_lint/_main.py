@@ -1316,8 +1316,8 @@ def _run_checks() -> int:
     )
     audit_errors += _emit(audit_baseline_errors)
 
-    # 25. Guardrail: a stock record's quantity is assigned only in a function
-    # that posts the change, so the journal explains every number.
+    # 25. Guardrail: a stock record's quantity is assigned only in the shared
+    # writer, which posts the change, so the journal explains every number.
     stock_posting_errors = _emit(_check_stock_posting(APP_ROOT))
 
     blocking: list[Sequence[object]] = [

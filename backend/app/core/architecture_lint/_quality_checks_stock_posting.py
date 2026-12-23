@@ -1,14 +1,14 @@
-"""Guardrail: a stock record's quantity changes only where it is posted.
+"""Guardrail: a stock record's quantity changes only in the shared writer.
 
 Every change to ``Item.quantity`` writes its movement and its cost layer in
-the same transaction (``backend/AGENTS.md``, "Stock Posting Rules"). A bare
-``item.quantity = ...`` moves the number and leaves the journal without a
-word about it, so the check refuses one unless the same function posts that
-very record (``_post_the_change_async(db, item, ...)``) after it, on every way
-the write takes: no condition the write does not share, and no ``return``,
-``break``, ``continue`` or rebinding of the name in between.
-``if post_the_change:`` is the one exception, the shared writer's switch for a
-caller that posts for itself.
+the same transaction, and a single record's change goes through
+``apply_quantity_change_async`` (``backend/AGENTS.md``, "Stock Posting
+Rules"). A bare ``item.quantity = ...`` moves the number and leaves the
+journal without a word about it, so the check refuses one anywhere else, with
+or without a posting beside it: whether a posting is sure to follow a write
+is not something a script can read off the code. In the writer it accepts the
+one write of ``item``; that the writer posts it is held by
+``tests/integration/test_a_record_change_leaves_its_move_and_its_cost.py``.
 
 ``quantity`` is also a column of document lines, promises, cost layers and
 shopping lists, so an assignment is judged only when its receiver is known to
@@ -27,24 +27,12 @@ from pathlib import Path
 
 from ._constants import _is_test_file, _rel
 
-#: The call that writes the movement and the cost layer.
-_POSTING = '_post_the_change_async'
-
-#: The shared writer's switch for a caller that writes the movement itself.
-_OPT_OUT = 'post_the_change'
-
-#: The fields whose statements may not run although their owner does.
-_SKIPPABLE: dict[type[ast.AST], tuple[str, ...]] = {
-    ast.If: ('body', 'orelse'),
-    ast.IfExp: ('body', 'orelse'),
-    ast.For: ('body', 'orelse'),
-    ast.AsyncFor: ('body', 'orelse'),
-    ast.While: ('body', 'orelse'),
-    ast.Try: ('handlers', 'orelse'),
-    ast.match_case: ('body',),
-    ast.FunctionDef: ('body',),
-    ast.AsyncFunctionDef: ('body',),
-}
+#: The one function that assigns the number, and the record it assigns it on.
+_WRITER = (
+    Path('services/items/_stock_quant.py'),
+    'apply_quantity_change_async',
+    'item',
+)
 
 #: What a statement or a result is chained through and still yields records.
 _CHAIN = frozenset(
@@ -56,10 +44,6 @@ _CHAIN = frozenset(
 )  # fmt: skip
 
 _FUNCTION = (ast.FunctionDef, ast.AsyncFunctionDef)
-_LOOP = (ast.For, ast.AsyncFor, ast.While)
-
-#: The branches a node runs under, each as its owner and the owner's field.
-_Held = frozenset[tuple[ast.AST, str]]
 
 
 def _names_item(annotation: ast.expr | None, aliases: set[str]) -> bool:
@@ -195,101 +179,21 @@ def _record_quantity_writes(
     return writes
 
 
-def _conditions(
-    node: ast.AST, held: _Held = frozenset()
-) -> Iterator[tuple[ast.AST, _Held]]:
-    """Every node under *node* with the conditions its running hangs on."""
-    yield node, held
-    opted_out = (
-        isinstance(node, ast.If)
-        and isinstance(node.test, ast.Name)
-        and node.test.id == _OPT_OUT
-    )
-    for field, value in ast.iter_fields(node):
-        inner = held
-        if field in _SKIPPABLE.get(type(node), ()) and not (
-            opted_out and field == 'body'
-        ):
-            inner = held | {(node, field)}
-        for child in value if isinstance(value, list) else [value]:
-            if isinstance(child, ast.AST):
-                yield from _conditions(child, inner)
-
-
-def _posted_record(node: ast.AST) -> str | None:
-    """The name of the record *node* hands to the posting, if it is that call."""
-    if not (
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == _POSTING
-    ):
-        return None
-    record = node.args[1] if len(node.args) > 1 else None
-    record = record or next(
-        (kw.value for kw in node.keywords if kw.arg == 'item'), None
-    )
-    return record.id if isinstance(record, ast.Name) else None
-
-
-def _loops(held: _Held) -> set[ast.AST]:
-    return {node for node, field in held if field == 'body' and isinstance(node, _LOOP)}
-
-
-def _is_covered(
-    write: ast.Attribute, name: str, posting: ast.Call, held: dict[ast.AST, _Held]
-) -> bool:
-    """Whether *posting* is sure to run after *write*, on the record it changed."""
-    if posting.lineno <= write.lineno or not held[posting] <= held[write]:
-        return False
-    around = _loops(held[posting])
-    # A loop that repeats the write and not the posting must keep the record.
-    repeated = {
-        node for loop in _loops(held[write]) - around for node in ast.walk(loop)
-    }
-    for node, needed in held.items():
-        if isinstance(node, ast.Name):
-            if node.id != name or not isinstance(node.ctx, ast.Store):
-                continue
-            if node in repeated:
-                return False
-        elif isinstance(node, ast.Break | ast.Continue):
-            # Out of a loop the posting is not in, the way still leads to it.
-            if not _loops(needed) <= around:
-                continue
-        elif not isinstance(node, ast.Return):
-            continue
-        if write.lineno < node.lineno < posting.lineno:
-            return False
-    return True
-
-
-def _unposted_writes(
+def _refused_writes(
+    path: Path,
     function: ast.FunctionDef | ast.AsyncFunctionDef,
     aliases: set[str],
     getters: set[str],
 ) -> list[tuple[int, str]]:
-    """Lines and names of the writes no posting of their record is sure to follow."""
+    """Lines and names of the writes that are not the shared writer's own one."""
     writes = _record_quantity_writes(function, aliases, getters)
-    if not writes:
-        return []
-    held = dict(_conditions(function))
-    postings = [
-        (node, record)
-        for node in held
-        if isinstance(node, ast.Call) and (record := _posted_record(node))
-    ]
-    return [
-        (write.lineno, name)
-        for write, name in writes
-        if not any(
-            record == name and _is_covered(write, name, posting, held)
-            for posting, record in postings
-        )
-    ]
+    if writes and (path, function.name, writes[0][1]) == _WRITER:
+        writes = writes[1:]
+    return [(target.lineno, name) for target, name in writes]
 
 
 def _check_stock_posting(app_root: Path) -> list[str]:
-    """Emit ``::error`` for a record's quantity assigned without its posting."""
+    """Emit ``::error`` for a record's quantity assigned outside the writer."""
     trees: dict[Path, ast.Module] = {}
     assigning: set[Path] = set()
     for py_file in sorted(app_root.rglob('*.py')):
@@ -312,11 +216,13 @@ def _check_stock_posting(app_root: Path) -> list[str]:
             errors.extend(
                 f'::error file={_rel(py_file)},line={line},'
                 f'title=Architecture: stock changed without a posting::'
-                f'{function.name}() assigns {name}.quantity and does not post '
-                f'{name} to the journal. Change it through '
+                f'{function.name}() assigns {name}.quantity, which leaves the '
+                f'journal without the movement. Change it through '
                 f'apply_quantity_change_async, or core_api.items / '
                 f'core_api.stock in a module (backend/AGENTS.md, "Stock '
                 f'Posting Rules").'
-                for line, name in _unposted_writes(function, aliases, getters)
+                for line, name in _refused_writes(
+                    py_file.relative_to(app_root), function, aliases, getters
+                )
             )
     return errors
