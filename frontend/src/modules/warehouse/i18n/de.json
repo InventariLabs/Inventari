@@ -481,7 +481,9 @@
     "manualEntry": "Manuelle Eingabe",
     "searchItems": "Artikel nach Name, Barcode suchen…",
     "noResults": "Keine Artikel gefunden",
-    "noResultsAdHoc": "Nicht in Ihrer Liste — die Position bleibt so stehen, wie Sie sie eingegeben haben.",
+    "allReserved": "Gefunden, aber alles ist reserviert",
+    "allReservedHere": "Alles Passende hier ist reserviert",
+    "noResultsAdHoc": "Nicht in Ihrer Liste — die Zeile bleibt so stehen, wie Sie sie eingegeben haben.",
     "inLocation": "Produkte in {{location}}",
     "inOtherLocation": "in {{location}}",
     "changeSource": "Quellort ändern",
@@ -2118,6 +2120,7 @@
     "everythingAdded_one": "{{count}} Artikel vom Lagerort hinzugefügt",
     "everythingAdded_other": "{{count}} Artikel vom Lagerort hinzugefügt",
     "everythingNone": "In {{location}} liegt nichts weiter",
+    "everythingReserved": "Aus {{location}} lässt sich nichts weiter umlagern: Der Bestand dort ist reserviert",
     "everythingFailed": "Der Inhalt des Lagerorts konnte nicht gelesen werden",
     "linesTitle": "Was umgelagert wird",
     "post": "Umlagern"

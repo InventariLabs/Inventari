@@ -60607,6 +60607,8 @@ export interface operations {
                 merge?: boolean;
                 /** @description The partner the document serves. A stock search then leaves out the places that stand at any other partner, whose goods are offered to that partner only. */
                 partner_id?: string | null;
+                /** @description A stock search only: answer with the matching records whose stock is all reserved, instead of those that can be taken. A picker asks this after an empty answer, to say why it is empty. */
+                reserved?: boolean;
             };
             header?: never;
             path?: never;

@@ -52,6 +52,9 @@ export const documentsProductsApi = {
    * `partnerId` is the partner the document serves: the places that stand at
    * any other partner are not offered, and a row at a partner's place names
    * that partner in `at_partner_name`.
+   *
+   * `reserved` answers instead with the matching records whose stock is all
+   * reserved, which says why a search offered nothing.
    */
   stockSearch: async (
     query: string,
@@ -59,6 +62,7 @@ export const documentsProductsApi = {
     limit = 10,
     merge = false,
     partnerId?: string | null,
+    reserved = false,
   ): Promise<ProductSearchResult[]> => {
     const response = await api.get<ProductSearchResult[]>(
       "/warehouse/product-search",
@@ -72,6 +76,7 @@ export const documentsProductsApi = {
           // row — a transfer moves a single record.
           ...(merge ? { merge: true } : {}),
           ...(partnerId ? { partner_id: partnerId } : {}),
+          ...(reserved ? { reserved: true } : {}),
         },
       },
     );

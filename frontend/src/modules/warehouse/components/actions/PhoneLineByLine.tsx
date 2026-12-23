@@ -223,6 +223,10 @@ export function PhoneLineByLine({
   const { data: uoms } = useFlatUoms();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [query, setQuery] = useState("");
+  // The listed line whose quantity is being typed. A fraction half typed
+  // ("12.") reads as no number, so the line holds zero meanwhile; the
+  // sentence asking for a quantity waits until the field is left.
+  const [typingLine, setTypingLine] = useState<string | null>(null);
   const candidateRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLUListElement>(null);
   // A scan is answered after a lookup: its answer meets the card of now.
@@ -246,12 +250,13 @@ export function PhoneLineByLine({
     announceAdded: false,
     onLocationScanned,
   });
-  const { results, isLoading, search, clearSearch } = useProductSearch({
-    locationId: stockLocationId,
-    stockOnly: true,
-    merge,
-    partnerId,
-  });
+  const { results, reserved, isLoading, search, clearSearch } =
+    useProductSearch({
+      locationId: stockLocationId,
+      stockOnly: true,
+      merge,
+      partnerId,
+    });
 
   // The pinned action bar floats over the bottom of the page. A result or a
   // picked product that appears below it scrolls just clear of the bar, the
@@ -351,7 +356,9 @@ export function PhoneLineByLine({
             onClose={() => scanner.setScanOpen(false)}
           />
           {query.trim() && !isLoading && results.length === 0 && (
-            <p className="text-sm text-on-secondary">{t("picker.noResults")}</p>
+            <p className="text-sm text-on-secondary">
+              {t(reserved ? "picker.allReserved" : "picker.noResults")}
+            </p>
           )}
           {results.length > 0 && (
             <ul
@@ -439,30 +446,46 @@ export function PhoneLineByLine({
                       quantity={Number(line.quantity)}
                       uomId={line.uom_id}
                     />
-                    <LineQuantityStepper
-                      value={Number(line.quantity)}
-                      onChange={(next) => {
-                        // A line holds a positive quantity: an emptied or
-                        // zero field waits for a number, as a draft does.
-                        if (next !== null && next > 0)
-                          onChangeQuantity(line._key, next);
+                    <div
+                      onFocus={() => setTypingLine(line._key)}
+                      onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget))
+                          setTypingLine(null);
                       }}
-                      uomId={line.uom_id}
-                      label={t("action.phone.lineQuantityLabel", {
-                        name: line.name,
-                      })}
-                      decreaseLabel={t("action.phone.lineDecrease", {
-                        name: line.name,
-                      })}
-                      increaseLabel={t("action.phone.lineIncrease", {
-                        name: line.name,
-                      })}
-                      allowOpenRemainder
-                    />
-                    {(error?.name || error?.quantity) && (
-                      <p className="text-xs text-on-danger">
-                        {error.name ?? error.quantity}
-                      </p>
+                    >
+                      <LineQuantityStepper
+                        value={Number(line.quantity)}
+                        // An emptied field is a line of zero, which the screen
+                        // refuses to post: never the quantity held before.
+                        onChange={(next) =>
+                          onChangeQuantity(line._key, next ?? 0)
+                        }
+                        // A line holding no number says so once its field is
+                        // left, also after a refused press: while it is typed
+                        // in, "12." is no number yet, not a missing one.
+                        error={
+                          Number(line.quantity) > 0
+                            ? error?.quantity
+                            : typingLine === line._key
+                              ? undefined
+                              : (error?.quantity ??
+                                t("errors.lineQuantityPositive"))
+                        }
+                        uomId={line.uom_id}
+                        label={t("action.phone.lineQuantityLabel", {
+                          name: line.name,
+                        })}
+                        decreaseLabel={t("action.phone.lineDecrease", {
+                          name: line.name,
+                        })}
+                        increaseLabel={t("action.phone.lineIncrease", {
+                          name: line.name,
+                        })}
+                        allowOpenRemainder
+                      />
+                    </div>
+                    {error?.name && (
+                      <p className="text-xs text-on-danger">{error.name}</p>
                     )}
                     {renderLineExtra?.(line)}
                   </div>

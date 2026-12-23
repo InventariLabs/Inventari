@@ -481,6 +481,8 @@
     "manualEntry": "Saisie manuelle",
     "searchItems": "Rechercher par nom, code-barres…",
     "noResults": "Aucun article trouvé",
+    "allReserved": "Trouvé, mais tout est réservé",
+    "allReservedHere": "Tout ce qui correspond ici est réservé",
     "noResultsAdHoc": "Absent de votre liste — la ligne sera conservée telle que saisie.",
     "inLocation": "Produits dans {{location}}",
     "inOtherLocation": "dans {{location}}",
@@ -2118,6 +2120,7 @@
     "everythingAdded_one": "{{count}} produit ajouté depuis l'emplacement",
     "everythingAdded_other": "{{count}} produits ajoutés depuis l'emplacement",
     "everythingNone": "Il ne reste rien d'autre dans {{location}}",
+    "everythingReserved": "Rien d’autre ne peut être déplacé depuis {{location}} : le stock qui s’y trouve est réservé",
     "everythingFailed": "Impossible de lire le contenu de l'emplacement",
     "linesTitle": "Ce qui est déplacé",
     "post": "Déplacer"

@@ -481,6 +481,8 @@
     "manualEntry": "Manual entry",
     "searchItems": "Search items by name, barcode…",
     "noResults": "No items found",
+    "allReserved": "Found, but all of it is reserved",
+    "allReservedHere": "Everything that matches here is reserved",
     "noResultsAdHoc": "Not in your list — the line will be kept as typed in.",
     "inLocation": "Products in {{location}}",
     "inOtherLocation": "in {{location}}",
@@ -2118,6 +2120,7 @@
     "everythingAdded_one": "Added {{count}} product from the location",
     "everythingAdded_other": "Added {{count}} products from the location",
     "everythingNone": "Nothing more stands in {{location}}",
+    "everythingReserved": "Nothing more can be moved from {{location}}: the stock there is reserved",
     "everythingFailed": "Could not read what stands in the location",
     "linesTitle": "What moves",
     "post": "Move"

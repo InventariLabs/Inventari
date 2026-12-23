@@ -543,6 +543,8 @@
     "manualEntry": "Ręczne dodanie",
     "searchItems": "Szukaj po nazwie, kodzie kreskowym…",
     "noResults": "Nie znaleziono pozycji",
+    "allReserved": "Jest, ale cały stan jest zarezerwowany",
+    "allReservedHere": "Wszystko, co tu pasuje, jest zarezerwowane",
     "noResultsAdHoc": "Brak na Twojej liście — pozycja zostanie zachowana tak, jak ją wpisano.",
     "inLocation": "Produkty w miejscu: {{location}}",
     "inOtherLocation": "w miejscu: {{location}}",
@@ -2264,6 +2266,7 @@
     "everythingAdded_many": "Dodano {{count}} produktów z miejsca",
     "everythingAdded_other": "Dodano {{count}} produktu z miejsca",
     "everythingNone": "W {{location}} nic więcej nie leży",
+    "everythingReserved": "Z {{location}} nie można przesunąć nic więcej: to, co tam leży, jest zarezerwowane",
     "everythingFailed": "Nie udało się odczytać, co leży w miejscu",
     "linesTitle": "Co przenosisz",
     "post": "Przenieś"

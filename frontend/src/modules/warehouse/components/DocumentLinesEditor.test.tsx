@@ -7,11 +7,14 @@ import { DocumentLinesEditor } from "./DocumentLinesEditor";
 import type { LineItemProduct } from "@/modules/shared/components/LineItemsEditor";
 import type { ReceiptDraftLine, QuickAddLineDraft } from "./documentFormShared";
 
-const { searchResults, elsewhereResults, priceHint } = vi.hoisted(() => ({
-  searchResults: { current: [] as unknown[] },
-  elsewhereResults: { current: [] as unknown[] },
-  priceHint: vi.fn(),
-}));
+const { searchResults, elsewhereResults, heldAll, priceHint } = vi.hoisted(
+  () => ({
+    heldAll: { current: false },
+    searchResults: { current: [] as unknown[] },
+    elsewhereResults: { current: [] as unknown[] },
+    priceHint: vi.fn(),
+  }),
+);
 
 const torch = vi.hoisted(() => ({ available: true }));
 vi.mock("@/hooks/useTorchAvailable", () => ({
@@ -42,6 +45,7 @@ vi.mock("@/modules/warehouse/hooks/useProductSearch", () => ({
   useProductSearch: () => ({
     results: searchResults.current,
     elsewhere: elsewhereResults.current,
+    reserved: heldAll.current,
     isLoading: false,
     search: vi.fn(),
     clearSearch: vi.fn(),
@@ -942,6 +946,43 @@ describe("DocumentLinesEditor — a search limited to the source location", () =
   afterEach(() => {
     searchResults.current = [];
     elsewhereResults.current = [];
+    heldAll.current = false;
+  });
+
+  it("says a product the search cannot offer is reserved", async () => {
+    searchResults.current = [];
+    heldAll.current = true;
+    renderEditor({
+      ...sourceProps,
+      lines: [{ ...emptyLine, name: "gouda" }],
+      onChangeSource: vi.fn(),
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: /item/i }));
+
+    expect(
+      screen.getByText("Found, but all of it is reserved"),
+    ).toBeInTheDocument();
+  });
+
+  it("says the reservation is the source's beside free stock in another place", async () => {
+    heldAll.current = true;
+    elsewhereResults.current = [
+      { name: "Gouda Cheese", location_name: "Fridge B" },
+    ];
+    renderEditor({
+      ...sourceProps,
+      lines: [{ ...emptyLine, name: "gouda" }],
+      onChangeSource: vi.fn(),
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: /item/i }));
+
+    expect(
+      screen.getByText("Everything that matches here is reserved"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("in Fridge B")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Found, but all of it is reserved"),
+    ).not.toBeInTheDocument();
   });
 
   it("says the list holds the products in the source location", async () => {

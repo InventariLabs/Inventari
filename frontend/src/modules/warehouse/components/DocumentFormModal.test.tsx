@@ -956,6 +956,7 @@ describe("DocumentFormModal", () => {
         },
       ],
       elsewhere: [],
+      reserved: false,
       isLoading: false,
       error: null,
       search: vi.fn(),

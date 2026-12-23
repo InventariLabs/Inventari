@@ -54,6 +54,7 @@ async def search_stock_items_async(
     limit: int = 10,
     merge: bool = False,
     partner_id: UUID | None = None,
+    reserved: bool = False,
 ) -> list[StockHit]:
     """Search the stock on hand, narrowed to *location_id* when there is one.
 
@@ -98,6 +99,11 @@ async def search_stock_items_async(
     its draw takes), a search of the whole organization for a partner
     leaves out the places of every other one, and each row at a partner's
     place names that partner.
+
+    ``reserved`` answers with the other half: the matching records that are on
+    the shelf with all of their stock reserved, one row each whatever
+    ``merge`` says, offering nothing. A picker that was offered no row asks
+    this to tell "reserved" from "not there".
     """
 
     q = query.strip()
@@ -110,7 +116,7 @@ async def search_stock_items_async(
             db, org_id, location_id, serving_partner_id=partner_id
         )
 
-    if merge:
+    if merge and not reserved:
         # The summing happens in SQL, before the page is cut — a Python
         # merge after LIMIT made the shelf total depend on the page size.
         summary = await core_api.items.search_stock_summary_async(
@@ -133,7 +139,12 @@ async def search_stock_items_async(
         rows = await _apply_shelf_claims_async(db, org_id, rows, merge=merge)
     else:
         rows = await _offered_records_async(
-            db, org_id, storage_ids=storage_ids, search=q, limit=limit
+            db,
+            org_id,
+            storage_ids=storage_ids,
+            search=q,
+            limit=limit,
+            reserved=reserved,
         )
     return await _name_the_partners_async(db, org_id, rows, partner_id=partner_id)
 
@@ -145,8 +156,11 @@ async def _offered_records_async(
     storage_ids: list[UUID] | None,
     search: str,
     limit: int,
+    reserved: bool,
 ) -> list[StockHit]:
     """The first *limit* records a transfer can offer, one row each.
+
+    With ``reserved``, the first *limit* records it cannot, for that reason.
 
     A record whose stock is all spoken for is not offered, and it is only
     known to be one after the page is read. Cutting the page first would let
@@ -171,7 +185,14 @@ async def _offered_records_async(
         )
         lot_names = await _lot_names_async(db, org_id, page.items)
         rows = [_item_dto_to_dict(i, lot_names=lot_names) for i in page.items]
-        offered.extend(await _apply_shelf_claims_async(db, org_id, rows, merge=False))
+        offered.extend(
+            # Each record says for itself that nothing on it is free.
+            await _offer_what_each_record_can_give_async(
+                db, org_id, rows, reserved=True
+            )
+            if reserved
+            else await _apply_shelf_claims_async(db, org_id, rows, merge=False)
+        )
         if not page.has_more:
             break
         cursor_ts = page.items[-1].created_at
@@ -318,11 +339,14 @@ async def _offer_what_each_record_can_give_async(
     db: AsyncSession,
     org_id: UUID,
     rows: list[StockHit],
+    *,
+    reserved: bool = False,
 ) -> list[StockHit]:
     """Set each row's ``available_quantity`` from its record's free stock.
 
     The shelf's list and the picker read the same availability: a record's
     gross quantity less the part of its group's hold the draw leaves on it.
+    Rows with free stock are kept; with ``reserved``, the rows without.
     """
 
     wanted_by_shelf: dict[str, set[str]] = {}
@@ -346,7 +370,7 @@ async def _offer_what_each_record_can_give_async(
         if item_id not in available:
             continue
         free = available[item_id]
-        if free <= 0:
+        if (free <= 0) is not reserved:
             continue
         row['available_quantity'] = free
         offered.append(row)

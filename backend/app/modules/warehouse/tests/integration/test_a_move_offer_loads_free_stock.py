@@ -203,6 +203,64 @@ class TestWhatAMoveOffers:
         offered = [Decimal(str(row['available_quantity'])) for row in response.json()]
         assert offered == [Decimal('1')]
 
+    @pytest.mark.parametrize('merge', ['false', 'true'])
+    def test_a_search_can_say_that_what_it_did_not_offer_is_reserved(
+        self,
+        merge: str,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        doc_org: Organization,
+        doc_source_location: StorageLocation,
+        h: ModuleTestHelper,
+    ) -> None:
+        """A wholly reserved product is not offered, and asked why, the
+        search answers with its record and nothing free on it — for a move's
+        picker and for one that sums a shelf alike. A product with stock to
+        give is no part of that answer."""
+        cheese = h.create_template(doc_org, name='Gouda Cheese')
+        young = h.create_template(doc_org, name='Gouda Young')
+        records = {
+            template.name: _sow(
+                db_session,
+                async_engine_fixture,
+                doc_org,
+                template,
+                doc_source_location.id,
+                Decimal(quantity),
+            )
+            for template, quantity in ((cheese, 18), (young, 5))
+        }
+        _hold(
+            db_session,
+            async_engine_fixture,
+            cheese,
+            doc_source_location.id,
+            Decimal('18'),
+        )
+
+        def search(**params: str) -> list[dict[str, Any]]:
+            response = client.get(
+                '/api/v1/warehouse/product-search',
+                headers=doc_auth_headers,
+                params={
+                    'q': 'gouda',
+                    'location_id': str(doc_source_location.id),
+                    'stock': 'true',
+                    'merge': merge,
+                    **params,
+                },
+            )
+            assert response.status_code == status.HTTP_200_OK, response.text
+            rows: list[dict[str, Any]] = response.json()
+            return rows
+
+        assert [row['name'] for row in search()] == ['Gouda Young']
+        held = search(reserved='true')
+        assert [row['item_id'] for row in held] == [str(records['Gouda Cheese'].id)]
+        assert Decimal(str(held[0]['available_quantity'])) == Decimal('0')
+
 
 @pytest.mark.integration
 class TestAShortageNamesEveryLine:
