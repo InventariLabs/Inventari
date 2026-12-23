@@ -127,7 +127,10 @@ says what the release does rather than what changed since them.
   tab, and a document layout preview can be opened at paper size. On a wide
   screen, long location paths, movement dates and names read in full too, and
   a location's product list names the category and shelf under each product, so
-  the row's actions are no longer cut off.
+  the row's actions are no longer cut off. Where the screen is narrower, on a
+  tablet or a small laptop, the list moves the dates, and then the quantity,
+  under the product's name, so Edit and Delete stay in view without scrolling
+  the table sideways.
 - Past orders on the customer's order page keep their day. A refused,
   withdrawn or cancelled one says which of these happened and when, with its
   amount struck through, and withdrawing an order is confirmed in words.

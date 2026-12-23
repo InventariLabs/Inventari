@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { StorageItemsTable } from "./StorageItemsTable";
 import { StorageItemsCards } from "./StorageItemsCards";
 import { tFor } from "@/test/mocks/i18n";
@@ -233,5 +233,56 @@ describe("the location table reads at the products list size", () => {
     expect(shelved).toHaveTextContent("Shelf/Drawer: Shelf A");
     expect(loose).toHaveTextContent("Frozen ready meals");
     expect(loose).not.toHaveTextContent("Shelf/Drawer");
+  });
+});
+
+/** Answer every `max-width` question as a screen of this width would. */
+function screenWide(width: number) {
+  window.matchMedia = ((query: string) => ({
+    matches: width <= Number(/max-width: (\d+)px/.exec(query)?.[1]),
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
+
+// jsdom has no layout: whether the table fits is measured in the browser, and
+// this says what moves under the name, and that nothing is dropped on the way.
+describe("StorageItemsTable beside the location tree", () => {
+  let realMatchMedia: typeof window.matchMedia;
+  beforeEach(() => {
+    realMatchMedia = window.matchMedia;
+  });
+  afterEach(() => {
+    window.matchMedia = realMatchMedia;
+  });
+
+  const dated = {
+    ...item,
+    added_date: "2026-03-04",
+    expiry_date: "2099-12-31",
+  };
+
+  it.each([
+    [1280, ["Product", "Quantity", "Added", "Expiry", "Actions"]],
+    [1279, ["Product", "Quantity", "Actions"]],
+    [1024, ["Product", "Quantity", "Actions"]],
+    [1023, ["Product", "Actions"]],
+  ])("at %ipx keeps every fact and action", (width, columns) => {
+    screenWide(width);
+    render(<StorageItemsTable {...props} filteredItems={[dated]} />);
+
+    expect(
+      screen.getAllByRole("columnheader").map((header) => header.textContent),
+    ).toEqual(columns);
+    const row = screen.getAllByRole("row")[1];
+    expect(row).toHaveTextContent(formatDate("2026-03-04"));
+    expect(row).toHaveTextContent(formatDate("2099-12-31"));
+    // Under the name a figure carries the heading it lost.
+    const [name] = screen.getAllByRole("cell");
+    expect(name.textContent?.includes("Added:")).toBe(width < 1280);
+    expect(name.textContent?.includes("Expiry:")).toBe(width < 1280);
+    expect(name.textContent?.includes("Quantity:3")).toBe(width < 1024);
+    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
   });
 });

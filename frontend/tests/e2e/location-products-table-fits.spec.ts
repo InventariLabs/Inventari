@@ -10,8 +10,9 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * show it. The category and the shelf are long here on purpose: they are what
  * the table has to make room for.
  */
-// The tree stands beside the table at both widths, and takes more at 1440.
-for (const width of [1280, 1440]) {
+// The tree stands beside the table at every one of these widths, from the
+// tablet where the card is narrowest to the desktop where the tree takes more.
+for (const width of [768, 900, 1024, 1280, 1440]) {
   test(`${width}px: a location's products keep their actions in view`, async ({
     page,
     request,
@@ -56,9 +57,12 @@ for (const width of [1280, 1440]) {
         card: table.parentElement!.clientWidth,
       }));
       expect(room.table).toBeLessThanOrEqual(room.card);
-      await expect(row.getByRole("button", { name: "Delete" })).toBeInViewport({
-        ratio: 1,
-      });
+      // Folded under the name or in columns of their own, never gone.
+      await expect(row).toContainText("2099");
+      // Down the page only: the table has no sideways scroll left to take.
+      const remove = row.getByRole("button", { name: "Delete" });
+      await remove.scrollIntoViewIfNeeded();
+      await expect(remove).toBeInViewport({ ratio: 1 });
     } finally {
       if (itemId) await api.deleteItem(token, itemId);
       // A place that took stock keeps its history and may refuse to go; the
