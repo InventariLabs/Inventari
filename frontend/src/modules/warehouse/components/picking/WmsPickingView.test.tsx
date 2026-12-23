@@ -94,6 +94,7 @@ function buildSession(): WmsPickSession {
         pick_order: 1,
         status: "pending",
         picked_quantity: 0,
+        unscanned_quantity: 0,
         bin_location: "A-01-02",
         product_name: "Widget",
         lot_name: null,
@@ -327,7 +328,7 @@ describe("WmsPickingView", () => {
     expect(screen.queryByText("Scan failed")).not.toBeInTheDocument();
   });
 
-  it("says where to give the product the code a scan did not find", async () => {
+  it("tells the picker what to do about a code no product has, and keeps it on screen", async () => {
     server.use(
       http.post(START_PATH, () => HttpResponse.json(buildSession())),
       http.post(
@@ -348,15 +349,10 @@ describe("WmsPickingView", () => {
       "5901234123457{enter}",
     );
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "No product has the code 5901234123457",
-        {
-          description:
-            "Give it to the product in its edit form, in the “Product code” field, then scan again.",
-        },
-      ),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No product has the code 5901234123457, so nothing was counted. Check that you took the product on the list.",
     );
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("asks for the shelf first and marks the line once its label is scanned", async () => {
@@ -1127,7 +1123,7 @@ describe("WmsPickingView", () => {
     expect(screen.getByLabelText("Final picked quantity")).toBeInTheDocument();
   });
 
-  it("records the whole line in one tap, the way a scan in full reports it", async () => {
+  it("records the whole line once the picker confirms, the way a scan in full reports it", async () => {
     vi.mocked(toast.success).mockClear();
     const bodies: Array<Record<string, unknown>> = [];
     server.use(
@@ -1157,6 +1153,7 @@ describe("WmsPickingView", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Pick full amount" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Confirm all" }));
 
     // The document's own expectation travels as the line's final total, and
     // no discrepancy goes with it — a full pick carries none.
@@ -1171,6 +1168,74 @@ describe("WmsPickingView", () => {
     expect(toast.success).toHaveBeenCalledWith("Widget — 5 pcs. picked");
     expect(await screen.findByText("Picked")).toBeInTheDocument();
     expect(screen.queryByLabelText("Final picked quantity")).toBeNull();
+  });
+
+  it("asks before filling up a part-scanned line, saying how many were not scanned", async () => {
+    const session = buildSession();
+    session.lines[0].picked_quantity = 2;
+    const bodies: Array<Record<string, unknown>> = [];
+    server.use(
+      http.post(START_PATH, () => HttpResponse.json(session)),
+      http.post(
+        `/api/v1/warehouse/documents/${DOCUMENT_ID}/picking/:sessionId/short-pick`,
+        async ({ request }) => {
+          bodies.push((await request.json()) as Record<string, unknown>);
+          return HttpResponse.json({ status: "picked", message: "" });
+        },
+      ),
+    );
+
+    render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pick full amount" }),
+    );
+
+    const question = await screen.findByRole("alertdialog");
+    expect(question).toHaveTextContent("Widget: 3 pcs. not scanned.");
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Cancel" }),
+    );
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(bodies).toHaveLength(0);
+  });
+
+  it("keeps the fill question open with the reason when the server refuses it", async () => {
+    let refuse = true;
+    server.use(
+      http.post(START_PATH, () => HttpResponse.json(buildSession())),
+      http.post(
+        `/api/v1/warehouse/documents/${DOCUMENT_ID}/picking/:sessionId/short-pick`,
+        () =>
+          refuse
+            ? HttpResponse.json(
+                { detail: "A package already holds these goods" },
+                { status: 409 },
+              )
+            : HttpResponse.json({ status: "picked", message: "" }),
+      ),
+    );
+
+    render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pick full amount" }),
+    );
+    const question = await screen.findByRole("alertdialog");
+    const confirm = within(question).getByRole("button", {
+      name: "Confirm all",
+    });
+    await userEvent.click(confirm);
+
+    expect(await within(question).findByRole("alert")).toHaveTextContent(
+      "A package already holds these goods",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+
+    refuse = false;
+    await userEvent.click(confirm);
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("opens no shortfall sheet when a line itself is tapped", async () => {
@@ -1280,6 +1345,8 @@ describe("WmsPickingView", () => {
             uom_symbol: "pcs",
             session_complete: true,
             message: "Short pick: 0/5",
+            discrepancy_code: "OTHER",
+            remainder: "closed",
           });
         },
       ),
@@ -1290,14 +1357,14 @@ describe("WmsPickingView", () => {
     await skipTheLastLine();
     // Closing first is refused: the skip is not yet an answer.
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete and book" }),
+      screen.getByRole("button", { name: "Complete and post stock" }),
     );
     expect(onClose).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: "Not sent" }));
-    await screen.findByText(/· Not sent$/);
+    await screen.findByText(/will not be sent$/);
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete and book" }),
+      screen.getByRole("button", { name: "Complete and post stock" }),
     );
 
     expect(answered).toHaveBeenCalledWith(
@@ -1357,10 +1424,11 @@ describe("WmsPickingView", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Pick full amount" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Confirm all" }));
     await userEvent.type(await screen.findByLabelText("Carrier"), "DPD");
     await userEvent.type(screen.getByLabelText("Tracking number"), "X2");
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete and book" }),
+      screen.getByRole("button", { name: "Complete and post stock" }),
     );
 
     expect(onClose).toHaveBeenCalledWith(
@@ -1382,8 +1450,9 @@ describe("WmsPickingView", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Pick full amount" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Confirm all" }));
     await userEvent.click(
-      await screen.findByRole("button", { name: "Complete and book" }),
+      await screen.findByRole("button", { name: "Complete and post stock" }),
     );
 
     expect(screen.queryByLabelText("Carrier")).not.toBeInTheDocument();
@@ -1410,7 +1479,7 @@ describe("WmsPickingView", () => {
       screen.queryByPlaceholderText("Scan barcode or type…"),
     ).not.toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete and book" }),
+      screen.getByRole("button", { name: "Complete and post stock" }),
     );
     expect(onClose).toHaveBeenCalledWith(true, undefined, DOCUMENT_ID);
   });
@@ -1427,6 +1496,7 @@ describe("WmsPickingView", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Pick full amount" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Confirm all" }));
     await screen.findByText("Picking complete");
     await userEvent.keyboard("{Escape}");
 
@@ -1457,6 +1527,7 @@ describe("WmsPickingView", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Pick full amount" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Confirm all" }));
     await userEvent.click(await screen.findByRole("button", { name: "Pack" }));
 
     expect(onPack).toHaveBeenCalledOnce();
@@ -1489,6 +1560,7 @@ describe("WmsPickingView", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Pick full amount" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Confirm all" }));
     await screen.findByText("Picking complete");
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["documents"] });
@@ -2016,18 +2088,66 @@ describe("a scan the dispatch does not take", () => {
     expect(alert).not.toHaveTextContent("already picked");
   });
 
-  it("keeps a code that matches no product as its own toast, without the refusal", async () => {
+  it("replaces the unknown-code notice with the answer to the next scan", async () => {
     serveAnswer({ status: "not_found" });
     render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
     const field = await screen.findByPlaceholderText("Scan barcode or type…");
 
     scanIntoField("0000000000000", field as HTMLInputElement);
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(vi.mocked(toast.error).mock.calls[0][0]).toBe(
+    expect(await screen.findByRole("alert")).toHaveTextContent(
       "No product has the code 0000000000000",
     );
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    serveAnswer({ status: "line_skipped", product_name: "ThinkPad T14s" });
+    scanIntoField("7000000000002", field as HTMLInputElement);
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("was skipped"),
+    );
+  });
+
+  it("drops the unknown-code notice once a line is filled by hand", async () => {
+    const session = buildSession();
+    session.lines.push({ ...session.lines[0], id: "pick-line-2" });
+    serveAnswer({ status: "not_found" });
+    server.use(
+      http.post(START_PATH, () => HttpResponse.json(session)),
+      http.post(
+        `/api/v1/warehouse/documents/${DOCUMENT_ID}/picking/:sessionId/short-pick`,
+        () =>
+          HttpResponse.json({
+            status: "short_pick_confirmed",
+            line_id: "pick-line-1",
+            product_name: "Widget",
+            picked_quantity: 5,
+            expected_quantity: 5,
+            unscanned_quantity: 5,
+            uom_symbol: "pcs",
+            session_complete: false,
+            message: "",
+          }),
+      ),
+    );
+    render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    const field = await screen.findByPlaceholderText("Scan barcode or type…");
+    scanIntoField("0000000000000", field as HTMLInputElement);
+    const notice = /No product has the code 0000000000000/;
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Pick full amount" })[0],
+    );
+    // Asking changes nothing yet, so the notice still holds.
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Confirm all" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText(notice)).not.toBeInTheDocument(),
+    );
+    // The session is still on: the notice went, not the screen it stood on.
+    expect(
+      screen.getByPlaceholderText("Scan barcode or type…"),
+    ).toBeInTheDocument();
   });
 });
 

@@ -17676,6 +17676,11 @@ export interface components {
             done_quantity: string;
             /** Held Quantity */
             held_quantity: string;
+            /**
+             * Unscanned Quantity
+             * @default 0
+             */
+            unscanned_quantity: string;
             /** Returnable Quantity */
             returnable_quantity?: string | null;
             /** Returnable On Shelf */
@@ -36088,6 +36093,17 @@ export interface components {
         /** WmsPickLineOut */
         WmsPickLineOut: {
             /**
+             * Unscanned Quantity
+             * @default 0
+             */
+            unscanned_quantity: number;
+            /** Discrepancy Code */
+            discrepancy_code?: string | null;
+            /** Discrepancy Reason */
+            discrepancy_reason?: string | null;
+            /** Remainder */
+            remainder?: ("backorder" | "order" | "closed") | null;
+            /**
              * Id
              * Format: uuid
              */
@@ -36143,6 +36159,17 @@ export interface components {
         };
         /** WmsPickScanResponse */
         WmsPickScanResponse: {
+            /**
+             * Unscanned Quantity
+             * @default 0
+             */
+            unscanned_quantity: number;
+            /** Discrepancy Code */
+            discrepancy_code?: string | null;
+            /** Discrepancy Reason */
+            discrepancy_reason?: string | null;
+            /** Remainder */
+            remainder?: ("backorder" | "order" | "closed") | null;
             /** Status */
             status: string;
             /** Line Id */

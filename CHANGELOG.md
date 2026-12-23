@@ -77,6 +77,14 @@ says what the release does rather than what changed since them.
   the other dates. A copied template picks up only part of this; copy the
   current built-in layout again for the rest.
 - A print layout preview on a narrow screen can be zoomed in to read it.
+- Picking asks before it records a line in full without scans, saying how many
+  pieces were not scanned, and the summary and the document keep that mark. The
+  summary also shows why a line is short and what happens to the rest. A scan
+  that picking or receiving refuses, such as a code no product has, now stays
+  beside the scan field, until the next scan or count, and says what to do. The
+  button that completes the dispatch is called Complete and post stock on the
+  picking summary and in the Packing step, as on the receiving summary. Document
+  lines in the API gain `unscanned_quantity`.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.

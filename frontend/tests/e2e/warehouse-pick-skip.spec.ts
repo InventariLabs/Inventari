@@ -192,6 +192,10 @@ test.describe("Picking — a skipped line on a phone", () => {
     await rowOf(d.picked)
       .getByRole("button", { name: "Pick full amount" })
       .click();
+    await page
+      .getByRole("alertdialog", { name: "Confirm without scanning?" })
+      .getByRole("button", { name: "Confirm all" })
+      .click();
     // The first line is done when only the second still offers a skip.
     const skip = sheet.getByRole("button", { name: "Skip", exact: true });
     await expect(skip).toHaveCount(1);
@@ -212,7 +216,7 @@ test.describe("Picking — a skipped line on a phone", () => {
   const MUST_ANSWER =
     "Answer every skipped line first: Undo skip, Backorder or Not sent.";
 
-  for (const way of ["Complete and book", "Pack"] as const) {
+  for (const way of ["Complete and post stock", "Pack"] as const) {
     test(`${way} on the summary waits for an answer about the skipped line`, async ({
       page,
       authenticatedPage,
@@ -280,12 +284,16 @@ test.describe("Picking — a skipped line on a phone", () => {
     await expect(summary).toBeHidden();
     await expect(sheet).toContainText(d.skipped);
     await sheet.getByRole("button", { name: "Pick full amount" }).click();
+    await page
+      .getByRole("alertdialog", { name: "Confirm without scanning?" })
+      .getByRole("button", { name: "Confirm all" })
+      .click();
 
     await expect(summary).toBeVisible({ timeout: 15000 });
     await expect(summary).toContainText("2 of 2 lines picked");
     await expect(summary).not.toContainText("skipped");
     await summary
-      .getByRole("button", { name: "Complete and book", exact: true })
+      .getByRole("button", { name: "Complete and post stock", exact: true })
       .click();
     await expect(summary).toBeHidden();
 
@@ -313,7 +321,9 @@ test.describe("Picking — a skipped line on a phone", () => {
     await expect(summary).toBeVisible();
 
     await page.reload();
-    await page.getByRole("button", { name: "Scan picking" }).click();
+    await page
+      .getByRole("button", { name: "Answer the skipped lines" })
+      .click();
 
     // The same session comes back with the same unanswered line, not a
     // fresh list with the skip forgotten.
@@ -326,7 +336,7 @@ test.describe("Picking — a skipped line on a phone", () => {
       resumed.getByRole("button", { name: "Undo skip" }),
     ).toBeVisible();
     await resumed
-      .getByRole("button", { name: "Complete and book", exact: true })
+      .getByRole("button", { name: "Complete and post stock", exact: true })
       .click();
     await expect(resumed.getByRole("alert")).toHaveText(MUST_ANSWER);
     expect((await readDocument(d.documentId)).status).toBe("CONFIRMED");
@@ -342,13 +352,13 @@ test.describe("Picking — a skipped line on a phone", () => {
 
     await summary.getByRole("button", { name: "Backorder" }).click();
     await expect(summary).toContainText("1 short picked");
-    await expect(summary).toContainText("Backorder");
+    await expect(summary).toContainText("goes on a backorder");
     await expect(
       summary.getByRole("button", { name: "Undo skip" }),
     ).toHaveCount(0);
 
     await summary
-      .getByRole("button", { name: "Complete and book", exact: true })
+      .getByRole("button", { name: "Complete and post stock", exact: true })
       .click();
     await expect(summary).toBeHidden();
 
@@ -387,10 +397,10 @@ test.describe("Picking — a skipped line on a phone", () => {
 
     await summary.getByRole("button", { name: "Not sent" }).click();
     await expect(summary).toContainText("1 short picked");
-    await expect(summary).toContainText("Not sent");
+    await expect(summary).toContainText("will not be sent");
 
     await summary
-      .getByRole("button", { name: "Complete and book", exact: true })
+      .getByRole("button", { name: "Complete and post stock", exact: true })
       .click();
     await expect(summary).toBeHidden();
 

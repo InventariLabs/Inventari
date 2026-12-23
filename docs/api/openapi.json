@@ -61908,6 +61908,11 @@
             "type": "string",
             "title": "Held Quantity"
           },
+          "unscanned_quantity": {
+            "type": "string",
+            "title": "Unscanned Quantity",
+            "default": "0"
+          },
           "returnable_quantity": {
             "anyOf": [
               {
@@ -113504,6 +113509,49 @@
       },
       "WmsPickLineOut": {
         "properties": {
+          "unscanned_quantity": {
+            "type": "number",
+            "title": "Unscanned Quantity",
+            "default": 0
+          },
+          "discrepancy_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discrepancy Code"
+          },
+          "discrepancy_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discrepancy Reason"
+          },
+          "remainder": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "backorder",
+                  "order",
+                  "closed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remainder"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -113734,6 +113782,49 @@
       },
       "WmsPickScanResponse": {
         "properties": {
+          "unscanned_quantity": {
+            "type": "number",
+            "title": "Unscanned Quantity",
+            "default": 0
+          },
+          "discrepancy_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discrepancy Code"
+          },
+          "discrepancy_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discrepancy Reason"
+          },
+          "remainder": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "backorder",
+                  "order",
+                  "closed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remainder"
+          },
           "status": {
             "type": "string",
             "title": "Status"
