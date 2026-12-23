@@ -5,7 +5,12 @@ import { describe, expect, it } from "vitest";
 import { buildVolumeUnits } from "@/test/factories/uom";
 import i18n from "@/test/mocks/i18n";
 
-import { LABEL_ONLY_ACTIONS, READERS, parseChanges } from "./historyChanges";
+import {
+  LABEL_ONLY_ACTIONS,
+  READERS,
+  historyLines,
+  parseChanges,
+} from "./historyChanges";
 
 const t = ((key: string, opts?: { defaultValue?: string }) => {
   const names: Record<string, string> = {
@@ -69,6 +74,31 @@ describe("historyChanges UPDATED", () => {
     );
 
     expect(line).toBe("Additional data › Warranty: Yes → No");
+  });
+
+  it("names an asset's fields in the reader's language, without where they are stored", async () => {
+    await i18n.changeLanguage("pl");
+    try {
+      const side = (equipment: Record<string, string | null>) => ({
+        meta_data: { equipment },
+      });
+
+      const lines = historyLines(
+        "UPDATED",
+        {
+          old: side({ warranty_until: "2027-12-31", manufacturer: null }),
+          new: side({ warranty_until: null, manufacturer: "Lenovo" }),
+        },
+        i18n.getFixedT(null, "items"),
+      );
+
+      expect(lines).toEqual([
+        "Gwarancja do: 31.12.2027 → —",
+        "Producent: — → Lenovo",
+      ]);
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("names a reference the write recorded a name beside", () => {
