@@ -195,6 +195,10 @@ export default function DashboardStorages({
                             </span>
                           ))}
                         </span>
+                      ) : ready && count > 0 ? (
+                        <span className="shrink-0 text-xs text-on-muted">
+                          {t("common:dashboard.legend.ok")}
+                        </span>
                       ) : ready ? (
                         // Nothing stands here, so nothing is in order either.
                         <span className="shrink-0 text-xs text-on-muted">
