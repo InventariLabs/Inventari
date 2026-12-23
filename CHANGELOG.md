@@ -17,6 +17,10 @@ says what the release does rather than what changed since them.
 - Price fields on the new purchase order and the price list form keep both
   decimals (2.80, not 2.8) and name the currency inside the field, and a
   document line shows a large price whole instead of cutting its last digit.
+- The stock list no longer shows one expiry date as if it held for the whole
+  row. Where part of a row's quantity has a later date or none, the date reads
+  "Earliest expiry …, not for the whole quantity", and records that are used
+  up no longer set it. The stock API says the same in `expiry_date_varies`.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key

@@ -9,10 +9,11 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import { Table, Th } from "@/module-sdk";
-import { formatDate, formatDecimalQty } from "@/utils/formatters";
+import { formatDecimalQty } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { StockQuantRow } from "@/lib/api/stockQuants";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
+import { rowDateText } from "./rowDateText";
 
 interface StockQuantsTableProps {
   rows: StockQuantRow[];
@@ -108,9 +109,7 @@ export function StockQuantsTable({
                       has to tell the lines apart. */}
                   {row.expiry_date && (
                     <span className="block text-xs text-on-muted">
-                      {t("inventory:stock.expires", {
-                        date: formatDate(row.expiry_date),
-                      })}
+                      {rowDateText(t, row)}
                     </span>
                   )}
                 </td>

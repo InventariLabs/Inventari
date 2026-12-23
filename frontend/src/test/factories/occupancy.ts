@@ -135,6 +135,7 @@ export function stockRowsMatching(search: string): StockQuantsPage {
         available_quantity: e.quantity,
         product_name: e.product_template_name,
         uom_symbol: e.product_unit_symbol,
+        expiry_date_varies: false,
       })),
   );
   return {

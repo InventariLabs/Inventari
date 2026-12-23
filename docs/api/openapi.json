@@ -106324,6 +106324,11 @@
             ],
             "title": "Expiry Date"
           },
+          "expiry_date_varies": {
+            "type": "boolean",
+            "title": "Expiry Date Varies",
+            "default": false
+          },
           "at_partner_name": {
             "anyOf": [
               {

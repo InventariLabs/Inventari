@@ -33353,6 +33353,11 @@ export interface components {
             lot_status?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /**
+             * Expiry Date Varies
+             * @default false
+             */
+            expiry_date_varies: boolean;
             /** At Partner Name */
             at_partner_name?: string | null;
         };
