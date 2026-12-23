@@ -187,18 +187,20 @@ async def create_return(
                 'document_return_quantity_not_positive', line=orig_line_num
             )
 
+        # What is still there, not what once arrived: a line already
+        # returned in full, or corrected away, has nothing left to send back.
+        left = await reversible_quantity_async(db, org_id, orig_line)
+
         # The unit's own step, as the document form's own door asks it: a
         # return of 1.5 of something counted in pieces is half a piece
         # leaving the shelf. This path builds its lines by hand, so the
-        # question has to be asked here too.
-        if orig_line.uom_id is not None:
+        # question has to be asked here too. All that is left is the posted
+        # figure, such as an opened package's 0.8, and goes back as it is.
+        if orig_line.uom_id is not None and return_qty != left:
             await core_api.uoms.validate_quantity_precision_async(
                 db, orig_line.uom_id, return_qty, org_id
             )
 
-        # What is still there, not what once arrived: a line already
-        # returned in full, or corrected away, has nothing left to send back.
-        left = await reversible_quantity_async(db, org_id, orig_line)
         if return_qty > left:
             raise await _beyond_left(db, org_id, orig_line, return_qty, left)
 

@@ -14,6 +14,7 @@ const picked: WmsPickLine = {
   pick_order: 1,
   status: "picked",
   picked_quantity: 5,
+  unscanned_quantity: 0,
   product_name: "Widget",
   lot_name: null,
   bin_location: "A-01",
@@ -42,6 +43,38 @@ describe("WmsPickingSummary", () => {
     rerender(<WmsPickingSummary {...props} completesDocument />);
     expect(screen.getByText(/books the stock/i)).toBeInTheDocument();
   });
+  it("marks what was not scanned, and says why a line is short and where the rest goes", () => {
+    const lines: WmsPickLine[] = [
+      { ...picked, unscanned_quantity: 3 },
+      {
+        ...picked,
+        id: "line-2",
+        product_name: "Yoghurt",
+        status: "short",
+        picked_quantity: 1,
+        expected_quantity: 4,
+        discrepancy_code: "OTHER",
+        discrepancy_reason: "Lid torn",
+        remainder: "order",
+      },
+    ];
+    render(
+      <WmsPickingSummary
+        session={{ ...session, lines }}
+        lines={lines}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/^Widget/)).toHaveTextContent(
+      "Not scanned: 3 pcs.",
+    );
+    const short = screen.getByText(/^Yoghurt/);
+    expect(short).toHaveTextContent("Other – Lid torn");
+    expect(short).toHaveTextContent("Missing: 3 pcs. – stays on the order");
+    expect(short).not.toHaveTextContent("Not scanned");
+  });
+
   it("lets a product name without spaces wrap in every list of the summary", () => {
     const name =
       "Supercalifragilisticexpialidociousproductnamewithoutspaces123456";
@@ -97,7 +130,9 @@ describe("WmsPickingSummary", () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(onLeave).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Complete and book" }));
+    await user.click(
+      screen.getByRole("button", { name: "Complete and post stock" }),
+    );
     expect(onClose).toHaveBeenCalledOnce();
   });
 
@@ -292,6 +327,7 @@ describe("WmsPickingSummary", () => {
       document_line_id: "doc-line-3",
       status: "skipped",
       picked_quantity: 0,
+      unscanned_quantity: 0,
       product_name: "Butter",
       expected_quantity: 4,
     };
@@ -370,7 +406,7 @@ describe("WmsPickingSummary", () => {
       );
 
       await user.click(
-        screen.getByRole("button", { name: "Complete and book" }),
+        screen.getByRole("button", { name: "Complete and post stock" }),
       );
       await user.click(screen.getByRole("button", { name: "Pack" }));
       await user.keyboard("{Escape}");
@@ -399,13 +435,21 @@ describe("WmsPickingSummary", () => {
         <WmsPickingSummary
           {...props}
           {...handlers}
-          lines={[picked, { ...skippedLine, status: "short" }]}
+          lines={[
+            picked,
+            {
+              ...skippedLine,
+              status: "short",
+              discrepancy_code: "SHORTAGE",
+              remainder: "backorder",
+            },
+          ]}
         />,
       );
 
-      expect(
-        screen.getByText(/^Butter — 0\/4 .* · Backorder$/),
-      ).toBeInTheDocument();
+      const butter = screen.getByText(/^Butter — 0\/4/);
+      expect(butter).toHaveTextContent("Shortage");
+      expect(butter).toHaveTextContent(/Missing: 4 .* – goes on a backorder$/);
       expect(screen.queryByRole("button", { name: "Undo skip" })).toBeNull();
     });
   });

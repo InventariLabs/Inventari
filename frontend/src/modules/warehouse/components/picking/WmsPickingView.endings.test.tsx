@@ -71,6 +71,7 @@ function session(): WmsPickSession {
     pick_order: 1,
     status: "pending" as const,
     picked_quantity: 0,
+    unscanned_quantity: 0,
     bin_location: "A-01",
     product_name: name,
     lot_name: null,
@@ -322,6 +323,9 @@ describe("the screens a session ending changes", () => {
       name: "Pick full amount",
     })) {
       await userEvent.click(button);
+      await userEvent.click(
+        screen.getByRole("button", { name: "Confirm all" }),
+      );
     }
     expect(await screen.findByText("Picking complete")).toBeInTheDocument();
 
@@ -336,7 +340,7 @@ describe("the screens a session ending changes", () => {
       expect(await within(covered).findByText("Packing")).toBeInTheDocument();
       expect(
         await within(covered).findByRole("button", {
-          name: "Complete dispatch",
+          name: "Complete and post stock",
         }),
       ).toBeInTheDocument();
     }

@@ -101,6 +101,7 @@ from ._production_dtos import (
 from ._stock_dtos import (
     DocumentLineCostDTO,
     DocumentReservationHoldDTO,
+    DrawQuestionDTO,
     IncomingSupplyDTO,
     ItemHistoryDTO,
     LotLocationDTO,
@@ -230,6 +231,7 @@ __all__ = [
     'ProductTemplateDTO',
     'OpenOrderLineDTO',
     'PartnerPricelistDTO',
+    'DrawQuestionDTO',
     'QuantConsumptionDTO',
     'IncomingSupplyDTO',
     'RecordPostDTO',

@@ -7,25 +7,6 @@ import { api } from "@/module-sdk";
 import { invalidation } from "@/lib/api/invalidation";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useStockExit } from "./useStockExit";
-
-export function useScanConsume() {
-  const stockExit = useStockExit();
-  return {
-    mutateAsync: ({
-      itemId,
-      quantity,
-      reason,
-      notes,
-    }: {
-      itemId: string;
-      quantity: number;
-      reason?: string;
-      notes?: string;
-    }) => stockExit.mutateAsync(itemId, quantity, reason ?? "USED", notes),
-    isPending: stockExit.isPending,
-  };
-}
 
 /**
  * "Use partially" from a scan: open the package or say how much is left, then

@@ -156,10 +156,13 @@ describe("WmsReceivingView", () => {
       screen.getByPlaceholderText("Scan product barcode…"),
       "1234567890123{enter}",
     );
-    await waitFor(() =>
-      expect(rejected ? toast.error : toast).toHaveBeenCalledWith(message),
-    );
-    if (rejected) expect(invalidate).toHaveBeenCalled();
+    if (rejected) {
+      expect(await screen.findByRole("alert")).toHaveTextContent(message);
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(invalidate).toHaveBeenCalled();
+    } else {
+      await waitFor(() => expect(toast).toHaveBeenCalledWith(message));
+    }
     invalidate.mockRestore();
   });
   it("says the shelves could not be loaded instead of offering none", async () => {
@@ -1126,7 +1129,7 @@ describe("WmsReceivingView", () => {
     },
   );
 
-  it("says where to give the product the code a scan did not find", async () => {
+  it("tells the receiver what to do about a code no product has, and keeps it on screen", async () => {
     // A code nothing carries is a dead end at the terminal unless the
     // session names the code and the place a worker gives it to a product.
     server.use(
@@ -1150,15 +1153,59 @@ describe("WmsReceivingView", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Scan" }));
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "No product has the code 5901234123457",
-        {
-          description:
-            "Give it to the product in its edit form, in the “Product code” field, then scan again.",
-        },
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No product has the code 5901234123457, so nothing was counted.",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Pass the code to whoever looks after the products.",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("drops the unknown-code notice once a line is received by hand", async () => {
+    const session = buildSession();
+    session.lines.push({
+      ...session.lines[0],
+      id: "receive-line-2",
+      product_name: "Gadget",
+    });
+    server.use(
+      http.post(START_PATH, () => HttpResponse.json(session)),
+      http.post(`${SESSION_PATH}/scan`, () =>
+        HttpResponse.json({ status: "not_found", message: "" }),
+      ),
+      http.post(`${SESSION_PATH}/short-receive`, () =>
+        HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "receive-line-1",
+          product_name: "Widget",
+          received_quantity: 5,
+          expected_quantity: 5,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        }),
       ),
     );
+    render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await userEvent.type(
+      await screen.findByPlaceholderText("Scan product barcode…"),
+      "5901234123457{enter}",
+    );
+    const notice = /No product has the code 5901234123457/;
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Receive full amount" })[0],
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByText(notice)).not.toBeInTheDocument(),
+    );
+    // The session is still on: the notice went, not the screen it stood on.
+    expect(
+      screen.getByPlaceholderText("Scan product barcode…"),
+    ).toBeInTheDocument();
   });
 
   it("speaks the namespace's sentence when the scan cannot be recorded", async () => {
@@ -2002,11 +2049,8 @@ describe("a supplier's GS1 code on the receiving screen", () => {
 
     await scan("(01)05901234123457(10)LOT-7");
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "No product has the code 5901234123457",
-        expect.anything(),
-      ),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No product has the code 5901234123457,",
     );
   });
 });

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Any, NamedTuple, Protocol
 from uuid import UUID
@@ -153,6 +153,13 @@ def is_on_uom_step(qty: Decimal, uom: UomLike | None) -> bool:
     return abs(round_up_to_uom(qty, uom) - qty) <= step * _STEP_NOISE
 
 
+class CategorisedUom(UomLike, Protocol):
+    """A unit that also says whether it is its category's reference."""
+
+    is_reference: bool
+    symbol: str
+
+
 class CanonicalMeasure(NamedTuple):
     """A quantity restated in its category's reference unit."""
 
@@ -160,6 +167,30 @@ class CanonicalMeasure(NamedTuple):
     #: The reference unit's symbol — ``g`` for the weight family,
     #: ``ml`` for volume — so the caller knows what was answered.
     symbol: str
+
+
+def canonical_measure(
+    qty: Decimal,
+    uom: UomLike | None,
+    uoms: Iterable[CategorisedUom],
+) -> CanonicalMeasure | None:
+    """:func:`to_canonical_measure_async` over units the caller has loaded.
+
+    *uoms* must hold the reference unit of *uom*'s category; a list of every
+    unit the organization may see does.
+    """
+    if uom is None:
+        return None
+    reference = next(
+        (u for u in uoms if u.category_id == uom.category_id and u.is_reference),
+        None,
+    )
+    if reference is None:
+        return None
+    converted, ok = convert_quantity(qty, uom, reference)
+    if not ok:
+        return None
+    return CanonicalMeasure(converted, reference.symbol)
 
 
 async def to_canonical_measure_async(
@@ -187,13 +218,7 @@ async def to_canonical_measure_async(
             Uom.is_reference.is_(True),
         )
     )
-    reference = result.first()
-    if reference is None:
-        return None
-    converted, ok = convert_quantity(qty, uom, reference)
-    if not ok:
-        return None
-    return CanonicalMeasure(converted, reference.symbol)
+    return canonical_measure(qty, uom, result.all())
 
 
 async def get_uom_by_symbol_async(
@@ -417,8 +442,8 @@ async def to_stock_uom_async(
     if template_uom_id is None or template_uom_id == uom_id:
         return quantity
 
-    source = await get_uom_async(db, uom_id)
-    target = await get_uom_async(db, template_uom_id)
+    source = await db.get(Uom, uom_id)
+    target = await db.get(Uom, template_uom_id)
     converted, ok = convert_quantity(quantity, source, target)
     if not ok:
         raise ServiceRejectionError(

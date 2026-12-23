@@ -43,7 +43,15 @@ const TRANSPORT: WmsSessionTransport<WmsPickSession, WmsPickLine> = {
   takeOver: (documentId, sessionId) =>
     documentsApi.wmsPickingTakeOver(documentId, sessionId),
   linesOf: (session) => session.lines,
-  clearedLine: (line, status) => ({ ...line, status, picked_quantity: 0 }),
+  clearedLine: (line, status) => ({
+    ...line,
+    status,
+    picked_quantity: 0,
+    unscanned_quantity: 0,
+    discrepancy_code: null,
+    discrepancy_reason: null,
+    remainder: null,
+  }),
   doneStatus: "picked",
   awaitsMore: awaitsDestination,
 };
@@ -234,7 +242,15 @@ export function useWmsPicking(documentId: string, documentIds?: string[]) {
           session: live,
           lines: state.lines.map((ln) =>
             ln.id === lineId
-              ? { ...ln, status: lineStatus, picked_quantity: pickedQty }
+              ? {
+                  ...ln,
+                  status: lineStatus,
+                  picked_quantity: pickedQty,
+                  unscanned_quantity: result.unscanned_quantity ?? 0,
+                  discrepancy_code: result.discrepancy_code,
+                  discrepancy_reason: result.discrepancy_reason,
+                  remainder: result.remainder,
+                }
               : ln,
           ),
           shortLine: null,

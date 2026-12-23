@@ -1,10 +1,11 @@
 """API Keys module — Personal Access Tokens for machine-to-machine auth."""
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.database import Base
@@ -50,6 +51,11 @@ class ApiKey(Base):
     scope_names = Column(JSONB, nullable=False, default=list, server_default='[]')
 
     is_active = Column(Boolean, nullable=False, default=True)
+    #: When the key was revoked. Null for an active key, and for a revoked one
+    #: whose revocation predates the column.
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     last_used_at = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=True)
 

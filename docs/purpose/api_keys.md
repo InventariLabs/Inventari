@@ -8,9 +8,9 @@ password."
 The person whose key it is. An administrator can see that keys exist and revoke them, because a key
 that outlives its owner is the point of failure.
 
-Revoking one is only worth something if what it did can still be read afterwards, so the journal
-carries the key's prefix on every entry a request authenticated with it wrote — the key leaves the
-list, the entries keep naming it.
+Revoking one is only worth something if it can be seen to have happened and what the key did can
+still be read afterwards. A revoked key stays on the list, marked, with the date, and the journal
+carries the key's prefix on every entry a request authenticated with it wrote.
 
 ## Inside the boundary
 Issuing a token, showing it exactly once, naming it so somebody remembers what it was for, seeing

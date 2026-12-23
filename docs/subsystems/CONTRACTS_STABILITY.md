@@ -219,6 +219,7 @@ when one is missing.
 |---|---|---|
 | `register_pre_post_check` | stable | stop a posting with your own rule — see `CROSS_MODULE_EXTENSION.md` Pattern 6; the check receives `DocumentToPostDTO` and refuses with `InterceptorError`, or answers `'hold'` to park the document for your module; `on_withdrawn` hears of a cancelled or deleted document |
 | `get_document_state_async` | experimental | where a document stands — its status, who confirmed it, which module holds it — as `DocumentStateDTO` |
+| `get_document_states_async` | experimental | `get_document_state_async` for many documents in one read, by id; an id that names no document of the organization is left out |
 | `document_sign_off_async` | experimental | what the document profile says about signing a document off; read by the approvals module's gate |
 | `documents_sign_off_async` | experimental | `document_sign_off_async` for a page of documents in a fixed number of queries; read by the approvals module's list form of the rule |
 | `document_value_unknown_async` | experimental | whether a value limit is set and the document has no value to weigh, so a receipt without a price waits for sign-off; read by the receiving screens to say why |

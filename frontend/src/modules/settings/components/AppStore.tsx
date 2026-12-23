@@ -42,7 +42,8 @@ const EMPTY_SLOT_DATA = {};
  * how.
  *
  * Switching one of these off revokes something that is live right now: every
- * key issued here stops authenticating, every endpoint stops being sent to. The
+ * key issued here stops authenticating, every assistant connected over MCP is
+ * refused, every endpoint stops being sent to. The
  * toast afterwards is too late to be a warning, and an admin reaching for this
  * lever because they suspect a leaked key deserves to be told it is the right
  * lever — the sentence works both ways.
@@ -56,6 +57,7 @@ const EMPTY_SLOT_DATA = {};
  */
 const OFF_HAS_CONSEQUENCES: Record<string, string> = {
   api_keys: "appStore.offConsequencesApiKeys",
+  mcp_server: "appStore.offConsequencesMcpServer",
   webhooks: "appStore.offConsequencesWebhooks",
 };
 

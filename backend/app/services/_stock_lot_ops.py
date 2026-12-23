@@ -9,7 +9,7 @@ consumption).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -94,8 +94,9 @@ async def list_lots_async(
     db: AsyncSession,
     organization_id: UUID,
     product_template_id: UUID | None = None,
+    product_template_ids: Collection[UUID] | None = None,
 ) -> list[StockLot]:
-    """Every batch of the organization, or of one product; the whole list.
+    """Every batch of the organization, or of the products named; the whole list.
 
     A caller that knows which batch it needs asks for that one instead —
     ``get_lot_async`` or ``get_lot_by_name_async`` — and one that knows
@@ -105,6 +106,8 @@ async def list_lots_async(
     stmt = select(StockLot).where(StockLot.organization_id == organization_id)
     if product_template_id:
         stmt = stmt.where(StockLot.product_template_id == product_template_id)
+    elif product_template_ids is not None:
+        stmt = stmt.where(StockLot.product_template_id.in_(product_template_ids))
     result = await db.execute(stmt)
     return list(result.scalars().all())
 

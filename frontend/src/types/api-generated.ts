@@ -10695,10 +10695,11 @@ export interface paths {
          * Duplicate Document
          * @description Create a new DRAFT document as a copy of ``doc_id``.
          *
-         *     Copies type, partner, locations, notes, external_reference, the currency
-         *     the prices were written in, a scrap's or a return's reason, and all lines
-         *     (expected_quantity, template, name/brand/barcode, uom, batch, serial,
-         *     expiry, unit_price, tax_rate).
+         *     Copies type, partner, locations, scheduled_date, notes, external_reference,
+         *     the currency the prices were written in, a scrap's or a return's reason,
+         *     and all lines (expected_quantity, template, name/brand/barcode, uom,
+         *     batch, serial, expiry, unit_price, tax_rate). A scheduled_date in a closed
+         *     month becomes today; a closed current month refuses (PERIOD_CLOSED).
          *     The duplicate always starts in DRAFT with an identifier of its own — even
          *     if the source is COMPLETED or CANCELLED — and takes a number when it is
          *     confirmed. Done quantities are NOT copied. A copy of a return is a return
@@ -13852,6 +13853,8 @@ export interface components {
             key_prefix: string;
             /** Is Active */
             is_active: boolean;
+            /** Revoked At */
+            revoked_at: string | null;
             /** Last Used At */
             last_used_at: string | null;
             /** Expires At */
@@ -17673,6 +17676,11 @@ export interface components {
             done_quantity: string;
             /** Held Quantity */
             held_quantity: string;
+            /**
+             * Unscanned Quantity
+             * @default 0
+             */
+            unscanned_quantity: string;
             /** Returnable Quantity */
             returnable_quantity?: string | null;
             /** Returnable On Shelf */
@@ -36090,6 +36098,17 @@ export interface components {
         /** WmsPickLineOut */
         WmsPickLineOut: {
             /**
+             * Unscanned Quantity
+             * @default 0
+             */
+            unscanned_quantity: number;
+            /** Discrepancy Code */
+            discrepancy_code?: string | null;
+            /** Discrepancy Reason */
+            discrepancy_reason?: string | null;
+            /** Remainder */
+            remainder?: ("backorder" | "order" | "closed") | null;
+            /**
              * Id
              * Format: uuid
              */
@@ -36145,6 +36164,17 @@ export interface components {
         };
         /** WmsPickScanResponse */
         WmsPickScanResponse: {
+            /**
+             * Unscanned Quantity
+             * @default 0
+             */
+            unscanned_quantity: number;
+            /** Discrepancy Code */
+            discrepancy_code?: string | null;
+            /** Discrepancy Reason */
+            discrepancy_reason?: string | null;
+            /** Remainder */
+            remainder?: ("backorder" | "order" | "closed") | null;
             /** Status */
             status: string;
             /** Line Id */
