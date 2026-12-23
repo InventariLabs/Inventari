@@ -313,14 +313,11 @@ async def _reconcile_open_line(
             db, list_id, open_line.id, org_id
         )
         return ('removed' if removed else 'listed'), None
-    new_notes = _recipe_note(list(new_needs), lang)
     new_note_data = {**(open_line.note_data or {}), **_recipe_note_data(new_needs)}
-    if (
-        desired == open_line.quantity
-        and new_notes == open_line.notes
-        and new_note_data == (open_line.note_data or {})
-    ):
+    # The note sentence is not compared: it follows the sender's language.
+    if desired == open_line.quantity and new_note_data == (open_line.note_data or {}):
         return 'listed', None
+    new_notes = _recipe_note(list(new_needs), lang)
     changed = await shopping_lists_api.set_item_quantity_async(
         db,
         list_id,
