@@ -642,6 +642,12 @@ const DISPUTE_TYPE_KEYS: Record<string, string> = {
   OTHER: "equipment:attestation.disputeType.OTHER",
 };
 
+/** Who took a unit out of booking: the words of the rentals' own screen. */
+const BLOCK_SOURCE_KEYS: Record<string, string> = {
+  MANUAL: "rentals:blocks.source.manual",
+  SERVICE: "rentals:blocks.source.service",
+};
+
 /** The kinds of record an approval workflow stands in front of. */
 const WORKFLOW_TARGET_KEYS: Record<string, string> = {
   document: "approvals:workflows.targetType_document",
@@ -719,10 +725,9 @@ const VALUE_RESOLVERS: Record<
   maintenance_type: (t, code) => mappedWord(t, MAINTENANCE_TYPE_KEYS, code),
   // What a person reported on an attestation: the attestation screen's words.
   dispute_type: (t, code) => mappedWord(t, DISPUTE_TYPE_KEYS, code),
-  // Who took a unit out of booking: the words of the rentals' own screen.
-  // Other writers use the key for a source of data, which stays as written.
-  source: (t, code) =>
-    t(`rentals:blocks.source.${code.toLowerCase()}`, { defaultValue: "" }),
+  // A service block's author. Other writers use the key for a source of
+  // data, which stays as written.
+  source: (t, code) => mappedWord(t, BLOCK_SOURCE_KEYS, code),
   // What a module row is about: the configuration it changed, in words.
   subject: (t, code) => subjectWord(t, code),
 };
