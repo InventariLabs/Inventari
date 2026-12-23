@@ -460,11 +460,16 @@ export function PhoneLineByLine({
                         onChange={(next) =>
                           onChangeQuantity(line._key, next ?? 0)
                         }
+                        // A line holding no number says so once its field is
+                        // left, also after a refused press: while it is typed
+                        // in, "12." is no number yet, not a missing one.
                         error={
-                          error?.quantity ??
-                          (Number(line.quantity) > 0 || typingLine === line._key
-                            ? undefined
-                            : t("errors.lineQuantityPositive"))
+                          Number(line.quantity) > 0
+                            ? error?.quantity
+                            : typingLine === line._key
+                              ? undefined
+                              : (error?.quantity ??
+                                t("errors.lineQuantityPositive"))
                         }
                         uomId={line.uom_id}
                         label={t("action.phone.lineQuantityLabel", {

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -785,6 +785,44 @@ describe("IssueGoodsPage", () => {
       type: "INTERNAL_OUT",
       lines: [{ item_id: "rec-1", expected_quantity: 3 }],
     });
+  });
+
+  it("on a phone asks for no quantity while a fraction is typed after a refused issue", async () => {
+    const user = userEvent.setup();
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    renderPage();
+
+    await user.click(
+      screen.getByRole("radio", { name: /For production or own use/ }),
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /Scan or type a name/ }),
+      "rice",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Jasmine Rice.*In Shelf A: 12 pcs/ }),
+    );
+    await user.click(
+      within(screen.getByRole("region", { name: "Jasmine Rice" })).getByRole(
+        "button",
+        { name: "Add" },
+      ),
+    );
+    const field = screen.getByRole("spinbutton", { name: /Jasmine Rice/ });
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: "Issue for use" }));
+    expect(postMutate).not.toHaveBeenCalled();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+
+    await user.click(field);
+    fireEvent.change(field, { target: { value: "1" } });
+    // A browser reports the half-typed "1." of a number field as empty.
+    fireEvent.change(field, { target: { value: "" } });
+
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.queryByText("Quantity must be greater than 0"),
+    ).not.toBeInTheDocument();
   });
 });
 

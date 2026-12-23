@@ -471,6 +471,53 @@ describe("MoveGoodsPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks for no quantity while a fraction is typed after a refused move", async () => {
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "To location" }),
+      "wh",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+    const field = await screen.findByRole("spinbutton", {
+      name: /Jasmine Rice/,
+    });
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: "Move" }));
+    expect(postMutate).not.toHaveBeenCalled();
+
+    await user.click(field);
+    fireEvent.change(field, { target: { value: "12" } });
+    // A browser reports the half-typed "12." of a number field as empty.
+    fireEvent.change(field, { target: { value: "" } });
+
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.queryByText("Quantity must be greater than 0"),
+    ).not.toBeInTheDocument();
+
+    // Left blank, the field says what it needs again.
+    await user.tab();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+
+    await user.click(field);
+    fireEvent.change(field, { target: { value: "2.5" } });
+    await user.click(screen.getByRole("button", { name: "Move" }));
+    expect(postMutate).toHaveBeenCalledOnce();
+    expect(postMutate.mock.calls[0][0].data.lines[0]).toMatchObject({
+      expected_quantity: 2.5,
+    });
+  });
+
   it("lets a phone trim a loaded line and tells duplicate products apart by batch and date", async () => {
     vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
     server.use(
