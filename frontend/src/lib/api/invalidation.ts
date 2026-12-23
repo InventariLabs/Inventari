@@ -93,6 +93,9 @@ export const invalidation = {
     queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.items.archived });
     queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
+    // The location tree and lists carry how many records stand in each place.
+    queryClient.invalidateQueries({ queryKey: queryKeys.storages.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.storages.tree });
     this.stockMoves(queryClient);
     // A created template changes "is the catalog empty" — without this the
     // pricelist/reorder-rule CTAs stay disabled until staleTime expires

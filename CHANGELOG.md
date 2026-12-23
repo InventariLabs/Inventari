@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The places on the inventory overview and the location lists count a change
+  at once: a product added, deleted or restored, or stock received. They could
+  keep the earlier number, and say "In order" for an emptied place, until a
+  reload.
 - Statistics no longer says the stock looks good while a product is running
   low. With no other alert, *Analytics* names how many products are low on
   stock and links to them.

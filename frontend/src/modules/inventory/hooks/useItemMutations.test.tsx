@@ -488,7 +488,7 @@ describe("useImportItems", () => {
     spy.mockRestore();
   });
 
-  it("leaves org data alone when the import founded none", async () => {
+  it("leaves the categories alone when the import founded none", async () => {
     server.use(
       http.post("/api/v1/items/import", () =>
         HttpResponse.json(importResponse({})),
@@ -508,7 +508,8 @@ describe("useImportItems", () => {
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(invalidated).not.toContainEqual(["storages"]);
+    // The places it put products in hold more now.
+    expect(invalidated).toContainEqual(["storages"]);
     expect(invalidated).not.toContainEqual(["categories"]);
     spy.mockRestore();
   });

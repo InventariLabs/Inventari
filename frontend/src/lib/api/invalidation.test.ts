@@ -25,6 +25,20 @@ describe("invalidation helpers", () => {
       expect(keys).toContainEqual(queryKeys.stats.all);
     });
 
+    it("marks the record counts of the location tree and lists stale", () => {
+      const qc = new QueryClient();
+      const counted = [
+        [...queryKeys.storages.tree, "exclude-module-contexts", "depth", 2],
+        [...queryKeys.storages.all, "exclude-module-contexts"],
+        queryKeys.storages.detail("s-1"),
+      ];
+      for (const key of counted) qc.setQueryData(key, []);
+      invalidation.items(qc);
+      for (const key of counted) {
+        expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+      }
+    });
+
     it("marks the short-product rows stale, whichever module setting they were fetched under", () => {
       const qc = new QueryClient();
       for (const hidden of [true, false]) {
