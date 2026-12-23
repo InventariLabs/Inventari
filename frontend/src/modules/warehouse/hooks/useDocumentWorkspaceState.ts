@@ -83,12 +83,17 @@ function withoutPlaceholders(lines: ReceiptDraftLine[]): ReceiptDraftLine[] {
 }
 
 /**
- * How many lines the list holds: every row on it, blank ones included, except
+ * The lines the list holds: every row on it, blank ones included, except
  * the untouched row a new form opens with. A blank row somebody added looks
- * the same, so the opening one is known by its mark.
+ * the same, so the opening one is known by its mark. The phone's list shows
+ * the same rows, a half-filled one included, so that none is counted unseen.
  */
+export function listedLines(lines: ReceiptDraftLine[]): ReceiptDraftLine[] {
+  return lines.filter((line) => !line.opening);
+}
+
 export function listedLineCount(lines: ReceiptDraftLine[]): number {
-  return lines.filter((line) => !line.opening).length;
+  return listedLines(lines).length;
 }
 
 type SavedLine = WarehouseDocument["lines"][number];

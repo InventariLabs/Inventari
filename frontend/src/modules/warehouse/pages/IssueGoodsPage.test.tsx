@@ -570,6 +570,35 @@ describe("IssueGoodsPage", () => {
     expect(screen.getByText("1 line")).toBeInTheDocument();
   });
 
+  it("shows a row with only a quantity typed in on the phone, to fix or take off", async () => {
+    const user = userEvent.setup();
+    const view = renderPage();
+    await user.click(await screen.findByRole("button", { name: "Add line" }));
+    const quantities = screen.getAllByRole("spinbutton", { name: /Quantity/ });
+    await user.clear(quantities[1]);
+    await user.type(quantities[1], "7");
+
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    view.rerender(
+      <PageHeaderContext.Provider
+        value={{ data: { title: "", actions: null }, setHeader: vi.fn() }}
+      >
+        <IssueGoodsPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    expect(await screen.findByText("1 line")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Issue to the customer" }),
+    );
+    expect(postMutate).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("heading", { name: "1 product on the list" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("0 lines")).toBeInTheDocument();
+  });
+
   it("counts a blank row added after the opening one was removed", async () => {
     const user = userEvent.setup();
     renderPage();

@@ -4,6 +4,7 @@ import { lineFieldErrors } from "@/modules/warehouse/components/documentFormShar
 import { lineExtraFor } from "@/modules/warehouse/components/WorkspaceFormSlots";
 import { PhoneLineByLine } from "@/modules/warehouse/components/actions/PhoneLineByLine";
 import type { ActionDraft } from "@/modules/warehouse/hooks/useActionDraft";
+import { listedLines } from "@/modules/warehouse/hooks/useDocumentWorkspaceState";
 
 /** The desktop's line editor stays out of what a phone downloads. */
 const DesktopActionLines = lazy(
@@ -67,7 +68,7 @@ export function ActionLines({
     );
   return (
     <PhoneLineByLine
-      lines={draft.entered}
+      lines={listedLines(workspace.lines)}
       stockLocationId={workspace.sourceLocationId || null}
       partnerId={workspace.partnerId}
       merge={workspace.splitsAcrossRecords}
