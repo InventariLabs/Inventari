@@ -47,6 +47,9 @@ says what the release does rather than what changed since them.
   shows one. A top-level location with nothing inside is named, with why the
   template gives it no number. A shelf with nothing inside, which can take a
   number, gets *Renumber by template* instead of that message.
+- Inviting an address that already has an unused invitation renews that
+  invitation instead of adding a second one beside it. The link stays the same,
+  the role is the one chosen last, and the seven days start again.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.

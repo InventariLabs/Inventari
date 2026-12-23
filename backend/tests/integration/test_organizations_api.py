@@ -1113,7 +1113,7 @@ class TestInvitationCustomRole:
         assert joined['role'] == 'user'  # base level
         assert joined['custom_role']['id'] == role_id
 
-    def test_every_invitation_carries_the_role_it_was_asked_for(
+    def test_inviting_an_address_again_renews_its_one_invitation(
         self, client, auth_headers
     ):
         def create_role(name):
@@ -1121,37 +1121,42 @@ class TestInvitationCustomRole:
                 '/api/v1/roles', headers=auth_headers, json={'name': name}
             ).json()['id']
 
+        def invite(**body):
+            response = client.post(
+                '/api/v1/organizations/my/invitation-code',
+                headers=auth_headers,
+                json=body,
+            )
+            assert response.status_code == status.HTTP_200_OK, response.text
+            return response.json()
+
+        def listed():
+            return client.get(
+                '/api/v1/organizations/my/invitations', headers=auth_headers
+            ).json()['items']
+
         role_a = create_role('Scope Role A')
         role_b = create_role('Scope Role B')
 
-        first = client.post(
-            '/api/v1/organizations/my/invitation-code',
-            headers=auth_headers,
-            json={'role_id': role_a, 'email': 'anna@example.com'},
-        ).json()
-        same_role = client.post(
-            '/api/v1/organizations/my/invitation-code',
-            headers=auth_headers,
-            json={'role_id': role_a, 'email': 'anna@example.com'},
-        ).json()
-        other_role = client.post(
-            '/api/v1/organizations/my/invitation-code',
-            headers=auth_headers,
-            json={'role_id': role_b, 'email': 'anna@example.com'},
-        ).json()
-        plain_enum = client.post(
-            '/api/v1/organizations/my/invitation-code',
-            headers=auth_headers,
-            json={'role': 'user', 'email': 'anna@example.com'},
-        ).json()
+        first = invite(role_id=role_a, email='anna@example.com')
+        other = invite(role_id=role_a, email='bea@example.com')
+        again = invite(role_id=role_b, email='Anna@example.com')
 
-        # Every call mints its own code, and each one carries the role it was
-        # asked for — the next arrival must not land with permissions chosen
-        # for somebody else.
-        assert len({first['code'], same_role['code'], other_role['code']}) == 3
-        assert first['role_id'] == same_role['role_id'] == role_a
-        assert other_role['role_id'] == role_b
-        assert plain_enum['role_id'] is None
+        # The link Anna already has keeps working, with the role asked for last.
+        assert again['code'] == first['code'] != other['code']
+        assert again['role_id'] == role_b
+        rows = {row['invited_email']: row for row in listed()}
+        assert len(listed()) == 2
+        assert rows['anna@example.com']['role_id'] == role_b
+        assert rows['bea@example.com']['role_id'] == role_a
+
+        plain = invite(role='manager', email='anna@example.com')
+        assert (plain['code'], plain['role'], plain['role_id']) == (
+            first['code'],
+            'manager',
+            None,
+        )
+        assert len(listed()) == 2
 
     def test_invitation_code_rejects_role_from_other_organization(
         self, client, auth_headers, db_session

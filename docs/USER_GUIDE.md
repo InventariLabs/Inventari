@@ -61,7 +61,9 @@ What you see depends on two things:
   **Settings → General → Invite User** (chapter 14). The invited person opens
   the link, creates an account and lands in your organization with the role the
   invitation named. An invitation is valid for 7 days and only for the email
-  address it was sent to.
+  address it was sent to. Inviting an address that has not joined yet renews
+  its invitation: the link stays the same, with the role you chose last and
+  another 7 days.
 
 The sign-in page also offers **Request access**. A request is decided by the
 instance's superuser — the first account created on the instance, unless the
