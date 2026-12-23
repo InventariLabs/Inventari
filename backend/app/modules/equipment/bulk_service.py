@@ -407,9 +407,13 @@ async def _assign_to(
                 db, org_id, 'equipment_checkout', item_id, user_id
             )
 
-    expected_return_at, journaled_return = await _planned_return(
-        db, org_id, data.get('expected_return_at')
-    )
+    # Pinned to the end of the organization's day, as the single checkout does,
+    # so the overdue check reads one kind of instant; the journal keeps the day.
+    expected_return_at = journaled_return = None
+    if raw_return := data.get('expected_return_at'):
+        tz = await core_api.organizations.timezone_async(db, org_id)
+        expected_return_at = pin_org_day_end(_validated_instant(raw_return), tz)
+        journaled_return = org_day(expected_return_at, tz)
     assignment = EquipmentAssignment(
         organization_id=org_id,
         item_id=item_id,
@@ -497,27 +501,14 @@ def _validated_assignee_email(raw: object) -> str:
         raise ServiceRejectionError('invalid_email') from exc
 
 
-async def _planned_return(
-    db: AsyncSession, org_id: UUID, raw: object
-) -> tuple[datetime | None, str | None]:
-    """The planned return as the register keeps it, and the day the journal says.
-
-    Pinned to the end of the organization's day, as the single checkout does,
-    so the overdue check reads one kind of instant.
-    """
+def _validated_instant(raw: object) -> datetime:
+    """The instant a free-form request names, or this row's refusal."""
     from pydantic import TypeAdapter, ValidationError
 
-    from app.core.public_api import core_api
-
-    if not raw:
-        return None, None
     try:
-        value = TypeAdapter(datetime).validate_python(raw)
+        return TypeAdapter(datetime).validate_python(raw)
     except ValidationError as exc:
         raise ServiceRejectionError('invalid_date') from exc
-    tz = await core_api.organizations.timezone_async(db, org_id)
-    pinned = pin_org_day_end(value, tz)
-    return pinned, org_day(pinned, tz)
 
 
 _BULK_ACTIONS: dict[str, Callable[..., Awaitable[Any]]] = {
