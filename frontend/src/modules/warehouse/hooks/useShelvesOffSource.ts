@@ -27,8 +27,9 @@ export async function placesInsideSource(
 }
 
 /**
- * The shelves that are neither the source nor below it. A shelf the server
- * has not answered for is not among them.
+ * The shelves that are neither the source nor below it, and the ones the
+ * server has not answered for yet. A shelf still waiting is not in the first
+ * list, so the caller must not read a missing flag as an answer.
  *
  * One question per shelf, so an answer already given stays while another line
  * is being asked about.
@@ -36,7 +37,7 @@ export async function placesInsideSource(
 export function useShelvesOffSource(
   shelves: readonly string[],
   sourceId: string,
-): readonly string[] {
+): { off: readonly string[]; waiting: readonly string[] } {
   const asked = sourceId
     ? [...new Set(shelves.filter((shelf) => shelf !== sourceId))]
     : [];
@@ -46,7 +47,9 @@ export function useShelvesOffSource(
       queryFn: () => placesInsideSource([shelf], sourceId),
       staleTime: 60_000,
     })),
-    combine: (answers) =>
-      asked.filter((shelf, i) => answers[i].data?.has(shelf) === false),
+    combine: (answers) => ({
+      off: asked.filter((shelf, i) => answers[i].data?.has(shelf) === false),
+      waiting: asked.filter((_shelf, i) => answers[i].isPending),
+    }),
   });
 }

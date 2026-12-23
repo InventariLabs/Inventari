@@ -504,10 +504,11 @@ export function useDocumentWorkspaceState({
   // A dispatch or a scrap takes its product from the document's source, not
   // from the shelf of the record its line names; a zone holds the shelves
   // below it.
-  const shelvesOffSource = useShelvesOffSource(
-    shelvesTakenFrom(lines, requiresSource),
-    sourceLocationId,
-  );
+  const { off: shelvesOffSource, waiting: shelvesWaiting } =
+    useShelvesOffSource(
+      shelvesTakenFrom(lines, requiresSource),
+      sourceLocationId,
+    );
 
   /**
    * The lines whose record stands off the source, each under its line's
@@ -618,6 +619,10 @@ export function useDocumentWorkspaceState({
         const offSource = placeErrors[`line.${line._key}.item_id`];
         if (offSource) {
           errors[`line.${line._key}.item_id`] = offSource;
+        } else if (shelvesWaiting.includes(shelfOf(line) ?? "")) {
+          // The server has not said yet whether this shelf lies below the
+          // place; sending now would save what the answer may refuse.
+          errors[`line.${line._key}.item_id`] = "errors.recordPlaceChecking";
         }
         if (!line.item_id && !line.name.trim()) {
           errors[`line.${line._key}.name`] = "errors.lineNameRequired";
@@ -649,6 +654,7 @@ export function useDocumentWorkspaceState({
       requiresPartner,
       requiresSource,
       requiresTarget,
+      shelvesWaiting,
       sourceLocationId,
       targetLocationId,
     ],

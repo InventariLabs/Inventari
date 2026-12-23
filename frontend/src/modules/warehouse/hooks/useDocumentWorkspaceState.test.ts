@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useIsFetching } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
 import {
   listedLineCount,
   useDocumentWorkspaceState,
@@ -8,6 +9,7 @@ import {
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { documentLine, warehouseDocument } from "@/test/factories/documents";
 import { QueryWrapper } from "@/test/queryWrapper";
+import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
 
 const renderWorkspace = <T>(hook: () => T) =>
@@ -962,6 +964,45 @@ describe("a picked record standing off the source place", () => {
     act(() => result.current.addOrIncrementLine(pickedLine("scanned", "B")));
     act(() => result.current.setSourceLocationId("A"));
     await waitFor(() => expect(errorOf(result)).toEqual(flagged));
+  });
+
+  it("refuses to be sent while the server has not said where the shelf lies", async () => {
+    let answer: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.get("/api/v1/locations", async () => {
+        await held;
+        return HttpResponse.json({
+          items: [],
+          total: 0,
+          limit: 200,
+          offset: 0,
+          has_more: false,
+        });
+      }),
+    );
+    const { result } = workspace();
+    act(() => result.current.setSourceLocationId("B"));
+    act(() => result.current.updateLine(0, picked("B")));
+    act(() => result.current.setSourceLocationId("A"));
+    await waitFor(() => expect(result.current.fetching).toBe(1));
+    const key = `line.${result.current.lines[0]._key}.item_id`;
+
+    expect(result.current.validateForm()[key]).toBe(
+      "errors.recordPlaceChecking",
+    );
+
+    act(() => answer());
+    await waitFor(() => expect(errorOf(result)).toEqual(flagged));
+  });
+
+  it("does not hold a line whose shelf is the chosen place", () => {
+    const { result } = workspace();
+    act(() => result.current.setSourceLocationId("A"));
+    act(() => result.current.updateLine(0, picked("A")));
+    expect(errorOf(result)).toEqual(clear);
   });
 
   it("is not flagged for a line whose shelf is unknown", () => {
