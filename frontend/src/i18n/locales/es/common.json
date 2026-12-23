@@ -1067,7 +1067,6 @@
       "saveError": "No se pudo actualizar el rol.",
       "saveSuccess": "Rol actualizado.",
       "scopeColumn": "Puede trabajar con",
-      "scopeMore": "{{areas}} +{{n}}",
       "searchPermissions": "Buscar un permiso…",
       "subtitle": "Lo que puede hacer cada rol de esta organización.",
       "systemGroup": "General",

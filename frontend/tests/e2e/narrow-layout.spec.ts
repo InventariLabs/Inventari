@@ -56,20 +56,42 @@ test.describe("text in a narrow column", () => {
     await ctx.dispose();
   });
 
-  test("a role's areas are readable whole in the table", async ({
+  for (const { width, height, list, scope } of [
+    { ...DESKTOP, list: "roles-table", scope: "tbody tr td:nth-child(2)" },
+    { ...PHONE, list: "roles-cards", scope: "li" },
+  ]) {
+    test(`${width}px: a role names every area it works with`, async ({
+      page,
+      polishPage,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/settings/roles");
+      const areas = page.getByTestId(list).locator(scope);
+      await expect(areas.first()).toBeVisible({ timeout: 15000 });
+      await expect(areas.filter({ hasText: /\+\d/ })).toHaveCount(0);
+      // The administrator's row reaches modules far down the catalog.
+      const widest = areas.filter({ hasText: "Magazyn" }).first();
+      for (const name of ["Śledzenie sprzętu", "Przepisy", "Sprzedaż", "Serwer MCP"])
+        await expect(widest).toContainText(name);
+      const cut = await areas.evaluateAll((cells) =>
+        cells.some((cell) => cell.scrollWidth > cell.clientWidth),
+      );
+      expect(cut).toBe(false);
+    });
+  }
+
+  test("1024px: a built-in role's name stays on one line", async ({
     page,
     polishPage,
   }) => {
-    await page.setViewportSize(DESKTOP);
+    await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto("/settings/roles");
-    const areas = page
-      .getByTestId("roles-table")
-      .locator("tbody tr td:nth-child(2)");
-    await expect(areas.first()).toContainText(/\+\d+$/, { timeout: 15000 });
-    const cut = await areas.evaluateAll((cells) =>
-      cells.some((cell) => cell.scrollWidth > cell.clientWidth),
-    );
-    expect(cut).toBe(false);
+    const table = page.getByTestId("roles-table");
+    for (const name of ["Administrator", "Obserwator"]) {
+      const role = table.getByText(name, { exact: true });
+      await expect(role).toBeVisible({ timeout: 15000 });
+      expect(await textLines(role)).toBe(1);
+    }
   });
 
   test("an ingredient without a product keeps its recipe and its button in words", async ({

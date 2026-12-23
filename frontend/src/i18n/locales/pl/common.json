@@ -1071,7 +1071,6 @@
       "saveError": "Nie udało się zaktualizować roli.",
       "saveSuccess": "Rola zaktualizowana.",
       "scopeColumn": "Może pracować z",
-      "scopeMore": "{{areas}} +{{n}}",
       "searchPermissions": "Znajdź uprawnienie…",
       "subtitle": "Co wolno każdej roli w tej organizacji.",
       "systemGroup": "Ogólne",

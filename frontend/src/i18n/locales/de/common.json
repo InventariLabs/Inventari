@@ -1067,7 +1067,6 @@
       "saveError": "Rolle konnte nicht aktualisiert werden.",
       "saveSuccess": "Rolle aktualisiert.",
       "scopeColumn": "Arbeitet mit",
-      "scopeMore": "{{areas}} +{{n}}",
       "searchPermissions": "Berechtigung suchen…",
       "subtitle": "Was jede Rolle in dieser Organisation darf.",
       "systemGroup": "Allgemein",

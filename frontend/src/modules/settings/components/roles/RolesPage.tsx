@@ -24,9 +24,6 @@ import { usePermissionGroupLabel } from "@/modules/shared/hooks/permissionGroupL
 import { permissionGroups } from "@/modules/shared/lib/permissionGroups";
 import { roleDisplayName, summarizeRole } from "./rolePermissions";
 
-/** How many area names a row spells out before it starts counting. */
-const AREAS_SHOWN = 3;
-
 /**
  * "Built-in", said where the reader is looking.
  *
@@ -104,18 +101,13 @@ export default function RolesPage() {
 
   const groups = useMemo(() => permissionGroups(catalog), [catalog]);
 
-  /** "Documents, Stock takes, Products +2" — the areas, not the count. */
+  /** "Documents, Stock takes, Products": every area, since a phone has no
+   *  tooltip to read a shortened list from. */
   function scopeOf(role: Role): string {
     const { areas } = summarizeRole(role, groups);
     if (areas.length === 0) return t("settings.rbac.noPermissions");
     const byId = new Map(groups.map((g) => [g.id, g]));
-    const names = areas
-      .slice(0, AREAS_SHOWN)
-      .map((id) => areaLabel(byId.get(id)!));
-    const rest = areas.length - names.length;
-    return rest > 0
-      ? t("settings.rbac.scopeMore", { areas: names.join(", "), n: rest })
-      : names.join(", ");
+    return areas.map((id) => areaLabel(byId.get(id)!)).join(", ");
   }
 
   async function createRole(event: React.FormEvent) {
@@ -178,10 +170,10 @@ export default function RolesPage() {
                   className="w-full min-w-[720px] table-fixed text-sm"
                 >
                   <colgroup>
-                    <col className="w-[33%]" />
-                    <col className="w-[20%]" />
-                    <col className="w-[19%]" />
-                    <col className="w-[13%]" />
+                    <col className="w-[25%]" />
+                    <col className="w-[35%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[10%]" />
                     <col className="w-[15%]" />
                   </colgroup>
                   <thead className="bg-surface-raised border-b border-border">
@@ -224,7 +216,7 @@ export default function RolesPage() {
                         className="border-b border-border/60 last:border-0 hover:bg-surface-raised/50"
                       >
                         <td className="px-4 py-3">
-                          <span className="flex items-center gap-2 min-w-0">
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                             <span className="min-w-0 font-medium text-on break-words">
                               {roleDisplayName(role, t)}
                             </span>

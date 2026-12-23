@@ -1067,7 +1067,6 @@
       "saveError": "Échec de la mise à jour du rôle.",
       "saveSuccess": "Rôle mis à jour.",
       "scopeColumn": "Peut travailler avec",
-      "scopeMore": "{{areas}} +{{n}}",
       "searchPermissions": "Rechercher une autorisation…",
       "subtitle": "Ce que chaque rôle de cette organisation peut faire.",
       "systemGroup": "Général",
