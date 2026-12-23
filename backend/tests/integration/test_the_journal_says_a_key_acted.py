@@ -2,9 +2,8 @@
 
 The journal credited the key's owner and nothing else: `user_email:
 qa-one@example.com`, `meta_data: null` — indistinguishable from the same
-person working from the screen. Revoking a key then destroys the only way to
-answer what that key did, because the revoked key also leaves the list of
-keys. The credential is known when the request is authenticated
+person working from the screen. The list of keys says that a key was revoked,
+not what it did while it worked. The credential is known when the request is authenticated
 (`identity_service` resolves the key, prefix and all), so the entry is the
 one place it has to arrive.
 
@@ -149,7 +148,7 @@ class TestATraceOfTheKey:
         }
         assert await _note_actor(real_async_client, admin, UUID(by_hand['id'])) is None
 
-    async def test_the_entry_still_names_a_key_the_list_no_longer_holds(
+    async def test_the_entry_still_names_a_revoked_key(
         self, real_async_client, admin, shelf, api_key
     ):
         """The point of revoking a key is asking afterwards what it did."""
@@ -169,10 +168,11 @@ class TestATraceOfTheKey:
         keys = await real_async_client.get(
             API_KEYS_URL, headers=auth_headers_for(admin)
         )
-        assert prefix not in keys.text
+        assert [(k['key_prefix'], k['is_active']) for k in keys.json()['items']] == [
+            (prefix, False)
+        ]
 
-        # The revoked key's own trail is gone from the list; the entry it
-        # wrote still says which key it was.
+        # The list says the key is revoked; the entry says what it did.
         actor = await _note_actor(real_async_client, admin, UUID(item['id']))
         assert actor['key_prefix'] == prefix
         assert actor['key_name'] == 'Home Assistant'

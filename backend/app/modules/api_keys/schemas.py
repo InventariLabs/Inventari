@@ -41,7 +41,9 @@ class ApiKeyResponse(BaseModel):
     id: UUID
     name: str
     key_prefix: str
+    #: False for a revoked key: it stays listed, and never works again.
     is_active: bool
+    revoked_at: datetime | None
     last_used_at: datetime | None
     expires_at: datetime | None
     created_at: datetime
@@ -94,11 +96,12 @@ class ApiKeyCapabilities(BaseModel):
     server would refuse.
     """
 
-    #: Every permission a key in this organization could name, labelled —
-    #: what a listed key's permissions are read against.
+    #: Every permission of every installed module, labelled — what a listed
+    #: key's permissions are read against. A key keeps the permissions of a
+    #: module that is switched off, so the list does not follow the switch.
     catalog: list[ApiKeyPermissionOption]
-    #: The keys of ``catalog`` the reader may put on a key: what they hold,
-    #: minus ``withheld_permissions``.
+    #: The keys of ``catalog`` the reader may put on a key: what they hold
+    #: among the modules switched on here, minus ``withheld_permissions``.
     grantable: list[str]
     #: What a key gets when its creator names nothing.
     default_permissions: list[str]

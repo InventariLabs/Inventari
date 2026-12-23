@@ -150,6 +150,7 @@
   "stockActions": {
     "inStock": "W magazynie",
     "consume": "Zdejmij {{amount}} (najpierw otwarte opakowanie)",
+    "consumeAsk": "Zdejmij (najpierw otwarte opakowanie)",
     "viewDetails": "Zobacz szczegóły",
     "firstExpiry": "Najkrótsza data: {{date}}",
     "outOfStock": "Brak w magazynie",
@@ -174,6 +175,7 @@
     "markOpened": "Oznacz jako otwarte",
     "finished": "Skończone",
     "consume1Named": "Zdejmij {{amount}} z: {{location}}",
+    "consumeNamed": "Zdejmij z: {{location}}",
     "add1Named": "Dodaj {{amount}} do: {{location}}"
   },
   "assignLabel": "Przypisz etykietę",

@@ -142,6 +142,7 @@
   "stockActions": {
     "inStock": "Auf Lager",
     "consume": "{{amount}} entfernen (geöffnete Packung zuerst)",
+    "consumeAsk": "Entfernen (geöffnete Packung zuerst)",
     "viewDetails": "Alle Details anzeigen",
     "firstExpiry": "Erstes Ablaufdatum: {{date}}",
     "outOfStock": "Nicht auf Lager",
@@ -166,6 +167,7 @@
     "markOpened": "Als geöffnet markieren",
     "finished": "Aufgebraucht",
     "consume1Named": "{{amount}} aus {{location}} entfernen",
+    "consumeNamed": "Aus {{location}} entfernen",
     "add1Named": "{{amount}} zu {{location}} hinzufügen"
   },
   "assignLabel": "Etikett zuweisen",

@@ -7,6 +7,7 @@ goods ship. A product with no shelf life on its card asks nothing of its records
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, timedelta
 from math import ceil
 from uuid import UUID
@@ -24,20 +25,47 @@ async def min_days_left(
 ) -> int | None:
     """The days of shelf life this customer's goods of a product must still have."""
 
-    if partner_id is None:
-        return None
-    percent = await db.scalar(
-        select(SalesCustomerTerms.min_shelf_life_percent).where(
-            SalesCustomerTerms.organization_id == org_id,
-            SalesCustomerTerms.partner_id == partner_id,
+    return (await _min_days_left_many(db, org_id, [(partner_id, template_id)]))[0]
+
+
+async def _min_days_left_many(
+    db: AsyncSession, org_id: UUID, asked: Sequence[tuple[UUID | None, UUID]]
+) -> list[int | None]:
+    partners = {partner for partner, _ in asked if partner is not None}
+    if not partners:
+        return [None] * len(asked)
+    terms = dict(
+        (
+            await db.execute(
+                select(
+                    SalesCustomerTerms.partner_id,
+                    SalesCustomerTerms.min_shelf_life_percent,
+                ).where(
+                    SalesCustomerTerms.organization_id == org_id,
+                    SalesCustomerTerms.partner_id.in_(partners),
+                )
+            )
         )
+        .tuples()
+        .all()
     )
-    if percent is None:
-        return None
-    product = await core_api.product_templates.get_async(db, org_id, template_id)
-    if product is None or not product.shelf_life_days:
-        return None
-    return ceil(product.shelf_life_days * percent / 100)
+    templates = list(
+        {t for p, t in asked if p is not None and terms.get(p) is not None}
+    )
+    products = (
+        await core_api.product_templates.get_many_async(db, org_id, templates)
+        if templates
+        else {}
+    )
+    days: list[int | None] = []
+    for partner, template_id in asked:
+        percent = terms.get(partner) if partner is not None else None
+        product = products.get(template_id)
+        if percent is None or product is None or not product.shelf_life_days:
+            days.append(None)
+        else:
+            days.append(ceil(product.shelf_life_days * percent / 100))
+    return days
 
 
 async def expires_from(
@@ -53,8 +81,26 @@ async def expires_from(
     means today.
     """
 
-    days = await min_days_left(db, org_id, partner_id, template_id)
-    if days is None:
-        return None
+    asked = (partner_id, template_id, shipping_on)
+    return (await expires_from_many(db, org_id, [asked]))[0]
+
+
+async def expires_from_many(
+    db: AsyncSession,
+    org_id: UUID,
+    asked: Sequence[tuple[UUID | None, UUID, date | None]],
+) -> list[date | None]:
+    """``expires_from`` for many (partner, product, shipping day), in a fixed
+    number of queries and in the order asked.
+    """
+
+    days = await _min_days_left_many(db, org_id, [(p, t) for p, t, _ in asked])
+    if not any(each is not None for each in days):
+        return [None] * len(asked)
     today = await core_api.organizations.today_async(db, org_id)
-    return max(shipping_on or today, today) + timedelta(days=days)
+    return [
+        None
+        if each is None
+        else max(shipping_on or today, today) + timedelta(days=each)
+        for each, (_, _, shipping_on) in zip(days, asked, strict=True)
+    ]

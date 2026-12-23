@@ -1392,6 +1392,7 @@
     "noScreensHint": "Works in the background — it brings no pages of its own, so nothing will appear in the launcher.",
     "offConsequencesApiKeys": "Every API key issued in this organization stops working immediately. Anything using one — a script, an automation, another system — starts getting refused, and you will not be able to see or revoke the keys until this module is switched back on.",
     "offConsequencesGeneral": "Its screens disappear everywhere, but its data stays — switching the module back on brings everything back.",
+    "offConsequencesMcpServer": "Every assistant connected with an API key loses access immediately. The keys themselves are not revoked, so switching this back on lets the same assistants in again. To cut one off for good, revoke its key.",
     "offConsequencesWebhooks": "Every endpoint stops being sent to immediately, including ones waiting to be retried. The endpoints themselves are kept, so switching this back on resumes sending to the same addresses.",
     "onResumesGeneral_one": "{{count}} saved entry starts working again as soon as this is switched on.",
     "onResumesGeneral_other": "{{count}} saved entries start working again as soon as this is switched on.",

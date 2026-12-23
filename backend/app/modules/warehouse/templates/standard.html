@@ -199,9 +199,6 @@
      family. What this family is free to differ in is below. -->
 {% include 'print_header.html' %}
 
-{% if corrected_doc_number %}
-<div class="correction-ref">{{ labels.correction_of }}: <strong>{{ corrected_doc_number }}</strong></div>
-{% endif %}
 {% if applied_corrections %}
 <div class="correction-ref">{{ labels.corrections_applied }}: <strong>{{ applied_corrections | join(', ') }}</strong></div>
 {% endif %}
@@ -246,6 +243,8 @@
         <th>{{ labels.item }}</th>
         {% if is_correction %}
         <th class="right" style="width:70px">{{ labels.delta }}</th>
+        {% elif is_adjustment %}
+        <th class="right" style="width:70px">{{ labels.done }}</th>
         {% else %}
         <th class="right" style="width:60px">{{ labels.expected }}</th>
         <th class="right" style="width:60px">{{ labels.done }}</th>
@@ -284,6 +283,8 @@
         <td class="right {% if line.expected_quantity >= 0 %}delta-positive{% else %}delta-negative{% endif %}">
           {% if line.expected_quantity >= 0 %}+{% endif %}{{ qty_val }}
         </td>
+        {% elif is_adjustment %}
+        <td class="right">{{ (line.done_quantity if document.status == 'COMPLETED' else line.expected_quantity) | format_qty }}</td>
         {% else %}
         <td class="right">{% if line.ordered_quantity is defined and line.ordered_quantity is not none %}{{ line.ordered_quantity | format_qty }}{% elif has_ordered_lines %}—{% else %}{{ line.expected_quantity | format_qty }}{% endif %}</td>
         <td class="right">{{ line.done_quantity | format_qty }}</td>
@@ -312,7 +313,7 @@
       {% if line.discrepancy_code and not is_correction %}
       <tr style="background:#fff3f3;">
         <td></td>
-        <td colspan="{{ 3 + (3 if show_tax_column else (2 if show_value_columns else 0)) + (1 if show_line_status else 0) }}">
+        <td colspan="{{ (2 if is_adjustment else 3) + (3 if show_tax_column else (2 if show_value_columns else 0)) + (1 if show_line_status else 0) }}">
           <span style="color:#dc2626;font-size:8pt">⚠ {{ discrepancy_map.get(line.discrepancy_code, line.discrepancy_code) }}{% if line.discrepancy_reason %} — {{ line.discrepancy_reason }}{% endif %}</span>
         </td>
       </tr>

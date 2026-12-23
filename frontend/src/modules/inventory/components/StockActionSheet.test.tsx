@@ -289,6 +289,40 @@ describe("StockActionSheet", () => {
     }
   });
 
+  it("names no amount where the remove dialog opens empty", () => {
+    render(
+      <StockActionSheet
+        data={{
+          ...mockData,
+          stock_summary: {
+            total_quantity: 800,
+            unit: "g",
+            items: [
+              {
+                id: "a",
+                expiry_date: null,
+                location: "Pantry",
+                quantity: 800,
+              },
+            ],
+          },
+        }}
+        onClose={vi.fn()}
+        onConsume={vi.fn()}
+        onAddOne={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Remove (opened pack first)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove from Pantry" }),
+    ).toBeInTheDocument();
+  });
+
   it("returns null when stock_summary is missing", () => {
     const noSummaryData: LabelScanView = {
       ...mockData,
