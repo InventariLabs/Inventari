@@ -1,5 +1,8 @@
 import { SYSTEM_FIELDS } from "@/config/systemFields";
-import { auditChanges } from "@/modules/settings/utils/auditChanges";
+import {
+  NAMED_BY_THE_FORM,
+  auditChanges,
+} from "@/modules/settings/utils/auditChanges";
 import type { FieldDefinition, UomCategory } from "@/types";
 import type { TranslateFn } from "@/types/i18n";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -69,6 +72,11 @@ const ASSET_FIELDS_PATH = "meta_data.equipment.";
  * stored and no part of their names.
  */
 function fieldDisplayName(key: string, t: Translate): string {
+  // A path the journal words by the form is worded the same here: an
+  // asset's notes.
+  const byForm = NAMED_BY_THE_FORM[key];
+  const formWord = byForm ? t(byForm, { defaultValue: "" }) : "";
+  if (formWord) return formWord;
   const assetField = key.startsWith(ASSET_FIELDS_PATH);
   const segments = (
     assetField ? key.slice(ASSET_FIELDS_PATH.length) : key

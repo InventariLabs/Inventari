@@ -86,15 +86,24 @@ describe("historyChanges UPDATED", () => {
       const lines = historyLines(
         "UPDATED",
         {
-          old: side({ warranty_until: "2027-12-31", manufacturer: null }),
-          new: side({ warranty_until: null, manufacturer: "Lenovo" }),
+          old: side({
+            warranty_until: "2025-12-31",
+            manufacturer: null,
+            notes: null,
+          }),
+          new: side({
+            warranty_until: null,
+            manufacturer: "Lenovo",
+            notes: "Zarysowany",
+          }),
         },
         i18n.getFixedT(null, "items"),
       );
 
       expect(lines).toEqual([
-        "Gwarancja do: 31.12.2027 → —",
+        "Gwarancja do: 31.12.2025 → —",
         "Producent: — → Lenovo",
+        "Uwagi: — → Zarysowany",
       ]);
     } finally {
       await i18n.changeLanguage("en");
