@@ -209,7 +209,12 @@ describe("DocumentsTemplatesPage — the editor's placeholders", () => {
     server.use(
       http.get("*/api/v1/warehouse/templates/placeholders", () =>
         HttpResponse.json(
-          ["is_adjustment", "total_ordered"].map((name) => ({
+          [
+            "is_adjustment",
+            "total_ordered",
+            "planned_date",
+            "printed_reference",
+          ].map((name) => ({
             key: `{{${name}}}`,
             description: "Server sentence",
           })),
@@ -226,6 +231,8 @@ describe("DocumentsTemplatesPage — the editor's placeholders", () => {
         await screen.findByText(/różnice z inwentaryzacji/),
       ).toBeInTheDocument();
       expect(screen.getByText(/ilości zamówionych/)).toBeInTheDocument();
+      expect(screen.getByText(/Planowana data/)).toBeInTheDocument();
+      expect(screen.getByText(/korygowanego dokumentu/)).toBeInTheDocument();
       expect(screen.queryByText("Server sentence")).toBeNull();
     });
   });
