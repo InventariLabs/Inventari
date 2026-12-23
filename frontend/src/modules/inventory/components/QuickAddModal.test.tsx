@@ -172,8 +172,9 @@ describe("QuickAddModal", () => {
     const manualTab = screen.getByRole("button", { name: /Manual/i });
     fireEvent.click(manualTab);
 
-    // Check for label which is robust
-    expect(await screen.findByText(/Product name/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("textbox", { name: "Product name" }),
+    ).toBeInTheDocument();
   });
 
   it("should call assign API when manual form submitted", async () => {

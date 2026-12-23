@@ -25,6 +25,7 @@ import {
   apiFieldNames,
   fieldRuleErrors,
   settleUnitOnPayload,
+  typedValueError,
 } from "./submitUnit";
 import { focusFirstInvalidField } from "../utils/focusFirstInvalidField";
 import { convertQuantity, templateWeight } from "./unitQuantity";
@@ -757,10 +758,13 @@ export function useItemForm({
         }
       }
 
-      if (errors[name]) {
+      const typedError = isMetadata
+        ? undefined
+        : typedValueError(name, value, t);
+      if (errors[name] !== typedError) {
         setErrors((prev) => {
           const { [name]: _, ...rest } = prev;
-          return rest;
+          return typedError ? { ...rest, [name]: typedError } : rest;
         });
       }
     },
@@ -797,8 +801,8 @@ export function useItemForm({
 
       const newErrors = fieldRuleErrors(fieldDefinitions, formData, t);
 
-      if (!formData.name?.trim())
-        newErrors.name = t("items:validation.nameRequired");
+      const nameError = typedValueError("name", formData.name, t);
+      if (nameError) newErrors.name = nameError;
       if (!formData.location_id) {
         newErrors.location_id = t("items:validation.storageRequired");
       } else if (chosenOffered === false) {
