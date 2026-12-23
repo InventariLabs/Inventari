@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { server } from "@/test/mocks/server";
+import { findPhoneScanner, mockPhoneViewport } from "@/test/viewport";
 import { onePage } from "@/test/mocks/page";
 import { withLanguage } from "@/test/mocks/i18n";
 import { toast } from "sonner";
@@ -799,6 +800,58 @@ describe("WmsPickingView", () => {
     });
     // The pick is recorded exactly as the same code typed and confirmed.
     expect(await screen.findByText("Widget — 1/5 pcs.")).toBeInTheDocument();
+  });
+
+  it("picks over the camera that fills a phone's screen, with the line and its quantity on it", async () => {
+    mockPhoneViewport("(max-width: 639px)");
+    server.use(
+      http.post(START_PATH, () => HttpResponse.json(buildSession())),
+      http.post(
+        `/api/v1/warehouse/documents/${DOCUMENT_ID}/picking/:sessionId/scan`,
+        () => HttpResponse.json({ status: "not_found", message: "" }),
+      ),
+    );
+    render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await screen.findByText("Widget — 5 pcs.");
+    await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+
+    const over = within(await findPhoneScanner());
+    expect(over.getByText("Widget — 5 pcs.")).toBeInTheDocument();
+    expect(over.getByLabelText("Quantity")).toBeInTheDocument();
+    expect(over.getByText(/^0\/1 /)).toBeInTheDocument();
+
+    // A refusal is said over the camera, which stays open for the next code.
+    await act(async () => cameraMock.onCodeScanned("999"));
+    expect(await over.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("says over the camera that a scan never reached the server, and why", async () => {
+    mockPhoneViewport("(max-width: 639px)");
+    const refuse = (answer: () => Response) =>
+      server.use(
+        http.post(
+          `/api/v1/warehouse/documents/${DOCUMENT_ID}/picking/:sessionId/scan`,
+          answer,
+        ),
+      );
+    server.use(http.post(START_PATH, () => HttpResponse.json(buildSession())));
+    refuse(() => HttpResponse.json({ detail: "slow down" }, { status: 429 }));
+    render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await screen.findByText("Widget — 5 pcs.");
+    await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+    const over = within(await findPhoneScanner());
+
+    await act(async () => cameraMock.onCodeScanned("999"));
+    const tooMany = (await over.findByRole("alert")).textContent;
+    expect(tooMany).toMatch(/too many/i);
+
+    // The connection drops: another reason, said in the same place.
+    refuse(() => HttpResponse.error());
+    await act(async () => cameraMock.onCodeScanned("998"));
+    await waitFor(() =>
+      expect(over.getByRole("alert")).not.toHaveTextContent(/too many/i),
+    );
+    expect(over.getByRole("alert")).not.toBeEmptyDOMElement();
   });
 
   it("says why the empty Scan cannot open a camera instead of doing nothing", async () => {

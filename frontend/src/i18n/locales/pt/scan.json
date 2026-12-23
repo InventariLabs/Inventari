@@ -19,6 +19,8 @@
   "errorAdding": "Erro ao adicionar",
   "errorCamera": "Erro da câmera",
   "aimAtCode": "Aponte para o código de barras ou QR",
+  "pointCamera": "Aponte a câmera para o código",
+  "scannerTitle": "Leitor de códigos",
   "closeCamera": "Fechar a visualização da câmera",
   "dataFromHistory": "Dados correspondidos automaticamente pelo histórico",
   "dataFromOFFShort": "Dados do OFF",

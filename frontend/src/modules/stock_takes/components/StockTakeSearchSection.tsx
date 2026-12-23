@@ -1,10 +1,11 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { ChevronRight, Search, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { ScannerReadyHint } from "@/components/ui/ScannerReadyHint";
+import { useCameraFillsScreen } from "@/module-sdk";
 import {
   SCANNER_INPUT_ATTRIBUTE,
   useScannerInput,
@@ -30,6 +31,10 @@ interface Props {
   searchNote: "failed" | "missed" | null;
   /** A code entered (Enter), read by a hardware scanner or by the camera. */
   onSubmitCode: (code: string) => void;
+  /** What the last scan counted, and where the count stands: a phone's open
+   * camera covers the rows and the bar that say it. */
+  scanAnswer?: ReactNode;
+  progress?: string;
   isAddingNewItem: boolean;
   onToggleAddNewItem: () => void;
   newItemName: string;
@@ -57,6 +62,8 @@ export default function StockTakeSearchSection({
   lines,
   searchNote,
   onSubmitCode,
+  scanAnswer,
+  progress,
   isAddingNewItem,
   onToggleAddNewItem,
   newItemName,
@@ -76,6 +83,9 @@ export default function StockTakeSearchSection({
 }: Props) {
   const { t } = useTranslation(["stock_takes", "common"]);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const [scanning, setScanning] = useState(false);
+  const inCamera = useCameraFillsScreen() && scanning;
 
   const isCounting = status === "in_progress";
 
@@ -112,7 +122,11 @@ export default function StockTakeSearchSection({
         size="content"
         key={item.id}
         variant="ghost"
-        onClick={() => onAddItem(item)}
+        onClick={() => {
+          onAddItem(item);
+          // A listed row is brought into view on the page under the camera.
+          if (inCamera && !adds) setScanning(false);
+        }}
         className="w-full py-3 justify-between border-b last:border-b-0 hover:bg-surface active:bg-surface rounded-none active:scale-100"
       >
         <div className="min-w-0 text-left">
@@ -144,6 +158,33 @@ export default function StockTakeSearchSection({
       </div>
     );
 
+  // Said in one place: under the field, or over the camera that covers it.
+  const found = (
+    <>
+      {searchQuery.length >= 2 &&
+        searchHere.length + searchElsewhere.length > 0 && (
+          <div className="mt-2 border rounded-lg max-h-60 overflow-y-auto">
+            {group("stock-take-search-here", t("search.here"), searchHere)}
+            {group(
+              "stock-take-search-elsewhere",
+              t("search.elsewhere"),
+              searchElsewhere,
+            )}
+          </div>
+        )}
+      {searchQuery.length >= 2 && searchNote === "missed" && (
+        <p role="status" className="mt-2 text-sm text-on-secondary">
+          {t("search.noMatch", { query: searchQuery.trim() })}
+        </p>
+      )}
+      {searchQuery.length >= 2 && searchNote === "failed" && (
+        <p role="alert" className="mt-2 text-sm text-red-600">
+          {t("search.failed")}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <div className="bg-surface-card rounded-xl p-4 border shadow-sm">
       <div>
@@ -170,28 +211,15 @@ export default function StockTakeSearchSection({
         <ScannerReadyHint className="mt-1.5" />
       </div>
 
-      {searchQuery.length >= 2 &&
-        searchHere.length + searchElsewhere.length > 0 && (
-          <div className="mt-2 border rounded-lg max-h-60 overflow-y-auto">
-            {group("stock-take-search-here", t("search.here"), searchHere)}
-            {group(
-              "stock-take-search-elsewhere",
-              t("search.elsewhere"),
-              searchElsewhere,
-            )}
-          </div>
-        )}
-      {searchQuery.length >= 2 && searchNote === "missed" && (
-        <p role="status" className="mt-2 text-sm text-on-secondary">
-          {t("search.noMatch", { query: searchQuery.trim() })}
-        </p>
-      )}
-      {searchQuery.length >= 2 && searchNote === "failed" && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
-          {t("search.failed")}
-        </p>
-      )}
-      <StockTakeScanCamera onCode={onSubmitCode} />
+      {!inCamera && found}
+      <StockTakeScanCamera
+        open={scanning}
+        onOpenChange={setScanning}
+        onCode={onSubmitCode}
+        status={progress}
+      >
+        {searchNote || searchQuery.length >= 2 ? found : scanAnswer}
+      </StockTakeScanCamera>
       <Button
         size="content"
         variant="ghost"

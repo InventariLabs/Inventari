@@ -251,6 +251,7 @@
   "scan": {
     "cameraOpen": "Escanear con la cámara",
     "cameraClose": "Cerrar la cámara",
+    "counted": "Contado: {{quantity}}",
     "chooseTitle": "¿Qué artículo has contado?",
     "chooseHint": "Este código pertenece a varios artículos de este inventario. Elige el que tienes en la mano: suma una unidad y se guarda.",
     "expires": "caduca el {{date}}"

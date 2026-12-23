@@ -19,6 +19,8 @@
   "errorAdding": "Error al agregar",
   "errorCamera": "Error de cámara",
   "aimAtCode": "Apunte al código de barras o QR",
+  "pointCamera": "Apunte la cámara al código",
+  "scannerTitle": "Escáner",
   "closeCamera": "Cerrar la vista de la cámara",
   "dataFromHistory": "Datos emparejados automáticamente desde el historial",
   "dataFromOFFShort": "Datos OFF",
