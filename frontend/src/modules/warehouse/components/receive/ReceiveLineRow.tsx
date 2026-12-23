@@ -233,7 +233,7 @@ export function ReceiveLineRow({
               {...refused.unitPrice}
               disabled={!canWrite}
               onChange={(unitPrice) => onUpdate(line.key, { unitPrice })}
-              wrapperClassName="w-36"
+              wrapperClassName="w-48"
               className="text-right tabular-nums"
             />
           </td>
