@@ -320,6 +320,7 @@ export default function ModuleStoreCard({
     )
     .filter((part): part is string => part !== null);
   // What stopped working, in the reader's words, where the module has said it.
+  // i18n-keys: nutrition
   const degradedHint = t(`modules:modules.${module.name}.degradedHint`, {
     defaultValue: "",
   });
