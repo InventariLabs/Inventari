@@ -1107,7 +1107,8 @@
       "saved": "Settings saved",
       "guardName": "The module settings",
       "saveFailed": "The settings could not be saved.",
-      "offHint": "Nothing here takes effect until it is."
+      "offHint": "Nothing here takes effect until it is.",
+      "enableHint": "Enable it on the Modules page to use it."
     },
     "modules": {
       "openAppStore": "Open Modules"

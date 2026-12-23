@@ -21,6 +21,10 @@ says what the release does rather than what changed since them.
   showed a green "All under control", and a place that holds nothing says the
   same instead of "In order". A module that draws `AttentionCard` can ask for
   this line without the green check with `quiet.neutral`.
+- The settings page of a module that is not enabled says so and links to the
+  Modules page, where it can be enabled. It said the module had no settings.
+  An address with an unknown module is titled "Module settings", not with the
+  word from the address.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.

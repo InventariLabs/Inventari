@@ -1111,7 +1111,8 @@
       "saved": "Zapisano ustawienia",
       "guardName": "Ustawienia modułu",
       "saveFailed": "Nie udało się zapisać ustawień.",
-      "offHint": "Dopóki nie jest włączony, te ustawienia nie działają."
+      "offHint": "Dopóki nie jest włączony, te ustawienia nie działają.",
+      "enableHint": "Włącz go na stronie Moduły, aby z niego korzystać."
     },
     "modules": {
       "openAppStore": "Otwórz Moduły"

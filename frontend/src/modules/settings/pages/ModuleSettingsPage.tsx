@@ -9,7 +9,6 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
 import { useModules } from "@/contexts/ModulesContext";
-import { MODULE_PATHS } from "@/module-sdk";
 import { useModuleSettings } from "@/modules/settings/hooks/useModuleSettings";
 import { ModuleSettingsForm } from "@/modules/settings/components/ModuleSettingsForm";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -35,17 +34,17 @@ export default function ModuleSettingsPage({
   const { data, isLoading, error, refetch, isFetching } =
     useModuleSettings(name);
   const modules = useModules();
-  // A module that can be switched off and is: its settings are stored and read
-  // by nothing. A list still loading, or not read, says nothing either way.
+  // Its settings are read by nothing, and its own screens are not registered.
+  // A list still loading, or not read, says nothing either way.
   const switchedOff =
     !!name &&
-    name in MODULE_PATHS &&
     !modules.isLoading &&
     !modules.modulesError &&
     !modules.enabledModules.includes(name);
 
-  // the header shows the module's display name from the registry
-  // (translated), not the raw module identifier.
+  // The header shows the module's translated name. The identifier stands in
+  // only for a module the API answered for: until then it is whatever the
+  // address says.
   const moduleDef = name ? moduleRegistry.getModule(name) : undefined;
   const moduleLabel = useModuleLabels();
   const labels = name
@@ -56,7 +55,9 @@ export default function ModuleSettingsPage({
       ? labels.name
       : moduleDef?.launcher
         ? makeTDynamic(t)(moduleDef.launcher.displayName)
-        : name;
+        : data
+          ? name
+          : t("settings.moduleSettings.open");
   const description = labels?.description === name ? "" : labels?.description;
 
   // The shell's header is the only title on this screen, and the space goes to
@@ -84,18 +85,19 @@ export default function ModuleSettingsPage({
     return <LoadingSpinner />;
   }
 
+  const storeLink = (
+    <Link
+      to="/apps"
+      className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-primary-700 dark:bg-primary-800 text-white text-sm font-medium hover:bg-primary-800 dark:hover:bg-primary-900"
+    >
+      {t("settings.modules.openAppStore", "Open Modules")}
+    </Link>
+  );
+
   if (!data) {
     // No permission, no such module and a failed request each call for a
     // different next step, so the status decides which sentence is shown.
     const status = apiErrorStatus(error);
-    const storeLink = (
-      <Link
-        to="/apps"
-        className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-primary-700 dark:bg-primary-800 text-white text-sm font-medium hover:bg-primary-800 dark:hover:bg-primary-900"
-      >
-        {t("settings.modules.openAppStore", "Open Modules")}
-      </Link>
-    );
 
     if (status === 403) {
       return (
@@ -141,6 +143,17 @@ export default function ModuleSettingsPage({
   }
 
   if (!data.settings_schema) {
+    if (switchedOff) {
+      return (
+        <EmptyState
+          icon={PlugZap}
+          title={t("notFound.moduleNotEnabled")}
+          description={`${t("notFound.moduleNotEnabledDesc", { module: displayName })} ${t("settings.moduleSettings.enableHint")}`}
+          primaryAction={storeLink}
+        />
+      );
+    }
+
     // The landing state for an enabled module this installation knows but
     // that exposes nothing to configure — a registered module whose schema
     // is empty, and an always-on feature (items, locations, categories)
