@@ -17,6 +17,10 @@ says what the release does rather than what changed since them.
 - Price fields on the new purchase order and the price list form keep both
   decimals (2.80, not 2.8) and name the currency inside the field, and a
   document line shows a large price whole instead of cutting its last digit.
+- The stock list no longer shows one expiry date as if it held for the whole
+  row. Where part of a row's quantity has a later date or none, the date reads
+  "Earliest expiry …, not for the whole quantity", and records that are used
+  up no longer set it. The stock API says the same in `expiry_date_varies`.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key
@@ -56,6 +60,21 @@ says what the release does rather than what changed since them.
 - A place nested too deep for its cell in the product list leaves out levels
   from the middle of its path, shown as “…”, and keeps the top level and the
   place that holds it. It used to be cut at the end.
+- Issue goods and Move goods count the rows added to the list, blank ones
+  included, where the footer said “0 lines” beside them. Pressing the button
+  then marks what each blank row lacks instead of saying no lines were added.
+- The document register no longer skips numbers. It listed completed documents
+  only, so a confirmed or cancelled one was missing with nothing saying why.
+  Every numbered document is now listed with its status; amounts, totals and
+  the **Documents** card still count completed ones only. **Breaking** for API
+  clients of
+  `GET /warehouse/register`, `/register/summary` and `/register/rows`: without
+  a `status` the list, the CSV and the document counts now include confirmed,
+  cancelled and other unfinished documents; send `status=COMPLETED` to keep
+  the previous answer. `status=PENDING_APPROVAL` now returns the documents
+  waiting for approval instead of being ignored.
+- A draft's row shows its partner in the document lists, the search and To do,
+  instead of only after the document is confirmed.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they
@@ -88,6 +107,12 @@ says what the release does rather than what changed since them.
   screen, long location paths, movement dates and names read in full too, and
   a location's product list names the category and shelf under each product, so
   the row's actions are no longer cut off.
+- Past orders on the customer's order page keep their day. A refused,
+  withdrawn or cancelled one says which of these happened and when, with its
+  amount struck through, and withdrawing an order is confirmed in words.
+  “Keep it” in the withdraw question looks like a button. “Same as last time”
+  names the items it fills in and the day of the order they come from, and is
+  also offered when no order has been confirmed yet, from the newest one.
 - The customer's order page reads plainly. Where no tax is charged it shows one
   price, with no net, gross or tax lines, and its mails call the total just
   "Total". The instruction stands above the offer, every quantity box is

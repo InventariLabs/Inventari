@@ -18,6 +18,7 @@ import { toast } from "sonner";
 
 import { signInWith } from "@/test/auth";
 import { onePage } from "@/test/mocks/page";
+import { scanIntoField } from "@/test/scanner";
 import { serveLocations } from "@/test/serveLocations";
 import { formatDate } from "@/utils/formatters";
 
@@ -1250,7 +1251,6 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
   });
 
   it("takes a scan into a count box as a scan, not as the quantity", async () => {
-    const user = userEvent.setup({ delay: null });
     const scanned: string[] = [];
     server.use(
       http.get("/api/v1/labels/scan/:code", ({ params }) => {
@@ -1260,10 +1260,12 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
     );
     await renderPage();
 
-    const counted = screen.getByRole("textbox", {
+    const counted = screen.getByRole<HTMLInputElement>("textbox", {
       name: "Counted quantity of Bread",
     });
-    await user.type(counted, "5901234123457{Enter}");
+    // At the scanner's own pace: keys sent on the real clock fall apart into
+    // typing on a busy machine.
+    scanIntoField("5901234123457", counted);
 
     await waitFor(() => expect(scanned).toEqual(["5901234123457"]));
     expect(counted).toHaveValue("1");

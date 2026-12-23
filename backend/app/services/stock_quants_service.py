@@ -16,6 +16,7 @@ table to read: it went with the one-number stock model (ADR-022).
 from __future__ import annotations
 
 import hashlib
+from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -251,6 +252,26 @@ async def _places_in_path_order_async(
     return [*ordered, *(row.id for row in rows if row.id not in reached)]
 
 
+def _row_date(
+    first: date | None,
+    last: date | None,
+    has_undated: bool | None,
+    batch_date: date | None,
+) -> tuple[date | None, bool]:
+    """A row's earliest date, and whether part of its stock has another or none.
+
+    A record's own date counts first (an opened package carries its use-by
+    date there); an undated record stands on its batch's date.
+    """
+    if has_undated and batch_date is not None:
+        first = min(first or batch_date, batch_date)
+        last = max(last or batch_date, batch_date)
+        has_undated = False
+    if first is None:
+        return batch_date, False
+    return first, bool(has_undated) or first != last
+
+
 async def list_rows_for_org_async(
     db: AsyncSession,
     organization_id: UUID,
@@ -300,7 +321,12 @@ async def list_rows_for_org_async(
             Item.lot_id.label('lot_id'),
             Item.owner_id.label('owner_id'),
             cast(func.coalesce(held, 0), Numeric(12, 3)).label('quantity'),
-            func.min(Item.effective_expiry_date).label('expiry_date'),
+            # Only records that hold something speak for the row's dates.
+            func.min(Item.effective_expiry_date).filter(_holds()).label('first_date'),
+            func.max(Item.effective_expiry_date).filter(_holds()).label('last_date'),
+            func.bool_or(Item.effective_expiry_date.is_(None))
+            .filter(_holds())
+            .label('has_undated'),
         )
         .where(
             Item.organization_id == StockAnchor.organization_id,
@@ -347,16 +373,13 @@ async def list_rows_for_org_async(
             group.c.lot_id,
             group.c.owner_id,
             group.c.quantity,
-            # The group's own records first: an opened package carries its
-            # use-by date there. The batch's date is what an undated record
-            # of a dated batch stands on.
-            func.coalesce(
-                group.c.expiry_date,
-                func.least(
-                    func.coalesce(StockLot.use_by_date, StockLot.expiry_date),
-                    func.coalesce(StockLot.expiry_date, StockLot.use_by_date),
-                ),
-            ).label('expiry_date'),
+            group.c.first_date,
+            group.c.last_date,
+            group.c.has_undated,
+            func.least(
+                func.coalesce(StockLot.use_by_date, StockLot.expiry_date),
+                func.coalesce(StockLot.expiry_date, StockLot.use_by_date),
+            ).label('batch_date'),
             promised.label('reserved'),
             ProductTemplate.name.label('product_name'),
             Uom.symbol.label('uom_symbol'),
@@ -421,6 +444,9 @@ async def list_rows_for_org_async(
     for row in (await db.execute(stmt)).all():
         quantity = row.quantity or Decimal('0')
         reserved = row.reserved or Decimal('0')
+        expiry_date, expiry_date_varies = _row_date(
+            row.first_date, row.last_date, row.has_undated, row.batch_date
+        )
         rows.append(
             StockQuantRowDTO(
                 id=_group_id(
@@ -446,7 +472,8 @@ async def list_rows_for_org_async(
                 location_name=row.location_name,
                 lot_name=row.lot_name,
                 lot_status=row.lot_status,
-                expiry_date=row.expiry_date,
+                expiry_date=expiry_date,
+                expiry_date_varies=expiry_date_varies,
                 at_partner_name=row.at_partner_name,
             )
         )

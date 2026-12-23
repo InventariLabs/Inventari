@@ -83,6 +83,20 @@ function withoutPlaceholders(lines: ReceiptDraftLine[]): ReceiptDraftLine[] {
   return lines.filter((line) => !isPlaceholderLine(line));
 }
 
+/**
+ * The lines the list holds: every row on it, blank ones included, except
+ * the untouched row a new form opens with. A blank row somebody added looks
+ * the same, so the opening one is known by its mark. The phone's list shows
+ * the same rows, a half-filled one included, so that none is counted unseen.
+ */
+export function listedLines(lines: ReceiptDraftLine[]): ReceiptDraftLine[] {
+  return lines.filter((line) => !line.opening);
+}
+
+export function listedLineCount(lines: ReceiptDraftLine[]): number {
+  return listedLines(lines).length;
+}
+
 type SavedLine = WarehouseDocument["lines"][number];
 
 /** What a new form may start its lines with: the goods a decision names. */
@@ -98,7 +112,7 @@ function startingLines(
   if (initialLines && initialLines.length > 0) {
     return initialLines.map(mapDocumentLineToReceiptLine);
   }
-  return [{ _key: nextLineKey(), ...EMPTY_LINE }];
+  return [{ _key: nextLineKey(), ...EMPTY_LINE, opening: true }];
 }
 
 /** What a line read back from the server carries: a saved document's, or one an import read. */
@@ -209,7 +223,11 @@ function withLineMetaData(
 ): ReceiptDraftLine[] {
   return lines.map((line) =>
     line._key === key
-      ? { ...line, meta_data: withModuleValues(line.meta_data, module, values) }
+      ? {
+          ...line,
+          opening: false,
+          meta_data: withModuleValues(line.meta_data, module, values),
+        }
       : line,
   );
 }
@@ -267,7 +285,7 @@ function withLineUpdates(
   line: ReceiptDraftLine,
   updates: Partial<ReceiptDraftLine>,
 ): ReceiptDraftLine {
-  const next = { ...line, ...updates };
+  const next = { ...line, ...updates, opening: false };
   const sameGoods =
     next.product_template_id === line.product_template_id &&
     next.item_id === line.item_id;
@@ -379,7 +397,10 @@ export function useDocumentWorkspaceState({
 
   const appendLine = useCallback((line: ReceiptDraftLine) => {
     setLines((prev) => [
-      ...(isPlaceholderLine(line) ? prev : withoutPlaceholders(prev)),
+      // Asking for another blank row makes the opening one a row like it.
+      ...(isPlaceholderLine(line)
+        ? prev.map((kept) => ({ ...kept, opening: false }))
+        : withoutPlaceholders(prev)),
       line,
     ]);
   }, []);
@@ -442,6 +463,19 @@ export function useDocumentWorkspaceState({
 
   const removeLine = useCallback((index: number) => {
     setLines((prev) => prev.filter((_, lineIndex) => lineIndex !== index));
+  }, []);
+
+  // The phone lists only rows with goods named, so a blank row added on a
+  // wider screen would count and block with nothing on screen to show it.
+  // The opening row stays: it is not counted, and a wider screen shows it again.
+  // A row with a quantity, a note or a price typed in is work, and stays too.
+  const removeBlankLines = useCallback(() => {
+    setLines((prev) => {
+      const kept = prev.filter(
+        (line) => line.opening || !isPlaceholderLine(line),
+      );
+      return kept.length === prev.length ? prev : kept;
+    });
   }, []);
 
   const setLineMetaData = useCallback(
@@ -722,6 +756,7 @@ export function useDocumentWorkspaceState({
     consolidateLines,
     addEmptyLine,
     removeLine,
+    removeBlankLines,
     updateLine,
     toCreatePayload,
     toUpdatePayload,

@@ -32,6 +32,9 @@ export interface ReceiptDraftLine {
   meta_data?: DocumentMetaData;
   /** What stock held of the picked row; shown under the line, never sent. */
   onHand?: OnHand;
+  /** The blank row a new form opens with, until somebody works on it or asks
+   *  for another row; never sent. */
+  opening?: boolean;
 }
 
 /**

@@ -80,6 +80,7 @@ function registerResponse(documentCount = 120): RegisterResponse {
         key: "IN",
         label: "IN",
         document_count: documentCount,
+        documents_not_counted: 0,
         ...totals,
         totals_by_currency: [totals],
         totals_by_direction: [
@@ -96,6 +97,7 @@ function registerResponse(documentCount = 120): RegisterResponse {
       has_shipments: false,
       scrap_documents: 0,
       documents_without_value: 0,
+      documents_not_counted: 0,
       total_documents: documentCount,
       ...totals,
       totals_by_currency: [totals],
@@ -396,10 +398,11 @@ describe("DocumentRegisterPage — CSV export", () => {
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "IN",
-        status: "COMPLETED",
         output_format: "csv",
       }),
     );
+    // Every status is listed, so none is asked for.
+    expect(spy.mock.calls[0]![0]).not.toHaveProperty("status");
     expect(downloadBlob).toHaveBeenCalledWith(
       blob,
       expect.stringMatching(

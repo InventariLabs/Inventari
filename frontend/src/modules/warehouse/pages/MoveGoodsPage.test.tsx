@@ -443,6 +443,23 @@ describe("MoveGoodsPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("counts a blank row added to the list, not the one the screen opens with", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      (await screen.findAllByRole("button", { name: "Remove" }))[0],
+    );
+    expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add line" }));
+    expect(screen.getByText("1 line")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Move" }));
+
+    expect(screen.queryByText("No lines added yet")).not.toBeInTheDocument();
+    expect(postMutate).not.toHaveBeenCalled();
+  });
+
   it("names the place the goods come from when it is left empty", async () => {
     const user = userEvent.setup();
     // Two warehouses and none remembered: no source is picked for the reader.
