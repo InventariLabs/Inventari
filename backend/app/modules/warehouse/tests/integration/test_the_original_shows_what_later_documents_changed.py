@@ -27,6 +27,7 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.warehouse.tests.integration._documents import (
     ask_to_complete,
+    complete_document,
     confirm_document,
     create_document,
 )
@@ -194,10 +195,11 @@ def _receive_held(
     )
     receipt_id = str(created['id'])
     confirm_document(client, headers, receipt_id)
-    completed = client.patch(
-        f'{API}/documents/{receipt_id}/complete',
-        headers=headers,
-        json={
+    complete_document(
+        client,
+        headers,
+        receipt_id,
+        {
             'lines': [
                 {
                     'line_id': filed['id'],
@@ -210,7 +212,6 @@ def _receive_held(
             ]
         },
     )
-    assert completed.status_code == status.HTTP_200_OK, completed.text
     return receipt_id
 
 
