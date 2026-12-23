@@ -1345,7 +1345,7 @@
       },
       "storage": "Local",
       "codes": {
-        "nothingToNumber": "Ainda não há locais no interior, por isso não há nada para numerar.",
+        "nothingToNumber": "O modelo numera apenas os locais no interior, e “{{name}}” ainda não tem nenhum.",
         "title": "Códigos dos locais",
         "tree": "Os locais deste armazém recebem o código nível a nível: {{examples}}. O próprio armazém mantém o seu código.",
         "random": "Códigos aleatórios após {{prefix}}, como {{prefix}}-7KQ2.",

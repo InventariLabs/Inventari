@@ -1461,7 +1461,7 @@
       },
       "storage": "Miejsce",
       "codes": {
-        "nothingToNumber": "W środku nie ma jeszcze żadnych miejsc, więc nie ma czego numerować.",
+        "nothingToNumber": "Szablon numeruje tylko miejsca w środku, a „{{name}}” nie ma jeszcze żadnych.",
         "title": "Kody miejsc",
         "tree": "Miejsca w tym magazynie dostają kody poziom po poziomie: {{examples}}. Sam magazyn zachowuje własny kod.",
         "random": "Losowe kody po {{prefix}}, np. {{prefix}}-7KQ2.",

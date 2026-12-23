@@ -1345,7 +1345,7 @@
       },
       "storage": "Ubicación",
       "codes": {
-        "nothingToNumber": "Todavía no hay ubicaciones dentro, así que no hay nada que numerar.",
+        "nothingToNumber": "La plantilla solo numera las ubicaciones que hay dentro, y «{{name}}» aún no tiene ninguna.",
         "title": "Códigos de ubicación",
         "tree": "Las ubicaciones de este almacén reciben su código nivel por nivel: {{examples}}. El almacén en sí conserva su propio código.",
         "random": "Códigos al azar tras {{prefix}}, como {{prefix}}-7KQ2.",
