@@ -1,5 +1,8 @@
 import { SYSTEM_FIELDS } from "@/config/systemFields";
-import { auditChanges } from "@/modules/settings/utils/auditChanges";
+import {
+  NAMED_BY_THE_FORM,
+  auditChanges,
+} from "@/modules/settings/utils/auditChanges";
 import type { FieldDefinition, UomCategory } from "@/types";
 import type { TranslateFn } from "@/types/i18n";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -53,6 +56,8 @@ type ChangeReader = (
   ctx: ReadContext,
 ) => string;
 
+const ASSET_FIELDS_PATH = "meta_data.equipment.";
+
 /**
  * Human name for a field key recorded in an UPDATED row.
  *
@@ -62,10 +67,20 @@ type ChangeReader = (
  * `storage_location_id` reads as "Storage location", not as itself.
  *
  * Nested paths keep their parents, so `meta_data.nutrition.fat` still says
- * which document the figure came out of.
+ * which document the figure came out of. An asset's own fields are the
+ * exception: as in the journal, `meta_data.equipment` is where they are
+ * stored and no part of their names.
  */
 function fieldDisplayName(key: string, t: Translate): string {
-  const segments = key.split(".");
+  // A path the journal words by the form is worded the same here: an
+  // asset's notes.
+  const byForm = NAMED_BY_THE_FORM[key];
+  const formWord = byForm ? t(byForm, { defaultValue: "" }) : "";
+  if (formWord) return formWord;
+  const assetField = key.startsWith(ASSET_FIELDS_PATH);
+  const segments = (
+    assetField ? key.slice(ASSET_FIELDS_PATH.length) : key
+  ).split(".");
   return segments
     .map((segment, index) => {
       const sys = SYSTEM_FIELDS[segment] as
@@ -74,11 +89,11 @@ function fieldDisplayName(key: string, t: Translate): string {
         const translated = t(sys.label, { defaultValue: "" });
         if (translated) return translated;
       }
-      // A custom field of the product form (`meta_data.lactose_free`) is
-      // named by the form's own catalogue entry, so the history says what the
-      // form says. Only below `meta_data`: the same catalogue also holds
-      // form captions ("Unit (pcs, kg, …)") that are not field names.
-      if (segments[index - 1] === "meta_data") {
+      // A field stored in `meta_data` (`lactose_free`, an asset's
+      // `manufacturer`) is named by the form's own catalogue entry, so the
+      // history says what the form says. Only there: the same catalogue also
+      // holds form captions ("Unit (pcs, kg, …)") that are not field names.
+      if (segments[index - 1] === "meta_data" || (assetField && index === 0)) {
         const custom = t(`items:fields.${segment}`, { defaultValue: "" });
         if (custom) return custom;
       }

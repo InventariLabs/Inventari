@@ -217,8 +217,9 @@ says what the release does rather than what changed since them.
   is chosen before it can be added, so a counted product is not left in
   kilograms, which stock then locks. Where the search already asks for a
   counted product it still offers pieces.
-- An asset's history now shows what happened to its record: edited fields with
-  their old and new values, moves, archiving and restoring. The audit log
+- An asset's history now shows what happened to its record: edited fields,
+  named as the asset form names them, with their old and new values, moves,
+  archiving and restoring. The audit log
   lists an edit of one field, such as the serial number, under Asset instead of
   Product, and writes a planned return or a campaign deadline as the day that
   was entered. Entries written before this keep what they said.

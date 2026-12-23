@@ -1528,7 +1528,7 @@ function asStatusMove(lines: AuditChange[]): AuditChange[] {
  * its own: the journal said "Shelf / position" for what the form, the product
  * page and the export call "Shelf Location".
  */
-const NAMED_BY_THE_FORM: Record<string, string> = {
+export const NAMED_BY_THE_FORM: Record<string, string> = {
   shelf_location: "items:itemShelfLocation",
   // Keyed by path where the same word names other records' fields too: an
   // asset's notes read as the asset form and page call them.
