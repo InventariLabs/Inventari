@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- *Codes and labels* no longer says there are no locations above a list that
+  shows one. A top-level location with nothing inside is named, with why the
+  template gives it no number. A shelf with nothing inside, which can take a
+  number, gets *Renumber by template* instead of that message.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.

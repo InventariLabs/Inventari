@@ -1345,7 +1345,7 @@
       },
       "storage": "Lagerort",
       "codes": {
-        "nothingToNumber": "Hier liegen noch keine Lagerplätze darunter, es gibt also nichts zu nummerieren.",
+        "nothingToNumber": "Die Vorlage nummeriert nur die Lagerorte darin, und „{{name}}“ enthält noch keine.",
         "title": "Lagerortcodes",
         "tree": "Die Orte in diesem Lager erhalten ihre Codes Ebene für Ebene: {{examples}}. Das Lager selbst behält seinen eigenen Code.",
         "random": "Zufällige Codes nach {{prefix}}, etwa {{prefix}}-7KQ2.",

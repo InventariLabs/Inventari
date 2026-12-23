@@ -1345,7 +1345,7 @@
       },
       "storage": "Emplacement",
       "codes": {
-        "nothingToNumber": "Il n’y a pas encore d’emplacement à l’intérieur : il n’y a rien à numéroter.",
+        "nothingToNumber": "Le modèle ne numérote que les emplacements à l’intérieur, et « {{name}} » n’en contient pas encore.",
         "title": "Codes d'emplacement",
         "tree": "Les emplacements de cet entrepôt reçoivent leur code niveau par niveau : {{examples}}. L'entrepôt lui-même garde son propre code.",
         "random": "Codes au hasard après {{prefix}}, comme {{prefix}}-7KQ2.",

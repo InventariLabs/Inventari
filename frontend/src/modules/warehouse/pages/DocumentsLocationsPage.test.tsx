@@ -439,10 +439,56 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     });
     render(<DocumentsLocationsPage />);
 
-    expect(await screen.findByText(/nothing to number/)).toBeInTheDocument();
+    // The table lists the warehouse itself, so the hint names it and says why
+    // it takes no number.
+    expect(
+      await screen.findByText(
+        "The template numbers only the locations inside, and “Main Warehouse” has none yet.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(await screen.findByRole("table")).getByText("Main Warehouse"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Renumber by template" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("renumbers a shelf that holds no other location", async () => {
+    serveOverview({ codes: { ...shelfCodes, is_tree: true } });
+    const asked: unknown[] = [];
+    server.use(
+      http.post("/api/v1/locations/:id/number", async ({ params, request }) => {
+        asked.push([params.id, await request.json()]);
+        return HttpResponse.json({ changes: [] });
+      }),
+    );
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf A");
+
+    const picker = screen.getByRole("combobox", { name: /Location/ });
+    await userEvent.click(picker);
+    const panel = document.getElementById(
+      picker.getAttribute("aria-controls")!,
+    )!;
+    await userEvent.click(await within(panel).findByText("Shelf B"));
+    await waitFor(() =>
+      expect(screen.queryByText("Shelf A")).not.toBeInTheDocument(),
+    );
+
+    expect(
+      screen.queryByText(/The template numbers only/),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Renumber by template" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Renumber by template",
+      }),
+    );
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]).toEqual(["shelf-b", { renumber: true }]);
   });
 
   it("does not repeat the name of a place that has no code", async () => {
