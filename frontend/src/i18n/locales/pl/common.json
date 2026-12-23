@@ -1327,10 +1327,6 @@
     "locationCount_few": "{{count}} miejsca",
     "locationCount_many": "{{count}} miejsc",
     "locationCount_other": "{{count}} miejsc",
-    "recordCount_one": "{{count}} rekord",
-    "recordCount_few": "{{count}} rekordy",
-    "recordCount_many": "{{count}} rekordów",
-    "recordCount_other": "{{count}} rekordu",
     "productCount_many": "{{count}} produktów",
     "productCount_few": "{{count}} produkty",
     "productCount_other": "{{count}} produktu",
@@ -1836,7 +1832,11 @@
     "inStock": "Na stanie: {{quantity}}",
     "inStockAt": "Na stanie w miejscu {{location}}: {{quantity}}",
     "over": "Więcej, niż jest na stanie ({{quantity}})",
-    "overAt": "Więcej, niż jest na stanie w miejscu {{location}} ({{quantity}})"
+    "overAt": "Więcej, niż jest na stanie w miejscu {{location}} ({{quantity}})",
+    "record": "Dostępne z tego rekordu: {{quantity}}",
+    "recordAt": "Dostępne z tego rekordu w miejscu {{location}}: {{quantity}}",
+    "overRecord": "Więcej, niż jest dostępne z tego rekordu ({{quantity}})",
+    "overRecordAt": "Więcej, niż jest dostępne z tego rekordu w miejscu {{location}} ({{quantity}})"
   },
   "markdown": {
     "bold": "Pogrubienie",

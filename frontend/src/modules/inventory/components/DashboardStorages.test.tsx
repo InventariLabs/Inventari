@@ -146,18 +146,32 @@ describe("DashboardStorages", () => {
   it("says in words what the markers show in colour", () => {
     renderCard(composition);
     const marker = within(tileOf("Basement freezer")).getByRole("img");
-    expect(marker).toHaveAccessibleName(/52 records/);
-    expect(marker).toHaveAccessibleName(/1 expiring/);
-    expect(marker).toHaveAccessibleName(/2 low stock/);
-    expect(marker.getAttribute("aria-label")).not.toMatch(/expired/);
+    expect(marker).toHaveAccessibleName("1 expiring, 2 low stock");
   });
 
   it("names the expired records in the tile's label, not only the expiring", () => {
     renderCard([comp("freezer", 5, { bad: 1, warn: 2 }), comp("shelf", 6)]);
     const tile = tileOf("Basement freezer");
     expect(within(tile).getByRole("img")).toHaveAccessibleName(
-      "5 records: 1 expired, 2 expiring",
+      "1 expired, 2 expiring",
     );
+  });
+
+  it("says what the number on a tile counts, once", () => {
+    renderCard(
+      [comp("freezer", 4, { bad: 1 }), comp("shelf", 1)],
+      [
+        zone("freezer", "Basement freezer", 4),
+        zone("shelf", "Laundry shelf", 1),
+      ],
+    );
+    const tile = tileOf("Basement freezer");
+    expect(tile).toHaveTextContent("4 records");
+    // The markers do not repeat the count to a screen reader.
+    expect(within(tile).getByRole("img")).toHaveAccessibleName("1 expired");
+    const shelf = tileOf("Laundry shelf");
+    expect(shelf).toHaveTextContent(/1 record(?!s)/);
+    expect(within(shelf).queryByRole("img")).toBeNull();
   });
 
   it("names two places of one name by their paths", async () => {
@@ -233,7 +247,7 @@ describe("DashboardStorages", () => {
     const tile = tileOf("Laundry shelf");
     expect(within(tile).getByText("6")).toBeInTheDocument();
     expect(within(tile).getByText("0 locations")).toBeInTheDocument();
-    expect(within(tile).getByRole("img")).toHaveAccessibleName("6 records");
+    expect(tile).toHaveTextContent("6 records");
     expect(tile).not.toHaveTextContent(/no locations/i);
   });
 
@@ -248,9 +262,8 @@ describe("DashboardStorages", () => {
       const tile = tileOf("Hala");
       expect(tile).toHaveTextContent("2 miejsca");
       expect(within(tile).getByText("2")).toBeInTheDocument();
-      expect(within(tile).getByRole("img")).toHaveAccessibleName(
-        "5 rekordów: 2 wygasają",
-      );
+      expect(tile).toHaveTextContent("5 rekordów");
+      expect(within(tile).getByRole("img")).toHaveAccessibleName("2 wygasają");
     });
   });
 

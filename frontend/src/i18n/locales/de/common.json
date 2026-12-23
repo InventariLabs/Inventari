@@ -1273,8 +1273,6 @@
     "thisMonth": "Diesen Monat",
     "locationCount_one": "{{count}} Lagerort",
     "locationCount_other": "{{count}} Lagerorte",
-    "recordCount_one": "{{count}} Datensatz",
-    "recordCount_other": "{{count}} Datensätze",
     "productCount_other": "{{count}} Produkte",
     "productCount_one": "{{count}} Produkt",
     "journal": {
@@ -1734,7 +1732,11 @@
     "inStock": "Auf Lager: {{quantity}}",
     "inStockAt": "Auf Lager in {{location}}: {{quantity}}",
     "over": "Mehr als die {{quantity}} auf Lager",
-    "overAt": "Mehr als die {{quantity}} auf Lager in {{location}}"
+    "overAt": "Mehr als die {{quantity}} auf Lager in {{location}}",
+    "record": "Aus diesem Datensatz verfügbar: {{quantity}}",
+    "recordAt": "Aus diesem Datensatz in {{location}} verfügbar: {{quantity}}",
+    "overRecord": "Mehr als aus diesem Datensatz verfügbar ({{quantity}})",
+    "overRecordAt": "Mehr als aus diesem Datensatz in {{location}} verfügbar ({{quantity}})"
   },
   "markdown": {
     "bold": "Fett",

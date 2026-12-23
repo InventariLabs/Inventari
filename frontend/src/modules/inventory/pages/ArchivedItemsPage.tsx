@@ -12,6 +12,7 @@ import { ListControlBar } from "@/components/ui/ListControlBar";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Pagination, useAllowPermanentDelete, useCanPurge } from "@/module-sdk";
+import { ItemsSortSelect } from "@/modules/inventory/components/items/ItemsSortSelect";
 import { Textarea } from "@/components/ui/Textarea";
 import { Table, Th } from "@/module-sdk";
 import { QueryResult } from "@/components/ui/QueryResult";
@@ -182,7 +183,6 @@ export default function ArchivedItemsPage() {
     excludeModuleContexts,
   );
   const items = archivedQuery.data?.items ?? [];
-  const total = pagination.total;
   const { byId: places, isLoading: placesLoading } = useLocationsById(
     items.map((item) => item.location_id),
   );
@@ -257,39 +257,27 @@ export default function ArchivedItemsPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="items" />
-      {/* The active list has a search and a filter; this one had neither, over
-          sixty rows whose names repeat. The search bar survives an empty
-          answer — it is the only way to widen the list back. */}
-      {total > 0 || f.isNarrowed ? (
-        <ListControlBar
-          primaryTabs={archiveTabs}
-          search={{
-            value: f.searchInput,
-            onChange: f.setSearchInput,
-            placeholder: t("items:archivedSearchPlaceholder"),
-          }}
-          primaryAction={
-            <Button
-              variant="link"
-              onClick={() => navigate("/inventory/items?filter=used-up")}
-            >
-              {t("items:showUsedUp")}
-            </Button>
-          }
-        />
-      ) : (
-        <ListControlBar
-          primaryTabs={archiveTabs}
-          primaryAction={
-            <Button
-              variant="link"
-              onClick={() => navigate("/inventory/items?filter=used-up")}
-            >
-              {t("items:showUsedUp")}
-            </Button>
-          }
-        />
-      )}
+      {/* The search stays while the archive loads and over an empty one, and
+          the active list's filter and sort keep their room unseen: the tabs
+          stand in the same place on both pages, whatever the lists hold. */}
+      <ListControlBar
+        primaryTabs={archiveTabs}
+        search={{
+          value: f.searchInput,
+          onChange: f.setSearchInput,
+          placeholder: t("items:archivedSearchPlaceholder"),
+        }}
+        filterButton={{ activeCount: 0, onClick: () => {}, held: true }}
+        secondaryFilters={[
+          {
+            key: "used_up",
+            label: t("items:showUsedUp"),
+            active: false,
+            onToggle: () => navigate("/inventory/items?filter=used-up"),
+          },
+        ]}
+        primaryAction={<ItemsSortSelect held />}
+      />
       {showActions && <PurgeOffHint />}
       <QueryResult
         query={archivedQuery}

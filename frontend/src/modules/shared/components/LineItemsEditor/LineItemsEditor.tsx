@@ -97,6 +97,9 @@ interface LineItemsEditorProps {
    * false: a purchase order or a shopping list has only sealed pieces.
    */
   allowOpenRemainder?: boolean;
+  /** A line draws on the picked record alone, so its stock figure is worded as
+   *  that record's. Defaults to false: the figure is the place's. */
+  oneRecordPerLine?: boolean;
   onAddLine: () => void;
   onRemoveLine: (key: string) => void;
   onUpdateLine: (key: string, updates: Partial<LineItem>) => void;
@@ -213,6 +216,7 @@ export function LineItemsEditor({
   testIds,
   lineErrors,
   allowOpenRemainder,
+  oneRecordPerLine,
   onAddLine,
   onRemoveLine,
   onUpdateLine,
@@ -451,6 +455,7 @@ export function LineItemsEditor({
                 optionalPanelTestId={testIds?.optionalPanel?.(index)}
                 error={lineErrors?.[line.key]}
                 allowOpenRemainder={allowOpenRemainder}
+                oneRecordPerLine={oneRecordPerLine}
                 currency={priceCurrency}
                 extra={renderLineExtra?.(line)}
               />

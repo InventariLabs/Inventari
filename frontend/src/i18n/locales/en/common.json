@@ -1273,8 +1273,6 @@
     "thisMonth": "This month",
     "locationCount_one": "{{count}} location",
     "locationCount_other": "{{count}} locations",
-    "recordCount_one": "{{count}} record",
-    "recordCount_other": "{{count}} records",
     "productCount_other": "{{count}} products",
     "productCount_one": "{{count}} product",
     "journal": {
@@ -1734,7 +1732,11 @@
     "inStock": "In stock: {{quantity}}",
     "inStockAt": "In stock at {{location}}: {{quantity}}",
     "over": "More than the {{quantity}} in stock",
-    "overAt": "More than the {{quantity}} in stock at {{location}}"
+    "overAt": "More than the {{quantity}} in stock at {{location}}",
+    "record": "Available from this record: {{quantity}}",
+    "recordAt": "Available from this record at {{location}}: {{quantity}}",
+    "overRecord": "More than this record has available ({{quantity}})",
+    "overRecordAt": "More than this record at {{location}} has available ({{quantity}})"
   },
   "markdown": {
     "bold": "Bold",

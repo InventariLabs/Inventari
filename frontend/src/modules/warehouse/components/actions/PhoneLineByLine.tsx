@@ -97,11 +97,14 @@ function withPieceRead(
 /** The card of the product in hand: how many, with buttons a thumb can hit. */
 function CandidateCard({
   candidate,
+  oneRecord,
   onChange,
   onConfirm,
   onCancel,
 }: {
   candidate: Candidate;
+  /** The line draws on the picked record alone, not on all the place holds. */
+  oneRecord: boolean;
   onChange: (quantity: number) => void;
   onConfirm: () => void;
   onCancel: () => void;
@@ -130,7 +133,7 @@ function CandidateCard({
         <h3 id={headingId} className="text-base font-semibold text-on">
           {line.name}
         </h3>
-        {candidate.found?.location_name && (
+        {!oneRecord && candidate.found?.location_name && (
           <p className="text-sm text-on-secondary">
             {t("action.phone.standsWithQuantity", {
               location: candidate.found.location_name,
@@ -143,13 +146,17 @@ function CandidateCard({
           </p>
         )}
         {batch && <p className="text-sm text-on-secondary">{batch}</p>}
-        {/* A scanned product has no search row above to say what it holds. */}
+        {/* The sentence above says what the place holds. A scanned product has
+            no search row to say it, and one record holds only its own part. */}
         {line.onHand &&
-          (!candidate.found || quantity > line.onHand.quantity) && (
+          (oneRecord ||
+            !candidate.found ||
+            quantity > line.onHand.quantity) && (
             <OnHandNote
               onHand={line.onHand}
               quantity={quantity}
               uomId={line.uom_id}
+              oneRecord={oneRecord}
             />
           )}
       </div>
@@ -297,6 +304,7 @@ export function PhoneLineByLine({
         <div ref={candidateRef}>
           <CandidateCard
             candidate={candidate}
+            oneRecord={!merge}
             onChange={(quantity) =>
               setCandidate({
                 ...candidate,
@@ -445,6 +453,7 @@ export function PhoneLineByLine({
                       onHand={line.onHand}
                       quantity={Number(line.quantity)}
                       uomId={line.uom_id}
+                      oneRecord={!merge}
                     />
                     <div
                       onFocus={() => setTypingLine(line._key)}

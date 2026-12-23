@@ -2232,6 +2232,16 @@ says what the release does rather than what changed since them.
   not by its internal number.
 - In the equipment list the two filters have one width and type size, and the
   Active and Archive tabs stay in place when you switch between them.
+- In the product list the Active and Archived tabs no longer jump across the
+  page when you switch between them, also while either list loads or is empty.
+  “Show out of stock” in the archive is a chip under the search, where the
+  active list has it.
+- A location tile on the inventory start screen says what its number counts
+  (“4 records”).
+- A line that moves goods words its stock figure as that of the record it
+  takes (“Available from this record at Rack A: 2 pcs”). It read as all the
+  place holds, though other records there may hold more. In German, a refusal
+  about a line of a warehouse document says “Position”, as the screens do.
 - For module authors: `arch lint` now refuses a stock record’s quantity
   assigned directly instead of through `core_api.items` or `core_api.stock`,
   so its movement is always written, and a `router.py` or `module.py` that

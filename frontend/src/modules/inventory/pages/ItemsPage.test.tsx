@@ -1873,9 +1873,11 @@ describe("ItemsPage — an account with nothing in it", () => {
     renderWithHeader();
 
     await waitFor(() => {
-      expect(screen.queryByPlaceholderText(/Search products/i)).toBeNull();
+      expect(screen.queryByRole("combobox", { name: /Sort/i })).toBeNull();
     });
-    expect(screen.queryByLabelText(/Sort/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^filter/i })).toBeNull();
+    expect(screen.queryByTestId("filter-low_stock")).toBeNull();
+    expect(screen.queryByText(/\b0 records/)).toBeNull();
   });
 
   it("does not offer to export nothing", async () => {
@@ -1990,9 +1992,31 @@ describe("ItemsPage — the archive is a state of this list", () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.queryByPlaceholderText(/Search products/i)).toBeNull();
+      expect(screen.queryByRole("combobox", { name: /Sort/i })).toBeNull();
     });
     expect(screen.getByRole("tab", { name: "Archived" })).toBeInTheDocument();
+  });
+
+  it("keeps the room of what shares the tabs' row when the list is empty", async () => {
+    // The search takes the slack of the row and the sort stands after the
+    // tabs, so either one gone would move the tabs across the page.
+    empty();
+    renderPage();
+    const sort = screen.getByLabelText("Sort");
+    const filter = screen.getByRole("button", { name: /^filter/i });
+    expect(sort).toBeEnabled();
+
+    await waitFor(() => expect(sort).toBeDisabled());
+
+    expect(screen.getByPlaceholderText(/Search products/i)).toBeInTheDocument();
+    expect(sort).toHaveAttribute("aria-hidden", "true");
+    expect(sort.closest(".w-fit")).toHaveClass(
+      "hidden",
+      "sm:block",
+      "sm:invisible",
+    );
+    expect(filter).toHaveClass("invisible");
+    expect(filter).toBeDisabled();
   });
 });
 

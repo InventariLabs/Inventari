@@ -417,6 +417,47 @@ describe("ArchivedItemsPage", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/inventory/items");
   });
 
+  // The tabs stand where the active list has them only while the row holds what
+  // that list's row holds: the search before them, the sort after them.
+  it.each([
+    ["with rows", () => archiveOf(null)],
+    [
+      "while it loads",
+      () =>
+        ({ data: undefined, isLoading: true }) as unknown as ReturnType<
+          typeof useArchivedItems
+        >,
+    ],
+    [
+      "with nothing in it",
+      () =>
+        ({
+          data: { items: [], total: 0, limit: 50, offset: 0, has_more: false },
+          isLoading: false,
+        }) as unknown as ReturnType<typeof useArchivedItems>,
+    ],
+  ])("keeps the active list's controls' room %s", (_, answer) => {
+    mockUseArchivedItems.mockReturnValue(answer());
+    renderPage();
+
+    expect(screen.getByPlaceholderText(/search archived/i)).toBeInTheDocument();
+    const sort = screen.getByLabelText("Sort");
+    expect(sort).toBeDisabled();
+    expect(sort).toHaveAttribute("aria-hidden", "true");
+    expect(sort.closest(".w-fit")).toHaveClass(
+      "hidden",
+      "sm:block",
+      "sm:invisible",
+    );
+    const filter = screen.getByText("Filter").closest("button")!;
+    expect(filter).toHaveClass("invisible");
+    expect(filter).toBeDisabled();
+    // Out of the tabs' row: its words are wider than the sort beside them.
+    expect(screen.getByTestId("filter-used_up")).toHaveTextContent(
+      "Show out of stock",
+    );
+  });
+
   it("points from the archive to the used-up products", async () => {
     mockUseArchivedItems.mockReturnValue(archiveOf(null));
     const user = userEvent.setup();

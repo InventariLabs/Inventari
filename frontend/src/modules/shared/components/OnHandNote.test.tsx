@@ -45,4 +45,25 @@ describe("OnHandNote", () => {
 
     expect(screen.getByText("In stock at Fridge B: 8 kg")).toBeInTheDocument();
   });
+
+  it.each([
+    [1, "Fridge B", "Available from this record at Fridge B: 8 kg"],
+    [9, "Fridge B", "More than this record at Fridge B has available (8 kg)"],
+    [1, undefined, "Available from this record: 8 kg"],
+    [9, undefined, "More than this record has available (8 kg)"],
+  ])(
+    "gives a line of one record the record's figure, not the place's: %s kg at %s",
+    (quantity, location_name, text) => {
+      render(
+        <OnHandNote
+          onHand={{ ...kilograms, location_name }}
+          quantity={quantity}
+          uomId="kg"
+          oneRecord
+        />,
+      );
+
+      expect(screen.getByText(text)).toBeInTheDocument();
+    },
+  );
 });

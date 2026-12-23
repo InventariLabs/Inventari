@@ -340,6 +340,8 @@ Rules:
   things, the equipment module's own included (a mixed location's total and its
   delete-refusal, where the module's word would be narrow and outright misleading), and
   where rows have to be told apart from products (the product list, stock takes, imports).
+  A location tile on the inventory start screen counts records too: its markers (expired,
+  expiring, low stock) are parts of that count, and it says *records* beside the number.
   The badge beside a cross-module count still says the domain word: the count says *how
   much of everything*, the badge says *which module this row's origin is*.
 - `locations.view_assets` ("Show the assets kept at this location") links into the

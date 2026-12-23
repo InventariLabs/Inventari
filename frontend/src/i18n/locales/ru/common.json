@@ -571,12 +571,8 @@
     "locationCount_few": "{{count}} места хранения",
     "locationCount_many": "{{count}} мест хранения",
     "locationCount_other": "{{count}} места хранения",
-    "recordCount_one": "{{count}} запись",
-    "recordCount_few": "{{count}} записи",
     "productCount_few": "{{count}} товара",
-    "recordCount_many": "{{count}} записей",
     "productCount_many": "{{count}} товаров",
-    "recordCount_other": "{{count}} записи",
     "productCount_other": "{{count}} товара",
     "productCount_one": "{{count}} товар",
     "journal": {

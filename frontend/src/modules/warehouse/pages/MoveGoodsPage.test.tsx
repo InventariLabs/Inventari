@@ -238,7 +238,9 @@ describe("MoveGoodsPage", () => {
       screen.getByRole("button", { name: "Everything in Shelf A" }),
     );
     expect(await screen.findByText("2 lines")).toBeInTheDocument();
-    expect(await screen.findByText(/^In stock: 12/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^Available from this record: 12/),
+    ).toBeInTheDocument();
     await user.selectOptions(
       screen.getByRole("combobox", { name: "To location" }),
       "wh",
@@ -582,6 +584,56 @@ describe("MoveGoodsPage", () => {
     );
 
     expect(screen.getByLabelText(/^Quantity/)).toHaveValue(12);
+  });
+
+  // A move takes the one record its line names, and the shelf may hold more of
+  // the product in other records: the figure is the record's and says so.
+  it("words a line's figure as its record's, not as all the shelf holds", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(
+      await screen.findByRole("combobox", { name: /Item/ }),
+      "rice",
+    );
+    await user.click(
+      await screen.findByRole("option", { name: /Jasmine Rice/ }),
+    );
+
+    expect(
+      screen.getByText("Available from this record at Shelf A: 12 pcs."),
+    ).toBeInTheDocument();
+    const quantity = screen.getByLabelText(/^Quantity/);
+    await user.clear(quantity);
+    await user.type(quantity, "13");
+    expect(
+      screen.getByText(
+        "More than this record at Shelf A has available (12 pcs.)",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/in stock at/i)).not.toBeInTheDocument();
+  });
+
+  it("words it the same on a phone, on the card and on the list", async () => {
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(
+      screen.getByRole("textbox", { name: /Scan or type a name/ }),
+      "rice",
+    );
+    await user.click(screen.getByRole("button", { name: /Jasmine Rice/ }));
+
+    const card = screen.getByRole("region", { name: "Jasmine Rice" });
+    expect(
+      within(card).getByText("Available from this record at Shelf A: 12 pcs."),
+    ).toBeInTheDocument();
+    expect(within(card).queryByText(/^In Shelf A/)).not.toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Increase" }));
+    const over = "More than this record at Shelf A has available (12 pcs.)";
+    expect(within(card).getByText(over)).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Add" }));
+
+    expect(screen.getByText(over)).toBeInTheDocument();
   });
 
   it("offers everything only for a location nothing else sits in", async () => {

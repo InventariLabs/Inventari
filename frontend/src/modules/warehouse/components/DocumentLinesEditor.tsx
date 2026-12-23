@@ -616,6 +616,7 @@ export function DocumentLinesEditor({
       // A document line may name the record of an opened package, and the
       // server's resolver reads that remainder from the record itself.
       allowOpenRemainder
+      oneRecordPerLine={needsStockRow && !mergeStockRows}
       onAddLine={onAddEmptyLine}
       onRemoveLine={handleRemoveLine}
       onUpdateLine={handleUpdateLine}
