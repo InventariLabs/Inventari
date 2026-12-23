@@ -107,7 +107,7 @@ Follow the **"Component-First, Isolation-Second"** pattern to minimize visual bu
 - **Workspace mode names:** the user-visible name and description of a product profile live in `frontend/src/i18n/locales/*/common.json` under `profiles.<profile_id>.name` / `.description` (single source of truth). Components resolve them through `useProfileLabels`, never by reading `profile.name`. The approved cross-language table lives in `docs/MODULE_NAMES.md` § "Workspace mode names".
 
 ### 5. Import Conventions
-- **Always use `@/` alias** for all imports. Never use relative `../../` paths beyond one directory.
+- **Use the `@/` alias** across directories; eslint refuses `../../../` (`no-deep-relative-import`).
 - **Import order** (a convention — no formatter or lint rule enforces it): React → external libs → `@/components/ui` / `@/lib` → `@/modules` → relative (same module).
 
 ### 6. Timers Must Be Owned
