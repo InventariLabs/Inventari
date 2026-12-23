@@ -183,7 +183,7 @@ export function ReceivePhoneStart({
   const { answer, clear } = scanned;
   const close = () => {
     setOpen(null);
-    clear();
+    scanned.close();
   };
   const inCamera = open === "camera";
   const { body, actions } = useGoodsAnswer({
@@ -282,8 +282,9 @@ export function ReceivePhoneStart({
                 size="lg"
                 className={BAR_BUTTON}
                 // While the supplier's orders are read, the goods of one of
-                // them may still be on their way onto the sheet.
-                disabled={ordersLoading && !hasOrder}
+                // them may still be on their way onto the sheet, as is the
+                // product of a code still being looked up.
+                disabled={(ordersLoading && !hasOrder) || scanned.searching}
                 isLoading={door.starting}
                 onClick={door.onStart}
               >

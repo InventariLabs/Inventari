@@ -699,6 +699,35 @@ describe("WmsReceivingView", () => {
     expect(over.getByLabelText("Quantity")).toBeInTheDocument();
   });
 
+  it("says over the camera that a scan never reached the server, and why", async () => {
+    mockPhoneViewport("(max-width: 767px)");
+    const refuse = (answer: () => Response) =>
+      server.use(
+        http.post(
+          `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/scan`,
+          answer,
+        ),
+      );
+    server.use(http.post(START_PATH, () => HttpResponse.json(buildSession())));
+    refuse(() => HttpResponse.json({ detail: "slow down" }, { status: 429 }));
+    render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await screen.findByText("Widget — 5 pcs.");
+    await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+    const over = within(await findPhoneScanner());
+
+    await act(async () => cameraMock.onCodeScanned("999"));
+    const tooMany = (await over.findByRole("alert")).textContent;
+    expect(tooMany).toMatch(/too many/i);
+
+    // The connection drops: another reason, said in the same place.
+    refuse(() => HttpResponse.error());
+    await act(async () => cameraMock.onCodeScanned("998"));
+    await waitFor(() =>
+      expect(over.getByRole("alert")).not.toHaveTextContent(/too many/i),
+    );
+    expect(over.getByRole("alert")).not.toBeEmptyDOMElement();
+  });
+
   it("says why the empty Scan cannot open a camera instead of doing nothing", async () => {
     cameraMock.scannerError =
       "No camera was found on this device. Connect a camera or use a different device.";

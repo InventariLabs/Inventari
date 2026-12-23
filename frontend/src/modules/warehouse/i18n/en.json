@@ -2425,6 +2425,7 @@
       "howMany": "How many arrived",
       "done": "Finish",
       "scanNext": "You can scan the next product right away",
+      "notAdded": "What was still being added is not on the receipt. Scan it again or enter its name.",
       "unknownTitle": "You don't have this product yet",
       "unknownCode": "Code {{code}}",
       "productName": "Product name",

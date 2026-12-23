@@ -347,6 +347,32 @@ describe("counting by scanning on the stock take screen", () => {
     expect(await findPhoneScanner()).toBe(scanner);
   });
 
+  it("asks for the count of a product added from the camera's search instead of calling it counted", async () => {
+    mockPhoneViewport();
+    vi.mocked(labelsApi.scan).mockRejectedValue(unrecognized());
+    server.use(
+      http.get("/api/v1/items", () =>
+        HttpResponse.json(
+          onePage([
+            { id: "jam", name: "Jam", quantity: "1", location_id: "loc-1" },
+          ]),
+        ),
+      ),
+    );
+    await renderPage();
+    await userEvent.click(screen.getByRole("button", { name: /camera/i }));
+    const over = within(await findPhoneScanner());
+    await act(async () => cameraOnCode("jam-code"));
+
+    await userEvent.click(await over.findByRole("button", { name: /Jam/ }));
+
+    await waitFor(() => expect(surpluses).toHaveLength(1));
+    const answer = over.getByTestId("scan-answer");
+    await waitFor(() => expect(answer).toHaveTextContent("Jam"));
+    expect(answer).toHaveTextContent("enter a count to save");
+    expect(answer).not.toHaveTextContent("Counted");
+  });
+
   it("lists what is in the counted place before the rest of the organization", async () => {
     server.use(
       http.get("/api/v1/items", ({ request }) => {

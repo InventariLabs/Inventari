@@ -237,6 +237,7 @@ export default function WmsReceivingActive({
             >
               <div className="space-y-3">
                 {refused}
+                {error && <ScanRefusal message={error} />}
                 {expected}
                 <div className="flex items-center gap-3 text-sm text-on-secondary">
                   <span aria-hidden="true">{t("receiving.quantity")}</span>

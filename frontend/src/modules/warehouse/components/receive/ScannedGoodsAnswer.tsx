@@ -341,7 +341,12 @@ export function useGoodsAnswer({
             />
             {canCreate && (
               <NewProductForm
-                key={found.code}
+                // Two packs of one product share the code and not the lot.
+                key={JSON.stringify([
+                  found.code,
+                  found.lot?.batchNumber,
+                  found.lot?.expiryDate,
+                ])}
                 found={found}
                 goods={scanned}
                 onCreating={setCreating}

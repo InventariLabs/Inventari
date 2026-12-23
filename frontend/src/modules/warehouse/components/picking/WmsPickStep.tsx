@@ -99,6 +99,8 @@ interface Props {
   scanField: ReactNode;
   /** The last refused scan, said beside the field until the next one. */
   refusal: string | null;
+  /** The last request that failed, said over the camera that covers the page. */
+  error: string | null;
   lotRef: Ref<HTMLInputElement>;
   quantity: string;
   onQuantityChange: (value: string) => void;
@@ -125,6 +127,7 @@ export default function WmsPickStep({
   showDocument,
   scanField,
   refusal,
+  error,
   lotRef,
   quantity,
   onQuantityChange,
@@ -236,6 +239,7 @@ export default function WmsPickStep({
       >
         <div className="space-y-3">
           {refused}
+          {error && <ScanRefusal message={error} />}
           {guide}
           {quantityField && (
             <div className="flex items-center gap-3 text-sm text-on-secondary">

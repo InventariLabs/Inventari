@@ -2425,6 +2425,7 @@
       "howMany": "Quantos chegaram",
       "done": "Concluir",
       "scanNext": "Você já pode escanear o próximo produto",
+      "notAdded": "O que ainda estava sendo adicionado não entrou no recebimento. Escaneie de novo ou digite o nome.",
       "unknownTitle": "Você ainda não tem este produto",
       "unknownCode": "Código {{code}}",
       "productName": "Nome do produto",

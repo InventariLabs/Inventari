@@ -206,6 +206,7 @@ export default function WmsPickingActive({
               />
             }
             refusal={refusal ?? null}
+            error={error}
             lotRef={lotRef}
             quantity={quantity.value}
             onQuantityChange={quantity.set}

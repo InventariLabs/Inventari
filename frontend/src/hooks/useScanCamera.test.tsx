@@ -867,6 +867,53 @@ describe("useScanCamera — one presence is one read", () => {
     await scanner.unmount();
   });
 
+  it("keeps a code held behind a dialog reported, however often a frame misses it", async () => {
+    const onCodeScanned = vi.fn();
+    const scanner = await boot(onCodeScanned);
+    const screenSheet = document.createElement("div");
+    screenSheet.setAttribute("role", "dialog");
+    screenSheet.innerHTML = "<div data-scanner-screen></div>";
+    document.body.append(screenSheet);
+    screenSheet.firstElementChild?.append(
+      document.getElementById("qr-reader") as HTMLElement,
+    );
+    const camera = registerOverlaySheet(screenSheet);
+    const show = (code: string) =>
+      act(() => {
+        for (let frame = 0; frame < 4; frame++) scanner.read(code);
+      });
+    const openDialog = () => {
+      const dialog = document.createElement("div");
+      document.body.append(dialog);
+      return registerOverlaySheet(dialog);
+    };
+    show(EAN);
+    expect(onCodeScanned).toHaveBeenCalledTimes(1);
+
+    // The pack stays in view behind the dialog, read on some frames only.
+    const overPack = openDialog();
+    act(() => {
+      for (let round = 0; round < 3; round++) {
+        for (let frame = 0; frame < AWAY - 1; frame++) scanner.miss();
+        scanner.read(EAN);
+      }
+    });
+    overPack.release();
+    show(EAN);
+    expect(onCodeScanned).toHaveBeenCalledTimes(1);
+
+    // Taken away behind the dialog and shown again, it is a second pack.
+    const overNothing = openDialog();
+    act(() => {
+      for (let frame = 0; frame < AWAY; frame++) scanner.miss();
+    });
+    overNothing.release();
+    show(EAN);
+    expect(onCodeScanned).toHaveBeenCalledTimes(2);
+    camera.release();
+    await scanner.unmount();
+  });
+
   it("reports a code held through a turn of the phone once", async () => {
     // A turn restarts the camera to size its frame for the new screen. The
     // code in front of it never left: the restart is not a second presence.

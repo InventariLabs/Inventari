@@ -2613,6 +2613,7 @@
       "howMany": "Ile przyszło",
       "done": "Zakończ",
       "scanNext": "Możesz od razu skanować następny produkt",
+      "notAdded": "To, co było jeszcze dodawane, nie trafiło na przyjęcie. Zeskanuj to ponownie albo wpisz nazwę.",
       "unknownTitle": "Nie masz jeszcze tego produktu",
       "unknownCode": "Kod {{code}}",
       "productName": "Nazwa produktu",

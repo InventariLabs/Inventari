@@ -4113,6 +4113,241 @@ describe("ReceiveGoodsPage", () => {
       ).toBeInTheDocument();
     });
 
+    describe("answers that come back late", () => {
+      const NOT_ADDED = /still being added is not on the receipt/;
+      let told: ReturnType<typeof vi.spyOn>;
+      beforeEach(() => {
+        told = vi.spyOn(toast, "info").mockImplementation(() => "");
+      });
+      afterEach(() => told.mockRestore());
+
+      /** One code whose lookup answers only when the gate opens. */
+      const lookSlowly = (code: string) => {
+        const known = state.search.getMockImplementation()!;
+        const slow = gate();
+        state.search.mockImplementation(async (query: string) => {
+          if (query === code) await slow.promise;
+          return known(query);
+        });
+        return slow;
+      };
+      const answerNow = async (slow: ReturnType<typeof gate>) => {
+        await act(async () => slow.open());
+        await settle();
+      };
+      /** A product being created, until the gate opens. */
+      const createSlowly = (name: string) => {
+        const slow = gate();
+        vi.mocked(createProductTemplate).mockImplementationOnce(async () => {
+          await slow.promise;
+          return {
+            product_template_id: `tpl-${name}`,
+            name,
+            sku: null,
+            barcode: null,
+          };
+        });
+        return slow;
+      };
+
+      it("adds nothing to a closed scanner, says so, and answers the next opening at once", async () => {
+        const user = userEvent.setup();
+        knowCodes({ "111": "Dates", "222": "Figs" });
+        const slow = lookSlowly("111");
+        renderPage();
+        const first = await openCamera();
+        await first.read("111");
+        await user.click(
+          within(first.dialog).getByRole("button", {
+            name: "Close camera view",
+          }),
+        );
+        expect(told).toHaveBeenCalledExactlyOnceWith(
+          expect.stringMatching(NOT_ADDED),
+        );
+
+        // The lookup left behind holds nobody up.
+        const second = await openCamera();
+        await second.read("222");
+        const over = within(second.dialog);
+        expect(over.getByText("Figs")).toBeInTheDocument();
+        expect(over.queryByText("Searching…")).not.toBeInTheDocument();
+
+        await answerNow(slow);
+        expect(over.getByText("Figs")).toBeInTheDocument();
+        expect(over.getByText("1 product")).toBeInTheDocument();
+        await user.click(over.getByRole("button", { name: "Finish" }));
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(screen.queryByText("Dates")).not.toBeInTheDocument();
+        expect(told).toHaveBeenCalledTimes(1);
+      });
+
+      it("leaves a product created after the scanner closed off the receipt, and says so", async () => {
+        const user = userEvent.setup();
+        state.search.mockResolvedValue([]);
+        const slow = createSlowly("Apricots");
+        renderPage();
+        const { dialog, read } = await openCamera();
+        await read("0000");
+        const over = within(dialog);
+        await user.type(over.getByLabelText("Product name"), "Apricots");
+        await user.click(over.getByRole("button", { name: "Add product" }));
+        await user.click(
+          over.getByRole("button", { name: "Close camera view" }),
+        );
+
+        await answerNow(slow);
+
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(screen.queryByText("Apricots")).not.toBeInTheDocument();
+        expect(told).toHaveBeenCalledExactlyOnceWith(
+          expect.stringMatching(NOT_ADDED),
+        );
+      });
+
+      it("leaves a skipped product off the receipt though its creation ends later", async () => {
+        const user = userEvent.setup();
+        state.search.mockResolvedValue([]);
+        const slow = createSlowly("Apricots");
+        renderPage();
+        const { dialog, read } = await openCamera();
+        await read("0000");
+        const over = within(dialog);
+        await user.type(over.getByLabelText("Product name"), "Apricots");
+        await user.click(over.getByRole("button", { name: "Add product" }));
+        await user.click(over.getByRole("button", { name: "Skip" }));
+
+        await answerNow(slow);
+
+        expect(over.queryByText("Apricots")).not.toBeInTheDocument();
+        expect(over.getByText("Goods receipt")).toBeInTheDocument();
+        expect(told).not.toHaveBeenCalled();
+      });
+
+      it("still answers the pack read after the skipped one", async () => {
+        const user = userEvent.setup();
+        knowCodes({ "222": "Figs" });
+        const slow = lookSlowly("222");
+        renderPage();
+        const { dialog, read } = await openCamera();
+        await read("0000");
+        await read("222");
+        const over = within(dialog);
+        await user.click(over.getByRole("button", { name: "Skip" }));
+
+        await answerNow(slow);
+
+        expect(over.getByText("Figs")).toBeInTheDocument();
+        expect(over.getByText("1 product")).toBeInTheDocument();
+      });
+
+      it("says a code that answers while a name is typed was not added", async () => {
+        const user = userEvent.setup();
+        knowCodes({ "222": "Figs" });
+        const slow = lookSlowly("222");
+        renderPage();
+        const { dialog, read } = await openCamera();
+        await read("0000");
+        await read("222");
+        const over = within(dialog);
+        await user.type(over.getByLabelText("Product name"), "Apricots");
+
+        await answerNow(slow);
+
+        expect(over.getByLabelText("Product name")).toHaveValue("Apricots");
+        expect(told).toHaveBeenCalledExactlyOnceWith(
+          expect.stringMatching(NOT_ADDED),
+        );
+      });
+
+      it("keeps a row opened for correcting when a scanner's code answers late", async () => {
+        const user = userEvent.setup();
+        knowCodes({ "11111111": "Dates", "22222222": "Figs" });
+        renderPage();
+        const { dialog, read } = await openCamera();
+        await read("11111111");
+        await user.click(
+          within(dialog).getByRole("button", { name: "Finish" }),
+        );
+        const slow = lookSlowly("22222222");
+        scanWithHardwareScanner("22222222");
+        // Receiving waits for the product still on its way.
+        await waitFor(() =>
+          expect(screen.getByRole("button", receiveLines)).toBeDisabled(),
+        );
+
+        await user.click(screen.getByRole("button", { name: /^Dates/ }));
+        await answerNow(slow);
+
+        const sheet = within(screen.getByRole("dialog"));
+        expect(
+          sheet.getByRole("spinbutton", { name: "How many arrived: Dates" }),
+        ).toBeInTheDocument();
+        expect(screen.queryByText("Figs")).not.toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { ...receiveLines, hidden: true }),
+        ).toBeEnabled();
+        expect(told).toHaveBeenCalledExactlyOnceWith(
+          expect.stringMatching(NOT_ADDED),
+        );
+      });
+
+      it("adds nothing a name lookup finds after its sheet was closed", async () => {
+        const user = userEvent.setup();
+        knowCodes({ sugar: "Cane Sugar" });
+        const slow = lookSlowly("sugar");
+        renderPage();
+        await user.click(screen.getByRole("button", { name: "Enter a name" }));
+        await user.type(
+          await screen.findByRole("combobox", {
+            name: "Scan or search a product",
+          }),
+          "sugar{Enter}",
+        );
+        await user.click(
+          within(screen.getByRole("dialog")).getByRole("button", {
+            name: "Close",
+          }),
+        );
+
+        await answerNow(slow);
+
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(screen.queryByText("Cane Sugar")).not.toBeInTheDocument();
+      });
+    });
+
+    it("asks anew for a second lot of a product nobody knew", async () => {
+      const user = userEvent.setup();
+      state.search.mockResolvedValue([]);
+      for (const batch of ["LOT-7", "LOT-8"]) {
+        state.readGs1.mockResolvedValueOnce({
+          product_code: "9506000134352",
+          batch_number: batch,
+          expiry_date: null,
+        });
+      }
+      vi.mocked(createProductTemplate).mockResolvedValue({
+        product_template_id: "tpl-new",
+        name: "Apricots",
+        sku: null,
+        barcode: "9506000134352",
+      });
+      renderPage();
+      const { dialog, read } = await openCamera();
+      const over = within(dialog);
+      await read("]d2010950600013435210LOT-7");
+      expect(over.getByLabelText("Lot")).toHaveValue("LOT-7");
+
+      await read("]d2010950600013435210LOT-8");
+      expect(over.getByLabelText("Lot")).toHaveValue("LOT-8");
+
+      await user.type(over.getByLabelText("Product name"), "Apricots");
+      await user.click(over.getByRole("button", { name: "Add product" }));
+      expect(await over.findByText("Added to the receipt")).toBeInTheDocument();
+      expect(over.getByLabelText("Lot")).toHaveValue("LOT-8");
+    });
+
     it("adds a product by name, from the bar and again from the list", async () => {
       const user = userEvent.setup();
       renderPage();

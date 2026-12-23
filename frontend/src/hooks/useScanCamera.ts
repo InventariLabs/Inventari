@@ -382,16 +382,19 @@ interface ReadState {
  */
 function createReadHandlers(state: ReadState, isMounted: () => boolean) {
   const onDecoded = (decodedText: string) => {
-    if (!isMounted() || readerIsSetAside()) return;
+    if (!isMounted()) return;
     const { reportedCode, missedAttempts, lastReadCode, readCount } = state;
 
     const symbol = symbolOf(decodedText);
     if (symbol === symbolOf(reportedCode.current)) {
       // The reading already happened; the code is simply still there.
-      // Nothing to count and nothing to report.
+      // Nothing to count and nothing to report. This holds behind whatever
+      // sets the reader aside too: misses are counted there, so a held code
+      // that is not seen there would be read again once the way is clear.
       missedAttempts.current = 0;
       return;
     }
+    if (readerIsSetAside()) return;
     // Some other code is in the frame, so the reported one has left it and
     // may be read as a new piece whenever it returns.
     reportedCode.current = null;
