@@ -342,6 +342,32 @@ function publicPages(files) {
 }
 
 /**
+ * The pages the route tree mounts only for an account that may write.
+ *
+ * A module whose `readPermission` is its own write key — `order_link:manage`
+ * both reads the links and issues them — has asked before the page exists, and
+ * a hook inside the page could only repeat an answer already given. A module
+ * with a single screen open on anything less (`:read`, or `[]` for everybody)
+ * is not excused at all: which page that key opens is not read here.
+ */
+function pagesBehindWriteKey(files) {
+  const pages = new Set();
+  for (const file of files) {
+    const module = file.path.match(/^(modules\/[^/]+)\/module\.ts$/)?.[1];
+    if (!module) continue;
+    const text = withoutComments(file.text);
+    const declared = [...text.matchAll(/\breadPermission:\s*\[([^\]]*)\]/g)];
+    const keys = declared.map(([, list]) => list.match(/[\w:]+/g) ?? [""]);
+    if (keys.length === 0) continue;
+    if (!keys.flat().every((key) => /:(?:write|manage)$/.test(key))) continue;
+    for (const match of text.matchAll(/import\("\.\/([^"]+)"\)/g)) {
+      pages.add(`${module}/${match[1]}.tsx`);
+    }
+  }
+  return pages;
+}
+
+/**
  * The controls of a component that hand the click to the page above it.
  *
  * `<Button onClick={onEdit}>` carries the write in a prop: the file has no
@@ -554,6 +580,7 @@ export default {
 
   run(files) {
     const unauthenticated = publicPages(files);
+    const behindWriteKey = pagesBehindWriteKey(files);
 
     const hooks = writingHooks(files);
     const byPath = new Map(files.map((file) => [file.path, file]));
@@ -573,6 +600,7 @@ export default {
 
     const findings = considered
       .filter((file) => {
+        if (behindWriteKey.has(file.path)) return false;
         const text = withoutComments(file.text);
         // A fragment navigation is excused only by evidence that can gate a
         // control; the read-only notice beside it explains the screen.

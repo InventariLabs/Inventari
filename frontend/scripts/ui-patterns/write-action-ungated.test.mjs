@@ -67,6 +67,41 @@ describe("write-action-ungated", () => {
     expect(findings).toEqual(["modules/things/pages/ThingsPage.tsx"]);
   });
 
+  const moduleFile = (declarations) => ({
+    path: "modules/things/module.ts",
+    text: `const ThingsPage = lazy(() => import("./pages/ThingsPage"));
+      moduleRegistry.register({ name: "things", ${declarations} });`,
+  });
+
+  it("leaves a page the route tree opens only with the module's write key", () => {
+    const { considered, findings } = writeActionUngated.run([
+      page(WRITES),
+      moduleFile(`readPermission: ["things:manage"]`),
+    ]);
+
+    expect(findings).toEqual([]);
+    expect(considered).toBe(1);
+  });
+
+  it.each([
+    ["the read key", `readPermission: ["things:read"]`],
+    ["either key", `readPermission: ["things:manage", "things:read"]`],
+    ["no key", `readPermission: []`],
+    [
+      "the write key, with one route open to everybody",
+      `readPermission: ["things:manage"],
+       routes: [{ path: "/things", component: ThingsPage, readPermission: [] }]`,
+    ],
+    ["a key only a comment names", `// readPermission: ["things:manage"]\n`],
+  ])("still reports a page its module opens with %s", (_, declarations) => {
+    const { findings } = writeActionUngated.run([
+      page(WRITES),
+      moduleFile(declarations),
+    ]);
+
+    expect(findings).toEqual(["modules/things/pages/ThingsPage.tsx"]);
+  });
+
   it("follows a write the page makes through its module's hook", () => {
     const files = [
       page(`import { useQuickAdd } from "@/modules/things/hooks/useQuickAdd";
