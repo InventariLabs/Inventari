@@ -1294,8 +1294,8 @@ class TestCorrectionPrintout:
         # pypdf may split a word across lines inside the PDF — compare
         # whitespace-normalized.
         flat = ' '.join(_pdf_text(pdf.content).split())
-        assert 'Korekta dokumentu' in flat, flat
-        assert original['number'] in flat, flat
+        assert 'KORYGOWANY DOKUMENT' in flat, flat
+        assert flat.count(original['number']) == 1, flat
 
 
 @pytest.mark.integration

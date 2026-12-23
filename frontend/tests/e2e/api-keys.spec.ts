@@ -138,7 +138,7 @@ test.describe("API Keys — CRUD flow", () => {
     await expect(row).toBeVisible({ timeout: 10000 });
   });
 
-  test("revokes (deletes) an API key from the table", async ({
+  test("revokes an API key and keeps it in the table as revoked", async ({
     page,
     authenticatedPage,
   }) => {
@@ -166,9 +166,11 @@ test.describe("API Keys — CRUD flow", () => {
       .last()
       .click();
 
-    await expect(page.getByText(revokeKeyName)).toHaveCount(0, {
+    // The row stays, says it is revoked and offers nothing more to revoke.
+    await expect(row.getByText("Revoked", { exact: true })).toBeVisible({
       timeout: 10000,
     });
+    await expect(row.getByRole("button")).toHaveCount(0);
     revokeKeyId = null;
   });
 });

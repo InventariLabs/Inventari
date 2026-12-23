@@ -5,7 +5,7 @@ import { ActionFooter } from "./ActionFooter";
 function renderFooter() {
   return render(
     <ActionFooter
-      count={0}
+      count={2}
       error={null}
       pending={false}
       label="Issue"
@@ -32,7 +32,7 @@ describe("ActionFooter — the page's scroll padding clears the pinned bar", () 
     const { unmount } = renderFooter();
     const root = document.documentElement;
 
-    expect(screen.getByText("0 lines")).toBeInTheDocument();
+    expect(screen.getByText("2 lines")).toBeInTheDocument();
     expect(root.style.getPropertyValue("--sticky-action-clearance")).toBe(
       "104px",
     );
@@ -50,13 +50,13 @@ describe("ActionFooter — the page's scroll padding clears the pinned bar", () 
       onPost: vi.fn(),
     };
     const { rerender } = render(<ActionFooter {...props} count={0} />);
-    expect(screen.getByText("0 lines").closest(".sticky")).toHaveClass(
-      "max-md:static",
-    );
+    const bar = () =>
+      screen.getByRole("button", { name: "Issue" }).closest(".sticky");
+    expect(screen.queryByText("0 lines")).not.toBeInTheDocument();
+    expect(bar()).toHaveClass("max-md:static");
 
     rerender(<ActionFooter {...props} count={1} />);
-    expect(screen.getByText("1 line").closest(".sticky")).not.toHaveClass(
-      "max-md:static",
-    );
+    expect(screen.getByText("1 line")).toBeInTheDocument();
+    expect(bar()).not.toHaveClass("max-md:static");
   });
 });

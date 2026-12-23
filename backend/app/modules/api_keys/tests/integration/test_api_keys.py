@@ -19,7 +19,7 @@ from uuid import uuid4
 import pytest
 from fastapi import status
 from httpx import AsyncClient, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
@@ -295,22 +295,42 @@ class TestListApiKeys:
         resp = await real_async_client.get(API_KEYS_URL, headers=admin_headers)
         assert resp.json()['items'][0]['created_by_email'] == admin_user.email
 
-    async def test_revoked_keys_hidden_from_list(
+    async def test_a_revoked_key_stays_listed_as_revoked_after_the_active_ones(
         self,
         real_async_client: AsyncClient,
         admin_headers: dict[str, str],
         real_async_db_session: AsyncSession,
     ) -> None:
-        create_resp = await _create_key(
-            real_async_client, admin_headers, name='ToRevoke'
-        )
-        key_id = create_resp.json()['id']
+        """The latest revocation leads its group, whatever the keys' ages; one
+        with no recorded time comes last."""
+        from app.modules.api_keys.models import ApiKey
 
-        await real_async_client.delete(
-            f'{API_KEYS_URL}/{key_id}', headers=admin_headers
-        )
-        list_resp = await real_async_client.get(API_KEYS_URL, headers=admin_headers)
-        assert list_resp.json()['items'] == []
+        ids = {}
+        for name in ('Undated', 'Cut off last', 'Cut off first', 'Live'):
+            created = await _create_key(real_async_client, admin_headers, name=name)
+            ids[name] = created.json()['id']
+        cut_off = {
+            'Undated': None,
+            'Cut off first': datetime(2026, 3, 1, tzinfo=UTC),
+            'Cut off last': datetime(2026, 3, 2, tzinfo=UTC),
+        }
+        for name, moment in cut_off.items():
+            await real_async_client.delete(
+                f'{API_KEYS_URL}/{ids[name]}', headers=admin_headers
+            )
+            await real_async_db_session.execute(
+                update(ApiKey).where(ApiKey.id == ids[name]).values(revoked_at=moment)
+            )
+        await real_async_db_session.commit()
+
+        listed = await real_async_client.get(API_KEYS_URL, headers=admin_headers)
+
+        assert [(k['name'], k['is_active']) for k in listed.json()['items']] == [
+            ('Live', True),
+            ('Cut off last', False),
+            ('Cut off first', False),
+            ('Undated', False),
+        ]
 
 
 # ---------------------------------------------------------------------------
@@ -330,6 +350,26 @@ class TestRevokeApiKey:
             f'{API_KEYS_URL}/{key_id}', headers=admin_headers
         )
         assert resp.status_code == status.HTTP_204_NO_CONTENT
+
+        listed = await real_async_client.get(API_KEYS_URL, headers=admin_headers)
+        row = listed.json()['items'][0]
+        assert row['is_active'] is False
+        assert row['revoked_at'] is not None
+
+    async def test_revoking_a_revoked_key_changes_and_records_nothing(
+        self, real_async_client: AsyncClient, admin_headers: dict[str, str]
+    ) -> None:
+        key_id = (await _create_key(real_async_client, admin_headers)).json()['id']
+        url = f'{API_KEYS_URL}/{key_id}'
+        await real_async_client.delete(url, headers=admin_headers)
+
+        again = await real_async_client.delete(url, headers=admin_headers)
+
+        assert again.status_code == status.HTTP_204_NO_CONTENT
+        log = await real_async_client.get('/api/v1/audit-log', headers=admin_headers)
+        assert [
+            e['target_id'] for e in log.json()['items'] if e['action'] == 'SOFT_DELETE'
+        ] == [key_id]
 
     async def test_revoke_not_found(
         self, real_async_client: AsyncClient, admin_headers: dict[str, str]
@@ -749,6 +789,32 @@ class TestApiKeyPermissions:
         assert body['admin_areas_blocked'] is True
         assert body['header'] == API_KEY_HEADER == 'X-API-Key'
 
+    async def test_a_switched_off_modules_permission_is_labelled_but_not_grantable(
+        self,
+        real_async_client: AsyncClient,
+        admin_headers: dict[str, str],
+        org_admin: Organization,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        """A key issued while the module was on still lists its permission."""
+        org_admin.enabled_modules = ['core', 'items', 'api_keys']
+        await real_async_db_session.commit()
+
+        body = (
+            await real_async_client.get(
+                f'{API_KEYS_URL}/capabilities', headers=admin_headers
+            )
+        ).json()
+        refused = await _create_key(
+            real_async_client, admin_headers, permissions=['mcp_server:use']
+        )
+
+        labels = {entry['key']: entry['label_key'] for entry in body['catalog']}
+        assert labels['mcp_server:use'] == 'mcp_server:permissions.use'
+        assert 'items:read' in body['grantable']
+        assert 'mcp_server:use' not in body['grantable']
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST
+
     async def test_a_key_chosen_to_delete_items_may_delete_them(
         self,
         real_async_client: AsyncClient,
@@ -899,7 +965,6 @@ class TestApiKeyAuditTrail:
         ]
         assert len(entries) == 1
         assert entries[0]['target_id'] == key_id
-        # The row is gone from the list, so the name survives only here.
         assert entries[0]['snapshot']['name'] == 'Old script'
         assert (
             entries[0]['snapshot']['key_prefix']

@@ -14,6 +14,7 @@ import type {
   WmsPickLine,
   WmsPickSession,
 } from "@/modules/warehouse/api/documents";
+import type { DocumentDiscrepancyCode } from "@/modules/warehouse/types";
 import type { ShipmentCreate } from "@/modules/warehouse/api/shipments";
 import { groupLinesByDocument } from "./documentGroups";
 import { SkippedLineAnswers } from "../SkippedLineAnswers";
@@ -60,11 +61,10 @@ interface Props {
   error?: string | null;
 }
 
-/** The answers a skipped line can take, and the ones it was given here. */
+/** The answers a skipped line can take. */
 interface SkipAnswers {
   onUndo?: (line: WmsPickLine) => void;
   onAnswer?: (line: WmsPickLine, code: SkipOutcome) => void;
-  answered: Record<string, SkipOutcome>;
   isLoading?: boolean;
 }
 
@@ -100,6 +100,69 @@ function SkippedLine({
   );
 }
 
+/** How much of a line was confirmed without a scan, if any was. */
+function Unscanned({ line }: { line: WmsPickLine }) {
+  const { t } = useTranslation("warehouse");
+  if (!line.unscanned_quantity) return null;
+  return (
+    <span className="block font-semibold">
+      {t("detail.unscannedSummary", {
+        quantity: formatQuantityValue(line.unscanned_quantity),
+        unit: unitLabel(t, line.uom_symbol),
+      })}
+    </span>
+  );
+}
+
+/** Where the missing part of a short line goes, a sentence per answer. */
+function Remainder({ line }: { line: WmsPickLine }) {
+  const { t } = useTranslation("warehouse");
+  if (!line.remainder) return null;
+  const missing = {
+    qty: formatQuantityValue(line.expected_quantity - line.picked_quantity),
+    uom: unitLabel(t, line.uom_symbol),
+  };
+  let sentence: string;
+  switch (line.remainder) {
+    case "backorder":
+      sentence = t("picking.summary_remainder.backorder", missing);
+      break;
+    case "order":
+      sentence = t("picking.summary_remainder.order", missing);
+      break;
+    case "closed":
+      sentence = t("picking.summary_remainder.closed", missing);
+      break;
+  }
+  return <span className="block">{sentence}</span>;
+}
+
+const REASONS = {
+  SHORTAGE: "detail.discrepancyCodes.SHORTAGE",
+  DAMAGE: "detail.discrepancyCodes.DAMAGE",
+  QUALITY_HOLD: "detail.discrepancyCodes.QUALITY_HOLD",
+  COUNT_VARIANCE: "detail.discrepancyCodes.COUNT_VARIANCE",
+  SURPLUS: "detail.discrepancyCodes.SURPLUS",
+  OTHER: "detail.discrepancyCodes.OTHER",
+} as const satisfies Record<DocumentDiscrepancyCode, string>;
+
+/** Why a short line came up short, and where the rest of it goes. */
+function Shortfall({ line }: { line: WmsPickLine }) {
+  const { t } = useTranslation("warehouse");
+  const code = line.discrepancy_code;
+  return (
+    <>
+      {code && (
+        <span className="block">
+          {t(REASONS[code as DocumentDiscrepancyCode])}
+          {line.discrepancy_reason && ` – ${line.discrepancy_reason}`}
+        </span>
+      )}
+      <Remainder line={line} />
+    </>
+  );
+}
+
 /** What came of a set of lines: picked, short, skipped. */
 function LineBuckets({
   lines,
@@ -109,11 +172,6 @@ function LineBuckets({
   answers: SkipAnswers;
 }) {
   const { t } = useTranslation("warehouse");
-  // Spelled out so the i18n gate reads each key's call site.
-  const outcome: Record<SkipOutcome, string> = {
-    SHORTAGE: t("picking.skipped_backorder"),
-    OTHER: t("picking.skipped_not_sent"),
-  };
   const picked = lines.filter((ln) => ln.status === "picked");
   const shortPicked = lines.filter((ln) => ln.status === "short");
   const skipped = lines.filter((ln) => ln.status === "skipped");
@@ -135,6 +193,7 @@ function LineBuckets({
             >
               {ln.product_name} — {formatQuantityValue(ln.picked_quantity)}{" "}
               {unitLabel(t, ln.uom_symbol)}
+              <Unscanned line={ln} />
             </p>
           ))}
         </div>
@@ -156,8 +215,8 @@ function LineBuckets({
               {ln.product_name} — {formatQuantityValue(ln.picked_quantity)}/
               {formatQuantityValue(ln.expected_quantity)}{" "}
               {unitLabel(t, ln.uom_symbol)}
-              {answers.answered[ln.id] &&
-                ` · ${outcome[answers.answered[ln.id]]}`}
+              <Unscanned line={ln} />
+              <Shortfall line={ln} />
             </p>
           ))}
         </div>
@@ -198,7 +257,6 @@ export default function WmsPickingSummary({
   const { t } = useTranslation("warehouse");
   const [shipment, setShipment] = useState(EMPTY_SHIPMENT);
   const [shipmentFault, setShipmentFault] = useState<string>();
-  const [answered, setAnswered] = useState<Record<string, SkipOutcome>>({});
   const [skipFault, setSkipFault] = useState<string>();
   const titleRef = useRef<HTMLParagraphElement>(null);
 
@@ -220,11 +278,9 @@ export default function WmsPickingSummary({
     onAnswer:
       onAnswerSkip &&
       ((line, code) => {
-        setAnswered((prev) => ({ ...prev, [line.id]: code }));
         setSkipFault(undefined);
         onAnswerSkip(line, code);
       }),
-    answered,
     isLoading,
   };
 
@@ -262,7 +318,7 @@ export default function WmsPickingSummary({
   // stock. Escape and a tap outside do not finish it either, so a picker who
   // closes the sheet to look at the order does not ship it unpacked.
   const completeLabel = completesDocument
-    ? t("picking.completeAndBook")
+    ? t("scanSession.complete")
     : t("picking.close");
 
   return (
@@ -337,7 +393,9 @@ export default function WmsPickingSummary({
         )}
 
         {completesDocument && groups.length <= 1 && (
-          <p className="text-xs text-on-muted">{t("picking.bookingNote")}</p>
+          <p className="text-xs text-on-muted">
+            {t("picking.bookingNote", { action: completeLabel })}
+          </p>
         )}
 
         {asksCarrier && (

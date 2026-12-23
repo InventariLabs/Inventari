@@ -142,6 +142,7 @@
   "stockActions": {
     "inStock": "En stock",
     "consume": "Retirer {{amount}} (paquet ouvert en premier)",
+    "consumeAsk": "Retirer (paquet ouvert en premier)",
     "viewDetails": "Voir tous les détails",
     "firstExpiry": "Première expiration : {{date}}",
     "outOfStock": "Rupture de stock",
@@ -166,6 +167,7 @@
     "markOpened": "Marquer comme ouvert",
     "finished": "Terminé",
     "consume1Named": "Retirer {{amount}} de {{location}}",
+    "consumeNamed": "Retirer de {{location}}",
     "add1Named": "Ajouter {{amount}} à {{location}}"
   },
   "assignLabel": "Attribuer l'étiquette",

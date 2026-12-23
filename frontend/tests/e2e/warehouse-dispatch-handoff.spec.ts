@@ -6,7 +6,7 @@ import { startSeed, type ReceivingSeed } from "./helpers/receive-seed";
  * The outbound hand-offs the documentation walks: a completed dispatch keeps
  * its packages as a read-only record, and a picking session over one document
  * started from a list ends on that document's page, where Pack lands on the
- * Pack step and Complete and book completes the dispatch.
+ * Pack step and Complete and post stock completes the dispatch.
  *
  * Both halves have unit tests of their own; this walks the wiring between the
  * list, the picking sheet and the document page, and reads each result back
@@ -71,6 +71,10 @@ async function pickTheLine(page: Page, seed: ReceivingSeed, d: Dispatch) {
     await expect(shelfPrompt).toBeHidden();
   }
   await sheet.getByRole("button", { name: "Pick full amount" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Confirm without scanning?" })
+    .getByRole("button", { name: "Confirm all" })
+    .click();
   const summary = page.getByRole("dialog", { name: "Picking complete" });
   await expect(summary).toBeVisible({ timeout: 15000 });
   await expect(summary).toContainText("1 of 1 lines picked");
@@ -88,7 +92,7 @@ const status = async (seed: ReceivingSeed, d: Dispatch) =>
   (await seed.api.getDocument(seed.token, d.id)).status;
 
 test.describe("a picking session over one document, started from the list", () => {
-  test("Complete and book leaves the list for the document, which completes there", async ({
+  test("Complete and post stock leaves the list for the document, which completes there", async ({
     page,
     playwright,
     baseURL,
@@ -100,7 +104,7 @@ test.describe("a picking session over one document, started from the list", () =
     await startFromTheList(page, d);
     const summary = await pickTheLine(page, seed, d);
     await summary
-      .getByRole("button", { name: "Complete and book", exact: true })
+      .getByRole("button", { name: "Complete and post stock", exact: true })
       .click();
 
     await expect(page).toHaveURL(new RegExp(`/warehouse/documents/${d.id}$`));
@@ -162,7 +166,7 @@ test.describe("a completed dispatch's packing", () => {
       .locator("xpath=ancestor::*[contains(@class,'p-4')][1]");
     await card.getByRole("button", { name: "Everything in one package" }).click();
     await expect(card.getByRole("list", { name: "Packages" })).toBeVisible();
-    await card.getByRole("button", { name: "Complete dispatch" }).click();
+    await card.getByRole("button", { name: "Complete and post stock" }).click();
     await expect
       .poll(() => status(seed, d), { timeout: 15000 })
       .toBe("COMPLETED");
@@ -186,7 +190,7 @@ test.describe("a completed dispatch's packing", () => {
       record.getByRole("button", { name: "Add package" }),
     ).toHaveCount(0);
     await expect(
-      record.getByRole("button", { name: "Complete dispatch" }),
+      record.getByRole("button", { name: "Complete and post stock" }),
     ).toHaveCount(0);
     await expect(
       record.getByRole("button", { name: "Remove package" }),
@@ -211,7 +215,7 @@ test.describe("a completed dispatch's packing", () => {
     await page.getByRole("button", { name: "Scan picking" }).click();
     const summary = await pickTheLine(page, seed, d);
     await summary
-      .getByRole("button", { name: "Complete and book", exact: true })
+      .getByRole("button", { name: "Complete and post stock", exact: true })
       .click();
     await expect
       .poll(() => status(seed, d), { timeout: 15000 })

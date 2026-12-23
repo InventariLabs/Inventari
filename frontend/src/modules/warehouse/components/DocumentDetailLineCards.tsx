@@ -355,6 +355,14 @@ function LineCardDetails({
                 }))}
         </p>
       )}
+      {Number(line.unscanned_quantity) > 0 && (
+        <p className="text-xs text-amber-700">
+          {t("detail.unscannedSummary", {
+            quantity: formatDecimalQty(line.unscanned_quantity),
+            unit: unitLabel(t, line.uom?.symbol ?? ""),
+          })}
+        </p>
+      )}
       {Number(line.held_quantity ?? 0) > 0 && (
         <p className="text-xs text-amber-700">
           {t("detail.heldQuantitySummary", {

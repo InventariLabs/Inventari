@@ -36,6 +36,11 @@ export interface WmsPickScanResult {
   planned_lot_name: string | null;
   shelf?: string | null;
   shelf_id?: string | null;
+  /** What a confirmed quantity left on the line, as the session's lines say it. */
+  unscanned_quantity?: number;
+  discrepancy_code?: string | null;
+  discrepancy_reason?: string | null;
+  remainder?: WmsPickLine["remainder"];
   message: string;
   session_complete: boolean;
 }

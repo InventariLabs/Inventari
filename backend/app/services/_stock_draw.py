@@ -23,7 +23,9 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    ColumnElement,
     Numeric,
+    Row,
     Select,
     column,
     exists,
@@ -37,6 +39,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import DrawQuestionDTO
+from app.core.db_utils import in_ids
 from app.core.open_package import OPENED_KEY
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
@@ -57,6 +61,10 @@ _PLACES_PER_STATEMENT = 5000
 
 #: ``(shelf, batch, owner)`` — what a reservation row holds stock of.
 Grain = tuple[UUID, UUID | None, UUID | None]
+
+#: A record a draw may choose from, read by column name: ``id``,
+#: ``storage_location_id``, ``lot_id``, ``owner_id``, ``quantity``, ``expiry_date``.
+_Candidate = Row[tuple[object, ...]]
 
 
 @dataclass(frozen=True)
@@ -144,8 +152,28 @@ async def _held_by_grain_async(
     *except_document_id* leaves that document's own rows out: stock a document
     holds is not held against the document that is about to take it.
     """
+    held = await _held_by_product_and_grain_async(
+        db,
+        organization_id,
+        [product_template_id],
+        storage_location_id,
+        except_document_id,
+    )
+    return held.get(product_template_id, {})
+
+
+async def _held_by_product_and_grain_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    product_template_ids: Sequence[UUID],
+    storage_location_id: UUID | None,
+    except_document_id: UUID | None = None,
+) -> dict[UUID, dict[Grain, Decimal]]:
+    """:func:`_held_by_grain_async` for many products in one read."""
+
     stmt = (
         select(
+            StockAnchor.product_template_id,
             StockAnchor.storage_location_id,
             StockReservation.lot_id,
             StockReservation.owner_id,
@@ -154,9 +182,10 @@ async def _held_by_grain_async(
         .join(StockAnchor, StockAnchor.id == StockReservation.anchor_id)
         .where(
             StockReservation.organization_id == organization_id,
-            StockAnchor.product_template_id == product_template_id,
+            StockAnchor.product_template_id.in_(product_template_ids),
         )
         .group_by(
+            StockAnchor.product_template_id,
             StockAnchor.storage_location_id,
             StockReservation.lot_id,
             StockReservation.owner_id,
@@ -166,10 +195,10 @@ async def _held_by_grain_async(
         stmt = stmt.where(StockAnchor.storage_location_id == storage_location_id)
     if except_document_id is not None:
         stmt = stmt.where(StockReservation.document_id != except_document_id)
-    return {
-        (shelf, lot, owner): held
-        for shelf, lot, owner, held in (await db.execute(stmt)).all()
-    }
+    held: dict[UUID, dict[Grain, Decimal]] = {}
+    for product, shelf, lot, owner, quantity in (await db.execute(stmt)).all():
+        held.setdefault(product, {})[(shelf, lot, owner)] = quantity
+    return held
 
 
 async def records_by_grain_async(
@@ -244,6 +273,55 @@ def _unheld(
         unheld[record_id] = max(quantity - held, Decimal('0'))
         giving[grain] = giving.get(grain, Decimal('0')) + unheld[record_id]
     return unheld, giving
+
+
+def _free_to_draw(
+    records: Sequence[_Candidate], held: dict[Grain, Decimal]
+) -> dict[Grain, Decimal]:
+    """What each grain of *records* has on hand less what is held of it."""
+
+    left: dict[Grain, Decimal] = {}
+    for record in records:
+        grain = (record.storage_location_id, record.lot_id, record.owner_id)
+        left[grain] = left.get(grain, Decimal('0')) + record.quantity
+    for grain, on_hand in left.items():
+        left[grain] = max(on_hand - held.get(grain, Decimal('0')), Decimal('0'))
+    return left
+
+
+def _standing_at(
+    organization_id: UUID,
+    storage_location_id: UUID | None,
+    among_shelves: Sequence[UUID] | None,
+) -> list[ColumnElement[bool]]:
+    """The records with stock where a draw looks, whatever their product.
+
+    A draw that names no place passes over the places at a partner.
+    """
+    from app.services.storage._partners import not_at_a_partner
+
+    conditions = [
+        Item.organization_id == organization_id,
+        Item.is_deleted.is_(False),
+        _counted(Item.quantity) > 0,
+    ]
+    if storage_location_id is not None:
+        conditions.append(Item.storage_location_id == storage_location_id)
+    if among_shelves is not None:
+        conditions.append(in_ids(Item.storage_location_id, among_shelves))
+    if storage_location_id is None and among_shelves is None:
+        conditions.append(not_at_a_partner(organization_id, Item.storage_location_id))
+    return conditions
+
+
+def _lasting(records: Sequence[_Candidate], expires_from: date) -> list[_Candidate]:
+    """The records that expire no earlier; an undated one cannot be shown to."""
+
+    return [
+        record
+        for record in records
+        if record.expiry_date is not None and record.expiry_date >= expires_from
+    ]
 
 
 def _narrow_to_kind[QueryT: Select[Any]](
@@ -333,25 +411,15 @@ async def plan_draw_async(
     *quantity* None plans everything free. A plan that falls short is not
     refused here; the caller decides what a short draw means.
     """
-    from app.services.storage._partners import not_at_a_partner
-
     if strategy is None:
         template = await db.scalar(
             select(ProductTemplate).where(ProductTemplate.id == product_template_id)
         )
         strategy = resolve_removal_strategy(template)
     place = [
-        Item.organization_id == organization_id,
         Item.template_id == product_template_id,
-        Item.is_deleted.is_(False),
-        _counted(Item.quantity) > 0,
+        *_standing_at(organization_id, storage_location_id, among_shelves),
     ]
-    if storage_location_id is not None:
-        place.append(Item.storage_location_id == storage_location_id)
-    if among_shelves is not None:
-        place.append(Item.storage_location_id.in_(list(among_shelves)))
-    if storage_location_id is None and among_shelves is None:
-        place.append(not_at_a_partner(organization_id, Item.storage_location_id))
 
     candidates = select(
         Item.id,
@@ -390,22 +458,12 @@ async def plan_draw_async(
         storage_location_id,
         except_document_id,
     )
-    left: dict[Grain, Decimal] = {}
-    for record in records:
-        grain = (record.storage_location_id, record.lot_id, record.owner_id)
-        left[grain] = left.get(grain, Decimal('0')) + record.quantity
-    for grain, on_hand in left.items():
-        left[grain] = max(on_hand - held.get(grain, Decimal('0')), Decimal('0'))
+    left = _free_to_draw(records, held)
     # A hold names its grain, not a record. Where only some records of a grain will do,
     # what a line holds of one of them by name is not free a second time.
     spoken_for: dict[UUID, Decimal] = {}
     if expires_from is not None:
-        # An undated record cannot be shown to last.
-        records = [
-            record
-            for record in records
-            if record.expiry_date is not None and record.expiry_date >= expires_from
-        ]
+        records = _lasting(records, expires_from)
         spoken_for = await _held_by_record_async(
             db, organization_id, [record.id for record in records], except_document_id
         )
@@ -443,6 +501,141 @@ async def plan_draw_async(
             )
         )
     return DrawPlan(draws=draws, free=free, on_shelf=True)
+
+
+async def free_for_draws_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    questions: Sequence[DrawQuestionDTO],
+) -> list[Decimal]:
+    """``plan_draw_async(...).free`` for many questions at once, in their order.
+
+    A fixed number of queries, whatever products, batches and shelves the
+    questions name. The questions that name a place are read together, over
+    all their shelves; so are those that name none, which pass over the
+    places at a partner.
+    """
+    answers = [Decimal('0')] * len(questions)
+    if not questions:
+        return answers
+    today = await org_today_async(db, organization_id)
+    shelves = [_shelves_asked(asked) for asked in questions]
+    groups: dict[tuple[bool, bool], list[int]] = {}
+    for index, asked in enumerate(questions):
+        key = (shelves[index] is not None, asked.any_owner)
+        groups.setdefault(key, []).append(index)
+    for (names_a_place, any_owner), indices in groups.items():
+        among = (
+            list(set().union(*(shelves[i] or () for i in indices)))
+            if names_a_place
+            else None
+        )
+        records = await _records_of_products_async(
+            db,
+            organization_id,
+            list({questions[i].product_template_id for i in indices}),
+            among,
+            any_owner=any_owner,
+            today=today,
+        )
+        if not records:
+            continue
+        held = await _held_by_product_and_grain_async(
+            db, organization_id, list(records), None
+        )
+        named = [
+            record.id
+            for i in indices
+            if questions[i].expires_from is not None
+            for record in records.get(questions[i].product_template_id, [])
+        ]
+        spoken_for = (
+            await _held_by_record_async(db, organization_id, named, None)
+            if named
+            else {}
+        )
+        for i in indices:
+            product = questions[i].product_template_id
+            answers[i] = _free_for(
+                questions[i],
+                shelves[i],
+                records.get(product, []),
+                held.get(product, {}),
+                spoken_for,
+            )
+    return answers
+
+
+def _shelves_asked(asked: DrawQuestionDTO) -> frozenset[UUID] | None:
+    """The shelves a question names, or None for a draw that names no place."""
+    if asked.storage_location_id is None:
+        return None if asked.among_shelves is None else frozenset(asked.among_shelves)
+    named = frozenset({asked.storage_location_id})
+    return named if asked.among_shelves is None else named & set(asked.among_shelves)
+
+
+async def _records_of_products_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    product_template_ids: list[UUID],
+    among_shelves: Sequence[UUID] | None,
+    *,
+    any_owner: bool,
+    today: date,
+) -> dict[UUID, list[_Candidate]]:
+    """The records a draw may choose from, per product: ``plan_draw_async``'s."""
+    stmt = (
+        select(
+            Item.template_id,
+            Item.id,
+            Item.storage_location_id,
+            Item.lot_id,
+            Item.owner_id,
+            Item.quantity,
+            earliest_lot_date(Item.effective_expiry_date).label('expiry_date'),
+        )
+        .outerjoin(StockLot, Item.lot_id == StockLot.id)
+        .where(
+            Item.template_id.in_(product_template_ids),
+            *_standing_at(organization_id, None, among_shelves),
+            active_lot_predicate(Item.lot_id, today),
+        )
+    )
+    if not any_owner:
+        stmt = stmt.where(owner_predicate(None, Item.owner_id))
+    records: dict[UUID, list[_Candidate]] = {}
+    for record in (await db.execute(stmt)).all():
+        records.setdefault(record.template_id, []).append(record)
+    return records
+
+
+def _free_for(
+    asked: DrawQuestionDTO,
+    shelves: frozenset[UUID] | None,
+    records: list[_Candidate],
+    held: dict[Grain, Decimal],
+    spoken_for: dict[UUID, Decimal],
+) -> Decimal:
+    records = [
+        record
+        for record in records
+        if (shelves is None or record.storage_location_id in shelves)
+        and record.storage_location_id not in asked.excluding_shelves
+        and (asked.lot_id is None or record.lot_id == asked.lot_id)
+    ]
+    left = _free_to_draw(records, held)
+    if asked.expires_from is not None:
+        records = _lasting(records, asked.expires_from)
+    _, giving = _unheld(
+        (
+            (r.id, (r.storage_location_id, r.lot_id, r.owner_id), r.quantity)
+            for r in records
+        ),
+        spoken_for if asked.expires_from is not None else {},
+    )
+    return sum(
+        (min(left[grain], lasting) for grain, lasting in giving.items()), Decimal('0')
+    )
 
 
 async def free_in_grains_async(

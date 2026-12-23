@@ -29,6 +29,8 @@ interface ReturnLineDraft {
   line_name: string;
   /** What a return can still take: the line's done quantity less earlier returns. */
   max_quantity: number;
+  /** The shelf holds less than the document says is left, and sets the maximum. */
+  capped_by_shelf: boolean;
   return_quantity: number;
   /** The line's unit — what the quantity is counted in, and its step. */
   uom_id: string | null;
@@ -67,6 +69,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
       max_quantity: Number(
         line.returnable_quantity ?? line.done_quantity ?? line.quantity ?? 0,
       ),
+      capped_by_shelf: line.returnable_on_shelf != null,
       return_quantity: 0,
       uom_id: line.uom_id ?? null,
       reason: "",
@@ -113,8 +116,16 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
   // A quantity the unit cannot hold is refused by the service; the button
   // stops offering to send it.
   const stepCheck = useQuantityStepCheck();
+  const isOffStep = (line: ReturnLineDraft) =>
+    stepCheck(line.return_quantity, { uomId: line.uom_id }) !== "";
+  // All that is left of a posted figure, such as an opened package's 0.8 of a
+  // piece, goes back as it is: the service holds only a part of it to the step.
+  const isPostedRemainder = (line: ReturnLineDraft) =>
+    !line.capped_by_shelf &&
+    line.return_quantity === line.max_quantity &&
+    isOffStep(line);
   const offStepLine = activeLines.some(
-    (line) => stepCheck(line.return_quantity, { uomId: line.uom_id }) !== "",
+    (line) => isOffStep(line) && !isPostedRemainder(line),
   );
 
   const overMaxLine = activeLines.some(
@@ -233,7 +244,8 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
                 onChange={(next) => updateQuantity(index, next ?? 0)}
                 min={0}
                 max={line.max_quantity}
-                uomId={line.uom_id}
+                // Without a unit the field has no step to refuse it by.
+                uomId={isPostedRemainder(line) ? null : line.uom_id}
                 label={t("returns.lineQuantity")}
                 error={
                   line.return_quantity > line.max_quantity

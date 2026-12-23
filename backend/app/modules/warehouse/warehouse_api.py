@@ -832,21 +832,42 @@ class WarehouseAPI:
     ) -> DocumentStateDTO | None:
         """Where a document of this organization stands, or ``None``."""
 
-        doc = await db.scalar(
-            select(Document).where(
-                Document.organization_id == org_id, Document.id == document_id
+        states = await self.get_document_states_async(db, org_id, [document_id])
+        return states.get(document_id)
+
+    async def get_document_states_async(
+        self, db: AsyncSession, org_id: UUID, document_ids: Sequence[UUID]
+    ) -> dict[UUID, DocumentStateDTO]:
+        """Where each of these documents stands, in one read.
+
+        An id that names no document of the organization is left out.
+        """
+
+        if not document_ids:
+            return {}
+        rows = await db.execute(
+            select(
+                Document.id,
+                Document.number,
+                Document.type,
+                Document.status,
+                Document.confirmed_by,
+                Document.held_by,
+            ).where(
+                Document.organization_id == org_id, in_ids(Document.id, document_ids)
             )
         )
-        if doc is None:
-            return None
-        return DocumentStateDTO(
-            id=doc.id,
-            number=doc.number,
-            type=doc.type,
-            status=doc.status,
-            confirmed_by=doc.confirmed_by,
-            held_by=doc.held_by,
-        )
+        return {
+            row.id: DocumentStateDTO(
+                id=row.id,
+                number=row.number,
+                type=row.type,
+                status=row.status,
+                confirmed_by=row.confirmed_by,
+                held_by=row.held_by,
+            )
+            for row in rows.all()
+        }
 
     async def document_sign_off_async(
         self,
@@ -974,13 +995,22 @@ class WarehouseAPI:
 
         if not document_ids:
             return []
+        # Columns, not the line entity: loading that one reads its product,
+        # unit and places, none of which the answer carries.
         rows = await db.execute(
             select(
-                Document.id,
-                Document.type,
-                Document.status,
+                Document.id.label('document_id'),
+                Document.type.label('document_type'),
+                Document.status.label('document_status'),
                 Document.completed_at,
-                DocumentLine,
+                DocumentLine.id,
+                DocumentLine.line_number,
+                DocumentLine.item_id,
+                DocumentLine.product_template_id,
+                DocumentLine.expected_quantity,
+                DocumentLine.done_quantity,
+                DocumentLine.corrects_line_id,
+                DocumentLine.meta_data,
             )
             .join(DocumentLine, DocumentLine.document_id == Document.id)
             .where(
@@ -990,21 +1020,21 @@ class WarehouseAPI:
         )
         return [
             DocumentLineStateDTO(
-                document_id=doc_id,
-                document_status=str(status),
-                document_completed_at=completed_at,
-                id=line.id,
-                line_number=line.line_number,
-                item_id=line.item_id,
-                product_template_id=line.product_template_id,
-                expected_quantity=line.expected_quantity,
-                done_quantity=line.done_quantity,
-                returns_line_id=line.corrects_line_id
-                if dt.is_receipt(doc_type)
+                document_id=row.document_id,
+                document_status=str(row.document_status),
+                document_completed_at=row.completed_at,
+                id=row.id,
+                line_number=row.line_number,
+                item_id=row.item_id,
+                product_template_id=row.product_template_id,
+                expected_quantity=row.expected_quantity,
+                done_quantity=row.done_quantity,
+                returns_line_id=row.corrects_line_id
+                if dt.is_receipt(row.document_type)
                 else None,
-                meta_data=dict(line.meta_data or {}),
+                meta_data=dict(row.meta_data or {}),
             )
-            for doc_id, doc_type, status, completed_at, line in rows.all()
+            for row in rows.all()
         ]
 
     async def partner_lacks_required_tax_id_async(
