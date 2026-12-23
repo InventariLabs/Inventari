@@ -19,6 +19,7 @@ from ._document_workflow_helpers import (
     build_document_event_payload,
 )
 from ._line_reversals import (
+    applied_corrections_async,
     correctable_quantities_async,
     reversible_quantities_async,
     stock_the_document_posted_was_used_async,
@@ -371,12 +372,13 @@ async def get_corrections_for_document(
     )
     corrections = list(result.scalars().all())
     if corrections:
-        await _attach_correction_line_summaries(db, document_id, corrections)
+        await _attach_correction_line_summaries(db, org_id, document_id, corrections)
     return corrections
 
 
 async def _attach_correction_line_summaries(
     db: AsyncSession,
+    org_id: UUID,
     document_id: UUID,
     corrections: list[Document],
 ) -> None:
@@ -384,9 +386,10 @@ async def _attach_correction_line_summaries(
 
     The correction's own lines are numbered in their own order, so the summary
     reads the original line's number through ``corrects_line_id``. The
-    original's booked quantity plus every completed correction up to this one
-    is what the line stands at after it; a draft or cancelled correction has
-    not applied anything, so its rows carry no resulting quantity.
+    original's booked quantity plus every correction up to this one that
+    restated it is what the line stands at after it. A draft, a cancelled
+    correction and an Undo reversal restate nothing, so their rows carry no
+    resulting quantity.
     """
     line_ids = {
         line.corrects_line_id
@@ -394,34 +397,33 @@ async def _attach_correction_line_summaries(
         for line in correction.lines
         if line.corrects_line_id is not None
     }
-    originals: dict[UUID, tuple[int, Decimal]] = {}
+    originals: dict[UUID, DocumentLine] = {}
     if line_ids:
         rows = await db.execute(
-            select(
-                DocumentLine.id,
-                DocumentLine.line_number,
-                DocumentLine.done_quantity,
-            ).where(
+            select(DocumentLine).where(
                 DocumentLine.id.in_(line_ids),
                 DocumentLine.document_id == document_id,
             )
         )
-        originals = {row.id: (row.line_number, row.done_quantity) for row in rows.all()}
+        originals = {line.id: line for line in rows.scalars()}
+    # The same answer the original's lines are restated by.
+    _, restating = await applied_corrections_async(db, org_id, list(originals.values()))
 
     running: dict[UUID, Decimal] = {}
     for correction in sorted(
         corrections, key=lambda doc: (doc.created_at, str(doc.id))
     ):
-        applied = correction.status == DocumentStatus.COMPLETED.value
         summaries: list[dict[str, object]] = []
         for line in correction.lines:
             if line.corrects_line_id is None:
                 continue
             original = originals.get(line.corrects_line_id)
-            line_number = original[0] if original is not None else line.line_number
-            booked = original[1] if original is not None else Decimal('0')
+            line_number = (
+                original.line_number if original is not None else line.line_number
+            )
+            booked = original.done_quantity if original is not None else Decimal('0')
             resulting: Decimal | None = None
-            if applied:
+            if correction.id in restating:
                 running[line.corrects_line_id] = (
                     running.get(line.corrects_line_id, Decimal('0')) + line.quantity
                 )

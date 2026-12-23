@@ -229,3 +229,43 @@ class TestACorrectedDocumentNamesWhatChanged:
         assert Decimal(
             str(by_number[second_confirmed['number']]['lines'][0]['resulting_quantity'])
         ) == Decimal('3')
+
+    def test_an_undo_reversal_names_its_change_and_no_resulting_quantity(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """A reversal does not restate the line, so no row may count it."""
+        original = _receipt(
+            client,
+            doc_auth_headers,
+            doc_partner,
+            doc_target_location,
+            doc_template,
+            ['5'],
+        )
+        undone = client.post(
+            f'{API}/documents/{original["id"]}/undo', headers=doc_auth_headers
+        )
+        assert undone.status_code == status.HTTP_200_OK, undone.text
+        assert undone.json()['status'] == 'COMPLETED'
+
+        reversal_line = _list_corrections(client, doc_auth_headers, original['id'])[0][
+            'lines'
+        ][0]
+        assert Decimal(str(reversal_line['quantity_delta'])) == Decimal('-5')
+        assert reversal_line['resulting_quantity'] is None
+
+        later = _create_correction(client, doc_auth_headers, original['id'], 1, '3')
+        later_confirmed = confirm_document(client, doc_auth_headers, later['id'])
+        complete_document(client, doc_auth_headers, later['id'])
+
+        read = _read_document(client, doc_auth_headers, original['id'])
+        rows = _list_corrections(client, doc_auth_headers, original['id'])
+        by_number = {row['number']: row for row in rows}
+        later_line = by_number[later_confirmed['number']]['lines'][0]
+        assert Decimal(str(read['lines'][0]['corrected_quantity'])) == Decimal('8')
+        assert Decimal(str(later_line['resulting_quantity'])) == Decimal('8')
