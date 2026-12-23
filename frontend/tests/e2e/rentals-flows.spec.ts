@@ -377,6 +377,59 @@ test.describe("Rentals — booking sheet, phone hand-out and a service return", 
     expect(stored.status).toBe("PICKED_UP");
   });
 
+  test("the calendar shows a long model name whole inside a phone's width", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+    const spaced = `${model} short-throw laser projector with ceiling mount and spare lamp`;
+    // One word: the line has nowhere to break but inside it.
+    const unbroken = `${model.replace(" ", "")}ShortThrowLaserProjectorWithCeilingMountAndLamp`;
+    for (const name of [spaced, unbroken]) {
+      const template = await api.createProductTemplate(token, { name });
+      const item = await api.createEquipmentItem(token, {
+        name: "Calendar unit",
+        template_id: template.id,
+        quantity: 1,
+        location_id: storageId,
+        category_id: categoryId,
+        metadata: { equipment: { equipment_status: "AVAILABLE" } },
+      });
+      items.push(item.id);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/rentals/calendar");
+    for (const name of [spaced, unbroken]) {
+      const title = page.locator("span").getByText(name, { exact: true });
+      await expect(title).toBeVisible({ timeout: 15000 });
+      // The two-week grid scrolls sideways under the title, so its text (the
+      // name and the unit count) is measured at both ends of the scroll. The
+      // track fades its last 24 px on a side that has more to show.
+      const readable = await title.evaluate((element) => {
+        let track = element.parentElement!;
+        while (getComputedStyle(track).overflowX !== "auto")
+          track = track.parentElement!;
+        const edge = track.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(element.parentElement!);
+        return [0, track.scrollWidth].map((left) => {
+          track.scrollLeft = left;
+          const lines = Array.from(text.getClientRects());
+          return {
+            scrolled: track.scrollLeft > 0,
+            startsInside: lines.every((line) => line.left >= edge.left + 24),
+            endsInside: lines.every((line) => line.right <= edge.right - 24),
+          };
+        });
+      });
+      expect(readable, name).toEqual([
+        { scrolled: false, startsInside: true, endsInside: true },
+        { scrolled: true, startsInside: true, endsInside: true },
+      ]);
+    }
+  });
+
   test("a return that needs service moves the later booking", async ({
     page,
     authenticatedPage,
