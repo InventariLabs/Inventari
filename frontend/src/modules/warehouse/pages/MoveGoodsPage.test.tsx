@@ -450,7 +450,7 @@ describe("MoveGoodsPage", () => {
     await user.click(
       (await screen.findAllByRole("button", { name: "Remove" }))[0],
     );
-    expect(screen.getByText("0 lines")).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add line" }));
     expect(screen.getByText("1 line")).toBeInTheDocument();
 

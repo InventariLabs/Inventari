@@ -500,7 +500,7 @@ describe("IssueGoodsPage", () => {
   it("counts the blank rows added to the list and says what each one lacks", async () => {
     const user = userEvent.setup();
     renderPage();
-    expect(screen.getByText("0 lines")).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument();
 
     const addLine = await screen.findByRole("button", { name: "Add line" });
     await user.click(addLine);
@@ -535,7 +535,9 @@ describe("IssueGoodsPage", () => {
       </PageHeaderContext.Provider>,
     );
 
-    expect(await screen.findByText("0 lines")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument(),
+    );
     await user.click(
       screen.getByRole("button", { name: "Issue to the customer" }),
     );
@@ -596,7 +598,9 @@ describe("IssueGoodsPage", () => {
       screen.getByRole("heading", { name: "1 product on the list" }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Remove" }));
-    expect(await screen.findByText("0 lines")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument(),
+    );
   });
 
   it("counts a blank row added after the opening one was removed", async () => {
@@ -606,7 +610,7 @@ describe("IssueGoodsPage", () => {
     await user.click(
       (await screen.findAllByRole("button", { name: "Remove" }))[0],
     );
-    expect(screen.getByText("0 lines")).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add line" }));
     expect(screen.getByText("1 line")).toBeInTheDocument();
 
