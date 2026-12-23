@@ -262,8 +262,9 @@ between 07:44 and 10:35. That is the only change made outside the application;
 the label sheet is the labels the application printed, laid out on one page.
 The same morning can be entered by hand in any installation.
 
-The IT desk, the kitchen, the workshop and the module store are the demo seed:
-what `make demo-reset` builds and the [public demo](https://demo.inventari.app)
+The orders, the IT desk, the kitchen, the workshop and the module store are
+the demo seed: what `make demo-reset` builds and the
+[public demo](https://demo.inventari.app)
 shows every visitor, signed in as its administrator and not changed in any
 way. The [gallery](docs/GALLERY.md) has the rest of both, module by module.
 
@@ -285,6 +286,22 @@ with the shelf it came off.
 
 **Occupancy** — the whole floor at a glance: which shelves have room, which
 are nearly full and which are over the limit putaway works to.
+
+### Orders from your customers
+
+An order comes in by phone, as a message, or from a private page where the
+customer orders at their own prices without an account. Confirming it holds the
+goods; it then ships in as many parts as it takes and shows what is still owed.
+
+![Order ZK/2026/D001 for Rose Café, late and partly paid, with a button that reserves the goods that have arrived: 20 packs of almonds and 10 baking powders, five of each shipped, each line with its base price, its total and the buttons that find a source for the rest or order it from a supplier; below them $107.00 shipped, a $100.00 advance, $7.00 owed, and the shipped delivery OUT/2026/003](docs/images/sales-order.webp)
+
+**A customer's order** — each line with its price, what has shipped and what
+still waits, the payments and what is owed now.
+
+![Order ZK/2026/D003 as Corner Deli sent it through their link, marked To confirm, with the Refuse and Confirm and reserve buttons and a note that no e-mail can reach this customer: 8 packs of almonds and 2 kg of bananas, each with what the customer asked for, the quantity to confirm and how much is available, wanted on December 26, $148.00 in all, with nothing reserved yet](docs/images/sales-incoming-order.webp)
+
+**An order from a customer's private link** — what they asked for beside what is
+in stock, for you to confirm or refuse.
 
 ### Labels on every shelf
 
@@ -369,6 +386,9 @@ rather than a narrowed table.
 - **Rentals** — equipment promised to a partner, a member or an outside
   borrower for a window, a calendar of what is free, hand-out and return unit
   by unit, and the loans that are late.
+- **Sales** — offers and orders that hold the goods, a price per customer or
+  per list, shipping in parts, payments and what is owed, returns, standing
+  orders, orders drafted from a pasted message, and a sales and margin report.
 - **Order link** — a standing private page for each customer, with their own
   prices and availability in words, an order that waits for confirmation, and
   a link you issue, send, replace or switch off.
