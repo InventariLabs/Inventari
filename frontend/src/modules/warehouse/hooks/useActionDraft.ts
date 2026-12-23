@@ -12,7 +12,10 @@ import { useOfferedLocations } from "@/module-sdk";
 import { usePostNewDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { useDocumentPartnerOptions } from "@/modules/warehouse/hooks/useDocumentPartnerOptions";
 import { useDraftExtensions } from "@/modules/warehouse/hooks/useDraftExtensions";
-import { useDocumentWorkspaceState } from "@/modules/warehouse/hooks/useDocumentWorkspaceState";
+import {
+  listedLineCount,
+  useDocumentWorkspaceState,
+} from "@/modules/warehouse/hooks/useDocumentWorkspaceState";
 import {
   readLastUsedLocations,
   rememberLastUsedLocations,
@@ -172,6 +175,9 @@ export function useActionDraft(initialType: DocumentType) {
   const entered = workspace.lines.filter(
     (line) => !!line.item_id || !!line.name.trim(),
   );
+  // Rows added and left blank are on screen and refused by the check, so the
+  // footer and the "no lines" answer count them.
+  const lineCount = listedLineCount(workspace.lines);
   const errors: Record<string, string> = {
     ...shortLines,
     // A line whose record stands off the chosen place says so at once.
@@ -204,8 +210,8 @@ export function useActionDraft(initialType: DocumentType) {
     setPostError(null);
     setPostErrorCode(null);
     setShortLines({});
-    setNoLinesAsked(entered.length === 0);
-    if (entered.length === 0) return;
+    setNoLinesAsked(lineCount === 0);
+    if (lineCount === 0) return;
     const refused = workspace.validateForm(picker.selectedPartnerOffered);
     if (Object.keys(refused).length > 0) {
       focusFirstInvalid();
@@ -262,10 +268,11 @@ export function useActionDraft(initialType: DocumentType) {
     partnersEnabled,
     extensions,
     entered,
+    lineCount,
     errors,
     postError:
       postError ??
-      (noLinesAsked && entered.length === 0 ? t("lines.noLines") : null),
+      (noLinesAsked && lineCount === 0 ? t("lines.noLines") : null),
     postErrorFix:
       postErrorCode === "DOCUMENT_PARTNER_TAX_ID_REQUIRED" &&
       docType === "OUT" &&

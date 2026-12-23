@@ -56,6 +56,9 @@ says what the release does rather than what changed since them.
 - A place nested too deep for its cell in the product list leaves out levels
   from the middle of its path, shown as “…”, and keeps the top level and the
   place that holds it. It used to be cut at the end.
+- Issue goods and Move goods count the rows added to the list, blank ones
+  included, where the footer said “0 lines” beside them. Pressing the button
+  then marks what each blank row lacks instead of saying no lines were added.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they

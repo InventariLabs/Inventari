@@ -1,9 +1,10 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { lineFieldErrors } from "@/modules/warehouse/components/documentFormShared";
 import { lineExtraFor } from "@/modules/warehouse/components/WorkspaceFormSlots";
 import { PhoneLineByLine } from "@/modules/warehouse/components/actions/PhoneLineByLine";
 import type { ActionDraft } from "@/modules/warehouse/hooks/useActionDraft";
+import { listedLines } from "@/modules/warehouse/hooks/useDocumentWorkspaceState";
 
 /** The desktop's line editor stays out of what a phone downloads. */
 const DesktopActionLines = lazy(
@@ -49,6 +50,11 @@ export function ActionLines({
 }: ActionLinesProps) {
   const { t } = useTranslation("warehouse");
   const { workspace } = draft;
+  const { removeBlankLines } = workspace;
+  // Blank rows added on a wider screen have no place in the phone's list.
+  useEffect(() => {
+    if (phone) removeBlankLines();
+  }, [phone, removeBlankLines, workspace.lines.length]);
   if (!phone)
     return (
       <Suspense fallback={null}>
@@ -62,7 +68,7 @@ export function ActionLines({
     );
   return (
     <PhoneLineByLine
-      lines={draft.entered}
+      lines={listedLines(workspace.lines)}
       stockLocationId={workspace.sourceLocationId || null}
       partnerId={workspace.partnerId}
       merge={workspace.splitsAcrossRecords}
