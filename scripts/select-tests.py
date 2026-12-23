@@ -123,6 +123,13 @@ CHECKS_THE_CATALOGS = re.compile(
 #: A JSON file as a test imports or globs it.
 JSON_SPECIFIER = re.compile(r'[\'"]((?:\.{1,2}|@|/src)/[^\'"\n]*\.json)[\'"]')
 
+#: Vitest runs this before every test file. A mock it imports, directly or not,
+#: therefore relates to every test; a mock only some tests import does not.
+TEST_SETUP = 'frontend/src/test/setup.ts'
+SETUP_IMPORT = re.compile(
+    r'^(?:import|export)\b[^\'"]*[\'"]((?:\./|@/test/)[^\'"\n]+)[\'"]', re.M
+)
+
 #: File names several directories have: a test names such a file by its
 #: directory too.
 COMMON_NAMES = 3
@@ -431,6 +438,26 @@ def _loads(test: str, text: str, path: str) -> bool:
     return False
 
 
+def _loaded_by_the_setup(tree: Tree) -> set[str]:
+    """The test setup and the mocks it imports, directly or through one another."""
+    found: set[str] = set()
+    queue = [TEST_SETUP]
+    while queue:
+        path = queue.pop()
+        if path in found:
+            continue
+        found.add(path)
+        for specifier in SETUP_IMPORT.findall(tree.read(path)):
+            if specifier.startswith('@/'):
+                target = 'frontend/src/' + specifier[2:]
+            else:
+                target = posixpath.normpath(
+                    posixpath.join(posixpath.dirname(path), specifier)
+                )
+            queue.append(f'{target}.ts')
+    return found
+
+
 def _names_namespace(namespace: str) -> re.Pattern[str]:
     """A key with its namespace, or a translator bound to it."""
     return re.compile(
@@ -548,7 +575,11 @@ class _Picker:
             )
         else:
             self.frontend_changed = True
-            if self.quick_round and path.startswith('frontend/src/test/mocks/'):
+            if (
+                self.quick_round
+                and path.startswith('frontend/src/test/mocks/')
+                and path in _loaded_by_the_setup(self.tree)
+            ):
                 self.plan.notes.append(
                     f'{path}: the test setup loads it, so every frontend test runs'
                 )

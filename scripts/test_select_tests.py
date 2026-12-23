@@ -390,9 +390,23 @@ class ARound(unittest.TestCase):
         self.assertTrue(got.backend)
 
     def test_says_that_a_mock_of_the_test_setup_reaches_every_test(self):
-        path = 'frontend/src/test/mocks/browser.ts'
-        self.assertIn('every frontend test runs', printed(round_plan(path)))
-        self.assertEqual(plan(path).notes, [])
+        mocks = 'frontend/src/test/mocks/'
+        tree = {
+            SRC + 'test/setup.ts': (
+                'import { server } from "./mocks/server";\nimport "./mocks/browser";\n'
+            ),
+            mocks + 'browser.ts': '',
+            mocks + 'server.ts': 'import { handlers } from "./handlers";\n',
+            mocks + 'handlers.ts': 'import { onePage } from "@/test/mocks/page";\n',
+            mocks + 'page.ts': '',
+            mocks + 'errors.ts': 'import { server } from "./server";\n',
+        }
+        for name in ('browser', 'server', 'handlers', 'page'):
+            path = f'{mocks}{name}.ts'
+            got = round_plan(path, **tree)
+            self.assertIn('every frontend test runs', printed(got), path)
+            self.assertEqual(plan(path, **tree).notes, [], path)
+        self.assertEqual(round_plan(mocks + 'errors.ts', **tree).notes, [])
 
     def test_keeps_a_selection_that_is_narrow_already(self):
         for path in (ALPHA + 'service.py', 'frontend/src/lib/format.ts'):
