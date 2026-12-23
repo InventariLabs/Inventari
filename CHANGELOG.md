@@ -165,6 +165,11 @@ says what the release does rather than what changed since them.
   corrected document once, and the scheduled date is printed once, written like
   the other dates. A copied template picks up only part of this; copy the
   current built-in layout again for the rest.
+- The placeholder help in the warehouse template editor keeps up with the
+  printout, in your language. It describes the new `{{planned_date}}`, the
+  scheduled date, which stays empty once the document is completed, and says
+  that `{{printed_reference}}` is also empty when it only repeats the number
+  of the corrected document.
 - A print layout preview on a narrow screen can be zoomed in to read it.
 - Picking asks before it records a line in full without scans, saying how many
   pieces were not scanned, and the summary and the document keep that mark. The
