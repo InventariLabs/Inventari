@@ -181,6 +181,8 @@ async def test_the_one_variant_has_one_order_and_one_link(
     assert order.status == 'AWAITING' and order.origin == 'link'
     assert order.partner_id == link.partner_id == row.partner_id
     assert row.order_id == order.id and row.link_id == link.id
+    # The link was opened and used when the order it brought was sent.
+    assert link.last_opened_at == link.last_used_at == order.created_at
 
 
 async def test_the_template_takes_the_organizations_piece(
