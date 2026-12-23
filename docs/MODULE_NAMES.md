@@ -52,7 +52,7 @@ and must name each key from this catalog, not from a vocabulary of its own.
 | `equipment` | Equipment Tracking | Śledzenie sprzętu | Geräteverfolgung | Suivi des équipements | Seguimiento de equipos | Controle de equipamentos | Track IT and physical assets with lifecycle management. |
 | `example_widgets` | Example Widgets | Przykładowe widżety | Beispiel-Widgets | Widgets d'exemple | Widgets de ejemplo | Widgets de exemplo | Reference module demonstrating Inventari module patterns: manage simple widgets with a name, color, and quantity. Hidden from the store. |
 | `maker` | Production | Produkcja | Produktion | Fabrication | Fabricación | Produção | You make things and want to know their cost and stock: recipes, weekly plan, batches over several days, labels, recall trace. |
-| `mcp_server` | MCP Server | Serwer MCP | MCP-Server | Serveur MCP | Servidor MCP | Servidor MCP | Let an AI agent work with this workspace over the Model Context Protocol, with a key that sees only what it may. |
+| `mcp_server` | MCP Server | Serwer MCP | MCP-Server | Serveur MCP | Servidor MCP | Servidor MCP | Let an AI agent work with this organization over the Model Context Protocol, with a key that sees only what it may. |
 | `nutrition` | Nutrition Info | Wartości odżywcze | Nährwertinformationen | Informations nutritionnelles | Información nutricional | Informações nutricionais | Display nutritional data and ingredients from Open Food Facts. |
 | `partners` (virtual) | Partners | Partnerzy | Partner | Partenaires | Socios | Parceiros | Manage suppliers, customers, and service providers for B2B workflows. |
 | `printing` | Label Printing | Druk etykiet | Etikettendruck | Impression d'étiquettes | Impresión de etiquetas | Impressão de etiquetas | Generate and print labels for products and locations. |
@@ -65,7 +65,7 @@ and must name each key from this catalog, not from a vocabulary of its own.
 | `stats` | Statistics | Statystyki | Statistiken | Statistiques | Estadísticas | Estatísticas | Advanced consumption analysis and waste tracking. |
 | `stock_takes` | Stock Takes | Inwentaryzacja | Bestandsaufnahmen | Inventaires | Conteos de inventario | Contagens de estoque | Periodic inventory checks to verify stock accuracy. |
 | `vision` | Photo Recognition | Rozpoznawanie ze zdjęć | Fotoerkennung | Reconnaissance photo | Reconocimiento fotográfico | Reconhecimento por foto | Reads a product's name, brand and expiry date off a photo of its label. Switched off, adding a product loses its photo tab and nutrition tables have to be typed in. |
-| `webhooks` | Webhooks | Webhooki | Webhooks | Webhooks | Webhooks | Webhooks | Outbound HTTP notifications about events in your workspace. |
+| `webhooks` | Webhooks | Webhooki | Webhooks | Webhooks | Webhooks | Webhooks | Outbound HTTP notifications about events in your organization. |
 
 ### What these names are NOT
 
