@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from typing import Any, NoReturn, cast
 from uuid import UUID
@@ -29,6 +30,7 @@ from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.schemas._common import keyed_by_column
 from app.schemas.item import ItemCreate, _take_unit_confirmation
+from app.services._stock_lot_ops import get_or_create_lot_async
 from app.services.analytics._common import org_today_async
 from app.services.audit_service import log_action_async, quantity_unit_of
 
@@ -463,13 +465,11 @@ async def _named_lot_id_async(
     org_id: UUID,
     template: ProductTemplate,
     lot_name: str,
-    item_data: dict[str, Any],
+    expiry_date: date | None,
 ) -> UUID:
     """The product's batch of this name, opened with the record's date if new."""
-    from app.services._stock_lot_ops import get_or_create_lot_async
-
     lot = await get_or_create_lot_async(
-        db, org_id, template.id, lot_name, expiry_date=item_data.get('expiry_date')
+        db, org_id, template.id, lot_name, expiry_date=expiry_date
     )
     return lot.id
 
@@ -608,7 +608,9 @@ async def create_item_async(
         db.add(template)
 
     if lot_name:
-        lot_id = await _named_lot_id_async(db, org_id, template, lot_name, item_data)
+        lot_id = await _named_lot_id_async(
+            db, org_id, template, lot_name, item_data.get('expiry_date')
+        )
 
     # The batch and owner are the caller's to say — a receipt that named a
     # batch — and they are on the row before the posting writes its

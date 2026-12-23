@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
+import { addDays, format } from "date-fns";
 import { toast } from "sonner";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { signInWith, signOut } from "@/test/auth";
@@ -39,7 +40,11 @@ vi.mock("@/hooks/useScanCamera", () => ({
 }));
 
 const GTIN = "9506000134352";
-const PACK = "https://id.gs1.org/01/09506000134352/10/AB12?17=271231";
+const PACK_DAY = addDays(new Date(), 300);
+const NEXT_DAY = addDays(new Date(), 200);
+const PACK_DATE = format(PACK_DAY, "yyyy-MM-dd");
+const NEXT_DATE = format(NEXT_DAY, "yyyy-MM-dd");
+const PACK = `https://id.gs1.org/01/09506000134352/10/AB12?17=${format(PACK_DAY, "yyMMdd")}`;
 
 const newProduct: LabelScanView = {
   status: "unassigned",
@@ -79,7 +84,7 @@ const foundInHistory: LabelScanView = {
   message_key: "scan:result.foundInHistory",
 };
 
-const batch = { expiry_date: "2027-12-31", lot_name: "AB12" };
+const batch = { expiry_date: PACK_DATE, lot_name: "AB12" };
 
 type Answer = LabelScanView | Response | Promise<Response>;
 
@@ -166,7 +171,7 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
 
     await scan(PACK);
 
-    await expectForm("2027-12-31", "AB12");
+    await expectForm(PACK_DATE, "AB12");
   });
 
   it.each([
@@ -183,11 +188,11 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
 
       expect(
         await screen.findByText(
-          `Scanned pack: Batch AB12, expiry date ${formatDate("2027-12-31")}`,
+          `Scanned pack: Batch AB12, expiry date ${formatDate(PACK_DATE)}`,
         ),
       ).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Add to location" }));
-      await expectForm("2027-12-31", "AB12");
+      await expectForm(PACK_DATE, "AB12");
     },
   );
 
@@ -202,13 +207,13 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
 
   it("leave the lot to the reader when the code does not show where it ends", async () => {
     serveScans({
-      [PACK]: { ...newProduct, expiry_date: "2027-12-31", lot_unclear: true },
+      [PACK]: { ...newProduct, expiry_date: PACK_DATE, lot_unclear: true },
     });
     renderPage();
 
     await scan(PACK);
 
-    await expectForm("2027-12-31", "");
+    await expectForm(PACK_DATE, "");
     expect(
       screen.getByText(/does not show where the batch number ends/),
     ).toBeInTheDocument();
@@ -249,7 +254,7 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
     serveScans({});
     renderPage();
 
-    await scan("https://id.gs1.org/01/19506000134359/10/AB12?17=271231");
+    await scan(PACK.replace("/01/09506000134352", "/01/19506000134359"));
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /add/i })).toBeNull();
@@ -257,21 +262,21 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
   });
 
   describe("with the form open", () => {
-    const NEXT = "https://id.gs1.org/01/09506000134352/10/LOT-7?15=270630";
+    const NEXT = `https://id.gs1.org/01/09506000134352/10/LOT-7?15=${format(NEXT_DAY, "yyMMdd")}`;
 
     async function openForm(answers: Record<string, Answer>) {
       serveScans({ [PACK]: { ...newProduct, ...batch }, ...answers });
       const user = userEvent.setup();
       renderPage();
       await scan(PACK);
-      await expectForm("2027-12-31", "AB12");
+      await expectForm(PACK_DATE, "AB12");
       await user.type(screen.getByLabelText(/^Product name/i), "Oat milk");
       return user;
     }
 
     it("take the next pack's own, over what was typed", async () => {
       const user = await openForm({
-        [NEXT]: { ...newProduct, expiry_date: "2027-06-30", lot_name: "LOT-7" },
+        [NEXT]: { ...newProduct, expiry_date: NEXT_DATE, lot_name: "LOT-7" },
       });
       const typed = lot();
       if (!typed) throw new Error("the form has no lot field");
@@ -279,7 +284,7 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
 
       await scan(NEXT);
 
-      await expectForm("2027-06-30", "LOT-7");
+      await expectForm(NEXT_DATE, "LOT-7");
       expect(screen.getByLabelText(/^Product name/i)).toHaveValue("Oat milk");
     });
 
@@ -332,7 +337,7 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
           }),
         ),
       );
-      await expectForm("2027-12-31", "AB12");
+      await expectForm(PACK_DATE, "AB12");
       expect(screen.getByLabelText(/^Product name/i)).toHaveValue("Oat milk");
     });
 
@@ -342,18 +347,18 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
         SLOW: new Promise<Response>((resolve) => {
           late = resolve;
         }),
-        [NEXT]: { ...newProduct, expiry_date: "2027-06-30", lot_name: "LOT-7" },
+        [NEXT]: { ...newProduct, expiry_date: NEXT_DATE, lot_name: "LOT-7" },
       });
 
       await scan("SLOW");
       await scan(NEXT);
-      await expectForm("2027-06-30", "LOT-7");
+      await expectForm(NEXT_DATE, "LOT-7");
       await act(async () =>
-        late(HttpResponse.json({ ...newProduct, expiry_date: "2027-01-01" })),
+        late(HttpResponse.json({ ...newProduct, expiry_date: PACK_DATE })),
       );
       await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
-      await expectForm("2027-06-30", "LOT-7");
+      await expectForm(NEXT_DATE, "LOT-7");
     });
 
     it("do not open a form again once it was closed", async () => {

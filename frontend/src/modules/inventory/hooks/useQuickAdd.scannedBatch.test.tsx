@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { addDays, format } from "date-fns";
 import { toast } from "sonner";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { keepsUntil } from "@/module-sdk";
@@ -22,8 +23,13 @@ vi.mock("sonner", () => ({
 }));
 
 const GTIN = "9506000134352";
+const inDays = (days: number) =>
+  format(addDays(new Date(), days), "yyyy-MM-dd");
+const LOT_DATE = inDays(200);
+const TYPED_DATE = inDays(250);
+const PACK_DATE = inDays(300);
 const pack: ScannedBatch = {
-  expiryDate: "2027-12-31",
+  expiryDate: PACK_DATE,
   lotName: "AB12",
   lotUnclear: false,
 };
@@ -132,14 +138,14 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
     const answer = serveSlowCard();
     const { result } = openForm(pack);
     fillIn(result);
-    expect(result.current.formData.expiry_date).toBe("2027-12-31");
+    expect(result.current.formData.expiry_date).toBe(PACK_DATE);
 
     answer();
 
     await waitFor(() =>
       expect(result.current.templateUnit?.productName).toBe("Oat milk"),
     );
-    expect(result.current.formData.expiry_date).toBe("2027-12-31");
+    expect(result.current.formData.expiry_date).toBe(PACK_DATE);
     expect(result.current.formData.lot_name).toBe("AB12");
   });
 
@@ -165,7 +171,7 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
     expect(field(plain.result, "expiry_date")?.visible).toBe(false);
     expect(field(result, "expiry_date")?.visible).toBe(true);
     expect(field(result, "lot_name")?.visible).toBe(true);
-    expect(result.current.formData.expiry_date).toBe("2027-12-31");
+    expect(result.current.formData.expiry_date).toBe(PACK_DATE);
     expect(toast.warning).not.toHaveBeenCalled();
   });
 
@@ -177,7 +183,7 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
     expect(field(read.result, "lot_name")?.hint).toBeUndefined();
 
     const unclear = openForm({
-      expiryDate: "2027-12-31",
+      expiryDate: PACK_DATE,
       lotName: "",
       lotUnclear: true,
     });
@@ -191,7 +197,7 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
     const sent = serveAssign();
     const { result, onSuccess } = openForm(pack);
     fillIn(result);
-    act(() => result.current.handleInputChange("expiry_date", "2027-11-30"));
+    act(() => result.current.handleInputChange("expiry_date", TYPED_DATE));
 
     await act(() => result.current.submit());
 
@@ -200,7 +206,7 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
     expect(sent[0]).toMatchObject({
       name: "Oat milk",
       lot_name: "AB12",
-      expiry_date: "2027-11-30",
+      expiry_date: TYPED_DATE,
     });
     expect(sent[0].expiry_suggested).toBeUndefined();
   });
@@ -225,8 +231,8 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
   });
 
   it.each([
-    ["keeps the lot's date", "2027-10-01", "2027-12-31"],
-    ["changes it to the pack's", "2027-12-31", "2027-10-01"],
+    ["keeps the lot's date", LOT_DATE, PACK_DATE],
+    ["changes it to the pack's", PACK_DATE, LOT_DATE],
   ])(
     "asks which date is right for a known lot, and %s",
     async (_, chosen, rejected) => {
@@ -238,8 +244,8 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
             {
               product: "Oat milk",
               lot_name: "AB12",
-              known_expiry_date: "2027-10-01",
-              expiry_date: "2027-12-31",
+              known_expiry_date: LOT_DATE,
+              expiry_date: PACK_DATE,
             },
           ],
         },
@@ -251,8 +257,8 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
       await waitFor(() =>
         expect(result.current.lotDateConflict).toMatchObject({
           lotName: "AB12",
-          known: "2027-10-01",
-          stated: "2027-12-31",
+          known: LOT_DATE,
+          stated: PACK_DATE,
         }),
       );
       expect(toast.error).not.toHaveBeenCalled();
@@ -280,8 +286,8 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
           {
             product: "Oat milk",
             lot_name: "AB12",
-            known_expiry_date: "2027-10-01",
-            expiry_date: "2027-12-31",
+            known_expiry_date: LOT_DATE,
+            expiry_date: PACK_DATE,
           },
         ],
       },

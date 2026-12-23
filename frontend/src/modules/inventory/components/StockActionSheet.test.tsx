@@ -2,6 +2,7 @@ import React from "react";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
+import { addDays, format } from "date-fns";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import StockActionSheet from "./StockActionSheet";
 import type { LabelScanView } from "@/types";
@@ -16,6 +17,8 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router-dom")>()),
   useNavigate: () => navigate,
 }));
+
+const packExpiry = format(addDays(new Date(), 300), "yyyy-MM-dd");
 
 const mockData: LabelScanView = {
   status: "product_stock",
@@ -104,8 +107,8 @@ describe("StockActionSheet", () => {
     ["a code that states neither lot nor date", {}, null],
     [
       "a date alone",
-      { expiry_date: "2027-12-31" },
-      `Scanned pack: expiry date ${formatDate("2027-12-31")}`,
+      { expiry_date: packExpiry },
+      `Scanned pack: expiry date ${formatDate(packExpiry)}`,
     ],
     ["a lot alone", { lot_name: "AB12" }, "Scanned pack: Batch AB12"],
     [

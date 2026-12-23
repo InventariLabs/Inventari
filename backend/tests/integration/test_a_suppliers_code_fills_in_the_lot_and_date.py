@@ -7,6 +7,7 @@ is asked about, as it is when goods are received.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -36,9 +37,23 @@ pytestmark = [
 
 GTIN = '9506000134352'
 CARTON = '19506000134359'
-DIGITAL_LINK = f'https://id.gs1.org/01/0{GTIN}/10/AB12?17=271231'
+# `LATE` and `EARLY` stand for a date as a code writes it, which the clock decides.
+DIGITAL_LINK = f'https://id.gs1.org/01/0{GTIN}/10/AB12?17=LATE'
 NOTHING_STATED = {'expiry_date': None, 'lot_name': None, 'lot_unclear': False}
-AB12 = {'expiry_date': '2027-12-31', 'lot_name': 'AB12', 'lot_unclear': False}
+
+
+def _late() -> date:
+    return date(date.today().year + 1, 12, 31)
+
+
+def _early() -> date:
+    return date(date.today().year + 1, 6, 30)
+
+
+def _dated(code: str) -> str:
+    return code.replace('LATE', f'{_late():%y%m%d}').replace(
+        'EARLY', f'{_early():%y%m%d}'
+    )
 
 
 @pytest.fixture
@@ -121,22 +136,21 @@ def _stated(answer: dict[str, Any]) -> dict[str, Any]:
 
 class TestTheScanSaysWhatTheCodeStates:
     @pytest.mark.parametrize(
-        ('code', 'stated'),
+        ('code', 'lot_name', 'day', 'lot_unclear'),
         [
-            (DIGITAL_LINK, AB12),
-            (f'(01)0{GTIN}(10)AB12(17)271231', AB12),
+            (DIGITAL_LINK, 'AB12', _late, False),
+            (f'(01)0{GTIN}(10)AB12(17)LATE', 'AB12', _late, False),
             (
-                f'https://example.com/produkty/01/0{GTIN}/10/LOT-7?15=270630',
-                {**AB12, 'lot_name': 'LOT-7', 'expiry_date': '2027-06-30'},
+                f'https://example.com/produkty/01/0{GTIN}/10/LOT-7?15=EARLY',
+                'LOT-7',
+                _early,
+                False,
             ),
             # The expiry wins over the best-before beside it.
-            (f'(01)0{GTIN}(15)270630(17)271231(10)AB12', AB12),
-            (
-                f'010{GTIN}10AB1217271231',
-                {'expiry_date': None, 'lot_name': None, 'lot_unclear': True},
-            ),
-            (f'https://id.gs1.org/01/0{GTIN}', NOTHING_STATED),
-            (GTIN, NOTHING_STATED),
+            (f'(01)0{GTIN}(15)EARLY(17)LATE(10)AB12', 'AB12', _late, False),
+            (f'010{GTIN}10AB1217LATE', None, None, True),
+            (f'https://id.gs1.org/01/0{GTIN}', None, None, False),
+            (GTIN, None, None, False),
         ],
         ids=[
             'digital-link',
@@ -152,7 +166,9 @@ class TestTheScanSaysWhatTheCodeStates:
     async def test_a_code_is_read_whole(
         self,
         code: str,
-        stated: dict[str, Any],
+        lot_name: str | None,
+        day: Callable[[], date] | None,
+        lot_unclear: bool,
         on_a_shelf: bool,
         real_async_client: AsyncClient,
         user: User,
@@ -161,19 +177,25 @@ class TestTheScanSaysWhatTheCodeStates:
         if on_a_shelf:
             assert (await _add(real_async_client, user, shelf)).is_success
 
-        scanned = await _scan(real_async_client, user, code)
+        scanned = await _scan(real_async_client, user, _dated(code))
 
         assert scanned.status_code == status.HTTP_200_OK, scanned.text
         answer = scanned.json()
         assert answer['label_code'] == GTIN
         assert answer['status'] == ('product_stock' if on_a_shelf else 'unassigned')
-        assert _stated(answer) == stated
+        assert _stated(answer) == {
+            'expiry_date': day().isoformat() if day else None,
+            'lot_name': lot_name,
+            'lot_unclear': lot_unclear,
+        }
 
     async def test_a_carton_is_still_no_product(
         self, real_async_client: AsyncClient, user: User
     ) -> None:
         scanned = await _scan(
-            real_async_client, user, f'https://id.gs1.org/01/{CARTON}/10/AB12?17=271231'
+            real_async_client,
+            user,
+            _dated(f'https://id.gs1.org/01/{CARTON}/10/AB12?17=LATE'),
         )
 
         assert scanned.status_code == status.HTTP_404_NOT_FOUND
@@ -195,7 +217,7 @@ class TestTheLotIsSaved:
             user,
             shelf,
             lot_name=' AB12 ',
-            expiry_date='2027-12-31',
+            expiry_date=_late().isoformat(),
         )
 
         assert added.status_code == status.HTTP_200_OK, added.text
@@ -204,7 +226,7 @@ class TestTheLotIsSaved:
                 select(StockLot).where(StockLot.organization_id == org.id)
             )
         ).one()
-        assert (lot.name, lot.expiry_date) == ('AB12', date(2027, 12, 31))
+        assert (lot.name, lot.expiry_date) == ('AB12', _late())
         moved = await real_async_db_session.scalars(
             select(StockMove.lot_id).where(StockMove.organization_id == org.id)
         )
@@ -218,7 +240,7 @@ class TestTheLotIsSaved:
         user: User,
         shelf: StorageLocation,
     ) -> None:
-        dated = {'expiry_date': '2027-12-31'}
+        dated = {'expiry_date': _late().isoformat()}
         for fields in (
             {'lot_name': 'AB12', **dated},
             {'lot_name': 'AB12', **dated},
@@ -229,7 +251,7 @@ class TestTheLotIsSaved:
             added = await _add(real_async_client, user, shelf, **fields)
             assert added.is_success, added.text
 
-        day = date(2027, 12, 31)
+        day = _late()
         assert await _records(real_async_db_session, org) == [
             ('AB12', day, Decimal('2')),
             ('CD34', day, Decimal('1')),
@@ -237,13 +259,13 @@ class TestTheLotIsSaved:
         ]
 
     @pytest.mark.parametrize(
-        'fields',
-        [{}, {'expiry_date': '2027-02-01', 'expiry_suggested': True}],
+        'proposed',
+        [False, True],
         ids=['no-date', 'only-a-proposed-date'],
     )
     async def test_a_known_lot_gives_its_date_to_a_pack_that_states_none(
         self,
-        fields: dict[str, Any],
+        proposed: bool,
         real_async_client: AsyncClient,
         real_async_db_session: AsyncSession,
         org: Organization,
@@ -255,25 +277,30 @@ class TestTheLotIsSaved:
             user,
             shelf,
             lot_name='AB12',
-            expiry_date='2027-12-31',
+            expiry_date=_late().isoformat(),
         )
 
+        fields: dict[str, Any] = (
+            {'expiry_date': _early().isoformat(), 'expiry_suggested': True}
+            if proposed
+            else {}
+        )
         added = await _add(real_async_client, user, shelf, lot_name='AB12', **fields)
 
         assert added.is_success, added.text
         assert await _records(real_async_db_session, org) == [
-            ('AB12', date(2027, 12, 31), Decimal('2'))
+            ('AB12', _late(), Decimal('2'))
         ]
 
     @pytest.mark.parametrize(
         ('chosen', 'rejected'),
-        [('2027-12-31', '2027-06-30'), ('2027-06-30', '2027-12-31')],
+        [(_late, _early), (_early, _late)],
         ids=['keep', 'change'],
     )
     async def test_another_date_for_a_known_lot_is_asked_about(
         self,
-        chosen: str,
-        rejected: str,
+        chosen: Callable[[], date],
+        rejected: Callable[[], date],
         real_async_client: AsyncClient,
         real_async_db_session: AsyncSession,
         org: Organization,
@@ -285,7 +312,7 @@ class TestTheLotIsSaved:
             user,
             shelf,
             lot_name='AB12',
-            expiry_date='2027-12-31',
+            expiry_date=_late().isoformat(),
         )
 
         refused = await _add(
@@ -293,7 +320,7 @@ class TestTheLotIsSaved:
             user,
             shelf,
             lot_name='AB12',
-            expiry_date='2027-06-30',
+            expiry_date=_early().isoformat(),
         )
 
         assert refused.status_code == status.HTTP_409_CONFLICT, refused.text
@@ -303,12 +330,12 @@ class TestTheLotIsSaved:
             {
                 'product': 'Oat drink',
                 'lot_name': 'AB12',
-                'expiry_date': '2027-06-30',
-                'known_expiry_date': '2027-12-31',
+                'expiry_date': _early().isoformat(),
+                'known_expiry_date': _late().isoformat(),
             }
         ]
         assert await _records(real_async_db_session, org) == [
-            ('AB12', date(2027, 12, 31), Decimal('1'))
+            ('AB12', _late(), Decimal('1'))
         ]
 
         answered = await _add(
@@ -316,13 +343,13 @@ class TestTheLotIsSaved:
             user,
             shelf,
             lot_name='AB12',
-            expiry_date=chosen,
-            rejected_expiry_date=rejected,
+            expiry_date=chosen().isoformat(),
+            rejected_expiry_date=rejected().isoformat(),
         )
 
         assert answered.is_success, answered.text
         assert await _records(real_async_db_session, org) == [
-            ('AB12', date.fromisoformat(chosen), Decimal('2'))
+            ('AB12', chosen(), Decimal('2'))
         ]
         logged = await real_async_db_session.scalars(
             select(AuditLog).where(

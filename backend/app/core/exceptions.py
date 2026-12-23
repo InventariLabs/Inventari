@@ -145,7 +145,7 @@ class LotExpiryConflictError(AppException):
     ``expiry_date`` and the other as ``rejected_expiry_date``.
     """
 
-    def __init__(self, rows: list[dict[str, Any]]) -> None:
+    def __init__(self, rows: list[dict[str, object]]) -> None:
         lang = get_current_lang()
         super().__init__(
             status_code=409,
