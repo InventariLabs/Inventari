@@ -134,12 +134,12 @@ card's unit, or pieces when it has none. A record that joins a card kept in
 another unit keeps the card's unit, with the quantity converted into it.
 
 Both write tools take a quantity as the number that was meant, or not at all
-(`tools/_quantity.py`). More than three decimals, a decimal comma, an exponent
-or a separator in a text (`"1e3"`, `"1_000"`), and a number above what a record
-holds are refused as `ARGUMENT_INVALID`; nothing is rounded for the caller. A
-JSON number written `1e3` is 1000 by the time the request is parsed. A
-corrected quantity also has to fit the decimals the record's unit keeps, as on
-the stock-take screen.
+(`backend/app/modules/mcp_server/tools/_quantity.py`). More than three
+decimals, a decimal comma, an exponent or a separator in a text (`"1e3"`,
+`"1_000"`), and a number above what a record holds are refused as
+`ARGUMENT_INVALID`; nothing is rounded for the caller. A JSON number written
+`1e3` is 1000 by the time the request is parsed. A corrected quantity also has
+to fit the decimals the record's unit keeps, as on the stock-take screen.
 
 `correct_stock` follows the stock-take path (`backend/AGENTS.md`, Stock Posting
 Rules):

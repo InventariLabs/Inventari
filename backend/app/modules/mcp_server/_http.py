@@ -14,22 +14,25 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import AsyncExitStack
 from pathlib import Path
 from typing import Any
 
 from mcp.server.caching import CacheHint
-from mcp.server.mcpserver import MCPServer
+from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
+from mcp.server.lowlevel.helper_types import ReadResourceContents
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import (
     ResourceError,
     ToolError,
     UnexpectedToolError,
 )
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp_types import InputRequiredResult
 from mcp_types import Resource as MCPResource
 from mcp_types import Tool as MCPTool
-from pydantic import ValidationError
+from pydantic import AnyUrl, ValidationError
 
 from app.core.module_sdk import (
     EntityNotFoundError,
@@ -49,7 +52,7 @@ from ._catalogue import (
 from ._identity import MODULE_NAME, current_identity
 from .resources import register_resources
 from .tools import register_tools
-from .tools._quantity import QUANTITY_REFUSALS
+from .tools._quantity import QuantityError
 
 _MANIFEST = json.loads(Path(__file__).with_name('manifest.json').read_text('utf-8'))
 
@@ -93,11 +96,12 @@ def _argument_refusal(schema: dict[str, Any], error: ValidationError) -> ToolErr
         named.add(argument)
         prop = properties.get(argument, {})
         missing = problem['type'] == 'missing'
+        cause = problem.get('ctx', {}).get('error')
         codes.append('ARGUMENT_REQUIRED' if missing else 'ARGUMENT_INVALID')
         if missing:
             key = 'argument_required'
-        elif problem['type'] in QUANTITY_REFUSALS:
-            key = problem['type']
+        elif isinstance(cause, QuantityError):
+            key = cause.key
         else:
             key = 'argument_invalid'
         sentences.append(
@@ -148,7 +152,9 @@ class _InventariServer(MCPServer):
     async def list_resources(self) -> list[MCPResource]:
         return offered_resources(await super().list_resources())
 
-    async def read_resource(self, uri: Any, context: Any = None) -> Any:
+    async def read_resource(
+        self, uri: AnyUrl | str, context: Context[object, object] | None = None
+    ) -> Iterable[ReadResourceContents] | InputRequiredResult:
         permission = RESOURCE_PERMISSIONS.get(str(uri))
         if permission is not None:
             try:
@@ -181,7 +187,9 @@ class _InventariServer(MCPServer):
             raise
 
 
-async def _own_instructions(ctx: Any, call_next: Any) -> Any:
+async def _own_instructions(
+    ctx: ServerRequestContext[object, object], call_next: CallNext
+) -> HandlerResult:
     """Answer the server's instructions for the key and language of the request.
 
     The SDK holds one text per server, and the server outlives the request.

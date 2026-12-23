@@ -14,7 +14,6 @@ from decimal import Decimal
 from typing import Annotated
 
 from pydantic import AfterValidator, BeforeValidator, WithJsonSchema
-from pydantic_core import PydanticCustomError
 
 #: The scale and the ceiling of every quantity column: ``numeric(12, 3)``.
 _PLACES = 3
@@ -24,35 +23,36 @@ _PLAIN = re.compile(r'\s*-?[0-9]+(\.[0-9]+)?\s*')
 #: A number written the way half of the maintained languages write it.
 _DECIMAL_COMMA = re.compile(r'\s*-?[0-9]+,[0-9]+\s*')
 
-NOT_A_NUMBER = 'argument_not_a_number'
-DECIMAL_COMMA = 'argument_decimal_comma'
-TOO_MANY_DECIMALS = 'argument_too_many_decimals'
-TOO_LARGE = 'argument_too_large'
 
-#: The kinds of failure this type raises. Each is also the key of its sentence
-#: in the module's catalog.
-QUANTITY_REFUSALS = frozenset(
-    {NOT_A_NUMBER, DECIMAL_COMMA, TOO_MANY_DECIMALS, TOO_LARGE}
-)
+class QuantityError(ValueError):
+    """A quantity refused, by the key of its sentence in the module's catalog.
+
+    Pydantic keeps the exception in the ``ctx`` of the error it reports, so the
+    server words the refusal from it.
+    """
+
+    def __init__(self, key: str) -> None:
+        super().__init__(key)
+        self.key = key
 
 
 def _written_plainly(value: object) -> object:
     if isinstance(value, str):
         if _DECIMAL_COMMA.fullmatch(value):
-            raise PydanticCustomError(DECIMAL_COMMA, 'a decimal comma')
+            raise QuantityError('argument_decimal_comma')
         if not _PLAIN.fullmatch(value):
-            raise PydanticCustomError(NOT_A_NUMBER, 'not a plain number')
+            raise QuantityError('argument_not_a_number')
     elif isinstance(value, bool) or not isinstance(value, int | float | Decimal):
-        raise PydanticCustomError(NOT_A_NUMBER, 'not a number')
+        raise QuantityError('argument_not_a_number')
     return value
 
 
 def _storable(value: Decimal) -> Decimal:
     """*value* when the store keeps it as it is; a negative one is the tool's to refuse."""
     if abs(value) > _LARGEST:
-        raise PydanticCustomError(TOO_LARGE, 'above the largest quantity')
+        raise QuantityError('argument_too_large')
     if value != round(value, _PLACES):
-        raise PydanticCustomError(TOO_MANY_DECIMALS, 'finer than the store keeps')
+        raise QuantityError('argument_too_many_decimals')
     return value
 
 
