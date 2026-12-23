@@ -1,10 +1,9 @@
 """The quantity argument of the write tools: the number meant, or a refusal.
 
 A quantity is stored to three decimals and counted by people. A finer number
-would be rounded in silence, and a text such as ``1e3`` or ``1_000`` reads as a
-number to a parser where its writer may have meant something else, so neither is
-accepted. A JSON number written ``1e3`` is a different case: it is 1000 by the
-time the request is parsed, and nothing is left to tell the two apart.
+would be rounded in silence, and ``1e3`` or ``1_000`` reads as a number to a
+parser where its writer may have meant something else, so neither is accepted,
+as a text or as a JSON number.
 """
 
 from __future__ import annotations
@@ -36,7 +35,17 @@ class QuantityError(ValueError):
         self.key = key
 
 
+class WrittenNumber(float):
+    """A JSON number with the literal it was sent as, which a float loses."""
+
+    def __init__(self, literal: str) -> None:
+        super().__init__()
+        self.literal = literal
+
+
 def _written_plainly(value: object) -> object:
+    if isinstance(value, WrittenNumber):
+        value = value.literal
     if isinstance(value, str):
         if _DECIMAL_COMMA.fullmatch(value):
             raise QuantityError('argument_decimal_comma')

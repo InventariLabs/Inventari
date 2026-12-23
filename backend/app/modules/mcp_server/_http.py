@@ -52,7 +52,7 @@ from ._catalogue import (
 from ._identity import MODULE_NAME, current_identity
 from .resources import register_resources
 from .tools import register_tools
-from .tools._quantity import QuantityError
+from .tools._quantity import QuantityError, WrittenNumber
 
 _MANIFEST = json.loads(Path(__file__).with_name('manifest.json').read_text('utf-8'))
 
@@ -130,6 +130,26 @@ def _core_refusal(error: BaseException | None) -> ToolError | None:
     return None
 
 
+async def _as_written(arguments: dict[str, Any], context: Any) -> dict[str, Any]:
+    """*arguments* with each fractional or exponent number as it was sent.
+
+    The SDK hands a tool parsed JSON, where ``1e3`` is already ``1000.0``; the
+    request keeps its body, and only that still has the literal.
+    """
+    if context is None or not any(isinstance(v, float) for v in arguments.values()):
+        return arguments
+    body = json.loads(
+        await context.request_context.request.body(),
+        parse_float=WrittenNumber,
+        parse_constant=WrittenNumber,
+    )
+    sent = body['params']['arguments']
+    return {
+        name: sent[name] if isinstance(value, float) else value
+        for name, value in arguments.items()
+    }
+
+
 class _InventariServer(MCPServer):
     """The SDK's server, answering each caller by their key and language.
 
@@ -169,6 +189,7 @@ class _InventariServer(MCPServer):
         permission = TOOL_PERMISSIONS.get(name)
         if permission is not None:
             current_identity().require(permission)
+        arguments = await _as_written(arguments, context)
         try:
             return await super().call_tool(name, arguments, context)
         except UnexpectedToolError as exc:

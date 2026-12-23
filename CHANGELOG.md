@@ -22,8 +22,9 @@ says what the release does rather than what changed since them.
 - An assistant is offered only the tools its key may call, described in the
   language it asks for, so a read-only key no longer sees tools that change
   stock. A quantity with more than three decimals, a decimal comma or an odd
-  form such as `"1e3"` is refused with how to write it, where it could be
-  rounded without a word, and a refusal no longer ends in an English sentence.
+  form such as `1e3` is refused with how to write it, where it could be stored
+  as another number without a word, and a refusal no longer ends in an English
+  sentence.
 - For a module: `app.core.module_sdk` exports `is_marked_open`, which tells an
   opened package from its attributes, and `@/module-sdk` exports
   `useModuleLabels`, a module's name in the reader's language.

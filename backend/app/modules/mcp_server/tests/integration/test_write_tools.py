@@ -8,6 +8,7 @@ the key.
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -18,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from app.core.public_api import core_api
+from app.core.testing import bearer
 from app.models.audit_log import AuditLog
 from app.models.item import Item
 from app.models.item_history import ItemHistory
@@ -38,6 +40,45 @@ def _structured(result: dict) -> dict:
 def _refusal(result: dict) -> str:
     assert result['isError'] is True, result
     return result['content'][0]['text']
+
+
+def _send_literal(
+    client, key: str, tool: str, arguments: dict, literal: str, protocol: str
+) -> dict:
+    """Call *tool* with ``quantity`` written in the body as *literal*.
+
+    By hand, because ``json.dumps`` writes ``1000.0`` for ``1e3``.
+    """
+    body = json.dumps(
+        {
+            'jsonrpc': '2.0',
+            'id': 3,
+            'method': 'tools/call',
+            'params': {
+                'name': tool,
+                'arguments': {**arguments, 'quantity': 'LITERAL'},
+                '_meta': {
+                    'io.modelcontextprotocol/protocolVersion': protocol,
+                    'io.modelcontextprotocol/clientCapabilities': {},
+                },
+            },
+        }
+    ).replace('"LITERAL"', literal)
+    response = client.post(
+        '/api/v1/mcp-server/mcp',
+        content=body,
+        headers={
+            'Content-Type': 'application/json',
+            'Accept': 'application/json, text/event-stream',
+            **bearer(key),
+            'Mcp-Protocol-Version': protocol,
+            'Mcp-Method': 'tools/call',
+            'Mcp-Name': tool,
+            'Accept-Language': 'en',
+        },
+    )
+    assert response.status_code == 200, response.text
+    return response.json()['result']
 
 
 def _record(db: Session, item_id: UUID) -> Item:
@@ -506,11 +547,10 @@ class TestCorrectStock:
         assert _record(db_session, item.id).quantity == Decimal('5')
         assert _audit_rows(db_session, mcp_org, item.id) == []
 
-    @pytest.mark.parametrize('sent', [412.123, '412.123', '412.1230', 1e3, 0])
+    @pytest.mark.parametrize('sent', [412.123, '412.123', '412.1230', 1000, 0])
     def test_a_number_the_record_can_hold_is_stored_as_sent(
         self, mcp_tool, db_session: Session, mcp_write_key: str, item: Item, sent: Any
     ) -> None:
-        """``1e3`` without quotes is a JSON number: it arrives as 1000."""
         payload = _structured(
             mcp_tool(
                 mcp_write_key,
@@ -527,6 +567,78 @@ class TestCorrectStock:
         stored = _record(db_session, item.id).quantity
         assert stored == Decimal(str(sent))
         assert Decimal(str(payload['quantity'])) == stored
+
+    @pytest.mark.parametrize('protocol', ['2026-07-28', '2025-11-25'])
+    @pytest.mark.parametrize('tool', ['correct_stock', 'create_item'])
+    @pytest.mark.parametrize(
+        ('literal', 'says'),
+        [
+            ('1e3', 'no exponent'),
+            ('1E+3', 'no exponent'),
+            ('5e-1', 'no exponent'),
+            ('NaN', 'no exponent'),
+            ('4.00000000000000000001', 'rounds nothing for you'),
+        ],
+    )
+    def test_a_json_number_is_judged_as_it_was_written(
+        self,
+        client,
+        db_session: Session,
+        mcp_org: Organization,
+        mcp_write_key: str,
+        item: Item,
+        shelf: StorageLocation,
+        literal: str,
+        says: str,
+        tool: str,
+        protocol: str,
+    ) -> None:
+        """A parser's reading of the literal is not what the caller wrote."""
+        arguments = (
+            {'item_id': str(item.id), 'reason': 'After the count'}
+            if tool == 'correct_stock'
+            else {'name': 'Rice', 'location_id': str(shelf.id)}
+        )
+        result = _send_literal(
+            client, mcp_write_key, tool, arguments, literal, protocol
+        )
+
+        refusal = _refusal(result)
+        assert refusal.startswith('ARGUMENT_INVALID: ')
+        assert says in refusal
+        db_session.expire_all()
+        assert _record(db_session, item.id).quantity == Decimal('5')
+        assert _audit_rows(db_session, mcp_org, item.id) == []
+        assert (
+            db_session.scalars(
+                select(Item).where(
+                    Item.organization_id == mcp_org.id, Item.name == 'Rice'
+                )
+            ).all()
+            == []
+        )
+
+    @pytest.mark.parametrize('protocol', ['2026-07-28', '2025-11-25'])
+    @pytest.mark.parametrize('literal', ['1000', '1000.0', '412.1230', '0.5'])
+    def test_a_plain_json_number_is_stored(
+        self,
+        client,
+        db_session: Session,
+        mcp_write_key: str,
+        item: Item,
+        literal: str,
+        protocol: str,
+    ) -> None:
+        arguments = {'item_id': str(item.id), 'reason': 'After the count'}
+
+        _structured(
+            _send_literal(
+                client, mcp_write_key, 'correct_stock', arguments, literal, protocol
+            )
+        )
+
+        db_session.expire_all()
+        assert _record(db_session, item.id).quantity == Decimal(literal)
 
     def test_the_records_unit_decides_which_numbers_it_can_hold(
         self,
