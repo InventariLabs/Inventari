@@ -19,7 +19,7 @@ import type { ScannedProduct } from "./findScannedProduct";
 import { LotUnclearNote } from "./LotUnclearNote";
 import { ReceiveScanField } from "./ReceiveScanField";
 import { typedAmount, type ReceiveDraftLine } from "./receiveDraft";
-import type { PhoneGoods, ScannedGoods } from "./useScannedGoods";
+import type { PhoneGoods, GoodsScanning } from "./useScannedGoods";
 
 const NEW_PRODUCT_FORM = "receive-new-product";
 /** The barcode column's length; a longer code finds nothing kept there. */
@@ -149,7 +149,7 @@ function NewProductForm({
   onCreating,
 }: {
   found: ScannedProduct;
-  goods: ScannedGoods;
+  goods: GoodsScanning;
   onCreating: (creating: boolean) => void;
 }) {
   const { t } = useTranslation("warehouse");
@@ -237,7 +237,7 @@ export function useGoodsAnswer({
   inCamera,
   onDone,
 }: {
-  scanned: ScannedGoods;
+  scanned: GoodsScanning;
   goods: PhoneGoods;
   inCamera: boolean;
   onDone: () => void;

@@ -132,4 +132,4 @@ export function useScannedGoods(goods: PhoneGoods) {
   };
 }
 
-export type ScannedGoods = ReturnType<typeof useScannedGoods>;
+export type GoodsScanning = ReturnType<typeof useScannedGoods>;
