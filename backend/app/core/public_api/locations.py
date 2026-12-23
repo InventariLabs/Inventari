@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import datetime
 from uuid import UUID
 
@@ -9,7 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import ItemDTO, StorageDTO
 from app.core.public_api._access import reads, writes
 from app.services._stock_quant_query import record_availability_async
-from app.services.storage._queries import list_storages_by_ids_async
+from app.services.storage._partners import shelves_of_zones_async
+from app.services.storage._queries import (
+    get_storages_async,
+    list_storages_by_ids_async,
+)
 from app.services.storage_query_service import location_paths_async
 
 
@@ -360,6 +364,19 @@ class CoreStoragesAPI:
         )
 
     @reads
+    async def shelves_of_zones_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        draws: Collection[tuple[UUID, UUID | None]],
+    ) -> dict[tuple[UUID, UUID | None], list[UUID]]:
+        """:meth:`zone_shelves_async` for many draws at once.
+
+        Each draw is its zone and the partner it serves, and keys its answer.
+        """
+        return await shelves_of_zones_async(db, organization_id, draws)
+
+    @reads
     async def subtree_epochs_async(
         self, db: AsyncSession, organization_id: UUID, storage_id: UUID
     ) -> list[tuple[datetime | None, datetime | None, list[UUID]]] | None:
@@ -409,6 +426,17 @@ class CoreStoragesAPI:
 
         rows = await _list(db, organization_id, usage=usage)
         return [StorageDTO.model_validate(s) for s in rows]
+
+    @reads
+    async def get_many_async(
+        self, db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]
+    ) -> dict[UUID, StorageDTO]:
+        """Many locations by id in one query, archived ones included.
+
+        Keyed by id; unknown ids are left out.
+        """
+        rows = await get_storages_async(db, organization_id, storage_ids)
+        return {row.id: StorageDTO.model_validate(row) for row in rows}
 
     @reads
     async def list_by_ids_async(

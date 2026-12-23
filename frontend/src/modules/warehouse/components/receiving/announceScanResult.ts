@@ -82,13 +82,8 @@ export function announceScanResult(
         location: result.shelf,
       }),
     );
-  } else if (result.status === "not_found") {
-    // A code no product carries: name it, and the place a worker gives a
-    // product its code — the terminal has no way to do that itself.
-    toast.error(receivingRefusal(t, result, barcode), {
-      description: t("warehouse:receiving.toast.not_found_hint"),
-    });
   } else if (
+    result.status === "not_found" ||
     result.status === "shelf_required" ||
     result.status === "wrong_shelf" ||
     result.status === "not_in_document" ||
@@ -99,7 +94,7 @@ export function announceScanResult(
     result.status === "over_quantity" ||
     result.status === "lot_too_small"
   ) {
-    toast.error(receivingRefusal(t, result));
+    toast.error(receivingRefusal(t, result, barcode));
   } else if (result.status === "all_received") {
     toast(t("warehouse:receiving.toast.all_received"));
   } else if (

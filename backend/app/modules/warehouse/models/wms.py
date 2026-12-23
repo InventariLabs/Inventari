@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -116,6 +116,10 @@ class WmsPickLine(CoreModelBase):
     pick_order: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default='pending')
     picked_quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), default=0)
+    #: How much of ``picked_quantity`` was confirmed by hand, not scanned.
+    unscanned_quantity: Mapped[Decimal] = mapped_column(
+        Numeric(12, 3), nullable=False, server_default=text('0'), default=Decimal('0')
+    )
     bin_location: Mapped[str | None] = mapped_column(String(255))
     product_name: Mapped[str | None] = mapped_column(String(255))
     lot_name: Mapped[str | None] = mapped_column(String(100))

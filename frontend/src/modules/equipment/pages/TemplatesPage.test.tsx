@@ -330,10 +330,10 @@ describe("TemplatesPage — the document templates", () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText("Standard Checkout");
 
+    // The header gets its actions in an effect, after the list is on screen.
     await user.click(
-      screen.getByRole("button", { name: "Copy the built-in layouts" }),
+      await screen.findByRole("button", { name: "Copy the built-in layouts" }),
     );
     await waitFor(() => expect(seeded).toHaveBeenCalledTimes(1));
   });

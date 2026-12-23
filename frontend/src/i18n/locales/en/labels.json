@@ -142,6 +142,7 @@
   "stockActions": {
     "inStock": "In Stock",
     "consume": "Remove {{amount}} (opened pack first)",
+    "consumeAsk": "Remove (opened pack first)",
     "viewDetails": "View all details",
     "firstExpiry": "First expiry: {{date}}",
     "outOfStock": "Out of stock",
@@ -166,6 +167,7 @@
     "markOpened": "Mark as opened",
     "finished": "Finished",
     "consume1Named": "Remove {{amount}} from {{location}}",
+    "consumeNamed": "Remove from {{location}}",
     "add1Named": "Add {{amount}} to {{location}}"
   },
   "assignLabel": "Assign label",

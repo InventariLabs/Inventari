@@ -27,7 +27,6 @@ const mocks = vi.hoisted(() => ({
   },
   enabledModules: [] as string[],
   addToShoppingList: vi.fn(),
-  consume: vi.fn(),
   addQuantity: vi.fn(),
   lookupProduct: vi.fn(),
 }));
@@ -82,7 +81,6 @@ vi.mock("@/module-sdk", async (importOriginal) => {
 });
 
 vi.mock("@/modules/inventory/hooks/useScanActions", () => ({
-  useScanConsume: () => ({ mutateAsync: mocks.consume }),
   useScanUsePartially: () => vi.fn(),
   useScanAddQuantity: () => ({ mutateAsync: mocks.addQuantity }),
   useScanAddToShoppingList: () => ({
@@ -599,9 +597,13 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     expect(screen.getByRole("dialog", { name: "stock" })).toBeInTheDocument();
   });
 
-  it("reports a refused consume and adds nothing for a record not on the label", async () => {
+  it("reports a record it cannot read and adds nothing for one not on the label", async () => {
     scanAnswers(stockView);
-    mocks.consume.mockRejectedValue(new Error("x"));
+    server.use(
+      http.get("/api/v1/items/item-1", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
     const user = userEvent.setup();
     renderPage();
 
@@ -622,7 +624,7 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     expect(mocks.camera.resumeCamera).toHaveBeenCalledTimes(1);
   });
 
-  it("asks how much when the record holds less than one unit", async () => {
+  it("opens on everything left when the record holds less than one unit", async () => {
     scanAnswers({
       action: "show_stock_actions",
       stock_summary: {
@@ -649,10 +651,7 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
       await screen.findByRole("button", { name: "consume one" }),
     );
 
-    expect(
-      await screen.findByLabelText("Quantity to remove"),
-    ).toBeInTheDocument();
-    expect(mocks.consume).not.toHaveBeenCalled();
+    expect(await screen.findByLabelText("Quantity to remove")).toHaveValue(0.5);
 
     // A disposal reason picked there goes to discard, as on the product list.
     let discarded: unknown = null;
@@ -672,7 +671,6 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     await waitFor(() =>
       expect(discarded).toMatchObject({ quantity: 0.5, reason: "DAMAGED" }),
     );
-    expect(mocks.consume).not.toHaveBeenCalled();
   });
 
   it("goes back, starts the camera and drops the scan context from the camera view", async () => {

@@ -1,9 +1,10 @@
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
 from app.core.product_template_metadata import get_template_nutrition
-from app.modules.recipes.defaults_service import lookup_default
+from app.modules.recipes.defaults_service import lookup_defaults
 from app.modules.recipes.models import Recipe
 
 from ._types import IngredientNutritionRow, NutritionEstimate
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from app.models.product_template import ProductTemplate
 
     from ._availability import StockContext
-    from .models import RecipeIngredient
+    from .models import IngredientNutritionDefault, RecipeIngredient
 
 
 # Food densities — domain input for the one conversion service: a volume
@@ -59,8 +60,34 @@ _MACRO_ALIASES: dict[str, list[str]] = {
 }
 
 
-async def _canonical_measure(
+@dataclass(frozen=True)
+class NutritionLookups:
+    """Everything the estimate reads, loaded once however many recipes ask."""
+
+    stock: 'StockContext'
+    #: The defaults table's answer for each ingredient name it knows.
+    defaults: 'dict[str, IngredientNutritionDefault]'
+
+
+async def load_nutrition_lookups(
     db: 'AsyncSession',
+    ingredients: 'list[RecipeIngredient]',
+    organization_id: UUID,
+    lang: str = 'en',
+) -> NutritionLookups:
+    """Read what the estimate needs for *ingredients*, of one recipe or many."""
+    from ._availability import build_stock_context
+
+    return NutritionLookups(
+        stock=await build_stock_context(db, ingredients, organization_id),
+        defaults=await lookup_defaults(
+            db, [i.name for i in ingredients], lang=lang, org_id=organization_id
+        ),
+    )
+
+
+def _canonical_measure(
+    stock: 'StockContext',
     quantity: Decimal,
     uom: Any,
 ) -> tuple[Decimal, str] | None:
@@ -73,9 +100,7 @@ async def _canonical_measure(
     """
     from app.core.public_api import core_api
 
-    if uom is None:
-        return None
-    return await core_api.uoms.to_canonical_measure_async(db, quantity, uom)
+    return core_api.uoms.canonical_measure(quantity, uom, stock.uoms_by_id.values())
 
 
 def _lookup_density(ingredient_name: str) -> Decimal | None:
@@ -124,14 +149,14 @@ def _scale_nutrition(
 _NEGLIGIBLE_THRESHOLD = Decimal('0.02')
 
 
-async def _compute_total_mass_g(
-    db: 'AsyncSession', recipe: Recipe, multiplier: Decimal
+def _compute_total_mass_g(
+    stock: 'StockContext', recipe: Recipe, multiplier: Decimal
 ) -> Decimal:
     """Sum up mass (in grams) of all ingredients that have a mass UoM."""
     total = Decimal('0')
     for ing in recipe.ingredients:
         qty = Decimal(str(ing.quantity)) * multiplier
-        measure = await _canonical_measure(db, qty, ing.uom)
+        measure = _canonical_measure(stock, qty, ing.uom)
         if measure is not None and measure[1] == 'g':
             total += measure[0]
     return total
@@ -155,8 +180,8 @@ async def _resolve_ingredient_nutrition(
     db: 'AsyncSession',
     ingredient: RecipeIngredient,
     stock: 'StockContext',
+    defaults: 'dict[str, IngredientNutritionDefault]',
     organization_id: UUID,
-    lang: str,
 ) -> tuple[dict[str, float] | None, 'ProductTemplate | ProductTemplateDTO | None']:
     """Find the macros for one ingredient, and the template they came from.
 
@@ -197,9 +222,7 @@ async def _resolve_ingredient_nutrition(
     if template and get_template_nutrition(template):
         return get_template_nutrition(template) or {}, template
 
-    default = await lookup_default(
-        db, ingredient.name, lang=lang, org_id=organization_id
-    )
+    default = defaults.get(ingredient.name)
     if default:
         return _default_to_nutrition_info(default), template
     # A negative figure is not a measurement: it lends no calories rather
@@ -212,14 +235,13 @@ async def _resolve_ingredient_nutrition(
     return None, template
 
 
-async def _resolve_grams(
-    db: 'AsyncSession',
+def _resolve_grams(
+    stock: 'StockContext',
     ingredient: RecipeIngredient,
     template: Any,
     required_qty: Decimal,
     uom: Any,
     ingredient_mass_g: Decimal | None,
-    organization_id: UUID,
 ) -> Decimal | None:
     """How many grams this ingredient contributes, if that is knowable.
 
@@ -231,12 +253,10 @@ async def _resolve_grams(
     22.5 kg of oil. A volume with no density to convert through is not
     computable — never a quantity of packages.
     """
-    from app.core.public_api import core_api
-
     if ingredient_mass_g is not None:
         return ingredient_mass_g
 
-    measure = await _canonical_measure(db, required_qty, uom)
+    measure = _canonical_measure(stock, required_qty, uom)
     if measure is not None and measure[1] == 'ml':
         density = _lookup_density(ingredient.name)
         return measure[0] * density if density is not None else None
@@ -244,11 +264,9 @@ async def _resolve_grams(
     if template is not None and template.weight_value:
         weight_uom = None
         if template.weight_uom_id:
-            weight_uom = await core_api.uoms.get_async(
-                db, template.weight_uom_id, organization_id
-            )
-        single_weight_measure = await _canonical_measure(
-            db, Decimal(str(template.weight_value)), weight_uom
+            weight_uom = stock.uoms_by_id.get(template.weight_uom_id)
+        single_weight_measure = _canonical_measure(
+            stock, Decimal(str(template.weight_value)), weight_uom
         )
         if single_weight_measure is not None and single_weight_measure[1] == 'g':
             return required_qty * single_weight_measure[0]
@@ -326,16 +344,24 @@ async def get_recipe_nutrition(
     servings_requested: int | Decimal,
     lang: str = 'en',
     scale: Decimal | None = None,
+    lookups: NutritionLookups | None = None,
 ) -> NutritionEstimate:
-    from ._availability import build_stock_context
+    """Estimate *recipe*'s nutrition.
 
-    stock = await build_stock_context(db, list(recipe.ingredients), organization_id)
+    A caller with several recipes passes *lookups* loaded for all of their
+    ingredients in *lang*; without it the recipe loads its own.
+    """
+    if lookups is None:
+        lookups = await load_nutrition_lookups(
+            db, list(recipe.ingredients), organization_id, lang
+        )
+    stock = lookups.stock.for_lines(list(recipe.ingredients))
 
     from ._scaling import resolve_multiplier, rounded_servings, serving_equivalent
 
     multiplier = resolve_multiplier(recipe.servings, servings_requested, scale)
     exact_servings = serving_equivalent(recipe.servings, multiplier)
-    total_mass_g = await _compute_total_mass_g(db, recipe, multiplier)
+    total_mass_g = _compute_total_mass_g(stock, recipe, multiplier)
     total: dict[str, float | None] = {}
     ingredients_out = []
     missing_nutrition: list[str] = []
@@ -347,7 +373,7 @@ async def get_recipe_nutrition(
     for ingredient in recipe.ingredients:
         required_qty = Decimal(str(ingredient.quantity)) * multiplier
         uom_symbol = ingredient.uom.symbol if ingredient.uom else None
-        mass_measure = await _canonical_measure(db, required_qty, ingredient.uom)
+        mass_measure = _canonical_measure(stock, required_qty, ingredient.uom)
         ingredient_mass_g = (
             mass_measure[0] if mass_measure and mass_measure[1] == 'g' else None
         )
@@ -368,7 +394,7 @@ async def get_recipe_nutrition(
         )
 
         nutrition_info, template = await _resolve_ingredient_nutrition(
-            db, ingredient, stock, organization_id, lang
+            db, ingredient, stock, lookups.defaults, organization_id
         )
         if nutrition_info is None:
             if not is_negligible:
@@ -376,14 +402,13 @@ async def get_recipe_nutrition(
             ingredients_out.append(skipped)
             continue
 
-        grams = await _resolve_grams(
-            db,
+        grams = _resolve_grams(
+            stock,
             ingredient,
             template,
             required_qty,
             ingredient.uom,
             ingredient_mass_g,
-            organization_id,
         )
         if grams is None:
             if not is_negligible:
