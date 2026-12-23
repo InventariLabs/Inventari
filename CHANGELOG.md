@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The unit price box on *Receive goods* is wider, so an amount such as
+  4200000.00 is no longer cut off behind the currency and unit written inside
+  it.
 - Price fields on the new purchase order and the price list form keep both
   decimals (2.80, not 2.8) and name the currency inside the field, and a
   document line shows a large price whole instead of cutting its last digit.

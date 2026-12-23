@@ -179,6 +179,13 @@ describe("ReceiveLineRow layout", () => {
     );
   });
 
+  it("gives the unit price room for a ten-character amount beside its unit", () => {
+    renderRow({ plan });
+
+    const price = screen.getByRole("textbox", { name: /unit price/i });
+    expect(price.closest("div.w-48")).not.toBeNull();
+  });
+
   it("gives the VAT rate room for a full five-character value", () => {
     renderRow({ plan });
 
