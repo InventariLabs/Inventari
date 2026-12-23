@@ -106,7 +106,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | Method | Signature | R/W | Description |
 |---|---|---|---|
 | `list_for_org_async` | `(db: AsyncSession, organization_id: UUID, *, target_type: str \| None=None, target_id: UUID \| None=None, user_id: UUID \| None=None, actor: str \| None=None, since: datetime \| None=None, until: datetime \| None=None, limit: int=500, offset: int=0, after: tuple[datetime, UUID] \| None=None, known_total: int \| None=None, count_up_to: int \| None=None) -> tuple[list[AuditLogDTO], int]` | READ | Return audit entries for one organization, newest first. |
-| `list_for_target_async` | `(db: AsyncSession, organization_id: UUID, target_type: str, target_id: UUID, *, limit: int=200) -> list[AuditLogDTO]` | READ | Return audit entries for one (target_type, target_id), newest first. |
+| `list_for_target_async` | `(db: AsyncSession, organization_id: UUID, target_type: str, target_id: UUID, *, limit: int \| None=200) -> list[AuditLogDTO]` | READ | Return audit entries for one (target_type, target_id), newest first. |
 | `list_target_types_async` | `(db: AsyncSession, organization_id: UUID) -> list[str]` | READ | The distinct target types this organization's log actually holds. |
 | `log_action_async` | `(db: AsyncSession, *, organization_id: UUID, user_id: UUID \| None, action: AuditAction, target_type: str, target_id: UUID, snapshot: dict[str, Any] \| None=None, reason: str \| None=None, meta_data: dict[str, Any] \| None=None) -> None` | WRITE | Module-safe write surface for audit entries. |
 
