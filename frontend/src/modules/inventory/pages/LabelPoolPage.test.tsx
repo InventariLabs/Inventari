@@ -1512,6 +1512,15 @@ describe("LabelPoolPage on a phone", () => {
         name: "Print preview of label ARCH-0001",
       }),
     ).toBeInTheDocument();
+
+    // The line above the rows says what its checkbox does. The count, with
+    // its number, stands in the bar over the list.
+    const list = screen.getByTestId("label-phone-list");
+    const head = list.firstElementChild as HTMLElement;
+    expect(head).toHaveTextContent(/^Select all$/);
+    expect(
+      within(head).getByRole("checkbox", { name: "Select all" }),
+    ).toBeInTheDocument();
   });
 
   it("deletes a label freed after it was ticked, as the row now stands", async () => {

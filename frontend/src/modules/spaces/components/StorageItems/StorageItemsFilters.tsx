@@ -28,7 +28,8 @@ export function StorageItemsFilters({
     <ScrollRow
       role="group"
       aria-label={t("items:filterByCategory")}
-      className="flex gap-2 pb-4 mb-2 -mx-4 px-4 sm:-mx-1 sm:px-1 md:flex-wrap"
+      containerClassName="mb-6"
+      className="flex gap-2 md:flex-wrap"
     >
       {/* `shrink-0 whitespace-nowrap` is what makes the row scroll instead of
           squashing the chips until a two-line label clips against the

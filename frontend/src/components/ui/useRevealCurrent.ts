@@ -1,7 +1,5 @@
 import * as React from "react";
-
-/** Room left beyond the revealed entry, so an edge fade does not cover it. */
-const MARGIN = 24;
+import { SCROLL_CUE_WIDTH } from "@/components/ui/scrollCue";
 
 /**
  * Scrolls a sideways track to the entry that says where the reader is.
@@ -24,10 +22,11 @@ export function useRevealCurrent(
     if (!current) return;
     const track = el.getBoundingClientRect();
     const box = current.getBoundingClientRect();
-    const past = box.right + MARGIN - track.right;
+    // Clear of the arrow that may stand at either end.
+    const past = box.right + SCROLL_CUE_WIDTH - track.right;
+    const short = track.left + SCROLL_CUE_WIDTH - box.left;
     if (past > 0) el.scrollLeft += past;
-    else if (box.left < track.left)
-      el.scrollLeft -= track.left - box.left + MARGIN;
+    else if (short > 0) el.scrollLeft = Math.max(0, el.scrollLeft - short);
     onReveal?.();
   });
 }

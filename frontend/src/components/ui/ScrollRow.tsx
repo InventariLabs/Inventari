@@ -1,10 +1,23 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import {
+  edgeMask,
+  SCROLL_TRACK,
+  ScrollArrows,
+  useScrollEdges,
+} from "@/components/ui/scrollCue";
 import { useRevealCurrent } from "@/components/ui/useRevealCurrent";
 
 export interface ScrollRowProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Classes for the scrolling track (layout of the row itself). */
   className?: string;
+  /** Classes for the box around the track: its place in the parent's layout. */
+  containerClassName?: string;
+  /**
+   * `false` for a table or a calendar, where an arrow as tall as the content
+   * would cover cells. The content then only fades at the cut end.
+   */
+  arrows?: boolean;
 }
 
 /**
@@ -15,9 +28,9 @@ export interface ScrollRowProps extends React.HTMLAttributes<HTMLDivElement> {
  * "Completed" and "Cancelled" existed. The browser's own answer — a thick grey
  * scrollbar under the row — reads as a UI element rather than as an affordance.
  *
- * So: the scrollbar is hidden and the content fades out at whichever end still
- * has content behind it. The fade is a mask on the content, not a gradient
- * overlay, so the row works on any background.
+ * So: the scrollbar is hidden, and whichever end still has content behind it
+ * shows an arrow over the faded content. A fade alone reads as a label that was
+ * cut off.
  *
  * A child marked `aria-current="page"` is scrolled into view.
  *
@@ -34,52 +47,40 @@ export interface ScrollRowProps extends React.HTMLAttributes<HTMLDivElement> {
  * gives that paint room on all four sides; the negative margin keeps the
  * surrounding layout unchanged.
  */
-export function ScrollRow({ className, children, ...rest }: ScrollRowProps) {
+export function ScrollRow({
+  className,
+  containerClassName,
+  arrows = true,
+  children,
+  ...rest
+}: ScrollRowProps) {
   const trackRef = React.useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = React.useState({ start: false, end: false });
-
-  const measure = React.useCallback(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    // 1px slack: fractional widths make scrollLeft land just short of the end.
-    const start = el.scrollLeft > 1;
-    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-    setEdges((prev) =>
-      prev.start === start && prev.end === end ? prev : { start, end },
-    );
-  }, []);
-
-  React.useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    for (const child of Array.from(el.children)) observer.observe(child);
-    return () => observer.disconnect();
-  }, [measure, children]);
+  const { edges, measure } = useScrollEdges(trackRef, children);
 
   useRevealCurrent(trackRef, '[aria-current="page"]', measure);
 
-  const mask =
-    edges.start || edges.end
-      ? `linear-gradient(to right, ${
-          edges.start ? "transparent 0, #000 1.5rem" : "#000 0"
-        }, ${edges.end ? "#000 calc(100% - 1.5rem), transparent 100%" : "#000 100%"})`
-      : undefined;
-
-  return (
+  const track = (
     <div
       ref={trackRef}
       onScroll={measure}
-      style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
+      style={edgeMask(edges, arrows)}
       className={cn(
-        "overflow-x-auto px-1 -mx-1 py-1 -my-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        SCROLL_TRACK,
+        "px-1 -mx-1 py-1 -my-1",
+        // Focus scrolls an entry clear of the arrow.
+        arrows && "scroll-px-14",
         className,
       )}
       {...rest}
     >
       {children}
+    </div>
+  );
+  if (!arrows) return track;
+  return (
+    <div className={cn("relative min-w-0", containerClassName)}>
+      {track}
+      <ScrollArrows trackRef={trackRef} edges={edges} />
     </div>
   );
 }

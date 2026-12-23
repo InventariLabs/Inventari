@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
+import { ScrollRow } from "@/module-sdk";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import {
@@ -150,8 +151,9 @@ export function CollectionsChips({
   // rather than a dashed chip here and a ghost row in the sidebar.
   if (collections.length === 0) return null;
   return (
-    <div
-      className="md:hidden flex gap-1.5 overflow-x-auto pb-1 -mx-4 px-4"
+    <ScrollRow
+      containerClassName="md:hidden"
+      className="flex items-center gap-1.5"
       data-testid="collections-chips"
     >
       <Button
@@ -221,7 +223,7 @@ export function CollectionsChips({
           + {t("recipes:collections.new_collection")}
         </Button>
       )}
-    </div>
+    </ScrollRow>
   );
 }
 

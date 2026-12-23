@@ -493,8 +493,12 @@ export default function LabelPoolPage() {
                   selectedIds={selectedIds}
                   setSelectedIds={setSelectedIds}
                 />
-                <span className="text-xs font-medium text-on-secondary">
-                  {t("filters.found", { count: total })}
+                {/* The checkbox carries this name for a screen reader. */}
+                <span
+                  aria-hidden
+                  className="text-xs font-medium text-on-secondary"
+                >
+                  {t("common:actions.selectAll")}
                 </span>
               </li>
               {labels.map((label) => (
