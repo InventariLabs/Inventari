@@ -148,7 +148,7 @@ function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
       aria-hidden={button.held || undefined}
       tabIndex={button.held ? -1 : undefined}
       className={cn(
-        "flex items-center gap-1.5 h-11 md:h-10 px-3 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap",
+        "flex shrink-0 items-center gap-1.5 h-11 md:h-10 px-3 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap",
         button.held && "invisible",
         // Active state: brand tint + brand border carry the signal, the label
         // stays on the neutral text token. Brand-coloured text on a brand tint
@@ -278,7 +278,8 @@ function SecondaryRow({
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
       {filters?.length ? (
         <ScrollRow
-          className="flex flex-1 min-w-0 items-center gap-2"
+          containerClassName="flex-1"
+          className="flex items-center gap-2"
           role={filtersLabel ? "group" : undefined}
           aria-label={filtersLabel}
         >
@@ -335,9 +336,10 @@ export function FilterChip({
 }
 
 /**
- * The filter button and tabs inside one scrolling track. Renders nothing when
- * neither exists, so an empty track cannot take the row's gap and push the
- * view toggle off the left edge.
+ * The filter button and the tabs beside it. The tabs scroll within what the
+ * button leaves them, so the button never scrolls away. Renders nothing when
+ * neither exists, so an empty box cannot take the row's gap and push the view
+ * toggle off the left edge.
  */
 function PrimaryTrack({
   filterButton,
@@ -347,8 +349,8 @@ function PrimaryTrack({
   primaryTabs?: ListControlBarPrimaryTabsProps;
 }) {
   if (!filterButton && !primaryTabs) return null;
-  const content = (
-    <>
+  return (
+    <div className="flex items-center gap-2 min-w-0">
       {filterButton && <FilterButton button={filterButton} />}
 
       {primaryTabs?.label && <RowLabel>{primaryTabs.label}</RowLabel>}
@@ -359,7 +361,7 @@ function PrimaryTrack({
           onValueChange={primaryTabs.onChange}
           defaultValue={primaryTabs.value}
           panels={false}
-          className={primaryTabs.wrap ? "min-w-0" : undefined}
+          className="min-w-0"
         >
           <TabsList aria-label={primaryTabs.label} wrap={primaryTabs.wrap}>
             {primaryTabs.options.map((opt) => (
@@ -376,17 +378,7 @@ function PrimaryTrack({
           </TabsList>
         </Tabs>
       )}
-    </>
-  );
-
-  // Wrapped tabs grow to more than one line, so they need no horizontal
-  // scroller around them.
-  if (primaryTabs?.wrap) {
-    return <div className="flex items-center gap-2 min-w-0">{content}</div>;
-  }
-
-  return (
-    <ScrollRow className="flex items-center gap-2 min-w-0">{content}</ScrollRow>
+    </div>
   );
 }
 
@@ -441,8 +433,8 @@ export function ListControlBar({
         <div className="flex flex-col sm:flex-row sm:field-row gap-2">
           {search && <SearchField search={search} />}
 
-          {/* The tabs' own track may be narrower than its content — that is
-              what makes an overlong tab list scroll instead of widening the
+          {/* The tabs' box may be narrower than its content — that is what
+              makes an overlong tab list scroll instead of widening the
               page (`min-w-0`, no `shrink-0`, no `flex-wrap`: wrapping was
               what broke the scroll in the first place). The primary
               action stands outside the track, so a scroller can never carry

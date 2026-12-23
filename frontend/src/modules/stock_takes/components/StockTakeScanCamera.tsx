@@ -1,4 +1,4 @@
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Camera, CameraOff } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -12,12 +12,20 @@ import { useScanCamera } from "@/hooks/useScanCamera";
  * code typed or read by a hardware scanner.
  */
 export default function StockTakeScanCamera({
+  open,
+  onOpenChange,
   onCode,
+  status,
+  children,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onCode: (code: string) => void;
+  /** See `ScanCameraPanel`: what a phone says over the open camera. */
+  status?: ReactNode;
+  children?: ReactNode;
 }) {
   const { t } = useTranslation(["stock_takes", "scan"]);
-  const [open, setOpen] = useState(false);
   const {
     scannerError,
     isCameraActive,
@@ -25,17 +33,17 @@ export default function StockTakeScanCamera({
     restartCamera,
     isTorchOn,
     toggleTorch,
-  } = useScanCamera({ onCodeScanned: onCode });
+  } = useScanCamera({ open, onCodeScanned: onCode });
 
   const close = () => {
     setIsCameraActive(false);
-    setOpen(false);
+    onOpenChange(false);
   };
 
   const toggle = () => {
     if (open) setIsCameraActive(false);
     else restartCamera();
-    setOpen(!open);
+    onOpenChange(!open);
   };
 
   return (
@@ -51,14 +59,17 @@ export default function StockTakeScanCamera({
       </Button>
       <ScanCameraPanel
         open={open}
-        pinned
         scannerError={scannerError}
         isCameraActive={isCameraActive}
         isTorchOn={isTorchOn}
         onRetry={restartCamera}
         onToggleTorch={toggleTorch}
         onClose={close}
-      />
+        onManualCode={onCode}
+        status={status}
+      >
+        {children}
+      </ScanCameraPanel>
     </div>
   );
 }

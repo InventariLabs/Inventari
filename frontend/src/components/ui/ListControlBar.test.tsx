@@ -113,7 +113,7 @@ describe("ListControlBar", () => {
 
       const list = screen.getByRole("tablist");
       expect(list.className).toContain("flex-wrap");
-      expect(list.className).not.toContain("overflow-x-auto");
+      expect(list.querySelector(".overflow-x-auto")).toBeNull();
       expect(list.closest(".overflow-x-auto")).toBeNull();
     });
   });
@@ -248,9 +248,9 @@ describe("ListControlBar", () => {
       );
       const toggle = screen.getByLabelText("Grid view");
       // The tab strip scrolls (overflow-x-auto); the toggle must not sit in it.
-      expect(screen.getByRole("tablist").closest(".overflow-x-auto")).not.toBe(
-        null,
-      );
+      expect(
+        screen.getByRole("tablist").querySelector(".overflow-x-auto"),
+      ).not.toBeNull();
       expect(toggle.closest(".overflow-x-auto")).toBeNull();
     });
   });
@@ -343,7 +343,7 @@ describe("ListControlBar", () => {
 
       // Same band: the count is the track's sibling, not a row of its own…
       expect(track.contains(count)).toBe(false);
-      expect(count.parentElement).toBe(track.parentElement);
+      expect(count.parentElement).toBe(track.parentElement!.parentElement);
 
       // …and from `sm:` up the track scrolls instead of wrapping, so its
       // height does not grow with the chip count.
@@ -370,7 +370,7 @@ describe("ListControlBar", () => {
       const count = screen.getByText("580 records");
       const track = screen.getByTestId("filter-f0")
         .parentElement as HTMLElement;
-      const row = track.parentElement as HTMLElement;
+      const row = track.parentElement!.parentElement as HTMLElement;
 
       // Stacked column below `sm:`, the count ahead of the chips…
       expect(row.className.split(/\s+/)).toContain("flex-col");
@@ -378,7 +378,7 @@ describe("ListControlBar", () => {
       expect(count.className.split(/\s+/)).toContain("order-first");
       // …and the chips do not wrap: seven of them took three rows and pushed
       // the first record of the list below a phone's fold. The track scrolls
-      // and fades at its edge instead.
+      // and shows an arrow at its end instead.
       expect(track.className.split(/\s+/)).not.toContain("flex-wrap");
       expect(track.className.split(/\s+/)).toContain("overflow-x-auto");
     });
@@ -501,15 +501,30 @@ describe("ListControlBar", () => {
         />,
       );
 
-      // The scrolling track must be allowed to be narrower than its content:
-      // `shrink-0` forbade that (the row widened the page) and `flex-wrap`
-      // wrapped what should have scrolled. The tab strip has a scroller of
-      // its own inside — the invariant belongs to the bar's track around it.
-      const track = screen.getByRole("tablist").closest('[class*="min-w-0"]')!;
-      expect(track.className).toContain("min-w-0");
-      expect(track.className).toContain("overflow-x-auto");
-      expect(track.className).not.toContain("shrink-0");
-      expect(track.className).not.toContain("flex-wrap");
+      // Every box around the scrolling track must be allowed to be narrower
+      // than its content: `shrink-0` forbade that (the row widened the page)
+      // and `flex-wrap` wrapped what should have scrolled.
+      const list = screen.getByRole("tablist");
+      const root = list.parentElement!;
+      expect(list.querySelector(".overflow-x-auto")).not.toBeNull();
+      for (const box of [root, root.parentElement!]) {
+        expect(box.className).toContain("min-w-0");
+        expect(box.className).not.toContain("shrink-0");
+        expect(box.className).not.toContain("flex-wrap");
+      }
+    });
+
+    it("keeps the filter button beside the tabs, not in their scroller", () => {
+      render(
+        <ListControlBar
+          primaryTabs={fortyTabs}
+          filterButton={{ activeCount: 0, onClick: vi.fn() }}
+        />,
+      );
+
+      const button = screen.getByRole("button", { name: "Filter" });
+      expect(button.closest(".overflow-x-auto")).toBeNull();
+      expect(button).toHaveClass("shrink-0");
     });
 
     it("keeps the primary action outside the scroll track", () => {
@@ -521,7 +536,9 @@ describe("ListControlBar", () => {
       );
 
       const action = screen.getByRole("button", { name: "Add" });
-      const track = screen.getByRole("tablist").closest(".overflow-x-auto")!;
+      const track = screen
+        .getByRole("tablist")
+        .querySelector(".overflow-x-auto")!;
       // A scroller can carry its children out of reach; the primary action
       // must not live in one.
       expect(track.contains(action)).toBe(false);

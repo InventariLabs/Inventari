@@ -134,6 +134,11 @@ export async function seed(call) {
     name: "Yearly check",
     deadline: `${day(AHEAD)}T12:00:00Z`,
   }));
+  await one(
+    "/api/v1/organizations/my/invitation-code",
+    () => ({ role: "user", email: "new.colleague@example.com" }),
+    "/api/v1/organizations/my/invitations",
+  );
 
   const long = await seedLong({ call, list, shortItem: item });
   const empty = await seedEmpty({ call, list });

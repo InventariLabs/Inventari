@@ -124,7 +124,8 @@ const previewResponse: FocusModeResponse = {
     unchanged: ["core", "shopping_lists"],
     manual_kept: [],
     final_enabled_modules: ["core", "equipment", "shopping_lists"],
-    warnings: ["nutrition was disabled because it requires items"],
+    cascade_reasons: { nutrition: "items" },
+    warnings: ["nutrition will be disabled because it requires items."],
   },
 };
 
@@ -226,7 +227,7 @@ describe("FocusModeSettings", () => {
     });
 
     // The question carries the whole change: what switches off (chips plus
-    // the backend's cascade reason verbatim), what hides from navigation,
+    // the cascade's reason with the names the app shows), what hides from navigation,
     // and no renamed core labels — equipment declares no i18nOverrides, so
     // a renamed tab that does not carry the page under it would give one
     // concept two names.
@@ -239,8 +240,9 @@ describe("FocusModeSettings", () => {
     expect(dialog).toHaveTextContent("Inventory");
     expect(dialog).toHaveTextContent("Nutrition");
     expect(dialog).toHaveTextContent(
-      "nutrition was disabled because it requires items",
+      "The “Nutrition Info” module does not work without “Inventory”.",
     );
+    expect(dialog).not.toHaveTextContent("will be disabled because");
     expect(dialog).toHaveTextContent("Will hide from navigation");
     expect(dialog).toHaveTextContent("Shopping Lists");
     expect(dialog).not.toHaveTextContent("Will be renamed");

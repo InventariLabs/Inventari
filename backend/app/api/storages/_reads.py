@@ -379,6 +379,7 @@ async def get_storage_summary(
     return StorageLocationSummary(
         id=storage.id,
         name=storage.name,
+        description=storage.description,
         location_type=storage.location_type,
         usage=storage.usage,
         items_count=items_count,

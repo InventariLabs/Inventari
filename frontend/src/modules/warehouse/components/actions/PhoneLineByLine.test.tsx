@@ -8,10 +8,12 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
+import { findPhoneScanner, mockPhoneViewport } from "@/test/viewport";
 import type { ReceiptDraftLine } from "@/modules/warehouse/components/documentFormShared";
 import { formatDate } from "@/utils/formatters";
 import { PhoneLineByLine } from "./PhoneLineByLine";
@@ -117,6 +119,30 @@ describe("PhoneLineByLine", () => {
 
     expect(field).not.toHaveAttribute("aria-invalid", "true");
     expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
+  });
+
+  it("asks how many over the camera that fills the phone, and keeps it open", async () => {
+    mockPhoneViewport("(max-width: 639px)");
+    scan.mockResolvedValue({
+      status: "assigned",
+      label_code: "STM-1",
+      action: "show_quick_actions",
+      item: { id: "item-1", name: "Lean Quark", uom_id: "uom-pcs" },
+    });
+    const { onAdd } = renderEntry();
+    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+    const scanner = await findPhoneScanner();
+
+    act(() => camera.onCode("5901234123457"));
+    expect(
+      await within(scanner).findByLabelText(/How many.*Lean Quark/, {
+        selector: "input",
+      }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(scanner).getByRole("button", { name: /^Add/ }));
+
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(await findPhoneScanner()).toBe(scanner);
   });
 
   it("proposes two pieces when one product is read twice during its lookup", async () => {

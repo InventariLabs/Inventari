@@ -30,7 +30,7 @@ from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization, OrganizationInvitation
 from app.models.user import User
 from app.schemas.user import UserCreate
-from app.services._org_membership import join_organization
+from app.services._org_membership import create_invitation_code, join_organization
 from app.services.auth_service import AuthService
 
 pytestmark = [
@@ -200,3 +200,36 @@ class TestTwoRegistrationsWithOneCode:
             if not isinstance(org_id, BaseException) and org_id == door.host_org_id
         ]
         assert len(inside) == 1, landed
+
+
+class TestTwoInvitationsToOneAddress:
+    async def test_the_second_waits_and_renews_the_first(
+        self, real_async_db_session: AsyncSession
+    ):
+        door = await _door(real_async_db_session)
+        owner_id = await real_async_db_session.scalar(
+            select(OrganizationInvitation.created_by).where(
+                OrganizationInvitation.code == door.code
+            )
+        )
+        assert owner_id is not None
+        engine = create_async_engine(_async_test_url(), echo=False, poolclass=NullPool)
+        factory = async_sessionmaker(engine, class_=AsyncSession)
+
+        async def invite() -> str:
+            async with factory() as session:
+                issued = await create_invitation_code(
+                    session,
+                    door.host_org_id,
+                    owner_id,
+                    invited_email='anna@example.com',
+                )
+                await session.commit()
+                return issued['code']
+
+        try:
+            codes = await asyncio.gather(*(invite() for _ in range(4)))
+        finally:
+            await engine.dispose()
+
+        assert len(set(codes)) == 1

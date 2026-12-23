@@ -269,11 +269,69 @@ describe("ModuleSettingsPage — an enabled feature is not an unknown module", (
         ),
       ),
     );
-    renderPage("no-such-thing");
+    const setHeader = vi.fn();
+    renderPage("no-such-thing", setHeader);
     await waitFor(() => {
       expect(
         screen.getByText("There is no module by that name"),
       ).toBeInTheDocument();
+    });
+    // The address is not a name to title the page with, not even while loading.
+    expect(setHeader).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Module settings" }),
+    );
+    expect(setHeader).not.toHaveBeenCalledWith(
+      expect.objectContaining({ title: "no-such-thing" }),
+    );
+  });
+});
+
+describe("ModuleSettingsPage — a switched-off module without a settings form", () => {
+  beforeEach(() => {
+    // Signed out, the module list is a default install's, not the server's.
+    signInWith(["admin:access"]);
+    server.use(
+      http.get("/api/v1/modules/my", () =>
+        HttpResponse.json(["core", "items"]),
+      ),
+      http.get("/api/v1/modules/:name/settings", () =>
+        HttpResponse.json({ settings: {}, settings_schema: null }),
+      ),
+    );
+  });
+
+  // Nutrition owns no path of its own, Production does: neither may matter.
+  it.each([
+    ["maker", "Production"],
+    ["nutrition", "Nutrition Info"],
+  ])("says %s is off and where to enable it", async (name, label) => {
+    renderPage(name);
+
+    expect(
+      await screen.findByRole("heading", { name: "Module Not Enabled" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `The ${label} module is not enabled for your organization. Enable it on the Modules page to use it.`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Modules" })).toHaveAttribute(
+      "href",
+      "/apps",
+    );
+    expect(
+      screen.queryByText("This module has no settings"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("titles a module it has no translated name for by its identifier", async () => {
+    const setHeader = vi.fn();
+    renderPage("bee_keeping", setHeader);
+
+    await waitFor(() => {
+      expect(setHeader).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "bee_keeping" }),
+      );
     });
   });
 });

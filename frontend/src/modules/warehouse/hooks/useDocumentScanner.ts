@@ -394,6 +394,7 @@ export function useDocumentScanner({
     toggleTorch,
     restartCamera,
   } = useScanCamera({
+    open: scanOpen,
     onCodeScanned: handleCodeScanned,
   });
 

@@ -290,18 +290,19 @@ export function AuditTarget({
   row,
   t,
   onCopy,
-  placeTitle,
+  title,
 }: {
   row: AuditLogEntry;
   t: TFunction;
   onCopy: (id: string) => void;
-  /** A place's whole path, for a row whose own name is not enough. */
-  placeTitle?: string | null;
+  /** What the page calls the record, where the entry's own name is not
+      enough: a place's whole path, the category a rule is for. */
+  title?: string | null;
 }) {
   return (
     <div className="text-xs">
       <div className="text-on break-words max-w-[16rem]">
-        {placeTitle ?? targetLabel(row, t)}
+        {title ?? targetLabel(row, t)}
       </div>
       <div className="text-on-muted flex items-center gap-1 whitespace-nowrap">
         <span>{targetTypeLabel(targetKindOf(row), t)}</span>
@@ -591,7 +592,7 @@ export function AuditLogEntryCard({
   onCopy,
   t,
   titles,
-  placeTitle,
+  title,
 }: {
   row: AuditLogEntry;
   changes: AuditChange[];
@@ -603,7 +604,7 @@ export function AuditLogEntryCard({
   t: TFunction;
   /** A module's own names for its settings, when the entry is about them. */
   titles?: Record<string, string>;
-  placeTitle?: string | null;
+  title?: string | null;
 }) {
   return (
     <Card className="p-3 space-y-2" data-testid="audit-log-card">
@@ -614,7 +615,7 @@ export function AuditLogEntryCard({
         <Badge variant={actionVariant}>{actionLabel}</Badge>
       </div>
       <AuditActor row={row} t={t} />
-      <AuditTarget row={row} t={t} onCopy={onCopy} placeTitle={placeTitle} />
+      <AuditTarget row={row} t={t} onCopy={onCopy} title={title} />
       <div className="text-xs text-on-secondary">
         <AuditDetail
           row={row}

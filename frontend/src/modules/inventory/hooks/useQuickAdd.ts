@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { logger } from "@/utils/logger";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useAppMutation } from "@/lib/api/mutationFactory";
@@ -22,6 +22,11 @@ import { useItemForm, ItemFormData } from "./useItemForm";
 import { focusFirstInvalidField } from "../utils/focusFirstInvalidField";
 import { useMissingPicks } from "./useMissingPicks";
 import { useFormGuard } from "@/hooks/useFormGuard";
+import { batchFields, type ScannedBatch } from "../lib/scannedBatch";
+import {
+  lotDateConflictsFrom,
+  type LotDateConflict,
+} from "@/modules/shared/lib/lotDateConflicts";
 import type {
   Item,
   VisionExtractResult,
@@ -38,10 +43,20 @@ import {
   useScopedCategories,
 } from "@/modules/shared/hooks/useCategories";
 
+/** What the form saves: a scan's save also settles the date of a lot. */
+type QuickAddPayload = Partial<ItemCreate> &
+  Pick<
+    Partial<LabelAssignRequest>,
+    "lot_name" | "expiry_suggested" | "rejected_expiry_date"
+  >;
+
 interface UseQuickAddProps {
   labelCode?: string;
   initialStorageId?: string;
   initialData?: Partial<ItemFormData>;
+  /** What the scanned code says of the pack. Another object is another scan:
+   * its date and lot replace the fields, typed over or not. */
+  scanned?: ScannedBatch;
   contextTag?: string;
   onSuccess: (newItem?: Item) => void;
 }
@@ -100,6 +115,7 @@ export function useQuickAdd({
   labelCode,
   initialStorageId,
   initialData,
+  scanned,
   contextTag,
   onSuccess,
 }: UseQuickAddProps) {
@@ -155,6 +171,12 @@ export function useQuickAdd({
       lastCategoryId,
     });
 
+  /** The lot on record with another date, and the save waiting on it. */
+  const [lotDateQuestion, setLotDateQuestion] = useState<{
+    conflict: LotDateConflict;
+    payload: QuickAddPayload;
+  } | null>(null);
+
   const pendingFiles = useRef<Record<string, File>>({});
   const pendingImage = useRef<File | null>(null);
 
@@ -170,7 +192,7 @@ export function useQuickAdd({
   };
 
   const assignMutation = useAppMutation(
-    (data: Partial<ItemCreate>) =>
+    (data: QuickAddPayload) =>
       labelCode
         ? labelsApi.assign(labelCode, data as LabelAssignRequest)
         : itemsApi.create(data as ItemCreate),
@@ -231,7 +253,12 @@ export function useQuickAdd({
       onSuccess(newItem);
     },
     {
-      onError: (error: unknown) => {
+      onError: (error: unknown, payload) => {
+        const [conflict] = lotDateConflictsFrom(error);
+        if (conflict) {
+          setLotDateQuestion({ conflict, payload });
+          return;
+        }
         // show a friendly, localized message via the shared mapper
         // instead of the raw pydantic `${loc}: ${msg}` (e.g.
         // "body.quantity: ensure this value is greater than 0") —
@@ -268,6 +295,7 @@ export function useQuickAdd({
 
     return {
       ...initialData,
+      ...batchFields(scanned, initialData?.expiry_date),
       name: initialData?.name || "",
       brand: initialData?.brand || "",
       location_id:
@@ -280,6 +308,7 @@ export function useQuickAdd({
     };
   }, [
     initialData,
+    scanned,
     initialStorageId,
     storageContext?.id,
     rememberedStorageId,
@@ -303,13 +332,40 @@ export function useQuickAdd({
     pendingUnitChoice,
     resolveUnitChoice,
     storageOffered,
+    proposedExpiry,
   } = useItemForm({
     initialData: memoizedInitialData,
     categories: allCategories,
     storageScope: QUICK_ADD_STORAGE_SCOPE,
     keepStorageId: initialStorageId ?? null,
-    onSubmit: (data) => assignMutation.mutate(data),
+    scanned,
+    onSubmit: (data: QuickAddPayload) =>
+      assignMutation.mutate(
+        data.lot_name &&
+          !scanned?.expiryDate &&
+          data.expiry_date === proposedExpiry.current
+          ? { ...data, expiry_suggested: true }
+          : data,
+      ),
   });
+
+  const writtenScan = useRef(scanned);
+  useEffect(() => {
+    if (writtenScan.current === scanned) return;
+    writtenScan.current = scanned;
+    setFormData((prev) => ({ ...prev, ...batchFields(scanned) }));
+  }, [scanned, setFormData]);
+
+  const answerLotDate = (chosen: string, rejected: string) => {
+    if (!lotDateQuestion) return;
+    setLotDateQuestion(null);
+    setFormData((prev) => ({ ...prev, expiry_date: chosen }));
+    assignMutation.mutate({
+      ...lotDateQuestion.payload,
+      expiry_date: chosen,
+      rejected_expiry_date: rejected,
+    });
+  };
 
   // Both consumers of this hook sit in front of the same gate — the
   // add-product page and QuickAddModal — so the registration lives here,
@@ -463,6 +519,9 @@ export function useQuickAdd({
     templateUnit,
     pendingUnitChoice,
     resolveUnitChoice,
+    lotDateConflict: lotDateQuestion?.conflict ?? null,
+    answerLotDate,
+    dismissLotDate: () => setLotDateQuestion(null),
     isAnalyzing,
     imagePreview,
     setImagePreview,

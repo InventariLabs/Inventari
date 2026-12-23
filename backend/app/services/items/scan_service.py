@@ -13,6 +13,7 @@ from app.core.datetimes import parse_iso_date
 from app.core.deps import require_org
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import (
+    LotExpiryConflictError,
     ServiceRejectionError,
 )
 from app.core.logging import get_logger
@@ -23,12 +24,14 @@ from app.models.label_pool import LabelPool
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.schemas.label_pool import LabelAssignRequest
+from app.services._stock_lot_ops import get_lot_by_name_async, set_lot_expiry_async
 from app.services.items._quota import check_item_quota_async
 from app.services.items._stock_quant import (
     apply_quantity_change_async,
     lock_record_stock_async,
     stock_figures,
 )
+from app.services.items._template import find_template_async
 from app.services.items.history import log_history_async
 
 logger = get_logger(__name__)
@@ -104,13 +107,65 @@ def _parse_iso_date(value: str | None, field: str) -> date | None:
     return parsed
 
 
+async def _settle_known_lot_async(
+    db: AsyncSession,
+    org_id: UUID,
+    data: LabelAssignRequest,
+    code: str | None,
+    stated: date | None,
+    user_id: UUID,
+) -> tuple[UUID | None, date | None]:
+    """The batch the goods name, if it is on record, and the date they get.
+
+    The rule every receipt follows: goods that state no date take the batch's,
+    and a date other than the batch's is a person's to settle. The answer is
+    written on the batch, which moves its other records with it.
+    """
+    if not data.lot_name:
+        return None, stated
+    template = await find_template_async(
+        db, org_id, name=data.name, barcode=code, brand=data.brand
+    )
+    lot = template and await get_lot_by_name_async(
+        db, org_id, template.id, data.lot_name
+    )
+    if not template or not lot:
+        return None, stated
+    if stated is None or data.expiry_suggested:
+        return lot.id, lot.expiry_date
+    if data.rejected_expiry_date:
+        await set_lot_expiry_async(
+            db,
+            org_id,
+            lot.id,
+            stated,
+            rejected_expiry_date=data.rejected_expiry_date,
+            user_id=user_id,
+        )
+    elif lot.expiry_date and lot.expiry_date != stated:
+        raise LotExpiryConflictError(
+            [
+                {
+                    'product': template.name,
+                    'lot_name': lot.name,
+                    'expiry_date': stated.isoformat(),
+                    'known_expiry_date': lot.expiry_date.isoformat(),
+                }
+            ]
+        )
+    return lot.id, stated
+
+
 async def _find_existing_item_by_barcode(
     db: AsyncSession,
     barcode: str,
     data: LabelAssignRequest,
     expiry_date_obj: date | None,
+    lot_id: UUID | None,
 ) -> Item | None:
-    """Return the existing non-deleted item matching (code, location, expiry) — if any.
+    """The non-deleted item matching (code, location, expiry, batch) — if any.
+
+    Goods that name no batch do not land in a record of one.
 
     The code a scan carries lives on the product's catalogue row while the
     record stays bare (``_product_code`` owns that decision), so asking
@@ -133,6 +188,7 @@ async def _find_existing_item_by_barcode(
             .where(
                 Item.storage_location_id == data.location_id,
                 Item.expiry_date == expiry_date_obj,
+                Item.lot_id.is_not_distinct_from(lot_id),
                 Item.is_deleted.is_(False),
                 or_(
                     Item.barcode == barcode,
@@ -276,6 +332,7 @@ async def _create_new_item(
             'via_vision_ai': bool(data.metadata),
         },
         label_code=label.short_code if label else None,
+        lot_name=data.lot_name or None,
     )
 
     if label:
@@ -302,10 +359,15 @@ async def assign_label_or_barcode(
     expiry_date_obj = _parse_iso_date(data.expiry_date, 'expiry_date')
     freeze_date_obj = _parse_iso_date(data.freeze_date, 'freeze_date')
 
+    lot_id, expiry_date_obj = await _settle_known_lot_async(
+        db, org_id, data, barcode or data.barcode, expiry_date_obj, current_user.id
+    )
+
     existing_item: Item | None = None
-    if barcode:
+    # A batch not on record yet has no record to add to.
+    if barcode and (lot_id or not data.lot_name):
         existing_item = await _find_existing_item_by_barcode(
-            db, barcode, data, expiry_date_obj
+            db, barcode, data, expiry_date_obj, lot_id
         )
 
     if existing_item:

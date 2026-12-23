@@ -284,7 +284,7 @@ export default function CalendarPage() {
               {/* A size container, so a group title can take the visible width
                   as its limit while the grid under it is wider. */}
               <div ref={scrollHostRef} className="[container-type:inline-size]">
-                <ScrollRow>
+                <ScrollRow arrows={false}>
                   <div className="min-w-[980px]">
                     <div className="flex border-b border-border">
                       <div

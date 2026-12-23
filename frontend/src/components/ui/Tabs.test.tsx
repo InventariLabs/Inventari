@@ -23,13 +23,46 @@ const bar = (props?: {
   );
 };
 
+/** The box inside the bar that its tabs scroll in. */
+const trackOf = (list: HTMLElement) =>
+  list.querySelector<HTMLElement>(".overflow-x-auto");
+
 describe("TabsList", () => {
   it("scrolls its own tabs by default", () => {
     render(bar());
     const list = screen.getByRole("tablist");
 
-    expect(list.className).toContain("overflow-x-auto");
+    expect(trackOf(list)).toContainElement(
+      screen.getByRole("tab", { name: "Second" }),
+    );
     expect(list.className).toContain("max-w-full");
+  });
+
+  it("stands an arrow at the end that hides tabs, beside the track", () => {
+    const wide = vi
+      .spyOn(Element.prototype, "scrollWidth", "get")
+      .mockReturnValue(500);
+    render(bar());
+
+    const list = screen.getByRole("tablist");
+    const arrow = list.querySelector('[data-scroll-arrow="end"]');
+    expect(arrow).toHaveAttribute("aria-hidden", "true");
+    expect(trackOf(list)).not.toContainElement(arrow as HTMLElement);
+    wide.mockRestore();
+  });
+
+  it("lays a column of tabs out as it is given, with no track", () => {
+    render(
+      <Tabs defaultValue="a" orientation="vertical">
+        <TabsList className="flex-col">
+          <TabsTrigger value="a">First</TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+
+    const list = screen.getByRole("tablist");
+    expect(trackOf(list)).toBeNull();
+    expect(screen.getByRole("tab").parentElement).toBe(list);
   });
 
   /**
@@ -47,18 +80,31 @@ describe("TabsList", () => {
 
   it("hides the scrollbar it scrolls with", () => {
     render(bar());
-    const list = screen.getByRole("tablist");
+    const track = trackOf(screen.getByRole("tablist"));
 
-    expect(list.className).toContain("[scrollbar-width:none]");
-    expect(list.className).toContain("[&::-webkit-scrollbar]:hidden");
+    expect(track).toHaveClass(
+      "[scrollbar-width:none]",
+      "[&::-webkit-scrollbar]:hidden",
+    );
+  });
+
+  /**
+   * jsdom lays nothing out, so what is pinned is what gives `flex-1` triggers
+   * something to share: a track as wide as the bar, not as wide as the tabs.
+   */
+  it("fills a bar made wider than its tabs, and centres them in it", () => {
+    render(bar({ className: "w-full" }));
+
+    expect(trackOf(screen.getByRole("tablist"))).toHaveClass(
+      "flex-auto",
+      "[justify-content:safe_center]",
+    );
   });
 
   it("lets a caller opt out", () => {
     render(bar({ scrollable: false }));
 
-    expect(screen.getByRole("tablist").className).not.toContain(
-      "overflow-x-auto",
-    );
+    expect(trackOf(screen.getByRole("tablist"))).toBeNull();
   });
 
   /**
@@ -72,7 +118,7 @@ describe("TabsList", () => {
     const list = screen.getByRole("tablist");
     expect(list.className).toContain("flex-wrap");
     expect(list.className).toContain("justify-start");
-    expect(list.className).not.toContain("overflow-x-auto");
+    expect(trackOf(list)).toBeNull();
     expect(list.className).not.toContain("[justify-content:safe_center]");
   });
 
@@ -318,18 +364,18 @@ describe("TabsList — the open tab is on screen", () => {
     lay();
     render(strip("sales"));
 
-    // 450 is the tab's right edge; 24 more keeps it off the strip's edge.
-    expect(screen.getByRole("tablist").scrollLeft).toBe(84);
+    // 450 is the tab's right edge; 56 more keeps it clear of the arrow.
+    expect(trackOf(screen.getByRole("tablist"))!.scrollLeft).toBe(116);
   });
 
   it("follows the selection, and leaves the reader's scrolling be", () => {
     lay();
     const { rerender } = render(strip("data"));
-    const list = screen.getByRole("tablist");
+    const list = trackOf(screen.getByRole("tablist"))!;
     expect(list.scrollLeft).toBe(0);
 
     rerender(strip("sales"));
-    expect(list.scrollLeft).toBe(84);
+    expect(list.scrollLeft).toBe(116);
 
     list.scrollLeft = 10;
     rerender(strip("sales"));

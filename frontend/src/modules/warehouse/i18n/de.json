@@ -1345,7 +1345,7 @@
       },
       "storage": "Lagerort",
       "codes": {
-        "nothingToNumber": "Hier liegen noch keine Lagerplätze darunter, es gibt also nichts zu nummerieren.",
+        "nothingToNumber": "Die Vorlage nummeriert nur die Lagerorte darin, und „{{name}}“ enthält noch keine.",
         "title": "Lagerortcodes",
         "tree": "Die Orte in diesem Lager erhalten ihre Codes Ebene für Ebene: {{examples}}. Das Lager selbst behält seinen eigenen Code.",
         "random": "Zufällige Codes nach {{prefix}}, etwa {{prefix}}-7KQ2.",
@@ -1609,6 +1609,8 @@
     "close": "Scans verwerfen",
     "closeTitle": "Die Scans dieser Sitzung verwerfen?",
     "closeMessage": "Beim Verwerfen werden alle in der Sitzung erfassten Scans zurückgesetzt. Das lässt sich nicht rückgängig machen.",
+    "closeOthers_one": "Auch die Scans von {{count}} weiteren Dokument aus derselben Sitzung werden verworfen.",
+    "closeOthers_other": "Auch die Scans von {{count}} weiteren Dokumenten aus derselben Sitzung werden verworfen.",
     "takeOver": "Sitzung von {{owner}} übernehmen und fortsetzen",
     "continueOwn": "Diese Sitzung fortsetzen",
     "discardAndStart": "Scans von {{owner}} verwerfen und neu beginnen",
@@ -2412,11 +2414,31 @@
     "guardName": "Der Wareneingang",
     "phone": {
       "hint": "Jedes Produkt wird mit der Kamera oder einem Scanner gescannt und einzeln gezählt. Was nicht gekommen ist, bleibt in der Bestellung erwartet.",
-      "start": "Position für Position annehmen",
       "starting": "Wareneingang wird geöffnet…",
-      "noOrder": "Nichts wurde bestellt: Scannen Sie jedes eingetroffene Produkt oder suchen Sie es nach Namen und stellen Sie ein, wie viel gekommen ist. Danach wird jedes am vorgeschlagenen Platz eingelagert.",
       "extra": "Ist etwas gekommen, das nicht in der Bestellung steht? Scannen Sie es oder suchen Sie es nach Namen und stellen Sie ein, wie viel gekommen ist; es wird mit der bestellten Ware angenommen.",
-      "onOrder": "{{product}} steht in der Bestellung: Zählen Sie es, sobald die Annahme beginnt."
+      "onOrder": "{{product}} steht in der Bestellung: Zählen Sie es, sobald die Annahme beginnt.",
+      "typeName": "Name eingeben",
+      "scannerTitle": "Wareneingang",
+      "products_one": "{{count}} Produkt",
+      "products_other": "{{count}} Produkte",
+      "added": "Zum Wareneingang hinzugefügt",
+      "alreadyListed": "Steht schon auf der Liste: Stellen Sie ein, wie viel angekommen ist",
+      "countMissing": "Stellen Sie ein, wie viel angekommen ist",
+      "howMany": "Angekommene Menge",
+      "done": "Fertig",
+      "scanNext": "Sie können gleich das nächste Produkt scannen",
+      "notAdded": "Was gerade noch hinzugefügt wurde, steht nicht auf dem Wareneingang. Scannen Sie es erneut oder geben Sie den Namen ein.",
+      "unknownTitle": "Dieses Produkt gibt es bei Ihnen noch nicht",
+      "unknownCode": "Code {{code}}",
+      "productName": "Produktname",
+      "nameMissing": "Geben Sie den Produktnamen ein.",
+      "skip": "Überspringen",
+      "addProduct": "Hinzufügen",
+      "lotFromCode": "Charge und Haltbarkeit sind aus dem Code übernommen",
+      "lot": "Charge {{lot}}",
+      "expires": "haltbar bis {{date}}",
+      "receiveLines_one": "{{count}} Position annehmen",
+      "receiveLines_other": "{{count}} Positionen annehmen"
     },
     "unpricedLines": "Positionen ohne Preis: {{total}}. Sie werden ohne Wert gebucht und fehlen in den Summen des Belegregisters.",
     "addLot": "Weitere Charge hinzufügen",
@@ -2601,11 +2623,5 @@
     "submit": "Verkauf buchen",
     "settled": "Verkauf als {{number}} gebucht",
     "failed": "Die Abrechnung konnte nicht gebucht werden"
-  },
-  "lotDate": {
-    "title": "Welches Verfallsdatum stimmt?",
-    "message": "Die Charge {{lot}} von {{product}} ist bereits mit dem Verfallsdatum {{known}} erfasst. Diese Lieferung nennt {{stated}}. Die Charge erhält das Datum, das Sie wählen.",
-    "keep": "{{date}} behalten",
-    "change": "Auf {{date}} ändern"
   }
 }

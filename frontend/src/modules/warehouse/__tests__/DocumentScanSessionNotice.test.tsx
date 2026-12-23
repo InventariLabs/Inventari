@@ -45,6 +45,7 @@ function session(kind: DocumentScanSession["kind"]): DocumentScanSession {
     assigned_to: "user-1",
     doneLines: 2,
     totalLines: 3,
+    otherDocuments: 0,
     skippedLines: 0,
     nothingCounted: false,
     shortLines: [],
@@ -193,6 +194,18 @@ describe("DocumentScanSessionNotice", () => {
 
     expect(onResumePicking).toHaveBeenCalledTimes(1);
     expect(onResumeReceiving).not.toHaveBeenCalled();
+  });
+
+  it("says that discarding a shared session drops the other documents' scans", async () => {
+    renderNotice("picking", { otherDocuments: 2 });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Discard scans" }),
+    );
+
+    expect(screen.getByRole("alertdialog")).toHaveTextContent(
+      "The scans of 2 other documents picked in the same session are discarded too.",
+    );
   });
 
   it("asks before it closes the session, and closes nothing on cancel", async () => {

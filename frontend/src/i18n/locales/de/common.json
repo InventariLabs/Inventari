@@ -360,6 +360,7 @@
       "diffTitle": "Was sich ändert",
       "diffDisable": "Wird ausgeschaltet",
       "reasons": "Gründe",
+      "reasonRequires": "Das Modul „{{name}}“ funktioniert nicht ohne das Modul „{{required}}“.",
       "diffEnableBackground": "Werden im Hintergrund aktiviert",
       "diffEnableBackgroundHint": "Werden wieder ausgeschaltet, sobald Sie alle Module zeigen. Ihre Daten bleiben erhalten; schalten Sie das Modul wieder ein, um sie zu sehen.",
       "diffHide": "Wird in der Navigation ausgeblendet",
@@ -535,6 +536,7 @@
         "module_name": "Modul",
         "name": "Name",
         "new_status": "Neuer Status",
+        "note": "Notiz",
         "notes": "Notizen",
         "not_delivered": "Nicht geliefert",
         "number": "Nummer",
@@ -1106,7 +1108,8 @@
       "saved": "Einstellungen gespeichert",
       "guardName": "Die Moduleinstellungen",
       "saveFailed": "Die Einstellungen konnten nicht gespeichert werden.",
-      "offHint": "Solange es nicht aktiviert ist, wirkt sich hier nichts aus."
+      "offHint": "Solange es nicht aktiviert ist, wirkt sich hier nichts aus.",
+      "enableHint": "Aktivieren Sie es auf der Seite „Module“, um es zu nutzen."
     },
     "modules": {
       "openAppStore": "Module öffnen"
@@ -1319,10 +1322,11 @@
       "lowProducts_one": "{{count}} Produkt mit niedrigem Bestand",
       "lowProducts_other": "{{count}} Produkte mit niedrigem Bestand",
       "quiet": "Alles unter Kontrolle",
+      "emptyHint": "Sobald es Produkte gibt, steht hier, was Aufmerksamkeit braucht.",
       "unavailable": "Was Aufmerksamkeit braucht, konnte nicht geladen werden — das ist keine Entwarnung.",
       "summaryInAll": "Insgesamt: {{summary}}",
-      "cardShown_one": "{{shown}} von {{count}} Datensatz auf dieser Karte",
-      "cardShown_other": "{{shown}} von {{count}} Datensätzen auf dieser Karte",
+      "cardShown_one": "{{shown}} von {{count}} Position auf dieser Karte",
+      "cardShown_other": "{{shown}} von {{count}} Positionen auf dieser Karte",
       "showAll_one": "Alle {{count}} anzeigen",
       "showAll_other": "Alle {{count}} anzeigen"
     },
@@ -1431,8 +1435,8 @@
     "matchedByBrand": "Treffer über Marke: {{value}}",
     "matchedByCode": "Treffer über Code: {{value}}",
     "matchedBySerial": "Treffer über Seriennummer: {{value}}",
-    "productTotal_one": "{{amount}} in {{count}} Datensatz",
-    "productTotal_other": "{{amount}} in {{count}} Datensätzen",
+    "productTotal_one": "{{amount}} in {{count}} Position",
+    "productTotal_other": "{{amount}} in {{count}} Positionen",
     "searchFailed": "Die Suche ist fehlgeschlagen, daher kann die Liste unvollständig sein. Versuchen Sie es erneut.",
     "searchForbidden": "Ihr Konto kann nicht alles durchsuchen, daher kann die Liste unvollständig sein. Bitten Sie eine Administratorin oder einen Administrator Ihrer Organisation um Zugriff.",
     "typeMore": "Geben Sie mindestens 2 Zeichen ein, um zu suchen",

@@ -360,6 +360,7 @@
       "diffTitle": "What will change",
       "diffDisable": "Will switch off",
       "reasons": "Reasons",
+      "reasonRequires": "The “{{name}}” module does not work without “{{required}}”.",
       "diffEnableBackground": "Will switch on in the background",
       "diffEnableBackgroundHint": "Switched off again when you show all modules. Your data is kept; enable the module again to see it.",
       "diffHide": "Will hide from navigation",
@@ -535,6 +536,7 @@
         "module_name": "Module",
         "name": "Name",
         "new_status": "New status",
+        "note": "Note",
         "notes": "Notes",
         "not_delivered": "Not delivered",
         "number": "Number",
@@ -1106,7 +1108,8 @@
       "saved": "Settings saved",
       "guardName": "The module settings",
       "saveFailed": "The settings could not be saved.",
-      "offHint": "Nothing here takes effect until it is."
+      "offHint": "Nothing here takes effect until it is.",
+      "enableHint": "Enable it on the Modules page to use it."
     },
     "modules": {
       "openAppStore": "Open Modules"
@@ -1319,10 +1322,11 @@
       "lowProducts_one": "{{count}} product low on stock",
       "lowProducts_other": "{{count}} products low on stock",
       "quiet": "All under control",
+      "emptyHint": "What needs attention will show here once there are products.",
       "unavailable": "What needs attention could not be loaded, so this is not an all-clear.",
       "summaryInAll": "In all: {{summary}}",
-      "cardShown_one": "{{shown}} of {{count}} record on this card",
-      "cardShown_other": "{{shown}} of {{count}} records on this card",
+      "cardShown_one": "{{shown}} of {{count}} position on this card",
+      "cardShown_other": "{{shown}} of {{count}} positions on this card",
       "showAll_one": "Show all {{count}}",
       "showAll_other": "Show all {{count}}"
     },
@@ -1431,8 +1435,8 @@
     "matchedByBrand": "matched on brand: {{value}}",
     "matchedByCode": "matched on code: {{value}}",
     "matchedBySerial": "matched on serial number: {{value}}",
-    "productTotal_one": "{{amount}} in {{count}} record",
-    "productTotal_other": "{{amount}} in {{count}} records",
+    "productTotal_one": "{{amount}} in {{count}} position",
+    "productTotal_other": "{{amount}} in {{count}} positions",
     "searchFailed": "The search failed, so this list may be incomplete. Try again.",
     "searchForbidden": "Your account cannot search all of this, so the list may be incomplete. Ask an administrator of your organization for access.",
     "typeMore": "Type at least 2 characters to search",

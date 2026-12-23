@@ -5,6 +5,38 @@ import type { ItemFormData } from "./useItemForm";
 /** The largest unit weight or volume the server stores; the smallest is 0. */
 export const MEASURE_MAX = 99_999_999;
 
+/** What is wrong with a value as it stands in its field, whatever the rest of
+ * the form holds: said while it is typed, and again when a save is refused. */
+export function typedValueError(
+  key: string,
+  value: unknown,
+  t: TFunction<["items", "common"]>,
+): string | undefined {
+  if (key === "name" && !String(value ?? "").trim()) {
+    return t("items:validation.nameRequired");
+  }
+  // The ranges are checked here as well as stated on the input: a Save button
+  // that calls the submit itself never runs the browser's check.
+  if ((key === "quantity" || key === "weight") && Number(value) < 0) {
+    return t("common:nativeValidation.rangeUnderflow", { min: 0 });
+  }
+  if (key === "weight" && Number(value) > MEASURE_MAX) {
+    return t("common:nativeValidation.rangeOverflow", { max: MEASURE_MAX });
+  }
+  return undefined;
+}
+
+/** Labels of the fields a new product cannot be added without, still empty. */
+export function missingProductFields(
+  formData: ItemFormData,
+  t: TFunction<["items", "common"]>,
+): string[] {
+  const missing: string[] = [];
+  if (!formData.name?.trim()) missing.push(t("items:itemName"));
+  if (!formData.location_id) missing.push(t("items:itemStorage"));
+  return missing;
+}
+
 /** The errors the field definitions' rules find, keyed the way the fields are. */
 export function fieldRuleErrors(
   fieldDefinitions: FieldDefinition[],
@@ -22,17 +54,10 @@ export function fieldRuleErrors(
         errors[field.key] = t("common:labels.required");
       }
     });
-  // The unit weight's range is checked here as well as stated on the input: a
-  // Save button that calls the submit itself never runs the browser's check.
-  if (fieldDefinitions.some((f) => f.key === "weight" && f.visible)) {
-    const weight = Number(formData.weight);
-    if (weight < 0) {
-      errors.weight = t("common:nativeValidation.rangeUnderflow", { min: 0 });
-    } else if (weight > MEASURE_MAX) {
-      errors.weight = t("common:nativeValidation.rangeOverflow", {
-        max: MEASURE_MAX,
-      });
-    }
+  for (const key of ["quantity", "weight"] as const) {
+    if (!fieldDefinitions.some((f) => f.key === key && f.visible)) continue;
+    const error = typedValueError(key, formData[key], t);
+    if (error) errors[key] = error;
   }
   return errors;
 }

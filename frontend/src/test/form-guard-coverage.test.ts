@@ -174,6 +174,8 @@ const ALLOWED_BARE: Record<string, string> = {
   "src/modules/shared/components/BarcodeLabelSheet.tsx":
     "BARE: print settings for a preview — a size, copies and one switch, each starting at a default; nothing typed outlives the download, and a preset click restores the size. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
   // ── Dialog forms recorded bare (the palette reaches over them) ────────
+  "src/modules/equipment/components/BulkEditDialogs.tsx":
+    "BARE: three short dialogs in one file — a status, a place, or a person with an optional return day — so no reader meets all four fields at once. The answer is given again in a few taps, and Cancel or Escape closes at once on purpose. Recorded bare, not exempt — the palette reaches the gate over these dialogs.",
   "src/modules/equipment/components/ImportEquipmentModal.tsx":
     "BARE: an import preview over parsed rows; the reader's work is the mapping fields, and its dirty shape is its own decision. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/inventory/components/items/BulkEditModal.tsx":

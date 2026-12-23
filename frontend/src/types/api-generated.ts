@@ -19309,8 +19309,10 @@ export interface components {
          * @description The planned enabled-set delta for entering single-module focus mode.
          *
          *     Mirrors the profile-switch diff: ``disable``/``cascade_disable`` are what
-         *     switches off (with the cascade naming its reason in ``warnings``), and
-         *     ``final_enabled_modules`` is the enabled set the mode settles on.
+         *     switches off, ``cascade_reasons`` maps each module of the cascade to the
+         *     module it requires that goes away (``warnings`` says the same as English
+         *     text with technical names), and ``final_enabled_modules`` is the enabled
+         *     set the mode settles on.
          */
         FocusModeDiff: {
             /** Focus Module */
@@ -19321,6 +19323,10 @@ export interface components {
             disable: string[];
             /** Cascade Disable */
             cascade_disable: string[];
+            /** Cascade Reasons */
+            cascade_reasons: {
+                [key: string]: string;
+            };
             /** Disable All */
             disable_all: string[];
             /** Unchanged */
@@ -21468,6 +21474,12 @@ export interface components {
             expiry_date?: string | null;
             /** Freeze Date */
             freeze_date?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
             /** Image Url */
             image_url?: string | null;
             /** Metadata */
@@ -21771,6 +21783,15 @@ export interface components {
             } | null;
             /** Document Mode */
             document_mode?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
+            /**
+             * Lot Unclear
+             * @default false
+             */
+            lot_unclear: boolean;
         };
         /** LabelUnassignResponse */
         LabelUnassignResponse: {
@@ -34372,6 +34393,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Description */
+            description?: string | null;
             /** Parent Id */
             parent_id?: string | null;
             /** Short Code */

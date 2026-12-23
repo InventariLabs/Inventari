@@ -58,6 +58,21 @@ test.describe("Documents — paste import", () => {
       .getByRole("button", { name: /import lines/i })
       .click({ timeout: 10000 });
 
+    // The two sources share the whole bar, so each is a wide target.
+    const bar = page
+      .getByRole("dialog", { name: /import lines/i })
+      .getByRole("tablist");
+    // Layout widths: the sheet may still be scaling in.
+    const unused = await bar.evaluate((el) =>
+      Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]')).reduce(
+        (left, tab) => left - tab.offsetWidth,
+        el.clientWidth,
+      ),
+    );
+    expect(unused, "only the bar's own padding is left").toBeLessThanOrEqual(
+      13,
+    );
+
     // Switch to the paste tab.
     await page.getByRole("tab", { name: /paste from clipboard/i }).click();
 

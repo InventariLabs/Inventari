@@ -21,7 +21,7 @@ import WmsReceivingSummary from "./WmsReceivingSummary";
 import WmsShortReceiveDialog from "./WmsShortReceiveDialog";
 import WmsLotExpiryDialog from "./WmsLotExpiryDialog";
 import WmsLotPartsSheet from "./WmsLotPartsSheet";
-import LotDateQuestion from "../LotDateQuestion";
+import LotDateQuestion from "@/modules/shared/components/LotDateQuestion";
 import { announceScanResult, receivingRefusal } from "./announceScanResult";
 import { buzzRefusal } from "../refusalBuzz";
 import type {

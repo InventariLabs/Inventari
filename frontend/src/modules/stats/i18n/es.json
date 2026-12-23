@@ -100,6 +100,7 @@
       },
       "batch": "Lote {{lot}}",
       "noAlerts": "Sin alertas - ¡su inventario se ve bien!",
+      "noOtherAlerts": "Sin más alertas.",
       "noData": "Aún no hay nada que revisar — añade artículos y llegarán los avisos"
     },
     "forecast": {
@@ -148,7 +149,7 @@
   "health": {
     "title": "Control de salud del inventario",
     "needsAttention": "Requiere atención",
-    "needsAttentionHint": "Existencias vencidas o próximas a vencer, y todas las de productos con stock bajo.",
+    "needsAttentionHint": "Posiciones vencidas o próximas a vencer, y todas las de productos con stock bajo. El resumen del inventario muestra el mismo número.",
     "runningLow": "Agotándose",
     "runningLowHint": "Productos en su umbral o por debajo. Sus existencias también cuentan en «Requiere atención».",
     "totalValue": "Valor estimado",

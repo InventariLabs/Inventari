@@ -293,6 +293,30 @@ describe("FinishRunAction", () => {
     },
   );
 
+  it("says what the button waits for: a quantity, and one above zero", () => {
+    render(<FinishRunAction order={order} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    const field = screen.getByTestId("maker-finish-actual-qty-input");
+    const finish = within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "Finish batch",
+    });
+    expect(finish).toBeDisabled();
+    expect(finish).toHaveAccessibleDescription(
+      "Fill in: How much the whole batch made.",
+    );
+
+    fireEvent.change(field, { target: { value: "-3" } });
+    expect(finish).toBeDisabled();
+    expect(finish).not.toHaveAccessibleDescription();
+    expect(field).toHaveAccessibleDescription(
+      "Enter a quantity greater than zero.",
+    );
+
+    fireEvent.change(field, { target: { value: "9" } });
+    expect(finish).toBeEnabled();
+    expect(field).not.toHaveAccessibleDescription();
+  });
+
   it("leaves the quantity out after portions, saying it is what they add up to", async () => {
     render(
       <FinishRunAction

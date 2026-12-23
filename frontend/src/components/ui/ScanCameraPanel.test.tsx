@@ -1,6 +1,8 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
+import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
 
 const torch = vi.hoisted(() => ({ available: true }));
 vi.mock("@/hooks/useTorchAvailable", () => ({
@@ -17,26 +19,32 @@ const base = {
   onClose: vi.fn(),
 };
 
-/** Where the panel's slot sits in the viewport, as the page scrolls. */
-function placeSlotAt(slot: HTMLElement, top: number) {
-  slot.getBoundingClientRect = () =>
-    ({ top, left: 12, width: 366, height: 300 }) as DOMRect;
-  act(() => {
-    window.dispatchEvent(new Event("scroll"));
-  });
-}
+const originalMatchMedia = window.matchMedia;
 
-describe("ScanCameraPanel", () => {
-  beforeEach(() => {
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes("max-width"),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    })) as unknown as typeof window.matchMedia;
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-    torch.available = true;
+beforeEach(() => {
+  window.matchMedia = vi.fn();
+});
+
+afterEach(() => {
+  window.matchMedia = originalMatchMedia;
+  vi.clearAllMocks();
+  torch.available = true;
+});
+
+describe("ScanCameraPanel from md up", () => {
+  beforeEach(() => mockWideViewport("(min-width: 768px)"));
+
+  it("stays a panel in the page and leaves the answer to the page", () => {
+    render(
+      <ScanCameraPanel {...base} status="3 products" onManualCode={vi.fn()}>
+        <p>Dates 500 g</p>
+      </ScanCameraPanel>,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.getElementById("qr-reader")).toBeInTheDocument();
+    expect(screen.queryByText("Dates 500 g")).toBeNull();
+    expect(screen.queryByText("3 products")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Type a code" })).toBeNull();
   });
 
   it("draws no torch button on a camera that has no torch", () => {
@@ -71,65 +79,88 @@ describe("ScanCameraPanel", () => {
     // The only button besides "close" is the torch.
     expect(within(videoBox).getAllByRole("button")).toHaveLength(1);
   });
+});
 
-  it("stays in the flow until the page scrolls it up to the app bar", () => {
-    const { container } = render(<ScanCameraPanel {...base} pinned />);
-    const slot = container.firstElementChild as HTMLElement;
-    const box = slot.firstElementChild as HTMLElement;
+describe("ScanCameraPanel on a phone", () => {
+  beforeEach(() => mockPhoneViewport());
 
-    placeSlotAt(slot, 300);
-    expect(box).not.toHaveClass("fixed");
+  const camera = () => screen.getByRole("dialog", { name: "Scanner" });
 
-    placeSlotAt(slot, 20);
-    expect(box).toHaveClass("fixed", "top-16");
-    expect(box.style.left).toBe("12px");
-    expect(box.style.width).toBe("366px");
-
-    placeSlotAt(slot, 300);
-    expect(box).not.toHaveClass("fixed");
-  });
-
-  it("never pins on a wide screen", () => {
-    window.matchMedia = vi.fn().mockImplementation(() => ({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    })) as unknown as typeof window.matchMedia;
-    const { container } = render(<ScanCameraPanel {...base} pinned />);
-    const slot = container.firstElementChild as HTMLElement;
-    placeSlotAt(slot, 20);
-    expect(slot.firstElementChild).not.toHaveClass("fixed");
-  });
-
-  it("does not pin unless asked", () => {
-    const { container } = render(<ScanCameraPanel {...base} />);
-    expect(container.firstElementChild).not.toHaveClass("fixed");
-  });
-
-  it("holds the box's height in the page flow while it is pinned, so the page below does not jump", () => {
-    let resized: () => void = () => {};
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(callback: () => void) {
-          resized = callback;
-        }
-        observe() {}
-        disconnect() {}
-      },
+  it("fills the screen, outside the page it was opened from", () => {
+    const { container } = render(
+      <main>
+        <ScanCameraPanel {...base} />
+      </main>,
     );
-    const { container } = render(<ScanCameraPanel {...base} pinned />);
-    const slot = container.firstElementChild as HTMLElement;
-    const box = slot.firstElementChild as HTMLElement;
-    Object.defineProperty(box, "offsetHeight", {
-      configurable: true,
-      value: 280,
-    });
-    act(() => resized());
+    expect(container).not.toContainElement(camera());
+    expect(camera().parentElement).toHaveClass("fixed", "inset-0");
+    expect(
+      within(camera()).getByText("Point the camera at the code"),
+    ).toBeVisible();
+  });
 
-    placeSlotAt(slot, 20);
+  it("keeps the torch, the way back and typing a code by hand", async () => {
+    const user = userEvent.setup();
+    const onManualCode = vi.fn();
+    render(<ScanCameraPanel {...base} onManualCode={onManualCode} />);
 
-    expect(slot.style.minHeight).toBe("280px");
-    vi.unstubAllGlobals();
+    await user.click(screen.getByRole("button", { name: "Turn the light on" }));
+    expect(base.onToggleTorch).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "Type a code" }));
+    await user.type(
+      await screen.findByTestId("manual-barcode-input"),
+      "5901234123457{Enter}",
+    );
+    expect(onManualCode).toHaveBeenCalledWith("5901234123457");
+
+    await user.click(screen.getByRole("button", { name: "Close camera view" }));
+    expect(base.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("says why the camera refused and offers to try again", async () => {
+    const user = userEvent.setup();
+    render(<ScanCameraPanel {...base} scannerError="Allow the camera" />);
+    expect(within(camera()).getByText("Allow the camera")).toBeVisible();
+    expect(document.getElementById("qr-reader")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(base.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers a code over the running camera, with the progress in sight", () => {
+    render(
+      <ScanCameraPanel
+        {...base}
+        status="3 products"
+        actions={<button type="button">Finish</button>}
+      >
+        <p>Dates 500 g</p>
+      </ScanCameraPanel>,
+    );
+    const answer = screen.getByTestId("scan-answer");
+    expect(within(answer).getByText("Dates 500 g")).toBeVisible();
+    expect(
+      within(answer).getByRole("button", { name: "Finish" }),
+    ).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("3 products");
+    expect(document.getElementById("qr-reader")).toBeInTheDocument();
+    expect(screen.queryByText("Point the camera at the code")).toBeNull();
+  });
+
+  it("gives the one reader to the camera opened last, and back when it closes", () => {
+    const pair = (second: boolean) => (
+      <>
+        <ScanCameraPanel {...base} status="session" />
+        <ScanCameraPanel {...base} open={second} status="lot" />
+      </>
+    );
+    const { rerender } = render(pair(true));
+    const readers = () => document.querySelectorAll("#qr-reader");
+    const holder = () => readers()[0].closest('[role="dialog"]') as HTMLElement;
+    expect(readers()).toHaveLength(1);
+    expect(holder()).toHaveTextContent("lot");
+    rerender(pair(false));
+    expect(readers()).toHaveLength(1);
+    expect(holder()).toHaveTextContent("session");
   });
 });

@@ -127,6 +127,7 @@ async def seed_order_and_link(
         select(OrderLinkOrder.id).where(OrderLinkOrder.organization_id == org.id)
     )
     if existing is None:
+        link.last_opened_at = link.last_used_at = order.created_at
         db.add(
             OrderLinkOrder(
                 organization_id=org.id,

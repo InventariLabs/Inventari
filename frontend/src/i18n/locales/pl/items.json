@@ -122,10 +122,10 @@
     "title": "Część produktów jest ukryta",
     "description": "Produkty należące do modułu nie trafiają na tę listę, dopóki opcja „Dane modułów na ogólnych listach” jest wyłączona. Włącz ją w Ustawieniach, aby zobaczyć wszystko na jednej liście.",
     "openSettings": "Otwórz ustawienia",
-    "inlineCount_one": "{{count}} rekord jest ukryty, bo „Dane modułów na ogólnych listach” są wyłączone.",
-    "inlineCount_few": "{{count}} rekordy są ukryte, bo „Dane modułów na ogólnych listach” są wyłączone.",
-    "inlineCount_many": "{{count}} rekordów jest ukrytych, bo „Dane modułów na ogólnych listach” są wyłączone.",
-    "inlineCount_other": "{{count}} rekordu jest ukryte, bo „Dane modułów na ogólnych listach” są wyłączone."
+    "inlineCount_one": "{{count}} pozycja jest ukryta, bo „Dane modułów na ogólnych listach” są wyłączone.",
+    "inlineCount_few": "{{count}} pozycje są ukryte, bo „Dane modułów na ogólnych listach” są wyłączone.",
+    "inlineCount_many": "{{count}} pozycji jest ukrytych, bo „Dane modułów na ogólnych listach” są wyłączone.",
+    "inlineCount_other": "{{count}} pozycji jest ukryte, bo „Dane modułów na ogólnych listach” są wyłączone."
   },
   "actions": {
     "edit": "Edytuj",
@@ -165,10 +165,10 @@
     "added_few": "Dodano {{count}} produkty.",
     "added_many": "Dodano {{count}} produktów.",
     "added_other": "Dodano {{count}} produktu.",
-    "addedToExisting_one": "{{count}} rekord dodany do produktu, który już masz. Widać go w liście jako osobny wiersz pod nazwą tego produktu.",
-    "addedToExisting_few": "{{count}} rekordy dodane do produktów, które już masz. Każdy widać w liście jako osobny wiersz pod nazwą tego produktu.",
-    "addedToExisting_many": "{{count}} rekordów dodanych do produktów, które już masz. Każdy widać w liście jako osobny wiersz pod nazwą tego produktu.",
-    "addedToExisting_other": "{{count}} rekordu dodanego do produktów, które już masz. Każdy widać w liście jako osobny wiersz pod nazwą tego produktu.",
+    "addedToExisting_one": "{{count}} pozycja dodana do produktu, który już masz. Widać ją w liście jako osobny wiersz pod nazwą tego produktu.",
+    "addedToExisting_few": "{{count}} pozycje dodane do produktów, które już masz. Każdą widać w liście jako osobny wiersz pod nazwą tego produktu.",
+    "addedToExisting_many": "{{count}} pozycji dodanych do produktów, które już masz. Każdą widać w liście jako osobny wiersz pod nazwą tego produktu.",
+    "addedToExisting_other": "{{count}} pozycji dodanej do produktów, które już masz. Każdą widać w liście jako osobny wiersz pod nazwą tego produktu.",
     "fields": {
       "name": "Nazwa produktu",
       "quantity": "Ilość",
@@ -458,6 +458,8 @@
     "internalCodeHint": "Kod wewnętrzny: obowiązuje tylko w firmie, która go nadała — nie dla towaru, który dalej sprzedają inne sklepy.",
     "sku": "SKU",
     "serial_number": "Numer seryjny",
+    "lot_name": "Partia",
+    "lotUnclearHint": "Kod nie pokazuje, gdzie kończy się numer partii, więc nie został wpisany. Przepisz go z opakowania.",
     "purchasePricePer": "Cena zakupu za 1 {{unit}}",
     "purchasePriceUnitHint": "Nie kwota zapłacona za całą ilość.",
     "purchasePriceCurrencyHint": "Zapisana cena jest w {{stored}}. Cena wpisana tutaj zostanie zapisana w {{current}} — kwoty nie są przeliczane.",
@@ -618,14 +620,14 @@
   "itemNotFound": "Produkt nie został znaleziony",
   "itemNotFoundDescription": "Szukany produkt został usunięty lub nigdy nie istniał.",
   "onlyLowStock": "Kończy się",
-  "recordsCount_one": "rekord",
-  "recordsCount_few": "rekordy",
-  "recordsCount_many": "rekordów",
-  "recordsCount_other": "rekordu",
+  "recordsCount_one": "pozycja",
+  "recordsCount_few": "pozycje",
+  "recordsCount_many": "pozycji",
+  "recordsCount_other": "pozycji",
   "ofProductsCount_one": "· {{count}} produkt",
-  "ofProductsCount_few": "· {{count}} produkty",
-  "ofProductsCount_many": "· {{count}} produktów",
-  "ofProductsCount_other": "· {{count}} produktu",
+  "ofProductsCount_few": "· {{count}} różne produkty",
+  "ofProductsCount_many": "· {{count}} różnych produktów",
+  "ofProductsCount_other": "· {{count}} różnego produktu",
   "stock": {
     "batch": "Partia {{name}}",
     "opened": "Otwarte",
@@ -769,5 +771,11 @@
     "frozenExpiryHint_many": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dni. Puste pole zostawia obecną datę.",
     "frozenExpiryHint_other": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dnia. Puste pole zostawia obecną datę."
   },
-  "loadFailed": "Nie udało się wczytać produktów."
+  "loadFailed": "Nie udało się wczytać produktów.",
+  "lotDate": {
+    "title": "Która data „ważne do” jest właściwa?",
+    "message": "Partia {{lot}} produktu {{product}} ma już zapisaną datę „ważne do” {{known}}. Nowy towar ma {{stated}}. Partia dostanie datę, którą wybierzesz.",
+    "keep": "Zostaw {{date}}",
+    "change": "Zmień na {{date}}"
+  }
 }

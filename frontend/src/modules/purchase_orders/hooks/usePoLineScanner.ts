@@ -113,7 +113,7 @@ export function usePoLineScanner({
     toggleTorch,
     restartCamera,
     setIsCameraActive,
-  } = useScanCamera({ onCodeScanned: handleCodeScanned });
+  } = useScanCamera({ open: scanOpen, onCodeScanned: handleCodeScanned });
 
   // The camera effect looks for #qr-reader when it starts, and the panel that
   // holds it is closed until the user opens it — so opening has to start the

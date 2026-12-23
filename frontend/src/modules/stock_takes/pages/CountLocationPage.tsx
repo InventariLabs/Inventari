@@ -17,6 +17,7 @@ import { useScanResolver } from "@/hooks/useScanResolver";
 import { extractApiError } from "@/lib/errors";
 import { useLocationSearch, useLocationsById } from "@/module-sdk";
 import { useDebounce } from "@/module-sdk";
+import { useCameraFillsScreen } from "@/module-sdk";
 import {
   CountLocationList,
   type CountablePlace,
@@ -126,6 +127,8 @@ export default function CountLocationPage() {
   );
   const [query, setQuery] = useState("");
   const [code, setCode] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const cameraFillsScreen = useCameraFillsScreen();
   const [blind, setBlind] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const {
@@ -150,6 +153,9 @@ export default function CountLocationPage() {
       if ("vibrate" in navigator) navigator.vibrate(100);
       setCode("");
       setSelectedId(result.location.id);
+      // The place answers the scan, and it stands on the page the phone's
+      // camera covers. On a wide screen the camera is beside it and stays.
+      if (cameraFillsScreen) setScanning(false);
       return true;
     },
   });
@@ -207,7 +213,11 @@ export default function CountLocationPage() {
               autoComplete="off"
             />
           </form>
-          <StockTakeScanCamera onCode={(scanned) => void resolve(scanned)} />
+          <StockTakeScanCamera
+            open={scanning}
+            onOpenChange={setScanning}
+            onCode={(scanned) => void resolve(scanned)}
+          />
         </Card>
       ) : (
         <p className="text-sm text-on-secondary">{t("count.introReadOnly")}</p>

@@ -56,6 +56,25 @@ class TestStorageModuleScope:
         assert 'Server Room' in names
         assert 'Walk-in Cooler' not in names
 
+    def test_a_row_carries_the_description_it_was_given(self, client, auth_headers):
+        room = _location(
+            client,
+            auth_headers,
+            'Server Room',
+            context_tag='equipment',
+            description='Second floor',
+        )
+
+        (row,) = client.get(
+            '/api/v1/locations?module_scope=equipment', headers=auth_headers
+        ).json()['items']
+        assert row['description'] == 'Second floor'
+
+        summary = client.get(
+            f'/api/v1/locations/{room["id"]}/summary', headers=auth_headers
+        ).json()
+        assert summary['description'] == 'Second floor'
+
     def test_module_owned_only_lists_the_places_the_general_list_hides(
         self, client, auth_headers
     ):
