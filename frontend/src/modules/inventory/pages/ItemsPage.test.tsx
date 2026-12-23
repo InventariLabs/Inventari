@@ -395,7 +395,7 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     // What is hidden and why; turning the switch on is the button's part, so a
     // reader who may not turn it on is never told to.
     expect(
-      await screen.findByText(/2 records are hidden/),
+      await screen.findByText(/2 records that belong to modules are hidden/),
     ).not.toHaveTextContent(/turn on/i);
     // And the pager's total says it is not the whole.
     expect(screen.getByText(/\(2 hidden\)/)).toBeInTheDocument();
@@ -555,7 +555,9 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     );
 
     expect(await screen.findByText("Visible Item")).toBeInTheDocument();
-    expect(screen.queryByText(/records are hidden/)).toBeNull();
+    expect(
+      screen.queryByText(/records that belong to modules are hidden/),
+    ).toBeNull();
   });
 
   /**
