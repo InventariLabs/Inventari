@@ -372,6 +372,20 @@ describe("CollectionDialogs", () => {
     expect(m.closeModal).toHaveBeenCalledTimes(1);
   });
 
+  it("can be closed from its corner and says the name is missing", () => {
+    const m = { ...base(), modal: { mode: "create" as const } };
+    render(<CollectionDialogs manager={m} t={t} />);
+    expect(screen.getByLabelText("Collection name")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
+    expect(
+      screen.getByRole("button", { name: "Save" }),
+    ).toHaveAccessibleDescription("Fill in: Name.");
+    fireEvent.click(screen.getByRole("button", { name: /close/i }));
+    expect(m.closeModal).toHaveBeenCalledTimes(1);
+  });
+
   it("titles the dialog for a rename", () => {
     const m = {
       ...base(),

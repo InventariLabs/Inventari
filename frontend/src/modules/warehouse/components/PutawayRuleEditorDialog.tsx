@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -14,7 +14,7 @@ import { InlineQueryError } from "@/components/ui/QueryResult";
 import { SheetActions } from "@/components/ui/Sheet";
 import { productTemplatesApi } from "@/lib/api/productTemplates";
 import type { CatalogueSearchResult } from "@/modules/warehouse/api/documents";
-import { useLocationsById } from "@/module-sdk";
+import { useLocationsById, MissingFieldsNote } from "@/module-sdk";
 import { LocationField } from "@/modules/warehouse/components/LocationField";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { usePutawayTargetStates } from "@/modules/warehouse/hooks/usePutawayTargetStates";
@@ -339,33 +339,24 @@ export function PutawayRuleEditorDialog({
     onDraftChange?.();
   };
 
-  // The server refuses a rule with no match key (`_validate_match_keys`), so
-  // the form does not offer one: a Create button that leads to a 400 makes
-  // the reader earn the refusal by pressing it.
+  // The server refuses a rule with no match key (`_validate_match_keys`) or no
+  // target, so the form does not offer one: a Create button that leads to a 400
+  // makes the reader earn the refusal by pressing it.
   const hasMatchKey = Boolean(
     form.product_template_id.trim() ||
     form.category_id.trim() ||
     form.context_tag.trim() ||
     form.location_type_code.trim(),
   );
+  const missingId = useId();
+  const missing = [
+    !hasMatchKey && t("putaway.match.missing"),
+    form.location_ids.length === 0 && t("putaway.fields.target_location"),
+  ].filter((field) => typeof field === "string");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (form.location_ids.length === 0) {
-      setError(
-        t("putaway.errors.target_required", "Target location is required"),
-      );
-      return;
-    }
-    if (!hasMatchKey) {
-      setError(
-        t(
-          "putaway.errors.match_key_required",
-          "At least one match condition is required",
-        ),
-      );
-      return;
-    }
+    if (missing.length > 0) return;
     const priorityNum = Number(form.priority);
     if (Number.isNaN(priorityNum) || priorityNum < 0) {
       setError(
@@ -423,6 +414,7 @@ export function PutawayRuleEditorDialog({
                   move a shelf up or down or take it off entirely. */}
               <LocationField
                 label={t("putaway.fields.target_location", "Target locations")}
+                required
                 title={t("putaway.fields.target_location", "Target locations")}
                 // The save refuses a receiving area and the quarantine,
                 // so neither is offered.
@@ -497,22 +489,23 @@ export function PutawayRuleEditorDialog({
               {error ?? serverError}
             </p>
           )}
-          {/* The disabled Create is not a dead end: the sentence says what
-              is missing, in the same words the refusal would have used. */}
-          {!hasMatchKey && !error && !serverError && (
-            <p className="shrink-0 text-xs text-on-secondary">
-              {t(
-                "putaway.errors.match_key_required",
-                "At least one match condition is required",
-              )}
-            </p>
-          )}
+          {/* The disabled Create is not a dead end: this says what is still
+              missing. */}
+          <MissingFieldsNote
+            id={missingId}
+            fields={missing}
+            className="shrink-0"
+          />
 
           <SheetActions className="shrink-0">
             <Button type="button" variant="outline" onClick={onClose}>
               {t("common:actions.cancel", "Cancel")}
             </Button>
-            <Button type="submit" disabled={isPending || !hasMatchKey}>
+            <Button
+              type="submit"
+              aria-describedby={missing.length > 0 ? missingId : undefined}
+              disabled={isPending || missing.length > 0}
+            >
               {rule
                 ? t("common:actions.save", "Save")
                 : t("putaway.actions.create", "Create rule")}

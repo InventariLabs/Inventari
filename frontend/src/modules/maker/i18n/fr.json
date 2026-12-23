@@ -170,6 +170,7 @@
       "title": "Terminer ce lot ?",
       "description": "Consomme les ingrédients listés et met en stock ce qui a été fait. Tant que rien n'en a été utilisé, « Annuler la clôture » revient en arrière.",
       "actualQtyLabel": "Quantité obtenue",
+      "actualQtyPositive": "Saisissez une quantité supérieure à zéro.",
       "madeOnLabel": "Jour de fabrication",
       "actualQtyHint": "Pesez ou comptez ce qui est sorti ; le plan prévoyait {{planned}}. Les ingrédients utilisés se saisissent plus bas.",
       "heldBatch": "La production rejoindra ce lot et restera indisponible jusqu’à sa libération.",

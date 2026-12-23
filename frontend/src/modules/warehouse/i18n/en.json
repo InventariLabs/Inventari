@@ -1178,15 +1178,16 @@
       "active": "Active"
     },
     "placeholders": {
-      "product_template": "Optional — select product",
-      "category": "Optional — select category",
-      "context_tag": "Optional — select category group",
-      "location_type": "Optional — pick a type",
+      "product_template": "Select product",
+      "category": "Select category",
+      "context_tag": "Select category group",
+      "location_type": "Pick a type",
       "target_location": "Select a location"
     },
     "match": {
+      "missing": "at least one match condition",
       "section": "Match conditions",
-      "any_hint": "The rule applies when any one of these matches; it does not need all of them.",
+      "any_hint": "Fill in at least one. The rule applies when any one of these matches; it does not need all of them.",
       "summary_prefix": "This rule fires when:",
       "or": "or",
       "specificity": "If more than one matches, the most specific wins: {{winner}}."
@@ -1226,8 +1227,6 @@
       "moreShelves_other": "+{{count}} more shelves if it is full"
     },
     "errors": {
-      "target_required": "To location is required",
-      "match_key_required": "At least one match condition is required",
       "priority_invalid": "Priority must be a non-negative number",
       "save_failed": "Failed to save putaway rule"
     },

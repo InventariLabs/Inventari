@@ -226,11 +226,39 @@ describe("the order lines editor", () => {
     const fields = within(productRow)
       .getByLabelText("Quantity")
       .closest(".grid");
-    expect(fields).toHaveClass("grid-cols-3");
+    expect(fields).toHaveClass("grid-cols-1");
     expect(
       within(productRow).getByLabelText("Discount %").closest(".grid"),
     ).toBe(fields);
   });
+
+  it.each([
+    { name: "an order", standing: false },
+    { name: "a standing order", standing: true },
+  ])(
+    "starts every field of $name where the product starts on a phone",
+    ({ standing }) => {
+      withModules("sales");
+      // A price to type stands before the quantity, so a second column would
+      // push the quantity away from the product's left edge.
+      render(
+        <OrderLinesEditor
+          lines={[emptyLine("service")]}
+          partnerId={PARTNER_ID}
+          standing={standing}
+          onChange={() => undefined}
+        />,
+      );
+
+      const quantity = screen.getByLabelText("Quantity");
+      const fields = quantity.closest(".grid") as HTMLElement;
+      expect(fields).toHaveClass("grid-cols-1", "col-start-2", "col-span-2");
+      // No cell takes a column of its own below the wide layout.
+      for (const cell of fields.children) {
+        expect(cell.className).not.toMatch(/(^| )col-(start|span)-/);
+      }
+    },
+  );
 
   it("asks for a typed price when the order is in another currency", async () => {
     let asked: string | null = null;
@@ -261,7 +289,7 @@ describe("the order lines editor", () => {
     expect(await screen.findByLabelText("Net price")).toBeInTheDocument();
   });
 
-  it("gives the net price two columns on a narrow line so the currency does not cover it", () => {
+  it("gives the net price the whole width on a narrow line so the currency does not cover it", () => {
     withModules("sales");
     render(
       <OrderLinesEditor
@@ -274,10 +302,7 @@ describe("the order lines editor", () => {
 
     const price = screen.getByLabelText("Net price");
     expect(price.parentElement).toHaveTextContent("EUR");
-    expect(price.closest(".min-w-0")).toHaveClass(
-      "col-span-2",
-      "md:col-span-1",
-    );
+    expect(price.closest(".grid")).toHaveClass("grid-cols-1");
   });
 
   it("names the product's price in the reader's money format", async () => {

@@ -178,17 +178,29 @@ describe("RecipeIngredientRow — the name row on a phone", () => {
     );
   }
 
-  it("lets the link chip and the actions drop to a second line instead of squeezing the name", () => {
+  it("gives the name a phone's whole first line, the actions under it", () => {
     // Measured at 390x844: the name input was 72px wide beside the chip, the
     // chevron and the delete button in one line, so only 'Na' of the
-    // placeholder showed. The name keeps a floor and the rest wraps.
+    // placeholder showed.
     renderRow();
 
     const nameInput = screen.getByRole("textbox", {
       name: /ingredient name/i,
     });
-    expect(nameInput.closest(".flex-wrap")).not.toBeNull();
-    expect(nameInput.closest(".min-w-\\[14rem\\]")).not.toBeNull();
+    expect(nameInput.closest(".col-span-2")).not.toBeNull();
+  });
+
+  it("keeps the two actions in one cell, so neither drops alone", () => {
+    renderRow();
+
+    const actions = screen.getByRole("button", {
+      name: /^remove$/i,
+    }).parentElement;
+    expect(actions).toContainElement(
+      screen.getByRole("button", { name: /more options/i }),
+    );
+    expect(actions).toHaveClass("col-start-3", "sm:col-start-4");
+    expect(actions?.parentElement).toHaveClass("grid");
   });
 
   it("keeps the delete button at a 44px touch target below md", () => {

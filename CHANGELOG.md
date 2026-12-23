@@ -40,6 +40,16 @@ says what the release does rather than what changed since them.
   keeps its close button on the screen. In the product table a long brand no
   longer pushes the product's name out, and the "Low" badge no longer covers
   the location.
+- Forms mark their required fields, and a button that waits says what for:
+  completing a batch, recording a return, standing orders, templates,
+  webhooks, putaway rules, categories, collections and the password change.
+  Saving an empty equipment form marks every field that failed, and a member
+  who cannot cancel or undo a batch reads whom to ask.
+- Dialogs and rows that broke apart hold together: the recipe's ingredient
+  rows, order and standing-order lines on a phone, the invitation row under an
+  error, long amounts in the warehouse history, template placeholders, and the
+  new production recipe, which now uses the page's full width. The customer's
+  withdraw question shows its two answers as buttons.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they
@@ -1799,6 +1809,10 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- For module authors: `FormSheetFooter` and `ConfirmDialog` take a `missing`
+  list of field labels and say beside the waiting button what is still to be
+  filled in, and `@/module-sdk` exports `MissingFieldsNote` for a form that
+  draws its own buttons.
 - Every item event that can change stock carries `previous_quantity`,
   `new_quantity` and `quantity_change`, in the webhook body and in the event
   payload a module receives.

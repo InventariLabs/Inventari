@@ -61,7 +61,7 @@ dev = [
     "pytest-asyncio>=0.21.0",
     "pytest-cov>=4.1.0",
     # Only the document and PO tests read a generated PDF back.
-    "pypdf>=7.2.0",  # 7.1.x: CVE-2026-150312 (memory use through CMap entries)
+    "pypdf>=7.2.0",  # 7.1.x: CVE-2026-150312, GHSA-vxwm-8m4v-3m2w (memory use via CMap entries); 6.14.x: CVE-2026-71870, CVE-2026-27025 (DoS)
     "ruff>=0.1.5",
     "mypy>=2.3.0,<3.0.0",
     "pytest-xdist>=3.8.0",

@@ -170,6 +170,7 @@
       "title": "¿Terminar este lote?",
       "description": "Consume los ingredientes indicados y pone en el almacén lo hecho. Mientras no se haya usado nada, «Deshacer el cierre» lo revierte.",
       "actualQtyLabel": "Cuánto salió",
+      "actualQtyPositive": "Introduzca una cantidad mayor que cero.",
       "madeOnLabel": "Día de fabricación",
       "actualQtyHint": "Pese o cuente lo que salió; el plan era {{planned}}. Los ingredientes usados se indican abajo.",
       "heldBatch": "El producto se unirá a este lote y no estará disponible hasta que se libere.",

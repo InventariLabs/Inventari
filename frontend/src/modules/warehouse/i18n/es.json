@@ -1178,15 +1178,16 @@
       "active": "Activo"
     },
     "placeholders": {
-      "product_template": "Opcional: elegir producto",
-      "category": "Opcional — seleccione una categoría",
-      "context_tag": "Opcional — selecciona un grupo de categorías",
-      "location_type": "Opcional — elegir un tipo",
+      "product_template": "Elegir producto",
+      "category": "Seleccione una categoría",
+      "context_tag": "Selecciona un grupo de categorías",
+      "location_type": "Elegir un tipo",
       "target_location": "Seleccionar ubicación destino"
     },
     "match": {
+      "missing": "al menos una condición",
       "section": "Condiciones de coincidencia",
-      "any_hint": "La regla se aplica cuando se cumple cualquiera de estas condiciones; no hacen falta todas.",
+      "any_hint": "Rellene al menos una. La regla se aplica cuando se cumple cualquiera de estas condiciones; no hacen falta todas.",
       "summary_prefix": "Esta regla se aplica cuando:",
       "or": "o",
       "specificity": "Si coincide más de una, gana la más específica: {{winner}}."
@@ -1226,8 +1227,6 @@
       "moreShelves_other": "+{{count}} ubicaciones más si se llena"
     },
     "errors": {
-      "target_required": "La ubicación destino es obligatoria",
-      "match_key_required": "Se requiere al menos una condición",
       "priority_invalid": "La prioridad debe ser un número no negativo",
       "save_failed": "Error al guardar la regla de almacenamiento"
     },

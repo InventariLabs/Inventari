@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { isMarkedInvalid } from "./isMarkedInvalid";
 import { RequiredStar } from "./fieldLabel";
 import { LengthLimitNote } from "./LengthLimitNote";
 import { useLengthLimit } from "./useLengthLimit";
@@ -39,6 +40,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       required,
       "aria-required": ariaRequired,
       "aria-describedby": describedBy,
+      "aria-invalid": ariaInvalid,
       style,
       ...props
     },
@@ -55,6 +57,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const inputId = id ?? generatedId;
     const limit = useLengthLimit(props.value, props.maxLength);
     const error = givenError ?? limit.over;
+    const invalid = isMarkedInvalid(error, ariaInvalid);
     // An error a screen reader cannot reach is not reported.
     // The message carries an id, the field points at it, and `role="alert"`
     // announces it when it appears — one mechanism for every form field.
@@ -117,7 +120,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type={type}
             required={required}
             aria-required={requiredMark || undefined}
-            aria-invalid={error ? true : props["aria-invalid"]}
+            aria-invalid={error ? true : ariaInvalid}
             aria-describedby={describedByIds}
             className={cn(
               // 44px touch target below `md:`, desktop density above it.
@@ -129,7 +132,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
               leftIcon && "pl-10",
               rightIcon && "pr-10",
-              error &&
+              invalid &&
                 "border-red-500 focus-visible:ring-red-500/20 focus-visible:border-red-500",
               className,
               // Last, so a caller's own `px-*` cannot take back the room the

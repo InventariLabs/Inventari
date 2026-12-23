@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { extractApiError, readableErrorMessage } from "@/lib/errors";
 import { Button, buttonVariants } from "@/components/ui/Button";
+import { MissingFieldsNote } from "@/components/ui/MissingFieldsNote";
 import { AlertTriangle } from "lucide-react";
 import { getTopmostOverlaySheetPanel } from "./overlayStack";
 
@@ -141,6 +142,8 @@ export interface ConfirmDialogProps {
    * a target to move items to, a reason, a typed-out name.
    */
   confirmDisabled?: boolean;
+  /** Labels of the required fields still empty, said above the buttons. */
+  missing?: readonly string[];
   /**
    * The operation to run. Returning a promise changes what the dialog does
    * with it: instead of closing on the click, it waits, and a rejection keeps
@@ -183,6 +186,7 @@ export function ConfirmDialog({
   variant = "default",
   hideConfirm = false,
   confirmDisabled = false,
+  missing = [],
   onConfirm,
   submitOnEnter = false,
   errorFallback,
@@ -197,6 +201,7 @@ export function ConfirmDialog({
   const confirmText = confirmLabel ?? t("actions.confirm");
   const cancelText = cancelLabel ?? t("actions.cancel");
 
+  const missingId = React.useId();
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   // The element focus came from, captured while the question opens — before
@@ -365,6 +370,7 @@ export function ConfirmDialog({
             </p>
           )}
         </AlertDialogHeader>
+        <MissingFieldsNote id={missingId} fields={missing} />
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
             <Button variant="secondary" disabled={busy}>
@@ -386,6 +392,7 @@ export function ConfirmDialog({
               <Button
                 variant="default"
                 disabled={confirmDisabled}
+                aria-describedby={missing.length > 0 ? missingId : undefined}
                 isLoading={busy}
                 onClick={handleConfirm}
               >

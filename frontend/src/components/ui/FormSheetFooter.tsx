@@ -1,4 +1,7 @@
+import { useId } from "react";
+
 import { Button, type ButtonProps } from "@/components/ui/Button";
+import { MissingFieldsNote } from "@/components/ui/MissingFieldsNote";
 import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 
 /**
@@ -32,6 +35,8 @@ export interface FormSheetFooterProps {
   submitVariant?: ButtonProps["variant"];
   /** Blocks submission while the form is incomplete. */
   submitDisabled?: boolean;
+  /** Labels of the required fields still empty, said above the buttons. */
+  missing?: readonly string[];
   onCancel: () => void;
   onSubmit: (event: React.FormEvent) => void;
 }
@@ -44,11 +49,14 @@ export function FormSheetFooter({
   submitText,
   submitVariant,
   submitDisabled = false,
+  missing = [],
   onCancel,
   onSubmit,
 }: FormSheetFooterProps) {
+  const missingId = useId();
   return (
     <SheetFooter>
+      <MissingFieldsNote id={missingId} fields={missing} className="mb-2" />
       <SheetActions>
         {lineCount > 0 && (
           <span className="text-xs text-on-secondary mr-auto hidden sm:inline">
@@ -63,6 +71,7 @@ export function FormSheetFooter({
           variant={submitVariant}
           isLoading={isPending}
           disabled={submitDisabled}
+          aria-describedby={missing.length > 0 ? missingId : undefined}
           onClick={(e) => onSubmit(e as React.FormEvent)}
         >
           {submitText}

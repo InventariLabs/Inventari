@@ -4,7 +4,13 @@ import axios from "axios";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import {
+  Sheet,
+  SheetActions,
+  SheetBody,
+  SheetFooter,
+  SheetHeader,
+} from "@/components/ui/Sheet";
 import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { extractApiError } from "@/lib/errors";
 import { AiConnectionFields } from "@/modules/settings/components/ai/AiConnectionFields";
@@ -181,36 +187,28 @@ export function AiConnectionFormModal({
   };
 
   const isPending = create.isPending || update.isPending;
-  const titleId = "ai-connection-form-title";
+  const title = editing
+    ? t("config.editConnection")
+    : t("config.addConnection");
 
   return (
     <Sheet
       open={open}
       onClose={discard.requestClose}
       maxWidth="lg"
-      aria-labelledby={titleId}
+      aria-label={title}
     >
-      <div className="flex flex-col gap-4 p-6 max-h-[90vh] sm:max-h-[calc(90vh-2rem)] overflow-hidden">
-        <div>
-          <h2 id={titleId} className="text-lg font-semibold text-on">
-            {editing ? t("config.editConnection") : t("config.addConnection")}
-          </h2>
-          <p className="text-sm text-on-muted mt-1">
-            {t("config.formDescription")}
-          </p>
-        </div>
-
-        <div className="flex-1 min-h-0 overflow-y-auto pr-1 -mr-1">
-          <AiConnectionFields
-            value={draft}
-            onChange={setDraft}
-            errors={errors}
-          />
-        </div>
-
-        <div className="flex justify-end gap-2 pt-2 border-t border-border">
+      <SheetHeader title={title} onClose={discard.requestClose} />
+      <SheetBody className="flex flex-col gap-4 p-5">
+        <p className="m-0 text-sm text-on-muted">
+          {t("config.formDescription")}
+        </p>
+        <AiConnectionFields value={draft} onChange={setDraft} errors={errors} />
+      </SheetBody>
+      <SheetFooter>
+        <SheetActions>
           <Button
-            variant="ghost"
+            variant="outline"
             onClick={discard.requestClose}
             disabled={isPending}
           >
@@ -219,8 +217,8 @@ export function AiConnectionFormModal({
           <Button onClick={onSubmit} disabled={isPending}>
             {isPending ? t("config.saving") : t("config.save")}
           </Button>
-        </div>
-      </div>
+        </SheetActions>
+      </SheetFooter>
       <DiscardDraftDialog {...discard.dialogProps} />
     </Sheet>
   );

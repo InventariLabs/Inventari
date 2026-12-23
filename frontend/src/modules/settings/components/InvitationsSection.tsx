@@ -162,7 +162,7 @@ export default function InvitationsSection() {
       </div>
 
       <div className="space-y-2">
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="field-row flex flex-wrap gap-2">
           <Input
             type="email"
             label={t("settings.organization.inviteEmail")}
@@ -214,6 +214,9 @@ export default function InvitationsSection() {
             />
           )}
           <Button
+            // Level with the fields, not their labels, also when an error
+            // under the address lines the row up by its top.
+            className="sm:mt-[1.375rem] sm:self-start"
             isLoading={createInvite.isPending}
             disabled={createInvite.isPending}
             onClick={submit}

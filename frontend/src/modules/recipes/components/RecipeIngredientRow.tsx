@@ -216,9 +216,11 @@ export default function RecipeIngredientRow({
 
   return (
     <div className="rounded-xl border border-border bg-surface-card overflow-hidden">
-      {/* Name row. The name keeps a floor and the chip and actions wrap
-          under it on a phone — in one line they left it 72px at 390. */}
-      <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5 pb-1.5 border-b border-border">
+      {/* Name row, placed on a grid so the actions never drop to a line of
+          their own, however long the linked product's name is. A phone gives
+          the name the whole first line and puts the chip and the actions on
+          the second — in one line they left the name 72px at 390. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 pt-2.5 pb-1.5 border-b border-border sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
         <span className="w-5 h-5 rounded-full bg-surface-raised text-on-secondary text-xs font-medium flex items-center justify-center shrink-0">
           {idx + 1}
         </span>
@@ -241,60 +243,62 @@ export default function RecipeIngredientRow({
           onQueryChange={(name) => onUpdate(ing._key, "name", name)}
           onBlur={() => onNameBlur(ing)}
           error={Boolean(errors[`ing_name_${idx}`])}
-          className="flex-1 min-w-[14rem]"
+          className="col-span-2 min-w-0 sm:col-span-1"
         />
         {ing.template_id ? (
           <span
-            className="inline-flex max-w-full items-center gap-1 text-xs text-on-success bg-success-50 rounded-full px-2 py-0.5 shrink-0 mr-auto"
+            className="col-start-2 inline-flex items-center gap-1 justify-self-start text-xs text-on-success bg-success-50 rounded-xl px-2 py-0.5 sm:col-start-3 sm:max-w-[16rem]"
             title={t("form.ingredient_linked_tooltip")}
           >
-            <Link2 size={10} />
+            <Link2 size={10} className="shrink-0" />
             {ing.template_name
               ? t("availability.linked_product", { name: ing.template_name })
               : t("form.ingredient_linked")}
           </span>
         ) : (
           <span
-            className="inline-flex items-center gap-1 text-xs text-on-secondary bg-surface-raised rounded-full px-2 py-0.5 shrink-0 mr-auto"
+            className="col-start-2 inline-flex items-center gap-1 justify-self-start text-xs text-on-secondary bg-surface-raised rounded-full px-2 py-0.5 sm:col-start-3"
             title={t("form.ingredient_unlinked_tooltip")}
           >
             <Link2 size={10} className="opacity-50" />
             {t("form.ingredient_unlinked")}
           </span>
         )}
-        <Button
-          size="content"
-          type="button"
-          variant="ghost"
-          onClick={() => toggleMoreOptions(ing._key)}
-          // 44x44 below `md`: the control is a 16px chevron beside fields the
-          // same row carries, and a thumb landing next to it opens the row
-          // instead. Above `md` the height stays the content's own and the
-          // width returns to the label it shows beside the glyph.
-          className="p-1 min-h-11 md:min-h-0 min-w-11 md:min-w-0 rounded-md text-xs gap-1 shrink-0 text-on-muted hover:text-on-secondary"
-          aria-expanded={moreOptions.has(ing._key)}
-          aria-label={t("form.ingredient_more_options")}
-        >
-          {moreOptions.has(ing._key) ? (
-            <ChevronUp size={16} />
-          ) : (
-            <ChevronDown size={16} />
-          )}
-          <span className="hidden sm:inline">
-            {t("form.ingredient_more_options")}
-          </span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="iconSm"
-          onClick={() => onRemove(ing._key)}
-          // 44x44 below `md`, like the chevron beside it.
-          className="rounded-md text-on-muted hover:text-red-500 shrink-0 min-h-11 min-w-11 md:min-h-0 md:min-w-0"
-          aria-label={t("form.remove_ingredient")}
-        >
-          <Trash2 size={16} />
-        </Button>
+        <div className="col-start-3 flex items-center gap-2 sm:col-start-4">
+          <Button
+            size="content"
+            type="button"
+            variant="ghost"
+            onClick={() => toggleMoreOptions(ing._key)}
+            // 44x44 below `md`: the control is a 16px chevron beside fields the
+            // same row carries, and a thumb landing next to it opens the row
+            // instead. Above `md` the height stays the content's own and the
+            // width returns to the label it shows beside the glyph.
+            className="p-1 min-h-11 md:min-h-0 min-w-11 md:min-w-0 rounded-md text-xs gap-1 shrink-0 text-on-muted hover:text-on-secondary"
+            aria-expanded={moreOptions.has(ing._key)}
+            aria-label={t("form.ingredient_more_options")}
+          >
+            {moreOptions.has(ing._key) ? (
+              <ChevronUp size={16} />
+            ) : (
+              <ChevronDown size={16} />
+            )}
+            <span className="hidden sm:inline">
+              {t("form.ingredient_more_options")}
+            </span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="iconSm"
+            onClick={() => onRemove(ing._key)}
+            // 44x44 below `md`, like the chevron beside it.
+            className="rounded-md text-on-muted hover:text-red-500 shrink-0 min-h-11 min-w-11 md:min-h-0 md:min-w-0"
+            aria-label={t("form.remove_ingredient")}
+          >
+            <Trash2 size={16} />
+          </Button>
+        </div>
       </div>
 
       {/* Qty + Unit row (always visible) */}

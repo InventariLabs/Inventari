@@ -234,6 +234,12 @@ function StandingSheet({
     (endDate === "" || endDate >= nextDate) &&
     payloads.length === lines.length;
 
+  const missing = [
+    count.trim() === "" && t("standing.every"),
+    nextDate === "" && t("standing.nextDate"),
+    payloads.length !== lines.length && t("standing.missingLines"),
+  ].filter((field) => typeof field === "string");
+
   const submit = () => {
     if (!valid) return;
     save.mutate(
@@ -268,6 +274,7 @@ function StandingSheet({
           <div className="field-row grid grid-cols-2 gap-3">
             <Input
               label={t("standing.every")}
+              aria-required
               inputMode="numeric"
               value={count}
               onChange={(event) => setCount(event.target.value)}
@@ -288,6 +295,7 @@ function StandingSheet({
             </NativeSelect>
             <DateInput
               label={t("standing.nextDate")}
+              required
               value={nextDate}
               onChange={(value) => {
                 setTouched(true);
@@ -320,6 +328,7 @@ function StandingSheet({
           cancelText={t("common.cancel")}
           submitText={t("common.save")}
           submitDisabled={!valid}
+          missing={missing}
           onCancel={onClose}
           onSubmit={submit}
         />

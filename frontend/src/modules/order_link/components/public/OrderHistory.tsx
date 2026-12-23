@@ -272,25 +272,30 @@ export function WaitingActions({
   return (
     <div className="flex flex-col gap-2">
       {asking ? (
-        <div className="flex flex-wrap items-center gap-2">
+        // The question takes its own line, so the two answers stay together
+        // on a phone, and each has an edge: a bare word reads as text.
+        <div className="flex flex-col gap-2">
           <span className="text-sm text-on">
             {t("orders.withdrawQuestion")}
           </span>
-          <Button
-            type="button"
-            variant="ghostDanger"
-            isLoading={withdraw.isPending}
-            onClick={() => withdraw.mutate(order.id)}
-          >
-            {t("orders.withdrawYes")}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setAsking(false)}
-          >
-            {t("orders.keep")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="ghostDanger"
+              className="border border-red-200"
+              isLoading={withdraw.isPending}
+              onClick={() => withdraw.mutate(order.id)}
+            >
+              {t("orders.withdrawYes")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAsking(false)}
+            >
+              {t("orders.keep")}
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">

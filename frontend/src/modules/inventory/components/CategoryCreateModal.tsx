@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { X, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useCreateCategory } from "@/modules/shared/hooks/useCategories";
 import { useCategoryNameTaken } from "@/modules/shared/hooks/useCategoryNameTaken";
 import { EmojiPicker } from "@/components/ui/EmojiPicker";
-import { Button } from "@/components/ui/Button";
+import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
+import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 import { Input } from "@/components/ui/Input";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { toast } from "sonner";
 import type { CategoryDTO } from "@/types";
 
@@ -39,6 +39,35 @@ export default function CategoryCreateModal({
     !createCategoryMutation.isPending &&
     !createCategoryMutation.isSuccess;
 
+  const missing = newCategoryData.name.trim()
+    ? []
+    : [t("categories:modal.nameLabel")];
+
+  const create = () =>
+    createCategoryMutation.mutate(
+      {
+        name: newCategoryData.name,
+        emoji: newCategoryData.emoji,
+      },
+      {
+        onSuccess: async (newCat) => {
+          toast.success(
+            t("categories:messages.created", {
+              defaultValue: "Category created",
+            }),
+          );
+          // The pick waits for the list that holds it: a form drops
+          // a chosen category its picker does not offer, and handed
+          // the new one before the refetch landed, it emptied the
+          // field again and said the category was gone.
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.categories.all,
+          });
+          onSuccess(newCat);
+        },
+      },
+    );
+
   return (
     <Sheet
       open
@@ -47,89 +76,45 @@ export default function CategoryCreateModal({
       backdropOpacity={60}
       aria-label={t("categories:newCategory")}
     >
-      <div className="p-8 flex-1 overflow-y-auto">
-        <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-semibold text-on">
-            {t("categories:newCategory")}
-          </h2>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onClose}
-            aria-label={t("common:actions.close")}
-          >
-            <X size={24} />
-          </Button>
-        </div>
-        <div className="space-y-8">
-          <div>
-            <Input
-              label={t("categories:modal.nameLabel")}
-              type="text"
-              value={newCategoryData.name}
-              onChange={(e) =>
-                setNewCategoryData({ ...newCategoryData, name: e.target.value })
-              }
-              placeholder={t("categories:modal.namePlaceholder")}
-              autoFocus
-              error={nameTaken ? t("categories:modal.nameTaken") : undefined}
-            />
-          </div>
+      <SheetHeader title={t("categories:newCategory")} onClose={onClose} />
+      <SheetBody className="space-y-4 p-5">
+        <Input
+          label={t("categories:modal.nameLabel")}
+          aria-required
+          type="text"
+          value={newCategoryData.name}
+          onChange={(e) =>
+            setNewCategoryData({ ...newCategoryData, name: e.target.value })
+          }
+          placeholder={t("categories:modal.namePlaceholder")}
+          autoFocus
+          error={nameTaken ? t("categories:modal.nameTaken") : undefined}
+        />
 
-          <div>
-            <p className="block text-xs font-medium uppercase tracking-wide text-on-secondary">
-              {t("categories:modal.symbolLabel")}
-            </p>
-            <EmojiPicker
-              value={newCategoryData.emoji}
-              onChange={(emoji) =>
-                setNewCategoryData({ ...newCategoryData, emoji })
-              }
-            />
-          </div>
-
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            isLoading={createCategoryMutation.isPending}
-            disabled={
-              createCategoryMutation.isPending ||
-              !newCategoryData.name.trim() ||
-              nameTaken
+        <div className="space-y-1.5">
+          <p className={FIELD_LABEL_CLASS}>
+            {t("categories:modal.symbolLabel")}
+          </p>
+          <EmojiPicker
+            value={newCategoryData.emoji}
+            onChange={(emoji) =>
+              setNewCategoryData({ ...newCategoryData, emoji })
             }
-            onClick={() =>
-              createCategoryMutation.mutate(
-                {
-                  name: newCategoryData.name,
-                  emoji: newCategoryData.emoji,
-                },
-                {
-                  onSuccess: async (newCat) => {
-                    toast.success(
-                      t("categories:messages.created", {
-                        defaultValue: "Category created",
-                      }),
-                    );
-                    // The pick waits for the list that holds it: a form drops
-                    // a chosen category its picker does not offer, and handed
-                    // the new one before the refetch landed, it emptied the
-                    // field again and said the category was gone.
-                    await queryClient.invalidateQueries({
-                      queryKey: queryKeys.categories.all,
-                    });
-                    onSuccess(newCat);
-                  },
-                },
-              )
-            }
-            leftIcon={<Plus size={20} />}
-            className="w-full h-16 text-lg rounded-2xl gap-3"
-          >
-            {t("categories:createCategory")}
-          </Button>
+          />
         </div>
-      </div>
+      </SheetBody>
+      <FormSheetFooter
+        isPending={createCategoryMutation.isPending}
+        lineCount={0}
+        cancelText={t("common:actions.cancel")}
+        submitText={t("categories:createCategory")}
+        submitDisabled={
+          createCategoryMutation.isPending || missing.length > 0 || nameTaken
+        }
+        missing={missing}
+        onCancel={onClose}
+        onSubmit={create}
+      />
     </Sheet>
   );
 }

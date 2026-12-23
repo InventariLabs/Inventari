@@ -80,7 +80,8 @@
     "discardTitle": "Discard what you entered?",
     "discardMessage": "Everything you entered in this form will be lost. This cannot be undone.",
     "discardConfirm": "Discard",
-    "discardCancel": "Keep editing"
+    "discardCancel": "Keep editing",
+    "fillIn": "Fill in: {{fields}}."
   },
   "templates": {
     "add": "Add template",
@@ -120,6 +121,7 @@
     "import": "Import template",
     "imported": "Imported \"{{name}}\".",
     "preview_unavailable": "The preview could not be rendered because of a server problem. The layout itself may be fine.",
+    "noneTitle": "No templates yet",
     "preview_full_size": "Show at full size",
     "preview_fit_width": "Fit to width"
   },
@@ -1175,7 +1177,6 @@
         "title": "Password",
         "hint": "After the change you sign in again with the new password. Every other device is signed out too.",
         "current": "Current password",
-        "currentRequired": "Enter your current password.",
         "currentWrong": "The current password is not correct.",
         "submit": "Change password",
         "demoLocked": "This is the public demo, so the password cannot be changed here. The demo is wiped every night."
@@ -1563,7 +1564,7 @@
   },
   "import": {
     "title": "Import Products",
-    "genericFormat": "Generic XLSX/CSV",
+    "genericFormat": "XLSX/CSV file",
     "genericFormatHint": "Upload any spreadsheet",
     "noteTitle": "Important note",
     "noteBody": "Make sure the file has a header row. Columns are matched automatically where possible, and you can adjust them in the next step.",
