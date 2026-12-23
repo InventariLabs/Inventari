@@ -67,8 +67,8 @@ export function receiptShelves(
  * runs, so the sentence on the line and the booking it makes cannot disagree:
  * edit a rule and the next read says the new shelf. Returns `null` once the
  * line has executed — from then on `landedElsewhere` owns the story — on a
- * finished receipt, and for lines whose plan is the document's own target, as long as that is the
- * one shelf the header names.
+ * finished receipt, and for lines whose plan is the document's own target, as
+ * long as that is the one shelf the header names.
  */
 export interface PlannedPutaway {
   locationName: string;
