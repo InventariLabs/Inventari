@@ -610,6 +610,7 @@
     "discrepancySummaryWithNote": "{{code}}: {{reason}}",
     "discrepancySummaryCodeOnly": "{{code}}",
     "heldQuantitySummary": "В карантине: {{quantity}} {{unit}}",
+    "unscannedSummary": "Не отсканировано: {{quantity}} {{unit}}",
     "landedElsewhere": "Размещено в месте хранения «{{location}}»",
     "takenFrom": "Взято из места хранения «{{location}}»",
     "plannedByRule": "→ {{location}} · правило: {{rule}}",
@@ -964,6 +965,11 @@
       "skipped": "Пропущено"
     },
     "full_pick": "Отобрать полностью",
+    "fill_confirm": {
+      "title": "Подтвердить без сканирования?",
+      "message": "{{product}}: не отсканировано {{qty}} {{uom}}. Строка будет считаться полностью отобранной, а это количество будет отмечено как неотсканированное.",
+      "confirm": "Подтвердить всё"
+    },
     "short_pick": "Отобрать частично",
     "short_pick_title": "Частичный отбор",
     "short_pick_description": "Требуется {{expected}} · отсканировано {{scanned}} · осталось {{remaining}}",
@@ -994,6 +1000,11 @@
     "summary_subtitle": "Полностью отобрано строк: {{picked}} из {{total}}",
     "summary_picked": "Отобрано: {{count}}",
     "summary_short": "Отобрано не полностью: {{count}}",
+    "summary_remainder": {
+      "backorder": "Недостача: {{qty}} {{uom}} — будет оформлен дозаказ",
+      "order": "Недостача: {{qty}} {{uom}} — остаётся в заказе",
+      "closed": "Недостача: {{qty}} {{uom}} — не будет отправлено"
+    },
     "summary_skipped": "Пропущено: {{count}}",
     "toast": {
       "document_closed": "Документ завершён или отменён.",
