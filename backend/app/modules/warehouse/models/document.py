@@ -455,6 +455,23 @@ class DocumentLine(CoreModelBase):
                 return cast(str | None, safe_get_loaded_attr(template, 'sku'))
         return None
 
+    @property
+    def product_code(self) -> str | None:
+        """The code a scan of this line's product answers to.
+
+        A line that names a product, itself or through its record, is matched
+        by that product's card as it stands today, so the barcode written on
+        the line and the SKU kept in its snapshot are no help there. Only a
+        line that names no product is matched by its own barcode.
+        """
+        card = safe_get_loaded_attr(self, 'product_template')
+        if card is None:
+            item = safe_get_loaded_attr(self, 'item')
+            card = safe_get_loaded_attr(item, 'template')
+        if card is None:
+            return self.barcode
+        return cast(str | None, card.barcode or card.sku)
+
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     expected_quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     done_quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)

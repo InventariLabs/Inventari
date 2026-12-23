@@ -794,3 +794,18 @@ describe("AiConnectionFields — a failed test stands beside the button", () => 
     expect(posted()).toBe(false);
   });
 });
+
+describe("AiConnectionFields — the capabilities", () => {
+  it("marks them required and says why none is refused", () => {
+    renderWithProviders(
+      <AiConnectionFields
+        value={{ ...empty, capabilities: [] }}
+        onChange={vi.fn()}
+        errors={{ capabilities: "Choose at least one capability" }}
+      />,
+    );
+
+    expect(screen.getByText("Choose at least one capability")).toBeVisible();
+    expect(screen.getByText(/^capabilities$/i)).toHaveTextContent("*");
+  });
+});

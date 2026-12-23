@@ -1310,3 +1310,47 @@ class TestSendingARecipeAgainReplacesItsLines:
             'Flour': Decimal('400'),
             'Sugar': Decimal('200'),
         }
+
+    def test_the_same_need_sent_in_another_language_changes_nothing(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_storage_location: StorageLocation,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        """The note sentence follows the sender's language; that alone is not
+        a change to what the line asks for."""
+        recipe_id = self._setup(
+            client,
+            auth_headers,
+            db_session,
+            test_user,
+            test_storage_location,
+            async_engine_fixture,
+        )
+        door = f'{RECIPE_URL}/{recipe_id}/add-to-shopping-list'
+        first = client.post(
+            door,
+            json={'servings': 2},
+            headers={**auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert first.status_code == 200, first.text
+        list_id = first.json()['shopping_list_id']
+        items_url = f'/api/v1/shopping-lists/{list_id}/items'
+        before = client.get(items_url, headers=auth_headers).json()['items']
+
+        second = client.post(
+            door,
+            json={'servings': 2, 'shopping_list_id': list_id},
+            headers={**auth_headers, 'Accept-Language': 'en'},
+        )
+
+        assert second.status_code == 200, second.text
+        body = second.json()
+        assert body['added_count'] == 0
+        assert body['changed_count'] == 0
+        assert body['removed_count'] == 0
+        assert body['already_listed_count'] == 3
+        assert client.get(items_url, headers=auth_headers).json()['items'] == before

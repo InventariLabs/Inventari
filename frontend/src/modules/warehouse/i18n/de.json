@@ -298,7 +298,7 @@
     "applyCorrectionKeep": "Nicht anwenden"
   },
   "import": {
-    "title": "Zeilen importieren",
+    "title": "Positionen importieren",
     "fileTab": "Datei hochladen",
     "pasteTab": "Aus Zwischenablage einfügen",
     "dropFile": "CSV- oder XLSX-Datei hier ablegen oder klicken zum Durchsuchen",
@@ -315,8 +315,8 @@
     "uom": "Einheit (Symbol)",
     "unitPrice": "Stückpreis",
     "template": "Vorlage",
-    "linesImported_one": "{{count}} Zeile importiert",
-    "linesImported_other": "{{count}} Zeilen importiert",
+    "linesImported_one": "{{count}} Position importiert",
+    "linesImported_other": "{{count}} Positionen importiert",
     "moreMatched_one": "und {{count}} weiteres",
     "moreMatched_other": "und {{count}} weitere",
     "matched_one": "{{count}} zugeordnet",
@@ -329,14 +329,14 @@
     "analyzeError": "Datei konnte nicht analysiert werden",
     "parseError": "Eingefügter Text konnte nicht analysiert werden",
     "productColumnRequired": "Ordnen Sie eine Spalte für Name, SKU oder Barcode zu",
-    "success": "{{count}} Zeilen importiert",
-    "error": "Zeilen konnten nicht importiert werden",
+    "success": "{{count}} Positionen importiert",
+    "error": "Positionen konnten nicht importiert werden",
     "createStubsLabel": "Stub-Produkte für nicht zugeordnete Barcodes erstellen",
     "createStubsHint": "Zeilen, deren Barcode keinem vorhandenen Produkt-Template entspricht, erhalten automatisch einen Stub, damit sie als zugeordnet importiert werden.",
     "createStubsDenied": "Dieses Konto kann keine neuen Produkte anlegen, daher bleiben Zeilen mit unbekanntem Barcode in diesem Import nicht zugeordnet. Bitten Sie bei Bedarf einen Administrator um die Berechtigung, Produkte anzulegen.",
     "stubsCreated": "+{{count}} Stub-Produkte erstellt",
-    "success_one": "1 Zeile importiert",
-    "success_other": "{{count}} Zeilen importiert",
+    "success_one": "1 Position importiert",
+    "success_other": "{{count}} Positionen importiert",
     "stubsCreated_one": "+1 Stub-Produkt erstellt",
     "stubsCreated_other": "+{{count}} Stub-Produkte erstellt",
     "sku": "SKU",
@@ -347,10 +347,10 @@
     "rowCount_other": "{{count}} Zeilen",
     "errorCount_one": "{{count}} Fehler",
     "errorCount_other": "{{count}} Fehler",
-    "noStockCount_one": "{{count}} Zeile hat keinen Bestand zum Entnehmen gefunden",
-    "noStockCount_other": "{{count}} Zeilen haben keinen Bestand zum Entnehmen gefunden",
-    "noStockHint": "Am Quelllagerort ist von diesen Produkten nichts frei. Wählen Sie den Bestand für jede Zeile von Hand oder buchen Sie die Ware zuerst ein; bis dahin lässt sich das Dokument nicht bestätigen.",
-    "chooseSourceFirst": "Wählen Sie zuerst den Quelllagerort — importierte Zeilen werden aus dem dortigen Bestand entnommen.",
+    "noStockCount_one": "{{count}} Position hat keinen Bestand zum Entnehmen gefunden",
+    "noStockCount_other": "{{count}} Positionen haben keinen Bestand zum Entnehmen gefunden",
+    "noStockHint": "Am Quelllagerort ist von diesen Produkten nichts frei. Wählen Sie den Bestand für jede Position von Hand oder buchen Sie die Ware zuerst ein; bis dahin lässt sich das Dokument nicht bestätigen.",
+    "chooseSourceFirst": "Wählen Sie zuerst den Quelllagerort — importierte Positionen werden aus dem dortigen Bestand entnommen.",
     "columnsHint": "Die Tabelle braucht eine Spalte für das Produkt — Name, Barcode oder SKU — und eine für die Menge. Marke, Einheit, Stückpreis, MwSt.-Satz, Chargennummer und Ablaufdatum sind optional.",
     "pastedText": "Eingefügter Text",
     "rowsRead": "Gelesene Zeilen"
@@ -481,6 +481,8 @@
     "manualEntry": "Manuelle Eingabe",
     "searchItems": "Artikel nach Name, Barcode suchen…",
     "noResults": "Keine Artikel gefunden",
+    "allReserved": "Gefunden, aber alles ist reserviert",
+    "allReservedHere": "Alles Passende hier ist reserviert",
     "noResultsAdHoc": "Nicht in Ihrer Liste — die Zeile bleibt so stehen, wie Sie sie eingegeben haben.",
     "inLocation": "Produkte in {{location}}",
     "inOtherLocation": "in {{location}}",
@@ -591,15 +593,16 @@
     "plannedBySerial": "→ {{location}} · Seriennummer",
     "plannedByLine": "→ {{location}} · auf der Position angegeben",
     "plannedByRecord": "→ {{location}} · Datensatz",
+    "plannedByDocument": "→ {{location}} · Ziel-Lagerort des Belegs",
     "plannedRuleUnspecified": "passende Regel",
     "plannedOverCapacity": "{{location}} ist voll ({{used}}/{{max}}) — die Position geht dennoch dorthin",
     "plannedOverCapacityShared": "{{location}} ist mit allen Produkten zu {{fill}}% voll — die Position geht dennoch dorthin",
     "plannedRuleWarning": {
-      "archived": "Eine passende Regel zeigt auf einen archivierten Ort ({{rule}}) — nicht angewendet; die Zeile geht an {{location}}",
-      "not_internal": "Eine passende Regel zeigt auf einen virtuellen Ort ({{rule}}) — nicht angewendet; die Zeile geht an {{location}}",
-      "refused": "Ein Modul hat jeden Ort einer passenden Regel ({{rule}}) für diese Ware ausgeschlossen — nicht angewendet; die Zeile geht an {{location}}",
-      "receiving": "Eine passende Regel zeigt auf einen Wareneingangsbereich ({{rule}}) — nicht angewendet; die Zeile geht an {{location}}",
-      "quarantine": "Eine passende Regel zeigt auf den Quarantäneort ({{rule}}) — nicht angewendet; die Zeile geht an {{location}}"
+      "archived": "Eine passende Regel zeigt auf einen archivierten Ort ({{rule}}) — nicht angewendet; die Position geht an {{location}}",
+      "not_internal": "Eine passende Regel zeigt auf einen virtuellen Ort ({{rule}}) — nicht angewendet; die Position geht an {{location}}",
+      "refused": "Ein Modul hat jeden Ort einer passenden Regel ({{rule}}) für diese Ware ausgeschlossen — nicht angewendet; die Position geht an {{location}}",
+      "receiving": "Eine passende Regel zeigt auf einen Wareneingangsbereich ({{rule}}) — nicht angewendet; die Position geht an {{location}}",
+      "quarantine": "Eine passende Regel zeigt auf den Quarantäneort ({{rule}}) — nicht angewendet; die Position geht an {{location}}"
     },
     "lineTargetLabel": "Ziellagerort der Position",
     "lineTargetFollowPlan": "Automatisch",
@@ -773,11 +776,11 @@
     "requirePartnerTaxIdOwn": "Für dieses Profil festgelegt, unabhängig vom Land.",
     "requirePartnerTaxIdFollowCountry": "Wieder dem Land folgen",
     "applyPresetConfirmTitle": "Diese Vorlage anwenden?",
-    "applyPresetConfirmMessage": "Das Anwenden von „{{name}}“ ersetzt diese Einstellungen durch die der Vorlage: Dokumentnummerierung und Typbezeichnungen, Standardeinheit und sichtbare Zeilenfelder, Drucklayout, Wertverfolgung, Steuermodus und -satz, Währung sowie ob die Steuernummer des Partners erforderlich ist. Es wird sofort gespeichert; ungespeicherte Änderungen an diesen Einstellungen auf dieser Seite gehen verloren. Genehmigungen, Wareneingang, Einlagerung, Arbeit in der Halle und Sendungsverfolgung bleiben unverändert. Direkt danach können Sie es rückgängig machen. Ändert sich die Nummerierung, beginnt jeder betroffene Dokumenttyp eine neue Reihe bei 0001; bereits vergebene Nummern behalten ihre bisherige Form.",
+    "applyPresetConfirmMessage": "Das Anwenden von „{{name}}“ ersetzt diese Einstellungen durch die der Vorlage: Dokumentnummerierung und Typbezeichnungen, Standardeinheit und sichtbare Positionsfelder, Drucklayout, Wertverfolgung, Steuermodus und -satz, Währung sowie ob die Steuernummer des Partners erforderlich ist. Es wird sofort gespeichert; ungespeicherte Änderungen an diesen Einstellungen auf dieser Seite gehen verloren. Genehmigungen, Wareneingang, Einlagerung, Arbeit in der Halle und Sendungsverfolgung bleiben unverändert. Direkt danach können Sie es rückgängig machen. Ändert sich die Nummerierung, beginnt jeder betroffene Dokumenttyp eine neue Reihe bei 0001; bereits vergebene Nummern behalten ihre bisherige Form.",
     "undoPreset": "Rückgängig",
     "presetUndone": "Vorlage rückgängig gemacht — Ihre Einstellungen sind zurück.",
     "presetUndoFailed": "Die Vorlage konnte nicht rückgängig gemacht werden.",
-    "requireUnitPriceNeedsValueTracking": "Schalten Sie die Wertverfolgung ein, um einen Preis pro Zeile zu verlangen.",
+    "requireUnitPriceNeedsValueTracking": "Schalten Sie die Wertverfolgung ein, um einen Preis pro Position zu verlangen.",
     "floorWork": "Arbeit in der Halle",
     "floorWorkHint": "Wie Kommissionierung und Wareneingang mit der Handykamera oder dem Scanner ablaufen.",
     "pickOrderStrategy": "Kommissionierreihenfolge",
@@ -785,7 +788,7 @@
     "confirmShelfByScan": "Lagerort per Scan bestätigen",
     "confirmShelfByScanHint": "Kommissionierung, Wareneingang und Einlagerung verlangen dann das Etikett des Lagerorts. Ein Produkt, das zuerst oder nach dem Etikett eines anderen Lagerorts gescannt wird, wird abgelehnt.",
     "quarantine": "Quarantäne",
-    "quarantineHint": "Wohin beschädigte oder qualitätsgesperrte Ware gebucht wird, wenn sie keine Charge hat, die vor Ort gesperrt werden könnte. Ein Wareneingang mit einer solchen Zeile lässt sich erst abschließen, wenn ein Ort festgelegt ist.",
+    "quarantineHint": "Wohin beschädigte oder qualitätsgesperrte Ware gebucht wird, wenn sie keine Charge hat, die vor Ort gesperrt werden könnte. Ein Wareneingang mit einer solchen Position lässt sich erst abschließen, wenn ein Ort festgelegt ist.",
     "quarantineLocation": "Quarantäneort",
     "quarantineLocationNone": "Kein Quarantäneort",
     "layoutAuto": "Automatisch (nach Land)",
@@ -821,8 +824,8 @@
     "closedTraceAnon": "Geschlossen am {{date}}",
     "reopenedTrace": "Wieder geöffnet von {{user}} am {{date}}",
     "reopenedTraceAnon": "Wieder geöffnet am {{date}}",
-    "closeAria": "{{month}} {{year}} schließen",
-    "reopenAria": "{{month}} {{year}} wieder öffnen",
+    "closeAria": "Zeitraum schließen: {{month}} {{year}}",
+    "reopenAria": "Zeitraum wieder öffnen: {{month}} {{year}}",
     "yearLabel": "Jahr"
   },
   "corrections": {
@@ -840,15 +843,14 @@
     "delta": "Änderung",
     "minDelta": "Sie können höchstens {{max}} abziehen",
     "overMinDelta": "Es können höchstens {{max}} abgezogen werden",
-    "limitByDraftCorrection": "Der Entwurf der Korrektur {{number}} belegt bereits einen Teil dieser Position — löschen Sie ihn, um mehr abziehen zu können.",
-    "limitByDraftReturn": "Der Entwurf der Rückgabe {{number}} belegt bereits einen Teil dieser Position — löschen Sie ihn, um mehr abziehen zu können.",
+    "limitByDraft": "„{{number}}“ belegt bereits einen Teil dieser Position — löschen Sie diesen Entwurf, um mehr abziehen zu können.",
     "limitByDocument": "Dokument {{number}} belegt bereits einen Teil dieser Position.",
     "limitOnShelf": "Im Bestand: {{quantity}}",
     "limitHeld": "Zurückgelegt und nicht im Bestand: {{quantity}}",
     "limitTaken": "Ein Teil dieser Position wurde bereits entnommen oder ist nicht mehr im Bestand.",
     "lineNotesPlaceholder": "Grund für diese Position",
     "creating": "Wird erstellt…",
-    "created": "Korrektur erstellt",
+    "created": "Erstellt: {{number}}",
     "createButton": "Korrektur erstellen ({{count}} Positionen)",
     "createButton_one": "Korrektur erstellen (1 Position)",
     "createButton_other": "Korrektur erstellen ({{count}} Positionen)",
@@ -886,7 +888,7 @@
   },
   "register": {
     "title": "Dokumentenregister",
-    "subtitle": "Buchhalterisches Register abgeschlossener Dokumente",
+    "subtitle": "Buchhalterisches Register der Dokumente",
     "dateFrom": "Von",
     "dateTo": "Bis",
     "docType": "Typ",
@@ -924,11 +926,12 @@
     "placeTo": "Nach {{location}}",
     "colDate": "Datum",
     "colTracking": "Sendungsverfolgung",
+    "notInTotals": "Unten aufgeführte stornierte oder nicht abgeschlossene Belege: {{total}}. Sie haben keine Beträge und zählen nicht zu diesen Summen.",
     "includesScrap": "Verschrottungsbelege in diesen Summen: {{total}}, jeweils mit den Kosten ihrer Ausbuchung bewertet.",
     "documentsWithoutValue": "Ohne Preis gebuchte Belege: {{total}}. Sie haben keinen Wert, daher sind die Summen zu niedrig.",
     "number": "Belegnummer",
     "searchingAllDates": "Die Suche nach der Nummer umfasst alle Daten.",
-    "numberNotFound": "Kein abgeschlossener Beleg hat eine solche Nummer."
+    "numberNotFound": "Kein Beleg im Register hat eine solche Nummer."
   },
   "pickOrderStrategies": {
     "location_sequence": "Lagerort-Reihenfolge"
@@ -974,7 +977,7 @@
     "skip_line": "Überspringen",
     "back": "Zurück",
     "undo_action": "Rückgängig",
-    "skip_confirm_title": "Diese Zeile überspringen?",
+    "skip_confirm_title": "Diese Position überspringen?",
     "skip_confirm_message": "{{product}} wird in dieser Sitzung nicht kommissioniert. Das Überspringen lässt sich in der Liste rückgängig machen.",
     "complete": "Abschließen",
     "cancel": "Scans verwerfen",
@@ -1008,9 +1011,9 @@
       "completed": "Kommissionierung abgeschlossen",
       "over_quantity": "Mehr als geplant kann nicht kommissioniert werden — bereits {{qty}}/{{expected}} {{uom}}",
       "lot_changed": "Charge {{lot}} wurde entnommen, geplant war {{planned}} — gebucht wird {{lot}}",
-      "wrong_lot": "Charge {{code}} passt nicht zu dieser Zeile — erwartet: {{lot}}",
-      "wrong_lot_unplanned": "Charge {{code}} passt nicht zu dieser Zeile — hier wird keine Charge erwartet, ohne Chargencode scannen",
-      "lot_too_small": "In Charge {{lot}} ist für diese Zeile nicht genug übrig — für den Rest das Etikett der nächsten Charge scannen",
+      "wrong_lot": "Charge {{code}} passt nicht zu dieser Position — erwartet: {{lot}}",
+      "wrong_lot_unplanned": "Charge {{code}} passt nicht zu dieser Position — hier wird keine Charge erwartet, ohne Chargencode scannen",
+      "lot_too_small": "In Charge {{lot}} ist für diese Position nicht genug übrig — für den Rest das Etikett der nächsten Charge scannen",
       "shelf_confirmed": "Lagerort {{location}} bestätigt",
       "shelf_required": "Zuerst den Lagerort scannen: {{location}}",
       "wrong_shelf": "Das ist nicht der Lagerort — gehen Sie zu {{location}}"
@@ -1065,8 +1068,8 @@
     },
     "coverage": {
       "title": "Der Bestand deckt nicht jede Auslieferung",
-      "intro": "Der Rundgang fiele bei diesen Zeilen zu kurz aus. Ohne diese Dokumente oder trotzdem starten.",
-      "intro_all": "Der Rundgang fiele bei diesen Zeilen zu kurz aus.",
+      "intro": "Der Rundgang fiele bei diesen Positionen zu kurz aus. Ohne diese Dokumente oder trotzdem starten.",
+      "intro_all": "Der Rundgang fiele bei diesen Positionen zu kurz aus.",
       "line": "{{product}} — bestellt {{ordered}}, verfügbar {{available}}",
       "start_anyway": "Trotzdem starten",
       "leave_out": "Ohne diese Dokumente starten"
@@ -1180,22 +1183,23 @@
       "active": "Aktiv"
     },
     "placeholders": {
-      "product_template": "Optional — Produkt wählen",
-      "category": "Optional — Kategorie wählen",
-      "context_tag": "Optional — Kategoriegruppe wählen",
-      "location_type": "Optional — Typ wählen",
+      "product_template": "Produkt wählen",
+      "category": "Kategorie wählen",
+      "context_tag": "Kategoriegruppe wählen",
+      "location_type": "Typ wählen",
       "target_location": "Ziel-Lagerort wählen"
     },
     "match": {
+      "missing": "mindestens eine Bedingung",
       "section": "Übereinstimmungsbedingungen",
-      "any_hint": "Die Regel gilt, wenn eine der Bedingungen zutrifft; es müssen nicht alle zutreffen.",
+      "any_hint": "Mindestens eine ausfüllen. Die Regel erfasst Ware, die eine der Bedingungen erfüllt – jede weitere Bedingung erweitert sie.",
       "summary_prefix": "Diese Regel greift, wenn:",
       "or": "oder",
       "specificity": "Treffen mehrere zu, gewinnt die spezifischste: {{winner}}."
     },
     "hints": {
       "priority": "Niedrigere Zahl = höhere Priorität",
-      "priority_scope": "Die Priorität entscheidet nur zwischen Regeln, die gleich spezifisch zutreffen.",
+      "priority_scope": "Eine Produktregel geht vor Kategorie, dann Gruppe, dann Typ; die Zahl entscheidet nur zwischen Regeln mit derselben Art von Bedingung.",
       "location_order": "Ware geht auf das erste Regal, wo sie passt; volle Regale geben die Position an das nächste weiter."
     },
     "actions": {
@@ -1211,12 +1215,12 @@
       "priority": "Priorität",
       "status": "Status",
       "actions": "Aktionen",
-      "target": "Ziel"
+      "target": "Ziel-Lagerort"
     },
     "status": {
       "active": "Aktiv",
       "inactive": "Inaktiv",
-      "targetInactive": "Ziel inaktiv",
+      "targetInactive": "Lagerort inaktiv",
       "shelfHeld": {
         "archived": "Archiviert",
         "not_internal": "Virtueller Ort",
@@ -1228,8 +1232,6 @@
       "moreShelves_other": "+{{count}} weitere Orte, wenn er voll ist"
     },
     "errors": {
-      "target_required": "Ziel-Lagerort ist erforderlich",
-      "match_key_required": "Mindestens eine Bedingung ist erforderlich",
       "priority_invalid": "Priorität muss eine nicht-negative Zahl sein",
       "save_failed": "Einlagerungsregel konnte nicht gespeichert werden"
     },
@@ -1407,9 +1409,9 @@
   },
   "targetSummary": {
     "netAmount": "{{amount}} netto",
-    "linesCount": "{{count}} Zeile",
-    "linesCount_one": "{{count}} Zeile",
-    "linesCount_other": "{{count}} Zeilen"
+    "linesCount": "{{count}} Position",
+    "linesCount_one": "{{count}} Position",
+    "linesCount_other": "{{count}} Positionen"
   },
   "receiving": {
     "phone": {
@@ -1440,6 +1442,8 @@
       "over": "{{quantity}} mehr als bestellt.",
       "expected": "Erwartet {{quantity}}",
       "shortOfExpected": "{{quantity}} weniger als erwartet.",
+      "shortBesideHeld": "Die fehlende Ware wird als Fehlmenge erfasst und bleibt erwartet. Der Grund oben gilt nur für die Ware in Quarantäne.",
+      "countNotSaved": "Ihre Zählung ({{counted}}) wurde nicht gespeichert, weil dieser Wareneingang auf Genehmigung wartet. Zählen Sie nach der Genehmigung die ganze Lieferung von vorn.",
       "overExpected": "{{quantity}} mehr als erwartet.",
       "putOn": "Ablegen auf",
       "elsewhere": "Ich lege es woanders hin",
@@ -1464,6 +1468,7 @@
       "doneMissingTwoPlaces": "Der Wareneingang ist abgeschlossen. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung:",
       "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen.",
       "receivedInFull": "{{complete}} von {{total}} Positionen vollständig erhalten.",
+      "knownLotDate": "Ist diese Charge bereits erfasst, wird dieses Datum nicht verwendet: Die Charge behält ihr eigenes Datum oder bleibt ohne Datum.",
       "suggestedDate": "Aus der Haltbarkeit des Produkts vorgeschlagen. Passen Sie sie an die Verpackung an."
     },
     "start_receiving": "Wareneingang scannen",
@@ -1486,7 +1491,7 @@
       "already_received": "{{product}} bereits erhalten: {{qty}} von {{expected}} {{uom}}",
       "undo": "{{product}} zurückgesetzt",
       "short_confirmed": "Teilzugang bestätigt",
-      "skipped": "Zeile übersprungen",
+      "skipped": "Position übersprungen",
       "completed": "Wareneingang abgeschlossen",
       "nothing_received": "Es wurde nichts angenommen, also wurde nichts gebucht. Der Wareneingang bleibt für die noch erwartete Ware offen.",
       "over_quantity": "Mehr als geplant kann nicht angenommen werden — bereits {{qty}}/{{expected}} {{uom}}",
@@ -1502,7 +1507,7 @@
       "skipped": "Übersprungen",
       "shortReceiveAction": "Erfasste Menge eintragen",
       "fullReceiveAction": "Volle Menge erhalten",
-      "skipAction": "Zeile überspringen",
+      "skipAction": "Position überspringen",
       "heldBack": "{{qty}} {{unit}} in Quarantäne — {{reason}}",
       "undoAction": "Zurücksetzen",
       "plannedAt": "→ {{location}}",
@@ -1544,7 +1549,7 @@
       "confirm": "Annehmen",
       "codeHint": "Aus dem Code gelesen. Mit der Verpackung vergleichen."
     },
-    "skip_confirm_title": "Diese Zeile überspringen?",
+    "skip_confirm_title": "Diese Position überspringen?",
     "skip_confirm_message": "{{product}} wird in dieser Sitzung nicht eingebucht. Das Überspringen lässt sich in der Liste rückgängig machen.",
     "summary": {
       "title": "Prüfen und Wareneingang buchen",
@@ -1565,9 +1570,9 @@
       "start_failed": "Die Wareneingangssitzung konnte nicht gestartet werden.",
       "scan_failed": "Der Scan konnte nicht erfasst werden.",
       "short_receive_failed": "Die erhaltene Menge konnte nicht erfasst werden.",
-      "skip_failed": "Die Zeile konnte nicht übersprungen werden.",
+      "skip_failed": "Die Position konnte nicht übersprungen werden.",
       "skip_failed_named": "{{product}} konnte nicht übersprungen werden.",
-      "undo_failed": "Die Zeile konnte nicht zurückgesetzt werden.",
+      "undo_failed": "Die Position konnte nicht zurückgesetzt werden.",
       "complete_failed": "Die Wareneingangssitzung konnte nicht abgeschlossen werden.",
       "cancel_failed": "Die Wareneingangssitzung konnte nicht abgebrochen werden.",
       "session_held": "{{owner}} hat eine aktive Annahme-Sitzung für dieses Dokument. Übernehmen Sie sie, um mit den bisherigen Scans weiterzumachen, oder verwerfen Sie die Scans und beginnen Sie neu."
@@ -1691,10 +1696,10 @@
     }
   },
   "costVariances": {
-    "title": "Kosten, die kein Produkt erreicht haben",
-    "subtitle": "Als Abweichungen erfasste Beträge mit Grund und dem Tag, zu dem sie gehören",
+    "title": "Kostenabweichungen",
+    "subtitle": "Lieferkosten, die kein Produkt erreicht haben, jeweils mit Grund und Tag",
     "navLabel": "Kostenabweichungen",
-    "sectionTitle": "Kosten, die kein Produkt erreicht haben",
+    "sectionTitle": "Kostenabweichungen",
     "sectionSubtitle": "Ein Kostenbetrag, der nach der Buchung des Wareneingangs eintrifft, lässt sich nicht mehr auf die Ware verteilen — ein Teil kann bereits weg sein. Erfassen Sie ihn stattdessen hier: Er wird mit Grund aufgeführt und wird nie Teil des Lagerwerts.",
     "reasonLabel": "Grund",
     "dayLabel": "Zugehöriger Tag",
@@ -1703,8 +1708,9 @@
     "removeLabel": "Diese Abweichung entfernen",
     "total": "Summe",
     "loadFailed": "Die Kostenabweichungen konnten nicht geladen werden.",
-    "empty": "Es wurde noch keine Kostenabweichung erfasst.",
-    "notValued": "Diese Beträge gehören zu keinem Lagerwert: Kein Bericht rechnet sie zum Wert der Regale hinzu. Jeder ist die Zahl und der Grund, warum er nicht auf die Ware verteilt wurde.",
+    "empty": "Keine Kostenabweichungen",
+    "emptyHint": "Kosten, die nach dem Buchen eines Wareneingangs eintreffen, erfassen Sie an diesem Wareneingang.",
+    "notValued": "Diese Beträge gehören nicht zum Lagerwert.",
     "columns": {
       "date": "Datum",
       "document": "Wareneingang",
@@ -1718,8 +1724,8 @@
     "title": "Anfangsbestand aus einer Tabelle",
     "formats": "XLSX / CSV → ein Wareneingangsentwurf",
     "pleaseWait": "Bitte warten Sie, während der Beleg erstellt wird.",
-    "added_one": "{{count}} Zeile ist im Entwurf gelandet.",
-    "added_other": "{{count}} Zeilen sind im Entwurf gelandet.",
+    "added_one": "{{count}} Position ist im Entwurf gelandet.",
+    "added_other": "{{count}} Positionen sind im Entwurf gelandet.",
     "note": "Jede Zeile wird zu einer Position eines Wareneingangsentwurfs, der als Anfangsbestand markiert ist. Ein Produkt wird über Barcode, SKU oder exakten Namen gefunden oder dabei angelegt; der Preis geht beim Buchen des Entwurfs in die Kostenschichten ein. Nichts erreicht das Regal, bevor Sie den Beleg bestätigen und abschließen.",
     "targetLocation": "Wo die Ware steht",
     "targetLocationPlaceholder": "Lagerort wählen",
@@ -2059,7 +2065,6 @@
     "phone": {
       "greeting": "Hallo, {{name}}",
       "tasksTitle": "Meine Arbeit heute",
-      "allTasksTitle": "Arbeit heute",
       "tasksOrder": "der Reihe nach"
     },
     "todo": {
@@ -2075,7 +2080,7 @@
       "error": "Die heutigen Einträge konnten nicht geladen werden."
     },
     "readOnly": {
-      "title": "Arbeit heute",
+      "title": "Zu erledigen",
       "subtitle": "Was ansteht und was heute passiert ist."
     }
   },
@@ -2119,6 +2124,7 @@
     "everythingAdded_one": "{{count}} Artikel vom Lagerort hinzugefügt",
     "everythingAdded_other": "{{count}} Artikel vom Lagerort hinzugefügt",
     "everythingNone": "In {{location}} liegt nichts weiter",
+    "everythingReserved": "Aus {{location}} lässt sich nichts weiter umlagern: Der Bestand dort ist reserviert",
     "everythingFailed": "Der Inhalt des Lagerorts konnte nicht gelesen werden",
     "linesTitle": "Was umgelagert wird",
     "post": "Umlagern"
@@ -2300,6 +2306,7 @@
     "noOrderWaiting": "Keine Bestellung dieses Lieferanten wartet.",
     "unconfirmedOrders": {
       "draft": "{{number}} ist noch ein Bestellentwurf. Öffnen oder bestätigen Sie die Bestellung, um Ware dagegen zu vereinnahmen.",
+      "draftNotConfirmable": "{{number}} ist noch ein Bestellentwurf. Ware kann nach der Bestätigung dagegen vereinnahmt werden.",
       "pendingApproval": "{{number}} wartet auf eine Genehmigung. Ware kann nach der Genehmigung dagegen vereinnahmt werden.",
       "open": "{{number}} öffnen",
       "confirm": "{{number}} bestätigen",
@@ -2386,7 +2393,7 @@
       "noPartner": "Wählen Sie den Lieferanten.",
       "noCustomer": "Wählen Sie den Kunden.",
       "postFailed": "Der Wareneingang konnte nicht gebucht werden.",
-      "needsExpiry": "Haltbarkeit fehlt für: {{products}}. Tragen Sie es unter „Charge und Haltbarkeit“ in der Zeile ein.",
+      "needsExpiry": "Haltbarkeit fehlt für: {{products}}. Tragen Sie es unter „Charge und Haltbarkeit“ in der Position ein.",
       "openPartner": "Partner öffnen",
       "saveFailed": "Der Entwurf konnte nicht gespeichert werden.",
       "previewFailed": "Es konnte nicht ermittelt werden, wohin die Positionen gehen. Der Plan folgt beim Buchen den Regeln.",
@@ -2536,7 +2543,7 @@
   },
   "taxRates": {
     "title": "Steuersätze",
-    "hint": "Die Sätze, die Ihre Belege und Bestellungen verwenden. Ein Produkt oder eine Kategorie kann einen davon nennen; neue Zeilen nehmen dann diesen Satz statt des Standards oben.",
+    "hint": "Die Sätze, die Ihre Belege und Bestellungen verwenden. Ein Produkt oder eine Kategorie kann einen davon nennen; neue Positionen nehmen dann diesen Satz statt des Standards oben.",
     "none": "Noch keine Sätze.",
     "name": "Name",
     "rate": "Satz",

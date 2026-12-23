@@ -2,12 +2,15 @@
  * The rules of the screen layout check: what a browser reads off a screen that
  * is drawn, and which findings an exception lets through.
  *
- * Three faults are read from the element boxes:
+ * Four faults are read from the element boxes:
  *
  *   row     — two controls of one visual row differ in top or height by more
  *             than 2 px;
  *   wrapped — the label of a button or a badge takes a second line;
- *   clipped — a control or a table cell is cut at the edge of its container.
+ *   clipped — a control or a table cell is cut at the edge of its container;
+ *   text    — a name, a number or a sentence runs out of its box, is cut with
+ *             no ellipsis to say so, or is squeezed into a column a few
+ *             letters wide.
  *
  * Every rule prefers silence to a doubtful report. For a row, a control
  * without a box of its own (a text button, a bare icon) has no edge the eye
@@ -70,6 +73,18 @@ export function nameElements(attribute) {
       "unnamed";
     const role = el.getAttribute("role");
     el.setAttribute(attribute, `${role || tag} "${stable(own)}"`);
+  }
+  // What else holds text of its own is named by that text.
+  for (const el of document.querySelectorAll(`body *:not([${attribute}])`)) {
+    const text = [...el.childNodes]
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent)
+      .join(" ");
+    if (text.trim())
+      el.setAttribute(
+        attribute,
+        `${el.tagName.toLowerCase()} "${stable(text)}"`,
+      );
   }
 }
 
@@ -287,7 +302,8 @@ export function measureLayout(attribute) {
   const scrollsSideways = (el, style) =>
     ["auto", "scroll"].includes(style.overflowX) &&
     /overflow-(x-)?(auto|scroll)/.test(el.getAttribute("class") ?? "");
-  const cutBy = (el) => {
+  /** With `ellipsis`, a container that marks its cut with one cuts nothing. */
+  const cutBy = (el, { ellipsis = false } = {}) => {
     const box = el.getBoundingClientRect();
     let sideways = true;
     let downwards = true;
@@ -300,6 +316,7 @@ export function measureLayout(attribute) {
         // Wholly outside is put away (a closed panel), not cut.
         const partly = box.left < edge.right && box.right > edge.left;
         if (scrollsSideways(up, style)) sideways = false;
+        else if (ellipsis && style.textOverflow === "ellipsis") return null;
         else if (past > 1 && partly && edge.width >= 8)
           return `${px(past)} px past the side of its container`;
       }
@@ -338,6 +355,65 @@ export function measureLayout(attribute) {
       detail = `its content is ${el.scrollWidth - el.clientWidth} px wider than it is`;
     }
     if (detail) report("clipped", [el], detail);
+  }
+
+  // ── Text out of its box ──────────────────────────────────────────────────
+  const holdsText = (el) =>
+    [...el.childNodes].some(
+      (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+    );
+  for (const el of all("*")) {
+    // What a control or a cell holds is measured with it.
+    if (!holdsText(el) || el.closest(`${CONTROLS}, td, th`)) continue;
+    const style = getComputedStyle(el);
+    if (style.textOverflow === "ellipsis" || scrollsSideways(el, style))
+      continue;
+    const past = el.clientWidth > 0 ? el.scrollWidth - el.clientWidth : 0;
+    const detail =
+      cutBy(el, { ellipsis: true }) ??
+      (past > 1 ? `its text is ${past} px wider than its box` : null);
+    if (detail) report("text", [el], detail);
+  }
+  // A neighbour that never shrinks can leave a name no width at all, and what
+  // a cell cannot hold covers the cell beside it. `shown` drops the first.
+  for (const el of root.querySelectorAll("*")) {
+    if (!holdsText(el) || !el.checkVisibility({ visibilityProperty: true }))
+      continue;
+    const box = el.getBoundingClientRect();
+    if (
+      box.width === 0 &&
+      box.height > 0 &&
+      !el.closest('[aria-hidden="true"]')
+    )
+      report("text", [el], "its text has no room at all");
+  }
+  for (const el of all("td *, th *")) {
+    if (!holdsText(el)) continue;
+    const cell = el.closest("td, th");
+    let up = el;
+    while (up !== cell && getComputedStyle(up).overflowX === "visible")
+      up = up.parentElement;
+    if (up !== cell) continue;
+    const box = el.getBoundingClientRect();
+    const edge = cell.getBoundingClientRect();
+    const past = Math.max(edge.left - box.left, box.right - edge.right);
+    if (past > 1)
+      report("text", [el], `${px(past)} px past the side of its cell`);
+  }
+  // Nothing sticks out of a name broken every few letters, and nobody can
+  // read it: a column under five letters wide and over four lines tall.
+  for (const el of all("*")) {
+    if (!holdsText(el)) continue;
+    // The words, not the box: a cell is as tall as the tallest in its row.
+    const words = document.createRange();
+    words.selectNodeContents(el);
+    const { width } = el.getBoundingClientRect();
+    const { height } = words.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize);
+    const lines = Math.round(height / line);
+    if (lines > 4 && width < 5 * parseFloat(style.fontSize))
+      report("text", [el], `squeezed into ${lines} lines of ${px(width)} px`);
   }
 
   return faults;

@@ -314,7 +314,7 @@
       <tr style="background:#fff3f3;">
         <td></td>
         <td colspan="{{ (2 if is_adjustment else 3) + (3 if show_tax_column else (2 if show_value_columns else 0)) + (1 if show_line_status else 0) }}">
-          <span style="color:#dc2626;font-size:8pt">⚠ {{ discrepancy_map.get(line.discrepancy_code, line.discrepancy_code) }}{% if line.discrepancy_reason %} — {{ line.discrepancy_reason }}{% endif %}</span>
+          <span style="color:#dc2626;font-size:8pt">⚠ {{ discrepancy_map.get(line.discrepancy_code, line.discrepancy_code) }}{% if line.discrepancy_reason %} — {{ line.discrepancy_reason }}{% endif %}{% if document.status == 'COMPLETED' and line.held_quantity and line.done_quantity < line.expected_quantity %} · {{ discrepancy_map['SHORTAGE'] }}: {{ (line.expected_quantity - line.done_quantity) | format_qty }}{% if line.uom %}&nbsp;{{ line.uom.symbol | unit_label }}{% endif %}{% endif %}</span>
         </td>
       </tr>
       {% endif %}

@@ -79,6 +79,10 @@ class ApiKeyPermissionOption(BaseModel):
     key: str
     label_key: str
     description_key: str | None = None
+    #: The module that declares it and that module's manifest name; ``None``
+    #: for a permission the core declares.
+    module: str | None = None
+    module_display_name: str | None = None
 
 
 class ApiKeyScope(BaseModel):

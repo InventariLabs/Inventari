@@ -18,6 +18,7 @@ import {
 } from "@/modules/settings/components/ai/providers";
 import { useTestAiConnection } from "@/modules/settings/hooks/useAiConnections";
 import type { AiConnectionDraft, LlmCapability, LlmProvider } from "@/types/ai";
+import { RequiredStar } from "@/module-sdk";
 
 interface AiConnectionFieldsProps {
   value: AiConnectionDraft;
@@ -214,22 +215,18 @@ export function AiConnectionFields({
         )}
       </div>
 
-      <div>
-        <Input
-          label={t("config.fieldName")}
-          value={value.name}
-          onChange={(e) => onChange({ ...value, name: e.target.value })}
-          placeholder={t("config.fieldNamePlaceholder")}
-          // Without this the browser reads "name" as a person's and offers
-          // the address it has on file: the field arrived holding an email
-          // nobody typed into it.
-          autoComplete="off"
-          aria-invalid={Boolean(errors?.name)}
-        />
-        {errors?.name && (
-          <p className="text-xs text-red-600 mt-1">{errors.name}</p>
-        )}
-      </div>
+      <Input
+        label={t("config.fieldName")}
+        aria-required
+        value={value.name}
+        onChange={(e) => onChange({ ...value, name: e.target.value })}
+        placeholder={t("config.fieldNamePlaceholder")}
+        // Without this the browser reads "name" as a person's and offers
+        // the address it has on file: the field arrived holding an email
+        // nobody typed into it.
+        autoComplete="off"
+        error={errors?.name}
+      />
 
       {providerMeta?.needsApiKey && (
         <div>
@@ -281,11 +278,8 @@ export function AiConnectionFields({
               }
             }}
             placeholder="https://api.example.com/v1"
-            aria-invalid={Boolean(errors?.api_base_url)}
+            error={errors?.api_base_url}
           />
-          {errors?.api_base_url && (
-            <p className="text-xs text-red-600 mt-1">{errors.api_base_url}</p>
-          )}
           {/* The one place the form hands out a default the backend will
               refuse. A local engine lives on a private address, and the SSRF
               guard is closed until an operator opens it — so say it here,
@@ -346,6 +340,7 @@ export function AiConnectionFields({
             names one control, and this names several. */}
         <p className="block text-xs font-medium text-on-muted uppercase tracking-wide mb-1.5">
           {t("config.fieldCapabilities")}
+          <RequiredStar />
         </p>
         <p className="text-xs text-on-muted mb-1.5">
           {t("config.fieldCapabilitiesHint")}
@@ -370,6 +365,11 @@ export function AiConnectionFields({
             );
           })}
         </div>
+        {errors?.capabilities && (
+          <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+            {errors.capabilities}
+          </p>
+        )}
       </div>
     </div>
   );

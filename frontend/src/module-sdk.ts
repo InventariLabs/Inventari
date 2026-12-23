@@ -104,6 +104,8 @@ export { useFocusOnMount } from "@/hooks/useFocusOnMount";
 // a screen offering an approval decision asks `approvals:approve` here.
 export { useHasPermission } from "@/hooks/useHasPermission";
 export { useHasRole } from "@/hooks/useHasRole";
+// A module's name and description in the reader's language.
+export { useModuleLabels } from "@/hooks/useModuleLabels";
 // Whether archived records may be deleted for good: the organization's policy
 // and the account's `items:purge` right, which a screen offering the button
 // asks together.
@@ -320,6 +322,8 @@ export {
 } from "@/components/ui/Sheet";
 // The cancel-and-save row of a form in a sheet.
 export { FormSheetFooter } from "@/components/ui/FormSheetFooter";
+// The line beside a button that stays off, naming what is still empty.
+export { MissingFieldsNote } from "@/components/ui/MissingFieldsNote";
 // A date field (the value is `yyyy-MM-dd`), for a window a screen asks a day at
 // a time and turns into an instant with the organization's clock.
 export { DateInput } from "@/components/ui/DateInput";

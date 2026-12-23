@@ -96,10 +96,10 @@ describe("buildGridClass (Tailwind JIT static literals)", () => {
   const KNOWN_LITERALS = [
     "xl:grid-cols-[minmax(0,1fr)_110px_100px_40px]",
     "xl:grid-cols-[minmax(0,1fr)_110px_100px_40px_20px]",
-    "xl:grid-cols-[minmax(0,1fr)_110px_100px_110px_110px_40px]",
-    "xl:grid-cols-[minmax(0,1fr)_110px_100px_110px_110px_40px_20px]",
-    "xl:grid-cols-[minmax(0,1fr)_110px_100px_110px_90px_110px_40px]",
-    "xl:grid-cols-[minmax(0,1fr)_110px_100px_110px_90px_110px_40px_20px]",
+    "xl:grid-cols-[minmax(0,1fr)_110px_100px_160px_110px_40px]",
+    "xl:grid-cols-[minmax(0,1fr)_110px_100px_160px_110px_40px_20px]",
+    "xl:grid-cols-[minmax(0,1fr)_110px_100px_160px_90px_110px_40px]",
+    "xl:grid-cols-[minmax(0,1fr)_110px_100px_160px_90px_110px_40px_20px]",
   ] as const;
 
   it("returns a pre-existing literal for every feature combination", () => {

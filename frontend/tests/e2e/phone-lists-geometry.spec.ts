@@ -21,6 +21,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
   let archivedId: string;
   let longArchivedId: string;
   let storageId: string;
+  let longPlaceId: string;
   let runTag: string;
   let archivedName: string;
   // One unbroken name sets the table's minimum width, whatever the other rows
@@ -55,11 +56,18 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       })
     ).id;
     await api.deleteItem(token, archivedId);
+    // The phone row prints the place under the name, so an unbroken place name
+    // sets the table's width just as a product name does.
+    longPlaceId = (
+      await api.createStorage(token, {
+        name: `${runTag}IndustrialControllerCabinetNorthWing`,
+      })
+    ).id;
     longArchivedId = (
       await api.createItem(token, {
         name: longArchivedName,
         quantity: 1,
-        location_id: storageId,
+        location_id: longPlaceId,
       })
     ).id;
     await api.deleteItem(token, longArchivedId, "TEST_DATA");
@@ -67,7 +75,9 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
 
   test.afterAll(async () => {
     for (const id of labelIds) await api.deleteLabel(token, id).catch(() => {});
-    if (storageId) await api.deleteStorage(token, storageId).catch(() => {});
+    for (const id of [storageId, longPlaceId]) {
+      if (id) await api.deleteStorage(token, id).catch(() => {});
+    }
   });
 
   test.beforeEach(async ({ page, authenticatedPage }) => {

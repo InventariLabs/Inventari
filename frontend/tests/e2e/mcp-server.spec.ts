@@ -67,6 +67,10 @@ test.describe("MCP Server — the page and the list editor", () => {
     await page.goto("/settings/modules/mcp_server");
     const list = page.getByTestId("field-allowed_hosts");
     await expect(list).toBeVisible({ timeout: 15000 });
+    // The sidebar names the screen it stands on.
+    await expect(
+      page.locator('a[aria-current="page"]', { hasText: "MCP Server" }),
+    ).toBeVisible();
 
     await list.fill("inventari.example.org\nmcp.example.org");
     await page.getByRole("button", { name: /^save$/i }).click();

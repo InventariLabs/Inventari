@@ -157,7 +157,7 @@ export function ReorderRulesTable({
                     <p className="text-xs text-on-secondary">
                       {locationName(rule.location_id)}
                     </p>
-                    <dl className="grid grid-cols-3 gap-2 text-xs">
+                    <dl className="grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-2 text-xs">
                       <div>
                         <dt className="text-on-muted">
                           {t("reorderRules.min")}

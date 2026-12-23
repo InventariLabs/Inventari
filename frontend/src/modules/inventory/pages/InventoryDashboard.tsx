@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { useStoragesTree } from "@/modules/shared/hooks/useStorages";
 import { useModules } from "@/contexts/ModulesContext";
 import { moduleRegistry } from "@/lib/moduleRegistry";
-import { useItems } from "@/modules/inventory/hooks/useItems";
+import { useItemAggregates } from "@/modules/inventory/hooks/useItems";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import DashboardStorages from "@/modules/inventory/components/DashboardStorages";
 import { DashboardRecentMoves } from "@/modules/inventory/components/dashboard/DashboardRecentMoves";
@@ -70,10 +70,8 @@ export default function InventoryDashboard() {
     // levels; the rest of the tree is not this screen's business.
     depth: 2,
   });
-  const { data: productPage } = useItems({
+  const { data: totals } = useItemAggregates({
     exclude_module_contexts: excludeModuleContexts,
-    limit: 1,
-    offset: 0,
   });
   // The same one level the storages list shows as cards, shared with it so
   // the two screens cannot disagree about what a card is.
@@ -89,14 +87,11 @@ export default function InventoryDashboard() {
 
   // A count that did not arrive is left out of the sentence, never read as
   // zero: "0 products" over a failed request is the screen lying.
-  // A large organization's list stops counting; the sentence says so.
-  const products = productPage
-    ? productPage.total_capped
-      ? t("common:dashboard.recordCountMore", { count: productPage.total })
-      : t("common:dashboard.recordCount", { count: productPage.total })
+  const products = totals
+    ? t("common:dashboard.productCount", { count: totals.product_count })
     : null;
-  // "6 records in 5 places" says where the records are, so an empty place is
-  // not one of them; with no record count the sentence is about the places.
+  // "6 products in 5 places" says where the products are, so an empty place is
+  // not one of them; with no product count the sentence is about the places.
   const holding = storageZones.filter(
     (zone) => zone.subtree_items_count > 0,
   ).length;
@@ -166,7 +161,7 @@ export default function InventoryDashboard() {
           // of the row: an empty one would still take a gap. An organization
           // with no products has nothing to replenish, and the slot's rule
           // about stock in use elsewhere would explain an absence nobody sees.
-          productPage && productPage.total > 0 ? (
+          totals && totals.product_count > 0 ? (
             <TypedSlot
               name="dashboard_replenish_action"
               data={{ onOpen: () => setIsReplenishOpen(true) }}

@@ -11,12 +11,8 @@ import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
-import {
-  Sheet,
-  SheetActions,
-  SheetBody,
-  SheetTitle,
-} from "@/components/ui/Sheet";
+import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import {
   useCreateRecipeCollection,
   useDeleteRecipeCollection,
@@ -357,52 +353,61 @@ export function CollectionDialogs({
         onCancel={() => manager.setDeleteTarget(null)}
       />
 
-      {manager.modal && (
-        <Sheet
-          open
-          onClose={manager.closeModal}
-          zIndex="confirm"
-          maxWidth="md"
-          aria-label={
-            manager.modal.mode === "create"
-              ? t("recipes:collections.new_collection")
-              : t("recipes:collections.rename")
-          }
-        >
-          <SheetBody className="p-5">
-            <SheetTitle className="text-sm mb-3">
-              {manager.modal.mode === "create"
-                ? t("recipes:collections.new_collection")
-                : t("recipes:collections.rename")}
-            </SheetTitle>
-            <Input
-              aria-label={t("recipes:collections.name_placeholder")}
-              value={manager.name}
-              onChange={(e) => manager.setName(e.target.value)}
-              placeholder={t("recipes:collections.name_placeholder")}
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void manager.handleSave();
-                }
-              }}
-            />
-            <SheetActions className="mt-5">
-              <Button variant="outline" onClick={manager.closeModal}>
-                {t("common:form.cancel")}
-              </Button>
-              <Button
-                onClick={() => void manager.handleSave()}
-                disabled={!manager.name.trim()}
-              >
-                {t("common:form.save")}
-              </Button>
-            </SheetActions>
-          </SheetBody>
-        </Sheet>
-      )}
+      {manager.modal && <CollectionNameSheet manager={manager} t={t} />}
     </>
+  );
+}
+
+/** The one field a collection is created or renamed with. */
+function CollectionNameSheet({
+  manager,
+  t,
+}: {
+  manager: CollectionManager;
+  t: TFunction;
+}) {
+  const title =
+    manager.modal?.mode === "create"
+      ? t("recipes:collections.new_collection")
+      : t("recipes:collections.rename");
+  const missing = manager.name.trim() ? [] : [t("common:form.name")];
+  return (
+    <Sheet
+      open
+      onClose={manager.closeModal}
+      zIndex="confirm"
+      maxWidth="md"
+      aria-label={title}
+    >
+      <SheetHeader title={title} onClose={manager.closeModal} />
+      <SheetBody className="p-5">
+        <Input
+          label={t("common:form.name")}
+          aria-required
+          aria-label={t("recipes:collections.name_placeholder")}
+          value={manager.name}
+          onChange={(e) => manager.setName(e.target.value)}
+          placeholder={t("recipes:collections.name_placeholder")}
+          autoFocus
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void manager.handleSave();
+            }
+          }}
+        />
+      </SheetBody>
+      <FormSheetFooter
+        isPending={false}
+        lineCount={0}
+        cancelText={t("common:form.cancel")}
+        submitText={t("common:form.save")}
+        submitDisabled={missing.length > 0}
+        missing={missing}
+        onCancel={manager.closeModal}
+        onSubmit={() => void manager.handleSave()}
+      />
+    </Sheet>
   );
 }
 

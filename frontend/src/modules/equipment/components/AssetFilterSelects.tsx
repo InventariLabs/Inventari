@@ -32,10 +32,9 @@ export function LocationFilter({
   const { t } = useTranslation("equipment");
   return (
     <LocationCombobox
-      // The filter bar's controls are 12 px text; the field keeps its own
-      // look, the width keeps it from taking the row.
+      // One width and one type size with the category select beside it.
       creatable={false}
-      wrapperClassName="w-56"
+      wrapperClassName="w-full sm:w-56"
       scope={{ moduleScope: "equipment", includeUniversal: true }}
       value={value}
       onChange={onChange}
@@ -64,7 +63,7 @@ export function CategoryFilter({
       value={value}
       aria-label={t("list.filter_by_category", "Filter by category")}
       onChange={(e) => onChange(e.target.value)}
-      className="text-xs"
+      wrapperClassName="w-full sm:w-56"
     >
       <option value="">{t("list.all_categories", "All Categories")}</option>
       {sortByCategoryLabel(t, options, i18n.language)

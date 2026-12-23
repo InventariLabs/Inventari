@@ -52,7 +52,7 @@ and must name each key from this catalog, not from a vocabulary of its own.
 | `equipment` | Equipment Tracking | Śledzenie sprzętu | Geräteverfolgung | Suivi des équipements | Seguimiento de equipos | Controle de equipamentos | Track IT and physical assets with lifecycle management. |
 | `example_widgets` | Example Widgets | Przykładowe widżety | Beispiel-Widgets | Widgets d'exemple | Widgets de ejemplo | Widgets de exemplo | Reference module demonstrating Inventari module patterns: manage simple widgets with a name, color, and quantity. Hidden from the store. |
 | `maker` | Production | Produkcja | Produktion | Fabrication | Fabricación | Produção | You make things and want to know their cost and stock: recipes, weekly plan, batches over several days, labels, recall trace. |
-| `mcp_server` | MCP Server | Serwer MCP | MCP-Server | Serveur MCP | Servidor MCP | Servidor MCP | Let an AI agent work with this workspace over the Model Context Protocol, with a key that sees only what it may. |
+| `mcp_server` | MCP Server | Serwer MCP | MCP-Server | Serveur MCP | Servidor MCP | Servidor MCP | Let an AI agent work with this organization over the Model Context Protocol, with a key that sees only what it may. |
 | `nutrition` | Nutrition Info | Wartości odżywcze | Nährwertinformationen | Informations nutritionnelles | Información nutricional | Informações nutricionais | Display nutritional data and ingredients from Open Food Facts. |
 | `partners` (virtual) | Partners | Partnerzy | Partner | Partenaires | Socios | Parceiros | Manage suppliers, customers, and service providers for B2B workflows. |
 | `printing` | Label Printing | Druk etykiet | Etikettendruck | Impression d'étiquettes | Impresión de etiquetas | Impressão de etiquetas | Generate and print labels for products and locations. |
@@ -65,7 +65,7 @@ and must name each key from this catalog, not from a vocabulary of its own.
 | `stats` | Statistics | Statystyki | Statistiken | Statistiques | Estadísticas | Estatísticas | Advanced consumption analysis and waste tracking. |
 | `stock_takes` | Stock Takes | Inwentaryzacja | Bestandsaufnahmen | Inventaires | Conteos de inventario | Contagens de estoque | Periodic inventory checks to verify stock accuracy. |
 | `vision` | Photo Recognition | Rozpoznawanie ze zdjęć | Fotoerkennung | Reconnaissance photo | Reconocimiento fotográfico | Reconhecimento por foto | Reads a product's name, brand and expiry date off a photo of its label. Switched off, adding a product loses its photo tab and nutrition tables have to be typed in. |
-| `webhooks` | Webhooks | Webhooki | Webhooks | Webhooks | Webhooks | Webhooks | Outbound HTTP notifications about events in your workspace. |
+| `webhooks` | Webhooks | Webhooki | Webhooks | Webhooks | Webhooks | Webhooks | Outbound HTTP notifications about events in your organization. |
 
 ### What these names are NOT
 
@@ -214,7 +214,7 @@ Rules:
 |---|---|---|---|---|---|---|---|---|
 | A place stock is kept — the top level a user opens (`Cold Storage`, `Receiving`) and every node inside it (`Shelf A - Top`, `Bay 3`) | **Location** | Miejsce | Lagerort | Emplacement | Ubicación | Local | storage (as a name for it), place, room, zone, spot, warehouse, shelf (outside shelf life and named shelves); fr stockage; pl magazyn, lokalizacja, miejsce przechowywania; de Standort | The app had five words for one thing — Storages, storage location, target location, Locations (equipment) and Warehouse. The tree already treats the levels alike; the word does too. "Warehouse" became the name of the module that moves stock. |
 | The thing that is stocked | **Product** | Produkt | Produkt | Produit | Producto | Produto | item, article, przedmiot | The sidebar said Items over a subtitle that said products (§14.3). |
-| A product's stock row in a location, counted across modules | **Record** | Rekord | Datensatz | Enregistrement | Registro | Registro | entry, row (in prose) | Boundary with *asset* written down in "asset vs equipment vs record". The location, statistics and overview screens show such a count with where it stands and no noun ("What is here (3)", "3 on the product list"): there the word asks the reader to know the database. |
+| A product's stock row in a location, counted across modules | **Record** | Rekord | Datensatz | Enregistrement | Registro | Registro | entry, row (in prose) | Boundary with *asset* written down in "asset vs equipment vs record". Location cards, the location tree and the overview's location tiles show such a count with where it stands and no noun ("3 here and inside", "3 on the product list"): there the word asks the reader to know the database. |
 | One row of the Stock levels register: the records of one product that share a location, batch and owner, added up | **Stock line** | Pozycja stanu | Bestandszeile | Ligne de stock | Línea de stock | Linha de estoque | record (for this row) | The product list counts records; a register that used the same noun gave a second total for the same stock. |
 | The physical quantity | **On hand** | Na stanie | Bestand | En stock | En existencia | Em estoque | in hand, current stock (as a column) | It is the figure the ledger posts against (ADR-022). |
 | Quantity set aside for something | **Reserved** | Zarezerwowane | Reserviert | Réservé | Reservado | Reservado | spoken for, promised, committed, held | "Spoken for" appeared nowhere else, and "reserved" is the column header beside it. |
@@ -280,6 +280,8 @@ Rules:
   order" and "production run" do not appear in `maker` copy; a newcomer stopped at each of
   them. The two modules are told apart by their names, *Production* and *Recipes*, and by the
   workspace-mode screen that describes each, not by a second noun for the same thing.
+- A dialog that closes a batch also names the batch the goods are filed under. That field is
+  the **output batch** (Polish **partia wyrobu**), so the two are told apart where they meet.
 - Polish `maker` UI uses **receptura** and **partia**, consistently; **receptura** stays in
   opposition to **przepis** (`recipes`). German, French, Spanish and Portuguese keep one term
   per module (Formel, formule, fórmula, fórmula), because there the kitchen module's word is
@@ -331,16 +333,17 @@ Rules:
   sentence kept its articles. The domain keeps Ausrüstung and the plural Geräte (as in
   Geräteverfolgung). Words retired this way are listed under `retiredWords` in the map and
   counted per catalog file, so none of them returns.
-- **A location's contents are counted across modules and shown without a noun** ("What is
-  here (3)"); where a sentence needs one, it is *record*, because the count spans every
-  module's things, the equipment module's own included — renaming it to the module's word
-  would be narrow, and at a delete-refusal outright misleading (the locations-row unification settled this for
-  the row messages; this entry keeps it and writes the boundary down). The badge beside the
-  count still says the domain word: the count says *how much of everything*, the badge
-  says *which module this row's origin is*.
-- `locations.view_assets` ("Show the assets kept at this location") is the boundary in
-  action, not an exception: it links into the module's **own** filtered list, so it speaks
-  the module's individual word — the counts next to it name none.
+- **A count wears the word of the thing it counts.** Where a screen knows what it counts —
+  the products in one location or on the inventory start screen, the assets on a location
+  card of the equipment module — it says that word and counts that thing: one product held
+  as three records is one product. **Record** stays where the count spans every module's
+  things, the equipment module's own included (a mixed location's total and its
+  delete-refusal, where the module's word would be narrow and outright misleading), and
+  where rows have to be told apart from products (the product list, stock takes, imports).
+  The badge beside a cross-module count still says the domain word: the count says *how
+  much of everything*, the badge says *which module this row's origin is*.
+- `locations.view_assets` ("Show the assets kept at this location") links into the
+  module's **own** filtered list, so it speaks the module's individual word.
 - **Frozen feature names are not vocabulary**: the My-Assets screen is My Assets / Mój
   sprzęt / Meine Geräte / Mon matériel / Mi equipo / Meus equipamentos, and stays so — every
   other language chose the domain word for the screen a holder sees (German a plural, as
@@ -359,7 +362,7 @@ as the only defensible premise — `frontend/src/modules/equipment/vocabulary.js
 word stems, curated key lists, exemptions) — enforced by
 `frontend/src/modules/equipment/__tests__/vocabulary.test.ts`: curated individual keys
 carry the individual word and no other, feature-name references use the real screen name,
-location counters keep the cross-module word, and Polish says *przypis…* only on the
+counts that can span modules keep the cross-module word, and Polish says *przypis…* only on the
 curated holder-field labels and on a label (etykieta) assigned to an asset. Widening the measure means curating
 more keys into the map, not loosening a heuristic.
 

@@ -375,6 +375,10 @@ async def get_price_hint(
 _NUMBER_SEARCH = (
     'Only documents whose number holds this text; the date window then does not apply.'
 )
+_REGISTER_STATUS = (
+    'List and total documents of this status only. Without it every numbered '
+    'document is listed and the totals count completed ones.'
+)
 
 
 @query_router.get('/register/summary', response_model=RegisterResponse)
@@ -382,9 +386,7 @@ async def get_document_register_summary(
     date_from: date = Query(..., description='Start date (inclusive)'),
     date_to: date = Query(..., description='End date (inclusive)'),
     type: str | None = Query(default=None, description='Filter by document type'),
-    status: str | None = Query(
-        default=None, description='Filter by status, default COMPLETED'
-    ),
+    status: str | None = Query(default=None, description=_REGISTER_STATUS),
     partner_id: UUID | None = Query(default=None),
     location_id: UUID | None = Query(default=None),
     group_by: str = Query(
@@ -417,9 +419,7 @@ async def get_document_register_rows(
     date_from: date = Query(..., description='Start date (inclusive)'),
     date_to: date = Query(..., description='End date (inclusive)'),
     type: str | None = Query(default=None, description='Filter by document type'),
-    status: str | None = Query(
-        default=None, description='Filter by status, default COMPLETED'
-    ),
+    status: str | None = Query(default=None, description=_REGISTER_STATUS),
     partner_id: UUID | None = Query(default=None),
     location_id: UUID | None = Query(default=None),
     group_by: str = Query(
@@ -459,9 +459,7 @@ async def export_document_register_csv(
     date_from: date = Query(..., description='Start date (inclusive)'),
     date_to: date = Query(..., description='End date (inclusive)'),
     type: str | None = Query(default=None, description='Filter by document type'),
-    status: str | None = Query(
-        default=None, description='Filter by status, default COMPLETED'
-    ),
+    status: str | None = Query(default=None, description=_REGISTER_STATUS),
     partner_id: UUID | None = Query(default=None),
     location_id: UUID | None = Query(default=None),
     number: str | None = Query(default=None, description=_NUMBER_SEARCH),

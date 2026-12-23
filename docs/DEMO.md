@@ -202,7 +202,8 @@ nothing but that sandbox.
 
 1. Open the demo and click **Try the demo**.
 2. Open **Settings → API Keys → Generate new key**. Give it a name, tick **Use
-   the MCP endpoint**, and — if the agent may change stock — **Add products and
+   the MCP endpoint** (under **MCP Server**; the search above the list finds
+   it), and — if the agent may change stock — **Add products and
    change stock levels**. **Read products and stock levels** is ticked
    already; leave it ticked. Copy the key: it is shown once.
 3. Add the server to the agent. The **MCP Server** tile on the launcher opens a

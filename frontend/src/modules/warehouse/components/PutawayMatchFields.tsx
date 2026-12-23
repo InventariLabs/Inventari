@@ -11,6 +11,7 @@ import { useStorageTypes } from "@/modules/shared/hooks/useStorages";
 import { documentsApi } from "@/modules/warehouse/api/documents";
 import type { CatalogueSearchResult } from "@/modules/warehouse/api/documents";
 import type { PutawayMatchForm } from "./putawayRuleForm";
+import { RequiredStar } from "@/module-sdk";
 
 interface PutawayMatchFieldsProps {
   form: PutawayMatchForm;
@@ -137,11 +138,12 @@ export function PutawayMatchFields({
       <div>
         <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
           {t("putaway.match.section", "Match conditions")}
+          <RequiredStar />
         </p>
         <p className="mt-1 text-xs text-on-secondary">
           {t(
             "putaway.match.any_hint",
-            "The rule fires when any one of these matches — not when all of them do.",
+            "Fill in at least one. The rule takes goods that meet any one of the conditions, so each condition you add widens it.",
           )}
         </p>
       </div>
@@ -158,12 +160,9 @@ export function PutawayMatchFields({
             set("product_template_id", "");
           }}
           search={(q) => documentsApi.productSearch(q)}
-          // The three conditions below say "Optional — …" in their empty
-          // state; this one said "Search products", so the first field on the
-          // dialog read as the one that had to be filled in.
           placeholder={t(
             "putaway.placeholders.product_template",
-            "Optional — select product",
+            "Select product",
           )}
           // The dialog's other match fields label their comboboxes with a
           // sentence-case label in the field's own row; the shared combobox
@@ -184,10 +183,7 @@ export function PutawayMatchFields({
         }))}
         value={form.category_id}
         onChange={(id) => set("category_id", id)}
-        placeholder={t(
-          "putaway.placeholders.category",
-          "Optional — select category",
-        )}
+        placeholder={t("putaway.placeholders.category", "Select category")}
         searchPlaceholder={t("common:actions.search", "Search")}
       />
 
@@ -199,8 +195,8 @@ export function PutawayMatchFields({
           bare implicit column is `auto`, which a selected group's list of
           category names stretched to its full line (849 px in a 334 px form
           on a phone). Two half-width pickers side by side left ~170 px of
-          text room, which cut the "Optional — …" placeholders in French,
-          Portuguese and, for the category group, every language. */}
+          text room, which cut the placeholders in French, Portuguese and, for
+          the category group, every language. */}
       <div className="grid grid-cols-1 gap-3">
         {contextTagOptions.length > 0 && (
           <SearchableCombobox
@@ -211,7 +207,7 @@ export function PutawayMatchFields({
             onChange={(id) => set("context_tag", id)}
             placeholder={t(
               "putaway.placeholders.context_tag",
-              "Optional — select category group",
+              "Select category group",
             )}
             searchPlaceholder={t("common:actions.search", "Search")}
           />
@@ -229,10 +225,7 @@ export function PutawayMatchFields({
             options={storageTypeOptions}
             value={form.location_type_code}
             onChange={(id) => set("location_type_code", id)}
-            placeholder={t(
-              "putaway.placeholders.location_type",
-              "Optional — pick a type",
-            )}
+            placeholder={t("putaway.placeholders.location_type", "Pick a type")}
             searchPlaceholder={t("common:actions.search", "Search")}
           />
         )}

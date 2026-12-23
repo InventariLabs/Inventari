@@ -187,6 +187,30 @@ describe("WmsReceivingView on a phone", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows each line's code to scan, on the card and in the list", async () => {
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session([
+            line("rice", "Jasmine Rice", { product_code: "5901234123457" }),
+            line("plums", "Damson Plums", { product_code: "PLUM-1" }),
+          ]),
+        ),
+      ),
+    );
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+    const card = await screen.findByRole("region", { name: "Jasmine Rice" });
+    expect(within(card).getByText("5901234123457")).toBeInTheDocument();
+    const rows = within(
+      screen.getByRole("list", { name: "Lines" }),
+    ).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("5901234123457");
+    expect(rows[1]).toHaveTextContent("PLUM-1");
+  });
+
   it("records the first count that opened the receipt, once", async () => {
     serveDocument();
     const posted: Record<string, unknown>[] = [];
@@ -421,6 +445,72 @@ describe("WmsReceivingView on a phone", () => {
     });
   });
 
+  it("says the goods missing beside a held part are a shortage, and asks why when nothing is left to hold", async () => {
+    serveDocument();
+    let body: Record<string, unknown> | null = null;
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session([
+            line("plums", "Damson Plums", {
+              held_quantity: 2,
+              discrepancy_code: "DAMAGE",
+            }),
+          ]),
+        ),
+      ),
+      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          received_quantity: 0,
+          expected_quantity: 10,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    const said =
+      "The missing goods are recorded as a shortage and stay expected. The reason above is only for the goods in quarantine.";
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    const count = within(card).getByRole("spinbutton", {
+      name: "How many of Damson Plums arrived",
+    });
+    await user.clear(count);
+    await user.type(count, "7");
+    expect(within(card).getByText(said)).toBeInTheDocument();
+    expect(
+      within(card).queryByRole("combobox", { name: "Discrepancy" }),
+    ).not.toBeInTheDocument();
+
+    await user.clear(count);
+    await user.type(count, "10");
+    expect(within(card).queryByText(said)).not.toBeInTheDocument();
+
+    // Nothing arrived, so nothing is held back and the reason is the gap's.
+    await user.clear(count);
+    await user.type(count, "0");
+    expect(within(card).queryByText(said)).not.toBeInTheDocument();
+    await user.selectOptions(
+      within(card).getByRole("combobox", { name: "Discrepancy" }),
+      "COUNT_VARIANCE",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+    await waitFor(() => expect(body).not.toBeNull());
+    expect(body).toMatchObject({
+      received_quantity: 0,
+      discrepancy_code: "COUNT_VARIANCE",
+    });
+  });
+
   it("leaves the held part of a saved draft to the server on a plain count", async () => {
     serveDocument();
     let body: Record<string, unknown> | null = null;
@@ -453,7 +543,9 @@ describe("WmsReceivingView on a phone", () => {
 
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
     const card = await screen.findByRole("region", { name: "Damson Plums" });
-    expect(within(card).getByText(/Quality hold/)).toBeInTheDocument();
+    expect(
+      within(card).getByText(/in quarantine — Quality hold/),
+    ).toBeInTheDocument();
     const count = within(card).getByRole("spinbutton", {
       name: "How many of Damson Plums arrived",
     });
@@ -2473,6 +2565,9 @@ describe("the lot and expiry fields on a phone card", () => {
     expect(
       within(card).queryByText(/suggested from the product's shelf life/i),
     ).not.toBeInTheDocument();
+    expect(
+      within(card).queryByText(/already on record, this date is not used/i),
+    ).not.toBeInTheDocument();
     await userEvent.click(
       screen.getByRole("button", { name: /Correct, finish/ }),
     );
@@ -2508,6 +2603,29 @@ describe("the lot and expiry fields on a phone card", () => {
       expiry_date: proposed,
       expiry_suggested: true,
     });
+  });
+
+  it("says beside a typed lot that a lot on record does not take the suggested date", async () => {
+    serveStarted(suggestedExpiry());
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    const notUsed = () =>
+      within(card).queryByText(/already on record, this date is not used/i);
+    expect(notUsed()).not.toBeInTheDocument();
+
+    await user.type(within(card).getByLabelText("Lot"), "B-7");
+    expect(notUsed()).toBeInTheDocument();
+
+    // A date the worker picks is stated, not suggested: it is not dropped.
+    await user.click(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    );
+    await user.click(screen.getAllByTestId("date-preset")[0]);
+    expect(notUsed()).not.toBeInTheDocument();
   });
 
   it("sends no expiry date when the worker clears the suggested one", async () => {

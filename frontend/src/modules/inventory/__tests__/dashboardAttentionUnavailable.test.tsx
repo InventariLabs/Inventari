@@ -54,17 +54,7 @@ describe("the overview when what needs attention does not arrive", () => {
           has_more: false,
         }),
       ),
-      http.get("/api/v1/items", ({ request }) => {
-        const p = new URL(request.url).searchParams;
-        if (p.get("limit") === "1") {
-          return HttpResponse.json({
-            items: [],
-            total: 88,
-            offset: 0,
-            limit: 1,
-            has_more: true,
-          });
-        }
+      http.get("/api/v1/items", () => {
         attentionRequests += 1;
         return new HttpResponse(null, { status: 500 });
       }),
@@ -94,6 +84,10 @@ describe("the overview when what needs attention does not arrive", () => {
     server.use(
       http.get("/api/v1/items", () => new HttpResponse(null, { status: 500 })),
       http.get(
+        "/api/v1/items/aggregates",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+      http.get(
         "*/locations/tree",
         () => new HttpResponse(null, { status: 500 }),
       ),
@@ -103,7 +97,7 @@ describe("the overview when what needs attention does not arrive", () => {
 
     // The attention card and the storages card each say so.
     expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/\b0 on the product list/)).toBeNull();
+    expect(screen.queryByText(/\b0 products\b/)).toBeNull();
     expect(screen.queryByText(/\bin 0 places\b/)).toBeNull();
     await settle();
   });

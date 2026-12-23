@@ -106,7 +106,7 @@ function ArchivedNameCell({
       <span className="text-sm font-semibold text-on [overflow-wrap:anywhere] block sm:truncate">
         {name}
       </span>
-      <span className="mt-0.5 block text-xs text-on-secondary sm:hidden">
+      <span className="mt-0.5 block text-xs text-on-secondary [overflow-wrap:anywhere] sm:hidden">
         <span className="font-medium">{t("table.quantity")}:</span>{" "}
         {quantityText} ·{" "}
         <span className="font-medium">{t("table.location")}:</span> {placeText}

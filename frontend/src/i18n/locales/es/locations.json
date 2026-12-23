@@ -38,9 +38,9 @@
     "storageRestored": "Ubicación restaurada"
   },
   "detail": {
-    "records": "Qué hay aquí ({{count}})",
-    "records_one": "Qué hay aquí ({{count}})",
-    "records_other": "Qué hay aquí ({{count}})",
+    "products": "Productos ({{count}})",
+    "products_one": "Producto ({{count}})",
+    "products_other": "Productos ({{count}})",
     "table": {
       "product": "Producto",
       "quantity": "Cantidad",
@@ -357,9 +357,8 @@
   },
   "contents": {
     "emptyTitle": "No hay nada dentro de esta ubicación",
-    "emptyDescriptionNone": "Aquí no hay nada guardado ni ubicaciones dentro.",
-    "emptyDescription_one": "Lo que hay aquí ({{count}}) está en la pestaña Productos.",
-    "emptyDescription_other": "Lo que hay aquí ({{count}}) está en la pestaña Productos.",
+    "emptyDescriptionNone": "No contiene productos ni ubicaciones.",
+    "emptyDescription": "Sus productos están en la pestaña Productos.",
     "noLocationsInside": "No hay ubicaciones dentro",
     "showProducts": "Mostrar productos",
     "selected_one": "{{count}} ubicación seleccionada",
@@ -375,9 +374,8 @@
   },
   "products": {
     "includeInside": "Incluir ubicaciones dentro",
-    "noneHere": "Aquí no hay nada directamente",
-    "insideDescription_one": "En las ubicaciones de dentro: {{count}}.",
-    "insideDescription_other": "En las ubicaciones de dentro: {{count}}.",
+    "noneHere": "Aquí no hay productos directamente",
+    "insideDescription": "Hay productos en las ubicaciones de dentro.",
     "includingInside_one": "Incluyendo 1 ubicación dentro",
     "includingInside_other": "Incluyendo {{count}} ubicaciones dentro"
   },

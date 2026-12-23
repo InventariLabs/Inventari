@@ -70,7 +70,7 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
   SearchableCombobox: () => null,
 }));
 
-async function pickCoffee(proposed = "45") {
+async function pickCoffee(proposed = "45.00") {
   const user = userEvent.setup();
   render(<PurchaseOrderFormModal onClose={vi.fn()} onSuccess={vi.fn()} />);
   // The currency select is a combobox as well; the product search is the
@@ -93,19 +93,19 @@ describe("PurchaseOrderFormModal currency change", () => {
     await user.selectOptions(screen.getByLabelText("Currency"), "EUR");
 
     await waitFor(() =>
-      expect(screen.queryAllByDisplayValue("45")).toHaveLength(0),
+      expect(screen.queryAllByDisplayValue("45.00")).toHaveLength(0),
     );
   });
 
   it("keeps a price the reader typed", async () => {
     const user = await pickCoffee();
-    const [price] = screen.getAllByDisplayValue("45");
+    const [price] = screen.getAllByDisplayValue("45.00");
     await user.clear(price);
     await user.type(price, "40");
 
     await user.selectOptions(screen.getByLabelText("Currency"), "EUR");
 
-    expect(screen.getAllByDisplayValue("40").length).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue("40.00").length).toBeGreaterThan(0);
   });
 });
 
@@ -120,14 +120,14 @@ const offer = (unit_price: string, min_quantity: string | null = null) => ({
 describe("PurchaseOrderFormModal supplier prices", () => {
   it("proposes the supplier's price for the quantity, not the last cost", async () => {
     supplier.offers = [offer("52.0000"), offer("48.0000", "10.0000")];
-    const user = await pickCoffee("52");
+    const user = await pickCoffee("52.00");
 
     const quantity = screen.getByLabelText(/^Quantity/);
     await user.clear(quantity);
     await user.type(quantity, "10");
 
     await waitFor(() =>
-      expect(screen.getAllByDisplayValue("48").length).toBeGreaterThan(0),
+      expect(screen.getAllByDisplayValue("48.00").length).toBeGreaterThan(0),
     );
   });
 });

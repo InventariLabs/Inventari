@@ -7,6 +7,7 @@ import { extractApiError } from "@/lib/errors";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { LineQuantityStepper } from "./LineQuantityStepper";
+import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 import {
   ReasonCodeField,
   reasonIsComplete,
@@ -168,14 +169,13 @@ export function CorrectionFormModal({
     if (line.removable_quantity >= line.original_quantity) return [];
     const reasons: string[] = [];
     if (line.held_by) {
-      const number = { number: line.held_by.number };
-      if (line.held_by.status !== "DRAFT") {
-        reasons.push(t("corrections.limitByDocument", number));
-      } else if (line.held_by.type === "CORRECTION") {
-        reasons.push(t("corrections.limitByDraftCorrection", number));
-      } else {
-        reasons.push(t("corrections.limitByDraftReturn", number));
-      }
+      reasons.push(
+        line.held_by.status === "DRAFT"
+          ? t("corrections.limitByDraft", {
+              number: documentTitle(t, line.held_by),
+            })
+          : t("corrections.limitByDocument", { number: line.held_by.number }),
+      );
     }
     if (line.on_shelf_quantity != null) {
       reasons.push(
@@ -387,7 +387,14 @@ export function CorrectionFormModal({
                 },
                 {
                   onSuccess: (correction) => {
-                    toast.success(t("corrections.created"));
+                    toast.success(
+                      t("corrections.created", {
+                        number: documentTitle(t, {
+                          number: correction.number,
+                          type: "CORRECTION",
+                        }),
+                      }),
+                    );
                     onClose();
                     navigate(`/warehouse/documents/${correction.id}`);
                   },

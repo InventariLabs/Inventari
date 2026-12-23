@@ -32,7 +32,7 @@ function makeItem(status: string | null): Item {
 }
 
 describe("MaintenanceTab — the way out of service", () => {
-  it("offers End service on an asset that is in service", async () => {
+  it("offers End maintenance on an asset that is in maintenance", async () => {
     const onEndService = vi.fn();
     render(
       <MaintenanceTab
@@ -42,12 +42,14 @@ describe("MaintenanceTab — the way out of service", () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: /end service/i }));
+    await userEvent.click(
+      screen.getByRole("button", { name: /end maintenance/i }),
+    );
 
     expect(onEndService).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the offer off an asset that is not in service", () => {
+  it("keeps the offer off an asset that is not in maintenance", () => {
     render(
       <MaintenanceTab
         item={makeItem("AVAILABLE")}
@@ -57,7 +59,7 @@ describe("MaintenanceTab — the way out of service", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: /end service/i }),
+      screen.queryByRole("button", { name: /end maintenance/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -72,7 +74,7 @@ describe("MaintenanceTab — the way out of service", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: /end service/i }),
+      screen.queryByRole("button", { name: /end maintenance/i }),
     ).not.toBeInTheDocument();
   });
 });
@@ -88,7 +90,7 @@ describe("MaintenanceTab — an empty log on an asset in service", () => {
     );
 
     expect(
-      await screen.findByText("Nothing logged for this service yet"),
+      await screen.findByText("Nothing logged for this maintenance yet"),
     ).toBeInTheDocument();
     expect(
       screen.queryByText("No maintenance records"),

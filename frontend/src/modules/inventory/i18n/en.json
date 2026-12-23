@@ -196,6 +196,7 @@
     "rows_other": "stock lines",
     "atPartner": "at {{partner}}",
     "expires": "Expires {{date}}",
+    "expiresEarliest": "Earliest expiry {{date}}, not for the whole quantity",
     "loadFailed": "Could not load the stock levels.",
     "invalidFilter": {
       "title": "The product filter is not valid",

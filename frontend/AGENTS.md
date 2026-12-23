@@ -1,7 +1,7 @@
 # Frontend Conventions (frontend/AGENTS.md)
 
 Applies to everything under `frontend/` — read together with the root [`AGENTS.md`](../AGENTS.md)
-(workflow, branches, gates). **MANDATORY** before creating or modifying a UI component: §0 of
+(workflow, branches, gates). Before creating or modifying a UI component, read §0 of
 [`UI_GUIDELINES.md`](UI_GUIDELINES.md) ("Read this first"), then the sections it names for what you touch.
 
 ## 🎨 Frontend Engineering Standards (React / TypeScript)
@@ -24,7 +24,7 @@ can drift from it while `tsc` stays green (the defects that cost:
    `npm run check:api-types-mirror` (part of `make check-frontend`) fails on a
    new declaration that keeps a schema's name and is not that bare alias. Its
    baseline, `scripts/api-types-mirror-baseline.txt` (one `path::Name` per
-   line), is empty: every such copy has been converted. Never add a line.
+   line), is empty. Never add a line.
    The same gate refuses the copy under the schema's name **minus its suffix**
    — an interface `AiConnection` beside `AiConnectionDTO` (`DTO`, `Response`,
    `Out`, `Read` and `Schema` are the suffixes it strips). That one is an alias
@@ -71,9 +71,9 @@ Follow the **"Component-First, Isolation-Second"** pattern to minimize visual bu
     `check:function-baseline` (part of `make check-frontend`) refuses a frozen function that grew, a new
     function above the limit in a listed file, and an entry that silences nothing. Only `--write-baseline`
     changes the numbers, never a hand edit — new code must comply.
-    - ⛔ **Sub-components go into the module directory** (`src/modules/<module>/components/`), **NEVER** into `src/components/`.
-3.  **Module-First File Placement:** New business components, pages, and hooks MUST live in `src/modules/<module>/`.
-    `src/components/` is **exclusively** for generic Design System components with zero business-logic imports —
+    - Sub-components go into the module directory (`src/modules/<module>/components/`), not into `src/components/`.
+3.  **Module-First File Placement:** New business components, pages, and hooks go in `src/modules/<module>/`.
+    `src/components/` is only for generic Design System components with zero business-logic imports —
     if it is not usable by *any* module, it does not belong there.
     - **`src/modules/settings/` and `src/modules/shared/` are shared layers, not vertical modules.**
       `settings` owns the installation-level hooks and components every module may import
@@ -98,16 +98,16 @@ Follow the **"Component-First, Isolation-Second"** pattern to minimize visual bu
 ### 4. Code Quality & Formatting
 - **Tailwind:** Use `cn(...)` utility (from `src/lib/utils.ts`) for conditional classes.
 - **Lucide Icons:** sizes per context (16 in buttons, and the rest) come from `UI_GUIDELINES.md` §6 "Icon Guidelines"; don't pick one here. Default `strokeWidth` is `2`.
-- **Translations:** NEVER hardcode Polish or English strings in `.tsx` files. Use `i18n` keys.
+- **Translations:** Do not hardcode Polish or English strings in `.tsx` files; use `i18n` keys.
 - **TypeScript 7 compiles, the API stays on 6:** `npx tsc` is `@typescript/native`, `typescript` is
   aliased to `@typescript/typescript6` for the tools that import the compiler API — keep both
   aliases (why, and when they collapse: `docs/TECHNICAL_DECISIONS.md` §16).
-- **6-language support:** All modules MUST provide translations in the 6 maintained languages: **en, pl, de, fr, es, pt**. Every new or updated `i18n` key in `en.json` MUST be accompanied by corresponding entries in `pl.json`, `de.json`, `fr.json`, `es.json` and `pt.json`. Do not ship partial translations.
+- **6-language support:** Every module ships translations in the 6 maintained languages: **en, pl, de, fr, es, pt**. A new or updated `i18n` key in `en.json` comes with corresponding entries in `pl.json`, `de.json`, `fr.json`, `es.json` and `pt.json`. Do not ship partial translations.
 - **Module display names:** the user-visible name of a module lives in `frontend/src/i18n/locales/*/modules.json` under `modules.<technical_name>.name` (single source of truth; manifest `display_name` is only a fallback for community modules). The approved cross-language name table and the naming glossary are in `docs/MODULE_NAMES.md` — change names there first, not in code.
 - **Workspace mode names:** the user-visible name and description of a product profile live in `frontend/src/i18n/locales/*/common.json` under `profiles.<profile_id>.name` / `.description` (single source of truth). Components resolve them through `useProfileLabels`, never by reading `profile.name`. The approved cross-language table lives in `docs/MODULE_NAMES.md` § "Workspace mode names".
 
 ### 5. Import Conventions
-- **Always use `@/` alias** for all imports. Never use relative `../../` paths beyond one directory.
+- **Use the `@/` alias** across directories; eslint refuses `../../../` (`no-deep-relative-import`).
 - **Import order** (a convention — no formatter or lint rule enforces it): React → external libs → `@/components/ui` / `@/lib` → `@/modules` → relative (same module).
 
 ### 6. Timers Must Be Owned
@@ -139,9 +139,9 @@ which fails while that snapshot and the manifests disagree.
 
 ---
 
-## ⚠️ Frontend Anti-Patterns (NEVER do these)
+## Frontend Anti-Patterns
 
-If you generate any of these patterns, correct them immediately:
+Replace each pattern on the left with the one on the right:
 
 | ❌ Anti-Pattern | ✅ Correct Pattern |
 |---|---|

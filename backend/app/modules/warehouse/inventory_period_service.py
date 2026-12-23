@@ -18,7 +18,7 @@ from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
 from ._document_day import document_day_column, zone_name
-from ._types import PeriodData
+from ._types import PeriodData, PeriodEventData
 from .models import Document, DocumentStatus, InventoryPeriod
 
 # Re-export for intra-module relative imports (router.py, _document_workflow_crud.py).
@@ -26,6 +26,7 @@ from .models import Document, DocumentStatus, InventoryPeriod
 # import it without a cross-module dependency on the warehouse module.
 __all__ = [
     'PeriodClosedError',
+    'check_cost_day_period_open_async',
     'check_period_for_a_correction_async',
     'check_period_not_closed_async',
     'check_stock_change_period_open_async',
@@ -105,6 +106,37 @@ async def get_period(
     return period
 
 
+async def _period_history(
+    db: AsyncSession, period: InventoryPeriod
+) -> list[PeriodEventData]:
+    """Every closing and reopening of the month, newest first.
+
+    Read from the organization log: the period row keeps only the last stamp of
+    each kind.
+    """
+    entries = await core_api.audit_log.list_for_target_async(
+        db,
+        period.organization_id,
+        AuditTargetType.INVENTORY_PERIOD,
+        period.id,
+        limit=None,
+    )
+    users = await core_api.users.get_by_ids_async(
+        db, period.organization_id, [e.user_id for e in entries if e.user_id]
+    )
+    names = {user.id: user.full_name for user in users}
+    return [
+        {
+            'closed': entry.snapshot['after']['closed'],
+            'at': entry.created_at,
+            'by': names.get(entry.user_id) if entry.user_id else None,
+            'notes': entry.reason,
+        }
+        for entry in entries
+        if entry.snapshot
+    ]
+
+
 async def _period_to_dict(db: AsyncSession, period: InventoryPeriod) -> PeriodData:
     return {
         'id': period.id,
@@ -120,6 +152,7 @@ async def _period_to_dict(db: AsyncSession, period: InventoryPeriod) -> PeriodDa
             db, period.organization_id, period.reopened_by
         ),
         'notes': period.notes,
+        'history': await _period_history(db, period),
     }
 
 
@@ -273,6 +306,20 @@ async def check_period_not_closed_async(
 ) -> None:
     """Async guard for async lifecycle functions."""
     await _refuse_a_closed_period_async(db, org_id, doc_date, 'period_closed_for_date')
+
+
+async def check_cost_day_period_open_async(
+    db: AsyncSession,
+    org_id: UUID,
+    on: date,
+) -> None:
+    """The guard a delivery cost asks about its day, when added and removed.
+
+    The receipt is posted and keeps its date, and a recorded cost cannot be
+    moved to another day, so the refusal names the cost and sends the reader
+    to whoever may reopen the period.
+    """
+    await _refuse_a_closed_period_async(db, org_id, on, 'period_closed_for_cost')
 
 
 async def check_period_for_a_correction_async(

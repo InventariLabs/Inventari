@@ -323,9 +323,14 @@ export function useEquipmentForm(
       );
     }
     setFieldErrors(errors);
-    const firstError = errors.name ?? errors.category_id ?? errors.location_id;
-    if (firstError) toast.error(firstError);
-    return !firstError;
+    const missing = [
+      errors.name && t("form.fields.name", "Name"),
+      errors.category_id && t("form.fields.category", "Category"),
+      errors.location_id && t("form.fields.location", "Location"),
+    ].filter(Boolean);
+    if (missing.length === 0) return true;
+    toast.error(t("common:form.fillIn", { fields: missing.join(", ") }));
+    return false;
   };
 
   const bulk = useEquipmentBulkCreate(form, buildMeta, () =>

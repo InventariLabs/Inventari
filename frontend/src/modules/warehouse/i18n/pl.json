@@ -543,6 +543,8 @@
     "manualEntry": "Ręczne dodanie",
     "searchItems": "Szukaj po nazwie, kodzie kreskowym…",
     "noResults": "Nie znaleziono pozycji",
+    "allReserved": "Jest, ale cały stan jest zarezerwowany",
+    "allReservedHere": "Wszystko, co tu pasuje, jest zarezerwowane",
     "noResultsAdHoc": "Brak na Twojej liście — pozycja zostanie zachowana tak, jak ją wpisano.",
     "inLocation": "Produkty w miejscu: {{location}}",
     "inOtherLocation": "w miejscu: {{location}}",
@@ -636,7 +638,7 @@
     "executionMeta": "Plan {{expected}} {{unit}} · pozostało {{remaining}} {{unit}}",
     "executionMetaNoUnit": "Plan {{expected}} · pozostało {{remaining}} (bez jednostki)",
     "doneQuantityLabel": "Wykonana ilość",
-    "lineCardNumber": "Linia #{{number}}",
+    "lineCardNumber": "Pozycja #{{number}}",
     "quickIncrement": "+1",
     "quickFillRemaining": "Uzupełnij do planu",
     "quickClear": "Wyczyść",
@@ -655,19 +657,20 @@
     "lineLocation": "Miejsce: {{location}}",
     "plannedByRule": "→ {{location}} · reguła: {{rule}}",
     "plannedBySerial": "→ {{location}} · numer seryjny",
-    "plannedByLine": "→ {{location}} · wskazane na linii",
+    "plannedByLine": "→ {{location}} · wskazane na pozycji",
     "plannedByRecord": "→ {{location}} · rekord",
+    "plannedByDocument": "→ {{location}} · miejsce z dokumentu",
     "plannedRuleUnspecified": "pasująca reguła",
-    "plannedOverCapacity": "{{location}} pełne ({{used}}/{{max}}) — linia trafia tam mimo to",
-    "plannedOverCapacityShared": "{{location}} zapełnione w {{fill}}%, licząc wszystkie produkty — linia trafia tam mimo to",
+    "plannedOverCapacity": "{{location}} pełne ({{used}}/{{max}}) — pozycja trafia tam mimo to",
+    "plannedOverCapacityShared": "{{location}} zapełnione w {{fill}}%, licząc wszystkie produkty — pozycja trafia tam mimo to",
     "plannedRuleWarning": {
-      "archived": "Pasująca reguła wskazuje zarchiwizowane miejsce ({{rule}}) — pominięta; linia trafi do {{location}}",
-      "not_internal": "Pasująca reguła wskazuje miejsce wirtualne ({{rule}}) — pominięta; linia trafi do {{location}}",
-      "refused": "Moduł wykluczył dla tego towaru wszystkie miejsca pasującej reguły ({{rule}}) — pominięta; linia trafi do {{location}}",
-      "receiving": "Pasująca reguła wskazuje strefę przyjęć ({{rule}}) — pominięta; linia trafi do {{location}}",
-      "quarantine": "Pasująca reguła wskazuje kwarantannę ({{rule}}) — pominięta; linia trafi do {{location}}"
+      "archived": "Pasująca reguła wskazuje zarchiwizowane miejsce ({{rule}}) — pominięta; pozycja trafi do {{location}}",
+      "not_internal": "Pasująca reguła wskazuje miejsce wirtualne ({{rule}}) — pominięta; pozycja trafi do {{location}}",
+      "refused": "Moduł wykluczył dla tego towaru wszystkie miejsca pasującej reguły ({{rule}}) — pominięta; pozycja trafi do {{location}}",
+      "receiving": "Pasująca reguła wskazuje strefę przyjęć ({{rule}}) — pominięta; pozycja trafi do {{location}}",
+      "quarantine": "Pasująca reguła wskazuje kwarantannę ({{rule}}) — pominięta; pozycja trafi do {{location}}"
     },
-    "lineTargetLabel": "Miejsce linii",
+    "lineTargetLabel": "Miejsce pozycji",
     "lineTargetFollowPlan": "Automatycznie",
     "lineTargetFollowPlanNamed": "Automatycznie: {{location}}",
     "lineTargetCurrent": "bieżące",
@@ -857,11 +860,11 @@
     "requirePartnerTaxIdOwn": "Ustawione w tym profilu, niezależnie od kraju.",
     "requirePartnerTaxIdFollowCountry": "Wróć do reguły kraju",
     "applyPresetConfirmTitle": "Zastosować ten szablon?",
-    "applyPresetConfirmMessage": "Zastosowanie „{{name}}” zastępuje te ustawienia wartościami szablonu: numerację i etykiety typów dokumentów, domyślną jednostkę i widoczne pola linii, układ wydruku, śledzenie wartości, tryb i stawkę podatku, walutę oraz to, czy wymagany jest NIP partnera. Zapis następuje od razu, a niezapisane zmiany tych ustawień na tej stronie przepadną. Zatwierdzenia, przyjęcia, rozmieszczanie, praca na hali i linki do śledzenia zostają bez zmian. Zaraz po zastosowaniu możesz to cofnąć. Jeśli numeracja się zmieni, każdy zmieniony typ dokumentu zacznie nową serię od 0001, a już nadane numery pozostaną bez zmian.",
+    "applyPresetConfirmMessage": "Zastosowanie „{{name}}” zastępuje te ustawienia wartościami szablonu: numerację i etykiety typów dokumentów, domyślną jednostkę i widoczne pola pozycji, układ wydruku, śledzenie wartości, tryb i stawkę podatku, walutę oraz to, czy wymagany jest NIP partnera. Zapis następuje od razu, a niezapisane zmiany tych ustawień na tej stronie przepadną. Zatwierdzenia, przyjęcia, rozmieszczanie, praca na hali i linki do śledzenia zostają bez zmian. Zaraz po zastosowaniu możesz to cofnąć. Jeśli numeracja się zmieni, każdy zmieniony typ dokumentu zacznie nową serię od 0001, a już nadane numery pozostaną bez zmian.",
     "undoPreset": "Cofnij",
     "presetUndone": "Szablon cofnięty — Twoje ustawienia wróciły.",
     "presetUndoFailed": "Nie udało się cofnąć szablonu.",
-    "requireUnitPriceNeedsValueTracking": "Włącz śledzenie wartości, aby wymagać ceny przy każdej linii.",
+    "requireUnitPriceNeedsValueTracking": "Włącz śledzenie wartości, aby wymagać ceny przy każdej pozycji.",
     "floorWork": "Praca na hali",
     "floorWorkHint": "Jak przebiega kompletacja i przyjęcie z aparatem telefonu lub skanerem.",
     "pickOrderStrategy": "Kolejność kompletacji",
@@ -869,7 +872,7 @@
     "confirmShelfByScan": "Potwierdzaj miejsce skanem",
     "confirmShelfByScanHint": "Kompletacja, przyjęcie i odłożenie proszą wtedy o etykietę miejsca. Produkt zeskanowany jako pierwszy albo po etykiecie innego miejsca zostaje odrzucony.",
     "quarantine": "Kwarantanna",
-    "quarantineHint": "Dokąd trafia towar uszkodzony lub wstrzymany jakościowo, gdy nie ma partii do zablokowania na miejscu. Przyjęcia z taką linią nie da się zakończyć, dopóki miejsce nie zostanie wskazane.",
+    "quarantineHint": "Dokąd trafia towar uszkodzony lub wstrzymany jakościowo, gdy nie ma partii do zablokowania na miejscu. Przyjęcia z taką pozycją nie da się zakończyć, dopóki miejsce nie zostanie wskazane.",
     "quarantineLocation": "Miejsce kwarantanny",
     "quarantineLocationNone": "Brak miejsca kwarantanny",
     "layoutAuto": "Automatyczny (według kraju)",
@@ -909,8 +912,8 @@
     "closedTraceAnon": "Zamknięty {{date}}",
     "reopenedTrace": "Odblokowanie: {{user}} — {{date}}",
     "reopenedTraceAnon": "Odblokowany {{date}}",
-    "closeAria": "Zamknij {{month}} {{year}}",
-    "reopenAria": "Odblokuj {{month}} {{year}}",
+    "closeAria": "Zamknij okres: {{month}} {{year}}",
+    "reopenAria": "Otwórz okres ponownie: {{month}} {{year}}",
     "yearLabel": "Rok"
   },
   "corrections": {
@@ -928,15 +931,14 @@
     "delta": "Zmiana",
     "minDelta": "Możesz odjąć najwyżej {{max}}",
     "overMinDelta": "Nie można odjąć więcej niż {{max}}",
-    "limitByDraftCorrection": "Szkic korekty {{number}} już zajmuje część tej pozycji — usuń go, aby odjąć więcej.",
-    "limitByDraftReturn": "Szkic zwrotu {{number}} już zajmuje część tej pozycji — usuń go, aby odjąć więcej.",
+    "limitByDraft": "Część tej pozycji zajmuje już „{{number}}” — usuń ten szkic, aby odjąć więcej.",
     "limitByDocument": "Dokument {{number}} już zajmuje część tej pozycji.",
     "limitOnShelf": "Na stanie: {{quantity}}",
     "limitHeld": "Zarezerwowane poza stanem: {{quantity}}",
     "limitTaken": "Część tej pozycji została już zdjęta albo nie ma jej na stanie.",
     "lineNotesPlaceholder": "Powód dla tej pozycji",
     "creating": "Tworzenie…",
-    "created": "Korekta utworzona",
+    "created": "Utworzono: {{number}}",
     "createButton": "Utwórz korektę ({{count}} pozycji)",
     "createButton_one": "Utwórz korektę (1 pozycja)",
     "createButton_few": "Utwórz korektę ({{count}} pozycje)",
@@ -978,7 +980,7 @@
   },
   "register": {
     "title": "Rejestr dokumentów",
-    "subtitle": "Rejestr księgowy zakończonych dokumentów",
+    "subtitle": "Rejestr księgowy dokumentów",
     "dateFrom": "Od",
     "dateTo": "Do",
     "docType": "Typ",
@@ -1016,11 +1018,12 @@
     "placeTo": "Do {{location}}",
     "colDate": "Data",
     "colTracking": "Śledzenie",
+    "notInTotals": "Anulowane lub niezakończone dokumenty na liście poniżej: {{total}}. Nie mają kwot i nie wchodzą do tych sum.",
     "includesScrap": "Dokumenty złomowania w tych sumach: {{total}}, każdy po koszcie odpisu.",
     "documentsWithoutValue": "Dokumenty przyjęte bez ceny: {{total}}. Nie mają wartości, więc sumy są zaniżone.",
     "number": "Numer dokumentu",
     "searchingAllDates": "Szukanie po numerze obejmuje wszystkie daty.",
-    "numberNotFound": "Żaden zakończony dokument nie ma takiego numeru."
+    "numberNotFound": "Żaden dokument w rejestrze nie ma takiego numeru."
   },
   "pickOrderStrategies": {
     "location_sequence": "Kolejność miejsc"
@@ -1066,7 +1069,7 @@
     "skip_line": "Pomiń",
     "back": "Wróć",
     "undo_action": "Cofnij",
-    "skip_confirm_title": "Pominąć tę linię?",
+    "skip_confirm_title": "Pominąć tę pozycję?",
     "skip_confirm_message": "Produkt {{product}} nie zostanie skompletowany w tej sesji. Pominięcie można cofnąć z listy.",
     "complete": "Zakończ",
     "cancel": "Odrzuć skany",
@@ -1077,7 +1080,7 @@
     "print_list": "Drukuj listę kompletacji",
     "print_list_failed": "Nie udało się utworzyć listy kompletacji",
     "summary_title": "Kompletacja zakończona",
-    "summary_subtitle": "{{picked}} z {{total}} linii zebranych w całości",
+    "summary_subtitle": "{{picked}} z {{total}} pozycji zebranych w całości",
     "summary_picked": "{{count}} zebranych",
     "summary_short": "{{count}} z niedoborem",
     "summary_remainder": {
@@ -1096,13 +1099,13 @@
       "line_skipped": "Pominięto: {{product}} — cofnij pominięcie, aby to zebrać",
       "undo": "Cofnięto: {{product}}",
       "short_confirmed": "Niedobór potwierdzony",
-      "skipped": "Linia pominięta",
+      "skipped": "Pozycja pominięta",
       "completed": "Sesja kompletacji zakończona",
       "over_quantity": "Nie można zebrać więcej niż zaplanowano — już {{qty}}/{{expected}} {{uom}}",
       "lot_changed": "Zebrano partię {{lot}}, a plan wskazywał {{planned}} — księgi pójdą za partią {{lot}}",
-      "wrong_lot": "Partia {{code}} nie pasuje do tej linii — oczekiwana: {{lot}}",
-      "wrong_lot_unplanned": "Partia {{code}} nie pasuje do tej linii — nie oczekuje się tu żadnej partii, zeskanuj bez kodu partii",
-      "lot_too_small": "W partii {{lot}} zostało za mało na tę linię — resztę zeskanuj z etykiety następnej partii",
+      "wrong_lot": "Partia {{code}} nie pasuje do tej pozycji — oczekiwana: {{lot}}",
+      "wrong_lot_unplanned": "Partia {{code}} nie pasuje do tej pozycji — nie oczekuje się tu żadnej partii, zeskanuj bez kodu partii",
+      "lot_too_small": "W partii {{lot}} zostało za mało na tę pozycję — resztę zeskanuj z etykiety następnej partii",
       "shelf_confirmed": "Miejsce {{location}} potwierdzone",
       "shelf_required": "Najpierw zeskanuj miejsce: {{location}}",
       "wrong_shelf": "To nie to miejsce — idź do {{location}}"
@@ -1132,9 +1135,9 @@
       "refused": "Twoje konto nie może rozpocząć tej sesji. Jeśli powinno, poproś administratora organizacji.",
       "scan_failed": "Nie udało się zapisać skanu.",
       "short_pick_failed": "Nie udało się zapisać pobranej ilości.",
-      "skip_failed": "Nie udało się pominąć linii.",
+      "skip_failed": "Nie udało się pominąć pozycji.",
       "skip_failed_named": "Nie udało się pominąć: {{product}}.",
-      "undo_failed": "Nie udało się cofnąć linii.",
+      "undo_failed": "Nie udało się cofnąć pozycji.",
       "complete_failed": "Nie udało się zakończyć sesji kompletacji.",
       "cancel_failed": "Nie udało się anulować sesji kompletacji.",
       "session_held": "{{owner}} ma aktywną sesję kompletacji w tym dokumencie. Przejmij ją, by kontynuować od jej skanów, albo odrzuć jej skany i zacznij od nowa.",
@@ -1278,23 +1281,24 @@
       "active": "Aktywna"
     },
     "placeholders": {
-      "product_template": "Opcjonalnie — wybierz produkt",
-      "category": "Opcjonalnie — wybierz kategorię",
-      "context_tag": "Opcjonalnie — wybierz grupę kategorii",
-      "location_type": "Opcjonalnie — wybierz typ",
+      "product_template": "Wybierz produkt",
+      "category": "Wybierz kategorię",
+      "context_tag": "Wybierz grupę kategorii",
+      "location_type": "Wybierz typ",
       "target_location": "Wybierz miejsce docelowe"
     },
     "match": {
+      "missing": "co najmniej jeden warunek dopasowania",
       "section": "Warunki dopasowania",
-      "any_hint": "Reguła obowiązuje, gdy spełniony jest którykolwiek z warunków; nie muszą być spełnione wszystkie.",
+      "any_hint": "Wypełnij co najmniej jeden. Reguła obejmuje towar spełniający którykolwiek z warunków — każdy kolejny warunek ją poszerza.",
       "summary_prefix": "Ta reguła zadziała, gdy:",
       "or": "lub",
       "specificity": "Gdy pasuje więcej niż jeden warunek, wygrywa najbardziej szczegółowy: {{winner}}."
     },
     "hints": {
       "priority": "Niższy numer = wyższy priorytet",
-      "priority_scope": "Priorytet rozstrzyga tylko remis między regułami pasującymi tak samo szczegółowo.",
-      "location_order": "Towar trafia na pierwszą półkę, gdzie się mieści; pełne półki przekazują linię do następnej."
+      "priority_scope": "Reguła dla produktu wygrywa z regułą dla kategorii, potem grupy, potem typu; numer rozstrzyga tylko między regułami z tym samym rodzajem warunku.",
+      "location_order": "Towar trafia na pierwszą półkę, gdzie się mieści; pełne półki przekazują pozycję do następnej."
     },
     "actions": {
       "add": "Dodaj regułę",
@@ -1309,12 +1313,12 @@
       "priority": "Priorytet",
       "status": "Status",
       "actions": "Akcje",
-      "target": "Cel"
+      "target": "Do miejsca"
     },
     "status": {
       "active": "Aktywna",
       "inactive": "Nieaktywna",
-      "targetInactive": "Cel nieaktywny",
+      "targetInactive": "Miejsce nieaktywne",
       "shelfHeld": {
         "archived": "Zarchiwizowane",
         "not_internal": "Miejsce wirtualne",
@@ -1328,8 +1332,6 @@
       "moreShelves_other": "+{{count}} kolejnych miejsc, gdy zabraknie miejsca"
     },
     "errors": {
-      "target_required": "Miejsce docelowe jest wymagane",
-      "match_key_required": "Wymagany jest co najmniej jeden warunek dopasowania",
       "priority_invalid": "Priorytet musi być liczbą nieujemną",
       "save_failed": "Nie udało się zapisać reguły rozmieszczania"
     },
@@ -1531,11 +1533,11 @@
   },
   "targetSummary": {
     "netAmount": "{{amount}} netto",
-    "linesCount": "{{count}} linia",
-    "linesCount_one": "{{count}} linia",
-    "linesCount_few": "{{count}} linie",
-    "linesCount_many": "{{count}} linii",
-    "linesCount_other": "{{count}} linii"
+    "linesCount": "{{count}} pozycja",
+    "linesCount_one": "{{count}} pozycja",
+    "linesCount_few": "{{count}} pozycje",
+    "linesCount_many": "{{count}} pozycji",
+    "linesCount_other": "{{count}} pozycji"
   },
   "receiving": {
     "phone": {
@@ -1568,6 +1570,8 @@
       "over": "{{quantity}} więcej, niż zamówiono.",
       "expected": "Oczekiwano {{quantity}}",
       "shortOfExpected": "{{quantity}} mniej, niż oczekiwano.",
+      "shortBesideHeld": "Brakujący towar zostanie zapisany jako niedobór i nadal będzie oczekiwany. Powód powyżej dotyczy tylko towaru w kwarantannie.",
+      "countNotSaved": "Liczenie ({{counted}}) nie zostało zapisane, bo to przyjęcie czeka na akceptację. Po akceptacji policz całą dostawę od początku.",
       "overExpected": "{{quantity}} więcej, niż oczekiwano.",
       "putOn": "Połóż na",
       "elsewhere": "Kładę gdzie indziej",
@@ -1594,6 +1598,7 @@
       "doneMissingTwoPlaces": "Przyjęcie jest zakończone. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej:",
       "fromCode": "Odczytane z kodu. Porównaj z opakowaniem.",
       "receivedInFull": "{{complete}} z {{total}} pozycji w pełnej ilości.",
+      "knownLotDate": "Jeśli ta partia jest już zapisana, ta data nie zostanie użyta: partia zachowa swoją datę albo pozostanie bez daty.",
       "suggestedDate": "Data podpowiedziana z okresu przydatności produktu. Zmień ją zgodnie z opakowaniem."
     },
     "start_receiving": "Skanuj przyjęcie",
@@ -1616,7 +1621,7 @@
       "already_received": "{{product}} już przyjęto: {{qty}} z {{expected}} {{uom}}",
       "undo": "Cofnięto {{product}}",
       "short_confirmed": "Potwierdzono przyjęcie częściowe",
-      "skipped": "Linia pominięta",
+      "skipped": "Pozycja pominięta",
       "completed": "Zakończono przyjmowanie",
       "nothing_received": "Nic nie przyjęto, więc nic nie zaksięgowano. Przyjęcie zostaje otwarte na towar, który wciąż jest oczekiwany.",
       "over_quantity": "Nie można przyjąć więcej niż zaplanowano — już {{qty}}/{{expected}} {{uom}}",
@@ -1632,7 +1637,7 @@
       "skipped": "Pominięto",
       "shortReceiveAction": "Zapisz przyjętą ilość",
       "fullReceiveAction": "Przyjmij w pełnej ilości",
-      "skipAction": "Pomiń linię",
+      "skipAction": "Pomiń pozycję",
       "heldBack": "{{qty}} {{unit}} w kwarantannie — {{reason}}",
       "undoAction": "Cofnij",
       "plannedAt": "→ {{location}}",
@@ -1674,7 +1679,7 @@
       "confirm": "Przyjmij",
       "codeHint": "Odczytane z kodu. Porównaj z opakowaniem."
     },
-    "skip_confirm_title": "Pominąć tę linię?",
+    "skip_confirm_title": "Pominąć tę pozycję?",
     "skip_confirm_message": "Produkt {{product}} nie zostanie przyjęty w tej sesji. Pominięcie można cofnąć z listy.",
     "summary": {
       "title": "Sprawdź i zaksięguj przyjęcie",
@@ -1695,9 +1700,9 @@
       "start_failed": "Nie udało się rozpocząć sesji przyjęcia.",
       "scan_failed": "Nie udało się zapisać skanu.",
       "short_receive_failed": "Nie udało się zapisać otrzymanej ilości.",
-      "skip_failed": "Nie udało się pominąć linii.",
+      "skip_failed": "Nie udało się pominąć pozycji.",
       "skip_failed_named": "Nie udało się pominąć: {{product}}.",
-      "undo_failed": "Nie udało się cofnąć linii.",
+      "undo_failed": "Nie udało się cofnąć pozycji.",
       "complete_failed": "Nie udało się zakończyć sesji przyjęcia.",
       "cancel_failed": "Nie udało się anulować sesji przyjęcia.",
       "session_held": "{{owner}} ma aktywną sesję przyjęcia w tym dokumencie. Przejmij ją, by kontynuować od jej skanów, albo odrzuć jej skany i zacznij od nowa."
@@ -1760,7 +1765,7 @@
     "manage": "Operacje administracyjne na dokumentach",
     "manageDesc": "Może anulować i usuwać dokumenty, zamykać okresy inwentarza i zmieniać ustawienia w Magazyn → Konfiguracja",
     "receiveOverTolerance": "Przyjmowanie ponad tolerancję",
-    "receiveOverToleranceDesc": "Może zapisać więcej towaru niż oczekiwano — lub więcej, niż zostało na linii zamówienia — ponad tolerancję nadwyżki."
+    "receiveOverToleranceDesc": "Może zapisać więcej towaru niż oczekiwano — lub więcej, niż zostało na pozycji zamówienia — ponad tolerancję nadwyżki."
   },
   "reasons": {
     "correction": {
@@ -1821,10 +1826,10 @@
     }
   },
   "costVariances": {
-    "title": "Koszty, które nie trafiły na żaden produkt",
-    "subtitle": "Kwoty zapisane jako odchylenia, z powodem i dniem, do którego należą",
+    "title": "Odchylenia kosztów",
+    "subtitle": "Koszty dostawy, które nie trafiły na żaden produkt, z powodem i dniem",
     "navLabel": "Odchylenia kosztów",
-    "sectionTitle": "Koszty, które nie trafiły na żaden produkt",
+    "sectionTitle": "Odchylenia kosztów",
     "sectionSubtitle": "Kosztu, który przychodzi po zaksięgowaniu przyjęcia, nie da się już rozdzielić na towar, bo część mogła zejść. Zapisz go tutaj: zostanie na liście razem z powodem i nie wejdzie do wartości zapasu.",
     "reasonLabel": "Powód",
     "dayLabel": "Dzień, którego dotyczy",
@@ -1833,8 +1838,9 @@
     "removeLabel": "Usuń to odchylenie",
     "total": "Razem",
     "loadFailed": "Nie udało się wczytać odchyleń kosztów.",
-    "empty": "Żaden koszt nie został zapisany jako odchylenie.",
-    "notValued": "Te kwoty nie wchodzą do żadnej wartości zapasu: żaden raport nie dolicza ich do tego, ile warte są półki. Każda to sama liczba i powód, dla którego nie rozdzielono jej na towar.",
+    "empty": "Brak odchyleń kosztów",
+    "emptyHint": "Koszt, który przyszedł po zaksięgowaniu przyjęcia, zapiszesz na tym przyjęciu.",
+    "notValued": "Te kwoty nie wchodzą do wartości zapasu.",
     "columns": {
       "date": "Data",
       "document": "Przyjęcie",
@@ -1848,11 +1854,11 @@
     "title": "Stan początkowy z arkusza",
     "formats": "XLSX / CSV → jeden szkic PZ",
     "pleaseWait": "Proszę czekać, budujemy dokument.",
-    "added_one": "{{count}} linia trafiła do szkicu.",
-    "added_few": "{{count}} linie trafiły do szkicu.",
-    "added_many": "{{count}} linii trafiło do szkicu.",
-    "added_other": "{{count}} linii trafiło do szkicu.",
-    "note": "Każdy wiersz staje się linią jednego szkicu PZ oznaczonego jako stan początkowy. Produkt jest szukany po kodzie kreskowym, SKU lub dokładnej nazwie, a gdy go nie ma — zakładany. Cena wchodzi w warstwy wyceny przy zaksięgowaniu szkicu. Nic nie trafia na półkę, dopóki nie potwierdzisz i nie zakończysz dokumentu.",
+    "added_one": "{{count}} pozycja trafiła do szkicu.",
+    "added_few": "{{count}} pozycje trafiły do szkicu.",
+    "added_many": "{{count}} pozycji trafiło do szkicu.",
+    "added_other": "{{count}} pozycji trafiło do szkicu.",
+    "note": "Każdy wiersz staje się pozycją jednego szkicu PZ oznaczonego jako stan początkowy. Produkt jest szukany po kodzie kreskowym, SKU lub dokładnej nazwie, a gdy go nie ma — zakładany. Cena wchodzi w warstwy wyceny przy zaksięgowaniu szkicu. Nic nie trafia na półkę, dopóki nie potwierdzisz i nie zakończysz dokumentu.",
     "targetLocation": "Gdzie stoi towar",
     "targetLocationPlaceholder": "Wybierz miejsce",
     "draftReady": "Szkic {{number}} jest gotowy do przeglądu i zaksięgowania.",
@@ -2203,7 +2209,6 @@
     "phone": {
       "greeting": "Dzień dobry, {{name}}",
       "tasksTitle": "Moje na dziś",
-      "allTasksTitle": "Praca na dziś",
       "tasksOrder": "po kolei"
     },
     "todo": {
@@ -2219,7 +2224,7 @@
       "error": "Nie udało się wczytać dzisiejszych wpisów."
     },
     "readOnly": {
-      "title": "Praca na dziś",
+      "title": "Do zrobienia",
       "subtitle": "Co czeka na zrobienie i co się dziś wydarzyło."
     }
   },
@@ -2265,6 +2270,7 @@
     "everythingAdded_many": "Dodano {{count}} produktów z miejsca",
     "everythingAdded_other": "Dodano {{count}} produktu z miejsca",
     "everythingNone": "W {{location}} nic więcej nie leży",
+    "everythingReserved": "Z {{location}} nie można przesunąć nic więcej: to, co tam leży, jest zarezerwowane",
     "everythingFailed": "Nie udało się odczytać, co leży w miejscu",
     "linesTitle": "Co przenosisz",
     "post": "Przenieś"
@@ -2474,6 +2480,7 @@
     "noOrderWaiting": "Żadne zamówienie od tego dostawcy nie czeka.",
     "unconfirmedOrders": {
       "draft": "{{number}} jest jeszcze szkicem zamówienia. Otwórz je albo potwierdź, aby przyjąć na nie towar.",
+      "draftNotConfirmable": "{{number}} jest jeszcze szkicem zamówienia. Przyjęcie będzie możliwe po potwierdzeniu.",
       "pendingApproval": "{{number}} czeka na akceptację. Przyjęcie będzie możliwe po akceptacji.",
       "open": "Otwórz {{number}}",
       "confirm": "Potwierdź {{number}}",
@@ -2732,7 +2739,7 @@
   },
   "taxRates": {
     "title": "Stawki VAT",
-    "hint": "Stawki, których używają Twoje dokumenty i zamówienia. Produkt lub kategoria może wskazać jedną z nich; jego nowe linie biorą wtedy tę stawkę zamiast domyślnej powyżej.",
+    "hint": "Stawki, których używają Twoje dokumenty i zamówienia. Produkt lub kategoria może wskazać jedną z nich; jego nowe pozycje biorą wtedy tę stawkę zamiast domyślnej powyżej.",
     "none": "Brak stawek.",
     "name": "Nazwa",
     "rate": "Stawka",
@@ -2749,7 +2756,7 @@
     "categoryAdd": "Dodaj kategorię",
     "product": {
       "label": "Stawka VAT",
-      "hint": "Zapisuje się od razu po wyborze. Nowe linie dokumentów i zamówień dla tego produktu ją biorą.",
+      "hint": "Zapisuje się od razu po wyborze. Nowe pozycje dokumentów i zamówień dla tego produktu ją biorą.",
       "fromCategory": "Z kategorii: {{rate}}",
       "fromDefault": "Domyślna dokumentu",
       "saved": "Zapisano stawkę VAT",

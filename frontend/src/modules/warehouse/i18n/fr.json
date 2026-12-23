@@ -481,6 +481,8 @@
     "manualEntry": "Saisie manuelle",
     "searchItems": "Rechercher par nom, code-barres…",
     "noResults": "Aucun article trouvé",
+    "allReserved": "Trouvé, mais tout est réservé",
+    "allReservedHere": "Tout ce qui correspond ici est réservé",
     "noResultsAdHoc": "Absent de votre liste — la ligne sera conservée telle que saisie.",
     "inLocation": "Produits dans {{location}}",
     "inOtherLocation": "dans {{location}}",
@@ -591,6 +593,7 @@
     "plannedBySerial": "→ {{location}} · numéro de série",
     "plannedByLine": "→ {{location}} · indiqué sur la ligne",
     "plannedByRecord": "→ {{location}} · enregistrement",
+    "plannedByDocument": "→ {{location}} · emplacement cible du document",
     "plannedRuleUnspecified": "règle correspondante",
     "plannedOverCapacity": "{{location}} est plein ({{used}}/{{max}}) — la ligne y va quand même",
     "plannedOverCapacityShared": "{{location}} est rempli à {{fill}}% en comptant tous ses produits — la ligne y va quand même",
@@ -821,8 +824,8 @@
     "closedTraceAnon": "Clôturé le {{date}}",
     "reopenedTrace": "Rouvert par {{user}} le {{date}}",
     "reopenedTraceAnon": "Rouvert le {{date}}",
-    "closeAria": "Clôturer {{month}} {{year}}",
-    "reopenAria": "Rouvrir {{month}} {{year}}",
+    "closeAria": "Clôturer la période : {{month}} {{year}}",
+    "reopenAria": "Rouvrir la période : {{month}} {{year}}",
     "yearLabel": "Année"
   },
   "corrections": {
@@ -840,15 +843,14 @@
     "delta": "Écart",
     "minDelta": "Vous pouvez retirer au plus {{max}}",
     "overMinDelta": "Impossible de retirer plus de {{max}}",
-    "limitByDraftCorrection": "Le brouillon de correction {{number}} retient déjà une partie de cette ligne — supprimez-le pour en retirer davantage.",
-    "limitByDraftReturn": "Le brouillon de retour {{number}} retient déjà une partie de cette ligne — supprimez-le pour en retirer davantage.",
+    "limitByDraft": "« {{number}} » retient déjà une partie de cette ligne — supprimez ce brouillon pour en retirer davantage.",
     "limitByDocument": "Le document {{number}} retient déjà une partie de cette ligne.",
     "limitOnShelf": "En stock : {{quantity}}",
     "limitHeld": "Réservé hors stock : {{quantity}}",
     "limitTaken": "Une partie de cette ligne a déjà été retirée ou n'est plus en stock.",
     "lineNotesPlaceholder": "Motif pour cette ligne",
     "creating": "Création…",
-    "created": "Correction créée",
+    "created": "Créé : {{number}}",
     "createButton": "Créer correction ({{count}} lignes)",
     "createButton_one": "Créer correction (1 ligne)",
     "createButton_other": "Créer correction ({{count}} lignes)",
@@ -886,7 +888,7 @@
   },
   "register": {
     "title": "Registre des documents",
-    "subtitle": "Registre comptable des documents terminés",
+    "subtitle": "Registre comptable des documents",
     "dateFrom": "Du",
     "dateTo": "Au",
     "docType": "Type",
@@ -924,11 +926,12 @@
     "placeTo": "Vers {{location}}",
     "colDate": "Date",
     "colTracking": "Suivi",
+    "notInTotals": "Documents annulés ou non terminés listés ci-dessous : {{total}}. Ils n'affichent aucun montant et ne sont pas compris dans ces totaux.",
     "includesScrap": "Documents de mise au rebut dans ces totaux : {{total}}, chacun valorisé au coût de sa sortie.",
     "documentsWithoutValue": "Documents enregistrés sans prix : {{total}}. Ils n'ont aucune valeur, les totaux sont donc sous-estimés.",
     "number": "Numéro de document",
     "searchingAllDates": "La recherche par numéro porte sur toutes les dates.",
-    "numberNotFound": "Aucun document terminé ne porte un tel numéro."
+    "numberNotFound": "Aucun document du registre ne porte un tel numéro."
   },
   "pickOrderStrategies": {
     "location_sequence": "Ordre des emplacements"
@@ -1180,22 +1183,23 @@
       "active": "Actif"
     },
     "placeholders": {
-      "product_template": "Facultatif — choisir un produit",
-      "category": "Facultatif — sélectionnez une catégorie",
-      "context_tag": "Facultatif — choisir un groupe de catégories",
-      "location_type": "Facultatif — choisir un type",
+      "product_template": "Choisir un produit",
+      "category": "Sélectionnez une catégorie",
+      "context_tag": "Choisir un groupe de catégories",
+      "location_type": "Choisir un type",
       "target_location": "Sélectionner l'emplacement cible"
     },
     "match": {
+      "missing": "au moins une condition",
       "section": "Conditions de correspondance",
-      "any_hint": "La règle s'applique dès qu'une des conditions est remplie ; il n'en faut pas toutes.",
+      "any_hint": "Remplissez-en au moins une. La règle prend les marchandises qui remplissent l'une des conditions : chaque condition ajoutée l'élargit.",
       "summary_prefix": "Cette règle s'applique quand :",
       "or": "ou",
       "specificity": "Si plusieurs correspondent, la plus spécifique l'emporte : {{winner}}."
     },
     "hints": {
       "priority": "Nombre inférieur = priorité plus élevée",
-      "priority_scope": "La priorité ne départage que les règles qui correspondent avec la même spécificité.",
+      "priority_scope": "Une règle de produit passe avant celle de catégorie, puis de groupe, puis de type ; le numéro ne départage que les règles avec le même genre de condition.",
       "location_order": "La marchandise va à la première étagère où elle tient ; les étagères pleines passent la ligne à la suivante."
     },
     "actions": {
@@ -1211,12 +1215,12 @@
       "priority": "Priorité",
       "status": "Statut",
       "actions": "Actions",
-      "target": "Cible"
+      "target": "Emplacement cible"
     },
     "status": {
       "active": "Actif",
       "inactive": "Inactif",
-      "targetInactive": "Cible inactive",
+      "targetInactive": "Emplacement inactif",
       "shelfHeld": {
         "archived": "Archivé",
         "not_internal": "Emplacement virtuel",
@@ -1228,8 +1232,6 @@
       "moreShelves_other": "+{{count}} autres emplacements s’il est plein"
     },
     "errors": {
-      "target_required": "L'emplacement cible est requis",
-      "match_key_required": "Au moins une condition est requise",
       "priority_invalid": "La priorité doit être un nombre non négatif",
       "save_failed": "Échec de l'enregistrement de la règle de stockage"
     },
@@ -1440,6 +1442,8 @@
       "over": "{{quantity}} de plus que commandé.",
       "expected": "Attendu {{quantity}}",
       "shortOfExpected": "{{quantity}} de moins que prévu.",
+      "shortBesideHeld": "La marchandise manquante est enregistrée comme un manque et reste attendue. Le motif ci-dessus ne concerne que la marchandise en quarantaine.",
+      "countNotSaved": "Votre comptage ({{counted}}) n'a pas été enregistré, car cette réception attend une approbation. Une fois approuvée, recomptez toute la livraison depuis le début.",
       "overExpected": "{{quantity}} de plus que prévu.",
       "putOn": "À ranger sur",
       "elsewhere": "Je le range ailleurs",
@@ -1464,6 +1468,7 @@
       "doneMissingTwoPlaces": "La réception est terminée. Ce qui n'est pas arrivé est encore attendu : une partie sur la commande, une partie sur le reliquat :",
       "fromCode": "Lu sur le code. Vérifiez avec l’emballage.",
       "receivedInFull": "{{complete}} sur {{total}} lignes reçues en totalité.",
+      "knownLotDate": "Si ce lot est déjà enregistré, cette date n’est pas utilisée : le lot garde sa propre date, ou reste sans date.",
       "suggestedDate": "Proposée d’après la durée de conservation du produit. Modifiez-la selon l’emballage."
     },
     "start_receiving": "Scanner la réception",
@@ -1691,10 +1696,10 @@
     }
   },
   "costVariances": {
-    "title": "Coûts qui n'ont atteint aucun produit",
-    "subtitle": "Montants enregistrés comme écarts, avec le motif et le jour auquel ils se rapportent",
+    "title": "Écarts de coût",
+    "subtitle": "Frais de livraison qui n'ont atteint aucun produit, avec leur motif et leur jour",
     "navLabel": "Écarts de coût",
-    "sectionTitle": "Coûts qui n'ont atteint aucun produit",
+    "sectionTitle": "Écarts de coût",
     "sectionSubtitle": "Un coût qui arrive après la comptabilisation de la réception ne peut plus être réparti sur la marchandise : une partie peut déjà être partie. Enregistrez-le ici : il est conservé avec son motif, listé, et n'entre jamais dans la valeur du stock.",
     "reasonLabel": "Motif",
     "dayLabel": "Jour concerné",
@@ -1703,8 +1708,9 @@
     "removeLabel": "Supprimer cet écart",
     "total": "Total",
     "loadFailed": "Les écarts de coût n'ont pas pu être chargés.",
-    "empty": "Aucun coût n'a été enregistré comme écart.",
-    "notValued": "Ces montants n'entrent dans aucune valeur de stock : aucun rapport ne les ajoute à ce que valent les étagères. Chacun est le chiffre et le motif pour lequel il n'a pas été réparti sur la marchandise.",
+    "empty": "Aucun écart de coût",
+    "emptyHint": "Un frais qui arrive après la comptabilisation d'une réception s'enregistre sur cette réception.",
+    "notValued": "Ces montants n'entrent pas dans la valeur du stock.",
     "columns": {
       "date": "Date",
       "document": "Réception",
@@ -2059,7 +2065,6 @@
     "phone": {
       "greeting": "Bonjour, {{name}}",
       "tasksTitle": "Mon travail aujourd'hui",
-      "allTasksTitle": "Travail du jour",
       "tasksOrder": "dans l'ordre"
     },
     "todo": {
@@ -2075,7 +2080,7 @@
       "error": "Les entrées du jour n'ont pas pu être chargées."
     },
     "readOnly": {
-      "title": "Travail du jour",
+      "title": "À faire",
       "subtitle": "Ce qui attend et ce qui s'est passé aujourd'hui."
     }
   },
@@ -2119,6 +2124,7 @@
     "everythingAdded_one": "{{count}} produit ajouté depuis l'emplacement",
     "everythingAdded_other": "{{count}} produits ajoutés depuis l'emplacement",
     "everythingNone": "Il ne reste rien d'autre dans {{location}}",
+    "everythingReserved": "Rien d’autre ne peut être déplacé depuis {{location}} : le stock qui s’y trouve est réservé",
     "everythingFailed": "Impossible de lire le contenu de l'emplacement",
     "linesTitle": "Ce qui est déplacé",
     "post": "Déplacer"
@@ -2300,6 +2306,7 @@
     "noOrderWaiting": "Aucune commande de ce fournisseur n’est en attente.",
     "unconfirmedOrders": {
       "draft": "{{number}} est encore un brouillon de commande. Ouvrez-le ou confirmez-le pour réceptionner contre cette commande.",
+      "draftNotConfirmable": "{{number}} est encore un brouillon de commande. La réception sera possible après confirmation.",
       "pendingApproval": "{{number}} attend une validation. La réception sera possible après validation.",
       "open": "Ouvrir {{number}}",
       "confirm": "Confirmer {{number}}",

@@ -67,11 +67,11 @@ describe("StorageItemsSection", () => {
     expect(screen.getByText("This location is empty")).toBeInTheDocument();
   });
 
-  it("heads the list with a record count, not a product count", () => {
+  it("counts a product held as several records once in the heading", () => {
     const items = [
-      makeItem({ id: "item-1", name: "Apple Juice" }),
-      makeItem({ id: "item-2", name: "Apple Juice" }),
-      makeItem({ id: "item-3", name: "Apple Juice" }),
+      makeItem({ id: "item-1", name: "Apple Juice", template_id: "juice" }),
+      makeItem({ id: "item-2", name: "Apple Juice", template_id: "juice" }),
+      makeItem({ id: "item-3", name: "Milk", template_id: "milk" }),
     ];
     render(
       <StorageItemsSection
@@ -82,7 +82,7 @@ describe("StorageItemsSection", () => {
       { wrapper },
     );
     expect(
-      screen.getByRole("heading", { name: "What is here (3)" }),
+      screen.getByRole("heading", { name: "Products (2)" }),
     ).toBeInTheDocument();
   });
 

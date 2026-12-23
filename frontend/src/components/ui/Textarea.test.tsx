@@ -35,3 +35,10 @@ describe("Textarea at its length limit", () => {
     );
   });
 });
+
+describe("Textarea marked invalid by its form", () => {
+  it("draws the red border without carrying the message itself", () => {
+    render(<Textarea label="Name" aria-invalid />);
+    expect(screen.getByRole("textbox")).toHaveClass("border-red-500");
+  });
+});

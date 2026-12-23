@@ -315,7 +315,7 @@ def test_a_batch_already_on_record_keeps_its_own_date(
         batch_number='B-7',
     )
 
-    assert _dates(db_session, doc_org, template, doc_id) == (None, None)
+    assert _dates(db_session, doc_org, template, doc_id) == (batch_date, None)
 
 
 def test_the_receive_form_previews_the_cards_proposed_date(
@@ -555,7 +555,7 @@ def test_a_known_lot_does_not_take_the_suggested_date(
             Item.is_deleted.is_(False),
         )
     ).one()
-    assert record.expiry_date is None
+    assert record.expiry_date == batch_date
     lot = db_session.get(StockLot, record.lot_id)
     assert lot is not None
     assert (lot.name, lot.expiry_date) == ('B-7', batch_date)
@@ -685,7 +685,7 @@ def test_a_suggested_date_on_a_lot_already_on_record_is_ignored(
             Item.is_deleted.is_(False),
         )
     ).one()
-    assert record.expiry_date is None
+    assert record.expiry_date == batch_date
     lot = db_session.get(StockLot, record.lot_id)
     assert lot is not None
     assert (lot.name, lot.expiry_date) == ('B-7', batch_date)
@@ -804,7 +804,7 @@ def test_a_suggested_date_on_a_known_lot_part_is_ignored(
             Item.is_deleted.is_(False),
         )
     ).one()
-    assert record.expiry_date is None
+    assert record.expiry_date == batch_date
     lot = db_session.get(StockLot, record.lot_id)
     assert lot is not None
     assert (lot.name, lot.expiry_date) == ('B-7', batch_date)
@@ -812,3 +812,50 @@ def test_a_suggested_date_on_a_known_lot_part_is_ignored(
         select(DocumentLine).where(DocumentLine.document_id == UUID(doc_id))
     ).one()
     assert (doc_line.batch_number, doc_line.expiry_date) == ('B-7', None)
+
+
+@pytest.mark.parametrize('dated', [True, False], ids=['dated-lot', 'undated-lot'])
+def test_goods_of_a_known_lot_join_its_stock(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    doc_partner: Partner,
+    doc_target_location: StorageLocation,
+    h: ModuleTestHelper,
+    dated: bool,
+) -> None:
+    """A delivery that states no date tops up the stock its lot already has.
+
+    The undated case holds without the lot's date being read as well; it
+    guards that a lot with no date is not given one.
+    """
+    template = _card(db_session, h, doc_org, None)
+    batch_date = _today() + timedelta(days=12) if dated else None
+    first = {'expiry_date': str(batch_date)} if dated else {}
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        template,
+        batch_number='B-7',
+        **first,
+    )
+
+    doc_id = _receive(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        template,
+        batch_number='B-7',
+        expected_quantity=2,
+    )
+
+    # ``_dates`` reads the product's only record: a second one fails it.
+    assert _dates(db_session, doc_org, template, doc_id) == (batch_date, None)
+    record = db_session.scalars(
+        select(Item).where(Item.template_id == template.id, Item.is_deleted.is_(False))
+    ).one()
+    assert record.quantity == 6

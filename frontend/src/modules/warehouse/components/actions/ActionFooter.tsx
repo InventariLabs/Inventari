@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
 
 interface ActionFooterProps {
-  /** Lines entered so far. */
+  /** Lines on the list. */
   count: number;
   /** Why the last press did not post, in the server's words or the check's. */
   error: string | null;

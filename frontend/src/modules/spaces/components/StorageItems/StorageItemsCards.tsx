@@ -4,7 +4,7 @@ import {
   Calendar,
   AlertTriangle,
   ThermometerSnowflake,
-  CheckCircle,
+  CircleMinus,
   RefreshCw,
 } from "lucide-react";
 import type { Item } from "@/types";
@@ -65,11 +65,11 @@ export function StorageItemsCards({
             </div>
 
             <div className="flex-1 min-w-0">
-              <div className="flex justify-between items-start gap-2">
-                <h3 className="row-name font-semibold text-on leading-tight">
+              <div className="flex flex-wrap items-start gap-2">
+                <h3 className="row-name grow basis-32 font-semibold text-on leading-tight">
                   {item.name}
                 </h3>
-                <div className="flex shrink-0 gap-1 items-center">
+                <div className="ml-auto flex shrink-0 gap-1 items-center">
                   {canWriteItems && (
                     <Button
                       variant="ghost"
@@ -89,7 +89,7 @@ export function StorageItemsCards({
                       {isConsumePending && consumePendingId === item.id ? (
                         <RefreshCw size={14} className="animate-spin" />
                       ) : (
-                        <CheckCircle size={14} />
+                        <CircleMinus size={14} />
                       )}
                     </Button>
                   )}
@@ -113,7 +113,7 @@ export function StorageItemsCards({
 
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-raised rounded-full text-[10px] font-medium text-on-secondary uppercase">
-                  <Tag size={10} />
+                  <Tag size={10} className="shrink-0" />
                   {getCategoryName(item.category, item.category_id)}
                 </span>
               </div>

@@ -82,7 +82,7 @@
     },
     "webhooks": {
       "name": "Webhooks",
-      "description": "Notificaciones HTTP salientes sobre los eventos de tu espacio de trabajo."
+      "description": "Notificaciones HTTP salientes sobre los eventos de tu organización."
     },
     "api_keys": {
       "name": "Claves API",
@@ -106,7 +106,7 @@
     },
     "mcp_server": {
       "name": "Servidor MCP",
-      "description": "Permite que un agente de IA trabaje con este espacio de trabajo mediante el Model Context Protocol, con una clave que solo ve lo que puede."
+      "description": "Permite que un agente de IA trabaje con esta organización mediante el Model Context Protocol, con una clave que solo ve lo que puede."
     }
   },
   "config": {
@@ -138,7 +138,7 @@
       "url_fetch": "Lectura de páginas"
     },
     "noConnections": "Sin conexiones",
-    "noConnectionsHint": "Añada una conexión para usar las funciones de IA (Visión, Recetas, …).",
+    "noConnectionsHint": "Añada una conexión para usar las funciones de IA (Reconocimiento fotográfico, Recetas, …).",
     "bindingsTitle": "Por defecto por propósito",
     "boundHere": "Activo para este propósito",
     "noBinding": "Sin configurar",

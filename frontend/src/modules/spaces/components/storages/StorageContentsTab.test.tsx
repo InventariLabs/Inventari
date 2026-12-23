@@ -120,7 +120,7 @@ describe("StorageContentsTab", () => {
     expect(await screen.findByText("No locations inside")).toBeInTheDocument();
     expect(screen.queryByText("Nothing inside this location")).toBeNull();
     expect(
-      screen.getByText("What is kept here (4) is on the Products tab."),
+      screen.getByText("Its products are on the Products tab."),
     ).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole("button", { name: "Show products" }),
@@ -136,9 +136,11 @@ describe("StorageContentsTab", () => {
       await screen.findByText("Nothing inside this location"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Nothing is kept here, and it has no locations inside."),
+      screen.getByText("It holds no products and has no locations inside."),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/kept here \(0\)/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/\b0 (records|products)\b/),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Show products" }),
     ).not.toBeInTheDocument();

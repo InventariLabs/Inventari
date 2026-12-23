@@ -4,7 +4,6 @@ import { addDays, addYears } from "date-fns";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
-import { Checkbox } from "@/module-sdk";
 import {
   Sheet,
   SheetActions,
@@ -15,7 +14,12 @@ import {
 import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { useApiKeyCapabilities } from "../hooks/useApiKeys";
+import { PermissionGroupList } from "@/modules/shared/components/PermissionGroupList";
 import { usePermissionLabel } from "@/modules/shared/hooks/permissionLabel";
+import {
+  permissionGroups,
+  type PermissionGroup,
+} from "@/modules/shared/lib/permissionGroups";
 import { scopeLabel } from "../scopes";
 import type { ApiKeyCapabilities } from "../types";
 import ApiKeyPermissionList from "./ApiKeyPermissionList";
@@ -51,6 +55,24 @@ function scopePermissions(
   return bound.filter((p) => capabilities.grantable.includes(p));
 }
 
+/** What the reader may grant, one group per module. */
+function grantableGroups(capabilities: ApiKeyCapabilities): PermissionGroup[] {
+  const grantable = new Set(capabilities.grantable);
+  const offered = capabilities.catalog.filter((p) => grantable.has(p.key));
+  const modules = new Set(offered.flatMap((p) => p.module ?? []));
+  return permissionGroups({
+    system: offered.filter((p) => !p.module),
+    modules: [...modules].map((module) => {
+      const permissions = offered.filter((p) => p.module === module);
+      return {
+        module,
+        display_name: permissions[0].module_display_name,
+        permissions,
+      };
+    }),
+  });
+}
+
 /**
  * The permissions an ordinary key will carry, one tick each.
  *
@@ -62,11 +84,11 @@ function scopePermissions(
 function PermissionPicker({
   capabilities,
   chosen,
-  onToggle,
+  onSet,
 }: {
   capabilities: ApiKeyCapabilities;
   chosen: Set<string>;
-  onToggle: (permission: string) => void;
+  onSet: (permissions: string[], on: boolean) => void;
 }) {
   const { t } = useTranslation("api_keys");
   const label = usePermissionLabel(capabilities.catalog);
@@ -78,15 +100,13 @@ function PermissionPicker({
         </legend>
         <p className="text-xs text-on-muted">{t("form.permissionsHint")}</p>
         <p className="text-xs text-on-muted">{t("form.readOnlyHint")}</p>
-        {capabilities.grantable.map((permission) => (
-          <Checkbox
-            key={permission}
-            id={`api-key-permission-${permission}`}
-            label={label(permission)}
-            checked={chosen.has(permission)}
-            onChange={() => onToggle(permission)}
-          />
-        ))}
+        <PermissionGroupList
+          groups={grantableGroups(capabilities)}
+          granted={chosen}
+          onToggle={(key) => onSet([key], !chosen.has(key))}
+          onToggleAll={onSet}
+          labelOf={(permission) => label(permission.key)}
+        />
       </fieldset>
       <div className="space-y-2">
         <h3 className="text-sm font-medium text-on">
@@ -172,10 +192,12 @@ export default function CreateApiKeyModal({
       ? scopePermissions(scope, capabilities)
       : [...chosen].sort();
 
-  const toggle = (permission: string) => {
+  const setPermissions = (keys: string[], on: boolean) => {
     const next = new Set(chosen);
-    if (next.has(permission)) next.delete(permission);
-    else next.add(permission);
+    for (const key of keys) {
+      if (on) next.add(key);
+      else next.delete(key);
+    }
     setPicked(next);
   };
 
@@ -262,7 +284,7 @@ export default function CreateApiKeyModal({
               <PermissionPicker
                 capabilities={capabilities}
                 chosen={chosen}
-                onToggle={toggle}
+                onSet={setPermissions}
               />
             ))}
         </SheetBody>

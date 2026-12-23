@@ -486,7 +486,12 @@ export const handlers = [
       search && search !== "null" && !"test item".includes(search.toLowerCase())
         ? 0
         : 1;
-    return HttpResponse.json({ count, total_weight: 0, total_value: 0 });
+    return HttpResponse.json({
+      count,
+      product_count: count,
+      total_weight: 0,
+      total_value: 0,
+    });
   }),
 
   // The one count the dashboard heading and the statistics health card

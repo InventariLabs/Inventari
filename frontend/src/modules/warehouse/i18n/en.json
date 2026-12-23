@@ -481,6 +481,8 @@
     "manualEntry": "Manual entry",
     "searchItems": "Search items by name, barcode…",
     "noResults": "No items found",
+    "allReserved": "Found, but all of it is reserved",
+    "allReservedHere": "Everything that matches here is reserved",
     "noResultsAdHoc": "Not in your list — the line will be kept as typed in.",
     "inLocation": "Products in {{location}}",
     "inOtherLocation": "in {{location}}",
@@ -591,6 +593,7 @@
     "plannedBySerial": "→ {{location}} · serial number",
     "plannedByLine": "→ {{location}} · named on the line",
     "plannedByRecord": "→ {{location}} · record",
+    "plannedByDocument": "→ {{location}} · the document's destination",
     "plannedRuleUnspecified": "matching rule",
     "plannedOverCapacity": "{{location}} is full ({{used}}/{{max}}) — the line goes there anyway",
     "plannedOverCapacityShared": "{{location}} is {{fill}}% full with every product on it counted — the line goes there anyway",
@@ -821,8 +824,8 @@
     "closedTraceAnon": "Closed on {{date}}",
     "reopenedTrace": "Reopened by {{user}} on {{date}}",
     "reopenedTraceAnon": "Reopened on {{date}}",
-    "closeAria": "Close {{month}} {{year}}",
-    "reopenAria": "Reopen {{month}} {{year}}",
+    "closeAria": "Close period: {{month}} {{year}}",
+    "reopenAria": "Reopen period: {{month}} {{year}}",
     "yearLabel": "Year"
   },
   "corrections": {
@@ -840,15 +843,14 @@
     "delta": "Change",
     "minDelta": "You can remove up to {{max}}",
     "overMinDelta": "Can't remove more than {{max}}",
-    "limitByDraftCorrection": "The draft correction {{number}} already holds part of this line — delete it to remove more.",
-    "limitByDraftReturn": "The draft return {{number}} already holds part of this line — delete it to remove more.",
+    "limitByDraft": "{{number}} already holds part of this line — delete that draft to remove more.",
     "limitByDocument": "Document {{number}} already holds part of this line.",
     "limitOnShelf": "On hand: {{quantity}}",
     "limitHeld": "Reserved away from stock: {{quantity}}",
     "limitTaken": "Part of this line has already been taken or is no longer in stock.",
     "lineNotesPlaceholder": "Reason for this line",
     "creating": "Creating…",
-    "created": "Correction created",
+    "created": "Created: {{number}}",
     "createButton": "Create correction ({{count}} lines)",
     "createButton_one": "Create correction (1 line)",
     "createButton_other": "Create correction ({{count}} lines)",
@@ -886,7 +888,7 @@
   },
   "register": {
     "title": "Document register",
-    "subtitle": "Accounting register of completed documents",
+    "subtitle": "Accounting register of documents",
     "dateFrom": "From",
     "dateTo": "To",
     "docType": "Type",
@@ -924,11 +926,12 @@
     "placeTo": "To {{location}}",
     "colDate": "Date",
     "colTracking": "Tracking",
+    "notInTotals": "Cancelled or unfinished documents listed below: {{total}}. They show no amounts and are not in these totals.",
     "includesScrap": "Scrap documents in these totals: {{total}}, each valued at what its write-off cost.",
     "documentsWithoutValue": "Documents posted without a price: {{total}}. They carry no value, so the totals are a lower bound.",
     "number": "Document number",
     "searchingAllDates": "A search by number reads every date.",
-    "numberNotFound": "No completed document has a number like this."
+    "numberNotFound": "No document in the register has a number like this."
   },
   "pickOrderStrategies": {
     "location_sequence": "Location order"
@@ -1180,22 +1183,23 @@
       "active": "Active"
     },
     "placeholders": {
-      "product_template": "Optional — select product",
-      "category": "Optional — select category",
-      "context_tag": "Optional — select category group",
-      "location_type": "Optional — pick a type",
+      "product_template": "Select product",
+      "category": "Select category",
+      "context_tag": "Select category group",
+      "location_type": "Pick a type",
       "target_location": "Select a location"
     },
     "match": {
+      "missing": "at least one match condition",
       "section": "Match conditions",
-      "any_hint": "The rule applies when any one of these matches; it does not need all of them.",
+      "any_hint": "Fill in at least one. The rule takes goods that meet any one of the conditions, so each condition you add widens it.",
       "summary_prefix": "This rule fires when:",
       "or": "or",
       "specificity": "If more than one matches, the most specific wins: {{winner}}."
     },
     "hints": {
       "priority": "Lower number = higher priority",
-      "priority_scope": "Priority only breaks a tie between rules that match equally specifically.",
+      "priority_scope": "A product rule beats a category rule, then a group, then a type; the number only decides between rules with the same kind of condition.",
       "location_order": "Goods go to the first shelf they fit; full shelves hand the line to the next one."
     },
     "actions": {
@@ -1211,12 +1215,12 @@
       "priority": "Priority",
       "status": "Status",
       "actions": "Actions",
-      "target": "Target"
+      "target": "To location"
     },
     "status": {
       "active": "Active",
       "inactive": "Inactive",
-      "targetInactive": "Target inactive",
+      "targetInactive": "Location inactive",
       "shelfHeld": {
         "archived": "Archived",
         "not_internal": "Virtual location",
@@ -1228,8 +1232,6 @@
       "moreShelves_other": "+{{count}} more shelves if it is full"
     },
     "errors": {
-      "target_required": "To location is required",
-      "match_key_required": "At least one match condition is required",
       "priority_invalid": "Priority must be a non-negative number",
       "save_failed": "Failed to save putaway rule"
     },
@@ -1440,6 +1442,8 @@
       "over": "{{quantity}} more than ordered.",
       "expected": "Expected {{quantity}}",
       "shortOfExpected": "{{quantity}} fewer than expected.",
+      "shortBesideHeld": "The missing goods are recorded as a shortage and stay expected. The reason above is only for the goods in quarantine.",
+      "countNotSaved": "Your count ({{counted}}) was not saved, because this receipt is waiting for approval. Once it is approved, count the whole delivery from the start.",
       "overExpected": "{{quantity}} more than expected.",
       "putOn": "Put on",
       "elsewhere": "I'm putting it elsewhere",
@@ -1464,6 +1468,7 @@
       "doneMissingTwoPlaces": "The receipt is completed. What did not come is still expected: part on the order, part on backorder:",
       "fromCode": "Read from the code. Check against the pack.",
       "receivedInFull": "{{complete}} of {{total}} lines received in full.",
+      "knownLotDate": "If this lot is already on record, this date is not used: the lot keeps its own date, or stays without one.",
       "suggestedDate": "Suggested from the product's shelf life. Change it to match the pack."
     },
     "start_receiving": "Scan receiving",
@@ -1691,10 +1696,10 @@
     }
   },
   "costVariances": {
-    "title": "Costs that reached no product",
-    "subtitle": "Amounts recorded as variances, with the reason and the day each belongs to",
+    "title": "Cost variances",
+    "subtitle": "Delivery costs that reached no product, each with its reason and day",
     "navLabel": "Cost variances",
-    "sectionTitle": "Costs that reached no product",
+    "sectionTitle": "Cost variances",
     "sectionSubtitle": "A cost that arrives after the receipt is posted cannot be spread over the goods — some of them may be gone. Record it here instead: it is kept with its reason and listed, and it never becomes part of the stock value.",
     "reasonLabel": "Reason",
     "dayLabel": "Day it belongs to",
@@ -1703,8 +1708,9 @@
     "removeLabel": "Remove this variance",
     "total": "Total",
     "loadFailed": "The cost variances could not be loaded.",
-    "empty": "No cost has been recorded as a variance.",
-    "notValued": "These amounts are part of no stock value: no report adds them to what the stock is worth. Each is the figure and the reason it was not spread over the goods.",
+    "empty": "No cost variances",
+    "emptyHint": "A cost that arrives after a receipt is posted can be recorded on that receipt.",
+    "notValued": "These amounts are not part of the stock value.",
     "columns": {
       "date": "Date",
       "document": "Receipt",
@@ -2059,7 +2065,6 @@
     "phone": {
       "greeting": "Hello, {{name}}",
       "tasksTitle": "My work today",
-      "allTasksTitle": "Work today",
       "tasksOrder": "in order"
     },
     "todo": {
@@ -2075,7 +2080,7 @@
       "error": "Today's entries could not be loaded."
     },
     "readOnly": {
-      "title": "Work today",
+      "title": "To do",
       "subtitle": "What is waiting and what has happened today."
     }
   },
@@ -2119,6 +2124,7 @@
     "everythingAdded_one": "Added {{count}} product from the location",
     "everythingAdded_other": "Added {{count}} products from the location",
     "everythingNone": "Nothing more stands in {{location}}",
+    "everythingReserved": "Nothing more can be moved from {{location}}: the stock there is reserved",
     "everythingFailed": "Could not read what stands in the location",
     "linesTitle": "What moves",
     "post": "Move"
@@ -2300,6 +2306,7 @@
     "noOrderWaiting": "No order from this supplier is waiting.",
     "unconfirmedOrders": {
       "draft": "{{number}} is still a draft order. Open it, or confirm it to receive against it.",
+      "draftNotConfirmable": "{{number}} is still a draft order. It can be received once confirmed.",
       "pendingApproval": "{{number}} is waiting for approval. It can be received once approved.",
       "open": "Open {{number}}",
       "confirm": "Confirm {{number}}",

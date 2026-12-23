@@ -311,17 +311,17 @@ class TestPolishCountedRefusalsAgreeWithTheirCount:
             (
                 'partner_delete_open_purchase_orders',
                 1,
-                '1 otwarte zamówienie zakupowe odwołuje się',
+                '1 otwarte zamówienie zakupu odwołuje się',
             ),
             (
                 'partner_delete_open_purchase_orders',
                 2,
-                '2 otwarte zamówienia zakupowe odwołują się',
+                '2 otwarte zamówienia zakupu odwołują się',
             ),
             (
                 'partner_delete_open_purchase_orders',
                 9,
-                '9 otwartych zamówień zakupowych odwołuje się',
+                '9 otwartych zamówień zakupu odwołuje się',
             ),
             ('storage_delete_blocked_by_movements', 1, '1 ruch magazynowy'),
             ('storage_delete_blocked_by_movements', 2, '2 ruchy magazynowe'),

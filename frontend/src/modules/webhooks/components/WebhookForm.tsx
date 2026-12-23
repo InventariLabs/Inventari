@@ -21,6 +21,7 @@ import {
   copyTextOrExplain,
   DiscardDraftDialog,
   useDiscardGuard,
+  MissingFieldsNote,
 } from "@/module-sdk";
 import { EventPicker } from "./EventPicker";
 import type {
@@ -158,6 +159,21 @@ interface WebhookFormProps {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
+/**
+ * What keeps Save off. Name and address are the browser's to refuse on submit;
+ * an empty choice of events disables the button, so it is said beside it.
+ */
+function useMissingEvents(selectedEvents: string[]) {
+  const { t } = useTranslation("webhooks");
+  const id = useId();
+  const isMissing = selectedEvents.length === 0;
+  return {
+    id,
+    fields: isMissing ? [t("form.eventTypes")] : [],
+    describedBy: isMissing ? id : undefined,
+  };
+}
+
 export default function WebhookForm({
   webhook,
   onSave,
@@ -180,6 +196,7 @@ export default function WebhookForm({
   const [selectedEvents, setSelectedEvents] = useState<string[]>(
     webhook?.event_types ?? [],
   );
+  const missing = useMissingEvents(selectedEvents);
   const [maxRetries, setMaxRetries] = useState(webhook?.max_retries ?? 3);
   const [timeoutSeconds, setTimeoutSeconds] = useState(
     webhook?.timeout_seconds ?? 10,
@@ -323,7 +340,11 @@ export default function WebhookForm({
           onChange={(id) => setHttpMethod(id as "POST" | "PUT")}
         />
 
-        <EventPicker selected={selectedEvents} onToggle={toggleEvent} />
+        <EventPicker
+          selected={selectedEvents}
+          onToggle={toggleEvent}
+          describedBy={missing.describedBy}
+        />
 
         {/* Retries + Timeout */}
         <div className="field-row grid grid-cols-2 gap-4">
@@ -392,6 +413,11 @@ export default function WebhookForm({
       )}
 
       <SheetFooter>
+        <MissingFieldsNote
+          id={missing.id}
+          fields={missing.fields}
+          className="mb-2"
+        />
         <SheetActions>
           <Button type="button" variant="outline" onClick={onCancel}>
             {t("common:form.cancel")}
@@ -400,7 +426,8 @@ export default function WebhookForm({
             type="submit"
             variant="primary"
             isLoading={isSaving}
-            disabled={selectedEvents.length === 0}
+            aria-describedby={missing.describedBy}
+            disabled={missing.fields.length > 0}
           >
             {t("common:form.save")}
           </Button>

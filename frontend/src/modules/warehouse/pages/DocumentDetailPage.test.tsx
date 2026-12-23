@@ -2,7 +2,13 @@ import { act, useState, type ReactNode } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
+import {
+  Link,
+  MemoryRouter,
+  Route,
+  Routes,
+  type InitialEntry,
+} from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
@@ -204,7 +210,10 @@ function ShellWrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function pageTree(client: QueryClient, path = "/warehouse/documents/doc-1") {
+function pageTree(
+  client: QueryClient,
+  path: InitialEntry = "/warehouse/documents/doc-1",
+) {
   return (
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
@@ -223,7 +232,7 @@ function pageTree(client: QueryClient, path = "/warehouse/documents/doc-1") {
   );
 }
 
-async function renderWithRoute(path?: string) {
+async function renderWithRoute(path?: InitialEntry) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -560,6 +569,34 @@ describe("DocumentDetailPage", () => {
     const slot = screen.getByTestId("slot-approval_status_badge");
     expect(slot.closest("[hidden]")).toBeNull();
   });
+
+  it.each([
+    [{ product: "Rice", quantity: 8, unit: "pcs" }, "Rice · 8 pcs."],
+    [{ product: "Rice" }, "Rice"],
+  ])(
+    "says the count that opened a receipt waiting for approval was not saved",
+    async (unsavedCount, counted) => {
+      const notice = `Your count (${counted}) was not saved, because this receipt is waiting for approval. Once it is approved, count the whole delivery from the start.`;
+      const show = async (status: "PENDING_APPROVAL" | "CONFIRMED") => {
+        vi.mocked(documentHooks.useDocument).mockReturnValue({
+          data: buildDocument({ status }),
+          isLoading: false,
+        } as ReturnType<typeof documentHooks.useDocument>);
+        const { view } = await renderWithRoute({
+          pathname: "/warehouse/documents/doc-1",
+          state: { unsavedCount },
+        });
+        return view;
+      };
+
+      const waiting = await show("PENDING_APPROVAL");
+      expect(screen.getByText(notice)).toBeInTheDocument();
+      waiting.unmount();
+
+      await show("CONFIRMED");
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+    },
+  );
 
   it("says why a receipt with no price waits for approval", async () => {
     vi.mocked(documentHooks.useDocument).mockReturnValue({
@@ -2083,7 +2120,7 @@ describe("DocumentDetailPage", () => {
       buildDocument({
         type: "IN",
         status: "CONFIRMED",
-        source_location_id: "shelf-1",
+        source_location_id: "shelf-2",
         source_location_name: "Shelf A",
         target_location_id: "shelf-2",
         target_location_name: "Shelf A",
@@ -2113,7 +2150,7 @@ describe("DocumentDetailPage", () => {
 
     const room1 = "Main Store › Room 1 › Shelf A";
     const room2 = "Main Store › Room 2 › Shelf A";
-    // The header's two ends.
+    // The header's two ends: its source, and the shelf the lines go to.
     expect(
       await screen.findByText(room1, { selector: "p.text-on" }),
     ).toBeInTheDocument();

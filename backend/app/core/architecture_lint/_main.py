@@ -112,6 +112,7 @@ from ._quality_checks_status_lock import (
     _check_status_decided_without_lock,
     collect_status_decisions_without_lock,
 )
+from ._quality_checks_stock_posting import _check_stock_posting
 from ._quality_checks_tenancy import (
     _check_escape_hatch_org_filter,
     _check_escape_hatch_query_scoping,
@@ -1315,8 +1316,13 @@ def _run_checks() -> int:
     )
     audit_errors += _emit(audit_baseline_errors)
 
+    # 25. Guardrail: a stock record's quantity is assigned only in the shared
+    # writer, which posts the change, so the journal explains every number.
+    stock_posting_errors = _emit(_check_stock_posting(APP_ROOT))
+
     blocking: list[Sequence[object]] = [
         violations,
+        stock_posting_errors,
         mixed_status_errors,
         tx_errors,
         services_facade_errors,

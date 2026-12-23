@@ -143,7 +143,11 @@ from app.core.move_contributors import (
     MoveMatches,
     register_move_contributor,
 )
-from app.core.open_package import effective_expiry, is_open_remainder
+from app.core.open_package import (
+    effective_expiry,
+    is_marked_open,
+    is_open_remainder,
+)
 from app.core.product_profiles import get_profile
 from app.core.refused_rows import RefusedRowsFile, refused_rows_file
 from app.core.scan_registry import ScanProvider, scan_registry
@@ -300,6 +304,7 @@ __all__ = [
     'hit_constraint',
     'if_match_holds',
     'interceptor_pipeline',
+    'is_marked_open',
     'is_open_remainder',
     'join_location_path',
     'journal_config_change',

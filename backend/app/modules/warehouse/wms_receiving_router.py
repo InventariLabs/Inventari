@@ -85,6 +85,7 @@ _STORED_TO_RECEIVING_STATUS: dict[str, ReceiveLineStatus] = {
 #: here shows up as a missing name rather than as a screen quietly short of
 #: a sentence.
 _PLAN_FIELDS = (
+    'product_code',
     'held_quantity',
     'discrepancy_code',
     'batch_number',

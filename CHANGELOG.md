@@ -14,6 +14,68 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Price fields on the new purchase order and the price list form keep both
+  decimals (2.80, not 2.8) and name the currency inside the field, and a
+  document line shows a large price whole instead of cutting its last digit.
+- The stock list no longer shows one expiry date as if it held for the whole
+  row. Where part of a row's quantity has a later date or none, the date reads
+  "Earliest expiry …, not for the whole quantity", and records that are used
+  up no longer set it. The stock API says the same in `expiry_date_varies`.
+- On the period closure screen each month has a button that says what it does,
+  “Close period” or “Reopen period”, where it had a padlock alone. The month
+  lists every closing and reopening with its time and who did it, not only the
+  latest one, and `GET /api/v1/warehouse/periods` returns them as `history`.
+- Connecting an assistant over MCP is clearer from the first step. The MCP
+  Server page asks for the key in the `X-API-Key` header and no longer offers
+  the deprecated Bearer form, and the settings sidebar has an MCP Server entry.
+  A new key's permissions are grouped by module with a search over them; the
+  roles editor's search now also finds a module by its name.
+- An assistant is offered only the tools its key may call, described in the
+  language it asks for, so a read-only key no longer sees tools that change
+  stock. A quantity with more than three decimals, a decimal comma or an odd
+  form such as `1e3` is refused with how to write it, where it could be stored
+  as another number without a word, and a refusal no longer ends in an English
+  sentence.
+- For a module: `app.core.module_sdk` exports `is_marked_open`, which tells an
+  opened package from its attributes, and `@/module-sdk` exports
+  `useModuleLabels`, a module's name in the reader's language.
+- Sending a recipe to a shopping list again in another language no longer says
+  it changed products when nothing it asks for has changed. Those lines count
+  as already listed.
+- A receipt shows the code to scan for each product. The barcode, or the SKU of
+  a product without one, stands under the name on the document's lines and on
+  the receiving screens, so a carton can be matched to its line before it is
+  scanned.
+- A receipt that is still waiting names the shelf its goods will go to. "To
+  location" showed the shelf asked for until the receipt was finished, even
+  where a putaway rule had already picked another one; it now names the shelf
+  from the plan, and every shelf when the lines go to several.
+- In the new location window, pressing a suggestion now replaces a name taken
+  from an earlier one, also when choosing where the place stands has changed
+  the suggestions and that name is no longer among them. Before, nothing
+  happened. A name you typed or edited stays.
+- Counting a delivery on a phone says what happens to goods missing beside
+  goods already in quarantine. With 2 of 10 set aside as damaged and 7 counted,
+  nothing was said about the other 3 and the line read "Damage" alone. The card
+  now says the missing goods are recorded as a shortage and stay expected, and
+  the printed receipt names them next to the damage. When nothing arrived at
+  all, the card asks why.
+- The first count on a phone no longer disappears in silence when receipts
+  need approval. The receipt opens with a note naming the product and the
+  count that was not saved, and says to count the delivery once it is approved.
+  A product scanned while the receipt was being made no longer starts a second
+  one.
+- On a phone, Receive goods opens with its search field above the bottom bar.
+  The field lay partly under the bar, so a tap on it could open History. With
+  nothing ordered, the explanation now follows the field and the camera button.
+- A shelf whose stock is all reserved no longer reads as empty. “Everything in…”
+  on Move goods and the product search say that the stock is reserved, instead
+  of that nothing stands there or nothing was found. The product search of the
+  warehouse API takes `reserved=true` to answer with those records.
+- On a phone, emptying the quantity of a listed line on Issue goods or Move
+  goods now says, once the field is left, that a quantity is needed, and stops
+  the post. The field used to
+  fill up again with the old quantity, as if nothing had been typed.
 - Issue goods and Move goods no longer say "0 lines" under a form that shows
   its empty first row. The count appears once a product is on the list.
 - Cutting an assistant or a script off shows what happened. A revoked API key
@@ -33,6 +95,41 @@ says what the release does rather than what changed since them.
   product list and product page do. The **−** beside a location and the
   **Remove 1** button under them took one unit at once, with no way to say it
   was damaged or expired.
+- Long names, large quantities and long words, such as German compounds, stay
+  inside their cards, tables and forms on phones and tablets, where they ran
+  over the edge or under a button. On a narrow phone the product cards of a
+  location show the name in a readable column, and the opening stock import
+  keeps its close button on the screen. In the product table a long brand no
+  longer pushes the product's name out, and the "Low" badge no longer covers
+  the location.
+- Forms mark their required fields, and a button that waits says what for:
+  completing a batch, recording a return, standing orders, templates,
+  webhooks, putaway rules, categories, collections and the password change.
+  Saving an empty equipment form marks every field that failed, and a member
+  who cannot cancel or undo a batch reads whom to ask.
+- Dialogs and rows that broke apart hold together: the recipe's ingredient
+  rows, order and standing-order lines on a phone, the invitation row under an
+  error, long amounts in the warehouse history, template placeholders, and the
+  new production recipe, which now uses the page's full width. The customer's
+  withdraw question shows its two answers as buttons.
+- A place nested too deep for its cell in the product list leaves out levels
+  from the middle of its path, shown as “…”, and keeps the top level and the
+  place that holds it. It used to be cut at the end.
+- Issue goods and Move goods count the rows added to the list, blank ones
+  included, where the footer said “0 lines” beside them. Pressing the button
+  then marks what each blank row lacks instead of saying no lines were added.
+- The document register no longer skips numbers. It listed completed documents
+  only, so a confirmed or cancelled one was missing with nothing saying why.
+  Every numbered document is now listed with its status; amounts, totals and
+  the **Documents** card still count completed ones only. **Breaking** for API
+  clients of
+  `GET /warehouse/register`, `/register/summary` and `/register/rows`: without
+  a `status` the list, the CSV and the document counts now include confirmed,
+  cancelled and other unfinished documents; send `status=COMPLETED` to keep
+  the previous answer. `status=PENDING_APPROVAL` now returns the documents
+  waiting for approval instead of being ignored.
+- A draft's row shows its partner in the document lists, the search and To do,
+  instead of only after the document is confirmed.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they
@@ -54,6 +151,8 @@ says what the release does rather than what changed since them.
   field takes and waits for a size in it: typing 50 no longer asks for a 5 mm
   label on the way. A size left out of range is marked on its field, and
   Download and Send to printer wait until it is corrected.
+- On a phone, a long place name written as one word no longer pushes Restore
+  off the screen in the archived-products list: it breaks onto the next line.
 - Text on a phone is no longer cut off, squeezed or out of reach. Names of
   categories, places, assets and holders wrap in full, launcher tiles show
   their whole description, figures keep their units, and tables, dialogs and
@@ -63,6 +162,12 @@ says what the release does rather than what changed since them.
   screen, long location paths, movement dates and names read in full too, and
   a location's product list names the category and shelf under each product, so
   the row's actions are no longer cut off.
+- Past orders on the customer's order page keep their day. A refused,
+  withdrawn or cancelled one says which of these happened and when, with its
+  amount struck through, and withdrawing an order is confirmed in words.
+  “Keep it” in the withdraw question looks like a button. “Same as last time”
+  names the items it fills in and the day of the order they come from, and is
+  also offered when no order has been confirmed yet, from the newest one.
 - The customer's order page reads plainly. Where no tax is charged it shows one
   price, with no net, gross or tax lines, and its mails call the total just
   "Total". The instruction stands above the offer, every quantity box is
@@ -98,6 +203,8 @@ says what the release does rather than what changed since them.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
+  A price it cannot read, such as "1 200" or "abc", is named in a message
+  instead of being dropped without a word.
 - The purchase price field names the unit its figure is per, such as
   "Purchase price per 1 l" for a product kept in millilitres. The audit log and
   a product's history show a purchase price per that same unit, as the product
@@ -191,8 +298,9 @@ says what the release does rather than what changed since them.
   while the group is missing are handled once it comes back, and published
   notifications reach open sockets again without restarting the backend.
 - Receive goods names a supplier's draft purchase order instead of saying no
-  order is waiting, and offers to open or confirm it. An order waiting for
-  approval is named too and opens from there.
+  order is waiting, and offers to open or confirm it. A draft you cannot
+  confirm there opens from the notice, which says it can be received once
+  confirmed. An order waiting for approval is named too and opens from there.
 - Receiving damaged goods: a receipt with a damaged or held quantity can be
   saved as a draft, which keeps it until the goods are booked: undoing a count,
   skipping the line or discarding the scans does not release it. The draft's
@@ -326,7 +434,8 @@ says what the release does rather than what changed since them.
   means; applying a correction asks for confirmation before stock moves; and a
   corrected document shows the quantity it now stands at, the change applied
   and a corrected mark, with each correction row naming its change and
-  resulting quantity.
+  resulting quantity. The reversal written by Undo is listed with its change
+  only, since it leaves the document's lines as filed.
 - Re-importing an edited export updates the records it names instead of adding
   their quantities a second time. Product import opens in Overwrite, which
   writes the row's columns — the quantity column as a stock correction
@@ -384,7 +493,11 @@ says what the release does rather than what changed since them.
   month: recording one there, or removing one dated there, is refused and
   names the month. Adding or removing it is recorded in the audit log as a
   change to the receipt's cost with the day it belongs to, not as creating or
-  deleting the receipt.
+  deleting the receipt. The refusal speaks of the delivery cost and no longer
+  asks to change a document date.
+- Adding a delivery cost to a receipt that is not posted yet, or removing one,
+  reads in the audit log as a change to the receipt's cost, not as creating or
+  deleting the receipt. Entries written before the upgrade stay as they are.
 - Phone receiving counts one piece for every scan and saves it as it
   happens, so scanning the same code again adds another and leaving the
   session keeps what was scanned. Each line’s count starts at zero instead
@@ -402,15 +515,23 @@ says what the release does rather than what changed since them.
   left of it: its page and PDF carry the current quantities, value and line
   status, link to the correction or write-off that changed it, and a receipt
   whose quarantined goods were written off — batchless or by batch — no
-  longer says they wait in quarantine. Returns and Undo leave the filed
-  figures of the original as they were.
+  longer says they wait in quarantine. Receipts of the same batch share a
+  write-off: each written-off unit leaves one of their holds, the oldest
+  receipt's first, and a receipt whose hold it did not touch does not name it.
+  Returns and Undo leave the filed figures of the original as they were.
 - Phone receiving: each item's card now shows the lot and expiry date for one
   batch without opening “Several lots”, with the date the product card
   proposes already filled in so it can be changed before the receipt is
   booked. The lot and date shown are the ones saved to the document and the
   stock, instead of a date calculated at posting that nobody saw: clearing
   the date saves none, and a lot already on record keeps its own date rather
-  than the shelf-life suggestion, whether it was scanned or typed.
+  than the shelf-life suggestion, whether it was scanned or typed. The card
+  says so beside a typed lot while it still shows the suggested date.
+- Goods received without a date into a lot already on record now join that
+  lot's stock on the shelf, under the lot's own date. They were kept as a
+  second, undated entry of the same lot beside the dated one. The document
+  still shows no date for them, and entries split this way before stay as
+  they are.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location
@@ -1783,9 +1904,21 @@ says what the release does rather than what changed since them.
 - The "missing staple" alert no longer fires the day after several records of
   a product were added at once. The usual frequency is counted from distinct
   days, and a product added on a single day has none yet.
+- Production speaks to any trade: the examples in the recipe forms are no
+  longer about curing meat, an ingredient class is no longer worded as a class
+  of meat, a planned run heads its column "Planned qty" and a
+  run taken back "Taken qty" instead of "Consumed qty", and the new-run sheet
+  no longer says the costs stand beside the form, which on a phone they do not.
+- Stock movements name a production run by its number, so the movements of two
+  runs no longer read alike. `GET /stock-moves` carries that number, and a
+  document's, in the new `reference_label` field.
 
 ### Added
 
+- For module authors: `FormSheetFooter` and `ConfirmDialog` take a `missing`
+  list of field labels and say beside the waiting button what is still to be
+  filled in, and `@/module-sdk` exports `MissingFieldsNote` for a form that
+  draws its own buttons.
 - Every item event that can change stock carries `previous_quantity`,
   `new_quantity` and `quantity_change`, in the webhook body and in the event
   payload a module receives.
@@ -2099,6 +2232,22 @@ says what the release does rather than what changed since them.
   Locations, statistics and the overview give a count without calling it
   "records", and Sales speaks of prices before and with tax, of profit and of
   where goods ship from.
+- One thing now has one name across screens, in every maintained language.
+  Counts say products or assets where that is what they count, a batch that is
+  planned reads “Planned” and no longer “Draft”, the batch the goods are filed
+  under is the “output batch”, and an empty task list is headed like the full
+  one. In Polish a stock take is “inwentaryzacja”, a document line “pozycja”,
+  a purchase order “zamówienie zakupu”, a business partner “partner”, and a
+  revoked API key “odwołany”.
+- A correction or write-off draft is named on screen by its short draft label,
+  not by its internal number.
+- In the equipment list the two filters have one width and type size, and the
+  Active and Archive tabs stay in place when you switch between them.
+- For module authors: `arch lint` now refuses a stock record’s quantity
+  assigned directly instead of through `core_api.items` or `core_api.stock`,
+  so its movement is always written, and a `router.py` or `module.py` that
+  imports the database layer under the read-bypass marker. ESLint refuses an
+  import that climbs three or more levels; use the `@/` alias.
 - A record with nothing left reads **Out of stock** instead of **Consumed** or
   **Used up**, on the product list, the product's page and in search, and the
   chip that brings such records back is **Show out of stock**. Goods that were

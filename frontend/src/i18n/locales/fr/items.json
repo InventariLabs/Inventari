@@ -53,7 +53,7 @@
   "itemRestored": "Produit restauré",
   "itemPurged": "Produit supprimé définitivement",
   "noArchivedItems": "Aucun produit archivé",
-  "noArchivedItemsDesc": "Les produits que vous supprimez apparaîtront ici. Vous pouvez les restaurer ou les supprimer définitivement.",
+  "noArchivedItemsDesc": "Les produits archivés apparaissent ici. Vous pouvez les restaurer ou les supprimer définitivement.",
   "swipeExit": {
     "title": "Consommé ou jeté ?",
     "used": "Consommé",
@@ -656,8 +656,8 @@
     "movePromptEmpty": "Choisissez un nouvel emplacement pour {{name}}.",
     "moveSuccessEmpty": "{{name}} déplacé"
   },
-  "noArchivedItemsDescRestoreOnly": "Les produits supprimés arrivent ici et peuvent être restaurés.",
-  "noArchivedItemsDescViewOnly": "Les produits supprimés apparaissent ici. Ce compte peut seulement les consulter.",
+  "noArchivedItemsDescRestoreOnly": "Les produits archivés arrivent ici et peuvent être restaurés.",
+  "noArchivedItemsDescViewOnly": "Les produits archivés apparaissent ici. Ce compte peut seulement les consulter.",
   "archivedSearchPlaceholder": "Rechercher dans les archives…",
   "archivedNoMatches": "Aucun produit archivé ne correspond à ce nom.",
   "archivedNoMatchesDesc": "Vérifiez l'orthographe ou effacez la recherche pour voir toute l'archive.",

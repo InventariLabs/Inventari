@@ -509,6 +509,16 @@ test.describe("Phone layout — six visible faults", () => {
     authenticatedPage,
   }) => {
     void authenticatedPage;
+    // English writes its dates by the organization's country, which every spec
+    // on the stack shares; this page reads the one EXPIRY_LABEL is written for.
+    await page.route("**/api/v1/organizations/my", async (route) => {
+      const response = await route.fetch();
+      const organization = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({
+        response,
+        json: { ...organization, country: "US" },
+      });
+    });
     await page.goto("/inventory/lots");
 
     for (const width of [390, 360]) {

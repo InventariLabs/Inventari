@@ -206,10 +206,19 @@ describe("goods coming back from the customer", () => {
       sheet.getByLabelText("Quantity coming back: Raspberry syrup"),
       "4",
     );
-    await user.selectOptions(
-      sheet.getByLabelText("Reason for the return"),
-      "WRONG_ITEM",
+    const record = sheet.getByRole("button", { name: "Record the return" });
+    const reason = sheet.getByLabelText(/^Reason for the return/);
+    expect(reason).toHaveAttribute("aria-required", "true");
+    expect(record).toHaveAccessibleDescription(
+      "Fill in: Reason for the return.",
     );
+    await user.selectOptions(reason, "OTHER");
+    expect(sheet.getByRole("textbox", { name: /note/i })).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
+    await user.selectOptions(reason, "WRONG_ITEM");
+    expect(sheet.queryByText(/^Fill in:/)).not.toBeInTheDocument();
     await user.click(sheet.getByRole("button", { name: "Record the return" }));
 
     await waitFor(() =>
@@ -346,9 +355,11 @@ describe("a customer's standing orders", () => {
       await screen.findByRole("button", { name: "New standing order" }),
     );
     const sheet = within(screen.getByRole("dialog"));
-    await user.clear(sheet.getByLabelText("Every"));
-    await user.type(sheet.getByLabelText("Every"), "2");
-    await user.type(sheet.getByLabelText("Next order on"), NEXT_DAY);
+    const save = sheet.getByRole("button", { name: "Save" });
+    expect(save).toHaveAccessibleDescription(/^Fill in: .*Next order on/);
+    await user.clear(sheet.getByLabelText(/^Every/));
+    await user.type(sheet.getByLabelText(/^Every/), "2");
+    await user.type(sheet.getByLabelText(/^Next order on/), NEXT_DAY);
     await user.click(sheet.getByRole("button", { name: "Add a service" }));
     await user.click(sheet.getAllByRole("button", { name: /^Remove line/ })[0]);
     await user.type(sheet.getByLabelText("Service or fee"), "Delivery");
@@ -383,8 +394,8 @@ describe("a customer's standing orders", () => {
       expect(
         sheet.getByRole("option", { name: "tydzień" }),
       ).toBeInTheDocument();
-      await user.clear(sheet.getByLabelText("Co ile"));
-      await user.type(sheet.getByLabelText("Co ile"), "2");
+      await user.clear(sheet.getByLabelText(/^Co ile/));
+      await user.type(sheet.getByLabelText(/^Co ile/), "2");
       expect(
         sheet.getByRole("option", { name: "tygodnie" }),
       ).toBeInTheDocument();

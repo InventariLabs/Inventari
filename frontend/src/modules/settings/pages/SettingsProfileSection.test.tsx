@@ -200,6 +200,17 @@ describe("SettingsProfileSection", () => {
   });
 
   describe("the password", () => {
+    it("waits for all three fields before it can be changed", async () => {
+      renderProfile();
+
+      const submit = await screen.findByRole("button", {
+        name: "Change password",
+      });
+      expect(submit).toBeDisabled();
+      // An untouched form is not lectured: the stars say what it needs.
+      expect(screen.queryByText(/^Fill in:/)).not.toBeInTheDocument();
+    });
+
     it("says the current password is wrong at the field it is about, and keeps the session", async () => {
       servePatch(400, {
         detail: {
@@ -263,9 +274,9 @@ describe("SettingsProfileSection", () => {
 
       await fillPassword("", "NewPass456", "NewPass456");
 
-      expect(
-        screen.getByText("Enter your current password."),
-      ).toBeInTheDocument();
+      const submit = screen.getByRole("button", { name: "Change password" });
+      expect(submit).toBeDisabled();
+      expect(submit).toHaveAccessibleDescription("Fill in: Current password.");
       expect(sent).toEqual([]);
     });
 

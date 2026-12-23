@@ -55,10 +55,13 @@ async def permission_catalog_async(
     permissions and those of the modules switched on: what a new key may name.
     """
     catalog = api_key_permission_catalog()
-    entries = list(cast(list[dict[str, Any]], catalog['system']))
-    in_use = {str(entry['key']) for entry in entries}
+    system = cast(list[dict[str, Any]], catalog['system'])
+    entries: list[tuple[dict[str, Any], dict[str, Any] | None]] = [
+        (entry, None) for entry in system
+    ]
+    in_use = {str(entry['key']) for entry in system}
     for group in cast(list[dict[str, Any]], catalog['modules']):
-        entries.extend(group['permissions'])
+        entries.extend((entry, group) for entry in group['permissions'])
         if await core_api.organizations.is_module_enabled_async(
             db, organization_id, group['module']
         ):
@@ -68,8 +71,10 @@ async def permission_catalog_async(
             'key': entry['key'],
             'label_key': entry['label_key'],
             'description_key': entry.get('description_key'),
+            'module': group['module'] if group else None,
+            'module_display_name': group.get('display_name') if group else None,
         }
-        for entry in entries
+        for entry, group in entries
     ]
     return labelled, in_use
 

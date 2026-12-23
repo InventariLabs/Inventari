@@ -78,16 +78,13 @@ describe("categoryLabel", () => {
 describe("ConversionAddForm", () => {
   it("writes each input to its own field and keeps the others", () => {
     const { form } = setup();
-    fireEvent.change(
-      screen.getByLabelText("Display name (e.g. Flour, wheat)"),
-      {
-        target: { value: "Flour, wheat" },
-      },
-    );
-    fireEvent.change(screen.getByLabelText("Source unit (e.g. cup)"), {
+    fireEvent.change(screen.getByLabelText(/^Display name/), {
+      target: { value: "Flour, wheat" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Source unit/), {
       target: { value: "cup" },
     });
-    fireEvent.change(screen.getByLabelText("Metric quantity"), {
+    fireEvent.change(screen.getByLabelText(/^Metric quantity/), {
       target: { value: "120" },
     });
     fireEvent.change(screen.getByLabelText("Metric unit"), {
@@ -105,11 +102,24 @@ describe("ConversionAddForm", () => {
     });
   });
 
+  it("marks required the three fields the Add button waits for", () => {
+    setup();
+    for (const label of [/^Display name/, /^Source unit/, /^Metric quantity/]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute(
+        "aria-required",
+        "true",
+      );
+    }
+    expect(screen.getByLabelText(/^Display name/)).toHaveAttribute(
+      "placeholder",
+      "e.g. Flour, wheat",
+    );
+  });
+
   it("offers the catalogue's units once each, without the metric ones", () => {
     setup();
     const options = Array.from(
-      (screen.getByLabelText("Source unit (e.g. cup)") as HTMLSelectElement)
-        .options,
+      (screen.getByLabelText(/^Source unit/) as HTMLSelectElement).options,
     ).map((o) => o.value);
     expect(options).toEqual(["", "cup", "pinch"]);
   });
@@ -117,7 +127,7 @@ describe("ConversionAddForm", () => {
   it("says the units are loading instead of offering none", () => {
     catalogue.current = { isLoading: true, isError: false };
     setup();
-    const source = screen.getByLabelText("Source unit (e.g. cup)");
+    const source = screen.getByLabelText(/^Source unit/);
     expect(source).toBeDisabled();
     expect(source).toHaveDisplayValue("Loading…");
   });

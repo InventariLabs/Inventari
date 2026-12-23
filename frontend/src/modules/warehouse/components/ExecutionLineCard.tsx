@@ -9,6 +9,7 @@ import {
   gapCodes,
   PICK_SHORTAGE_CODES,
 } from "@/modules/warehouse/discrepancyCodes";
+import { ProductCode } from "@/modules/warehouse/components/ProductCode";
 import { getDocumentLineStatusVariant } from "@/modules/warehouse/lineStatus";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityValue } from "@/utils/formatters";
@@ -264,6 +265,7 @@ const ExecutionLineCard = memo(function ExecutionLineCard({
             )}
           </div>
           <p className="text-sm font-medium text-on">{line.name ?? "—"}</p>
+          <ProductCode code={line.product_code} />
           <p className="text-xs text-on-secondary">
             {unit
               ? t("warehouse:detail.executionMeta", {

@@ -10,8 +10,8 @@
     "needsAttention_other": "wymaga uwagi"
   },
   "actions": {
-    "stockTakesInProgress": "Spisy z natury w toku",
-    "stockTakesUnavailable": "Nie udało się sprawdzić spisów z natury w toku"
+    "stockTakesInProgress": "Inwentaryzacje w toku",
+    "stockTakesUnavailable": "Nie udało się sprawdzić inwentaryzacji w toku"
   },
   "nav": {
     "overview": "Przegląd",
@@ -54,7 +54,7 @@
       "document": "Dokument",
       "item": "Ręcznie",
       "correction": "Korekta",
-      "adjustment": "Spis",
+      "adjustment": "Inwentaryzacja",
       "maker_production": "Produkcja",
       "item_history": "Zapis historyczny",
       "opening_balance": "Bilans otwarcia",
@@ -187,7 +187,7 @@
     },
     "empty": {
       "title": "Nie zapisano jeszcze żadnego stanu",
-      "description": "Stan pojawi się tutaj po przyjęciu, spisie albo produkcji.",
+      "description": "Stan pojawi się tutaj po przyjęciu, inwentaryzacji albo produkcji.",
       "filteredTitle": "Brak pasujących produktów",
       "filtered_one": "Ustawiony filtr ({{filters}}). Wyczyść go, aby poszerzyć listę.",
       "filtered_few": "Ustawione filtry ({{filters}}). Wyczyść je, aby poszerzyć listę.",
@@ -206,6 +206,7 @@
     "rows_other": "pozycji stanu",
     "atPartner": "u partnera {{partner}}",
     "expires": "Ważne do {{date}}",
+    "expiresEarliest": "Najbliższy termin {{date}}, nie dla całej ilości",
     "loadFailed": "Nie udało się wczytać stanów magazynowych.",
     "invalidFilter": {
       "title": "Filtr produktu jest nieprawidłowy",

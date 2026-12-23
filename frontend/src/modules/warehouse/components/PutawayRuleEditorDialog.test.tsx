@@ -159,7 +159,7 @@ describe("PutawayRuleEditorDialog", () => {
     expect(grid).not.toBeNull();
     expect(grid).toHaveClass("grid-cols-1");
     // Side by side, each picker had ~170 px of text room and cut its
-    // "Optional — …" placeholder in French and Portuguese.
+    // placeholder in French and Portuguese.
     expect(grid?.className).not.toMatch(/(^|\s)(sm|md|lg):grid-cols-2/);
   });
 
@@ -283,7 +283,7 @@ describe("PutawayRuleEditorDialog", () => {
     renderDialog();
 
     expect(
-      screen.getByText(/applies when any one of these matches/i),
+      screen.getByText(/takes goods that meet any one of the conditions/i),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("combobox", { name: /Category$/i }));
@@ -302,36 +302,43 @@ describe("PutawayRuleEditorDialog", () => {
 
   it("scopes the priority hint to what priority actually decides", () => {
     // "Lower number = higher priority" read as though priority settled
-    // everything; it only ranks rules of the same specificity tier.
+    // everything; it only ranks rules whose condition is of the same kind.
     renderDialog();
 
     expect(
       screen.getByText(
-        /only breaks a tie between rules that match equally specifically/i,
+        /only decides between rules with the same kind of condition/i,
       ),
     ).toBeInTheDocument();
   });
 
   it("will not offer to create a rule the server would refuse", async () => {
-    // A blank form has no match key, and the server answers one with 400.
-    // The button stood ready to send it, and the refusal arrived after the
-    // work — with nothing on screen saying why the click did nothing.
+    // A blank form has no match key and no target, and the server answers
+    // either with 400. The button stays off and the line beside it names both.
     const user = userEvent.setup();
+    servePutawayState({ capacity: [], cells: [] });
     renderDialog();
 
     const submit = screen.getByRole("button", { name: "Create rule" });
     expect(submit).toBeDisabled();
+    expect(submit).toHaveAccessibleDescription(
+      "Fill in: at least one match condition, To location.",
+    );
     expect(
-      screen.getByText("At least one match condition is required"),
-    ).toBeInTheDocument();
+      screen.getByRole("combobox", { name: /To location/i }),
+    ).toHaveAttribute("aria-required", "true");
 
     await user.click(screen.getByRole("combobox", { name: /Category$/i }));
     await user.click(await screen.findByText("Dairy"));
 
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAccessibleDescription("Fill in: To location.");
+
+    await user.click(screen.getByRole("combobox", { name: /To location/i }));
+    await user.click(await screen.findByText("Rack C-2"));
+
     expect(submit).toBeEnabled();
-    expect(
-      screen.queryByText("At least one match condition is required"),
-    ).toBeNull();
+    expect(screen.queryByText(/^Fill in:/)).toBeNull();
   });
 
   it("leaves out the places the save would refuse as a target", async () => {
@@ -345,24 +352,18 @@ describe("PutawayRuleEditorDialog", () => {
     expect(locationRequests.at(-1)?.get("exclude_held_back")).toBe("true");
   });
 
-  it("takes a refusal away once the form says something else", async () => {
+  it("tells the page when the form changes, so a refusal is taken away", async () => {
     const user = userEvent.setup();
-    const onDraftChange = vi.fn();
     servePutawayState({ capacity: [], cells: [] });
-    renderDialog({ onDraftChange });
+    const onDraftChange = vi.fn();
+    renderDialog({ onDraftChange, serverError: "The rule already exists" });
 
-    await user.click(screen.getByRole("combobox", { name: /Category$/i }));
-    await user.click(await screen.findByText("Dairy"));
-    await user.click(screen.getByRole("button", { name: "Create rule" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "To location is required",
+      "The rule already exists",
     );
-    onDraftChange.mockClear();
-
     await user.click(screen.getByRole("combobox", { name: /To location/i }));
     await user.click(await screen.findByText("Rack C-2"));
 
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(onDraftChange).toHaveBeenCalled();
   });
 
@@ -556,21 +557,12 @@ describe("PutawayRuleEditorDialog on a short screen", () => {
     }
   });
 
-  it("shows a validation refusal above the actions, not buried in the scroll", async () => {
-    // Create without a target location refuses; the refusal is the thing the
-    // reader must see at the moment they press, so it belongs next to the
-    // buttons, not at the bottom of a scrolled-away field list. A match key
-    // comes first — without one the button does not offer to send at all.
-    const user = userEvent.setup();
-    renderDialog();
+  it("shows a refusal above the actions, not buried in the scroll", () => {
+    // The refusal is the thing the reader must see at the moment they press,
+    // so it belongs next to the buttons, not at the bottom of a scrolled-away
+    // field list.
+    renderDialog({ serverError: "The rule already exists" });
 
-    await user.click(screen.getByRole("combobox", { name: /Category$/i }));
-    await user.click(await screen.findByText("Dairy"));
-    await user.click(screen.getByRole("button", { name: "Create rule" }));
-
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "To location is required",
-    );
     const scrollBody = scrollBodyOf(screen.getByRole("dialog"));
     expect(scrollBody).not.toBeNull();
     expect(scrollBody).not.toContainElement(screen.getByRole("alert"));

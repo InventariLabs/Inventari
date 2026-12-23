@@ -158,6 +158,7 @@ function LocationForm({
 function LocationActions({
   name,
   blocking,
+  assetsOnly,
   deleting,
   archiving,
   onEdit,
@@ -166,6 +167,8 @@ function LocationActions({
 }: {
   name: string;
   blocking: number;
+  /** Every record blocking the delete is an asset of this module. */
+  assetsOnly: boolean;
   deleting: boolean;
   archiving: boolean;
   onEdit: () => void;
@@ -173,7 +176,9 @@ function LocationActions({
   onDelete: () => void;
 }) {
   const { t } = useTranslation(["equipment", "common"]);
-  const refusal = t("locations.cannotDeleteHolding", { count: blocking });
+  const refusal = assetsOnly
+    ? t("locations.cannotDeleteAssets", { count: blocking })
+    : t("locations.cannotDeleteHolding", { count: blocking });
   return (
     <div className="flex items-center gap-1">
       {/* First, so Edit and Delete keep their place on rows without it. */}
@@ -576,6 +581,9 @@ export default function EquipmentLocationsPage() {
                       <LocationActions
                         name={loc.name}
                         blocking={recordsBlockingDelete(loc)}
+                        assetsOnly={
+                          recordsBlockingDelete(loc) === equipmentHere(loc)
+                        }
                         deleting={deleteMutation.isPending}
                         archiving={archiveMutation.isPending}
                         onEdit={() => setEditingId(loc.id)}

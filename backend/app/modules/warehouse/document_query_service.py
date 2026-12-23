@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, false, func, literal_column, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, load_only, noload, selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.contracts import DocumentFilterDTO
 from app.core.db_utils import escape_ilike, in_ids, paginate_async
@@ -775,7 +776,31 @@ async def list_documents(
     documents, total = await paginate_async(db, stmt, limit=limit, offset=offset)
     await attach_shipments_async(db, org_id, documents)
     await _attach_corrected_types(db, org_id, documents)
+    await _name_unfrozen_partners(db, org_id, documents)
     return documents, total
+
+
+async def _name_unfrozen_partners(
+    db: AsyncSession, org_id: UUID, documents: Sequence[Document]
+) -> None:
+    """Give a listed document that froze no partner the partner's current name.
+
+    A document's snapshot is written when it is confirmed, so a draft, and a
+    draft that was cancelled, have none yet. ``set_committed_value``: a list
+    read must not write one.
+    """
+    unnamed = [
+        document
+        for document in documents
+        if document.partner_snapshot is None and document.partner_id is not None
+    ]
+    names = await core_api.queries.get_partner_display_names_async(
+        db, org_id, {d.partner_id for d in unnamed if d.partner_id is not None}
+    )
+    for document in unnamed:
+        name = names.get(document.partner_id) if document.partner_id else None
+        if name:
+            set_committed_value(document, 'partner_snapshot', {'name': name})
 
 
 class LastPurchasePrice:

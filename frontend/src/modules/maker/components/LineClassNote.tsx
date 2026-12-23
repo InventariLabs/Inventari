@@ -15,7 +15,7 @@ const GRAMS: Record<string, number> = {
 /**
  * The class a recipe line stands for — any product of that class fills it at
  * the run — or, for a line beside classes, how much of it goes on one
- * kilogram of the meat the classes add up to: the figure a cook seasons by.
+ * kilogram of what the classes add up to: the figure a cook seasons by.
  */
 export function LineClassNote({
   line,
@@ -50,7 +50,7 @@ export function LineClassNote({
   );
   return (
     <span className="shrink-0 text-xs text-on-muted">
-      {t("composition.perKgOfMeat", {
+      {t("composition.perKgOfClasses", {
         qty: formatQuantityLocalized(t, perKg.qty, perKg.symbol),
       })}
     </span>

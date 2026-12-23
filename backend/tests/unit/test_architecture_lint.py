@@ -54,6 +54,26 @@ def test_architecture_lint_reports_forbidden_imports(tmp_path):
     assert escape_hatch_files == []
 
 
+@pytest.mark.parametrize('name', ['router.py', 'module.py'])
+def test_the_escape_hatch_does_not_open_a_router_or_module_file(tmp_path, name):
+    source = (
+        '# architecture: allow_direct_db_access\n'
+        '# reason: the report joins tables that CoreAPI cannot join\n'
+        'from app.models.item import Item\n'
+    )
+    package = tmp_path / 'modules' / 'widgets'
+    package.mkdir(parents=True)
+    (package / name).write_text(source, encoding='utf-8')
+    (package / 'report_service.py').write_text(source, encoding='utf-8')
+
+    violations, escape_hatch_files = find_module_boundary_violations(
+        tmp_path / 'modules', baseline_file=None
+    )
+
+    assert [v.file_path.name for v in violations] == [name]
+    assert [path.name for path, _ in escape_hatch_files] == ['report_service.py']
+
+
 def test_a_migration_env_is_neither_a_violation_nor_an_l2_bypass(tmp_path):
     """``migrations/env.py`` imports the metadata for Alembic and nothing
     else: it needs no marker, and must not be counted as a read bypass."""

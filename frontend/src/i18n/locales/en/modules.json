@@ -82,7 +82,7 @@
     },
     "webhooks": {
       "name": "Webhooks",
-      "description": "Outbound HTTP notifications about events in your workspace."
+      "description": "Outbound HTTP notifications about events in your organization."
     },
     "api_keys": {
       "name": "API Keys",
@@ -106,7 +106,7 @@
     },
     "mcp_server": {
       "name": "MCP Server",
-      "description": "Let an AI agent work with this workspace over the Model Context Protocol, with a key that sees only what it may."
+      "description": "Let an AI agent work with this organization over the Model Context Protocol, with a key that sees only what it may."
     }
   },
   "config": {
@@ -138,7 +138,7 @@
       "url_fetch": "Page reading"
     },
     "noConnections": "No connections yet",
-    "noConnectionsHint": "Add a connection to start using AI features (Vision, Recipes, …).",
+    "noConnectionsHint": "Add a connection to start using AI features (Photo Recognition, Recipes, …).",
     "bindingsTitle": "Default per purpose",
     "boundHere": "Active for this purpose",
     "noBinding": "Not configured",

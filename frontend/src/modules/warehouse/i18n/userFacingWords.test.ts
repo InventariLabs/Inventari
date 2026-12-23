@@ -41,6 +41,24 @@ describe("German picking words", () => {
   });
 });
 
+describe("German document line", () => {
+  it("is a Position on the documents and on the picking and receiving screens", () => {
+    // Zeile beside Position read as two things: the document said Position
+    // while the picker asked "Diese Zeile überspringen?".
+    for (const section of [
+      de.picking,
+      de.receiving,
+      de.detail,
+      de.targetSummary,
+    ]) {
+      expect(JSON.stringify(section)).not.toMatch(/\bZeilen?\b/);
+    }
+    expect(de.picking.skip_confirm_title).toBe("Diese Position überspringen?");
+    expect(de.receiving.line.skipAction).toBe("Position überspringen");
+    expect(de.receiving.toast.skipped).toBe("Position übersprungen");
+  });
+});
+
 describe("History's subtitle", () => {
   it("does not claim every movement and points to Stock movements", () => {
     expect(en.history.subtitle).not.toMatch(/^Everything that moved goods\./);

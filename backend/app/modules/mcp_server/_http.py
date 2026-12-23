@@ -14,37 +14,48 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import AsyncExitStack
 from pathlib import Path
 from typing import Any
 
 from mcp.server.caching import CacheHint
-from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
+from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
+from mcp.server.lowlevel.helper_types import ReadResourceContents
+from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.mcpserver.exceptions import (
+    ResourceError,
+    ToolError,
+    UnexpectedToolError,
+)
 from mcp.server.transport_security import TransportSecuritySettings
-from pydantic import ValidationError
+from mcp_types import InputRequiredResult
+from mcp_types import Resource as MCPResource
+from mcp_types import Tool as MCPTool
+from pydantic import AnyUrl, ValidationError
+from starlette.requests import Request
 
-from app.core.module_sdk import get_current_lang, get_module_error_message
+from app.core.module_sdk import (
+    EntityNotFoundError,
+    ServiceRejectionError,
+    get_current_lang,
+    get_error_message,
+    get_module_error_message,
+)
 
-from ._identity import MODULE_NAME
+from ._catalogue import (
+    RESOURCE_PERMISSIONS,
+    TOOL_PERMISSIONS,
+    instructions,
+    offered_resources,
+    offered_tools,
+)
+from ._identity import MODULE_NAME, current_identity
 from .resources import register_resources
 from .tools import register_tools
+from .tools._quantity import QuantityError, WrittenNumber
 
 _MANIFEST = json.loads(Path(__file__).with_name('manifest.json').read_text('utf-8'))
-
-#: A number written the way half of the maintained languages write it.
-_DECIMAL_COMMA = re.compile(r'\s*-?\d+,\d+\s*')
-
-_INSTRUCTIONS = """\
-Tools for an Inventari workspace. Search stock with search_items, then read one
-record, the shelves it can stand on, its stock levels, its batches and what
-expires soon. create_item starts a new record with its opening movement;
-correct_stock sets an existing record to the quantity a count found, with a
-reason the journal keeps. Every tool acts in the workspace the API key belongs
-to; a tool refuses when the key does not hold the permission it needs.
-"""
 
 
 def _expected(prop: dict[str, Any], schema: dict[str, Any]) -> str:
@@ -86,13 +97,12 @@ def _argument_refusal(schema: dict[str, Any], error: ValidationError) -> ToolErr
         named.add(argument)
         prop = properties.get(argument, {})
         missing = problem['type'] == 'missing'
+        cause = problem.get('ctx', {}).get('error')
         codes.append('ARGUMENT_REQUIRED' if missing else 'ARGUMENT_INVALID')
         if missing:
             key = 'argument_required'
-        elif problem['type'] == 'decimal_parsing' and _DECIMAL_COMMA.fullmatch(
-            str(problem['input'])
-        ):
-            key = 'argument_decimal_comma'
+        elif isinstance(cause, QuantityError):
+            key = cause.key
         else:
             key = 'argument_invalid'
         sentences.append(
@@ -108,24 +118,89 @@ def _argument_refusal(schema: dict[str, Any], error: ValidationError) -> ToolErr
     return ToolError(f'{codes[0]}: {" ".join(sentences)}')
 
 
-class _InventariServer(MCPServer):
-    """The SDK's server, with every refusal worded by this module.
+def _core_refusal(error: BaseException | None) -> ToolError | None:
+    """The refusal a Core service raised inside a tool, as a tool's own reads.
 
-    The SDK answers arguments that break a tool's input schema with pydantic's
-    own text ("1 validation error for get_itemArguments ... errors.pydantic.dev"),
-    and puts "Error executing tool <name>: " in front of every refusal a tool
-    raises. An agent can act on neither. Here an argument failure is one named
-    refusal from the module's catalog, worded from the schema the agent was
-    given, and a tool's own refusal reaches the agent as the tool wrote it.
+    ``None`` for anything else: a crash stays one, and its text stays inside.
     """
+    if isinstance(error, ServiceRejectionError):
+        return ToolError(f'{error.code}: {error.sentence(get_current_lang())}')
+    if isinstance(error, EntityNotFoundError):
+        sentence = get_error_message(f'{error.resource}_not_found', get_current_lang())
+        return ToolError(f'{error.resource.upper()}_NOT_FOUND: {sentence}')
+    return None
+
+
+async def _as_written(
+    arguments: dict[str, object], context: Context[object, Request] | None
+) -> dict[str, object]:
+    """*arguments* with each fractional or exponent number as it was sent.
+
+    The SDK hands a tool parsed JSON, where ``1e3`` is already ``1000.0``; the
+    request keeps its body, and only that still has the literal.
+    """
+    request = context.request_context.request if context is not None else None
+    if request is None or not any(isinstance(v, float) for v in arguments.values()):
+        return arguments
+    body = json.loads(
+        await request.body(),
+        parse_float=WrittenNumber,
+        parse_constant=WrittenNumber,
+    )
+    sent = body['params']['arguments']
+    return {
+        name: sent[name] if isinstance(value, float) else value
+        for name, value in arguments.items()
+    }
+
+
+class _InventariServer(MCPServer):
+    """The SDK's server, answering each caller by their key and language.
+
+    The catalogue is the caller's (``_catalogue``), and a call is checked
+    against the same permissions before its arguments are read.
+
+    Every refusal is worded by this module. The SDK answers arguments that break
+    a tool's input schema with pydantic's own text ("1 validation error for
+    get_itemArguments ... errors.pydantic.dev"), puts "Error executing tool
+    <name>: " in front of every refusal a tool raises, and answers a rule the
+    Core refuses by with that prefix alone. An agent can act on none of them.
+    Here an argument failure is one named refusal from the module's catalog,
+    worded from the schema the agent was given, and a refusal of the tool or of
+    the Core reaches the agent as it was written.
+    """
+
+    async def list_tools(self) -> list[MCPTool]:
+        return offered_tools(await super().list_tools())
+
+    async def list_resources(self) -> list[MCPResource]:
+        return offered_resources(await super().list_resources())
+
+    async def read_resource(
+        self, uri: AnyUrl | str, context: Context[object, object] | None = None
+    ) -> Iterable[ReadResourceContents] | InputRequiredResult:
+        permission = RESOURCE_PERMISSIONS.get(str(uri))
+        if permission is not None:
+            try:
+                current_identity().require(permission)
+            except ToolError as exc:
+                raise ResourceError(str(exc)) from exc
+        return await super().read_resource(uri, context)
 
     async def call_tool(
         self, name: str, arguments: dict[str, Any], context: Any = None
     ) -> Any:
+        permission = TOOL_PERMISSIONS.get(name)
+        if permission is not None:
+            current_identity().require(permission)
+        arguments = await _as_written(arguments, context)
         try:
             return await super().call_tool(name, arguments, context)
-        except UnexpectedToolError:
-            raise
+        except UnexpectedToolError as exc:
+            refused = _core_refusal(exc.__cause__)
+            if refused is None:
+                raise
+            raise refused from exc.__cause__
         except ToolError as exc:
             cause = exc.__cause__
             if isinstance(cause, ValidationError):
@@ -137,17 +212,31 @@ class _InventariServer(MCPServer):
             raise
 
 
+async def _own_instructions(
+    ctx: ServerRequestContext[object, object], call_next: CallNext
+) -> HandlerResult:
+    """Answer the server's instructions for the key and language of the request.
+
+    The SDK holds one text per server, and the server outlives the request.
+    """
+    result = await call_next(ctx)
+    if ctx.method in ('initialize', 'server/discover') and isinstance(result, dict):
+        return {**result, 'instructions': instructions()}
+    return result
+
+
 def build_server() -> MCPServer:
     """Build one MCP server with the module's tools, resources and cache hints."""
     server: MCPServer = _InventariServer(
         name='inventari',
         title='Inventari',
         description=_MANIFEST['description'],
-        instructions=_INSTRUCTIONS,
+        middleware=[_own_instructions],
         version=str(_MANIFEST['version']),
         cache_hints={
-            # The tool catalogue and the resource list change only when the
-            # module's semver changes; a client may keep them for a minute.
+            # One key reads one catalogue in one language until the module's
+            # semver or the key's permissions change; a client may keep it for
+            # a minute, and no shared cache may.
             'tools/list': CacheHint(ttl_ms=60_000, scope='private'),
             'resources/list': CacheHint(ttl_ms=60_000, scope='private'),
             'resources/templates/list': CacheHint(ttl_ms=60_000, scope='private'),

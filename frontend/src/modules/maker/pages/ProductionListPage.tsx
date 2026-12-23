@@ -379,6 +379,8 @@ export default function ProductionListPage() {
               could submit the form. */}
           {!isNarrowed && canWrite && (
             <Button
+              // Outline: the header's button is the view's one filled action.
+              variant="outline"
               onClick={() => setShowCreate(true)}
               leftIcon={<Plus size={16} />}
             >

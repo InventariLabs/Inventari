@@ -198,6 +198,7 @@ export function PricelistFormModal({
             aria-required="true"
             value={form.unitPrice}
             uomId={form.product?.uom_id}
+            currency={form.currency}
             error={submitted ? unitPriceError : undefined}
             onChange={(unitPrice) =>
               onChange({ ...form, unitPrice: storedUnitPrice(unitPrice) })

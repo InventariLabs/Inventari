@@ -25,8 +25,8 @@
   "event.module.enabled": "Ein Modul wurde für die Organisation aktiviert",
   "event.organization.created": "Eine Organisation wurde angelegt",
   "event.organization.updated": "Eine Organisation wurde aktualisiert",
-  "event.partner.activated": "Ein Geschäftspartner wurde aktiviert",
-  "event.partner.deactivated": "Ein Geschäftspartner wurde deaktiviert",
+  "event.partner.activated": "Ein Partner wurde aktiviert",
+  "event.partner.deactivated": "Ein Partner wurde deaktiviert",
   "event.user.joined_organization": "Jemand ist der Organisation beigetreten",
   "event.user.left_organization": "Jemand hat die Organisation verlassen",
   "event.user.registered": "Eine neue Person hat sich registriert"

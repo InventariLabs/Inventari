@@ -13833,6 +13833,10 @@ export interface components {
             label_key: string;
             /** Description Key */
             description_key?: string | null;
+            /** Module */
+            module?: string | null;
+            /** Module Display Name */
+            module_display_name?: string | null;
         };
         /**
          * ApiKeyResponse
@@ -17668,6 +17672,8 @@ export interface components {
             barcode: string | null;
             /** Sku */
             sku?: string | null;
+            /** Product Code */
+            product_code?: string | null;
             /** Quantity */
             quantity: string;
             /** Expected Quantity */
@@ -20276,6 +20282,23 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /**
+         * InventoryPeriodEvent
+         * @description One closing or reopening of a month.
+         */
+        InventoryPeriodEvent: {
+            /** Closed */
+            closed: boolean;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string | null;
+            /** Notes */
+            notes: string | null;
+        };
         /** InventoryPeriodSchema */
         InventoryPeriodSchema: {
             /**
@@ -20299,6 +20322,8 @@ export interface components {
             reopened_by: string | null;
             /** Notes */
             notes: string | null;
+            /** History */
+            history: components["schemas"]["InventoryPeriodEvent"][];
         };
         /** InvitationCheckResponse */
         InvitationCheckResponse: {
@@ -24497,6 +24522,8 @@ export interface components {
         PageLastOrder: {
             /** Number */
             number: string;
+            /** Day */
+            day: string | null;
             /** Note */
             note: string | null;
             /** Lines */
@@ -29618,6 +29645,8 @@ export interface components {
             planned_shelf_fill?: number | null;
             /** Proposed Expiry Date */
             proposed_expiry_date?: string | null;
+            /** Product Code */
+            product_code?: string | null;
         };
         /**
          * PutawayPreviewRequest
@@ -31087,6 +31116,11 @@ export interface components {
             label: string | null;
             /** Document Count */
             document_count: number;
+            /**
+             * Documents Not Counted
+             * @default 0
+             */
+            documents_not_counted: number;
             /** Total Net */
             total_net: string | null;
             /** Total Tax */
@@ -31134,6 +31168,11 @@ export interface components {
         RegisterSummary: {
             /** Total Documents */
             total_documents: number;
+            /**
+             * Documents Not Counted
+             * @default 0
+             */
+            documents_not_counted: number;
             /** Total Net */
             total_net: string | null;
             /** Total Tax */
@@ -33206,8 +33245,8 @@ export interface components {
          *     have that end at all — a delivery from outside has no origin, a product
          *     without batches has no batch, and a row written by a background path has
          *     nobody's name on it. What the source *is* stays ``reference_type`` and
-         *     ``reference_id``: naming a document means reading a table Core must not
-         *     import.
+         *     ``reference_id``; its number is the owning module's to give, in
+         *     ``reference_label``.
          */
         StockMoveRowDTO: {
             /**
@@ -33285,6 +33324,8 @@ export interface components {
             relocated_from_path?: string | null;
             /** Relocated To Path */
             relocated_to_path?: string | null;
+            /** Reference Label */
+            reference_label?: string | null;
         };
         /**
          * StockQuantRowDTO
@@ -33343,6 +33384,11 @@ export interface components {
             lot_status?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /**
+             * Expiry Date Varies
+             * @default false
+             */
+            expiry_date_varies: boolean;
             /** At Partner Name */
             at_partner_name?: string | null;
         };
@@ -36324,6 +36370,8 @@ export interface components {
             received_quantity: number;
             /** Product Name */
             product_name?: string | null;
+            /** Product Code */
+            product_code?: string | null;
             /** Lot Name */
             lot_name?: string | null;
             /**
@@ -60559,6 +60607,8 @@ export interface operations {
                 merge?: boolean;
                 /** @description The partner the document serves. A stock search then leaves out the places that stand at any other partner, whose goods are offered to that partner only. */
                 partner_id?: string | null;
+                /** @description A stock search only: answer with the matching records whose stock is all reserved, instead of those that can be taken. A picker asks this after an empty answer, to say why it is empty. */
+                reserved?: boolean;
             };
             header?: never;
             path?: never;
@@ -61478,7 +61528,7 @@ export interface operations {
                 date_to: string;
                 /** @description Filter by document type */
                 type?: string | null;
-                /** @description Filter by status, default COMPLETED */
+                /** @description List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones. */
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;
@@ -61520,7 +61570,7 @@ export interface operations {
                 date_to: string;
                 /** @description Filter by document type */
                 type?: string | null;
-                /** @description Filter by status, default COMPLETED */
+                /** @description List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones. */
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;
@@ -61568,7 +61618,7 @@ export interface operations {
                 date_to: string;
                 /** @description Filter by document type */
                 type?: string | null;
-                /** @description Filter by status, default COMPLETED */
+                /** @description List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones. */
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;

@@ -382,8 +382,10 @@ def find_module_boundary_violations(
         except (OSError, SyntaxError, UnicodeDecodeError):
             continue
 
+        # The marker never lifts the ban in the two files that must go through
+        # CoreAPI (backend/AGENTS.md §3).
         reason = _check_escape_hatch(py_file, source, root)
-        if reason is not None:
+        if reason is not None and py_file.name not in ('router.py', 'module.py'):
             escape_hatch_files.append((py_file, reason))
             continue
 

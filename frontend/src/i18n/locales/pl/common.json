@@ -80,7 +80,8 @@
     "discardTitle": "Odrzucić wpisane dane?",
     "discardMessage": "Wszystko, co wpisano w tym formularzu, zostanie utracone. Tej operacji nie można cofnąć.",
     "discardConfirm": "Odrzuć",
-    "discardCancel": "Wróć do edycji"
+    "discardCancel": "Wróć do edycji",
+    "fillIn": "Uzupełnij: {{fields}}."
   },
   "templates": {
     "add": "Dodaj szablon",
@@ -122,6 +123,7 @@
     "import": "Importuj szablon",
     "imported": "Zaimportowano szablon „{{name}}”.",
     "preview_unavailable": "Nie udało się wygenerować podglądu z powodu błędu serwera. Sam układ może być poprawny.",
+    "noneTitle": "Nie ma jeszcze szablonów",
     "preview_full_size": "Pokaż w pełnym rozmiarze",
     "preview_fit_width": "Dopasuj do szerokości"
   },
@@ -231,7 +233,7 @@
         "readOnly": "tylko odczyt"
       },
       "memberRoleGroups": {
-        "builtin": "Poziomy wbudowane",
+        "builtin": "Role wbudowane",
         "custom": "Role własne",
         "customBadge": "Własna"
       },
@@ -447,8 +449,8 @@
         "cost": "Koszt",
         "cost_added": "Dodany koszt",
         "cost_line": "Pozycja kosztowa",
-        "cost_line_added": "Dodana linia kosztu",
-        "cost_line_removed": "Usunięta linia kosztu",
+        "cost_line_added": "Dodana pozycja kosztu",
+        "cost_line_removed": "Usunięta pozycja kosztu",
         "cost_removed": "Usunięty koszt",
         "cost_layers_split": "Podzielony koszt zapasu",
         "kept_quantity": "Ilość w tym rekordzie",
@@ -526,7 +528,7 @@
         "location_details": "Szczegóły miejsca",
         "logo": "Logo",
         "lot_name": "Partia",
-        "maintenance_type": "Rodzaj konserwacji",
+        "maintenance_type": "Rodzaj serwisu",
         "max_retries": "Limit powtórzeń",
         "members": "Członkowie",
         "meta_data": "Dane dodatkowe",
@@ -851,7 +853,7 @@
         "stock_lot": "Partia",
         "equipment_assignment": "Wydanie sprzętu",
         "equipment_asset": "Zasób",
-        "equipment_maintenance": "Wpis konserwacji",
+        "equipment_maintenance": "Wpis serwisowy",
         "product_template": "Szablon produktu",
         "equipment_attestation": "Atestacja",
         "document_template": "Szablon dokumentu",
@@ -1032,7 +1034,7 @@
     },
     "rbac": {
       "builtInBadge": "Wbudowana",
-      "builtInNote": "Poziomy wbudowane są takie same w każdej organizacji, więc ich uprawnień nie da się zmieniać. Aby nadać inny zestaw, utwórz własną rolę:",
+      "builtInNote": "Role wbudowane są takie same w każdej organizacji, więc ich uprawnień nie da się zmieniać. Aby nadać inny zestaw, utwórz własną rolę:",
       "carriedPermissions": "Ta rola ma też uprawnienia z wyłączonych modułów: {{n}}. Zostaną zachowane bez zmian.",
       "missingReads": "Ta rola daje akcje w modułach, których list nie może odczytać: dodaj „{{permissions}}”, bo członek zobaczy te moduły i odmowę na każdej liście. Możesz ją mimo to zapisać.",
       "countColumn": "Uprawnień",
@@ -1040,7 +1042,7 @@
       "createHint": "Uprawnienia wybierzesz w następnym kroku.",
       "createRole": "Utwórz rolę",
       "createSuccess": "Rola utworzona.",
-      "deleteBlocked": "Te osoby wciąż mają tę rolę. Nadaj im najpierw inną na liście członków — usunięcie teraz cofnęłoby je do poziomu wbudowanego, co przy roli zawężającej oznacza więcej uprawnień, nie mniej.",
+      "deleteBlocked": "Te osoby wciąż mają tę rolę. Nadaj im najpierw inną na liście członków — usunięcie teraz cofnęłoby je do roli wbudowanej, co przy roli zawężającej oznacza więcej uprawnień, nie mniej.",
       "deleteError": "Nie udało się usunąć roli.",
       "deleteMessage": "Nikt nie ma tej roli, więc dla nikogo nic się nie zmieni.",
       "deleteSuccess": "Rola usunięta.",
@@ -1179,7 +1181,6 @@
         "title": "Hasło",
         "hint": "Po zmianie zalogujesz się ponownie nowym hasłem. Pozostałe urządzenia też zostaną wylogowane.",
         "current": "Obecne hasło",
-        "currentRequired": "Wpisz obecne hasło.",
         "currentWrong": "Obecne hasło jest nieprawidłowe.",
         "submit": "Zmień hasło",
         "demoLocked": "To publiczne demo, więc hasła nie można tu zmienić. Demo jest czyszczone co noc."
@@ -1330,10 +1331,10 @@
     "recordCount_few": "{{count}} na liście produktów",
     "recordCount_many": "{{count}} na liście produktów",
     "recordCount_other": "{{count}} na liście produktów",
-    "recordCountMore_one": "ponad {{count}} na liście produktów",
-    "recordCountMore_few": "ponad {{count}} na liście produktów",
-    "recordCountMore_many": "ponad {{count}} na liście produktów",
-    "recordCountMore_other": "ponad {{count}} na liście produktów",
+    "productCount_many": "{{count}} produktów",
+    "productCount_few": "{{count}} produkty",
+    "productCount_other": "{{count}} produktu",
+    "productCount_one": "{{count}} produkt",
     "journal": {
       "title": "Ostatnie ruchy",
       "link": "Dziennik",
@@ -1652,7 +1653,7 @@
   },
   "import": {
     "title": "Importuj produkty",
-    "genericFormat": "Ogólny XLSX/CSV",
+    "genericFormat": "Plik XLSX/CSV",
     "genericFormatHint": "Wgraj dowolny arkusz",
     "noteTitle": "Ważna uwaga",
     "noteBody": "Upewnij się, że plik ma wiersz nagłówka. Kolumny zostaną dopasowane automatycznie tam, gdzie to możliwe — w kolejnym kroku możesz je poprawić.",

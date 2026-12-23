@@ -362,7 +362,7 @@
     "status": "Statut",
     "supplier": "Fournisseur",
     "lines": "Lignes",
-    "scheduled": "Échéance",
+    "scheduled": "Planifié",
     "received": "Reçu",
     "total": "Total (brut)",
     "actions": "Actions"

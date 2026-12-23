@@ -323,6 +323,14 @@ class TestTheRefusalOffersTheChoice:
         assert 'variance' in message.lower()
 
 
+def _assert_names_the_cost_and_who_may_reopen(message: str) -> None:
+    # A posted receipt has no date to change, so the refusal must not ask for
+    # one.
+    assert 'delivery cost' in message
+    assert 'reopen' in message
+    assert 'document date' not in message
+
+
 class TestAClosedMonth:
     def test_a_cost_dated_in_a_closed_month_is_refused(
         self,
@@ -348,7 +356,7 @@ class TestAClosedMonth:
         assert response.status_code == status.HTTP_409_CONFLICT, response.text
         detail = response.json()['detail']
         assert detail['code'] == 'PERIOD_CLOSED'
-        assert 'reopen' in detail['message'].lower()
+        _assert_names_the_cost_and_who_may_reopen(detail['message'])
         listing = client.get(
             '/api/v1/warehouse/cost-variances', headers=doc_auth_headers
         ).json()
@@ -384,6 +392,7 @@ class TestAClosedMonth:
         assert response.status_code == status.HTTP_409_CONFLICT, response.text
         detail = response.json()['detail']
         assert detail['code'] == 'PERIOD_CLOSED'
+        _assert_names_the_cost_and_who_may_reopen(detail['message'])
         listing = client.get(
             '/api/v1/warehouse/cost-variances', headers=doc_auth_headers
         ).json()

@@ -14,6 +14,7 @@ import { serveLocations } from "@/test/serveLocations";
 import { makeStorageSummary } from "@/test/factories/storage";
 import { formatDate } from "@/utils/formatters";
 import { fireEvent } from "@testing-library/react";
+import { toast } from "sonner";
 
 const soonDate = new Date(Date.now() + 30 * 86_400_000)
   .toISOString()
@@ -323,6 +324,200 @@ describe("MoveGoodsPage", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("says the stock is reserved where everything on the shelf is held", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("/api/v1/locations/shelf-a/items", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...record("rec-gouda", "Gouda Cheese", 18),
+              available_quantity: "0",
+              reserved_quantity: "18",
+            },
+          ]),
+        ),
+      ),
+    );
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith(
+        "Nothing more can be moved from Shelf A: the stock there is reserved",
+      ),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("says nothing more stands where the free records are listed and the rest is held", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("/api/v1/locations/shelf-a/items", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...record("rec-rice", "Jasmine Rice", 12),
+              available_quantity: "12",
+              reserved_quantity: "0",
+            },
+            {
+              ...record("rec-held", "Sour Cream 18%", 4),
+              available_quantity: "0",
+              reserved_quantity: "4",
+            },
+          ]),
+        ),
+      ),
+    );
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    const everything = screen.getByRole("button", {
+      name: "Everything in Shelf A",
+    });
+    await user.click(everything);
+    expect(await screen.findByText("1 line")).toBeInTheDocument();
+    await waitFor(() => expect(everything).toBeEnabled());
+    await user.click(everything);
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenLastCalledWith(
+        "Nothing more stands in Shelf A",
+      ),
+    );
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
+
+  it("asks for no quantity on a phone line while a fraction is being typed", async () => {
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "To location" }),
+      "wh",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+    const field = await screen.findByRole("spinbutton", {
+      name: /Jasmine Rice/,
+    });
+    // A browser reports the half-typed "2." of a number field as empty.
+    await user.click(field);
+    fireEvent.change(field, { target: { value: "" } });
+
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.queryByText("Quantity must be greater than 0"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: "2.5" } });
+    await user.click(screen.getByRole("button", { name: "Move" }));
+
+    expect(postMutate).toHaveBeenCalledOnce();
+    expect(postMutate.mock.calls[0][0].data.lines[0]).toMatchObject({
+      item_id: "rec-1",
+      expected_quantity: 2.5,
+    });
+  });
+
+  it("refuses to post a phone line whose quantity was cleared", async () => {
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "To location" }),
+      "wh",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+    const field = await screen.findByRole("spinbutton", {
+      name: /Jasmine Rice/,
+    });
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: "Move" }));
+
+    expect(postMutate).not.toHaveBeenCalled();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).not.toHaveValue(12);
+    expect(
+      screen.getByText("Quantity must be greater than 0"),
+    ).toBeInTheDocument();
+  });
+
+  it("asks for no quantity while a fraction is typed after a refused move", async () => {
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "To location" }),
+      "wh",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+    const field = await screen.findByRole("spinbutton", {
+      name: /Jasmine Rice/,
+    });
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: "Move" }));
+    expect(postMutate).not.toHaveBeenCalled();
+
+    await user.click(field);
+    fireEvent.change(field, { target: { value: "12" } });
+    // A browser reports the half-typed "12." of a number field as empty.
+    fireEvent.change(field, { target: { value: "" } });
+
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.queryByText("Quantity must be greater than 0"),
+    ).not.toBeInTheDocument();
+
+    // Left blank, the field says what it needs again.
+    await user.tab();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+
+    await user.click(field);
+    fireEvent.change(field, { target: { value: "2.5" } });
+    await user.click(screen.getByRole("button", { name: "Move" }));
+    expect(postMutate).toHaveBeenCalledOnce();
+    expect(postMutate.mock.calls[0][0].data.lines[0]).toMatchObject({
+      expected_quantity: 2.5,
+    });
+  });
+
   it("lets a phone trim a loaded line and tells duplicate products apart by batch and date", async () => {
     vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
     server.use(
@@ -441,6 +636,23 @@ describe("MoveGoodsPage", () => {
     expect(
       screen.queryByText(/is required for this document type/),
     ).not.toBeInTheDocument();
+  });
+
+  it("counts a blank row added to the list, not the one the screen opens with", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      (await screen.findAllByRole("button", { name: "Remove" }))[0],
+    );
+    expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add line" }));
+    expect(screen.getByText("1 line")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Move" }));
+
+    expect(screen.queryByText("No lines added yet")).not.toBeInTheDocument();
+    expect(postMutate).not.toHaveBeenCalled();
   });
 
   it("names the place the goods come from when it is left empty", async () => {

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { QueryFailure } from "@/components/ui/QueryResult";
-import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
+import { FIELD_LABEL_CLASS, RequiredStar } from "@/components/ui/fieldLabel";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
 import { useWebhookAvailableEvents } from "@/modules/webhooks/hooks/useWebhooks";
 import type { WebhookAvailableEvent } from "@/modules/webhooks/types/webhooks";
@@ -227,9 +227,12 @@ function splitByModule(events: WebhookAvailableEvent[]) {
 export function EventPicker({
   selected,
   onToggle,
+  describedBy,
 }: {
   selected: string[];
   onToggle: (value: string) => void;
+  /** The note saying the choice is still missing, while it is. */
+  describedBy?: string;
 }) {
   const { t } = useTranslation("webhooks");
   const labelId = useId();
@@ -277,6 +280,7 @@ export function EventPicker({
     <div className="space-y-1.5">
       <p id={labelId} className={FIELD_LABEL_CLASS}>
         {t("form.eventTypes")}
+        <RequiredStar />
         {selected.length > 0 && (
           <span className="ml-2 normal-case text-on-primary">
             {t("form.eventsSelected", { count: selected.length })}
@@ -299,6 +303,7 @@ export function EventPicker({
       <div
         role="group"
         aria-labelledby={labelId}
+        aria-describedby={describedBy}
         className="border border-border rounded-lg p-3 space-y-1"
       >
         {/* "No event types" and "the list did not arrive" send the reader

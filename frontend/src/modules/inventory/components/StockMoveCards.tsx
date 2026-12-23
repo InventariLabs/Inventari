@@ -101,7 +101,7 @@ export function StockMoveCards({
             <div className="flex items-start justify-between gap-3">
               {/* Something has to anchor the card. Where the product is a
                 given, the date is what tells one movement from the next. */}
-              <span className="font-medium text-on">
+              <span className="row-name font-medium text-on">
                 {!showProduct ? (
                   when.map((line) => (
                     <span key={line} className="block">
@@ -169,7 +169,9 @@ export function StockMoveCards({
                       <MoveSource
                         href={sourceLink(move)}
                         kind={kind}
-                        number={source?.number}
+                        number={
+                          source?.number ?? move.reference_label ?? undefined
+                        }
                       />
                     );
                   })()

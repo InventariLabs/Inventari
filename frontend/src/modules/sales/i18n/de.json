@@ -363,6 +363,7 @@
     "priceOf": "Preis von {{name}}",
     "saved": "Preis von {{name}} gespeichert",
     "removed": "Preis von {{name}} entfernt",
+    "unreadable": "Preis von {{name}} nicht gespeichert: „{{typed}}“ ist nicht lesbar. So eingeben: {{example}}.",
     "lists": {
       "title": "Preislisten",
       "hint": "Eine Liste gibt eigene Preise, auch günstiger ab einer Menge, oder einen Prozentsatz auf den Basispreis.",
@@ -656,7 +657,8 @@
       "OTHER": "Sonstiges"
     },
     "notes": "Notiz",
-    "save": "Rücksendung erfassen"
+    "save": "Rücksendung erfassen",
+    "missingQuantity": "eine zurückgegebene Menge"
   },
   "standing": {
     "title": "Daueraufträge",
@@ -684,7 +686,8 @@
     "everyDays_one": "jeden Tag",
     "everyDays_other": "alle {{count}} Tage",
     "everyWeeks_one": "jede Woche",
-    "everyWeeks_other": "alle {{count}} Wochen"
+    "everyWeeks_other": "alle {{count}} Wochen",
+    "missingLines": "alle Bestellpositionen"
   },
   "incoming": {
     "sent": "{{who}} · gesendet {{when}}",

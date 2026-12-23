@@ -12,6 +12,7 @@ import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving
 import { floorPutaway } from "@/modules/warehouse/landedLocation";
 import { isRaisedTypedCount } from "@/modules/warehouse/lineStatus";
 import { ShelfSelect } from "@/modules/warehouse/components/LineTargetPicker";
+import { ProductCode } from "@/modules/warehouse/components/ProductCode";
 import { cn } from "@/lib/utils";
 import ShelfConfirmation, {
   type ShelfConfirmationState,
@@ -257,6 +258,7 @@ export default function WmsReceiveLineRow({
         <p className="text-sm font-medium text-on [overflow-wrap:anywhere]">
           {line.product_name ?? line.document_line_id}
         </p>
+        <ProductCode code={line.product_code} />
         {/* Several lots are listed below, each with its own name. */}
         {line.lot_name && !(line.parts && line.parts.length > 1) && (
           <p className="text-xs text-on-muted [overflow-wrap:anywhere]">

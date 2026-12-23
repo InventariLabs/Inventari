@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, X } from "lucide-react";
 import { toast } from "sonner";
@@ -8,8 +8,14 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { Sheet } from "@/components/ui/Sheet";
-import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
+import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
+import {
+  DiscardDraftDialog,
+  useDiscardGuard,
+  FIELD_LABEL_CLASS,
+  MissingFieldsNote,
+  RequiredStar,
+} from "@/module-sdk";
 import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 import {
   useCreateTemplate,
@@ -89,10 +95,6 @@ export function hasBalancedHtml(html: string): boolean {
   return stack.length === 0;
 }
 
-/** The look of a field's label, for the two headings that are not one. */
-const FIELD_LABEL =
-  "block text-xs font-medium uppercase text-on-secondary tracking-wide";
-
 interface HtmlBodyFieldProps {
   module: TemplateUrlSegment;
   bodyHtml: string;
@@ -132,7 +134,10 @@ function HtmlBodyField({
   return (
     <>
       <div className="flex items-center justify-between mb-1">
-        <p className={FIELD_LABEL}>{t("templates.html_body", "HTML Body")}</p>
+        <p className={FIELD_LABEL_CLASS}>
+          {t("templates.html_body", "HTML Body")}
+          <RequiredStar />
+        </p>
         {previewSupported && (
           <Button
             size="content"
@@ -156,6 +161,7 @@ function HtmlBodyField({
         <Textarea
           ref={bodyRef}
           aria-label={t("templates.html_body", "HTML Body")}
+          aria-required
           value={bodyHtml}
           onChange={(e) => onBodyChange(e.target.value)}
           error={bodyError}
@@ -185,6 +191,11 @@ function differsFromOpening(
     draft.bodyHtml !== (template?.body_html ?? "") ||
     draft.isDefault !== (template?.is_default ?? false)
   );
+}
+
+/** The labels of the required fields still empty, in the order given. */
+function emptyRequired(fields: [value: string, label: string][]): string[] {
+  return fields.filter(([value]) => !value.trim()).map(([, label]) => label);
 }
 
 export function TemplateEditorModal({
@@ -218,6 +229,11 @@ export function TemplateEditorModal({
   const [bodyError, setBodyError] = useState<string | undefined>(undefined);
 
   const isEdit = Boolean(template);
+  const missingId = useId();
+  const missing = emptyRequired([
+    [name, t("common:templates.name", "Name")],
+    [bodyHtml, t("common:templates.html_body", "HTML Body")],
+  ]);
   // The HTML body is the work: Escape, a click outside, the close button and
   // Cancel ask before dropping what was typed. An edit opens filled in, so it
   // counts against the saved template, not against empty.
@@ -288,7 +304,7 @@ export function TemplateEditorModal({
     <Sheet
       open
       onClose={discard.requestClose}
-      maxWidth="3xl"
+      maxWidth="5xl"
       aria-labelledby="template-editor-title"
     >
       <>
@@ -319,6 +335,7 @@ export function TemplateEditorModal({
             >
               <Input
                 label={t("common:templates.name", "Name")}
+                aria-required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={
@@ -358,8 +375,8 @@ export function TemplateEditorModal({
             />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-            <div className="lg:col-span-3">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] gap-4">
+            <div className="min-w-0">
               <HtmlBodyField
                 module={module}
                 bodyHtml={bodyHtml}
@@ -374,8 +391,8 @@ export function TemplateEditorModal({
               />
             </div>
 
-            <div className="lg:col-span-1 min-w-0">
-              <p className={`${FIELD_LABEL} mb-1`}>
+            <div className="min-w-0">
+              <p className={`${FIELD_LABEL_CLASS} mb-1`}>
                 {t("common:templates.placeholders", "Placeholders")}
               </p>
               <div className="border border-border rounded-lg bg-surface-raised p-2 max-h-[400px] overflow-auto space-y-1">
@@ -426,7 +443,7 @@ export function TemplateEditorModal({
                         turn the list into usable truth for a template
                         author, not just a name dump. */}
                       {p.example ? (
-                        <code className="text-[10px] text-on-secondary mt-0.5 truncate">
+                        <code className="break-words text-[10px] text-on-secondary mt-0.5">
                           {t("common:templates.example", "Example")}:{" "}
                           {p.example}
                         </code>
@@ -444,25 +461,29 @@ export function TemplateEditorModal({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 p-4 border-t border-border">
-          <Button
-            variant="outline"
-            onClick={discard.requestClose}
-            disabled={isPending}
-          >
-            {t("common:actions.cancel", "Cancel")}
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={!name.trim() || !bodyHtml.trim() || isPending}
-          >
-            {isPending
-              ? t("common:form.saving", "Saving…")
-              : isEdit
-                ? t("common:actions.save", "Save")
-                : t("common:templates.create", "Create template")}
-          </Button>
-        </div>
+        <SheetFooter>
+          <MissingFieldsNote id={missingId} fields={missing} className="mb-2" />
+          <SheetActions>
+            <Button
+              variant="outline"
+              onClick={discard.requestClose}
+              disabled={isPending}
+            >
+              {t("common:actions.cancel", "Cancel")}
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              aria-describedby={missing.length > 0 ? missingId : undefined}
+              disabled={missing.length > 0 || isPending}
+            >
+              {isPending
+                ? t("common:form.saving", "Saving…")
+                : isEdit
+                  ? t("common:actions.save", "Save")
+                  : t("common:templates.create", "Create template")}
+            </Button>
+          </SheetActions>
+        </SheetFooter>
         <DiscardDraftDialog {...discard.dialogProps} />
       </>
     </Sheet>

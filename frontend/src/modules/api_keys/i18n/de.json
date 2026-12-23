@@ -79,7 +79,7 @@
       "categories_read": "Kategorienliste lesen",
       "locations_read": "Lagerorte lesen",
       "org_read": "Organisationsdaten lesen",
-      "org_settings_write": "Die Organisation verwalten: KI-Verbindungen, Gerätedokumentvorlagen, die organisationsweite SKU-Benennung und das API-Schlüsselregister"
+      "org_settings_write": "Organisationseinstellungen ändern: KI-Verbindungen, Gerätedokumentvorlagen, die organisationsweite SKU-Benennung und das API-Schlüsselregister"
     },
     "loadFailed": "Was ein Schlüssel darf, konnte nicht geladen werden."
   },

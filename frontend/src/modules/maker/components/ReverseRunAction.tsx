@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,6 +26,7 @@ export function ReverseRunAction({ order }: { order: ProductionOrder }) {
   // Undoing posts stock back, so the endpoint asks for items:write as well.
   const canMoveStock = useCanWrite("items");
   const [asking, setAsking] = useState(false);
+  const reasonId = useId();
   const reverse = useReverseProduction();
 
   // Only a completed run posted anything to take back.
@@ -36,24 +37,25 @@ export function ReverseRunAction({ order }: { order: ProductionOrder }) {
   )
     return null;
 
-  const button = (
-    <Button
-      variant="outline"
-      leftIcon={<Undo2 size={16} />}
-      disabled={!canManage || reverse.isPending}
-      onClick={() => setAsking(true)}
-      data-testid="maker-detail-reverse-button"
-    >
-      {t("detail.reverse")}
-    </Button>
-  );
-
   return (
     <>
-      {canManage ? (
-        button
-      ) : (
-        <span title={t("detail.reverseNeedsManager")}>{button}</span>
+      <Button
+        variant="outline"
+        leftIcon={<Undo2 size={16} />}
+        disabled={!canManage || reverse.isPending}
+        aria-describedby={canManage ? undefined : reasonId}
+        onClick={() => setAsking(true)}
+        data-testid="maker-detail-reverse-button"
+      >
+        {t("detail.reverse")}
+      </Button>
+      {!canManage && (
+        <p
+          id={reasonId}
+          className="order-last basis-full text-xs text-on-secondary"
+        >
+          {t("detail.reverseNeedsManager")}
+        </p>
       )}
       <ConfirmDialog
         open={asking}

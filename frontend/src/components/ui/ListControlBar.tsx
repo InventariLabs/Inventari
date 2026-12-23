@@ -52,6 +52,12 @@ export interface ListControlBarViewToggleProps {
 export interface ListControlBarFilterButtonProps {
   activeCount: number;
   onClick: () => void;
+  /**
+   * The filters do not apply to the view on show. The button keeps its room,
+   * unseen and out of reach, so the tabs after it stay where they were when
+   * the view changes.
+   */
+  held?: boolean;
 }
 
 export interface ListControlBarProps {
@@ -138,8 +144,12 @@ function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
     <button
       type="button"
       onClick={button.onClick}
+      disabled={button.held}
+      aria-hidden={button.held || undefined}
+      tabIndex={button.held ? -1 : undefined}
       className={cn(
         "flex items-center gap-1.5 h-11 md:h-10 px-3 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap",
+        button.held && "invisible",
         // Active state: brand tint + brand border carry the signal, the label
         // stays on the neutral text token. Brand-coloured text on a brand tint
         // is what broke in dark mode (1.55:1) and cannot be fixed centrally,

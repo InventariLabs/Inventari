@@ -12,7 +12,7 @@
   "event.item.deleted": "Rekord usunięto razem z tym, co na nim zostało",
   "event.item.disposed": "Towar wyrzucono lub spisano częściowo lub całkowicie. Przychodzi to zdarzenie, nie item.updated; ilość rekordu w ładunku to stan, który pozostał",
   "event.item.moved": "Rekord przeniesiono w inne miejsce; przychodzi też item.updated",
-  "event.item.updated": "Rekord się zmienił: ilość wzrosła lub zmalała (dodanie, poprawka, spis albo dokument) albo zmieniono jego dane",
+  "event.item.updated": "Rekord się zmienił: ilość wzrosła lub zmalała (dodanie, poprawka, inwentaryzacja albo dokument) albo zmieniono jego dane",
   "event.item.used": "Towar zużyto częściowo lub całkowicie. Przychodzi to zdarzenie, nie item.updated; ilość rekordu w ładunku to stan, który pozostał",
   "event.label.assigned": "Etykieta została przypisana do produktu",
   "event.label.batch_exported": "Partia etykiet została wyeksportowana do druku",

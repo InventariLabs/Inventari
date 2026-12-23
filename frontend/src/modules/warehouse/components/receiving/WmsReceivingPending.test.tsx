@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { act, render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
 import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
-import type { ReceiveDraftLine } from "../receive/receiveDraft";
+import {
+  withImportedLines,
+  type ReceiveDraftLine,
+} from "../receive/receiveDraft";
 import type { DocumentCreate } from "@/modules/warehouse/types";
 import { formatDate } from "@/utils/formatters";
 import { addDays, format } from "date-fns";
@@ -14,7 +17,9 @@ const state = vi.hoisted(() => ({
   assign: vi.fn(),
   refusalToast: vi.fn(),
   scan: vi.fn(),
+  navigate: vi.fn(),
   proposed: null as string | null,
+  plannedCode: null as string | null,
   profile: { confirm_shelf_by_scan: false },
   choices: [
     {
@@ -45,6 +50,11 @@ vi.mock("sonner", () => ({
     success: toast.success,
     error: toast.error,
   }),
+}));
+
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useNavigate: () => state.navigate,
 }));
 
 vi.mock("@/store/authStore", () => ({
@@ -91,6 +101,7 @@ vi.mock("@/modules/warehouse/hooks/useReceiptPlan", () => ({
           planned_capacity_max: null,
           planned_shelf_fill: null,
           proposed_expiry_date: state.proposed,
+          product_code: state.plannedCode,
         },
       ],
       [
@@ -205,6 +216,7 @@ beforeEach(() => {
   state.confirm.mockReset().mockResolvedValue({ id: "doc-9" });
   state.assign.mockReset();
   state.refusalToast.mockReset();
+  state.navigate.mockReset();
   state.scan.mockReset().mockImplementation(async (code: string) => ({
     code,
     product: null,
@@ -212,6 +224,7 @@ beforeEach(() => {
     carton: false,
   }));
   state.proposed = null;
+  state.plannedCode = null;
   state.profile.confirm_shelf_by_scan = false;
   toast.show.mockReset();
   toast.success.mockReset();
@@ -233,6 +246,14 @@ describe("WmsReceivingPending", () => {
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(state.create).not.toHaveBeenCalled();
+  });
+
+  it("shows the code to scan of a line filled from an order", async () => {
+    state.plannedCode = "RICE-1";
+    renderPending();
+
+    const card = await screen.findByRole("region", { name: "Rice" });
+    expect(within(card).getByText("RICE-1")).toBeInTheDocument();
   });
 
   it("creates and confirms the receipt only when the first count is confirmed", async () => {
@@ -262,7 +283,84 @@ describe("WmsReceivingPending", () => {
     expect(stored.action).toEqual(
       expect.objectContaining({ lineIndex: 0, quantity: 3, code: "" }),
     );
+    expect(state.navigate).toHaveBeenCalledWith(
+      "/warehouse/documents/doc-9#receive",
+      { replace: true },
+    );
   });
+
+  it("hands the first count over to a receipt that waits for approval, and keeps none of it", async () => {
+    sessionStorage.clear();
+    state.confirm.mockResolvedValue({
+      id: "doc-9",
+      status: "PENDING_APPROVAL",
+    });
+    const user = userEvent.setup();
+    renderPending();
+    const card = await screen.findByRole("region", { name: "Rice" });
+    const count = within(card).getByRole("spinbutton");
+    await user.clear(count);
+    await user.type(count, "2");
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+
+    // No "#receive": the approval would open the receiving by itself.
+    await waitFor(() =>
+      expect(state.navigate.mock.calls).toEqual([
+        [
+          "/warehouse/documents/doc-9",
+          {
+            replace: true,
+            state: {
+              unsavedCount: { product: "Rice", quantity: 2, unit: "pcs" },
+            },
+          },
+        ],
+      ]),
+    );
+    expect(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9"),
+    ).toBeNull();
+  });
+
+  it.each([
+    ["the product has no code", "line-1"],
+    ["the plan has not answered", "line-unplanned"],
+  ])(
+    "does not offer an imported row's unknown barcode when %s",
+    async (_case, key) => {
+      const [imported] = withImportedLines(
+        [],
+        [
+          {
+            id: "import-1",
+            name: "Rice",
+            barcode: "5909999999999",
+            quantity: "3",
+            product_template_id: "tpl-rice",
+          },
+        ],
+      ).lines;
+      renderPending([{ ...imported, key }]);
+
+      await screen.findByRole("region", { name: "Rice" });
+      expect(screen.queryByText("5909999999999")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ["barcode", { barcode: "5901234123457", sku: "RICE-1" }, "5901234123457"],
+    ["SKU", { sku: "RICE-1" }, "RICE-1"],
+  ])(
+    "shows the picked product's %s while the plan has not answered",
+    async (_case, codes, shown) => {
+      renderPending([draft({ key: "line-unplanned", ...codes })]);
+
+      const card = await screen.findByRole("region", { name: "Rice" });
+      expect(within(card).getByText(shown)).toBeInTheDocument();
+    },
+  );
 
   it("shows the date the product card proposes for the first count and sends it", async () => {
     const proposed = format(addDays(new Date(), 730), "yyyy-MM-dd");
@@ -308,6 +406,9 @@ describe("WmsReceivingPending", () => {
     ).toHaveTextContent(formatDate(proposed));
     expect(
       within(card).getByText(/suggested from the product's shelf life/i),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByText(/already on record, this date is not used/i),
     ).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "Correct, finish receiving" }),
@@ -542,6 +643,54 @@ describe("WmsReceivingPending", () => {
     expect(state.create).toHaveBeenCalledTimes(1);
     expect(state.confirm).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["waits for approval", { status: "PENDING_APPROVAL" }],
+    ["was refused its confirmation", new Error("refused")],
+  ])(
+    "keeps no scan and makes no second receipt when the first %s",
+    async (_case, answer) => {
+      sessionStorage.clear();
+      state.scan.mockResolvedValue(sugarRead);
+      let settle: () => void = () => undefined;
+      state.confirm.mockReturnValue(
+        new Promise((resolve, reject) => {
+          settle = () =>
+            answer instanceof Error
+              ? reject(answer)
+              : resolve({ id: "doc-9", ...answer });
+        }),
+      );
+      renderPending(withSugar());
+      await screen.findByRole("region", { name: "Rice" });
+      const field = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Scan any product",
+      });
+
+      scanIntoField("sugar", field);
+      pauseBeforeScan(400);
+      scanIntoField("sugar", field);
+      await waitFor(() => expect(state.confirm).toHaveBeenCalled());
+      settle();
+
+      await waitFor(() => expect(state.navigate).toHaveBeenCalled());
+      expect(state.navigate).toHaveBeenCalledWith(
+        "/warehouse/documents/doc-9",
+        {
+          replace: true,
+          state:
+            answer instanceof Error
+              ? undefined
+              : { unsavedCount: { product: "Sugar" } },
+        },
+      );
+      // The second scan has had its turn once the queue is through.
+      await act(async () => {});
+      expect(state.scan).toHaveBeenCalledTimes(1);
+      expect(state.create).toHaveBeenCalledTimes(1);
+      expect(keptScans()).toBeUndefined();
+    },
+  );
 
   it("counts no scan before the shelf label, and sends the label first", async () => {
     sessionStorage.clear();

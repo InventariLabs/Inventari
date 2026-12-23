@@ -340,10 +340,62 @@ describe("PhoneLineByLine", () => {
       name: /Decrease Gouda Cheese/,
     });
     await waitFor(() => expect(decrease).toBeDisabled());
+  });
+
+  it("reports an emptied line as zero, not the quantity it held", () => {
+    const onChangeQuantity = vi.fn();
+    renderEntry(
+      [
+        {
+          _key: "line-1",
+          name: "Gouda Cheese",
+          quantity: 50,
+          uom_id: null,
+          batch_number: "",
+          expiry_date: "",
+          notes: "",
+          unit_price: "",
+          tax_rate: "",
+        },
+      ],
+      vi.fn(),
+      onChangeQuantity,
+    );
+
     fireEvent.change(screen.getByRole("spinbutton", { name: /Gouda Cheese/ }), {
-      target: { value: "0" },
+      target: { value: "" },
     });
-    expect(onChangeQuantity).not.toHaveBeenCalled();
+
+    expect(onChangeQuantity).toHaveBeenCalledWith("line-1", 0);
+  });
+
+  it("says a searched product is reserved rather than not found", async () => {
+    server.use(
+      http.get("/api/v1/warehouse/product-search", ({ request }) =>
+        HttpResponse.json(
+          new URL(request.url).searchParams.get("reserved")
+            ? [
+                {
+                  item_id: "item-1",
+                  name: "Gouda Cheese",
+                  available_quantity: "0",
+                  is_stub: false,
+                },
+              ]
+            : [],
+        ),
+      ),
+    );
+    renderEntry();
+
+    fireEvent.change(screen.getByLabelText("Scan or type a name"), {
+      target: { value: "gouda" },
+    });
+
+    expect(
+      await screen.findByText("Found, but all of it is reserved"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No items found")).not.toBeInTheDocument();
   });
 
   it("shows the batch and date on a listed line so duplicate products differ", async () => {

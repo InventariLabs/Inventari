@@ -234,6 +234,7 @@ class PageLastLine(BaseModel):
 
 class PageLastOrder(BaseModel):
     number: str
+    day: date | None
     note: str | None
     lines: list[PageLastLine]
 

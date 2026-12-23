@@ -166,7 +166,7 @@ describe("StorageProductsTab — a location whose records are all inside it", ()
     await userEvent.click(screen.getByRole("checkbox"));
 
     expect(
-      await screen.findByText(/In the locations inside: 33/),
+      await screen.findByText("There are products in the locations inside."),
     ).toBeVisible();
     expect(screen.queryByText("This location is empty")).toBeNull();
     await userEvent.click(

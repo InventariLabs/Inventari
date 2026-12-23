@@ -218,7 +218,7 @@ class TestCrudRefusalsSpeakPolish:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Można aktualizować tylko zamówienia zakupowe w wersji roboczej'
+            'Można aktualizować tylko zamówienia zakupu w wersji roboczej'
         )
         assert resp.json()['detail']['lang'] == 'pl'
 
@@ -425,7 +425,7 @@ class TestImportLinesRefusalSpeaksPolish:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Można importować linie tylko do zamówienia zakupowego w wersji ROBOCZEJ'
+            'Można importować pozycje tylko do zamówienia zakupu w wersji ROBOCZEJ'
         )
 
 

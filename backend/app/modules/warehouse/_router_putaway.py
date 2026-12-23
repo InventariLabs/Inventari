@@ -545,6 +545,7 @@ async def preview_receipt_putaway(
         db, org_id, data.target_location_id
     )
     decisions: list[PutawayPreviewLineOut] = []
+    card_ids: list[UUID | None] = []
     for line in data.lines:
         named = (
             await core_api.items.get_async(db, org_id, line.item_id)
@@ -580,6 +581,7 @@ async def preview_receipt_putaway(
             if stock_template_id is not None
             else None
         )
+        card_ids.append(stock_template_id)
         decisions.append(
             PutawayPreviewLineOut(
                 planned_location_id=decision.location_id,
@@ -595,4 +597,11 @@ async def preview_receipt_putaway(
                 proposed_expiry_date=proposed,
             )
         )
+    cards = await core_api.product_templates.get_many_async(
+        db, org_id, list({card_id for card_id in card_ids if card_id is not None})
+    )
+    for decision_out, card_id in zip(decisions, card_ids, strict=True):
+        card = cards.get(card_id) if card_id is not None else None
+        if card is not None:
+            decision_out.product_code = card.barcode or card.sku
     return decisions

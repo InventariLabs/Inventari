@@ -69,11 +69,14 @@ export function useProductSearch({
   // order: only the last one asked may write, or a slow answer to "ba" puts
   // its list back over the one for "bar".
   const latestRequest = useRef(0);
+  // An empty stock answer about goods that are there, all of them reserved.
+  const [reserved, setReserved] = useState(false);
 
   const search = useCallback(
     async (searchQuery: string) => {
       const request = ++latestRequest.current;
       setElsewhere([]);
+      setReserved(false);
       if (!searchQuery.trim()) {
         setResults([]);
         setIsLoading(false);
@@ -84,27 +87,41 @@ export function useProductSearch({
       setError(null);
 
       try {
-        const data =
-          stockOnly || locationId
-            ? await documentsApi.stockSearch(
-                searchQuery,
-                locationId,
-                undefined,
-                merge,
-                partnerId,
-              )
-            : await documentsApi.productSearch(searchQuery);
+        const ofStock = stockOnly || !!locationId;
+        const data = ofStock
+          ? await documentsApi.stockSearch(
+              searchQuery,
+              locationId,
+              undefined,
+              merge,
+              partnerId,
+            )
+          : await documentsApi.productSearch(searchQuery);
         if (request !== latestRequest.current) return;
         setResults(namingPartners(data, atPartner));
-        if (locationId && data.length === 0) {
-          // A product stocked only in another place is not "not found": the
-          // picker says where it stands. A failure here costs the hint, not
-          // the search.
-          const found = await documentsApi
-            .stockSearch(searchQuery, null, ELSEWHERE_LIMIT, merge, partnerId)
-            .catch(() => []);
-          if (request === latestRequest.current)
-            setElsewhere(namingPartners(found, atPartner));
+        if (ofStock && data.length === 0) {
+          // A product stocked only in another place, or with all of its stock
+          // reserved, is not "not found": the picker says which. A failure
+          // here costs the hint, not the search.
+          const [found, held] = await Promise.all([
+            locationId
+              ? documentsApi
+                  .stockSearch(
+                    searchQuery,
+                    null,
+                    ELSEWHERE_LIMIT,
+                    merge,
+                    partnerId,
+                  )
+                  .catch(() => [])
+              : [],
+            documentsApi
+              .stockSearch(searchQuery, locationId, 1, merge, partnerId, true)
+              .catch(() => []),
+          ]);
+          if (request !== latestRequest.current) return;
+          setElsewhere(namingPartners(found, atPartner));
+          setReserved(held.length > 0);
         }
       } catch (e) {
         if (request !== latestRequest.current) return;
@@ -124,6 +141,7 @@ export function useProductSearch({
       setQuery("");
       setResults([]);
       setElsewhere([]);
+      setReserved(false);
     },
     [onSelect],
   );
@@ -133,6 +151,7 @@ export function useProductSearch({
     setQuery("");
     setResults([]);
     setElsewhere([]);
+    setReserved(false);
     setIsLoading(false);
     setError(null);
   }, []);
@@ -142,6 +161,7 @@ export function useProductSearch({
     setQuery,
     results,
     elsewhere,
+    reserved,
     isLoading,
     error,
     search,

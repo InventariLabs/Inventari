@@ -18,6 +18,7 @@ import {
 import { landedElsewhere } from "@/modules/warehouse/landedLocation";
 import { LineTargetPicker } from "@/modules/warehouse/components/LineTargetPicker";
 import { PlannedPutawayLine } from "./PlannedPutawayLine";
+import { ProductCode } from "./ProductCode";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
@@ -177,6 +178,7 @@ function LineCard({
               templateId={line.product_template_id}
             />
           </span>
+          <ProductCode code={line.product_code} />
         </div>
         {documentShowsLineStatus(document) &&
           (correctionDelta !== 0 ? (
@@ -237,7 +239,7 @@ function LineCard({
         </p>
       )}
 
-      <PlannedPutawayLine line={line} />
+      <PlannedPutawayLine document={document} line={line} />
 
       {onLineTargetChange && (
         <LineTargetPicker

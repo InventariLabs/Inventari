@@ -79,7 +79,7 @@
       "categories_read": "Lire la liste des catégories",
       "locations_read": "Lire les emplacements",
       "org_read": "Lire les informations de l'organisation",
-      "org_settings_write": "Administrer l'organisation : connexions IA, modèles de documents d'équipement, nomenclature des SKU de toute l'organisation et registre des clés API"
+      "org_settings_write": "Modifier les réglages de l'organisation : connexions IA, modèles de documents d'équipement, nomenclature des SKU de toute l'organisation et registre des clés API"
     },
     "loadFailed": "Ce que peut faire une clé n'a pas pu être chargé."
   },

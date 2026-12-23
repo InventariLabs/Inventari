@@ -510,3 +510,89 @@ class TestTheRowCarriesTheDateThatDecidesWhenToUseIt:
         )
 
         assert rows[0]['expiry_date'] is None
+
+    @pytest.mark.parametrize(
+        ('batch_date', 'record_dates', 'expected'),
+        [
+            (None, [date(2030, 3, 1), None], ('2030-03-01', True)),
+            (None, [date(2030, 3, 1), date(2031, 5, 1)], ('2030-03-01', True)),
+            (None, [date(2030, 3, 1), date(2030, 3, 1)], ('2030-03-01', False)),
+            (None, [None, None], (None, False)),
+            # An undated record of a dated batch stands on the batch's date.
+            (date(2030, 3, 1), [date(2031, 5, 1), None], ('2030-03-01', True)),
+            (date(2030, 3, 1), [date(2030, 3, 1), None], ('2030-03-01', False)),
+        ],
+    )
+    async def test_the_row_says_when_its_date_speaks_for_only_part_of_it(
+        self,
+        real_async_client: AsyncClient,
+        shelves: _Shelves,
+        real_async_db_session: AsyncSession,
+        batch_date: date | None,
+        record_dates: list[date | None],
+        expected: tuple[str | None, bool],
+    ) -> None:
+        db = real_async_db_session
+        batch = StockLot(
+            organization_id=shelves.org.id,
+            product_template_id=shelves.sugar.id,
+            name='L-9',
+            expiry_date=batch_date,
+        )
+        db.add(batch)
+        await db.flush()
+        for day in record_dates:
+            await put_on_shelf(
+                db,
+                shelves.user,
+                shelves.sugar,
+                shelves.aisle_two.id,
+                1,
+                lot_id=batch.id,
+                expiry_date=day,
+            )
+        await db.commit()
+
+        rows, _ = await _ask(real_async_client, shelves, lot_id=str(batch.id))
+
+        assert [(r['expiry_date'], r['expiry_date_varies']) for r in rows] == [expected]
+
+    async def test_a_used_up_record_does_not_date_the_row(
+        self,
+        real_async_client: AsyncClient,
+        shelves: _Shelves,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        db = real_async_db_session
+        used_up = await put_on_shelf(
+            db,
+            shelves.user,
+            shelves.sugar,
+            shelves.aisle_two.id,
+            1,
+            expiry_date=date(2030, 3, 1),
+        )
+        await core_api.items.update_quantity_async(
+            db, shelves.org.id, used_up.id, Decimal('0'), user_id=shelves.user.id
+        )
+        await put_on_shelf(
+            db,
+            shelves.user,
+            shelves.sugar,
+            shelves.aisle_two.id,
+            1,
+            expiry_date=date(2032, 1, 1),
+        )
+        await db.commit()
+
+        rows, _ = await _ask(
+            real_async_client,
+            shelves,
+            location_id=str(shelves.aisle_two.id),
+            product_template_id=str(shelves.sugar.id),
+            include_empty='true',
+        )
+
+        assert [(r['expiry_date'], r['expiry_date_varies']) for r in rows] == [
+            ('2032-01-01', False)
+        ]

@@ -18,6 +18,7 @@ import { TypedSlot } from "@/components/Slot";
 import { DocumentHeaderActions } from "@/modules/warehouse/components/ModuleDocumentActions";
 import { DocumentDetailExtra } from "@/modules/warehouse/components/DocumentLineExtra";
 import { DocumentExecutionSection } from "@/modules/warehouse/components/DocumentExecutionSection";
+import UnsavedCountNotice from "@/modules/warehouse/components/receiving/UnsavedCountNotice";
 import { ApprovalRequiredNotice } from "@/modules/warehouse/components/ApprovalRequiredNotice";
 import { DocumentApprovalCard } from "@/modules/warehouse/components/DocumentApprovalCard";
 import { DocumentDetailLinesCard } from "@/modules/warehouse/components/DocumentDetailLinesCard";
@@ -617,6 +618,7 @@ function DocumentWriteOffsSection({
   formatReason: (code: string) => string;
   formatDate: (dateStr: string | null) => string;
 }) {
+  const { t } = useTranslation("warehouse");
   if (!writeOffs || writeOffs.length === 0) return null;
   return (
     <Card className="p-4 sm:p-6 space-y-3">
@@ -632,7 +634,7 @@ function DocumentWriteOffsSection({
                 to={`/warehouse/documents/${writeOff.id}`}
                 className="text-xs font-mono font-medium text-on-primary hover:underline shrink-0"
               >
-                {writeOff.number}
+                {documentTitle(t, writeOff)}
               </Link>
               {writeOff.created_at && (
                 <span className="text-xs text-on-secondary shrink-0">
@@ -657,6 +659,7 @@ function DocumentWriteOffsSection({
 function DocumentStateNotes({ doc }: { doc: WarehouseDocument }) {
   return (
     <>
+      <UnsavedCountNotice status={doc.status} />
       <UndoRefusedNote doc={doc} />
       <ManagerOnlyNote doc={doc} />
     </>

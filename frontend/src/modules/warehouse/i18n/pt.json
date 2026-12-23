@@ -481,6 +481,8 @@
     "manualEntry": "Entrada manual",
     "searchItems": "Buscar itens por nome, código de barras…",
     "noResults": "Nenhum item encontrado",
+    "allReserved": "Encontrado, mas está tudo reservado",
+    "allReservedHere": "Tudo o que corresponde aqui está reservado",
     "inLocation": "Produtos em {{location}}",
     "inOtherLocation": "em {{location}}",
     "changeSource": "Alterar local de origem",
@@ -591,6 +593,7 @@
     "plannedBySerial": "→ {{location}} · número de série",
     "plannedByLine": "→ {{location}} · indicado na linha",
     "plannedByRecord": "→ {{location}} · registro",
+    "plannedByDocument": "→ {{location}} · local de destino do documento",
     "plannedRuleUnspecified": "regra correspondente",
     "plannedOverCapacity": "{{location}} está cheio ({{used}}/{{max}}) — a linha vai para lá mesmo assim",
     "plannedOverCapacityShared": "{{location}} está {{fill}}% cheio, contando todos os produtos nele — a linha vai para lá mesmo assim",
@@ -821,8 +824,8 @@
     "closedTraceAnon": "Fechado em {{date}}",
     "reopenedTrace": "Reaberto por {{user}} em {{date}}",
     "reopenedTraceAnon": "Reaberto em {{date}}",
-    "closeAria": "Fechar {{month}} de {{year}}",
-    "reopenAria": "Reabrir {{month}} de {{year}}",
+    "closeAria": "Fechar período: {{month}} {{year}}",
+    "reopenAria": "Reabrir período: {{month}} {{year}}",
     "yearLabel": "Ano"
   },
   "corrections": {
@@ -840,15 +843,14 @@
     "delta": "Alteração",
     "minDelta": "Você pode remover até {{max}}",
     "overMinDelta": "Não é possível remover mais de {{max}}",
-    "limitByDraftCorrection": "O rascunho de correção {{number}} já ocupa parte desta linha — elimine-o para retirar mais.",
-    "limitByDraftReturn": "O rascunho de devolução {{number}} já ocupa parte desta linha — elimine-o para retirar mais.",
+    "limitByDraft": "“{{number}}” já ocupa parte desta linha — elimine esse rascunho para retirar mais.",
     "limitByDocument": "O documento {{number}} já ocupa parte desta linha.",
     "limitOnShelf": "Em stock: {{quantity}}",
     "limitHeld": "Reservado fora do stock: {{quantity}}",
     "limitTaken": "Parte desta linha já foi retirada ou já não está em stock.",
     "lineNotesPlaceholder": "Motivo desta linha",
     "creating": "Criando…",
-    "created": "Correção criada",
+    "created": "Criado: {{number}}",
     "createButton": "Criar correção ({{count}} linhas)",
     "createButton_one": "Criar correção (1 linha)",
     "createButton_other": "Criar correção ({{count}} linhas)",
@@ -886,7 +888,7 @@
   },
   "register": {
     "title": "Registro de documentos",
-    "subtitle": "Registro contábil dos documentos concluídos",
+    "subtitle": "Registro contábil de documentos",
     "dateFrom": "De",
     "dateTo": "Até",
     "docType": "Tipo",
@@ -924,11 +926,12 @@
     "placeTo": "Para {{location}}",
     "colDate": "Data",
     "colTracking": "Rastreamento",
+    "notInTotals": "Documentos cancelados ou não concluídos listados abaixo: {{total}}. Eles não mostram valores e não entram nestes totais.",
     "includesScrap": "Documentos de baixa nestes totais: {{total}}, cada um avaliado pelo que a baixa custou.",
     "documentsWithoutValue": "Documentos lançados sem preço: {{total}}. Eles não têm valor, então os totais são um limite inferior.",
     "number": "Número do documento",
     "searchingAllDates": "A busca por número abrange todas as datas.",
-    "numberNotFound": "Nenhum documento concluído tem um número assim."
+    "numberNotFound": "Nenhum documento no registro tem um número assim."
   },
   "pickOrderStrategies": {
     "location_sequence": "Ordem dos locais"
@@ -1180,22 +1183,23 @@
       "active": "Ativa"
     },
     "placeholders": {
-      "product_template": "Opcional — selecione o produto",
-      "category": "Opcional — selecione a categoria",
-      "context_tag": "Opcional — selecione o grupo de categorias",
-      "location_type": "Opcional — escolher um tipo",
+      "product_template": "Selecione o produto",
+      "category": "Selecione a categoria",
+      "context_tag": "Selecione o grupo de categorias",
+      "location_type": "Escolher um tipo",
       "target_location": "Selecione o local de destino"
     },
     "match": {
+      "missing": "pelo menos uma condição",
       "section": "Condições de correspondência",
-      "any_hint": "A regra se aplica quando qualquer uma destas corresponde; não são necessárias todas.",
+      "any_hint": "Preencha pelo menos uma. A regra abrange as mercadorias que atendem a qualquer uma das condições: cada condição adicionada a amplia.",
       "summary_prefix": "Esta regra é aplicada quando:",
       "or": "ou",
       "specificity": "Se mais de uma corresponder, vence a mais específica: {{winner}}."
     },
     "hints": {
       "priority": "Número menor = prioridade maior",
-      "priority_scope": "A prioridade só desempata regras que correspondem com a mesma especificidade.",
+      "priority_scope": "Uma regra de produto vale antes da de categoria, depois da de grupo e da de tipo; o número só decide entre regras com a mesma espécie de condição.",
       "location_order": "As mercadorias vão para a primeira prateleira em que couberem; prateleiras cheias passam a linha para a seguinte."
     },
     "actions": {
@@ -1211,12 +1215,12 @@
       "priority": "Prioridade",
       "status": "Status",
       "actions": "Ações",
-      "target": "Destino"
+      "target": "Local de destino"
     },
     "status": {
       "active": "Ativa",
       "inactive": "Inativa",
-      "targetInactive": "Destino inativo",
+      "targetInactive": "Local inativo",
       "shelfHeld": {
         "archived": "Arquivado",
         "not_internal": "Local virtual",
@@ -1228,8 +1232,6 @@
       "moreShelves_other": "+{{count}} prateleiras a mais se estiver cheia"
     },
     "errors": {
-      "target_required": "O local de destino é obrigatório",
-      "match_key_required": "É obrigatória pelo menos uma condição",
       "priority_invalid": "A prioridade deve ser um número não negativo",
       "save_failed": "Falha ao salvar a regra de armazenagem"
     },
@@ -1440,6 +1442,8 @@
       "over": "{{quantity}} a mais que o pedido.",
       "expected": "Esperado {{quantity}}",
       "shortOfExpected": "{{quantity}} a menos que o esperado.",
+      "shortBesideHeld": "A mercadoria em falta é registrada como falta e continua esperada. O motivo acima vale só para a mercadoria em quarentena.",
+      "countNotSaved": "Sua contagem ({{counted}}) não foi salva, porque este recebimento aguarda aprovação. Depois da aprovação, conte toda a entrega desde o início.",
       "overExpected": "{{quantity}} a mais que o esperado.",
       "putOn": "Guardar em",
       "elsewhere": "Vou guardar em outro lugar",
@@ -1464,6 +1468,7 @@
       "doneMissingTwoPlaces": "O recebimento está concluído. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente:",
       "fromCode": "Lido do código. Confira com a embalagem.",
       "receivedInFull": "{{complete}} de {{total}} linhas recebidas por completo.",
+      "knownLotDate": "Se este lote já estiver registrado, esta data não será usada: o lote mantém a própria data ou continua sem data.",
       "suggestedDate": "Sugerida com base na validade do produto. Altere-a conforme a embalagem."
     },
     "start_receiving": "Receber por escaneamento",
@@ -1691,10 +1696,10 @@
     }
   },
   "costVariances": {
-    "title": "Custos que não chegaram a nenhum produto",
-    "subtitle": "Valores registrados como desvios, com o motivo e o dia a que pertencem",
+    "title": "Desvios de custo",
+    "subtitle": "Custos de entrega que não chegaram a nenhum produto, com o motivo e o dia",
     "navLabel": "Desvios de custo",
-    "sectionTitle": "Custos que não chegaram a nenhum produto",
+    "sectionTitle": "Desvios de custo",
     "sectionSubtitle": "Um custo que chega depois do lançamento do recebimento não pode ser rateado entre as mercadorias — parte delas pode já ter saído. Registre-o aqui: ele fica guardado com o motivo, aparece na lista e nunca entra no valor do estoque.",
     "reasonLabel": "Motivo",
     "dayLabel": "Dia a que pertence",
@@ -1703,8 +1708,9 @@
     "removeLabel": "Remover este desvio",
     "total": "Total",
     "loadFailed": "Não foi possível carregar os desvios de custo.",
-    "empty": "Nenhum custo foi registrado como desvio.",
-    "notValued": "Estes valores não fazem parte de nenhum valor de estoque: nenhum relatório os soma ao que valem as prateleiras. Cada um é o número e o motivo pelo qual não foi rateado entre as mercadorias.",
+    "empty": "Nenhum desvio de custo",
+    "emptyHint": "Um custo que chega depois de o recebimento ser lançado é registrado nesse recebimento.",
+    "notValued": "Estes valores não fazem parte do valor do estoque.",
     "columns": {
       "date": "Data",
       "document": "Recebimento",
@@ -1832,7 +1838,7 @@
     "receiveDelivery": "Receber entrega",
     "produce": "Produzir",
     "count": "Contar",
-    "unassigned": "Não atribuído",
+    "unassigned": "Sem responsável",
     "assignTo": "Pessoa: {{task}}",
     "person": "Pessoa",
     "markDone": "Marcar como concluída: {{task}}",
@@ -2059,7 +2065,6 @@
     "phone": {
       "greeting": "Olá, {{name}}",
       "tasksTitle": "Meu trabalho de hoje",
-      "allTasksTitle": "Trabalho de hoje",
       "tasksOrder": "em ordem"
     },
     "todo": {
@@ -2075,7 +2080,7 @@
       "error": "Não foi possível carregar os lançamentos de hoje."
     },
     "readOnly": {
-      "title": "Trabalho de hoje",
+      "title": "A fazer",
       "subtitle": "O que está pendente e o que aconteceu hoje."
     }
   },
@@ -2119,6 +2124,7 @@
     "everythingAdded_one": "{{count}} produto do local adicionado",
     "everythingAdded_other": "{{count}} produtos do local adicionados",
     "everythingNone": "Não há mais nada em {{location}}",
+    "everythingReserved": "Não é possível mover mais nada de {{location}}: o estoque que está lá está reservado",
     "everythingFailed": "Não foi possível ler o que há no local",
     "linesTitle": "O que é movido",
     "post": "Mover"
@@ -2300,6 +2306,7 @@
     "noOrderWaiting": "Nenhum pedido deste fornecedor está em espera.",
     "unconfirmedOrders": {
       "draft": "{{number}} ainda é um rascunho de encomenda. Abra-o ou confirme-o para receber contra ele.",
+      "draftNotConfirmable": "{{number}} ainda é um rascunho de encomenda. A receção será possível depois de confirmada a encomenda.",
       "pendingApproval": "{{number}} está aguardando aprovação. A receção será possível depois de aprovado.",
       "open": "Abrir {{number}}",
       "confirm": "Confirmar {{number}}",

@@ -141,7 +141,7 @@ class TestPartnerServiceRefusalsSpeakPolish:
 
         assert resp.status_code == 409, resp.text
         assert _message(resp) == (
-            'Nie można usunąć partnera: 1 otwarte zamówienie zakupowe '
+            'Nie można usunąć partnera: 1 otwarte zamówienie zakupu '
             'odwołuje się do tego partnera'
         )
 

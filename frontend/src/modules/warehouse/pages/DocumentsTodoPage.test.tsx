@@ -301,7 +301,7 @@ describe("DocumentsTodoPage", () => {
     expect(headerStub.setHeader.mock.calls.at(-1)?.[0]?.title).toBe(
       "Hello, Anna",
     );
-    expect(screen.getByText("Work today")).toBeInTheDocument();
+    expect(screen.getByText("To do")).toBeInTheDocument();
     expect(screen.getByText("in order")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute(
       "aria-selected",
@@ -333,7 +333,7 @@ describe("DocumentsTodoPage", () => {
       view: "mine",
     });
     expect(screen.getByText("My work today")).toBeInTheDocument();
-    expect(screen.queryByText("Work today")).not.toBeInTheDocument();
+    expect(screen.queryByText("To do")).not.toBeInTheDocument();
   });
 
   it("takes an unassigned task for the reader before opening it on a phone", async () => {
@@ -1386,7 +1386,7 @@ describe("DocumentsTodoPage", () => {
     render(<DocumentsTodoPage />);
 
     const header = headerStub.setHeader.mock.calls.at(-1)?.[0];
-    expect(header?.title).toBe("Work today");
+    expect(header?.title).toBe("To do");
     expect(header?.subtitle).toBe(
       "What is waiting and what has happened today.",
     );

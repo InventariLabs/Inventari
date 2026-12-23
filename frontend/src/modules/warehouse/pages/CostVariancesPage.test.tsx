@@ -113,9 +113,7 @@ describe("CostVariancesPage", () => {
 
     render(<CostVariancesPage />);
 
-    expect(
-      await screen.findByText(/No cost has been recorded as a variance/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No cost variances")).toBeInTheDocument();
   });
 
   it("asks for the next page and keeps the sums of the whole period", async () => {

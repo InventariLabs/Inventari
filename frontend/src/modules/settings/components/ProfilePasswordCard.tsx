@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import { extractApiError, extractApiErrorField } from "@/lib/errors";
 import { firstBrokenRule } from "@/lib/passwordPolicy";
 import { PasswordRules } from "@/pages/PasswordRules";
 import { useAuthStore } from "@/store/authStore";
+import { MissingFieldsNote } from "@/module-sdk";
 
 type FieldErrors = { current?: string; next?: string; confirm?: string };
 
@@ -45,6 +46,12 @@ export default function ProfilePasswordCard({
   const [isSaving, setIsSaving] = useState(false);
 
   const isDirty = Boolean(current || next || confirm);
+  const missingId = useId();
+  const missing = [
+    !current && t("settings.profile.password.current"),
+    !next && tAuth("reset.newPasswordLabel"),
+    !confirm && tAuth("reset.confirmPasswordLabel"),
+  ].filter((field) => typeof field === "string");
   // A refusal belongs to the value it was about: typing a new one takes it
   // off the field instead of leaving it to contradict what is there now.
   const editing =
@@ -63,8 +70,6 @@ export default function ProfilePasswordCard({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const found: FieldErrors = {};
-    if (!current)
-      found.current = t("settings.profile.password.currentRequired");
     const broken = firstBrokenRule(next);
     if (broken) found.next = tAuth(`passwordPolicy.errors.${broken}` as const);
     else if (next !== confirm) found.confirm = tAuth("reset.passwordMismatch");
@@ -137,8 +142,18 @@ export default function ProfilePasswordCard({
               onChange={editing("confirm", setConfirm)}
               error={errors.confirm}
             />
+            {/* An untouched form waits for all three, as its stars already
+                say; the note is for one left half done. */}
+            <MissingFieldsNote id={missingId} fields={isDirty ? missing : []} />
             <div className="flex justify-end">
-              <Button type="submit" disabled={isSaving} isLoading={isSaving}>
+              <Button
+                type="submit"
+                aria-describedby={
+                  isDirty && missing.length > 0 ? missingId : undefined
+                }
+                disabled={isSaving || missing.length > 0}
+                isLoading={isSaving}
+              >
                 {t("settings.profile.password.submit")}
               </Button>
             </div>

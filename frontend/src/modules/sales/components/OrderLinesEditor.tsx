@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import {
   Badge,
   Button,
+  cn,
   Input,
   SearchableCombobox,
   unitLabel,
@@ -19,6 +20,36 @@ import {
 } from "../lib/lines";
 import { useMoney } from "../lib/money";
 import { LineSupply } from "./LineSupply";
+
+/** The desktop grid of a line, and where its last two cells sit in it. */
+const COLUMNS = {
+  order: {
+    row: "md:grid-cols-[auto_minmax(0,2fr)_9rem_6rem_6rem_auto]",
+    quantity: "md:col-start-4",
+    remove: "md:col-start-6",
+  },
+  standing: {
+    row: "md:grid-cols-[auto_minmax(0,1fr)_9rem_6rem_auto]",
+    quantity: "md:col-start-4",
+    remove: "md:col-start-5",
+  },
+  standingUnpriced: {
+    row: "md:grid-cols-[auto_minmax(0,1fr)_6rem_auto]",
+    quantity: "md:col-start-3",
+    remove: "md:col-start-4",
+  },
+} as const;
+
+/** Whether a line has a price to type or to show. */
+function hasPrice(
+  line: LineDraft,
+  standing: boolean,
+  currency: string | undefined,
+): boolean {
+  if (line.kind === "service") return true;
+  if (!line.product) return false;
+  return !standing || priceInCurrency(line.product, currency);
+}
 
 const productFieldId = (key: number) => `sales-line-product-${key}`;
 const quantityFieldId = (key: number) => `sales-line-quantity-${key}`;
@@ -83,6 +114,16 @@ export function OrderLinesEditor({
       ),
     );
 
+  // A standing order asks no discount, and until one of its lines has a price
+  // the price column would only squeeze the product's name.
+  const priced =
+    !standing || lines.some((line) => hasPrice(line, standing, currency));
+  const columns = !standing
+    ? COLUMNS.order
+    : priced
+      ? COLUMNS.standing
+      : COLUMNS.standingUnpriced;
+
   const addLine = (kind: LineDraft["kind"] = "product") => {
     const fresh = emptyLine(kind);
     onChange([...lines, fresh]);
@@ -95,7 +136,10 @@ export function OrderLinesEditor({
         {lines.map((line, index) => (
           <li
             key={line.key}
-            className="field-row grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 gap-y-3 rounded-lg border border-border p-3 md:grid-cols-[auto_minmax(0,2fr)_9rem_6rem_6rem_auto] md:gap-x-3 md:gap-y-0"
+            className={cn(
+              "field-row grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 gap-y-3 rounded-lg border border-border p-3 md:gap-x-3 md:gap-y-0",
+              columns.row,
+            )}
           >
             <span className="col-start-1 row-start-1 mt-[1.375rem] flex h-11 w-6 shrink-0 items-start text-sm text-on-muted md:col-start-1 md:row-start-1 md:h-10">
               {index + 1}
@@ -131,15 +175,17 @@ export function OrderLinesEditor({
                 />
               )}
             </div>
-            <div
-              className={`field-row col-span-full row-start-2 grid gap-2 md:contents ${
-                standing ? "grid-cols-2" : "grid-cols-3"
-              }`}
-            >
+            {/* One field per row on a phone, so each starts where the
+                product does. */}
+            <div className="field-row col-span-2 col-start-2 row-start-2 grid grid-cols-1 gap-2 md:contents">
               <div
-                className={`min-w-0 md:col-start-3 md:row-start-1 ${
-                  standing ? "" : "col-span-2 md:col-span-1"
-                }`}
+                className={cn(
+                  "min-w-0 md:col-start-3 md:row-start-1",
+                  // Holds the column on a wide screen; on a phone an empty
+                  // cell would add a gap above the quantity.
+                  !hasPrice(line, standing, currency) && "hidden md:block",
+                  !priced && "md:hidden",
+                )}
               >
                 {line.kind === "service" ? (
                   <Input
@@ -181,7 +227,7 @@ export function OrderLinesEditor({
                   </div>
                 ) : null}
               </div>
-              <div className="min-w-0 md:col-start-4 md:row-start-1">
+              <div className={cn("min-w-0 md:row-start-1", columns.quantity)}>
                 <Input
                   id={quantityFieldId(line.key)}
                   label={t("lines.quantity")}
@@ -200,7 +246,7 @@ export function OrderLinesEditor({
                 />
               </div>
               {standing ? null : (
-                <div className="col-span-full min-w-0 md:col-span-1 md:col-start-5 md:row-start-1">
+                <div className="min-w-0 md:col-start-5 md:row-start-1">
                   <Input
                     label={t("lines.discount")}
                     inputMode="decimal"
@@ -215,7 +261,10 @@ export function OrderLinesEditor({
             <Button
               variant="ghostDanger"
               size="icon"
-              className="col-start-3 row-start-1 mt-[1.375rem] self-start md:col-start-6 md:row-start-1"
+              className={cn(
+                "col-start-3 row-start-1 mt-[1.375rem] self-start md:row-start-1",
+                columns.remove,
+              )}
               aria-label={t("lines.removeNamed", {
                 name: line.product ? line.product.name : line.name,
               })}

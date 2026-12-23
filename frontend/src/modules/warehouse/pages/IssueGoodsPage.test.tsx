@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
@@ -497,6 +497,164 @@ describe("IssueGoodsPage", () => {
     expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument();
   });
 
+  it("counts the blank rows added to the list and says what each one lacks", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument();
+
+    const addLine = await screen.findByRole("button", { name: "Add line" });
+    await user.click(addLine);
+    await user.click(addLine);
+    expect(screen.getByText("3 lines")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Issue to the customer" }),
+    );
+
+    expect(screen.queryByText("No lines added yet")).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("combobox", { name: /Item/, description: /./ }),
+    ).toHaveLength(3);
+    expect(postMutate).not.toHaveBeenCalled();
+  });
+
+  it("leaves no unseen blank rows behind when the screen narrows to a phone", async () => {
+    const user = userEvent.setup();
+    const view = renderPage();
+    const addLine = await screen.findByRole("button", { name: "Add line" });
+    await user.click(addLine);
+    await user.click(addLine);
+    expect(screen.getByText("3 lines")).toBeInTheDocument();
+
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    view.rerender(
+      <PageHeaderContext.Provider
+        value={{ data: { title: "", actions: null }, setHeader: vi.fn() }}
+      >
+        <IssueGoodsPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument(),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Issue to the customer" }),
+    );
+    expect(screen.getByText("No lines added yet")).toBeInTheDocument();
+    expect(postMutate).not.toHaveBeenCalled();
+  });
+
+  it("keeps a row with only a quantity typed in when the screen narrows to a phone", async () => {
+    const user = userEvent.setup();
+    const view = renderPage();
+    await user.click(await screen.findByRole("button", { name: "Add line" }));
+    const quantities = screen.getAllByRole("spinbutton", { name: /Quantity/ });
+    await user.clear(quantities[1]);
+    await user.type(quantities[1], "7");
+    expect(screen.getByText("2 lines")).toBeInTheDocument();
+
+    const rerender = () =>
+      view.rerender(
+        <PageHeaderContext.Provider
+          value={{ data: { title: "", actions: null }, setHeader: vi.fn() }}
+        >
+          <IssueGoodsPage />
+        </PageHeaderContext.Provider>,
+      );
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    rerender();
+    expect(await screen.findByText("1 line")).toBeInTheDocument();
+
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(false);
+    rerender();
+    expect(await screen.findByDisplayValue("7")).toBeInTheDocument();
+    expect(screen.getByText("1 line")).toBeInTheDocument();
+  });
+
+  it("shows a row with only a quantity typed in on the phone, to fix or take off", async () => {
+    const user = userEvent.setup();
+    const view = renderPage();
+    await user.click(await screen.findByRole("button", { name: "Add line" }));
+    const quantities = screen.getAllByRole("spinbutton", { name: /Quantity/ });
+    await user.clear(quantities[1]);
+    await user.type(quantities[1], "7");
+
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    view.rerender(
+      <PageHeaderContext.Provider
+        value={{ data: { title: "", actions: null }, setHeader: vi.fn() }}
+      >
+        <IssueGoodsPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    expect(await screen.findByText("1 line")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Issue to the customer" }),
+    );
+    expect(postMutate).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("heading", { name: "1 product on the list" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() =>
+      expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument(),
+    );
+  });
+
+  it("counts a blank row added after the opening one was removed", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      (await screen.findAllByRole("button", { name: "Remove" }))[0],
+    );
+    expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add line" }));
+    expect(screen.getByText("1 line")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Issue to the customer" }),
+    );
+
+    expect(screen.queryByText("No lines added yet")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: /Item/, description: /./ }),
+    ).toBeInTheDocument();
+    expect(postMutate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["first", 0],
+    ["last", -1],
+  ])(
+    "still counts the blank row left when the %s ones are removed",
+    async (_which, at) => {
+      const user = userEvent.setup();
+      renderPage();
+
+      const addLine = await screen.findByRole("button", { name: "Add line" });
+      await user.click(addLine);
+      await user.click(addLine);
+      for (const left of ["2 lines", "1 line"]) {
+        await user.click(
+          screen.getAllByRole("button", { name: "Remove" }).at(at)!,
+        );
+        expect(screen.getByText(left)).toBeInTheDocument();
+      }
+
+      await user.click(
+        screen.getByRole("button", { name: "Issue to the customer" }),
+      );
+
+      expect(screen.queryByText("No lines added yet")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("combobox", { name: /Item/, description: /./ }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it("drops the empty-list message from the footer once a line exists", async () => {
     const user = userEvent.setup();
     storagesTree.calls = serveLocations([
@@ -785,6 +943,44 @@ describe("IssueGoodsPage", () => {
       type: "INTERNAL_OUT",
       lines: [{ item_id: "rec-1", expected_quantity: 3 }],
     });
+  });
+
+  it("on a phone asks for no quantity while a fraction is typed after a refused issue", async () => {
+    const user = userEvent.setup();
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    renderPage();
+
+    await user.click(
+      screen.getByRole("radio", { name: /For production or own use/ }),
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /Scan or type a name/ }),
+      "rice",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Jasmine Rice.*In Shelf A: 12 pcs/ }),
+    );
+    await user.click(
+      within(screen.getByRole("region", { name: "Jasmine Rice" })).getByRole(
+        "button",
+        { name: "Add" },
+      ),
+    );
+    const field = screen.getByRole("spinbutton", { name: /Jasmine Rice/ });
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: "Issue for use" }));
+    expect(postMutate).not.toHaveBeenCalled();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+
+    await user.click(field);
+    fireEvent.change(field, { target: { value: "1" } });
+    // A browser reports the half-typed "1." of a number field as empty.
+    fireEvent.change(field, { target: { value: "" } });
+
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.queryByText("Quantity must be greater than 0"),
+    ).not.toBeInTheDocument();
   });
 });
 

@@ -28,6 +28,7 @@ import type {
 import { useDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { floorPutaway } from "@/modules/warehouse/landedLocation";
 import { ShelfSelect } from "@/modules/warehouse/components/LineTargetPicker";
+import { ProductCode } from "@/modules/warehouse/components/ProductCode";
 import type { LocationChoice } from "@/modules/warehouse/locationChoices";
 import FloorShelf, { type FloorShelfPlace } from "../FloorShelf";
 import ScanField from "../ScanField";
@@ -103,9 +104,10 @@ interface GapAnswer {
  * The reason for a count that came up short: asked on the card, and picked for
  * each line. Kept, like the counts, across Back and resume in this tab.
  *
- * A count typed on the receive sheet is not a promise, and a line that already
- * holds goods back carries that reason, beside which the screens name the
- * missing quantity: neither is asked.
+ * A count typed on the receive sheet is not a promise, so it is not asked. A
+ * line has one reason, and one that holds goods back spends it on them: the
+ * missing goods beside them are a shortage, which the card says instead. As on
+ * the server, a count holds back no more than arrived.
  */
 function useGapReason(
   sessionId: string,
@@ -122,16 +124,19 @@ function useGapReason(
   // "Other" names nothing on its own: the line whose note is still owed.
   const [noteOwedBy, setNoteOwedBy] = useState<string | null>(null);
 
-  const asked =
+  const short =
     line !== null &&
     !line.expected_is_count &&
-    quantity < line.expected_quantity &&
-    !(Number(line.held_quantity) > 0);
+    quantity < line.expected_quantity;
+  const holds = Math.min(Number(line?.held_quantity ?? 0), quantity) > 0;
+  const asked = short && !holds;
   const gap = asked ? (reasons[line.id] ?? { code: "SHORTAGE" }) : null;
   const noteMissing = gap?.code === "OTHER" && !gap.reason?.trim();
 
   return {
     gap,
+    /** Goods are missing beside the ones held back. */
+    shortBesideHeld: short && holds,
     noteOwed: noteMissing && noteOwedBy === line?.id,
     change: (next: GapAnswer) => {
       if (line) setReasons((prev) => ({ ...prev, [line.id]: next }));
@@ -214,6 +219,7 @@ function ExpectedLines({
           >
             <span className="min-w-0 [overflow-wrap:anywhere]">
               {keepUnitsWithNumbers(ln.product_name)}
+              <ProductCode code={ln.product_code} />
             </span>
             <span className="shrink-0 tabular-nums">
               {formatQuantityValue(counted)}/
@@ -409,6 +415,11 @@ function CodeLotFields({
         presets={["plus1Week", "plus1Month", "plus6Months"]}
         onChange={(expiry) => onChange({ ...read, expiry, suggested: false })}
       />
+      {showingSuggestion && read.lot.trim() && (
+        <p role="status" className="text-sm text-on-secondary">
+          {t("receiving.phone.knownLotDate")}
+        </p>
+      )}
     </div>
   );
 }
@@ -861,6 +872,7 @@ function ReceivingCard({
               <h3 className="text-xl font-semibold text-on [overflow-wrap:anywhere]">
                 {keepUnitsWithNumbers(line.product_name)}
               </h3>
+              <ProductCode code={line.product_code} />
               {lineFigures(t, line) && (
                 <p className="text-sm text-on-secondary">
                   {lineFigures(t, line)}
@@ -877,6 +889,11 @@ function ReceivingCard({
             {note && <p className="text-sm text-on-warning">{note}</p>}
             <GapReasonFields reason={reason} />
             <HeldBackNote line={line} />
+            {reason.shortBesideHeld && (
+              <p className="text-sm text-on-secondary">
+                {t("receiving.phone.shortBesideHeld")}
+              </p>
+            )}
             <Button
               variant="ghost"
               className="w-full"

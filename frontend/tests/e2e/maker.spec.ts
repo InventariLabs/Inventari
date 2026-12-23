@@ -119,7 +119,7 @@ test.describe("Maker — production list page", () => {
   }) => {
     for (const label of [
       "All",
-      "Draft",
+      "Planned",
       "In progress",
       "Completed",
       "Cancelled",
@@ -150,10 +150,10 @@ test.describe("Maker — production list page", () => {
   });
 
   test("filters the list by status", async ({ page, authenticatedPage }) => {
-    // Switch to "Draft" — should show seeded drafts
+    // Switch to "Planned" — should show the seeded batches
     // We don't assert card count strictly since other tests may create orders;
     // the selected tab proves the tabs work.
-    for (const label of ["draft", "in progress", "cancelled", "all"]) {
+    for (const label of ["planned", "in progress", "cancelled", "all"]) {
       const tab = page.getByRole("tab", {
         name: new RegExp(`^${label}$`, "i"),
       });
@@ -372,7 +372,7 @@ test.describe("Maker — production detail page", () => {
     await page
       .waitForLoadState("networkidle", { timeout: 10000 })
       .catch(() => {});
-    await expect(page.getByText(/draft/i).first()).toBeVisible({
+    await expect(page.getByText(/planned/i).first()).toBeVisible({
       timeout: 10000,
     });
     await expect(

@@ -302,8 +302,15 @@ describe("the start screen", () => {
   it("keeps the to-do heading at the top of its card, level with the filter", async () => {
     renderPage(<StartPage />);
     const heading = await screen.findByRole("heading", { name: /To do/ });
-    expect(heading.parentElement).toHaveClass("items-start");
-    expect(heading.parentElement).not.toHaveClass("items-end");
+    // The hint shares the heading's column, so the filter's height cannot
+    // push the two apart.
+    const column = heading.parentElement;
+    expect(column).toContainElement(
+      screen.getByText(/What waits for a person/),
+    );
+    expect(column?.parentElement).toHaveClass("items-start");
+    expect(column?.parentElement).not.toHaveClass("items-end");
+    expect(column).not.toContainElement(screen.getByLabelText("Show"));
   });
 
   it("prints the owed due date and the promised delivery in the reader's date format", async () => {
@@ -1952,6 +1959,71 @@ describe("the prices screen", () => {
       await retypePrice(user, "12.50");
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Too high"));
       expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it.each(["base", "customer"])(
+      "says which typed %s price it could not read, and sends nothing",
+      async (scope) => {
+        const sent: string[] = [];
+        server.use(
+          http.get("/api/v1/partners", () =>
+            HttpResponse.json(onePage([CUSTOMER])),
+          ),
+          http.get("/api/v1/partners/:id", () => HttpResponse.json(CUSTOMER)),
+          http.put("/api/v1/sales/prices/*", ({ request }) => {
+            sent.push(request.url);
+            return HttpResponse.json({});
+          }),
+        );
+        const user = renderPage(<PricesPage />, "/sales/prices");
+        if (scope === "customer") await pickCustomer(user);
+        const field = await screen.findByLabelText("Price of Raspberry syrup");
+        await waitFor(() => expect(field).toHaveValue("PLN\u00a011.50"));
+
+        for (const text of ["1 200", "abc", "1,200.50"]) {
+          await retypePrice(user, text);
+          await waitFor(() =>
+            expect(toast.error).toHaveBeenLastCalledWith(
+              `Price of Raspberry syrup not saved: could not read “${text}”. Type it like this: 1200.50.`,
+            ),
+          );
+          expect(field).toHaveValue("PLN\u00a011.50");
+        }
+        expect(sent).toEqual([]);
+        expect(toast.success).not.toHaveBeenCalled();
+      },
+    );
+
+    it("shows how to type a price in the reader's own decimal mark", async () => {
+      await withLanguage("pl", async () => {
+        const user = renderPage(<PricesPage />, "/sales/prices");
+        const field = await screen.findByLabelText("Cena: Raspberry syrup");
+        await user.clear(field);
+        await user.type(field, "1 200");
+        await user.tab();
+        await waitFor(() =>
+          expect(toast.error).toHaveBeenCalledWith(
+            "Nie zapisano ceny: Raspberry syrup. Nie udało się odczytać „1 200”. Wpisz ją tak: 1200,50.",
+          ),
+        );
+      });
+    });
+
+    it("sends and says nothing when a price is left as it was", async () => {
+      const sent: unknown[] = [];
+      server.use(
+        http.put("/api/v1/sales/prices/base/:id", async ({ request }) => {
+          sent.push(await request.json());
+          return HttpResponse.json({});
+        }),
+      );
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      await retypePrice(user, "11.5");
+      expect(toast.error).not.toHaveBeenCalled();
+      // A save that follows is the only one sent, and the only one confirmed.
+      await retypePrice(user, "12.50");
+      await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+      expect(sent).toEqual([{ price: "12.50", version: 1 }]);
     });
 
     it("still says a price was saved after the screen is left", async () => {

@@ -72,7 +72,7 @@ function RuleTarget({ rule }: { rule: PutawayRule }) {
   const { t } = useTranslation("warehouse");
   return (
     <div className="text-xs text-on-secondary">
-      → {t("putaway.columns.target", "Target")}:{" "}
+      → {t("putaway.columns.target", "To location")}:{" "}
       {rule.target_location_name ??
         (rule.target_location_id
           ? `${rule.target_location_id.slice(0, 8)}…`
@@ -89,7 +89,7 @@ function RuleTarget({ rule }: { rule: PutawayRule }) {
       )}
       {rule.target_location_active === false && !rule.locations?.length && (
         <Badge variant="warning" className="ml-2">
-          {t("putaway.status.targetInactive", "Target inactive")}
+          {t("putaway.status.targetInactive", "Location inactive")}
         </Badge>
       )}
       {/* A rule walks an ordered list; this row named only its head, so a rule

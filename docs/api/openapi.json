@@ -44784,6 +44784,18 @@
               "title": "Partner Id"
             },
             "description": "The partner the document serves. A stock search then leaves out the places that stand at any other partner, whose goods are offered to that partner only."
+          },
+          {
+            "name": "reserved",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "A stock search only: answer with the matching records whose stock is all reserved, instead of those that can be taken. A picker asks this after an empty answer, to say why it is empty.",
+              "default": false,
+              "title": "Reserved"
+            },
+            "description": "A stock search only: answer with the matching records whose stock is all reserved, instead of those that can be taken. A picker asks this after an empty answer, to say why it is empty."
           }
         ],
         "responses": {
@@ -46407,10 +46419,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by status, default COMPLETED",
+              "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones.",
               "title": "Status"
             },
-            "description": "Filter by status, default COMPLETED"
+            "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones."
           },
           {
             "name": "partner_id",
@@ -46559,10 +46571,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by status, default COMPLETED",
+              "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones.",
               "title": "Status"
             },
-            "description": "Filter by status, default COMPLETED"
+            "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones."
           },
           {
             "name": "partner_id",
@@ -46760,10 +46772,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by status, default COMPLETED",
+              "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones.",
               "title": "Status"
             },
-            "description": "Filter by status, default COMPLETED"
+            "description": "List and total documents of this status only. Without it every numbered document is listed and the totals count completed ones."
           },
           {
             "name": "partner_id",
@@ -50931,6 +50943,28 @@
               }
             ],
             "title": "Description Key"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module"
+          },
+          "module_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module Display Name"
           }
         },
         "type": "object",
@@ -61892,6 +61926,17 @@
             ],
             "title": "Sku"
           },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
+          },
           "quantity": {
             "type": "string",
             "title": "Quantity"
@@ -69587,6 +69632,50 @@
         ],
         "title": "InventoryPeriodCreate"
       },
+      "InventoryPeriodEvent": {
+        "properties": {
+          "closed": {
+            "type": "boolean",
+            "title": "Closed"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "closed",
+          "at",
+          "by",
+          "notes"
+        ],
+        "title": "InventoryPeriodEvent",
+        "description": "One closing or reopening of a month."
+      },
       "InventoryPeriodSchema": {
         "properties": {
           "id": {
@@ -69662,6 +69751,13 @@
               }
             ],
             "title": "Notes"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryPeriodEvent"
+            },
+            "type": "array",
+            "title": "History"
           }
         },
         "type": "object",
@@ -69674,7 +69770,8 @@
           "closed_by",
           "reopened_at",
           "reopened_by",
-          "notes"
+          "notes",
+          "history"
         ],
         "title": "InventoryPeriodSchema"
       },
@@ -81885,6 +81982,18 @@
             "type": "string",
             "title": "Number"
           },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
           "note": {
             "anyOf": [
               {
@@ -81907,6 +82016,7 @@
         "type": "object",
         "required": [
           "number",
+          "day",
           "note",
           "lines"
         ],
@@ -96300,6 +96410,17 @@
               }
             ],
             "title": "Proposed Expiry Date"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
           }
         },
         "type": "object",
@@ -100476,6 +100597,11 @@
             "type": "integer",
             "title": "Document Count"
           },
+          "documents_not_counted": {
+            "type": "integer",
+            "title": "Documents Not Counted",
+            "default": 0
+          },
           "total_net": {
             "anyOf": [
               {
@@ -100592,6 +100718,11 @@
           "total_documents": {
             "type": "integer",
             "title": "Total Documents"
+          },
+          "documents_not_counted": {
+            "type": "integer",
+            "title": "Documents Not Counted",
+            "default": 0
           },
           "total_net": {
             "anyOf": [
@@ -106190,6 +106321,17 @@
               }
             ],
             "title": "Relocated To Path"
+          },
+          "reference_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Label"
           }
         },
         "type": "object",
@@ -106201,7 +106343,7 @@
           "state"
         ],
         "title": "StockMoveRowDTO",
-        "description": "A movement as a person reads it, not as five identifiers.\n\nThe names are read in the same statement as the row (see\n``stock_moves_service.list_rows_for_org_async``): resolving them per row\nwould cost five lookups a row on a page of up to five hundred.\n\nEvery one of them is optional because the movement it describes may not\nhave that end at all \u2014 a delivery from outside has no origin, a product\nwithout batches has no batch, and a row written by a background path has\nnobody's name on it. What the source *is* stays ``reference_type`` and\n``reference_id``: naming a document means reading a table Core must not\nimport."
+        "description": "A movement as a person reads it, not as five identifiers.\n\nThe names are read in the same statement as the row (see\n``stock_moves_service.list_rows_for_org_async``): resolving them per row\nwould cost five lookups a row on a page of up to five hundred.\n\nEvery one of them is optional because the movement it describes may not\nhave that end at all \u2014 a delivery from outside has no origin, a product\nwithout batches has no batch, and a row written by a background path has\nnobody's name on it. What the source *is* stays ``reference_type`` and\n``reference_id``; its number is the owning module's to give, in\n``reference_label``."
       },
       "StockQuantRowDTO": {
         "properties": {
@@ -106313,6 +106455,11 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "expiry_date_varies": {
+            "type": "boolean",
+            "title": "Expiry Date Varies",
+            "default": false
           },
           "at_partner_name": {
             "anyOf": [
@@ -114227,6 +114374,17 @@
               }
             ],
             "title": "Product Name"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
           },
           "lot_name": {
             "anyOf": [

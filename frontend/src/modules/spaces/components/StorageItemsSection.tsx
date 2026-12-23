@@ -30,6 +30,10 @@ type Props = {
   isDeletePending: boolean;
 };
 
+/** One product held as several records counts once. */
+const productCount = (items: Item[] | undefined): number =>
+  new Set(items?.map((item) => item.template_id ?? item.id)).size;
+
 export default function StorageItemsSection({
   t,
   storageId,
@@ -65,7 +69,9 @@ export default function StorageItemsSection({
   return (
     <div>
       <h2 className="text-lg font-semibold text-on mb-4 px-1">
-        {t("locations:detail.records", { count: filteredItems?.length || 0 })}
+        {t("locations:detail.products", {
+          count: productCount(filteredItems),
+        })}
       </h2>
 
       <StorageItemsFilters

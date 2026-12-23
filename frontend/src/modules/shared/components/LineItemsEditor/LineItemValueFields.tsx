@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
 import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
 import type {
@@ -95,6 +96,9 @@ export function LineItemValueFieldsMobile({
         onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}
         className="px-2"
+        // The whole row on a phone: beside a second field, "4200.00" and its
+        // "PLN / kg" do not both fit.
+        wrapperClassName="col-span-2 sm:col-span-1"
       />
       {features.taxField && (
         <Input
@@ -111,7 +115,13 @@ export function LineItemValueFieldsMobile({
         />
       )}
       {lineValue && (
-        <div className="space-y-1.5">
+        // Beside a price and a tax rate it is alone in a phone's second row.
+        <div
+          className={cn(
+            "space-y-1.5",
+            features.taxField && "max-sm:col-span-2",
+          )}
+        >
           <span className="text-xs font-medium uppercase text-on-secondary tracking-wide block">
             {labels.lineValue}
           </span>

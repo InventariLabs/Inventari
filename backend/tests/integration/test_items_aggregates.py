@@ -112,6 +112,29 @@ class TestItemsAggregates:
         # 3 x 4.50 + 2 x 3.00 = 19.50
         assert data['total_value'] == pytest.approx(19.50)
 
+    def test_records_without_a_card_are_products_of_their_own(
+        self, client, auth_headers, test_household, test_storage_location, db_session
+    ):
+        """Two records on one shelf, neither tied to a catalogue card, are two
+        products: the card's absence is no reason to count none (the start
+        screen read 0 products where the location said 2)."""
+        for name in ('Loose screws', 'Loose nails'):
+            db_session.add(
+                Item(
+                    organization_id=test_household.id,
+                    storage_location_id=test_storage_location.id,
+                    template_id=None,
+                    name=name,
+                    quantity=1,
+                )
+            )
+        db_session.commit()
+
+        data = client.get('/api/v1/items/aggregates', headers=auth_headers).json()
+
+        assert data['count'] == 2
+        assert data['product_count'] == 2
+
     def test_a_storage_filter_narrows_the_count_and_withholds_the_value(
         self, client, auth_headers, test_storage_location, db_session, test_user
     ):

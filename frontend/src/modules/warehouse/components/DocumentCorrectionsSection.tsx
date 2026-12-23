@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
+import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 import {
   canCorrectDocument,
   type DocumentSummary,
@@ -80,7 +81,10 @@ export function DocumentCorrectionsSection({
                     to={`/warehouse/documents/${c.id}`}
                     className="text-xs font-mono font-medium text-on-primary hover:underline shrink-0"
                   >
-                    {c.number}
+                    {documentTitle(t, {
+                      number: c.number,
+                      type: "CORRECTION",
+                    })}
                   </Link>
                   <span className="text-xs text-on-secondary shrink-0">
                     {formatDate(c.created_at)}

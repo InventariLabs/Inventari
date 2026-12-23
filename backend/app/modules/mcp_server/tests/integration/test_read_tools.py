@@ -332,6 +332,14 @@ class TestStockAndLots:
         assert payload['total'] == 1
         assert payload['has_more'] is False
 
+    def test_a_whole_number_written_with_a_fraction_is_a_limit(
+        self, client: TestClient, mcp_key: str
+    ) -> None:
+        """``10.0`` is an integer to JSON Schema."""
+        result = _tool(client, mcp_key, 'get_stock_levels', {'limit': 10.0})
+
+        assert result.get('isError') is not True, result
+
     def test_an_opened_package_is_judged_by_its_use_by_date(
         self,
         client: TestClient,

@@ -363,6 +363,7 @@
     "priceOf": "Price of {{name}}",
     "saved": "Price of {{name}} saved",
     "removed": "Price of {{name}} removed",
+    "unreadable": "Price of {{name}} not saved: could not read “{{typed}}”. Type it like this: {{example}}.",
     "lists": {
       "title": "Price lists",
       "hint": "A list gives its own prices, with a lower price from a quantity, or a percent over the base price.",
@@ -656,7 +657,8 @@
       "OTHER": "Other"
     },
     "notes": "Note",
-    "save": "Record the return"
+    "save": "Record the return",
+    "missingQuantity": "a returned quantity"
   },
   "standing": {
     "title": "Standing orders",
@@ -684,7 +686,8 @@
     "everyDays_one": "every day",
     "everyDays_other": "every {{count}} days",
     "everyWeeks_one": "every week",
-    "everyWeeks_other": "every {{count}} weeks"
+    "everyWeeks_other": "every {{count}} weeks",
+    "missingLines": "every order line"
   },
   "incoming": {
     "sent": "{{who}} · sent {{when}}",

@@ -80,7 +80,8 @@
     "discardTitle": "Descartar o que você preencheu?",
     "discardMessage": "Tudo o que você preencheu neste formulário será perdido. Isso não pode ser desfeito.",
     "discardConfirm": "Descartar",
-    "discardCancel": "Continuar editando"
+    "discardCancel": "Continuar editando",
+    "fillIn": "Falta preencher: {{fields}}."
   },
   "templates": {
     "add": "Adicionar modelo",
@@ -120,6 +121,7 @@
     "import": "Importar modelo",
     "imported": "\"{{name}}\" importado.",
     "preview_unavailable": "Não foi possível exibir a prévia por causa de um problema no servidor. O layout em si pode estar correto.",
+    "noneTitle": "Ainda não há modelos",
     "preview_full_size": "Ver em tamanho real",
     "preview_fit_width": "Ajustar à largura"
   },
@@ -229,7 +231,7 @@
         "readOnly": "somente leitura"
       },
       "memberRoleGroups": {
-        "builtin": "Níveis integrados",
+        "builtin": "Funções integradas",
         "custom": "Funções personalizadas",
         "customBadge": "Personalizada"
       },
@@ -1030,7 +1032,7 @@
     },
     "rbac": {
       "builtInBadge": "Integrada",
-      "builtInNote": "Os níveis integrados são iguais em todas as organizações, então suas permissões são somente leitura. Para conceder um conjunto diferente, crie uma função própria:",
+      "builtInNote": "As funções integradas são iguais em todas as organizações, então suas permissões são somente leitura. Para conceder um conjunto diferente, crie uma função própria:",
       "carriedPermissions": "Esta função também tem {{n}} permissões de módulos que estão desativados. Elas são mantidas como estão.",
       "missingReads": "Este perfil concede ações em módulos cujas listas ele não pode ler: adicione “{{permissions}}”, ou um membro verá esses módulos e uma recusa em cada lista. Você ainda pode salvá-lo assim.",
       "countColumn": "Permissões",
@@ -1038,7 +1040,7 @@
       "createHint": "Você escolherá as permissões na próxima etapa.",
       "createRole": "Criar função",
       "createSuccess": "Função criada.",
-      "deleteBlocked": "Estas pessoas ainda têm esta função. Atribua a elas outra função na lista de membros primeiro — excluí-la agora as devolveria ao nível integrado, o que, para uma função que restringe o acesso, significa mais acesso, não menos.",
+      "deleteBlocked": "Estas pessoas ainda têm esta função. Atribua a elas outra função na lista de membros primeiro — excluí-la agora as devolveria à função integrada, o que, para uma função que restringe o acesso, significa mais acesso, não menos.",
       "deleteError": "Não foi possível excluir a função.",
       "deleteMessage": "Ninguém tem esta função, então nada muda para ninguém.",
       "deleteSuccess": "Função excluída.",
@@ -1175,7 +1177,6 @@
         "title": "Senha",
         "hint": "Depois da alteração, você entra novamente com a nova senha. Todos os outros dispositivos também são desconectados.",
         "current": "Senha atual",
-        "currentRequired": "Informe sua senha atual.",
         "currentWrong": "A senha atual não está correta.",
         "submit": "Alterar senha",
         "demoLocked": "Esta é a demonstração pública, então a senha não pode ser alterada aqui. A demonstração é apagada toda noite."
@@ -1328,8 +1329,8 @@
       "showAll_one": "Mostrar todos os {{count}}",
       "showAll_other": "Mostrar todos os {{count}}"
     },
-    "recordCountMore_one": "mais de {{count}} na lista de produtos",
-    "recordCountMore_other": "mais de {{count}} na lista de produtos",
+    "productCount_other": "{{count}} produtos",
+    "productCount_one": "{{count}} produto",
     "replenishAlreadyListed": "Já está na sua lista de compras:"
   },
   "search": "Buscar",
@@ -1568,7 +1569,7 @@
   },
   "import": {
     "title": "Importar produtos",
-    "genericFormat": "XLSX/CSV genérico",
+    "genericFormat": "Arquivo XLSX/CSV",
     "genericFormatHint": "Envie qualquer planilha",
     "noteTitle": "Observação importante",
     "noteBody": "Verifique se o arquivo tem uma linha de cabeçalho. As colunas são associadas automaticamente quando possível, e você pode ajustá-las na próxima etapa.",

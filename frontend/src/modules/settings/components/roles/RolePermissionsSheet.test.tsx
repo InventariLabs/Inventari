@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 import { RolePermissionsSheet } from "./RolePermissionsSheet";
-import { permissionGroups } from "./rolePermissions";
+import { permissionGroups } from "@/modules/shared/lib/permissionGroups";
 import { api } from "@/lib/api/client";
 import type {
   PermissionCatalog,
@@ -132,7 +132,7 @@ describe("RolePermissionsSheet — deleting and renaming", () => {
     await openMenu(user);
     await user.click(await screen.findByRole("button", { name: /delete/i }));
 
-    expect(await screen.findByText(/built-in level/i)).toBeInTheDocument();
+    expect(await screen.findByText(/built-in role/i)).toBeInTheDocument();
   });
 
   it("deletes a role nobody holds", async () => {

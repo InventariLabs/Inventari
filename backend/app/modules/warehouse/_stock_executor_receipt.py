@@ -105,6 +105,7 @@ async def _stock_row_at(
     stock_template_id: UUID,
     location_id: UUID,
     lot_id: UUID | None,
+    expiry_date: date | None,
 ) -> ItemDTO | None:
     """Point the delivery at the record it tops up on this shelf, if any.
 
@@ -127,7 +128,7 @@ async def _stock_row_at(
         doc.organization_id,
         barcode=line.barcode,
         template_id=stock_template_id,
-        expiry_date=line.expiry_date,
+        expiry_date=expiry_date,
         storage_location_id=location_id,
         lot_id=lot_id,
         # The delivery writes this record's number next; found under the lock,
@@ -144,8 +145,8 @@ async def _row_for_receipt_async(
     named: Any,
     stock_template_id: UUID,
     receive_location: UUID,
-) -> tuple[Any, UUID | None]:
-    """The record a delivery tops up, and the batch it belongs to.
+) -> tuple[Any, UUID | None, date | None]:
+    """The record a delivery tops up, the batch it belongs to and its date.
 
     The card first, settled onto a line that only named a record: the batch
     is read second, and ``_resolve_lot`` reads the line's card. The record
@@ -155,10 +156,17 @@ async def _row_for_receipt_async(
     moment ago was given one before this and holds goods of no batch, so a
     delivery of a batch opens a record of its own beside it rather than
     naming the old stock with a batch it never came in.
+
+    Goods stated without a date take their batch's own, so they join the
+    batch's dated stock. The line keeps saying what the delivery stated.
     """
     if line.product_template_id is None:
         line.product_template_id = stock_template_id
     lot_id = await _resolve_lot(db, doc, line)
+    expiry_date = line.expiry_date
+    if expiry_date is None and lot_id is not None:
+        lot = await core_api.stock.get_lot_async(db, doc.organization_id, lot_id)
+        expiry_date = lot.expiry_date if lot is not None else None
     named_takes_it = (
         named is not None
         and named.location_id == receive_location
@@ -174,9 +182,10 @@ async def _row_for_receipt_async(
             stock_template_id=stock_template_id,
             location_id=receive_location,
             lot_id=lot_id,
+            expiry_date=expiry_date,
         )
     )
-    return row, lot_id
+    return row, lot_id, expiry_date
 
 
 async def _open_received_row(
@@ -190,6 +199,7 @@ async def _open_received_row(
     quantity: Decimal,
     history: dict[str, str],
     unit_price: Decimal | None,
+    expiry_date: date | None,
     named: Any = None,
     lot_id: UUID | None = None,
 ) -> ItemDTO:
@@ -248,7 +258,7 @@ async def _open_received_row(
             # stock unit, so the record has to say that unit — carrying
             # the line's would relabel the number without changing it.
             uom_id=template.uom_id or line.uom_id,
-            expiry_date=line.expiry_date,
+            expiry_date=expiry_date,
             template_id=template.id,
             category_id=category_id,
             image_url=template.image_url,
@@ -452,7 +462,7 @@ async def _land_the_delivery_async(
 
     Returns the record that took the quantity and the batch it belongs to.
     """
-    row, lot_id = await _row_for_receipt_async(
+    row, lot_id, expiry_date = await _row_for_receipt_async(
         db,
         doc,
         line,
@@ -477,6 +487,7 @@ async def _land_the_delivery_async(
             quantity=quantity,
             history=history,
             unit_price=unit_price,
+            expiry_date=expiry_date,
             named=named,
             lot_id=lot_id,
         )

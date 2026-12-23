@@ -376,7 +376,7 @@ describe("PutawayRulesPage — inactive target mark", () => {
     await renderWithHeader(<PutawayRulesPage />);
 
     // The parked rule says so next to its target; the live one stays clean.
-    const marks = await screen.findAllByText("Target inactive");
+    const marks = await screen.findAllByText("Location inactive");
     expect(marks).toHaveLength(1);
   });
 
@@ -462,6 +462,6 @@ describe("PutawayRulesPage — inactive target mark", () => {
 
     expect(await screen.findByText("Quarantine — skipped")).toBeInTheDocument();
     expect(screen.getByText("Old Dock: Archived")).toBeInTheDocument();
-    expect(screen.queryByText("Target inactive")).not.toBeInTheDocument();
+    expect(screen.queryByText("Location inactive")).not.toBeInTheDocument();
   });
 });

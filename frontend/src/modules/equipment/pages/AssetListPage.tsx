@@ -10,6 +10,7 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import ImportEquipmentModal from "@/modules/equipment/components/ImportEquipmentModal";
 import { BulkReturnModal } from "@/modules/equipment/components/BulkReturnModal";
 import { ListControlBar } from "@/components/ui/ListControlBar";
+import { cn } from "@/lib/utils";
 import { GettingStarted } from "@/components/ui/GettingStarted";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { TableOrCards } from "@/module-sdk";
@@ -36,6 +37,10 @@ import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { useLocationsById } from "@/module-sdk";
 import { ASSET_STATUSES } from "@/modules/equipment/hooks/useAssetListActions";
 import { useAssetListActions } from "@/modules/equipment/hooks/useAssetListActions";
+import type {
+  EquipmentSortDir,
+  EquipmentSortKey,
+} from "@/modules/equipment/api/equipment_assets";
 
 /**
  * What an empty list says: the narrowing that emptied it, most specific
@@ -105,6 +110,58 @@ function FilterBadges({
       )}
     </>
   );
+}
+
+/**
+ * The sort order of the active list. In the archive it is held: unseen from
+ * sm up and out of reach, so the Active / Archive tabs, which share its row,
+ * do not slide right when it goes.
+ */
+function AssetSortSelect({
+  held,
+  value,
+  onChange,
+}: {
+  held: boolean;
+  value: string;
+  onChange: (key: EquipmentSortKey, dir: EquipmentSortDir) => void;
+}) {
+  const { t } = useTranslation("equipment");
+  return (
+    <NativeSelect
+      wrapperClassName={cn(
+        "w-fit max-w-xs",
+        held && "hidden sm:block sm:invisible",
+      )}
+      disabled={held}
+      aria-hidden={held || undefined}
+      value={value}
+      onChange={(e) => {
+        const [key, dir] = e.target.value.split(":");
+        onChange(key as EquipmentSortKey, dir as EquipmentSortDir);
+      }}
+      className="text-xs"
+      aria-label={t("list.sort.label", "Sort assets")}
+    >
+      <option value="created_at:desc">{t("list.sort.newest")}</option>
+      <option value="created_at:asc">{t("list.sort.oldest")}</option>
+      <option value="name:asc">{t("list.sort.name")}</option>
+      <option value="warranty_until:asc">{t("list.sort.warranty")}</option>
+      <option value="location:asc">{t("list.sort.location")}</option>
+      <option value="purchase_price:desc">{t("list.sort.price")}</option>
+    </NativeSelect>
+  );
+}
+
+/**
+ * What the filter button counts. The archive drops the location and category
+ * from the address, so the count of the active list is kept for the held
+ * button: its width, badge included, does not change under the tabs.
+ */
+function useHeldFilterCount(active: boolean, count: number) {
+  const [kept, setKept] = useState(count);
+  if (active && kept !== count) setKept(count);
+  return active ? count : kept;
 }
 
 /**
@@ -235,6 +292,10 @@ export default function AssetListPage() {
   const assetImage = useAssetImage();
   const locationLabel = useLocationLabel(items.map((i) => i.location_id));
 
+  const filterCount = useHeldFilterCount(
+    listTab === "active",
+    (locationFilter ? 1 : 0) + (categoryFilter ? 1 : 0),
+  );
   const [showFilters, setShowFilters] = useState(
     !!(locationFilter || categoryFilter),
   );
@@ -334,44 +395,27 @@ export default function AssetListPage() {
               ]
             : undefined
         }
-        filterButton={
-          listTab === "active"
-            ? {
-                activeCount:
-                  (locationFilter ? 1 : 0) + (categoryFilter ? 1 : 0),
-                onClick: () => setShowFilters((v) => !v),
-              }
-            : undefined
-        }
+        filterButton={{
+          // The archive drops the location and category narrowing from the
+          // address; the held button keeps the count it showed, so its width
+          // does not change and the Active / Archive tabs stay put.
+          activeCount: filterCount,
+          onClick: () => setShowFilters((v) => !v),
+          held: listTab === "archived",
+        }}
         primaryAction={
           /* Six options do not need the full width of a 1920px screen. Left
              in a flex row of its own below the bar, the select stretched
              across the page as an empty band, and the screen stacked four
              rows of controls before the first record. The bar's own slot is
-             where the product list keeps the same control. */
-          listTab === "active" ? (
-            <NativeSelect
-              wrapperClassName="w-fit max-w-xs"
-              value={`${sort}:${sortDir}`}
-              onChange={(e) => {
-                const [key, dir] = e.target.value.split(":");
-                applySort(key as typeof sort, dir as typeof sortDir);
-              }}
-              className="text-xs"
-              aria-label={t("list.sort.label", "Sort assets")}
-            >
-              <option value="created_at:desc">{t("list.sort.newest")}</option>
-              <option value="created_at:asc">{t("list.sort.oldest")}</option>
-              <option value="name:asc">{t("list.sort.name")}</option>
-              <option value="warranty_until:asc">
-                {t("list.sort.warranty")}
-              </option>
-              <option value="location:asc">{t("list.sort.location")}</option>
-              <option value="purchase_price:desc">
-                {t("list.sort.price")}
-              </option>
-            </NativeSelect>
-          ) : undefined
+             where the product list keeps the same control. In the archive
+             it keeps its room, unseen and out of reach, because the tabs
+             share its row and would slide right without it. */
+          <AssetSortSelect
+            held={listTab === "archived"}
+            value={`${sort}:${sortDir}`}
+            onChange={(key, dir) => applySort(key, dir)}
+          />
         }
       />
 

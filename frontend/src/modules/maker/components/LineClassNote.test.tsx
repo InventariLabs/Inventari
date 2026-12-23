@@ -38,13 +38,15 @@ describe("a recipe line beside meat classes", () => {
 
     // 36 g on the 2 kg the three classes add up to, a gram and a kilogram
     // apart.
-    expect(screen.getByText("18 g per kg of meat")).toBeInTheDocument();
+    expect(screen.getByText("18 g per kg of all classes")).toBeInTheDocument();
   });
 
   it("counts a line in pieces the same way", () => {
     render(<LineClassNote line={sausage[4]} lines={sausage} />);
 
-    expect(screen.getByText(/^2 pcs\.? per kg of meat$/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^2 pcs\.? per kg of all classes$/),
+    ).toBeInTheDocument();
   });
 
   it("says nothing in a recipe without classes", () => {

@@ -120,6 +120,71 @@ describe("NewLocationSheet", () => {
     expect(pantry).toHaveClass("bg-primary-50");
   });
 
+  // Under a chosen place the chips name other things than at the top level.
+  async function chooseParent() {
+    await userEvent.click(
+      await screen.findByRole("combobox", { name: /inside/i }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: /main storage/i }),
+    );
+  }
+
+  it("replaces a suggested name the list no longer offers", async () => {
+    mockServer();
+    renderSheet({});
+    await userEvent.click(await screen.findByRole("radio", { name: "Attic" }));
+    await chooseParent();
+
+    const fridge = await screen.findByRole("radio", { name: "Fridge" });
+    expect(screen.queryByRole("radio", { name: "Attic" })).toBeNull();
+    await userEvent.click(fridge);
+
+    expect(screen.getByLabelText(/^name$/i)).toHaveValue("Fridge");
+    expect(fridge).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("keeps a suggested name the reader has edited", async () => {
+    mockServer();
+    renderSheet({});
+    const field = screen.getByLabelText(/^name$/i);
+    await userEvent.click(await screen.findByRole("radio", { name: "Attic" }));
+    // Edited back to the very same word: it is the reader's own from here on.
+    await userEvent.type(field, "s{Backspace}");
+    await chooseParent();
+    await userEvent.click(await screen.findByRole("radio", { name: "Fridge" }));
+
+    expect(field).toHaveValue("Attic");
+  });
+
+  it("keeps the searched name after a chip was used before reopening", async () => {
+    mockServer();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const sheet = (open: boolean, initialName: string) => (
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <NewLocationSheet
+            open={open}
+            onClose={vi.fn()}
+            initialName={initialName}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(sheet(true, ""));
+    await userEvent.click(await screen.findByRole("radio", { name: "Attic" }));
+
+    rerender(sheet(false, ""));
+    rerender(sheet(true, "Cold room"));
+    await userEvent.click(
+      await screen.findByRole("radio", { name: "Kitchen" }),
+    );
+
+    expect(screen.getByLabelText(/^name$/i)).toHaveValue("Cold room");
+  });
+
   // Opened from an empty picker, the sheet renders inside the product form;
   // none of its buttons may submit that form.
   it("submits no form it is rendered inside", async () => {

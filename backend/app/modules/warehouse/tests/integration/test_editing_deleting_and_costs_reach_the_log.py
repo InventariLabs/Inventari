@@ -272,9 +272,14 @@ class TestDocumentLifecycleReachesTheLog:
 
         db_session.expire_all()
         entries = _entries(db_session, doc_org.id, doc_id)
-        creates = [entry for entry in entries if entry.action == 'CREATE']
-        assert creates, 'adding the extra cost left no entry in the log'
-        snapshot = creates[0].snapshot or {}
+        added_entries = [
+            entry
+            for entry in entries
+            if (entry.snapshot or {}).get('cost_added') == '10.50'
+        ]
+        assert added_entries, 'adding the extra cost left no cost change in the log'
+        assert added_entries[0].action == 'UPDATE'
+        snapshot = added_entries[0].snapshot or {}
         assert snapshot['cost_kind'] == 'freight'
         assert snapshot['amount'] == '10.50'
 
@@ -289,14 +294,19 @@ class TestDocumentLifecycleReachesTheLog:
 
         db_session.expire_all()
         entries = _entries(db_session, doc_org.id, doc_id)
-        assert doc_draft_pz.id is not None
-        deletes = [
+        # Stored amounts carry the column's scale, so the removal is read as a
+        # number.
+        removed_entries = [
             entry
             for entry in entries
-            if entry.action in ('HARD_DELETE', 'SOFT_DELETE', 'DELETE')
+            if Decimal((entry.snapshot or {}).get('cost_removed', '0'))
+            == Decimal('10.50')
         ]
-        assert deletes, 'removing the extra cost left no entry in the log'
-        assert (deletes[0].snapshot or {}).get('cost_kind') == 'freight'
+        assert removed_entries, 'removing the extra cost left no cost change in the log'
+        assert removed_entries[0].action == 'UPDATE'
+        assert (removed_entries[0].snapshot or {}).get('cost_kind') == 'freight'
+        # The receipt is neither created nor deleted by a cost on it.
+        assert {entry.action for entry in entries} == {'UPDATE'}
 
     @pytest.mark.usefixtures('frozen_clock')
     def test_a_cost_variance_reads_as_a_cost_change_with_its_day(

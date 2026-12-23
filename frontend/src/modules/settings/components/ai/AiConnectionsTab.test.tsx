@@ -276,11 +276,31 @@ describe("AiConnectionsTab", () => {
     await screen.findByRole("heading", { name: /Add connection/i });
     expect(screen.queryByText(kept)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /cancel/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
 
     await user.click(
       screen.getByRole("button", { name: /Edit.*Vision pool/i }),
     );
     expect(await screen.findByText(kept)).toBeInTheDocument();
+  });
+
+  it("marks the name required and can be closed from its corner", async () => {
+    renderTab();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /Add connection/i }));
+    const sheet = within(await screen.findByRole("dialog"));
+    expect(sheet.getByRole("textbox", { name: /name/i })).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
+
+    await user.click(sheet.getByRole("button", { name: /close/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
   });
 
   it("closes modal on cancel", async () => {

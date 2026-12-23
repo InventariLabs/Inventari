@@ -54,7 +54,7 @@ test("a variance recorded on a posted receipt is on its card and on the list, th
 
   await page.goto(`/warehouse/documents/${receipt.id}`);
   const section = page
-    .getByRole("heading", { name: "Costs that reached no product" })
+    .getByRole("heading", { name: "Cost variances" })
     .locator("xpath=ancestor::*[contains(@class,'p-4')][1]");
   await expect(section).toBeVisible({ timeout: 15000 });
   const record = section.getByRole("button", { name: "Record as variance" });

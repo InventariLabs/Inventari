@@ -91,7 +91,10 @@ class RegisterGroup(BaseModel):
     # group has no name of its own, and inventing one here would ship an
     # untranslated display string as data.
     label: str | None
+    #: Every document listed under the group.
     document_count: int
+    #: Of those, the ones that add nothing to its sums: not completed.
+    documents_not_counted: int = 0
     total_net: Decimal | None
     total_tax: Decimal | None
     total_gross: Decimal | None
@@ -111,6 +114,8 @@ class RegisterSummary(BaseModel):
     """Aggregate totals across all groups."""
 
     total_documents: int
+    #: Listed documents outside the totals: the unfinished and the cancelled.
+    documents_not_counted: int = 0
     total_net: Decimal | None
     total_tax: Decimal | None
     total_gross: Decimal | None
@@ -128,7 +133,7 @@ class RegisterSummary(BaseModel):
     #: and it is inside the totals above — a month total that does not say
     #: so reads as the value of what came and went, not of what was lost.
     scrap_documents: int = 0
-    #: Completed-or-not documents of the window that should carry a value
+    #: Documents in the totals that should carry a value
     #: and carry none (a receipt posted without a price). They add nothing
     #: to the totals above, so a total with a count here is a lower bound.
     #: Zero where the profile tracks no value at all.
@@ -148,6 +153,16 @@ class RegisterResponse(BaseModel):
 # ─── Inventory Period schemas ─────────────────────────────────────────────────
 
 
+class InventoryPeriodEvent(BaseModel):
+    """One closing or reopening of a month."""
+
+    #: True for a closing, False for a reopening.
+    closed: bool
+    at: datetime
+    by: str | None
+    notes: str | None
+
+
 class InventoryPeriodSchema(BaseModel):
     id: UUID
     year: int
@@ -161,6 +176,8 @@ class InventoryPeriodSchema(BaseModel):
     reopened_at: datetime | None
     reopened_by: str | None
     notes: str | None
+    #: Every closing and reopening of the month, newest first.
+    history: list[InventoryPeriodEvent]
 
     model_config = ConfigDict(from_attributes=True)
 

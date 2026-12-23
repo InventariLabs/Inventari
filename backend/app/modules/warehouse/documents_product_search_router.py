@@ -71,6 +71,14 @@ async def product_search(
             'offered to that partner only.'
         ),
     ),
+    reserved: bool = Query(
+        False,
+        description=(
+            'A stock search only: answer with the matching records whose stock '
+            'is all reserved, instead of those that can be taken. A picker '
+            'asks this after an empty answer, to say why it is empty.'
+        ),
+    ),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> list[ProductSearchResult]:
@@ -87,6 +95,7 @@ async def product_search(
             limit=limit,
             merge=merge,
             partner_id=partner_id,
+            reserved=reserved,
         )
     else:
         found = await search_products_async(db, org_id, q, limit=limit)

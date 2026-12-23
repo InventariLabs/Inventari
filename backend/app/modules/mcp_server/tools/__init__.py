@@ -5,6 +5,10 @@ renamed or reordered tool is a visible contract change, not a surprise for a
 client that cached the catalogue. The read tools come first and the two
 guarded writes last, so an agent that only learned the reads sees its
 catalogue extended rather than reordered.
+
+A tool here is its code and its argument types. Its title, its description and
+those of its arguments are texts of the module's catalogs, and the permission
+it needs is checked before it runs: both live in ``_catalogue``.
 """
 
 from __future__ import annotations

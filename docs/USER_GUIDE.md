@@ -1391,8 +1391,9 @@ on which nothing was picked has no destination to confirm.
     **To do**, not on the order. That part arrived, so it is not asked for
     again: no backorder draft is opened for it, on a receipt from an order or
     on one without. Goods that never arrived remain owed on the original
-    purchase order, or on the backorder draft of a receipt without one. The
-    same field is in
+    purchase order, or on the backorder draft of a receipt without one; the
+    line's reason covers only the quarantined part, and the missing goods are
+    named a shortage beside it. The same field is in
     the **Record received quantity** window on the floor, where **All
     received goods are quarantined** fills it with the whole count.
   - Nothing in quarantine is picked. A held batch is released under
@@ -1604,10 +1605,14 @@ reason.
 
 ### 10.8 Register, numbering and periods
 
-- **Register** lists completed documents with net, tax and gross totals,
-  grouped by type, partner, location or month, and exports to CSV. Once
-  anything in the period was shipped, it also shows the carrier and the
-  tracking number (10.5).
+- **Register** lists every document that has a number, grouped by type,
+  partner, location or month, and exports to CSV. A confirmed, cancelled or
+  otherwise unfinished one is marked with its status and shows no amounts: the
+  **Documents** count and the net, tax and gross totals above the list take in
+  completed documents only, and the screen says how many listed documents they
+  leave out. A draft that has no number yet, and a document that was undone
+  together with its reversal, are not listed. Once anything in the period was
+  shipped, it also shows the carrier and the tracking number (10.5).
 - **Numbering.** The format is built from `{TYPE}` (the short type code —
   `COR` for a correction), `{TYPE_LABEL}` (the label the profile gives the
   type — `KOR` in the Polish preset), `{YEAR}`, `{MONTH}` and `{SEQ:03d}`
@@ -1872,7 +1877,7 @@ and a new prefix starts its own count.
 
 | The auditor wants | Where it comes from |
 |---|---|
-| The documents, with totals, partner, status and date | **Document register** and **Export CSV** (10.8): the completed documents of the chosen period and type; the CSV has no row limit and carries no lines. Cancelled documents are not in it: they are on the document list, filtered by status, and in the audit log |
+| The documents, with totals, partner, status and date | **Document register** and **Export CSV** (10.8): the numbered documents of the chosen period and type with their status, amounts on completed ones; the CSV has no row limit and carries no lines. A cancelled draft that never got a number is not in it: it is on the document list, filtered by status, and in the audit log |
 | One document with its lines, as printed | **Download PDF** on the document (see below), or the document's page on screen; several at once through the bulk **Download PDF** of the document list |
 | Every movement of stock | **Movements → Export** (6): one spreadsheet of up to 50,000 rows (a larger result is refused, not cut short) with date, product, quantity, from and to, batch, source and person, for any filter the screen offers; its *Reference* column is the id of the document behind the movement, which joins to the page's link |
 | Stock on a given day | **Stock on a date → Export** or **Print** (6) |
@@ -2401,7 +2406,8 @@ a link to the source code; the rest is for administrators.
 - **Access & Roles** — the built-in roles (Administrator, Manager, Member,
   Viewer) and your own, with **Create role** and a list of permissions.
 - **API Keys** (with its module on) — **Generate New Key** for scripts and other
-  systems: a new key starts read-only; tick a write permission only if the key must
+  systems: its permissions are grouped by module, with a search above them. A new
+  key starts read-only; tick a write permission only if the key must
   change data (at most what you can do yourself), or choose **Printing only**
   for the print agent's queue (its blank-label modes need a key that reads
   products). Each key's permissions are
@@ -2409,14 +2415,17 @@ a link to the source code; the rest is for administrators.
 - **Webhooks** (with its module on) — **Add webhook**: a URL, a signing secret
   and the events that call it, with delivery logs kept 30 days unless
 **Log retention (days)** says otherwise.
-- **Approvals** and **Statistics** — the settings of those modules.
+- **Approvals**, **MCP Server** and **Statistics** — the settings of those modules.
 
 The **MCP Server** module (it needs **API Keys**) lets an AI agent work with the
 workspace over the Model Context Protocol. Its page, opened from the **MCP
 Server** tile on the launcher, shows the address the agent connects to. The
-agent sends an API key that has **Use the MCP endpoint**; what it may read and
-change follows the key's other permissions. An administrator lists the hosts
-the address answers on in **MCP Server settings**.
+agent sends an API key that has **Use the MCP endpoint** in the `X-API-Key`
+header. It is offered only the tools the key's other permissions allow,
+described in the language it asks for, and a quantity it writes in an unclear
+form or finer than three decimals is refused instead of rounded. An
+administrator lists the hosts the address answers on under **Settings → MCP
+Server**.
 
 ![The demo's module store: fifteen of the seventeen modules switched on — partners, API keys, approvals, equipment tracking, production, MCP server, nutrition info, label printing, purchase orders, recipes, rentals, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each with its version, where it comes from and what it needs: stored data, files, background tasks or internet access](images/app-store.webp)
 

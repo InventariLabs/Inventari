@@ -681,6 +681,9 @@ def get_items_aggregates(
         Item.template_id.label('template_id'),
         Item.uom_id.label('uom_id'),
         func.count(Item.id).label('records'),
+        # A record without a catalogue card is its own product, and the NULL
+        # key that groups them is not counted by a distinct count.
+        func.count(Item.id).filter(Item.template_id.is_(None)).label('cardless'),
         func.sum(Item.quantity).label('quantity'),
         # The part held as a fraction of a unit: the opened packages, which a
         # row reads in their product's weight or volume (see ``_counted_units``).
@@ -733,7 +736,10 @@ def get_items_aggregates(
         ]
     query = select(
         func.coalesce(func.sum(groups.c.records), 0).label('records'),
-        func.count(distinct(groups.c.template_id)).label('products'),
+        (
+            func.count(distinct(groups.c.template_id))
+            + func.coalesce(func.sum(groups.c.cardless), 0)
+        ).label('products'),
         weight_kg.label('weight'),
         volume_l.label('volume'),
         *value_columns,

@@ -327,7 +327,7 @@ def test_a_batch_nobody_recorded_is_covered_as_the_older_draft_is(
     product = h.create_template(org, name='Rice', sku='RICE')
     post_on_shelf(client, headers, product, places['store'].id, '50')
     for number, batch in enumerate(batches):
-        # The held clock would tie the two, and either could be read as older.
+        # The held clock would raise both drafts at one instant.
         frozen_clock.shift(timedelta(seconds=1))
         _draft_of_a_short_dispatch(
             db_session, org, user, product, places['store'], str(number), batch
