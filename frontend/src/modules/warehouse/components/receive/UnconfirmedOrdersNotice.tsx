@@ -13,23 +13,48 @@ import {
 } from "@/hooks/useOpenPurchaseOrders";
 
 /**
- * Confirm a draft in place, unless the server would refuse it for want of an
- * approval workflow: the order's own screen says what is missing then.
+ * One order, with a sentence that names only what the row offers. A draft is
+ * confirmed in place unless the reader may not, or the server would refuse it
+ * for want of an approval workflow: the order's own screen says what is
+ * missing then.
  */
-function ConfirmDraftButton({
+function UnconfirmedOrderRow({
   order,
+  onOpen,
   onConfirm,
 }: {
   order: UnconfirmedPurchaseOrder;
+  onOpen: (order: UnconfirmedPurchaseOrder) => void;
   onConfirm: (order: UnconfirmedPurchaseOrder) => void;
 }) {
   const { t } = useTranslation("warehouse");
-  const refused = useDraftConfirmRefused(order.id);
-  if (refused) return null;
+  const canWrite = useCanWrite("purchase_orders");
+  const isDraft = order.status === "DRAFT";
+  const mayConfirm = isDraft && canWrite;
+  const refused = useDraftConfirmRefused(mayConfirm ? order.id : null);
+  const confirmable = mayConfirm && !refused;
+  const { number } = order;
+
   return (
-    <Button variant="outline" size="sm" onClick={() => onConfirm(order)}>
-      {t("receive.unconfirmedOrders.confirm", { number: order.number })}
-    </Button>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <p>
+        {!isDraft
+          ? t("receive.unconfirmedOrders.pendingApproval", { number })
+          : confirmable
+            ? t("receive.unconfirmedOrders.draft", { number })
+            : t("receive.unconfirmedOrders.draftNotConfirmable", { number })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => onOpen(order)}>
+          {t("receive.unconfirmedOrders.open", { number })}
+        </Button>
+        {confirmable && (
+          <Button variant="outline" size="sm" onClick={() => onConfirm(order)}>
+            {t("receive.unconfirmedOrders.confirm", { number })}
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -43,7 +68,6 @@ export default function UnconfirmedOrdersNotice({
   const navigate = useNavigate();
   // Choosing the supplier already holds the sheet: leaving it asks first.
   const { guardNavigate, confirmDialogProps } = useNavLeaveGuard();
-  const canWrite = useCanWrite("purchase_orders");
   const confirmDraftOrder = useConfirmDraftPurchaseOrder();
   const [draftToConfirm, setDraftToConfirm] =
     useState<UnconfirmedPurchaseOrder | null>(null);
@@ -55,35 +79,14 @@ export default function UnconfirmedOrdersNotice({
         className="space-y-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-on-warning"
       >
         {orders.map((order) => (
-          <div
+          <UnconfirmedOrderRow
             key={order.id}
-            className="flex flex-wrap items-center gap-x-3 gap-y-2"
-          >
-            <p>
-              {order.status === "DRAFT"
-                ? t("receive.unconfirmedOrders.draft", { number: order.number })
-                : t("receive.unconfirmedOrders.pendingApproval", {
-                    number: order.number,
-                  })}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  guardNavigate(() => navigate(`/purchase-orders/${order.id}`))
-                }
-              >
-                {t("receive.unconfirmedOrders.open", { number: order.number })}
-              </Button>
-              {order.status === "DRAFT" && canWrite && (
-                <ConfirmDraftButton
-                  order={order}
-                  onConfirm={setDraftToConfirm}
-                />
-              )}
-            </div>
-          </div>
+            order={order}
+            onOpen={({ id }) =>
+              guardNavigate(() => navigate(`/purchase-orders/${id}`))
+            }
+            onConfirm={setDraftToConfirm}
+          />
         ))}
       </div>
       <ConfirmDialog {...confirmDialogProps} />

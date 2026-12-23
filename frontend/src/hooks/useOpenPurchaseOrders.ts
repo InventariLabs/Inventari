@@ -159,9 +159,10 @@ function unconfirmedPurchaseOrders(
  * confirmation to the order's own screen, which explains what is missing,
  * only for an order the server says needs approval, and until it has said
  * so. Read from the approvals and purchase-orders public HTTP contracts,
- * under the keys the purchase-orders screens share.
+ * under the keys the purchase-orders screens share. `null` asks nothing: there
+ * is no draft to confirm.
  */
-export function useDraftConfirmRefused(poId: string): boolean {
+export function useDraftConfirmRefused(poId: string | null): boolean {
   const { data: workflow } = useModuleQuery<
     components["schemas"]["WorkflowConfigured"]
   >("approvals", {
@@ -174,12 +175,13 @@ export function useDraftConfirmRefused(poId: string): boolean {
       });
       return response.data;
     },
+    extraEnabled: poId !== null,
   });
-  const workflowMissing = workflow?.configured === false;
+  const workflowMissing = poId !== null && workflow?.configured === false;
   const { data: requirement } = useModuleQuery<
     components["schemas"]["PurchaseOrderApprovalRequirement"]
   >("approvals", {
-    queryKey: queryKeys.purchaseOrders.approvalRequirement(poId),
+    queryKey: queryKeys.purchaseOrders.approvalRequirement(poId ?? ""),
     queryFn: async () => {
       const response = await api.get<
         components["schemas"]["PurchaseOrderApprovalRequirement"]

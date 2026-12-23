@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { useIsFetching } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
@@ -359,6 +360,19 @@ describe("useDraftConfirmRefused", () => {
     modules.enabled = false;
     const { result } = render();
     expect(result.current).toBe(false);
+  });
+
+  it("asks nothing and is false when there is no draft to confirm", () => {
+    modules.enabled = true;
+    answer(false, true);
+    const { result } = renderHook(
+      () => ({
+        refused: useDraftConfirmRefused(null),
+        fetching: useIsFetching(),
+      }),
+      { wrapper: QueryWrapper },
+    );
+    expect(result.current).toEqual({ refused: false, fetching: 0 });
   });
 });
 
