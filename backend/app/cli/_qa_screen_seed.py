@@ -461,7 +461,7 @@ async def _equipment(seed: _Seed) -> None:
             user_id=seed.user.id,
             name='QA hand-over form',
             body_html='<h1>Hand-over form</h1><p>{{item_name}}</p>',
-            document_type='DEFAULT',
+            document_type='CHECKOUT',
             is_default=False,
         )
         seed.note('document_template')

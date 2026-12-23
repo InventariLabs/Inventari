@@ -174,6 +174,48 @@ function HtmlBodyField({
   );
 }
 
+/**
+ * The document type. A stored type the module does not offer gets an option
+ * of its own: without one the select shows its first option as if that were
+ * the template's type.
+ */
+function TypeField({
+  documentTypes,
+  template,
+  value,
+  onChange,
+}: {
+  documentTypes: TemplateEditorModalProps["documentTypes"];
+  template: DocumentTemplate | undefined;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation("common");
+  const storedType = template?.document_type;
+  const unknownType =
+    storedType && !documentTypes.some((dt) => dt.value === storedType)
+      ? storedType
+      : null;
+  return (
+    <div>
+      <NativeSelect
+        label={t("templates.type", "Type")}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {documentTypes.map((dt) => (
+          <option key={dt.value} value={dt.value}>
+            {dt.label}
+          </option>
+        ))}
+        {unknownType && (
+          <option value={unknownType}>{t("templates.typeUnknown")}</option>
+        )}
+      </NativeSelect>
+    </div>
+  );
+}
+
 /** Whether the editor holds anything the saved template (or an empty one) does not. */
 function differsFromOpening(
   draft: {
@@ -276,7 +318,11 @@ export function TemplateEditorModal({
     if (isEdit && template) {
       const data: DocumentTemplateUpdate = {
         name,
-        document_type: docType,
+        // Sent only when changed: a stored type the module no longer accepts
+        // would refuse the whole save, a corrected name included.
+        ...(docType === template.document_type
+          ? {}
+          : { document_type: docType }),
         body_html: bodyHtml,
         is_default: isDefault,
       };
@@ -347,19 +393,12 @@ export function TemplateEditorModal({
  — hide it until a module actually has more than one
                 document type. */}
             {documentTypes.length > 1 && (
-              <div>
-                <NativeSelect
-                  label={t("common:templates.type", "Type")}
-                  value={docType}
-                  onChange={(e) => setDocType(e.target.value)}
-                >
-                  {documentTypes.map((dt) => (
-                    <option key={dt.value} value={dt.value}>
-                      {dt.label}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
+              <TypeField
+                documentTypes={documentTypes}
+                template={template}
+                value={docType}
+                onChange={setDocType}
+              />
             )}
           </div>
 

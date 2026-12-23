@@ -122,10 +122,10 @@
     "title": "Część produktów jest ukryta",
     "description": "Produkty należące do modułu nie trafiają na tę listę, dopóki opcja „Dane modułów na ogólnych listach” jest wyłączona. Włącz ją w Ustawieniach, aby zobaczyć wszystko na jednej liście.",
     "openSettings": "Otwórz ustawienia",
-    "inlineCount_one": "{{count}} rekord jest ukryty, bo „Dane modułów na ogólnych listach” są wyłączone.",
-    "inlineCount_few": "{{count}} rekordy są ukryte, bo „Dane modułów na ogólnych listach” są wyłączone.",
-    "inlineCount_many": "{{count}} rekordów jest ukrytych, bo „Dane modułów na ogólnych listach” są wyłączone.",
-    "inlineCount_other": "{{count}} rekordu jest ukryte, bo „Dane modułów na ogólnych listach” są wyłączone."
+    "inlineCount_one": "{{count}} rekord należący do modułu jest ukryty, bo jego pokazywanie jest tu wyłączone.",
+    "inlineCount_few": "{{count}} rekordy należące do modułów są ukryte, bo ich pokazywanie jest tu wyłączone.",
+    "inlineCount_many": "{{count}} rekordów należących do modułów jest ukrytych, bo ich pokazywanie jest tu wyłączone.",
+    "inlineCount_other": "{{count}} rekordu należącego do modułów jest ukryte, bo ich pokazywanie jest tu wyłączone."
   },
   "actions": {
     "edit": "Edytuj",
@@ -263,7 +263,7 @@
       }
     },
     "grocyMove": {
-      "pickBody": "Grocy trzyma wszystko w jednym pliku, grocy.db, w swoim folderze data. W instalacji w Dockerze to wolumen podpięty pod /config/data albo /var/www/data. Skopiuj plik przy zatrzymanym Grocy albo weź go z kopii zapasowej Grocy.",
+      "pickBody": "Plik jest w folderze data Grocy. Skopiuj go przy zatrzymanym Grocy albo weź go z kopii zapasowej Grocy.",
       "inFile": "W tym pliku",
       "counts": {
         "products": "Produkty",

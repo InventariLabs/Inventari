@@ -9,10 +9,10 @@
   "hidden": {
     "title": "Algunas ubicaciones están ocultas",
     "description": "Los almacenes que pertenecen a un módulo no aparecen en estas listas mientras \"Datos de módulos en las listas generales\" esté desactivado. Actívalo en Ajustes para ver todo en una sola lista.",
-    "inlineCount_one": "{{count}} ubicación está oculta, porque «Datos de módulos en las listas generales» está desactivado.",
-    "inlineCount_other": "{{count}} ubicaciones están ocultas, porque «Datos de módulos en las listas generales» está desactivado.",
-    "inlineCountNamed_one": "{{count}} ubicación está oculta, porque «Datos de módulos en las listas generales» está desactivado: {{places}}.",
-    "inlineCountNamed_other": "{{count}} ubicaciones están ocultas, porque «Datos de módulos en las listas generales» está desactivado: {{places}}.",
+    "inlineCount_one": "{{count}} ubicación de un módulo está oculta porque mostrarla aquí está desactivado.",
+    "inlineCount_other": "{{count}} ubicaciones de módulos están ocultas porque mostrarlas aquí está desactivado.",
+    "inlineCountNamed_one": "{{count}} ubicación de un módulo está oculta: {{places}}. Mostrarla aquí está desactivado.",
+    "inlineCountNamed_other": "{{count}} ubicaciones de módulos están ocultas: {{places}}. Mostrarlas aquí está desactivado.",
     "fieldHint": "Tus almacenes pertenecen a un módulo y no aparecen en las listas generales. Crea uno nuevo aquí o activa \"Datos de módulos en las listas generales\" en Ajustes para elegir uno existente.",
     "openSettings": "Abrir ajustes"
   },

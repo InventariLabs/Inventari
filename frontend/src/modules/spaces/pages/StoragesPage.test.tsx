@@ -1143,7 +1143,8 @@ describe("StoragesPage — one screen", () => {
       { id: "rack", name: "Server rack", context_tag: "equipment" },
     ]);
     const original = vi.mocked(window.matchMedia).getMockImplementation()!;
-    const notice = /1 location is hidden/;
+    const notice =
+      /1 location that belongs to a module is hidden: .*Showing it here is turned off\./;
     try {
       renderPage("/inventory/locations");
       expect(await screen.findByText(notice)).toBeInTheDocument();

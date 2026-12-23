@@ -9,10 +9,10 @@
   "hidden": {
     "title": "Certains emplacements sont masqués",
     "description": "Les emplacements qui appartiennent à un module n'apparaissent pas dans ces listes tant que « Données des modules dans les listes générales » est désactivé. Activez l'option dans les paramètres pour tout voir dans une seule liste.",
-    "inlineCount_one": "{{count}} emplacement est masqué, car « Données des modules dans les listes générales » est désactivé.",
-    "inlineCount_other": "{{count}} emplacements sont masqués, car « Données des modules dans les listes générales » est désactivé.",
-    "inlineCountNamed_one": "{{count}} emplacement est masqué, car « Données des modules dans les listes générales » est désactivé: {{places}}.",
-    "inlineCountNamed_other": "{{count}} emplacements sont masqués, car « Données des modules dans les listes générales » est désactivé: {{places}}.",
+    "inlineCount_one": "{{count}} emplacement d'un module est masqué, car son affichage ici est désactivé.",
+    "inlineCount_other": "{{count}} emplacements de modules sont masqués, car leur affichage ici est désactivé.",
+    "inlineCountNamed_one": "{{count}} emplacement d'un module est masqué : {{places}}. Son affichage ici est désactivé.",
+    "inlineCountNamed_other": "{{count}} emplacements de modules sont masqués : {{places}}. Leur affichage ici est désactivé.",
     "fieldHint": "Vos emplacements appartiennent à un module et n'apparaissent pas dans les listes générales. Créez-en un nouveau ici, ou activez « Données des modules dans les listes générales » dans les paramètres pour en choisir un existant.",
     "openSettings": "Ouvrir les paramètres"
   },

@@ -90,6 +90,7 @@
     "create_first": "Add your first template",
     "name": "Name",
     "type": "Type",
+    "typeUnknown": "Unknown document type",
     "html_body": "HTML Body",
     "placeholders": "Placeholders",
     "set_default": "Set as default template",

@@ -179,21 +179,21 @@
   },
   "reconciliation": {
     "title": "Rapprochement des stocks",
-    "subtitle_one": "Vérifié à l'instant : {{count}} au total. L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
-    "subtitle_other": "Vérifié à l'instant : {{count}} au total. L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
-    "tableCaption": "Les deux comparaisons de paires et ce qu’elles ont trouvé",
-    "expectedGap": "Un écart qui reste le même est normal ; celui qui inquiète est celui qui grandit.",
+    "subtitle_one": "Dernière vérification : {{when}} ({{count}} au total). L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
+    "subtitle_other": "Dernière vérification : {{when}} ({{count}} au total). L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
+    "tableCaption": "Les deux comparaisons et ce qu’elles ont trouvé",
+    "expectedGap": "Un écart qui reste le même est normal ; celui qui inquiète est celui qui grandit. L'écart total additionne pièces, kilogrammes et autres unités : il ne montre donc que l'évolution.",
     "columns": {
       "pair": "Comparaison",
-      "count": "Divergences",
-      "total": "Écart, toutes unités additionnées"
+      "count": "Résultat",
+      "total": "Écart total"
     },
     "pairs": {
       "quantMove": {
         "name": "Étagère vs journal des mouvements",
-        "meaning": "Si tout ce qui est entré et sorti donne bien ce qui est en stock.",
-        "count_one": "{{count}} couple produit–emplacement",
-        "count_other": "{{count}} couples produit–emplacement"
+        "meaning": "Si, pour chaque produit dans chaque emplacement, tout ce qui est entré et sorti donne bien ce qui est en stock.",
+        "count_one": "{{count}} écart",
+        "count_other": "{{count}} écarts"
       },
       "layerQuant": {
         "name": "Historique des coûts vs étagère",
@@ -202,7 +202,7 @@
         "count_other": "{{count}} produits"
       }
     },
-    "previousLine": "Mesure précédente ({{when}}) : {{howMany}} · écart {{howMuch}}",
+    "previousLine": "Mesure précédente ({{when}}) : {{howMany}} · écart total {{howMuch}}",
     "grown": "en hausse",
     "shrunk": "en baisse",
     "standing": "stable",

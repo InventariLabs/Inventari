@@ -63,8 +63,11 @@ const signOf = (delta: number): number => (delta > 0 ? 1 : delta < 0 ? -1 : 0);
  */
 export default function StockReconciliationPanel({
   data,
+  checkedAt,
 }: {
   data: Reconciliation;
+  /** When the figures were read, in epoch milliseconds. */
+  checkedAt: number;
 }) {
   const { t } = useTranslation(["stats", "common"]);
   // Three columns do not fit a phone: the text column was a few words wide and
@@ -154,6 +157,7 @@ export default function StockReconciliationPanel({
             <p className="text-sm text-on-secondary mt-1">
               {t("stats:reconciliation.subtitle", {
                 count: data.items_scanned,
+                when: formatDateTime(new Date(checkedAt).toISOString()),
               })}
             </p>
           </div>

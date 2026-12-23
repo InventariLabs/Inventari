@@ -117,8 +117,8 @@
     "title": "Some products are hidden",
     "description": "Products that belong to a module stay out of this list while \"Module data in general lists\" is off. Turn it on in Settings to see everything in one list.",
     "openSettings": "Open settings",
-    "inlineCount_one": "{{count}} record is hidden while “Module data in general lists” is off.",
-    "inlineCount_other": "{{count}} records are hidden while “Module data in general lists” is off."
+    "inlineCount_one": "{{count}} record that belongs to a module is hidden, because showing it here is turned off.",
+    "inlineCount_other": "{{count}} records that belong to modules are hidden, because showing them here is turned off."
   },
   "actions": {
     "edit": "Edit",
@@ -242,7 +242,7 @@
       }
     },
     "grocyMove": {
-      "pickBody": "Grocy keeps everything it knows in one file, grocy.db, in its data folder. In a Docker installation that folder is the volume mounted at /config/data or /var/www/data. Copy the file while Grocy is stopped, or take it from a Grocy backup.",
+      "pickBody": "The file is in Grocy's data folder. Copy it while Grocy is stopped, or take it from a Grocy backup.",
       "inFile": "In this file",
       "counts": {
         "products": "Products",

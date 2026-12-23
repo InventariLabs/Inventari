@@ -117,8 +117,8 @@
     "title": "Certains produits sont masqués",
     "description": "Les produits qui appartiennent à un module n'apparaissent pas dans cette liste tant que « Données des modules dans les listes générales » est désactivé. Activez l'option dans les paramètres pour tout voir dans une seule liste.",
     "openSettings": "Ouvrir les paramètres",
-    "inlineCount_one": "{{count}} enregistrement est masqué, car « Données des modules dans les listes générales » est désactivé.",
-    "inlineCount_other": "{{count}} enregistrements sont masqués, car « Données des modules dans les listes générales » est désactivé."
+    "inlineCount_one": "{{count}} enregistrement d'un module est masqué, car son affichage ici est désactivé.",
+    "inlineCount_other": "{{count}} enregistrements de modules sont masqués, car leur affichage ici est désactivé."
   },
   "actions": {
     "edit": "Modifier",
@@ -243,7 +243,7 @@
       }
     },
     "grocyMove": {
-      "pickBody": "Grocy conserve tout dans un seul fichier, grocy.db, dans son dossier data. Dans une installation Docker, c'est le volume monté sur /config/data ou /var/www/data. Copiez le fichier pendant que Grocy est arrêté, ou prenez-le dans une sauvegarde de Grocy.",
+      "pickBody": "Le fichier se trouve dans le dossier data de Grocy. Copiez-le pendant que Grocy est arrêté, ou prenez-le dans une sauvegarde de Grocy.",
       "inFile": "Dans ce fichier",
       "counts": {
         "products": "Produits",

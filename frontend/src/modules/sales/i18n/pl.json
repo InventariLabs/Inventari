@@ -399,7 +399,7 @@
     "hint": "Miejsce, z którego po potwierdzeniu zamówienia brany jest towar.",
     "dispatch": "Skąd wydać towar",
     "saved": "Zapisano, skąd wydawać towar",
-    "default": "Domyślne magazynu",
+    "default": "Domyślne miejsce magazynu",
     "choose": "Wybierz miejsce"
   },
   "partner": {

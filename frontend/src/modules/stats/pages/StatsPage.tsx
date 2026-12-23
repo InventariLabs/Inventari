@@ -142,6 +142,7 @@ export default function StatsPage() {
 
   const {
     data: reconciliation,
+    dataUpdatedAt: reconciliationCheckedAt,
     isLoading: isLoadingReconciliation,
     error: reconciliationError,
     refetch: refetchReconciliation,
@@ -297,7 +298,12 @@ export default function StatsPage() {
               onRetry={() => refetchReconciliation()}
             />
           )}
-          {reconciliation && <StockReconciliationPanel data={reconciliation} />}
+          {reconciliation && (
+            <StockReconciliationPanel
+              data={reconciliation}
+              checkedAt={reconciliationCheckedAt}
+            />
+          )}
         </div>
       )}
 

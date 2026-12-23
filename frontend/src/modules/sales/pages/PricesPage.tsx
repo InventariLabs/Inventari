@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Printer, SearchX } from "lucide-react";
+import { Printer, Search, SearchX } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -182,7 +182,10 @@ export default function PricesPage() {
           )
         ) : null}
         <Input
-          label={t("prices.search")}
+          type="search"
+          aria-label={t("prices.search")}
+          placeholder={t("prices.search")}
+          leftIcon={<Search size={16} />}
           value={search}
           maxLength={100}
           onChange={(event) => {

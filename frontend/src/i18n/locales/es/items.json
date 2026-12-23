@@ -117,8 +117,8 @@
     "title": "Algunos productos están ocultos",
     "description": "Los productos que pertenecen a un módulo no aparecen en esta lista mientras \"Datos de módulos en las listas generales\" esté desactivado. Actívalo en Ajustes para ver todo en una sola lista.",
     "openSettings": "Abrir ajustes",
-    "inlineCount_one": "{{count}} registro está oculto, porque «Datos de módulos en las listas generales» está desactivado.",
-    "inlineCount_other": "{{count}} registros están ocultos, porque «Datos de módulos en las listas generales» está desactivado."
+    "inlineCount_one": "{{count}} registro de un módulo está oculto porque mostrarlo aquí está desactivado.",
+    "inlineCount_other": "{{count}} registros de módulos están ocultos porque mostrarlos aquí está desactivado."
   },
   "actions": {
     "edit": "Editar",
@@ -243,7 +243,7 @@
       }
     },
     "grocyMove": {
-      "pickBody": "Grocy guarda todo en un solo archivo, grocy.db, en su carpeta data. En una instalación con Docker es el volumen montado en /config/data o /var/www/data. Copia el archivo con Grocy detenido o tómalo de una copia de seguridad de Grocy.",
+      "pickBody": "El archivo está en la carpeta data de Grocy. Cópialo con Grocy detenido o tómalo de una copia de seguridad de Grocy.",
       "inFile": "En este archivo",
       "counts": {
         "products": "Productos",

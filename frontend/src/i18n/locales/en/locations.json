@@ -9,10 +9,10 @@
   "hidden": {
     "title": "Some locations are hidden",
     "description": "Locations that belong to a module stay out of these lists while \"Module data in general lists\" is off. Turn it on in Settings to see everything in one list.",
-    "inlineCount_one": "{{count}} location is hidden while “Module data in general lists” is off.",
-    "inlineCount_other": "{{count}} locations are hidden while “Module data in general lists” is off.",
-    "inlineCountNamed_one": "{{count}} location is hidden while “Module data in general lists” is off: {{places}}.",
-    "inlineCountNamed_other": "{{count}} locations are hidden while “Module data in general lists” is off: {{places}}.",
+    "inlineCount_one": "{{count}} location that belongs to a module is hidden, because showing it here is turned off.",
+    "inlineCount_other": "{{count}} locations that belong to modules are hidden, because showing them here is turned off.",
+    "inlineCountNamed_one": "{{count}} location that belongs to a module is hidden: {{places}}. Showing it here is turned off.",
+    "inlineCountNamed_other": "{{count}} locations that belong to modules are hidden: {{places}}. Showing them here is turned off.",
     "fieldHint": "Your locations belong to a module and stay out of general lists. Create a new one here, or turn on \"Module data in general lists\" in Settings to pick an existing one.",
     "openSettings": "Open settings"
   },

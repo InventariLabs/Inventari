@@ -15,8 +15,8 @@
     "description_one": "{{count}} Kategorie gehört zu einem Modul und erscheint nicht in dieser Liste, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "description_other": "{{count}} Kategorien gehören zu einem Modul und erscheinen nicht in dieser Liste, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "openSettings": "Einstellungen öffnen",
-    "inlineCount_one": "{{count}} Kategorie ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
-    "inlineCount_other": "{{count}} Kategorien sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist."
+    "inlineCount_one": "{{count}} Kategorie aus einem Modul ist ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist.",
+    "inlineCount_other": "{{count}} Kategorien aus Modulen sind ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist."
   },
   "modal": {
     "titleAdd": "Neue Kategorie hinzufügen",

@@ -54,6 +54,9 @@ const PICK_LIST = "PICK_LIST";
 /** The template types that are not document types. */
 const OWN_TYPES = [PACKING_SLIP, PICK_LIST];
 
+/** The layout families older copies of the built-ins still carry. */
+const LEGACY_TYPES = ["STANDARD", "PL_PZ"];
+
 /** The localized description of each document placeholder token. */
 const PLACEHOLDER_DESCRIPTIONS = [
   {
@@ -544,23 +547,11 @@ export default function DocumentsTemplatesPage() {
               label: TYPE_LABELS[value],
             })),
             // A legacy copy of a built-in carries a layout-family type the
-            // seven document types don't include. The editor must still
-            // offer it: a select whose options lack the current value
-            // renders its first option instead, and saving through that
-            // shown value silently rewrote the template's type.
-            ...(editingTemplate?.document_type &&
-            !([...TEMPLATE_TYPES, ...OWN_TYPES] as string[]).includes(
-              editingTemplate.document_type,
-            )
-              ? [
-                  {
-                    value: editingTemplate.document_type,
-                    label:
-                      TYPE_LABELS[editingTemplate.document_type] ??
-                      editingTemplate.document_type,
-                  },
-                ]
-              : []),
+            // document types don't include. The editor offers it by name; a
+            // type with no name here gets the editor's own option.
+            ...LEGACY_TYPES.filter(
+              (value) => value === editingTemplate?.document_type,
+            ).map((value) => ({ value, label: TYPE_LABELS[value] })),
           ]}
           onClose={() => setEditorOpen(false)}
           i18nNamespace="warehouse"

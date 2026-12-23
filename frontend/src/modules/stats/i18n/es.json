@@ -179,21 +179,21 @@
   },
   "reconciliation": {
     "title": "Conciliación de existencias",
-    "subtitle_one": "Comprobado ahora mismo: {{count}} en total. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
-    "subtitle_other": "Comprobado ahora mismo: {{count}} en total. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
-    "tableCaption": "Las dos comparaciones de pares y lo que encontró cada una",
-    "expectedGap": "Una diferencia que no cambia es normal; la que preocupa es la que crece.",
+    "subtitle_one": "Última comprobación: {{when}} ({{count}} en total). También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
+    "subtitle_other": "Última comprobación: {{when}} ({{count}} en total). También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
+    "tableCaption": "Las dos comparaciones y lo que encontró cada una",
+    "expectedGap": "Una diferencia que no cambia es normal; la que preocupa es la que crece. La diferencia total suma piezas, kilogramos y otras unidades, así que solo muestra el cambio.",
     "columns": {
       "pair": "Comparación",
-      "count": "Discrepancias",
-      "total": "Diferencia, unidades distintas sumadas"
+      "count": "Resultado",
+      "total": "Diferencia total"
     },
     "pairs": {
       "quantMove": {
         "name": "Estante vs libro de movimientos",
-        "meaning": "Si todo lo que ha entrado y salido suma lo que hay en existencias.",
-        "count_one": "{{count}} par producto–ubicación",
-        "count_other": "{{count}} pares producto–ubicación"
+        "meaning": "Si, para cada producto en cada ubicación, todo lo que ha entrado y salido suma lo que hay en existencias.",
+        "count_one": "{{count}} diferencia",
+        "count_other": "{{count}} diferencias"
       },
       "layerQuant": {
         "name": "Historial de coste vs estante",
@@ -202,7 +202,7 @@
         "count_other": "{{count}} productos"
       }
     },
-    "previousLine": "Medición anterior ({{when}}): {{howMany}} · diferencia {{howMuch}}",
+    "previousLine": "Medición anterior ({{when}}): {{howMany}} · diferencia total {{howMuch}}",
     "grown": "creció",
     "shrunk": "bajó",
     "standing": "se mantiene",

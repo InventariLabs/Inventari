@@ -3,6 +3,7 @@ import { withLanguage } from "@/test/mocks/i18n";
 import { mockPhoneViewport } from "@/test/viewport";
 import { render, screen, within } from "@testing-library/react";
 import StockReconciliationPanel from "./StockReconciliationPanel";
+import { formatDateTime } from "@/utils/formatters";
 import type { Reconciliation } from "../types/analytics";
 
 /**
@@ -19,8 +20,15 @@ const base: Reconciliation = {
   layer_quant_drift_total: "0.000",
 };
 
+const CHECKED_AT = Date.UTC(2026, 8, 21, 12, 34);
+
 function renderPanel(data: Partial<Reconciliation> = {}) {
-  return render(<StockReconciliationPanel data={{ ...base, ...data }} />);
+  return render(
+    <StockReconciliationPanel
+      data={{ ...base, ...data }}
+      checkedAt={CHECKED_AT}
+    />,
+  );
 }
 
 describe("StockReconciliationPanel", () => {
@@ -83,9 +91,15 @@ describe("StockReconciliationPanel", () => {
     }
   });
 
-  it("says how much was read to reach the figures", () => {
+  it("says when the figures were read, and how much was read for them", () => {
     renderPanel({ items_scanned: 11 });
-    expect(screen.getByText(/just now: 11 in all/)).toBeInTheDocument();
+    const when = formatDateTime(new Date(CHECKED_AT).toISOString());
+    expect(when).toMatch(/34/);
+    expect(
+      screen.getByText((text) =>
+        text.startsWith(`Last checked: ${when} (11 in all).`),
+      ),
+    ).toBeInTheDocument();
   });
 
   it("prints a dash for a pair the server did not measure", () => {
@@ -134,14 +148,17 @@ describe("StockReconciliationPanel", () => {
       },
     });
 
-    expect(screen.getByText("7 product-location pairs")).toBeInTheDocument();
+    expect(screen.getByText("7 differences")).toBeInTheDocument();
     expect(screen.getByText("1 product")).toBeInTheDocument();
     expect(screen.getByTestId("previous-quantMove")).toHaveTextContent(
-      "3 product-location pairs · gap 2",
+      "3 differences · total gap 2",
     );
     expect(
-      screen.getByRole("columnheader", { name: /all units added up/ }),
+      screen.getByRole("columnheader", { name: "Total gap" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/adds up pieces, kilograms and other units/),
+    ).toHaveLength(2);
   });
 
   it("puts the watched pairs beside their previous measurement", () => {
@@ -216,16 +233,14 @@ describe("StockReconciliationPanel", () => {
     // placeholder rather than the agreement it is.
     renderPanel();
 
-    expect(screen.getByText(/Checked just now/)).toBeInTheDocument();
+    expect(screen.getByText(/Last checked:/)).toBeInTheDocument();
     expect(
       screen.queryByText(/No previous measurement/),
     ).not.toBeInTheDocument();
     const ledger = screen
       .getByText("The shelf vs the movement ledger")
       .closest("tr") as HTMLElement;
-    expect(
-      within(ledger).getByText("0 product-location pairs"),
-    ).toBeInTheDocument();
+    expect(within(ledger).getByText("0 differences")).toBeInTheDocument();
     expect(within(ledger).getByText("0")).toBeInTheDocument();
   });
 
