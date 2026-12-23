@@ -4348,6 +4348,27 @@ describe("ReceiveGoodsPage", () => {
       expect(over.getByLabelText("Lot")).toHaveValue("LOT-8");
     });
 
+    it("asks anew for a pack of an unknown product that differs only by date", async () => {
+      state.search.mockResolvedValue([]);
+      const years = [expiryYear, expiryYear + 1];
+      for (const year of years) {
+        state.readGs1.mockResolvedValueOnce({
+          product_code: "9506000134352",
+          batch_number: null,
+          expiry_date: `${year}-12-31`,
+        });
+      }
+      renderPage();
+      const { dialog, read } = await openCamera();
+
+      for (const year of years) {
+        await read(`]d2010950600013435217${year % 100}1231`);
+        expect(within(dialog).getByLabelText("Expiry")).toHaveTextContent(
+          String(year),
+        );
+      }
+    });
+
     it("adds a product by name, from the bar and again from the list", async () => {
       const user = userEvent.setup();
       renderPage();
