@@ -262,7 +262,7 @@ describe("StatsPage", () => {
       await screen.findByRole("link", { name: /module settings/i });
       // The nav is drawn again as the page's reads settle, so the links are
       // read from what stands once the tabs are there, not from the first draw.
-      const overview = await screen.findByRole("link", { name: /overview/i });
+      const overview = await screen.findByRole("link", { name: "Overview" });
       const settings = screen.getByRole("link", { name: /module settings/i });
       const track = overview.parentElement as HTMLElement;
       expect(track.className).toContain("flex-wrap");
@@ -275,7 +275,7 @@ describe("StatsPage", () => {
     it("hides the tab icons on a phone so every tab name fits", async () => {
       render(<StatsPage />, { wrapper: Wrapper });
 
-      const overview = await screen.findByRole("link", { name: /overview/i });
+      const overview = await screen.findByRole("link", { name: "Overview" });
       const reconciliation = screen.getByRole("link", {
         name: /reconciliation/i,
       });
