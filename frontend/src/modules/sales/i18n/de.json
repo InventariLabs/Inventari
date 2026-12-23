@@ -363,6 +363,7 @@
     "priceOf": "Preis von {{name}}",
     "saved": "Preis von {{name}} gespeichert",
     "removed": "Preis von {{name}} entfernt",
+    "unreadable": "Preis von {{name}} nicht gespeichert: „{{typed}}“ ist nicht lesbar. So eingeben: {{example}}.",
     "lists": {
       "title": "Preislisten",
       "hint": "Eine Liste gibt eigene Preise, auch günstiger ab einer Menge, oder einen Prozentsatz auf den Basispreis.",

@@ -544,12 +544,17 @@ function PriceCell({
         line.price === null || line.price === undefined || line.price === ""
           ? null
           : Number(line.price);
-      if (
-        Number.isNaN(Number(price)) ||
-        (stored !== null && Number(price) === stored)
-      ) {
+      if (Number.isNaN(Number(price))) {
+        toast.error(
+          t("prices.unreadable", {
+            name: line.name,
+            typed: text.trim(),
+            example: moneyForInput(1200.5),
+          }),
+        );
         return;
       }
+      if (stored !== null && Number(price) === stored) return;
       if (scope === "base") {
         await setBase.mutateAsync({
           productId,

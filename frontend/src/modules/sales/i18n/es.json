@@ -363,6 +363,7 @@
     "priceOf": "Precio de {{name}}",
     "saved": "Precio de {{name}} guardado",
     "removed": "Precio de {{name}} eliminado",
+    "unreadable": "Precio de {{name}} no guardado: no se pudo leer «{{typed}}». Escríbelo así: {{example}}.",
     "lists": {
       "title": "Listas de precios",
       "hint": "Una lista da sus precios, más bajos desde una cantidad, o un porcentaje sobre el precio base.",
