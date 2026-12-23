@@ -138,7 +138,9 @@ describe("ModuleDataVisibilitySettings", () => {
     mockOrg({});
     renderSettings();
 
-    const description = await screen.findByText(/stays out of the general/);
+    const description = await screen.findByText(
+      /keep their own products and locations/,
+    );
     expect(description.textContent).not.toMatch(/Inventory|Miejsc|Sprzęt/);
   });
 

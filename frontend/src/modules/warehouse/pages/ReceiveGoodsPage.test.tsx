@@ -2449,7 +2449,7 @@ describe("ReceiveGoodsPage", () => {
     await user.selectOptions(screen.getByLabelText("From"), "partner-1");
     await screen.findByText("Jasmine Rice");
     await user.click(
-      screen.getByRole("button", { name: "Damaged or on hold" }),
+      screen.getByRole("button", { name: "Mark as damaged or on hold" }),
     );
     await user.type(
       screen.getByRole("textbox", {

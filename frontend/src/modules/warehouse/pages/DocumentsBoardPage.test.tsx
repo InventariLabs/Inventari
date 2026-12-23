@@ -325,8 +325,9 @@ describe("DocumentsBoardPage", () => {
     serve([card({ key: "document:a", source_id: "a", subject: "Alpha" })]);
 
     render(<DocumentsBoardPage />);
+    expect(screen.getByText("Person")).toBeVisible();
     await user.selectOptions(
-      screen.getByRole("combobox", { name: /Give to someone/ }),
+      screen.getByRole("combobox", { name: /^Person: / }),
       "user-marek",
     );
 

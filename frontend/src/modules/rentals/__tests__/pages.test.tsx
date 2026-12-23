@@ -16,6 +16,7 @@ import { server } from "@/test/mocks/server";
 import { formatDateInZone } from "@/utils/formatters";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
+import { settle } from "@/test/time";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
   PageHeaderContext,
@@ -530,6 +531,63 @@ describe("rentals screens", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("names the hours kept free only where the organization has set any", async () => {
+    server.use(
+      http.get("/api/v1/rentals/buffer-rules", () =>
+        HttpResponse.json([
+          {
+            id: "rule-1",
+            model: "Projektor 4K",
+            category_code: null,
+            category_name: null,
+            hours_before: 2,
+            hours_after: 4,
+          },
+        ]),
+      ),
+    );
+    renderPage(<NewBookingPage />);
+
+    expect(
+      await screen.findByText(
+        "Time kept free around bookings: Projektor 4K: 2 h before · 4 h after",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about kept-free time where none is set", async () => {
+    let answered = 0;
+    server.use(
+      http.get("/api/v1/rentals/buffer-rules", () => {
+        answered += 1;
+        return HttpResponse.json([]);
+      }),
+    );
+    renderPage(<NewBookingPage />);
+
+    await screen.findByLabelText("Partner");
+    // The sentence is also missing while the rules are on their way.
+    await waitFor(() => expect(answered).toBeGreaterThan(0));
+    await settle();
+    expect(screen.queryByText(/kept free|buffer/i)).not.toBeInTheDocument();
+  });
+
+  it("says the kept-free hours did not load instead of leaving them out", async () => {
+    server.use(
+      http.get(
+        "/api/v1/rentals/buffer-rules",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    renderPage(<NewBookingPage />);
+
+    expect(
+      await screen.findByText(
+        "Could not load the hours kept free around bookings.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("a permission refusal from the check is not offered as a retry", async () => {
     server.use(
       http.post("/api/v1/rentals/bookings/check", () =>
@@ -567,7 +625,7 @@ describe("rentals screens", () => {
     ).toBeGreaterThan(0);
     expect(screen.getByText(/3 units/)).toBeInTheDocument();
     expect(
-      screen.getByText(/The "any unit" row is a booking for a model/),
+      screen.getByText(/“Any unit” is a booking for a model/),
     ).toBeInTheDocument();
   });
 
@@ -584,7 +642,7 @@ describe("rentals screens", () => {
     renderPage(<CalendarPage />);
     await screen.findAllByText("Projektor 4K");
     expect(
-      screen.queryByText(/The "any unit" row is a booking for a model/),
+      screen.queryByText(/“Any unit” is a booking for a model/),
     ).not.toBeInTheDocument();
   });
 

@@ -232,7 +232,7 @@ describe("StorageTree — branches that have not been read yet", () => {
     expect(onToggle).toHaveBeenCalledWith("wh");
   });
 
-  it("names the unit of the badge: records here and below, not sublocations", () => {
+  it("names what the badge counts: what is here and below, not sublocations", () => {
     render(
       <StorageTree
         nodes={[
@@ -259,9 +259,9 @@ describe("StorageTree — branches that have not been read yet", () => {
       />,
     );
 
-    expect(
-      screen.getByTitle("40 records here and in sublocations"),
-    ).toHaveTextContent("40");
+    expect(screen.getByTitle("40 here and in sublocations")).toHaveTextContent(
+      "40",
+    );
   });
 });
 

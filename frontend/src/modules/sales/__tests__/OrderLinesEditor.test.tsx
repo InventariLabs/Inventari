@@ -57,7 +57,7 @@ describe("the order lines editor", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     expect(
-      await screen.findByText("Type a name, SKU or barcode"),
+      await screen.findByText("Type a name, code or barcode"),
     ).toBeInTheDocument();
     expect(screen.queryByText("No such product")).not.toBeInTheDocument();
 
@@ -67,7 +67,7 @@ describe("the order lines editor", () => {
       ),
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "nothing",
     );
     expect(await screen.findByText("No such product")).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("the order lines editor", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "syrup",
     );
     await screen.findByText("Raspberry syrup");
@@ -111,7 +111,7 @@ describe("the order lines editor", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "5901234123457",
     );
     await user.keyboard("{Enter}");
@@ -176,14 +176,14 @@ describe("the order lines editor", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "raspberry",
     );
     await user.click(
       await screen.findByRole("button", { name: /Raspberry syrup/ }),
     );
 
-    const price = await screen.findByLabelText("Net price");
+    const price = await screen.findByLabelText("Price before tax");
     // The product pick moves the focus to the quantity; let that finish
     // before this test types somewhere else.
     await waitFor(() =>
@@ -218,10 +218,12 @@ describe("the order lines editor", () => {
     const productRow = row as HTMLElement;
     expect(productRow).toHaveClass("field-row");
     expect(productRow).not.toHaveClass("items-end");
-    expect(within(productRow).getByText("Net price")).toBeInTheDocument();
+    expect(
+      within(productRow).getByText("Price before tax"),
+    ).toBeInTheDocument();
     expect(within(productRow).getByText(/11[.,]50/)).toBeInTheDocument();
     expect(
-      within(productRow).queryByLabelText("Net price"),
+      within(productRow).queryByLabelText("Price before tax"),
     ).not.toBeInTheDocument();
     const fields = within(productRow)
       .getByLabelText("Quantity")
@@ -276,7 +278,7 @@ describe("the order lines editor", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "raspberry",
     );
     await user.click(
@@ -286,7 +288,9 @@ describe("the order lines editor", () => {
     // The base price is in the organization's currency and does not price a
     // euro order: the picker asked for euros and the line takes a typed price.
     expect(asked).toBe("EUR");
-    expect(await screen.findByLabelText("Net price")).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText("Price before tax"),
+    ).toBeInTheDocument();
   });
 
   it("gives the net price the whole width on a narrow line so the currency does not cover it", () => {
@@ -300,7 +304,7 @@ describe("the order lines editor", () => {
       />,
     );
 
-    const price = screen.getByLabelText("Net price");
+    const price = screen.getByLabelText("Price before tax");
     expect(price.parentElement).toHaveTextContent("EUR");
     expect(price.closest(".grid")).toHaveClass("grid-cols-1");
   });
@@ -318,7 +322,7 @@ describe("the order lines editor", () => {
 
       await user.click(screen.getByRole("combobox", { name: "Produkt" }));
       await user.type(
-        screen.getByRole("textbox", { name: "Nazwa, SKU lub kod kreskowy" }),
+        screen.getByRole("textbox", { name: "Nazwa, kod lub kod kreskowy" }),
         "raspberry",
       );
       expect(await screen.findByText(/SYR-1 · 8,50\s*USD/)).toBeInTheDocument();
@@ -377,7 +381,7 @@ describe("the order lines editor on a wide screen", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "5901234123457",
     );
     await user.keyboard("{Enter}");

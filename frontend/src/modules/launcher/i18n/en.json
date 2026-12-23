@@ -39,7 +39,7 @@
     "diffSubtitle": "From {{from}} to {{to}}",
     "diffEnable": "Enable",
     "diffDisable": "Disable",
-    "diffCascade": "Cascade disable",
+    "diffCascade": "Also switch off",
     "diffUnchanged": "Unchanged",
     "diffConfig": "Reset settings for",
     "confirmTitle": "Switch to {{name}}?",
@@ -50,7 +50,7 @@
     "confirmReapply": "Run setup again",
     "previewLoading": "Calculating changes…",
     "diffManualKept": "Kept (added manually)",
-    "diffCascadeHint": "Disabled because they require a removed module",
+    "diffCascadeHint": "They need a module that will be switched off",
     "diffConfigHint": "The workspace mode's defaults will overwrite current settings",
     "confirmConfigHint": "The workspace mode's defaults will overwrite current settings, and switching back does not bring them back",
     "renumberOffer": "Your locations keep their codes and stickers. For codes that read like A-02-01, choose Renumber by template under Warehouse → Codes and labels; old stickers keep scanning."

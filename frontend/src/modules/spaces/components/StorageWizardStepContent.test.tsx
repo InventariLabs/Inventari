@@ -22,6 +22,10 @@ const baseProps: StepContentProps = {
   hasParents: false,
   filteredParentSuggestions: [],
   locationSuggestions: [],
+  examples: {
+    zones: ["Kitchen", "Pantry", "Garage"],
+    locations: ["Fridge", "Freezer"],
+  },
   parentInputRef: { current: null } as React.RefObject<HTMLInputElement>,
   locationInputRef: { current: null } as React.RefObject<HTMLInputElement>,
   showAdvanced: false,
@@ -120,9 +124,17 @@ describe("StorageWizardStepContent — step 1 copy", () => {
     });
 
     expect(screen.queryByText(/your first location/i)).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/name the location you are adding/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/or name a new one/i)).toBeInTheDocument();
+  });
+
+  it("gives its examples in the organization's own words", () => {
+    renderStep({ step: 1, parentName: "" });
+
+    expect(screen.getByText(/e\.g\. Kitchen, Pantry\./)).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveAttribute(
+      "placeholder",
+      "e.g. Kitchen",
+    );
   });
 });
 

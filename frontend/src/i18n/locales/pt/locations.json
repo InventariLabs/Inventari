@@ -210,18 +210,18 @@
   },
   "onboarding": {
     "step1Title": "Onde você guarda suas coisas?",
-    "step1Desc": "Comece dando nome ao seu primeiro local — ex.: Câmara fria, Recebimento.",
-    "step1Placeholder": "ex.: Câmara fria",
+    "step1Desc": "Comece dando nome ao seu primeiro local — ex.: {{examples}}.",
+    "step1Placeholder": "ex.: {{example}}",
     "step2Title": "O que há dentro deste local?",
-    "step2Desc": "ex.: Prateleira A, Doca 3, Armário 1",
-    "step2Placeholder": "ex.: Prateleira A",
+    "step2Desc": "ex.: {{examples}}",
+    "step2Placeholder": "ex.: {{example}}",
     "suggestionsLabel": "Sugestões",
     "step3Title": "Como controlar os produtos aqui?",
     "done": "Concluir",
     "next": "Avançar",
     "back": "Voltar",
-    "parentLabel": "Local existente",
-    "newLocation": "Novo local",
+    "parentLabel": "Dentro de um local existente",
+    "newLocation": "Ou um novo local",
     "typeOrSelect": "Digite ou selecione",
     "trackingFieldsLabel": "Você vai controlar",
     "onlyLocation": "o que há aqui e quanto",
@@ -235,7 +235,7 @@
     "labelCodeLabel": "Código da etiqueta",
     "storageTypeLabel": "Tipo de local",
     "storageTypeNone": "Nenhum (campos personalizados)",
-    "step1DescMore": "Dê nome ao local que você está adicionando — ex.: Câmara fria, Recebimento.",
+    "step1DescMore": "Escolha o local onde adicionar, ou dê nome a um novo — ex.: {{examples}}.",
     "parentPlaceholder": "Escolha um local"
   },
   "edit": {
@@ -298,14 +298,14 @@
     "archive": "Arquivar…"
   },
   "card": {
-    "unit_one": "registro",
-    "unit_other": "registros"
+    "unit_one": "aqui e dentro",
+    "unit_other": "aqui e dentro"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sublocal",
     "sublocationCount_other": "{{count}} sublocais",
-    "recordsInside_one": "{{count}} registro aqui e nos sublocais",
-    "recordsInside_other": "{{count}} registros aqui e nos sublocais"
+    "recordsInside_one": "{{count}} aqui e nos sublocais",
+    "recordsInside_other": "{{count}} aqui e nos sublocais"
   },
   "stats": {},
   "storageNotFound": "Local não encontrado",
@@ -393,7 +393,7 @@
     "code": "Código",
     "type": "Tipo",
     "inside": "Dentro",
-    "products": "Registros"
+    "products": "O que há aqui"
   },
   "products": {
     "includeInside": "Incluir locais dentro",

@@ -103,7 +103,7 @@
       "productDescriptionEverywhere": "Przyjęcia, wydania i przesunięcia tego produktu pojawią się tutaj, gdziekolwiek się odbyły."
     },
     "tab": "Ruchy",
-    "itemCaption": "Ruchy tego produktu w miejscu {{location}}. Dwa rekordy tego samego produktu w jednym miejscu mają wspólne wiersze.",
+    "itemCaption": "Ruchy całego zapasu tego produktu w miejscu {{location}}.",
     "thisLocation": "tego miejsca",
     "seeProductEverywhere": "Ten produkt wszędzie",
     "locationHeading": "Historia ruchów",
@@ -117,7 +117,7 @@
     "movements_other": "ruchu",
     "movedWith": "Przeniesione razem z: {{name}}",
     "topLevel": "Najwyższy poziom",
-    "itemCaptionEverywhere": "Ruchy tego produktu we wszystkich miejscach. Rekord stoi w miejscu systemowym, które nie ma własnych ruchów."
+    "itemCaptionEverywhere": "Ruchy tego produktu we wszystkich miejscach."
   },
   "lot": {
     "pageTitle": "Partia",
@@ -279,7 +279,7 @@
     "workInProgress": "Produkcja w toku",
     "caption": "Stan magazynu {{organization}} na {{date}}",
     "completeFrom": "Rejestr ruchów zaczyna się {{date}}. Nic wcześniejszego nie jest znane — i nie jest zerem.",
-    "noValueSource": "Nie ma historii kosztów, więc wartość nie jest podawana. Cena zakupu to pole w formularzu dzisiaj; nie powie, ile półka była warta miesiąc temu.",
+    "noValueSource": "Widać tylko ilości: Inventari nie przechowuje, ile zapas kosztował w minionych dniach. Aby zobaczyć dzisiejszą wartość, wpisz ceny zakupu przy zapasie i otwórz Statystyki.",
     "wholeStockOnly": "Wartości są podawane tylko dla całego magazynu. Wybierz „Wszędzie”, aby je zobaczyć.",
     "excludedCurrency_one": "{{count}} wiersz pominięty w sumie: wyceniony w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
     "excludedCurrency_few": "{{count}} wiersze pominięte w sumie: wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}).",

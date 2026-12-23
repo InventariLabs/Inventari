@@ -692,7 +692,7 @@ describe("DocumentDetailPage — a member is told what only a manager can do", (
     renderPage();
 
     expect(
-      screen.getByText(/Cancelling a confirmed document releases the stock/),
+      screen.getByText(/Cancelling this document releases the stock/),
     ).toBeVisible();
   });
 

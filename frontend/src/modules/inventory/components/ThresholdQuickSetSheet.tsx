@@ -185,7 +185,7 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
         )}
 
         {coversWholeProduct && (
-          <p className="text-[10px] text-on-muted leading-snug">
+          <p className="text-xs text-on-muted leading-snug">
             {t("threshold.scopeNote")}
           </p>
         )}

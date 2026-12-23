@@ -59,7 +59,7 @@ describe("the price lists panel", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Product" }));
     expect(
-      await screen.findByText("Type a name, SKU or barcode"),
+      await screen.findByText("Type a name, code or barcode"),
     ).toBeInTheDocument();
     expect(screen.queryByText("No such product")).not.toBeInTheDocument();
   });
@@ -107,7 +107,7 @@ describe("the price lists panel", () => {
     const user = userEvent.setup();
     render(<PriceLists canManage />);
 
-    await user.type(await screen.findByLabelText("Net price"), "12.50");
+    await user.type(await screen.findByLabelText("Price before tax"), "12.50");
     await waitFor(() =>
       expect(useFormGuardStore.getState().dirtyForm).toBe(
         "The price list form",
@@ -129,7 +129,7 @@ describe("the price lists panel", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "raspberry",
     );
     await user.click(
@@ -224,7 +224,7 @@ describe("the price lists panel", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "raspberry",
     );
     await user.click(
@@ -233,7 +233,7 @@ describe("the price lists panel", () => {
 
     const quantity = screen.getByLabelText("From quantity");
     expect(quantity.parentElement).toHaveTextContent("g");
-    const price = screen.getByLabelText("Net price");
+    const price = screen.getByLabelText("Price before tax");
     expect(price.parentElement).toHaveTextContent("EUR / g");
   });
 

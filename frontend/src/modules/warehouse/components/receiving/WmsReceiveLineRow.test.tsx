@@ -380,7 +380,7 @@ describe("WmsReceiveLineRow", () => {
     );
     await userEvent.click(screen.getByRole("combobox"));
     await userEvent.click(
-      await screen.findByRole("button", { name: /Follow the plan/ }),
+      await screen.findByRole("button", { name: /^Automatic/ }),
     );
     expect(onTargetChange).toHaveBeenLastCalledWith(pendingLine, null);
 
@@ -431,7 +431,7 @@ describe("WmsReceiveLineRow", () => {
     const rows = screen
       .getAllByRole("button")
       .map((button) => button.textContent ?? "")
-      .filter((text) => /Shelf|Overflow|Annex/.test(text));
+      .filter((text) => /^(Shelf|Overflow|Annex)/.test(text));
     expect(rows.slice(0, 3)).toEqual([
       expect.stringMatching(/^Shelf B - Low.*current/),
       expect.stringMatching(/^Shelf A - Top.*planned/),

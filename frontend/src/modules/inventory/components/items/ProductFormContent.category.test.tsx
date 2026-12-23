@@ -87,6 +87,26 @@ describe("ProductFormContent — filing a product when it is created", () => {
     expect(screen.queryByTestId("field-category_id")).not.toBeInTheDocument();
   });
 
+  it("asks for the dates before the free-text notes", () => {
+    const fields = computeFieldDefinitions({
+      selectedCategory: undefined,
+      selectedStorage: undefined,
+      uomCategoryName: null,
+    });
+    render(
+      <ProductFormContent
+        formData={{ name: "" }}
+        onChange={vi.fn()}
+        errors={{}}
+        fieldDefinitions={fields}
+      />,
+    );
+    const notes = screen.getByTestId("field-description");
+    expect(
+      notes.compareDocumentPosition(screen.getByTestId("field-expiry_date")),
+    ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  });
+
   it("keeps the expiry date visible on a category the food profile seeds", () => {
     // Every category the food_home profile seeds carries 'cold_storage' or
     // 'dry_goods' as its context, while the date fields were gated on 'food'

@@ -348,10 +348,11 @@ function when(order: PageOrder, locale: string) {
         labelKey: "orders.confirmedAt",
         at: stamp(order.confirmed_at),
       } as const;
+    // The state beside it already says what happened; the day stands alone.
     case "shipped":
     case "closed":
       return {
-        labelKey: "orders.shippedOn",
+        labelKey: "orders.endedAt",
         at: order.shipped_on ? formatDay(order.shipped_on, locale) : null,
       } as const;
     case "refused":

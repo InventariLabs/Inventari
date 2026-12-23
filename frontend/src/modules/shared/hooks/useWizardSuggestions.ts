@@ -61,6 +61,9 @@ export function useWizardSuggestions(
     (s) => !existingChildNames.has(s.toLowerCase()),
   );
   return {
+    // What a field's "e.g." names: the same words as the chips, so a home is
+    // not offered a warehouse's.
+    examples: { zones: parentSuggestions, locations: locationSuggestions },
     parentSuggestions,
     locationSuggestions: filteredLocationSuggestions,
     filteredParentSuggestions,

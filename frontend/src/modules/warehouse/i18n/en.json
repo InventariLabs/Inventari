@@ -92,7 +92,7 @@
     "expiryDate": "Expiry date",
     "showExpiryField": "Add expiry date",
     "hideExpiryField": "Hide expiry date",
-    "expiryFieldHiddenHint": "Show this only for items that really need expiry tracking.",
+    "expiryFieldHiddenHint": "Add it if the package shows a use-by date.",
     "showOptionalFields": "More fields",
     "hideOptionalFields": "Hide fields",
     "notes": "Notes",
@@ -208,8 +208,8 @@
     "complete": "Complete",
     "cancel": "Cancel",
     "cancelDocument": "Cancel document",
-    "cancelNeedsManager": "Cancelling a confirmed document releases the stock it holds — ask someone who can manage documents.",
-    "cancelNeedsManagerNothingHeld": "Only someone who can manage documents can cancel a confirmed document — ask them.",
+    "cancelNeedsManager": "Cancelling this document releases the stock it holds — ask someone who can manage documents.",
+    "cancelNeedsManagerNothingHeld": "Only someone who can manage documents can cancel this document — ask them.",
     "deleteNeedsManager": "Only the person who wrote this draft or someone who manages documents can delete it — ask them if it is a mistake. Until you apply it, it changes no stock.",
     "numberedDraftCannotBeDeleted": "This document already has its number, so it cannot be deleted — ask someone who manages documents to cancel it instead.",
     "delete": "Delete",
@@ -374,8 +374,8 @@
       "description": "Review the lines, confirm the document, and execute the stock movement."
     },
     "step3": {
-      "title": "Set up document profiles",
-      "description": "Configure presets for recurring document types and partners."
+      "title": "Adjust it to how you work",
+      "description": "Under Warehouse → Configuration you can start from a ready-made set of settings, for instance the one for your country."
     }
   },
   "errors": {
@@ -431,7 +431,7 @@
     "pdfDownloaded": "PDF downloaded",
     "approvalRequested": "Approval requested",
     "undone": "Undone — reversal {{number}} is in the history",
-    "undoPendingApproval": "Undo sent for approval — reversal {{number}} posts when it is approved"
+    "undoPendingApproval": "Undo sent for approval — the reversal posts when it is approved"
   },
   "approvalQueueLink": "View in approval queue",
   "approvalsQueue": {
@@ -606,7 +606,8 @@
       "quarantine": "A matching rule points at the quarantine location ({{rule}}) — not applied; the line goes to {{location}}"
     },
     "lineTargetLabel": "Line location",
-    "lineTargetFollowPlan": "Follow the plan",
+    "lineTargetFollowPlan": "Automatic",
+    "lineTargetFollowPlanNamed": "Automatic: {{location}}",
     "lineTargetCurrent": "current",
     "lineTargetPlanned": "planned",
     "ruleMatchKeys": {
@@ -738,8 +739,8 @@
     "typeLabels": "Document type labels",
     "defaultCurrency": "Default currency (ISO 4217)",
     "approvalWorkflow": "Approval workflow",
-    "approvalWorkflowHint": "Require approval before completing high-value or sensitive documents. The decision belongs to the \"Approve requests\" permission, not to a role name — any role carrying it, including a custom one, can approve.",
-    "approvalHowItWorks": "These settings decide what needs approval: a type listed below, or a net value above the threshold. The document workflow decides who approves — and an active workflow for documents with nothing set here makes every confirmed document wait. Purchase orders split it the same way, choosing \"always\" or a net total instead of a type list. Someone with the \"Approve requests\" permission must approve a waiting document before it can be completed and stock execution can happen.",
+    "approvalWorkflowHint": "Require approval before completing high-value or sensitive documents. Anyone with the \"Approve requests\" permission can approve, whatever their role is called.",
+    "approvalHowItWorks": "Here you choose what waits for approval: a ticked document type, or a net value above the threshold. Who approves is set by an approval workflow in the Approvals module. A waiting document can be completed only once it is approved.",
     "approvalConsequenceModuleOff": "With the Approvals module off, no document waits for approval — confirming executes directly.",
     "approvalThreshold": "Approval threshold (net value)",
     "approvalThresholdHint": "Documents above this value will require approval. Leave blank to disable value-based approval.",
@@ -1168,6 +1169,7 @@
     "updated": "Putaway rule updated",
     "deleted": "Putaway rule removed",
     "empty_title": "No putaway rules yet",
+    "nameUnavailable": "name not available",
     "empty_description": "Nothing is routed automatically yet. Add a rule and received goods will go to the right location by themselves — by product, category, or location type.",
     "empty_description_readonly": "Nothing is routed automatically yet.",
     "fields": {
@@ -1810,7 +1812,7 @@
     "requestApproval": "Request approval",
     "stageWithHolder": "{{stage}} · {{name}}",
     "emptyTitle": "Nothing waiting",
-    "emptySubtitle": "Nothing is expected, planned or waiting today or earlier.",
+    "emptySubtitle": "There is nothing to do today, and nothing left over from earlier days.",
     "decisionsSubtitle": "Open one to decide — nothing here is confirmed, approved or released for you",
     "decisionQuarantine": "Quarantine holds",
     "continueDraft": "Continue",
@@ -1847,7 +1849,8 @@
     "produce": "Make it",
     "count": "Count",
     "unassigned": "Unassigned",
-    "assignTo": "Give to someone: {{task}}",
+    "assignTo": "Person: {{task}}",
+    "person": "Person",
     "markDone": "Mark as done: {{task}}",
     "deleteTask": "Delete task: {{task}}",
     "showing": "Showing {{shown}} of {{total}}",
@@ -1906,7 +1909,7 @@
       "yes": "Yes, make it the home",
       "done": "{{location}} is now the home location of {{product}}; the rule is under Putaway rules.",
       "no": "No",
-      "dontAsk": "Don't ask about {{product}} again",
+      "dontAsk": "Don’t ask about this product again",
       "refused": {
         "receiving": "{{location}} is a receiving area: goods only wait there, so it cannot be the home location of {{product}}.",
         "quarantine": "{{location}} is for goods set aside, so it cannot be the home location of {{product}}.",
@@ -1959,12 +1962,13 @@
     "shippedAt": "Shipped",
     "shippedBy": "Shipped by",
     "linksTitle": "Tracking links",
-    "linksHint": "Your carriers' tracking pages, with {{token}} where the number goes. InPost, DHL, DPD, GLS, Poczta Polska, UPS and FedEx are linked without an entry here.",
-    "linksNone": "No links of your own yet.",
+    "linksHint": "Add your carriers' tracking pages and a parcel's number opens its tracking. InPost, DHL, DPD, GLS, Poczta Polska, UPS and FedEx are linked without an entry here.",
+    "linksNone": "No links of your own yet",
     "linkTemplate": "Tracking link",
     "linkRemove": "Remove the link for {{carrier}}",
     "linkAdd": "Add a carrier",
-    "suggestionsFailed": "Your carriers could not be loaded — type the name."
+    "suggestionsFailed": "Your carriers could not be loaded — type the name.",
+    "linksTokenHint": "In the link, put this where the parcel's number goes:"
   },
   "history": {
     "title": "History",
@@ -2202,7 +2206,7 @@
       "ok": "Space left",
       "nearlyFull": "Nearly full, from 85%",
       "over": "Over the limit",
-      "noLimit": "No limit: quantity instead of a bar"
+      "noLimit": "No limit: no bar"
     },
     "noMatch": "No location matches.",
     "searchTruncated_one": "More than {{count}} match — type more of the name to narrow the search.",
@@ -2351,7 +2355,7 @@
     },
     "shortLine": "Less than ordered",
     "lotAndExpiry": "Lot and expiry",
-    "damagedOrOnHold": "Damaged or on hold",
+    "damagedOrOnHold": "Mark as damaged or on hold",
     "heldQuantity": "Damaged or on hold",
     "heldQuantityLabel": "Damaged or on hold: {{product}}",
     "heldHint": "Counted in the quantity received, but kept out of stock you can use.",

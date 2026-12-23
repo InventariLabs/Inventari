@@ -137,7 +137,14 @@ describe("UomSelect", () => {
     );
     const trigger = screen.getByRole("button");
     expect(trigger).toHaveTextContent("pcs");
-    expect(trigger).not.toHaveTextContent("Choose");
+    expect(trigger).not.toHaveTextContent("Unit…");
+  });
+
+  it("names the field on the compact trigger while no unit is chosen", () => {
+    render(<UomSelect compact value={null} onChange={() => {}} />);
+
+    const trigger = screen.getByRole("button", { name: "Unit…" });
+    expect(within(trigger).getByText("Unit…")).not.toHaveClass("sr-only");
   });
 
   it("keeps the shown symbol in the compact trigger's name", () => {

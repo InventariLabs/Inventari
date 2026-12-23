@@ -1,15 +1,15 @@
 {
   "title": "Statistics",
   "subtitle": "Overview of your stock",
-  "records": "Records",
-  "recordCount_one": "{{count}} record",
-  "recordCount_other": "{{count}} records",
+  "records": "On the product list",
+  "recordCount_one": "{{count}} on the list",
+  "recordCount_other": "{{count}} on the list",
   "places": "Locations, all levels",
   "expiringSoon": "Expiring soon",
   "expired": "Expired",
   "storageDistribution": "Product distribution by location",
   "categoryDistribution": "Product distribution by category",
-  "categoryValueHint": "Value of what is in stock now, at the prices on the records.",
+  "categoryValueHint": "Value of what is in stock now, at the prices saved with it.",
   "expiryForecast": "Expiry forecast",
   "noData": "No data",
   "noExpiryData": "No data about expiry dates",
@@ -28,10 +28,10 @@
     "excludedOtherCurrency_one": "One product is priced in another currency and is not counted here.",
     "excludedOtherCurrency_other": "{{count}} products are priced in another currency and are not counted here.",
     "notValuedYet": "No valuation recorded for this period",
-    "categoriesPricedFromRecords": "What was bought in the last 30 days, at the prices on the records — not the value in stock.",
+    "categoriesPricedFromRecords": "What was bought in the last 30 days, at the prices saved with it — not the value in stock.",
     "categoriesPricedFromLedger": "Categories are priced from the cost ledger.",
-    "categoryUnpriced_one": "One position has no price on its record and is not counted in the sum.",
-    "categoryUnpriced_other": "{{count}} positions have no price on their records and are not counted in the sum."
+    "categoryUnpriced_one": "One position has no price and is not counted in the sum.",
+    "categoryUnpriced_other": "{{count}} positions have no price and are not counted in the sum."
   },
   "waste": {
     "period": "Period",
@@ -142,22 +142,21 @@
   "health": {
     "title": "Inventory Health Check",
     "needsAttention": "Needs Attention",
-    "needsAttentionHint": "Records expired or expiring soon, and every record of a product running low.",
+    "needsAttentionHint": "Stock expired or expiring soon, and all stock of products running low.",
     "runningLow": "Running Low",
-    "runningLowHint": "Products at or below their threshold. Their records also count in Needs Attention.",
+    "runningLowHint": "Products at or below their threshold. Their stock also counts in Needs Attention.",
     "totalValue": "Estimated Value",
     "totalValueHint": "Approximate total value across all items.",
-    "totalValueHintLedger": "What the stock on hand cost, from the cost ledger — the whole organization, not only the locations counted above.",
+    "totalValueHintLedger": "What the stock on hand cost, from the cost records, for everything the organization holds.",
     "workInProgress": "Includes production in progress: {{amount}}.",
     "actionsHint": "Use this as your quick daily check. Open details only when needed.",
     "hideDetails": "Hide detailed stats",
     "showDetails": "Show detailed stats",
-    "subtitle_one": "One signal to quickly understand what needs your attention.",
-    "subtitle_other": "{{count}} signals to quickly understand what needs your attention.",
     "unvaluedStock": "Receipts in stock posted without a price: {{total}}. This value is a lower bound.",
     "valueUnknown": "Unknown",
     "valueUnknownHint": "No product here has a price yet, so there is nothing to add up.",
-    "unpricedItems": "Records without a price: {{total}}. This value is a lower bound."
+    "unpricedItems": "Positions without a price: {{total}}. This value is a lower bound.",
+    "subtitle": "What needs your attention, at a glance."
   },
   "permissions": {
     "read": "View analytics",
@@ -165,17 +164,17 @@
   },
   "settings": {
     "enableAnalytics": "Enable analytics",
-    "enableAnalyticsDescription": "Show the analytics tab (rotation, spend forecasts, purchase patterns). Disable for small home inventories where there is not enough history for these to be meaningful.",
+    "enableAnalyticsDescription": "See what runs out fastest, what you are likely to spend and how you shop. Worth turning on once there is some history to go on.",
     "showInventoryValue": "Show inventory value",
-    "showInventoryValueDescription": "Show aggregated stock values across the app: on the stats overview, the product screens, and in exports and printouts. It is a business metric — disable for home inventories that keep no purchase prices for it to add up. A product's own purchase price is not affected: it follows the fields its location tracks, so a location that tracks Price still offers it."
+    "showInventoryValueDescription": "See what your stock is worth: in Statistics, on product screens and in exports and printouts. It needs purchase prices on the stock. Turning it off does not hide the price field."
   },
   "navigation": {
     "settings": "Statistics"
   },
   "reconciliation": {
     "title": "Stock reconciliation",
-    "subtitle_one": "Checked just now, across {{count}} record. Equipment and other things the modules keep count too; the Overview counts products only.",
-    "subtitle_other": "Checked just now, across {{count}} records. Equipment and other things the modules keep count too; the Overview counts products only.",
+    "subtitle_one": "Checked just now: {{count}} in all. Equipment and other things the modules keep count too; the Overview counts products only.",
+    "subtitle_other": "Checked just now: {{count}} in all. Equipment and other things the modules keep count too; the Overview counts products only.",
     "tableCaption": "The two pair comparisons and what each found",
     "expectedGap": "A difference that stays the same is normal; worry about one that grows.",
     "columns": {

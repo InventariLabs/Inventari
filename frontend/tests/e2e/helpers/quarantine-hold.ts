@@ -39,7 +39,9 @@ export async function receiveWithDamagedGoods(
   await choosePartner(page, supplier.name);
   await chooseLocation(page, shelf.name);
   await expect(arrivedField(page, product.name)).toHaveValue(String(DELIVERED));
-  await page.getByRole("button", { name: "Damaged or on hold" }).click();
+  await page
+    .getByRole("button", { name: "Mark as damaged or on hold" })
+    .click();
   await page
     .getByRole("textbox", { name: `Damaged or on hold: ${product.name}` })
     .fill(String(HELD));

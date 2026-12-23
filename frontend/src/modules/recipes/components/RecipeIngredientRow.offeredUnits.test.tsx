@@ -87,7 +87,7 @@ async function offeredUnits(stockUnit: IngredientStockUnit) {
       stockUnit={stockUnit}
     />,
   );
-  await user.click(screen.getByRole("button", { name: /choose/i }));
+  await user.click(screen.getByRole("button", { name: "Unit…" }));
   await screen.findByTestId("uom-convertible-hint");
 }
 
@@ -110,7 +110,7 @@ describe("RecipeIngredientRow — the units a linked ingredient offers", () => {
     // every ingredient row at once.
     expect(screen.queryByTestId("uom-convertible-hint")).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: /choose/i }));
+    await user.click(screen.getByRole("button", { name: "Unit…" }));
     expect(await screen.findByTestId("uom-convertible-hint")).toBeVisible();
   });
 

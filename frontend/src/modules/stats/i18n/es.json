@@ -1,15 +1,15 @@
 {
   "title": "Estadísticas",
   "subtitle": "Resumen de su stock",
-  "records": "Registros",
-  "recordCount_one": "{{count}} registro",
-  "recordCount_other": "{{count}} registros",
+  "records": "En la lista de productos",
+  "recordCount_one": "{{count}} en la lista",
+  "recordCount_other": "{{count}} en la lista",
   "places": "Lugares, todos los niveles",
   "expiringSoon": "Por caducar",
   "expired": "Caducado",
   "storageDistribution": "Distribución de productos por ubicación",
   "categoryDistribution": "Distribución de productos por categoría",
-  "categoryValueHint": "Valor de lo que hay ahora en existencias, a los precios de los registros.",
+  "categoryValueHint": "Valor de lo que hay ahora en existencias, a los precios guardados con ellas.",
   "expiryForecast": "Previsión de caducidad",
   "noData": "Sin datos",
   "noExpiryData": "Sin datos sobre fechas de caducidad",
@@ -29,10 +29,10 @@
     "excludedOtherCurrency_one": "Un producto tiene el precio en otra moneda y no se cuenta aquí.",
     "excludedOtherCurrency_other": "{{count}} productos tienen el precio en otra moneda y no se cuentan aquí.",
     "notValuedYet": "No hay valoración registrada para este periodo",
-    "categoriesPricedFromRecords": "Lo comprado en los últimos 30 días, a los precios de los registros, no el valor en existencias.",
+    "categoriesPricedFromRecords": "Lo comprado en los últimos 30 días, a los precios guardados con la compra, no el valor en existencias.",
     "categoriesPricedFromLedger": "Las categorías se valoran según el libro de costes.",
-    "categoryUnpriced_one": "Una posición no tiene precio en su registro y no entra en la suma.",
-    "categoryUnpriced_other": "{{count}} posiciones no tienen precio en su registro y no entran en la suma."
+    "categoryUnpriced_one": "Una posición no tiene precio y no entra en la suma.",
+    "categoryUnpriced_other": "{{count}} posiciones no tienen precio y no entran en la suma."
   },
   "waste": {
     "period": "Periodo",
@@ -148,22 +148,21 @@
   "health": {
     "title": "Control de salud del inventario",
     "needsAttention": "Requiere atención",
-    "needsAttentionHint": "Registros vencidos o próximos a vencer, y todos los de productos con stock bajo.",
+    "needsAttentionHint": "Existencias vencidas o próximas a vencer, y todas las de productos con stock bajo.",
     "runningLow": "Agotándose",
-    "runningLowHint": "Productos en su umbral o por debajo. Sus registros también cuentan en «Requiere atención».",
+    "runningLowHint": "Productos en su umbral o por debajo. Sus existencias también cuentan en «Requiere atención».",
     "totalValue": "Valor estimado",
     "totalValueHint": "Valor total aproximado de todos los artículos.",
-    "totalValueHintLedger": "Lo que costó el stock disponible, según el libro de costes — toda la organización, no solo las ubicaciones contadas arriba.",
+    "totalValueHintLedger": "Lo que costó el stock disponible según los costes anotados, para todo lo que tiene la organización.",
     "workInProgress": "Incluye la producción en curso: {{amount}}.",
     "actionsHint": "Úsalo como tu revisión diaria rápida. Abre los detalles solo cuando sea necesario.",
     "hideDetails": "Ocultar estadísticas detalladas",
     "showDetails": "Mostrar estadísticas detalladas",
-    "subtitle_one": "Una señal para ver de un vistazo qué requiere tu atención.",
-    "subtitle_other": "{{count}} señales para ver de un vistazo qué requiere tu atención.",
     "unvaluedStock": "Recepciones en stock sin precio: {{total}}. Este valor se queda corto.",
     "valueUnknown": "Desconocido",
     "valueUnknownHint": "Ningún producto tiene precio todavía, así que no hay nada que sumar.",
-    "unpricedItems": "Artículos sin precio: {{total}}. Este valor se queda corto."
+    "unpricedItems": "Artículos sin precio: {{total}}. Este valor se queda corto.",
+    "subtitle": "Lo que requiere tu atención, de un vistazo."
   },
   "permissions": {
     "read": "Ver análisis",
@@ -171,17 +170,17 @@
   },
   "settings": {
     "enableAnalytics": "Activar analítica",
-    "enableAnalyticsDescription": "Mostrar la pestaña de analítica (rotación, previsiones de gasto, patrones de compra). Desactivar para inventarios domésticos pequeños sin historial suficiente para que estos análisis sean útiles.",
+    "enableAnalyticsDescription": "Vea qué se agota antes, cuánto es probable que gaste y cómo compra. Merece la pena cuando ya hay algo de historial.",
     "showInventoryValue": "Mostrar valor del inventario",
-    "showInventoryValueDescription": "Mostrar los valores agregados del stock en toda la aplicación: en el resumen de estadísticas, en las pantallas de productos y en las exportaciones e impresiones. Es una métrica de negocio — desactivar para inventarios domésticos que no guardan precios de compra con los que sumarlo. El precio de compra de un producto no depende de este ajuste: sigue los campos que controla su ubicación, así que una ubicación que controla Precio lo sigue pidiendo."
+    "showInventoryValueDescription": "Vea cuánto vale su stock: en Estadísticas, en las pantallas de productos y en exportaciones e impresiones. Hacen falta precios de compra en el stock. Desactivarlo no oculta el campo de precio."
   },
   "navigation": {
     "settings": "Estadísticas"
   },
   "reconciliation": {
     "title": "Conciliación de existencias",
-    "subtitle_one": "Comprobado ahora mismo, sobre {{count}} registro. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
-    "subtitle_other": "Comprobado ahora mismo, sobre {{count}} registros. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
+    "subtitle_one": "Comprobado ahora mismo: {{count}} en total. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
+    "subtitle_other": "Comprobado ahora mismo: {{count}} en total. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
     "tableCaption": "Las dos comparaciones de pares y lo que encontró cada una",
     "expectedGap": "Una diferencia que no cambia es normal; la que preocupa es la que crece.",
     "columns": {

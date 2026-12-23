@@ -92,7 +92,7 @@
     "expiryDate": "Date d'expiration",
     "showExpiryField": "Ajouter date d'expiration",
     "hideExpiryField": "Masquer date d'expiration",
-    "expiryFieldHiddenHint": "Afficher uniquement pour les articles nécessitant un suivi de péremption.",
+    "expiryFieldHiddenHint": "Ajoutez-la si l’emballage porte une date de péremption.",
     "showOptionalFields": "Plus de champs",
     "hideOptionalFields": "Masquer les champs",
     "notes": "Notes",
@@ -208,8 +208,8 @@
     "complete": "Terminer",
     "cancel": "Annuler",
     "cancelDocument": "Annuler le document",
-    "cancelNeedsManager": "Annuler un document confirmé libère le stock qu’il retient — demandez à quelqu’un qui gère les documents.",
-    "cancelNeedsManagerNothingHeld": "Seule une personne qui gère les documents peut annuler un document confirmé : adressez-vous à elle.",
+    "cancelNeedsManager": "Annuler ce document libère le stock qu’il retient — demandez à quelqu’un qui gère les documents.",
+    "cancelNeedsManagerNothingHeld": "Seule une personne qui gère les documents peut annuler ce document : adressez-vous à elle.",
     "deleteNeedsManager": "Seule la personne qui a écrit ce brouillon ou une personne qui gère les documents peut le supprimer — demandez-leur s'il s'agit d'une erreur. Tant que vous ne l'appliquez pas, il ne change pas le stock.",
     "numberedDraftCannotBeDeleted": "Ce document a déjà son numéro et ne peut pas être supprimé — demandez à une personne qui gère les documents de l'annuler plutôt.",
     "delete": "Supprimer",
@@ -374,8 +374,8 @@
       "description": "Vérifiez les lignes, confirmez le document et exécutez le mouvement de stock."
     },
     "step3": {
-      "title": "Configurer les profils de documents",
-      "description": "Configurez des préréglages pour les types de documents et partenaires récurrents."
+      "title": "Adaptez à votre façon de travailler",
+      "description": "Sous Entrepôt → Configuration, vous pouvez partir de réglages tout prêts, par exemple ceux de votre pays."
     }
   },
   "errors": {
@@ -431,7 +431,7 @@
     "pdfDownloaded": "PDF téléchargé",
     "approvalRequested": "Approbation demandée",
     "undone": "Annulé — l’annulation {{number}} figure dans l’historique",
-    "undoPendingApproval": "Annulation envoyée pour approbation — l’annulation {{number}} sera comptabilisée après approbation"
+    "undoPendingApproval": "Annulation envoyée pour approbation — elle sera comptabilisée après approbation"
   },
   "approvalQueueLink": "Voir dans la file d'approbation",
   "approvalsQueue": {
@@ -606,7 +606,8 @@
       "quarantine": "Une règle correspondante vise l'emplacement de quarantaine ({{rule}}) — non appliquée ; la ligne ira en {{location}}"
     },
     "lineTargetLabel": "Destination de la ligne",
-    "lineTargetFollowPlan": "Selon le plan",
+    "lineTargetFollowPlan": "Automatique",
+    "lineTargetFollowPlanNamed": "Automatique : {{location}}",
     "lineTargetCurrent": "actuel",
     "lineTargetPlanned": "prévu",
     "ruleMatchKeys": {
@@ -738,8 +739,8 @@
     "typeLabels": "Libellés de type de document",
     "defaultCurrency": "Devise par défaut (ISO 4217)",
     "approvalWorkflow": "Workflow d'approbation",
-    "approvalWorkflowHint": "Exiger une approbation avant de finaliser des documents de valeur élevée ou sensibles. La décision tient à la permission « Approuver les demandes », pas à un nom de rôle — tout rôle qui la porte, y compris un rôle personnalisé, peut approuver.",
-    "approvalHowItWorks": "Ces paramètres décident ce qui nécessite une approbation : un type listé ci-dessous, ou une valeur nette au-dessus du seuil. Le workflow documentaire décide qui approuve — et un workflow actif pour les documents, sans rien de configuré ici, fait attendre chaque document confirmé. Les commandes d'achat font la même séparation, en choisissant \"toujours\" ou un total net plutôt qu'une liste de types. Une personne disposant de la permission \"Approuver les demandes\" doit approuver un document en attente avant qu'il puisse être terminé et que l'exécution du stock ait lieu.",
+    "approvalWorkflowHint": "Exiger une approbation avant de finaliser des documents de valeur élevée ou sensibles. Toute personne ayant la permission « Approuver les demandes » peut approuver, quel que soit le nom de son rôle.",
+    "approvalHowItWorks": "Choisissez ici ce qui attend une approbation : un type de document coché ou une valeur nette au-dessus du seuil. Un workflow d’approbation, dans le module Approbations, désigne qui approuve. Un document en attente ne peut être terminé qu’une fois approuvé.",
     "approvalConsequenceModuleOff": "Module Approbations désactivé : aucun document n'attend — la confirmation s'exécute directement.",
     "approvalThreshold": "Seuil d'approbation (valeur nette)",
     "approvalThresholdHint": "Les documents dépassant cette valeur nécessiteront une approbation. Laissez vide pour désactiver l'approbation basée sur la valeur.",
@@ -1168,6 +1169,7 @@
     "updated": "Règle de stockage mise à jour",
     "deleted": "Règle de stockage supprimée",
     "empty_title": "Aucune règle de stockage",
+    "nameUnavailable": "nom non disponible",
     "empty_description": "Rien n'est encore acheminé automatiquement. Ajoutez une règle et les réceptions rejoindront d'elles-mêmes le bon emplacement — par produit, catégorie ou type d'emplacement.",
     "empty_description_readonly": "Rien n'est encore acheminé automatiquement.",
     "fields": {
@@ -1810,7 +1812,7 @@
     "requestApproval": "Demander l'approbation",
     "stageWithHolder": "{{stage}} · {{name}}",
     "emptyTitle": "Rien en attente",
-    "emptySubtitle": "Rien n'est attendu, prévu ou en attente pour aujourd'hui ou avant.",
+    "emptySubtitle": "Rien à faire aujourd'hui, et rien n'est resté des jours précédents.",
     "decisionsSubtitle": "Ouvrez pour décider — rien ici n'est confirmé, approuvé ni libéré à votre place",
     "decisionQuarantine": "Articles en quarantaine",
     "continueDraft": "Continuer",
@@ -1847,7 +1849,8 @@
     "produce": "Fabriquer",
     "count": "Compter",
     "unassigned": "Non attribué",
-    "assignTo": "Confier à quelqu'un : {{task}}",
+    "assignTo": "Personne : {{task}}",
+    "person": "Personne",
     "markDone": "Marquer comme fait : {{task}}",
     "deleteTask": "Supprimer la tâche : {{task}}",
     "showing": "{{shown}} sur {{total}} affichées",
@@ -1906,7 +1909,7 @@
       "yes": "Oui, en faire l'emplacement habituel",
       "done": "{{location}} est maintenant l'emplacement habituel de {{product}} ; la règle est dans les règles de stockage.",
       "no": "Non",
-      "dontAsk": "Ne plus demander pour {{product}}",
+      "dontAsk": "Ne plus demander pour ce produit",
       "refused": {
         "receiving": "{{location}} est une zone de réception : la marchandise n'y fait qu'attendre, il ne peut donc pas être l'emplacement habituel de {{product}}.",
         "quarantine": "{{location}} sert à la marchandise retenue, il ne peut donc pas être l'emplacement habituel de {{product}}.",
@@ -1959,12 +1962,13 @@
     "shippedAt": "Expédié le",
     "shippedBy": "Expédié par",
     "linksTitle": "Liens de suivi",
-    "linksHint": "Les pages de suivi de vos transporteurs, avec {{token}} à la place du numéro. InPost, DHL, DPD, GLS, Poczta Polska, UPS et FedEx ont leur lien sans entrée ici.",
-    "linksNone": "Aucun lien personnalisé pour l'instant.",
+    "linksHint": "Ajoutez les pages de suivi de vos transporteurs et le numéro d'un colis ouvrira son suivi. InPost, DHL, DPD, GLS, Poczta Polska, UPS et FedEx ont leur lien sans entrée ici.",
+    "linksNone": "Aucun lien personnalisé pour l'instant",
     "linkTemplate": "Lien de suivi",
     "linkRemove": "Supprimer le lien de {{carrier}}",
     "linkAdd": "Ajouter un transporteur",
-    "suggestionsFailed": "Vos transporteurs n'ont pas pu être chargés — saisissez le nom."
+    "suggestionsFailed": "Vos transporteurs n'ont pas pu être chargés — saisissez le nom.",
+    "linksTokenHint": "Dans le lien, mettez ceci à la place du numéro du colis :"
   },
   "history": {
     "title": "Historique",
@@ -2202,7 +2206,7 @@
       "ok": "De la place",
       "nearlyFull": "Presque plein, dès 85 %",
       "over": "Au-dessus de la limite",
-      "noLimit": "Sans limite : la quantité au lieu d’une barre"
+      "noLimit": "Sans limite : pas de barre"
     },
     "noMatch": "Aucun emplacement ne correspond.",
     "searchTruncated_one": "Plus de {{count}} résultat — saisissez davantage du nom pour affiner la recherche.",
@@ -2351,7 +2355,7 @@
     },
     "shortLine": "Moins que commandé",
     "lotAndExpiry": "Lot et péremption",
-    "damagedOrOnHold": "Endommagé ou retenu",
+    "damagedOrOnHold": "Signaler comme endommagé ou retenu",
     "heldQuantity": "Endommagé ou retenu",
     "heldQuantityLabel": "Endommagé ou retenu : {{product}}",
     "heldHint": "Compté dans la quantité reçue, mais tenu hors du stock utilisable.",

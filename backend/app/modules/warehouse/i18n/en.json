@@ -1,4 +1,8 @@
 {
+  "builtin_layout.STANDARD": "Standard Template",
+  "builtin_layout.PL_PZ": "PL PZ Template",
+  "builtin_layout.PACKING_SLIP": "Packing Slip",
+  "builtin_layout.PICK_LIST": "Pick List",
   "event.document.cancelled": "A document was cancelled",
   "event.document.completed": "A document was completed",
   "event.document.confirmed": "A document was confirmed",

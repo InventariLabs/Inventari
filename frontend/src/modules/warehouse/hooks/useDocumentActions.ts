@@ -93,11 +93,7 @@ function undoDocument(
   context.mutate(id, {
     onSuccess: (reversal) => {
       if (reversal?.status === "PENDING_APPROVAL") {
-        toast.success(
-          context.t("toast.undoPendingApproval", {
-            number: reversal.number ?? "",
-          }),
-        );
+        toast.success(context.t("toast.undoPendingApproval"));
         return;
       }
       toast.success(

@@ -93,7 +93,7 @@
     "equipment": "Equipment",
     "empty": "No equipment matches these filters.",
     "emptyHint": "Change the model or category filter above.",
-    "anyUnitNote": "The \"any unit\" row is a booking for a model: the system keeps enough units free, and the scan at pickup picks the specific unit.",
+    "anyUnitNote": "“Any unit” is a booking for a model; you choose the specific unit at pickup.",
     "noModel": "No model",
     "units_one": "{{count}} unit",
     "units_other": "{{count}} units",
@@ -128,7 +128,7 @@
     "pickup": "Pickup",
     "return": "Return",
     "windowOrder": "The return comes after the pickup",
-    "bufferHint": "Between two bookings of the same model the system leaves the buffer hours set for the model or its category.",
+    "bufferHint": "Time kept free around bookings: {{rules}}",
     "what": "What",
     "noEquipment": "No equipment to book yet",
     "noEquipmentHint": "Add equipment first; it then appears here with its units.",
@@ -245,7 +245,7 @@
     "scan": "Scan",
     "scanPlaceholder": "Scan a barcode, serial or asset tag",
     "scanButton": "Scan",
-    "scanHint": "A scan of a unit of the right model fills the next \"any unit\" line and says so.",
+    "scanHint": "Scan any unit of the model to fill an “any unit” line.",
     "confirm": "Confirm the hand-out",
     "missing_one": "Confirm the hand-out ({{count}} line missing)",
     "missing_other": "Confirm the hand-out ({{count}} lines missing)",
@@ -323,7 +323,7 @@
       },
       "borrower": {
         "title": "Borrowers without an account",
-        "body": "A booking can name a partner, a member or anyone else. A name with an e-mail is saved as a partner, if you may add partners, so their bookings share one history."
+        "body": "A booking can name a partner, a member or anyone else. Give that person’s e-mail and, if you may add partners, they are saved as one, with all their bookings in one history."
       }
     },
     "rulesTitle": "Rules the module keeps",
@@ -341,6 +341,7 @@
   "errors": {
     "generic": "Something went wrong. Try again.",
     "loadChoices": "Some choices could not be loaded. Try again.",
+    "loadBuffers": "Could not load the hours kept free around bookings.",
     "checkFailed": "The availability check failed. Try again.",
     "noWrite": "Your account can view rentals but cannot change them.",
     "loadBookingFailed": "Could not load this booking."

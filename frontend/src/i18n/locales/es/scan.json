@@ -50,7 +50,7 @@
   "aiSuggestion": "La IA sugiere",
   "flashlightNotSupported": "Linterna no compatible",
   "historyHelp": "Coincide con tus productos anteriores",
-  "manualInputHint": "Un código de barras del envase o un código de etiqueta como STM‑0001.",
+  "manualInputHint": "El código de barras del envase o el código impreso en una etiqueta.",
   "manualInputEmpty": "Escribe primero un código y luego pulsa «Escanear».",
   "result": {
     "labelReady": "Etiqueta lista para asignar",

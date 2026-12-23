@@ -187,19 +187,19 @@
   },
   "onboarding": {
     "step1Title": "Gdzie trzymasz swoje rzeczy?",
-    "step1Desc": "Zacznij od nazwania pierwszego miejsca — np. Chłodnia, Przyjęcia.",
-    "step1Placeholder": "np. Chłodnia",
+    "step1Desc": "Zacznij od nazwania pierwszego miejsca — np. {{examples}}.",
+    "step1Placeholder": "np. {{example}}",
     "step2Title": "Co jest w tym miejscu?",
-    "step2Desc": "np. Półka A, Boks 3, Szafka 1",
-    "step2Placeholder": "np. Półka A",
+    "step2Desc": "np. {{examples}}",
+    "step2Placeholder": "np. {{example}}",
     "suggestionsLabel": "Podpowiedzi",
     "step3Title": "Jak śledzić produkty tutaj?",
     "step3Desc": "Wybierz, jakie informacje chcesz śledzić dla produktów w tym miejscu.",
     "done": "Gotowe",
     "next": "Dalej",
     "back": "Wstecz",
-    "parentLabel": "Istniejące miejsce",
-    "newLocation": "Nowe miejsce",
+    "parentLabel": "W istniejącym miejscu",
+    "newLocation": "Albo nowe miejsce",
     "typeOrSelect": "Wpisz lub wybierz",
     "trackingFieldsLabel": "Będziesz śledzić",
     "onlyLocation": "co tu leży i ile",
@@ -212,7 +212,7 @@
     "labelCodeLabel": "Kod etykiety",
     "storageTypeLabel": "Typ miejsca",
     "storageTypeNone": "Brak (własne pola)",
-    "step1DescMore": "Nazwij miejsce, które dodajesz — np. Chłodnia, Przyjęcia.",
+    "step1DescMore": "Wybierz miejsce, w którym chcesz coś dodać, albo nazwij nowe — np. {{examples}}.",
     "parentPlaceholder": "Wybierz miejsce"
   },
   "edit": {
@@ -283,20 +283,20 @@
     "archive": "Archiwizuj…"
   },
   "card": {
-    "unit_one": "rekord",
-    "unit_few": "rekordy",
-    "unit_many": "rekordów",
-    "unit_other": "rekordu"
+    "unit_one": "tutaj i w środku",
+    "unit_few": "tutaj i w środku",
+    "unit_many": "tutaj i w środku",
+    "unit_other": "tutaj i w środku"
   },
   "counts": {
     "sublocationCount_one": "{{count}} miejsce podrzędne",
     "sublocationCount_few": "{{count}} miejsca podrzędne",
     "sublocationCount_many": "{{count}} miejsc podrzędnych",
     "sublocationCount_other": "{{count}} miejsca podrzędnego",
-    "recordsInside_one": "{{count}} rekord tutaj i w miejscach podrzędnych",
-    "recordsInside_few": "{{count}} rekordy tutaj i w miejscach podrzędnych",
-    "recordsInside_many": "{{count}} rekordów tutaj i w miejscach podrzędnych",
-    "recordsInside_other": "{{count}} rekordu tutaj i w miejscach podrzędnych"
+    "recordsInside_one": "{{count}} tutaj i w miejscach podrzędnych",
+    "recordsInside_few": "{{count}} tutaj i w miejscach podrzędnych",
+    "recordsInside_many": "{{count}} tutaj i w miejscach podrzędnych",
+    "recordsInside_other": "{{count}} tutaj i w miejscach podrzędnych"
   },
   "stats": {},
   "storageNotFound": "Nie znaleziono miejsca",
@@ -386,7 +386,7 @@
     "code": "Kod",
     "type": "Typ",
     "inside": "W środku",
-    "products": "Rekordy"
+    "products": "Co tu jest"
   },
   "products": {
     "includeInside": "Uwzględnij miejsca wewnątrz",

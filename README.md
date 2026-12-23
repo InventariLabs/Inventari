@@ -467,7 +467,7 @@ how to add your own.
 | **Production** | Recipes, batches planned by the week and filled over one day or several, dated output batches with labels and a recall trace, and the cost of each batch |
 | **Approvals** | Multi-stage configurable approval workflows |
 | **Partners** | Suppliers, customers and service providers for B2B workflows |
-| **Sales** | Customer orders and offers that hold the goods through a WZ, customer prices, partial shipping and payments |
+| **Sales** | Customer orders and offers that reserve the goods for delivery, customer prices, partial shipping and payments |
 | **Order link** | A private page for each customer to order from at their own prices; you confirm every order |
 
 ### Kitchen

@@ -253,7 +253,7 @@ describe("a short line being typed", () => {
     });
     expect(screen.getByText("12 available, 18 short.")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "18 as a backorder" }),
+      screen.getByRole("button", { name: "18 waits for stock" }),
     ).toHaveAttribute("aria-pressed", "true");
     // A line with a source is not offered a run of its own.
     expect(
@@ -298,7 +298,7 @@ describe("a short line being typed", () => {
     renderShortLine();
 
     expect(
-      await screen.findByRole("button", { name: "30 as a backorder" }),
+      await screen.findByRole("button", { name: "30 waits for stock" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^Plan a run/ }),
@@ -310,7 +310,9 @@ describe("the urgent mark", () => {
   it("says they never take what another order's WZ holds", () => {
     renderPage(<UrgentField checked={false} onChange={() => undefined} />);
     expect(
-      screen.getByText(/never take what another order's WZ already holds/i),
+      screen.getByText(
+        /never take what another order's delivery already holds/i,
+      ),
     ).toBeInTheDocument();
   });
 });

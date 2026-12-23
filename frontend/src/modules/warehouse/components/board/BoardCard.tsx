@@ -203,9 +203,10 @@ function Controls({
   const { t } = useTranslation("warehouse");
   if (!assignable && !startLabel && !removable) return null;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-end gap-2">
       {assignable && (
         <NativeSelect
+          label={t("todo.person")}
           aria-label={t("todo.assignTo", { task: sentence })}
           wrapperClassName="flex-1 min-w-0"
           value={item.assignee_id ?? ""}

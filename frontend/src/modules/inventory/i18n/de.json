@@ -99,7 +99,7 @@
       "productDescriptionEverywhere": "Eingänge, Ausgänge und Umlagerungen dieses Produkts erscheinen hier, wo auch immer sie stattgefunden haben."
     },
     "tab": "Bewegungen",
-    "itemCaption": "Bewegungen dieses Produkts in {{location}}. Zwei Datensätze desselben Produkts an einem Lagerort teilen sich diese Zeilen.",
+    "itemCaption": "Bewegungen des gesamten Bestands dieses Produkts in {{location}}.",
     "thisLocation": "diesem Lagerort",
     "seeProductEverywhere": "Dieses Produkt überall",
     "locationHeading": "Bewegungsverlauf",
@@ -111,7 +111,7 @@
     "movements_other": "Bewegungen",
     "movedWith": "Mit {{name}} umgezogen",
     "topLevel": "Oberste Ebene",
-    "itemCaptionEverywhere": "Bewegungen dieses Produkts an allen Lagerorten. Der Datensatz steht an einem Systemlagerort, der keine eigenen Bewegungen hat."
+    "itemCaptionEverywhere": "Bewegungen dieses Produkts an allen Lagerorten."
   },
   "lot": {
     "pageTitle": "Charge",
@@ -267,7 +267,7 @@
     "workInProgress": "Laufende Produktion",
     "caption": "Bestand von {{organization}} am {{date}}",
     "completeFrom": "Das Bewegungsjournal beginnt am {{date}}. Davor ist nichts bekannt — und nicht null.",
-    "noValueSource": "Es wird keine Kostenhistorie geführt, daher wird kein Wert genannt. Ein Einkaufspreis ist heute ein Formularfeld; er kann nicht sagen, was ein Regal letzten Monat wert war.",
+    "noValueSource": "Nur Mengen werden angezeigt: Inventari speichert nicht, was der Bestand an früheren Tagen gekostet hat. Für den heutigen Wert Einkaufspreise beim Bestand eintragen und die Statistik öffnen.",
     "wholeStockOnly": "Werte werden nur für den gesamten Bestand angezeigt. Wählen Sie „Überall“, um sie zu sehen.",
     "excludedCurrency_one": "{{count}} Zeile nicht in der Summe: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
     "excludedCurrency_other": "{{count}} Zeilen nicht in der Summe: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",

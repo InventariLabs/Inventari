@@ -207,7 +207,9 @@ describe("the sales and margin report", () => {
     renderWithin(<ReportPage />);
 
     // The page header drops its subtitle below this width.
-    expect(await screen.findByText(/^Net amounts/)).toHaveClass("sm:hidden");
+    expect(await screen.findByText(/^Amounts before tax/)).toHaveClass(
+      "sm:hidden",
+    );
   });
 
   it("says what has no known cost and never gives it a margin", async () => {
@@ -219,7 +221,7 @@ describe("the sales and margin report", () => {
     expect(screen.getByText(/15\.00 services/)).toBeInTheDocument();
     const products = screen.getByRole("table", { name: "By product" });
     const syrup = within(products).getByRole("row", { name: /Raspberry/ });
-    expect(within(syrup).getByText("no cost")).toBeInTheDocument();
+    expect(within(syrup).getByText("not known")).toBeInTheDocument();
     const delivery = within(products).getByRole("row", { name: /Delivery/ });
     expect(within(delivery).getByText("service")).toBeInTheDocument();
     const customers = screen.getByRole("table", { name: "By customer" });
@@ -249,14 +251,14 @@ describe("the sales and margin report", () => {
     expect(screen.queryByText(/without a known cost/)).not.toBeInTheDocument();
     const products = screen.getByRole("table", { name: "By product" });
     const syrup = within(products).getByRole("row", { name: /Raspberry/ });
-    expect(within(syrup).queryByText("no cost")).not.toBeInTheDocument();
+    expect(within(syrup).queryByText("not known")).not.toBeInTheDocument();
     expect(within(syrup).getByText("—")).toBeInTheDocument();
     const customers = screen.getByRole("table", { name: "By customer" });
     const kawiarnia = within(customers).getByRole("row", {
       name: /Kawiarnia Polna/,
     });
     expect(within(kawiarnia).getByText("service")).toBeInTheDocument();
-    expect(within(kawiarnia).queryByText("no cost")).not.toBeInTheDocument();
+    expect(within(kawiarnia).queryByText("not known")).not.toBeInTheDocument();
   });
 
   it("is refused in words to a reader without the margin permission", async () => {
@@ -272,7 +274,9 @@ describe("the sales and margin report", () => {
   it("names its figure net sales rather than sharing the word with the partner tab", async () => {
     renderWithin(<ReportPage />);
 
-    expect((await screen.findAllByText("Net sales")).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByText("Sales before tax")).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByText("Sales")).not.toBeInTheDocument();
   });
 });
@@ -419,7 +423,7 @@ describe("the goods at a partner", () => {
     expect(
       await screen.findByText("Confirmed orders this month"),
     ).toBeInTheDocument();
-    expect(screen.getByText("gross, by order date")).toBeInTheDocument();
+    expect(screen.getByText("with tax, by order date")).toBeInTheDocument();
     expect(screen.queryByText("Sales this month")).not.toBeInTheDocument();
   });
 

@@ -2239,6 +2239,17 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- Interface wording is plainer, in every maintained language. Internal codes
+  are gone from the screens: equipment categories lose their Code column, and
+  the built-in warehouse templates carry translated names. Sales says
+  "delivery" where it used the document code "WZ", hints say what to do rather
+  than how the app works, and awkward or ungrammatical Polish is rewritten.
+  Figures that only looked like data are left out until there is something to
+  show, such as a batch yield before its product is chosen, and the booking
+  form names the hours kept free around bookings only where some are set.
+  Locations, statistics and the overview give a count without calling it
+  "records", and Sales speaks of prices before and with tax, of profit and of
+  where goods ship from.
 - One thing now has one name across screens, in every maintained language.
   Counts say products or assets where that is what they count, a batch that is
   planned reads “Planned” and no longer “Draft”, the batch the goods are filed

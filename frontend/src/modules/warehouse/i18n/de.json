@@ -92,7 +92,7 @@
     "expiryDate": "Verfallsdatum",
     "showExpiryField": "Verfallsdatum hinzufügen",
     "hideExpiryField": "Verfallsdatum ausblenden",
-    "expiryFieldHiddenHint": "Nur für Artikel anzeigen, die tatsächlich eine Verfallsverfolgung benötigen.",
+    "expiryFieldHiddenHint": "Fügen Sie es hinzu, wenn auf der Packung ein Haltbarkeitsdatum steht.",
     "showOptionalFields": "Weitere Felder",
     "hideOptionalFields": "Felder ausblenden",
     "notes": "Notizen",
@@ -208,8 +208,8 @@
     "complete": "Abschließen",
     "cancel": "Abbrechen",
     "cancelDocument": "Beleg stornieren",
-    "cancelNeedsManager": "Das Stornieren eines bestätigten Belegs gibt den reservierten Bestand frei — wenden Sie sich an jemanden mit Belegverwaltung.",
-    "cancelNeedsManagerNothingHeld": "Einen bestätigten Beleg kann nur stornieren, wer Belege verwaltet — wenden Sie sich an jemanden mit Belegverwaltung.",
+    "cancelNeedsManager": "Das Stornieren dieses Belegs gibt den reservierten Bestand frei — wenden Sie sich an jemanden mit Belegverwaltung.",
+    "cancelNeedsManagerNothingHeld": "Diesen Beleg kann nur stornieren, wer Belege verwaltet — wenden Sie sich an jemanden mit Belegverwaltung.",
     "deleteNeedsManager": "Diesen Entwurf kann nur die Person, die ihn geschrieben hat, oder jemand mit Dokumentenverwaltung löschen — fragen Sie sie, wenn es ein Fehler ist. Bis Sie ihn anwenden, ändert er keinen Bestand.",
     "numberedDraftCannotBeDeleted": "Dieses Dokument hat bereits seine Nummer und kann nicht gelöscht werden — bitten Sie jemanden mit Dokumentenverwaltung, es stattdessen zu stornieren.",
     "delete": "Löschen",
@@ -374,8 +374,8 @@
       "description": "Prüfen Sie die Positionen, bestätigen Sie das Dokument und führen Sie die Warenbewegung aus."
     },
     "step3": {
-      "title": "Dokumentenprofile einrichten",
-      "description": "Konfigurieren Sie Vorlagen für wiederkehrende Dokumenttypen und Partner."
+      "title": "An Ihre Abläufe anpassen",
+      "description": "Unter Lager → Konfiguration können Sie mit fertigen Einstellungen beginnen, etwa denen für Ihr Land."
     }
   },
   "errors": {
@@ -431,7 +431,7 @@
     "pdfDownloaded": "PDF heruntergeladen",
     "approvalRequested": "Genehmigung angefordert",
     "undone": "Rückgängig gemacht — die Korrektur {{number}} steht in der Historie",
-    "undoPendingApproval": "Rückgängigmachen zur Genehmigung gesendet — die Korrektur {{number}} wird nach der Genehmigung gebucht"
+    "undoPendingApproval": "Rückgängigmachen zur Genehmigung gesendet — die Korrektur wird nach der Genehmigung gebucht"
   },
   "approvalQueueLink": "In Genehmigungswarteschlange ansehen",
   "approvalsQueue": {
@@ -606,7 +606,8 @@
       "quarantine": "Eine passende Regel zeigt auf den Quarantäneort ({{rule}}) — nicht angewendet; die Position geht an {{location}}"
     },
     "lineTargetLabel": "Ziellagerort der Position",
-    "lineTargetFollowPlan": "Nach Plan",
+    "lineTargetFollowPlan": "Automatisch",
+    "lineTargetFollowPlanNamed": "Automatisch: {{location}}",
     "lineTargetCurrent": "aktuell",
     "lineTargetPlanned": "geplant",
     "ruleMatchKeys": {
@@ -738,8 +739,8 @@
     "typeLabels": "Dokumenttyp-Bezeichnungen",
     "defaultCurrency": "Standardwährung (ISO 4217)",
     "approvalWorkflow": "Genehmigungsworkflow",
-    "approvalWorkflowHint": "Genehmigung vor Abschluss hochwertiger oder sensibler Dokumente erforderlich. Entscheidend ist die Berechtigung „Anträge genehmigen“, nicht ein Rollenname — jede Rolle, die sie trägt, auch eine eigene, kann genehmigen.",
-    "approvalHowItWorks": "Diese Einstellungen legen fest, was eine Genehmigung braucht: einen unten aufgeführten Typ oder einen Nettowert über der Schwelle. Wer genehmigt, bestimmt der Dokument-Workflow — und ein aktiver Workflow für Dokumente lässt bei leerer Einstellung hier jedes bestätigte Dokument warten. Bestellungen teilen das genauso auf und wählen \"immer\" oder einen Nettobetrag statt einer Typliste. Jemand mit der Berechtigung \"Anträge genehmigen\" muss ein wartendes Dokument genehmigen, bevor es abgeschlossen und die Bestandsausführung stattfinden kann.",
+    "approvalWorkflowHint": "Genehmigung vor dem Abschluss hochwertiger oder sensibler Dokumente verlangen. Genehmigen kann, wer die Berechtigung „Anträge genehmigen“ hat – egal, wie die Rolle heißt.",
+    "approvalHowItWorks": "Hier wählen Sie, was auf eine Genehmigung wartet: ein markierter Dokumenttyp oder ein Nettowert über der Schwelle. Wer genehmigt, legt ein Genehmigungs-Workflow im Modul Genehmigungen fest. Ein wartendes Dokument lässt sich erst nach der Genehmigung abschließen.",
     "approvalConsequenceModuleOff": "Bei ausgeschaltetem Modul Genehmigungen wartet kein Dokument — das Bestätigen führt direkt aus.",
     "approvalThreshold": "Genehmigungsschwelle (Nettowert)",
     "approvalThresholdHint": "Dokumente über diesem Wert benötigen eine Genehmigung. Leer lassen, um wertbasierte Genehmigung zu deaktivieren.",
@@ -1168,6 +1169,7 @@
     "updated": "Einlagerungsregel aktualisiert",
     "deleted": "Einlagerungsregel entfernt",
     "empty_title": "Noch keine Einlagerungsregeln",
+    "nameUnavailable": "Name nicht verfügbar",
     "empty_description": "Noch wird nichts automatisch zugewiesen. Legen Sie eine Regel an, dann landen Wareneingänge von selbst am richtigen Lagerort — nach Produkt, Kategorie oder Lagerorttyp.",
     "empty_description_readonly": "Noch wird nichts automatisch zugewiesen.",
     "fields": {
@@ -1810,7 +1812,7 @@
     "requestApproval": "Genehmigung anfordern",
     "stageWithHolder": "{{stage}} · {{name}}",
     "emptyTitle": "Nichts offen",
-    "emptySubtitle": "Für heute oder früher wird nichts erwartet, ist nichts geplant und wartet nichts.",
+    "emptySubtitle": "Für heute gibt es nichts zu tun, und aus früheren Tagen ist nichts liegen geblieben.",
     "decisionsSubtitle": "Zum Entscheiden öffnen — nichts hier geschieht ohne Sie",
     "decisionQuarantine": "Quarantänebestände",
     "continueDraft": "Fortsetzen",
@@ -1847,7 +1849,8 @@
     "produce": "Herstellen",
     "count": "Zählen",
     "unassigned": "Nicht zugewiesen",
-    "assignTo": "Jemandem zuweisen: {{task}}",
+    "assignTo": "Person: {{task}}",
+    "person": "Person",
     "markDone": "Als erledigt markieren: {{task}}",
     "deleteTask": "Aufgabe löschen: {{task}}",
     "showing": "{{shown}} von {{total}} angezeigt",
@@ -1906,7 +1909,7 @@
       "yes": "Ja, als Stammplatz festlegen",
       "done": "{{location}} ist jetzt der Stammplatz von {{product}}; die Regel steht unter Einlagerungsregeln.",
       "no": "Nein",
-      "dontAsk": "Zu {{product}} nicht mehr fragen",
+      "dontAsk": "Zu diesem Produkt nicht mehr fragen",
       "refused": {
         "receiving": "{{location}} ist ein Wareneingangsbereich: Die Ware wartet dort nur, daher kann er nicht der Stammplatz von {{product}} sein.",
         "quarantine": "{{location}} ist für zurückgehaltene Ware, daher kann er nicht der Stammplatz von {{product}} sein.",
@@ -1959,12 +1962,13 @@
     "shippedAt": "Versendet",
     "shippedBy": "Versendet von",
     "linksTitle": "Sendungsverfolgung",
-    "linksHint": "Die Verfolgungsseiten Ihrer Versanddienste, mit {{token}} an der Stelle der Nummer. InPost, DHL, DPD, GLS, Poczta Polska, UPS und FedEx sind ohne Eintrag hier verlinkt.",
-    "linksNone": "Noch keine eigenen Links.",
+    "linksHint": "Fügen Sie die Verfolgungsseiten Ihrer Versanddienste hinzu, dann öffnet die Sendungsnummer die Verfolgung. InPost, DHL, DPD, GLS, Poczta Polska, UPS und FedEx sind ohne Eintrag hier verlinkt.",
+    "linksNone": "Noch keine eigenen Links",
     "linkTemplate": "Verfolgungslink",
     "linkRemove": "Link für {{carrier}} entfernen",
     "linkAdd": "Versanddienst hinzufügen",
-    "suggestionsFailed": "Ihre Versanddienste konnten nicht geladen werden — geben Sie den Namen ein."
+    "suggestionsFailed": "Ihre Versanddienste konnten nicht geladen werden — geben Sie den Namen ein.",
+    "linksTokenHint": "Setzen Sie im Link an die Stelle der Sendungsnummer:"
   },
   "history": {
     "title": "Verlauf",
@@ -2202,7 +2206,7 @@
       "ok": "Platz vorhanden",
       "nearlyFull": "Fast voll, ab 85 %",
       "over": "Über dem Limit",
-      "noLimit": "Ohne Limit: Menge statt Balken"
+      "noLimit": "Ohne Limit: kein Balken"
     },
     "noMatch": "Kein Lagerort passt.",
     "searchTruncated_one": "Mehr als {{count}} Treffer — geben Sie mehr vom Namen ein, um die Suche einzugrenzen.",
@@ -2351,7 +2355,7 @@
     },
     "shortLine": "Weniger als bestellt",
     "lotAndExpiry": "Charge und Haltbarkeit",
-    "damagedOrOnHold": "Beschädigt oder gesperrt",
+    "damagedOrOnHold": "Als beschädigt oder gesperrt markieren",
     "heldQuantity": "Beschädigt oder gesperrt",
     "heldQuantityLabel": "Beschädigt oder gesperrt: {{product}}",
     "heldHint": "Zählt zur angenommenen Menge, bleibt aber außerhalb des nutzbaren Bestands.",

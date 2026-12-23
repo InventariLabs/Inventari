@@ -50,7 +50,7 @@
   "aiSuggestion": "AI sugeruje",
   "flashlightNotSupported": "Latarka nie jest obsługiwana",
   "historyHelp": "Dopasowano z wcześniejszych produktów",
-  "manualInputHint": "Kod kreskowy z opakowania albo kod etykiety, np. STM‑0001.",
+  "manualInputHint": "Kod kreskowy z opakowania albo kod wydrukowany na etykiecie.",
   "manualInputEmpty": "Najpierw wpisz kod, potem naciśnij „Skanuj”.",
   "result": {
     "labelReady": "Etykieta gotowa do przypisania",

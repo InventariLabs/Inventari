@@ -113,7 +113,7 @@ ERRORS_PT: ErrorMessages = {
     'invalid_email': 'Formato de e-mail inválido',
     'password_too_short': 'A senha deve ter pelo menos 8 caracteres',
     'password_invalid': 'A senha deve conter pelo menos uma letra maiúscula, uma letra minúscula e um número',
-    'password_too_long': 'A senha pode ter no máximo {max_bytes} bytes',
+    'password_too_long': 'A senha pode ter no máximo {max_bytes} caracteres; uma letra acentuada conta por duas, um sinal como € por três e um emoji por quatro ou mais',
     'password_needs_lowercase': 'A senha deve conter pelo menos uma letra minúscula',
     'password_needs_uppercase': 'A senha deve conter pelo menos uma letra maiúscula',
     'password_needs_digit': 'A senha deve conter pelo menos um dígito',

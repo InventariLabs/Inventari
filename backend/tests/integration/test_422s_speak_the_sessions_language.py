@@ -270,7 +270,7 @@ def test_our_own_validator_messages_lose_the_pydantic_wrapper(client):
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
     messages = _detail_messages(response)
-    assert 'Nieprawidłowy format email' in messages
+    assert 'Nieprawidłowy format e-mail' in messages
     assert not any(msg.startswith('Value error, ') for msg in messages)
 
 

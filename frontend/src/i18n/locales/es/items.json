@@ -307,6 +307,7 @@
     "unitLabel": "Unidad",
     "unitLockedByStock": "La unidad queda bloqueada mientras haya existencias: otra solo cambiaría la etiqueta de la cantidad.",
     "unitEmpty": "Elegir",
+    "unitUnset": "Unidad…",
     "templateUnitHint": "{{product}} se cuenta en {{unit}} — este registro toma esa unidad salvo que elijas otra.",
     "existingProducts": "Ya en tus productos:",
     "unitsLoadFailed": "No se pudieron cargar las unidades, así que no se puede elegir ninguna unidad."
@@ -400,8 +401,8 @@
     "barcode": "Código de producto",
     "generateCode": "Generar código",
     "scanCode": "Escanear el código del producto",
-    "generateCodeHint": "«Generar código» asigna un código interno que empieza por 20 y que no usa ningún fabricante. Solo vale dentro de la organización: los productos que revenden otros comercios necesitan un código registrado para la venta.",
-    "internalCodeHint": "Un código que empieza por 20 es un código interno. Solo vale dentro de la empresa que lo asignó: los productos que revenden otros comercios necesitan un código registrado para la venta.",
+    "generateCodeHint": "¿El producto no tiene código? «Generar código» crea uno para tus propias etiquetas, no para productos que revenden otros comercios.",
+    "internalCodeHint": "Un código interno: solo vale en la empresa que lo asignó, no para productos que revenden otros comercios.",
     "sku": "SKU",
     "serial_number": "Número de serie",
     "purchasePricePer": "Precio de compra por 1 {{unit}}",
@@ -511,7 +512,7 @@
     "reasonLabel": "Motivo",
     "notesLabel": "Nota",
     "notesPlaceholder": "¿Qué fue?",
-    "aboveAvailable": "En el estante solo hay {{max}}.",
+    "aboveAvailable": "Solo hay {{max}} en el estante.",
     "confirmNoAmount": "Retirar"
   },
   "history": {
@@ -622,7 +623,7 @@
     "runningLow": "Stock bajo",
     "setToCurrent": "Establecer en la cantidad actual",
     "save": "Establecer alerta",
-    "scopeNote": "La alerta pertenece al producto: se mide sobre todo lo que tienes de él, no sobre este único registro.",
+    "scopeNote": "El aviso es del producto entero: cuenta las existencias de todas las ubicaciones.",
     "saveFailed": "No se pudo guardar la alerta de stock mínimo",
     "negative": "El umbral de aviso no puede ser negativo."
   },

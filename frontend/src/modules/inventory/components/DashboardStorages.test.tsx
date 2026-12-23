@@ -146,7 +146,7 @@ describe("DashboardStorages", () => {
   it("says in words what the markers show in colour", () => {
     renderCard(composition);
     const marker = within(tileOf("Basement freezer")).getByRole("img");
-    expect(marker).toHaveAccessibleName(/52 records/);
+    expect(marker).toHaveAccessibleName(/52 on the product list/);
     expect(marker).toHaveAccessibleName(/1 expiring/);
     expect(marker).toHaveAccessibleName(/2 low stock/);
     expect(marker.getAttribute("aria-label")).not.toMatch(/expired/);
@@ -156,7 +156,7 @@ describe("DashboardStorages", () => {
     renderCard([comp("freezer", 5, { bad: 1, warn: 2 }), comp("shelf", 6)]);
     const tile = tileOf("Basement freezer");
     expect(within(tile).getByRole("img")).toHaveAccessibleName(
-      "5 records: 1 expired, 2 expiring",
+      "5 on the product list: 1 expired, 2 expiring",
     );
   });
 
@@ -233,7 +233,9 @@ describe("DashboardStorages", () => {
     const tile = tileOf("Laundry shelf");
     expect(within(tile).getByText("6")).toBeInTheDocument();
     expect(within(tile).getByText("0 locations")).toBeInTheDocument();
-    expect(within(tile).getByRole("img")).toHaveAccessibleName("6 records");
+    expect(within(tile).getByRole("img")).toHaveAccessibleName(
+      "6 on the product list",
+    );
     expect(tile).not.toHaveTextContent(/no locations/i);
   });
 
@@ -249,7 +251,7 @@ describe("DashboardStorages", () => {
       expect(tile).toHaveTextContent("2 miejsca");
       expect(within(tile).getByText("2")).toBeInTheDocument();
       expect(within(tile).getByRole("img")).toHaveAccessibleName(
-        "5 rekordów: 2 wygasają",
+        "5 na liście produktów: 2 wygasają",
       );
     });
   });

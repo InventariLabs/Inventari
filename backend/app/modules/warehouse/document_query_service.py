@@ -758,6 +758,9 @@ async def list_documents(
         sort_cols = [document_date, Document.created_at]
     else:
         sort_cols = [_SORTABLE_COLUMNS.get(sort_by, Document.created_at)]
+    # Documents written in one transaction share a timestamp; without the id a
+    # tie has no order, and a page boundary inside it repeats or loses one.
+    sort_cols.append(Document.id)
     order = [col.asc() if sort_order == 'asc' else col.desc() for col in sort_cols]
 
     stmt = (

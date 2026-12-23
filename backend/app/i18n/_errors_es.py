@@ -204,7 +204,7 @@ ERRORS_ES: ErrorMessages = {
     'invalid_email': 'Formato de correo electrónico inválido',
     'password_too_short': 'La contraseña debe tener al menos 8 caracteres',
     'password_invalid': 'La contraseña debe contener al menos una mayúscula, una minúscula y un número',
-    'password_too_long': 'La contraseña puede tener como máximo {max_bytes} bytes',
+    'password_too_long': 'La contraseña puede tener como máximo {max_bytes} caracteres; una letra con tilde cuenta por dos, un signo como € por tres y un emoji por cuatro o más',
     'password_needs_lowercase': 'La contraseña debe contener al menos una letra minúscula',
     'password_needs_uppercase': 'La contraseña debe contener al menos una letra mayúscula',
     'password_needs_digit': 'La contraseña debe contener al menos un dígito',

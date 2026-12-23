@@ -663,7 +663,7 @@ describe("PutawaySheet", () => {
 
       await userEvent.click(
         within(ask).getByRole("button", {
-          name: "Don't ask about Jasmine Rice again",
+          name: "Don’t ask about this product again",
         }),
       );
 

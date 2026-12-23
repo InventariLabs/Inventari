@@ -140,10 +140,10 @@ describe("PutawayRuleEditorDialog", () => {
       await screen.findByRole("combobox", { name: /Category group/i }),
     );
 
-    expect(await screen.findByText("cold_storage")).toBeInTheDocument();
-    expect(screen.getByText("ambient")).toBeInTheDocument();
     // The tag is an identifier; the categories behind it are what the user knows.
-    expect(screen.getByText(/Dairy, Meat/)).toBeInTheDocument();
+    expect(await screen.findByText("Dairy, Meat")).toBeInTheDocument();
+    expect(screen.getByText("Dry goods")).toBeInTheDocument();
+    expect(screen.queryByText(/cold_storage|ambient/)).not.toBeInTheDocument();
   });
 
   it("lays the match pickers out in a column that cannot outgrow the form", async () => {
@@ -176,6 +176,33 @@ describe("PutawayRuleEditorDialog", () => {
 
     expect(await screen.findByText("Freezer")).toBeInTheDocument();
     expect(screen.getByText("Shelf")).toBeInTheDocument();
+  });
+
+  it("names a module's category group already on the rule, though it offers none", async () => {
+    servePutawayState({ capacity: [], cells: [] });
+    renderDialog({ rule: ruleFixture({ context_tag: "equipment" }) });
+
+    const group = await screen.findByRole("combobox", {
+      name: /Category group/i,
+    });
+    await waitFor(() => expect(group).toHaveTextContent("Laptop"));
+    expect(screen.getByTestId("putaway-match-summary")).toHaveTextContent(
+      "Category group = Laptop",
+    );
+    expect(screen.queryByText(/equipment/)).not.toBeInTheDocument();
+  });
+
+  it("says a rule's type has no name rather than showing its code or dropping it", async () => {
+    servePutawayState({ capacity: [], cells: [] });
+    renderDialog({ rule: ruleFixture({ location_type_code: "OLD_FRIDGE" }) });
+
+    expect(
+      await screen.findByRole("combobox", { name: /Location type/i }),
+    ).toHaveTextContent("name not available");
+    expect(screen.getByTestId("putaway-match-summary")).toHaveTextContent(
+      "= name not available",
+    );
+    expect(screen.queryByText(/OLD_FRIDGE/)).not.toBeInTheDocument();
   });
 
   it("submits the type code the engine matches on, not the display name", async () => {

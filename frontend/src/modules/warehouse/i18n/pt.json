@@ -92,7 +92,7 @@
     "expiryDate": "Data de validade",
     "showExpiryField": "Adicionar validade",
     "hideExpiryField": "Ocultar validade",
-    "expiryFieldHiddenHint": "Mostre isto apenas para itens que realmente precisam de controle de validade.",
+    "expiryFieldHiddenHint": "Adicione se a embalagem tiver data de validade.",
     "showOptionalFields": "Mais campos",
     "hideOptionalFields": "Ocultar campos",
     "notes": "Observações",
@@ -208,8 +208,8 @@
     "complete": "Concluir",
     "cancel": "Cancelar",
     "cancelDocument": "Cancelar documento",
-    "cancelNeedsManager": "Cancelar um documento confirmado libera o estoque que ele reserva — peça a alguém que possa gerenciar documentos.",
-    "cancelNeedsManagerNothingHeld": "Só quem pode gerenciar documentos pode cancelar um documento confirmado — peça a essa pessoa.",
+    "cancelNeedsManager": "Cancelar este documento libera o estoque que ele reserva — peça a alguém que possa gerenciar documentos.",
+    "cancelNeedsManagerNothingHeld": "Só quem pode gerenciar documentos pode cancelar este documento — peça a essa pessoa.",
     "deleteNeedsManager": "Apenas quem escreveu este rascunho ou quem gere os documentos o pode eliminar — peça-lhes se for um erro. Enquanto não o aplicar, não altera o stock.",
     "numberedDraftCannotBeDeleted": "Este documento já tem o seu número, por isso não pode ser eliminado — peça a quem gere os documentos que o cancele em vez disso.",
     "delete": "Excluir",
@@ -374,8 +374,8 @@
       "description": "Revise as linhas, confirme o documento e execute a movimentação de estoque."
     },
     "step3": {
-      "title": "Configure perfis de documento",
-      "description": "Configure predefinições para tipos de documento e parceiros recorrentes."
+      "title": "Ajuste ao seu jeito de trabalhar",
+      "description": "Em Armazém → Configuração você pode partir de ajustes prontos, por exemplo os do seu país."
     }
   },
   "errors": {
@@ -430,7 +430,7 @@
     "pdfDownloaded": "PDF baixado",
     "approvalRequested": "Aprovação solicitada",
     "undone": "Desfeito — o estorno {{number}} está no histórico",
-    "undoPendingApproval": "Desfazer enviado para aprovação — o estorno {{number}} é lançado quando for aprovado",
+    "undoPendingApproval": "Desfazer enviado para aprovação — o estorno é lançado quando for aprovado",
     "completedRecordOnly": "Documento concluído — ele registra uma alteração de estoque já feita"
   },
   "approvalQueueLink": "Ver na fila de aprovação",
@@ -606,7 +606,8 @@
       "quarantine": "Uma regra correspondente aponta para o local de quarentena ({{rule}}) — não aplicada; a linha vai para {{location}}"
     },
     "lineTargetLabel": "Local da linha",
-    "lineTargetFollowPlan": "Seguir o plano",
+    "lineTargetFollowPlan": "Automático",
+    "lineTargetFollowPlanNamed": "Automático: {{location}}",
     "lineTargetCurrent": "atual",
     "lineTargetPlanned": "planejado",
     "ruleMatchKeys": {
@@ -738,8 +739,8 @@
     "typeLabels": "Rótulos dos tipos de documento",
     "defaultCurrency": "Moeda padrão (ISO 4217)",
     "approvalWorkflow": "Fluxo de aprovação",
-    "approvalWorkflowHint": "Exija aprovação antes de concluir documentos de alto valor ou sensíveis. A decisão pertence à permissão \"Aprovar solicitações\", e não a um nome de perfil — qualquer perfil que a tenha, inclusive um personalizado, pode aprovar.",
-    "approvalHowItWorks": "Estas configurações definem o que precisa de aprovação: um tipo listado abaixo, ou um valor líquido acima do limite. O fluxo de documentos define quem aprova — e um fluxo ativo para documentos, sem nada definido aqui, faz todo documento confirmado esperar. Os pedidos de compra dividem isso da mesma forma, escolhendo \"sempre\" ou um total líquido em vez de uma lista de tipos. Alguém com a permissão \"Aprovar solicitações\" deve aprovar um documento em espera antes que ele possa ser concluído e que a execução do estoque aconteça.",
+    "approvalWorkflowHint": "Exija aprovação antes de concluir documentos de alto valor ou sensíveis. Pode aprovar quem tiver a permissão \"Aprovar solicitações\", seja qual for o nome do perfil.",
+    "approvalHowItWorks": "Aqui você escolhe o que aguarda aprovação: um tipo de documento marcado ou um valor líquido acima do limite. Quem aprova é definido por um fluxo de aprovação no módulo Aprovações. Um documento em espera só pode ser concluído depois de aprovado.",
     "approvalConsequenceModuleOff": "Com o módulo Aprovações desativado, nenhum documento aguarda aprovação — a confirmação executa diretamente.",
     "approvalThreshold": "Limite de aprovação (valor líquido)",
     "approvalThresholdHint": "Documentos acima deste valor exigirão aprovação. Deixe em branco para desativar a aprovação por valor.",
@@ -1168,6 +1169,7 @@
     "updated": "Regra de armazenagem atualizada",
     "deleted": "Regra de armazenagem removida",
     "empty_title": "Nenhuma regra de armazenagem ainda",
+    "nameUnavailable": "nome não disponível",
     "empty_description": "Nada é encaminhado automaticamente ainda. Adicione uma regra e as mercadorias recebidas irão sozinhas para o local certo — por produto, categoria ou tipo de local.",
     "empty_description_readonly": "Nada é encaminhado automaticamente ainda.",
     "fields": {
@@ -1807,7 +1809,7 @@
     "requestApproval": "Solicitar aprovação",
     "stageWithHolder": "{{stage}} · {{name}}",
     "emptyTitle": "Nada pendente",
-    "emptySubtitle": "Nada está esperado, planejado ou pendente para hoje ou antes.",
+    "emptySubtitle": "Não há nada a fazer hoje e nada ficou de dias anteriores.",
     "decisionsSubtitle": "Abra um para decidir — nada aqui é confirmado, aprovado ou liberado por você",
     "decisionQuarantine": "Retenções em quarentena",
     "continueDraft": "Continuar",
@@ -1839,7 +1841,8 @@
     "produce": "Produzir",
     "count": "Contar",
     "unassigned": "Sem responsável",
-    "assignTo": "Atribuir a alguém: {{task}}",
+    "assignTo": "Pessoa: {{task}}",
+    "person": "Pessoa",
     "markDone": "Marcar como concluída: {{task}}",
     "deleteTask": "Excluir tarefa: {{task}}",
     "showing": "Mostrando {{shown}} de {{total}}",
@@ -1938,7 +1941,7 @@
       "yes": "Sim, tornar o local habitual",
       "done": "{{location}} agora é o local habitual de {{product}}; a regra fica em Regras de armazenagem.",
       "no": "Não",
-      "dontAsk": "Não perguntar sobre {{product}} de novo",
+      "dontAsk": "Não perguntar mais sobre este produto",
       "refused": {
         "receiving": "{{location}} é uma área de recebimento: as mercadorias só esperam lá, então não pode ser o local habitual de {{product}}.",
         "quarantine": "{{location}} é para mercadorias separadas do estoque, então não pode ser o local habitual de {{product}}.",
@@ -1959,12 +1962,13 @@
     "shippedAt": "Expedido em",
     "shippedBy": "Expedido por",
     "linksTitle": "Links de rastreamento",
-    "linksHint": "As páginas de rastreamento das suas transportadoras, com {{token}} no lugar do número. InPost, DHL, DPD, GLS, Poczta Polska, UPS e FedEx têm link sem precisar de uma entrada aqui.",
-    "linksNone": "Nenhum link próprio ainda.",
+    "linksHint": "Adicione as páginas de rastreamento das suas transportadoras e o número de um pacote abrirá o rastreamento. InPost, DHL, DPD, GLS, Poczta Polska, UPS e FedEx têm link sem precisar de uma entrada aqui.",
+    "linksNone": "Nenhum link próprio ainda",
     "linkTemplate": "Link de rastreamento",
     "linkRemove": "Remover o link de {{carrier}}",
     "linkAdd": "Adicionar uma transportadora",
-    "suggestionsFailed": "Não foi possível carregar as suas transportadoras — digite o nome."
+    "suggestionsFailed": "Não foi possível carregar as suas transportadoras — digite o nome.",
+    "linksTokenHint": "No link, coloque isto no lugar do número do pacote:"
   },
   "history": {
     "title": "Histórico",
@@ -2202,7 +2206,7 @@
       "ok": "Há espaço",
       "nearlyFull": "Quase cheio, a partir de 85%",
       "over": "Acima do limite",
-      "noLimit": "Sem limite: quantidade em vez de barra"
+      "noLimit": "Sem limite: sem barra"
     },
     "noMatch": "Nenhum local corresponde.",
     "searchTruncated_one": "Mais de {{count}} resultado — digite mais do nome para refinar a busca.",
@@ -2351,7 +2355,7 @@
     },
     "shortLine": "Menos que o pedido",
     "lotAndExpiry": "Lote e validade",
-    "damagedOrOnHold": "Danificado ou retido",
+    "damagedOrOnHold": "Marcar como danificado ou retido",
     "heldQuantity": "Danificado ou retido",
     "heldQuantityLabel": "Danificado ou retido: {{product}}",
     "heldHint": "Conta na quantidade recebida, mas fica fora do estoque que você pode usar.",

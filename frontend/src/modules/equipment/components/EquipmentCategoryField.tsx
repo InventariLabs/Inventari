@@ -5,7 +5,10 @@ import { Settings2 } from "lucide-react";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useConfirm } from "@/hooks/useConfirm";
-import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
+import {
+  getCategoryLabel,
+  sortByCategoryLabel,
+} from "@/modules/equipment/components/assetUtils";
 import type { CategoryDTO } from "@/types";
 
 const fieldLabel =
@@ -33,7 +36,7 @@ export const EquipmentCategoryField = forwardRef<
   { value, categories, losesData, required = false, error, onChange },
   ref,
 ) {
-  const { t } = useTranslation("equipment");
+  const { t, i18n } = useTranslation("equipment");
   // Changing the category wipes the values only the old one asks for. Guard
   // the swap with a confirm when the user has entered any.
   const { confirm, confirmDialogProps } = useConfirm();
@@ -83,7 +86,7 @@ export const EquipmentCategoryField = forwardRef<
         <option value="">
           {t("form.placeholders.category", "Select category…")}
         </option>
-        {categories.map((c: CategoryDTO) => (
+        {sortByCategoryLabel(t, categories, i18n.language).map((c) => (
           <option key={c.id} value={c.id}>
             {getCategoryLabel(t, { code: c.code, name: c.name })}
           </option>

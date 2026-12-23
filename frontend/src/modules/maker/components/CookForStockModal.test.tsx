@@ -314,8 +314,16 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
     expect(submit).toBeEnabled();
   });
 
+  it("states no quantity before a product says what it is counted in", () => {
+    renderModal();
+    expect(screen.getByTestId("cook-for-stock-planned-qty").textContent).toBe(
+      "—",
+    );
+  });
+
   it("shows planned output = servings × scale, never as a bare number", () => {
     renderModal();
+    fireEvent.click(screen.getByTestId("mock-product-option"));
     expect(screen.getByTestId("cook-for-stock-planned-qty").textContent).toBe(
       "6 pcs.",
     );
@@ -378,7 +386,7 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
       fireEvent.click(screen.getByTestId("mock-product-option"));
 
       expect(
-        await screen.findByText(/one batch makes 10 pcs\. Change it there/),
+        await screen.findByText(/one batch makes 10 pcs\. Change it in/),
       ).toBeInTheDocument();
       expect(screen.queryByText(/pcs\.\./)).not.toBeInTheDocument();
     });
@@ -902,6 +910,7 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
   /** A read-only result styled as a field read as a second thing to fill in. */
   it("shows where the planned output came from", () => {
     renderModal();
+    fireEvent.click(screen.getByTestId("mock-product-option"));
     fireEvent.change(screen.getByTestId("cook-for-stock-scale-input"), {
       target: { value: "3" },
     });

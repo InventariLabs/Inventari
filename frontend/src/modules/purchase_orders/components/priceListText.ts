@@ -7,7 +7,7 @@ import type { PartnerPricelist } from "../api/pricelist";
 export function validityText(t: TFunction, entry: PartnerPricelist): string {
   const until = entry.valid_to
     ? formatDate(entry.valid_to)
-    : t("common:datePicker.empty");
+    : t("purchase_orders:pricelist.openEnded");
   return `${formatDate(entry.valid_from)} → ${until}`;
 }
 

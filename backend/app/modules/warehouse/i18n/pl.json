@@ -1,4 +1,8 @@
 {
+  "builtin_layout.STANDARD": "Układ standardowy",
+  "builtin_layout.PL_PZ": "Układ PZ (PL)",
+  "builtin_layout.PACKING_SLIP": "List pakowy",
+  "builtin_layout.PICK_LIST": "Lista kompletacji",
   "event.document.cancelled": "Dokument został anulowany",
   "event.document.completed": "Dokument został zrealizowany",
   "event.document.confirmed": "Dokument został potwierdzony",

@@ -69,7 +69,12 @@
     },
     "nutrition": {
       "name": "Informações nutricionais",
-      "description": "Exibe dados nutricionais e ingredientes do Open Food Facts."
+      "description": "Exibe dados nutricionais e ingredientes do Open Food Facts.",
+      "degradedHint": "Ler um código de barras ou um rótulo pode não preencher o nome e os valores nutricionais de um produto novo; digite-os você mesmo.",
+      "degradedHintByPart": {
+        "startup": "Ler um código de barras pode não preencher o nome e os valores nutricionais de um produto novo; digite-os você mesmo.",
+        "contributions": "Ler um código de barras ou um rótulo pode não preencher o nome e os valores nutricionais de um produto novo; digite-os você mesmo."
+      }
     },
     "approvals": {
       "name": "Aprovações",
@@ -207,7 +212,8 @@
     "capabilityFailedHint": "O modelo não conseguiu o que esta conexão declara. Ela não é oferecida para finalidades que precisam disso até o teste passar.",
     "connectionFailedCapability": "{{names}} não está nesta lista: falhou no teste de {{capability}}.",
     "connectionsLoadFailed": "Não foi possível carregar as ligações de IA.",
-    "purposesLoadFailed": "Não foi possível carregar as atribuições a finalidades, por isso não é possível associar uma ligação."
+    "purposesLoadFailed": "Não foi possível carregar as atribuições a finalidades, por isso não é possível associar uma ligação.",
+    "fieldApiKeySaved": "Há uma chave salva; salvar com o campo vazio a mantém. Para testar a conexão, digite a chave de novo."
   },
   "fieldBuilder": {
     "title": "Definições de campos personalizados",

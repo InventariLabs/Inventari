@@ -92,8 +92,9 @@ class TestPlaceholdersCatalog:
         assert catalog['{{doc_title}}'].example
         assert catalog['{{partner.name}}'].example == 'Acme Supplies'
         assert catalog['{{total_expected}}'].example == '2'
-        # Data URIs are summarized, not dumped into the editor.
-        assert catalog['{{code128_img}}'].example == '[embedded image data URI]'
+        # An image has no text example, and that does not make it an empty field.
+        assert catalog['{{code128_img}}'].example == ''
+        assert catalog['{{code128_img}}'].possibly_empty is False
 
 
 class TestPlaceholdersEndpoint:

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Brain } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
@@ -100,19 +100,11 @@ export default function AiConnectionsTab() {
     <div className="space-y-6">
       {/* The button takes a line of its own where the two do not fit one. */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
-          <div className="w-10 h-10 shrink-0 bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 rounded-lg flex items-center justify-center">
-            <Brain size={20} />
-          </div>
-          <div>
-            {/* No title of its own: the shell header above carries the page's
-                h1 with these exact words, and the same name twice on one
-                screen read as two sections that are one. */}
-            <p className="text-xs text-on-muted">
-              {t("config.connectionsDescription")}
-            </p>
-          </div>
-        </div>
+        {/* No title of its own: the shell header above carries the page's h1
+            with these exact words. */}
+        <p className="min-w-0 flex-1 basis-60 text-xs text-on-muted">
+          {t("config.connectionsDescription")}
+        </p>
         {/* One way in at a time: the empty state carries its own call to
             action, and two buttons with the same words on one screen read as
             two different things. */}

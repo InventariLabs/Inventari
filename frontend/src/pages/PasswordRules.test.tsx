@@ -40,5 +40,9 @@ describe("PasswordRules", () => {
     expect(screen.getByTestId("password-rule-maxBytes")).not.toHaveTextContent(
       /bytes/i,
     );
+    // What counts as more than one is part of the rule: 18 emoji are refused.
+    expect(screen.getByTestId("password-rule-maxBytes")).toHaveTextContent(
+      "a sign such as € as three, an emoji as four or more",
+    );
   });
 });

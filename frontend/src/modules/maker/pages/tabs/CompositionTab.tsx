@@ -189,7 +189,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                           }
                           aria-label={t("detail.line.qtyLabel")}
                         />
-                        <div className="w-24">
+                        <div className="w-28">
                           <UomSelect
                             compact
                             inline

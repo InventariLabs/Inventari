@@ -367,7 +367,7 @@
     "select_model": "Select model (optional)",
     "no_model": "Create from scratch",
     "empty": "No equipment models yet",
-    "empty_hint": "Models are predefined asset templates. Once available, choose one when adding an asset.",
+    "empty_hint": "A model holds what several assets share. Create one, then choose it when you add an asset.",
     "cloned": "Model cloned",
     "cloneFailed": "Failed to clone model",
     "confirmDelete": "Delete model \"{{name}}\"?",
@@ -535,7 +535,8 @@
     "removeImage": "Remove image",
     "image_from_model": "This is the model's picture. Upload one here to give this unit its own.",
     "guardName": "The asset form",
-    "yes": "Yes"
+    "yes": "Yes",
+    "usefulLifeDefault": "Left empty, the category default applies: {{value}}."
   },
   "templates": {
     "title": "Document Templates",
@@ -626,7 +627,6 @@
     },
     "table": {
       "name": "Category",
-      "code": "Code",
       "assets": "Assets",
       "fields": "Fields"
     }

@@ -92,7 +92,7 @@ describe("ReceiveLineRow held goods", () => {
     renderRow({ onUpdate });
 
     await user.click(
-      screen.getByRole("button", { name: "Damaged or on hold" }),
+      screen.getByRole("button", { name: "Mark as damaged or on hold" }),
     );
     await user.type(screen.getByLabelText(/Damaged or on hold: ThinkPad/), "1");
 
@@ -166,7 +166,7 @@ describe("ReceiveLineRow layout", () => {
 
     expect(
       screen.getByRole("combobox", { name: "Line location" }),
-    ).toHaveTextContent(/^Follow the plan$/);
+    ).toHaveTextContent(/^Automatic$/);
   });
 
   it("keeps the lot and expiry control at the left edge of the product cell", () => {

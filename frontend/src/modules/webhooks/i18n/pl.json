@@ -37,7 +37,7 @@
     "eventTypes": "Typy zdarzeń",
     "eventTypesPlaceholder": "Wybierz zdarzenia do subskrypcji",
     "maxRetries": "Maks. ponowień",
-    "timeoutSeconds": "Timeout (sekundy)",
+    "timeoutSeconds": "Limit czasu (sekundy)",
     "isActive": "Aktywny",
     "urlHint": "Adres musi być osiągalny z internetu. Adresy prywatne i lokalne są odrzucane, chyba że operator tej instalacji je dopuści.",
     "insecureUrlWarning": "Bez HTTPS dane jadą otwartym tekstem — przeczyta je wszystko po drodze.",

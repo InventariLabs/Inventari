@@ -279,9 +279,7 @@ describe("TrackingLinksSection", () => {
 
     expect(await screen.findByDisplayValue("Raben")).toBeInTheDocument();
     // The hint shows the literal the reader types into a link.
-    expect(
-      screen.getByText(/with \{tracking_number\} where the number goes/),
-    ).toBeInTheDocument();
+    expect(screen.getByText("{tracking_number}")).toBeInTheDocument();
     const save = screen.getByRole("button", { name: "page save" });
     // Nothing edited, nothing to save.
     expect(save).toBeDisabled();
@@ -328,7 +326,7 @@ describe("TrackingLinksSection", () => {
 
     await waitFor(() => expect(sent).toEqual([{ tracking_url_templates: {} }]));
     expect(
-      await screen.findByText("No links of your own yet."),
+      await screen.findByRole("heading", { name: "No links of your own yet" }),
     ).toBeInTheDocument();
   });
 

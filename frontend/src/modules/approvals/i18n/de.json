@@ -324,9 +324,9 @@
   "documentSetup": {
     "consequenceGuarded": "Dokumente der aufgeführten Typen oder über der Schwelle warten auf Genehmigung; alle anderen werden direkt bestätigt.",
     "consequenceNoWorkflow": "Dokumente der aufgeführten Typen oder über der Schwelle werden beim Bestätigen abgelehnt, bis ein Genehmigungsworkflow existiert; alle anderen werden direkt bestätigt.",
-    "consequenceNeedsWorkflow": "Dokumente der aufgeführten Typen oder über der Schwelle benötigen eine Genehmigung, die ein Dokument-Workflow ausführen muss; alle anderen werden direkt bestätigt.",
-    "consequenceWorkflowOnly": "Hier ist nichts eingestellt, daher lässt der aktive Dokument-Workflow jedes bestätigte Dokument auf Genehmigung warten.",
-    "consequenceNothing": "Hier ist nichts eingestellt und es gibt keinen Dokument-Workflow, daher werden bestätigte Dokumente direkt ausgeführt.",
+    "consequenceNeedsWorkflow": "Dokumente der aufgeführten Typen oder über der Schwelle benötigen eine Genehmigung über einen Genehmigungs-Workflow; alle anderen werden direkt bestätigt.",
+    "consequenceWorkflowOnly": "Hier ist nichts eingestellt, aber ein Genehmigungs-Workflow ist aktiv, daher wartet jedes Dokument beim Bestätigen auf die Genehmigung.",
+    "consequenceNothing": "Hier ist nichts eingestellt und es gibt keinen Genehmigungs-Workflow, daher werden Dokumente direkt bestätigt.",
     "workflowMissing": {
       "title": "Genehmigung ist erforderlich, wird aber von nichts durchgesetzt",
       "description": "Für Dokumente existiert kein Genehmigungsworkflow, daher wird die Bestätigung abgelehnt. Legen Sie einen Workflow an oder deaktivieren Sie die Anforderung.",

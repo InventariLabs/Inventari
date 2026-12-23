@@ -647,7 +647,7 @@ apart.
 | `PASSWORD_NEEDS_DIGIT` | Password must contain at least one digit |
 | `PASSWORD_NEEDS_LOWERCASE` | Password must contain at least one lowercase letter |
 | `PASSWORD_NEEDS_UPPERCASE` | Password must contain at least one uppercase letter |
-| `PASSWORD_TOO_LONG` | Password may be at most {max_bytes} bytes long |
+| `PASSWORD_TOO_LONG` | Password may be at most {max_bytes} characters; an accented letter counts as two, a sign such as € as three, an emoji as four or more |
 | `PASSWORD_TOO_SHORT` | Password must be at least 8 characters |
 | `PASTED_TEXT_UNREADABLE` | The pasted text could not be read as a table. Paste rows copied from a spreadsheet, with the same number of columns in each. |
 | `PASTE_EMPTY` | No rows to import — paste at least a header row and one data row |

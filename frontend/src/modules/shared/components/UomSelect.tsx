@@ -45,7 +45,7 @@ interface UomSelectProps {
   convertibleHint?: string;
   /**
    * The unit a save lands on when nobody picks one, for a form whose server
-   * answers that itself. The compact trigger shows it as chosen: "Choose"
+   * answers that itself. The compact trigger shows it as chosen: "Unit…"
    * beside a form that then saved pieces read as a question still open.
    */
   unitWhenUnset?: string;
@@ -327,33 +327,35 @@ export const UomSelect: React.FC<UomSelectProps> = ({
         // The box every field and select on the line draws: one border weight
         // (UI_GUIDELINES §2.10), and no tint for holding a value, which a
         // neighbouring select holding one does not wear.
-        "w-full justify-between gap-1.5 px-3 py-0",
+        // An unset unit is a word, not a symbol: "Jednostka…" fits a narrow
+        // row only with the padding of a compact control.
+        "w-full justify-between py-0",
+        shownSymbol ? "gap-1.5 px-3" : "gap-0.5 px-2",
         "border rounded-lg outline-none",
         error ? "border-red-300" : "border-border",
         className,
       )}
     >
-      {/* The compact trigger shows only the symbol — once an em dash, which
-          was the control's whole name: "dash, button". The field's name
-          leads, read but not shown, and the shown symbol stays in the name:
-          an `aria-label` of "Unit" alone replaced it, so a voice user saying
-          "pcs" reached nothing (WCAG 2.5.3). */}
-      <span className="sr-only">{t("items:form.unitLabel")}</span>{" "}
-      <span
-        className={cn(
-          "text-xs font-medium",
-          shownSymbol ? "text-on" : "text-on-muted",
-        )}
-      >
-        {shownSymbol
-          ? unitLabel(t, shownSymbol, countOf(amount))
-          : // A dash beside a sibling picker reading "pcs" says nothing
-            // about whether the unit is unset or does not apply. A verb, and
-            // one that is not also the name of a unit: every other value this
-            // control ever shows is a unit symbol, so "Set" read as "a set".
-            t("items:form.unitEmpty", { defaultValue: "Choose" })}
-      </span>
-      <ChevronDown size={14} className="text-on-muted" />
+      {/* The compact trigger shows only the symbol, so the field's name leads,
+          read but not shown, and the shown symbol stays in the name: an
+          `aria-label` of "Unit" alone would leave a voice user saying "pcs"
+          with nothing to reach (WCAG 2.5.3). With nothing chosen the shown
+          text is the field's name. Its ellipsis keeps it from being read as a
+          value: every other text here is a unit symbol, and "1 Unidad" is one
+          too. */}
+      {shownSymbol ? (
+        <>
+          <span className="sr-only">{t("items:form.unitLabel")}</span>{" "}
+          <span className="text-xs font-medium text-on">
+            {unitLabel(t, shownSymbol, countOf(amount))}
+          </span>
+        </>
+      ) : (
+        <span className="text-xs font-medium text-on-muted">
+          {t("items:form.unitUnset")}
+        </span>
+      )}
+      <ChevronDown size={14} className="shrink-0 text-on-muted" />
     </Button>
   ) : (
     <Button

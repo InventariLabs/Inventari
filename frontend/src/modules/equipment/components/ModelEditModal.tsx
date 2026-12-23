@@ -17,7 +17,10 @@ import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
 import type { CategoryDTO } from "@/types";
-import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
+import {
+  getCategoryLabel,
+  sortByCategoryLabel,
+} from "@/modules/equipment/components/assetUtils";
 
 // The model dialog shows translated enum values, as the asset form next to it
 // does. Static keys keep the unused-key
@@ -70,7 +73,7 @@ export default function ModelEditModal({
   onSave,
   onClose,
 }: ModelEditModalProps) {
-  const { t } = useTranslation(["equipment", "common"]);
+  const { t, i18n } = useTranslation(["equipment", "common"]);
   const isEdit = Boolean(model);
   const formId = useId();
 
@@ -79,8 +82,10 @@ export default function ModelEditModal({
     error: categoriesError,
     refetch: refetchCategories,
   } = useAllCategories();
-  const equipmentCategories = allCategories.filter(
-    (c: CategoryDTO) => c.context_tag === "equipment",
+  const equipmentCategories = sortByCategoryLabel(
+    t,
+    allCategories.filter((c: CategoryDTO) => c.context_tag === "equipment"),
+    i18n.language,
   );
 
   const em = (model?.equipment_meta ?? {}) as Record<string, unknown>;

@@ -262,10 +262,10 @@ describe("a customer's waiting order", () => {
       screen.getByRole("button", { name: "Only 12 pcs." }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "12 pcs. as a backorder" }),
+      screen.getByRole("button", { name: "12 pcs. waits for stock" }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
-      screen.getByRole("button", { name: "Backorder, delivered separately" }),
+      screen.getByRole("button", { name: "Waits for stock" }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
       screen.getByRole("button", { name: "Remove line Elder syrup" }),
@@ -430,7 +430,7 @@ describe("a customer's waiting order", () => {
       await screen.findAllByText("The stock could not be read."),
     ).not.toHaveLength(0);
     expect(
-      screen.queryByRole("button", { name: /backorder/ }),
+      screen.queryByRole("button", { name: /waits for stock/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -442,7 +442,7 @@ describe("a customer's waiting order", () => {
     );
     const dialog = screen.getByRole("dialog");
     await user.type(
-      within(dialog).getByLabelText("Net price of the delivery"),
+      within(dialog).getByLabelText("Delivery price before tax"),
       "15,50",
     );
     await user.click(

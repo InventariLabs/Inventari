@@ -99,7 +99,7 @@ describe("StorageWizard — what Done creates", () => {
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.type(
       await screen.findByRole("textbox", {
-        name: "e.g. Shelf A, Bay 3, Cabinet 1",
+        name: "e.g. Fridge, Freezer",
       }),
       "Chest freezer",
     );
@@ -156,7 +156,7 @@ describe("StorageWizard — what Done creates", () => {
     await settled();
     fireEvent.click(await screen.findByRole("button", { name: "Kitchen" }));
     const second = await screen.findByRole("textbox", {
-      name: "e.g. Shelf A, Bay 3, Cabinet 1",
+      name: "e.g. Fridge, Freezer",
     });
     await user.type(second, "Spice rack");
     await user.click(screen.getByRole("button", { name: "Back" }));
@@ -167,7 +167,7 @@ describe("StorageWizard — what Done creates", () => {
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(
       await screen.findByRole("textbox", {
-        name: "e.g. Shelf A, Bay 3, Cabinet 1",
+        name: "e.g. Fridge, Freezer",
       }),
     ).toHaveValue("");
   });

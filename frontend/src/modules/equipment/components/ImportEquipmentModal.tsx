@@ -27,7 +27,10 @@ import { extractApiError, isServerRefusal } from "@/lib/errors";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { LocationCombobox } from "@/module-sdk";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
-import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
+import {
+  getCategoryLabel,
+  sortByCategoryLabel,
+} from "@/modules/equipment/components/assetUtils";
 import type { CategoryDTO } from "@/types";
 
 type Step = "upload" | "mapping" | "processing" | "result";
@@ -214,12 +217,16 @@ function useFoundingSwitches() {
 export default function ImportEquipmentModal({
   onClose,
 }: ImportEquipmentModalProps) {
-  const { t } = useTranslation(["equipment", "common"]);
+  const { t, i18n } = useTranslation(["equipment", "common"]);
   const executeImport = useEquipmentImportExecute();
   const categories = useAllCategories();
 
-  const equipmentCategories = (categories.data ?? []).filter(
-    (c: CategoryDTO) => c.context_tag === "equipment",
+  const equipmentCategories = sortByCategoryLabel(
+    t,
+    (categories.data ?? []).filter(
+      (c: CategoryDTO) => c.context_tag === "equipment",
+    ),
+    i18n.language,
   );
 
   const [step, setStep] = useState<Step>("upload");

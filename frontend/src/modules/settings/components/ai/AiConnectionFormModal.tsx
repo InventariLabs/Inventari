@@ -203,7 +203,12 @@ export function AiConnectionFormModal({
         <p className="m-0 text-sm text-on-muted">
           {t("config.formDescription")}
         </p>
-        <AiConnectionFields value={draft} onChange={setDraft} errors={errors} />
+        <AiConnectionFields
+          value={draft}
+          onChange={setDraft}
+          errors={errors}
+          hasSavedKey={Boolean(editing?.api_key)}
+        />
       </SheetBody>
       <SheetFooter>
         <SheetActions>

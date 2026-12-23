@@ -99,7 +99,7 @@
       "productDescriptionEverywhere": "Les réceptions, sorties et transferts de ce produit apparaîtront ici, où qu’ils aient eu lieu."
     },
     "tab": "Mouvements",
-    "itemCaption": "Mouvements de ce produit dans {{location}}. Deux enregistrements du même produit au même emplacement partagent ces lignes.",
+    "itemCaption": "Mouvements de tout le stock de ce produit dans {{location}}.",
     "thisLocation": "cet emplacement",
     "seeProductEverywhere": "Ce produit partout",
     "locationHeading": "Historique des mouvements",
@@ -111,7 +111,7 @@
     "movements_other": "mouvements",
     "movedWith": "Déplacé avec {{name}}",
     "topLevel": "Niveau supérieur",
-    "itemCaptionEverywhere": "Mouvements de ce produit dans tous les emplacements. L’enregistrement se trouve dans un emplacement système, qui n’a pas de mouvements propres."
+    "itemCaptionEverywhere": "Mouvements de ce produit dans tous les emplacements."
   },
   "lot": {
     "pageTitle": "Lot",
@@ -267,7 +267,7 @@
     "workInProgress": "Production en cours",
     "caption": "Stock de {{organization}} au {{date}}",
     "completeFrom": "Le journal des mouvements commence le {{date}}. Rien avant n'est connu — et ce n'est pas zéro.",
-    "noValueSource": "Aucun historique des coûts n'est tenu, donc aucune valeur n'est indiquée. Un prix d'achat est un champ de formulaire aujourd'hui ; il ne peut pas dire ce qu'un rayon valait le mois dernier.",
+    "noValueSource": "Seules les quantités sont affichées : Inventari ne conserve pas ce que le stock coûtait les jours passés. Pour la valeur d’aujourd’hui, saisissez les prix d’achat du stock et ouvrez les Statistiques.",
     "wholeStockOnly": "Les valeurs sont indiquées uniquement pour l'ensemble du stock. Choisissez « Partout » pour les voir.",
     "excludedCurrency_one": "{{count}} ligne exclue du total : valorisée en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
     "excludedCurrency_other": "{{count}} lignes exclues du total : valorisées en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",

@@ -39,7 +39,7 @@
     "diffSubtitle": "De {{from}} a {{to}}",
     "diffEnable": "Activar",
     "diffDisable": "Desactivar",
-    "diffCascade": "Desactivación en cascada",
+    "diffCascade": "Desactivar también",
     "diffUnchanged": "Sin cambios",
     "diffConfig": "Restablecer ajustes para",
     "confirmTitle": "¿Cambiar a {{name}}?",
@@ -50,7 +50,7 @@
     "confirmReapply": "Volver a ejecutar la configuración",
     "previewLoading": "Calculando cambios…",
     "diffManualKept": "Se mantiene (añadido manualmente)",
-    "diffCascadeHint": "Desactivados porque requieren un módulo eliminado",
+    "diffCascadeHint": "Necesitan un módulo que se va a desactivar",
     "diffConfigHint": "Los valores predeterminados del modo de espacio de trabajo sobrescribirán la configuración actual",
     "confirmConfigHint": "Los valores predeterminados del modo de espacio de trabajo sobrescribirán la configuración actual, y volver atrás no la restablecerá",
     "renumberOffer": "Sus ubicaciones conservan códigos y etiquetas. Para códigos de estante (A-02-01), elija Renumerar según la plantilla en Almacén → Códigos y etiquetas; las etiquetas antiguas se siguen escaneando."
