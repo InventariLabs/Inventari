@@ -18,6 +18,7 @@ import * as scanCamera from "@/hooks/useScanCamera";
 import { labelsApi } from "@/lib/api/labels";
 import type { LabelScanView } from "@/types";
 import { server } from "@/test/mocks/server";
+import { findPhoneScanner, mockPhoneViewport } from "@/test/viewport";
 import { signInWith } from "@/test/auth";
 import { scanWithHardwareScanner } from "@/test/scanner";
 import StockTakeCountingPage from "./StockTakeCountingPage";
@@ -41,12 +42,17 @@ vi.mock("sonner", () => ({
 let cameraOnCode: (code: string) => void = () => {};
 const restartCamera = vi.fn();
 
+// The counts saved so far: the server answers with them from then on.
+let patches: { lineId: string; body: Record<string, unknown> }[] = [];
+
 const line = (id: string, itemId: string, name: string, counted: number) => ({
   id,
   item_id: itemId,
   item_name: name,
   system_quantity: 2,
-  counted_quantity: counted,
+  counted_quantity:
+    patches.filter((saved) => saved.lineId === id).at(-1)?.body
+      .counted_quantity ?? counted,
   shelf_location: `A-${id}`,
 });
 
@@ -76,7 +82,6 @@ const unrecognized = () =>
     },
   });
 
-let patches: { lineId: string; body: Record<string, unknown> }[] = [];
 let surpluses: Record<string, unknown>[] = [];
 
 const serve = (blindMode = false) => {
@@ -325,6 +330,21 @@ describe("counting by scanning on the stock take screen", () => {
     await act(async () => cameraOnCode("5901234123457"));
     await waitFor(() => expect(patches).toHaveLength(1));
     expect(patches[0].body).toMatchObject({ counted_quantity: 3 });
+  });
+
+  it("counts over the camera that fills a phone's screen, and says what it counted there", async () => {
+    mockPhoneViewport();
+    vi.mocked(labelsApi.scan).mockResolvedValue(productScan(["milk"]));
+    await renderPage();
+    await userEvent.click(screen.getByRole("button", { name: /camera/i }));
+    const scanner = await findPhoneScanner();
+
+    await act(async () => cameraOnCode("5901234123457"));
+
+    await waitFor(() => expect(patches).toHaveLength(1));
+    const answer = within(scanner).getByTestId("scan-answer");
+    await waitFor(() => expect(answer).toHaveTextContent("Counted: 3"));
+    expect(await findPhoneScanner()).toBe(scanner);
   });
 
   it("lists what is in the counted place before the rest of the organization", async () => {

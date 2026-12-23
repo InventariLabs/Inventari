@@ -65,8 +65,8 @@ import { OrderOpenReceipts } from "@/modules/warehouse/components/receive/OrderO
 import {
   ReceivePhoneStart,
   type PhoneDoor,
-  type PhoneGoods,
 } from "@/modules/warehouse/components/receive/ReceivePhoneStart";
+import type { PhoneGoods } from "@/modules/warehouse/components/receive/useScannedGoods";
 import {
   draftLineView,
   draftProblems,
@@ -78,6 +78,7 @@ import {
   undatedRows,
   withImportedLines,
   withOrderLines,
+  withoutOrderLines,
   withScannedProduct,
   type DraftProblem,
   type ImportedLine,
@@ -482,11 +483,6 @@ interface RefusedPaste {
 const SURPLUS_ASKED = "SURPLUS_NEEDS_CONFIRMATION";
 const TAX_ID_REFUSED = "DOCUMENT_PARTNER_TAX_ID_REQUIRED";
 
-/** The rows of the sheet that did not come from the supplier's order. */
-function withoutOrderLines(lines: ReceiveDraftLine[]): ReceiveDraftLine[] {
-  return lines.filter((line) => line.sourcePoLineId === null);
-}
-
 /** The heading the sheet or its answer wears. */
 function receiveHeading(
   t: TFunction,
@@ -744,16 +740,12 @@ type AfterSave = (id: string) => Promise<void>;
  * confirms the receipt only when the first count is confirmed. Leaving the
  * card before that leaves no receipt behind. `null` on a wider screen.
  */
-function usePhoneDoor(
-  canWrite: boolean,
-  open: () => Promise<void>,
-): PhoneDoor | null {
+function usePhoneDoor(open: () => Promise<void>): PhoneDoor | null {
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [starting, setStarting] = useState(false);
 
   if (!isPhone) return null;
   return {
-    canWrite,
     starting,
     onStart: () => {
       setStarting(true);
@@ -1101,13 +1093,19 @@ function useLineEntry(args: {
     [lines, scanRef, setFocusLineKey],
   );
 
+  // The answer to a scan may arrive before the last one is drawn, or after a
+  // count was changed during a slow lookup: it is laid over the latest rows.
+  const latestLines = useRef(lines);
+  latestLines.current = lines;
   const addProduct = useCallback(
     (product: ProductSearchResult, lot?: ScannedLot) => {
-      const result = withScannedProduct(lines, product, lot);
+      const result = withScannedProduct(latestLines.current, product, lot);
+      latestLines.current = result.lines;
       setLines(result.lines);
       setFocusLineKey(result.focusKey);
+      return result;
     },
-    [lines, setFocusLineKey, setLines],
+    [setFocusLineKey, setLines],
   );
 
   const goods: PhoneGoods = {
@@ -1526,7 +1524,7 @@ export default function ReceiveGoodsPage() {
     onError: setPostError,
     t,
   });
-  const phoneDoor = usePhoneDoor(canWrite, startPhoneSheet);
+  const phoneDoor = usePhoneDoor(startPhoneSheet);
 
   useReceiveHeader(result?.document ?? null, canWrite);
 
@@ -1571,8 +1569,9 @@ export default function ReceiveGoodsPage() {
     );
   }
 
-  return (
-    <div className="space-y-4">
+  // The delivery's own fields, under the scanned goods on a phone.
+  const delivered = (
+    <>
       <Card className="p-4">
         <ReceiveHeaderFields
           source={source}
@@ -1619,17 +1618,26 @@ export default function ReceiveGoodsPage() {
         meta={documentMeta}
         registerBeforeSubmit={extensions.registerBeforeSubmit}
       />
+    </>
+  );
 
+  return (
+    <div className="space-y-4">
       {phoneDoor ? (
         <ReceivePhoneStart
           door={phoneDoor}
+          counting={phoneSheet}
           hasOrder={chosenOrder !== null}
           ordersLoading={ordersLoading}
           goods={goods}
           error={looseProblem(t, refusals, source) ?? postError}
-        />
+        >
+          {delivered}
+        </ReceivePhoneStart>
       ) : (
         <>
+          {delivered}
+
           <ReceiveLinesCard
             registerBeforeSubmit={extensions.registerBeforeSubmit}
             lines={lines}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
+import { useCameraFillsScreen } from "@/module-sdk";
 import { useScanCamera } from "@/hooks/useScanCamera";
 import { useScanResolver } from "@/hooks/useScanResolver";
 import { useDocumentScanResult } from "../hooks/useDocumentScanResult";
@@ -101,11 +102,15 @@ export function DocumentExecutionPanel({
     restartCamera,
     setIsCameraActive,
   } = useScanCamera({
+    open: exec.cameraOpen,
     onCodeScanned: handleScannedCode,
   });
 
+  // Focusing a field under the full-screen camera would raise the keyboard
+  // over it; the field gets the focus once the camera is closed.
+  const cameraCoversPage = useCameraFillsScreen() && exec.cameraOpen;
   useEffect(() => {
-    if (!exec.lastScannedLineId) return;
+    if (!exec.lastScannedLineId || cameraCoversPage) return;
 
     const targetLine = exec.nextIncompleteLine ?? exec.scanTargetLine;
     if (!targetLine) return;
@@ -118,7 +123,12 @@ export function DocumentExecutionPanel({
     targetInput.focus();
     targetInput.select?.();
     targetInput.scrollIntoView?.({ block: "center", behavior: "smooth" });
-  }, [exec.lastScannedLineId, exec.nextIncompleteLine, exec.scanTargetLine]);
+  }, [
+    cameraCoversPage,
+    exec.lastScannedLineId,
+    exec.nextIncompleteLine,
+    exec.scanTargetLine,
+  ]);
 
   const handleCameraToggle = () => {
     exec.handleCameraToggle(restartCamera, setIsCameraActive);
@@ -168,6 +178,7 @@ export function DocumentExecutionPanel({
         onToggleScanMode={exec.handleScanModeToggle}
         onCameraToggle={handleCameraToggle}
         onScanValueChange={exec.setScanValue}
+        onScanCode={handleScannedCode}
         onApplyScan={applyTypedScan}
         onToggleTorch={toggleTorch}
         onRetryCamera={restartCamera}

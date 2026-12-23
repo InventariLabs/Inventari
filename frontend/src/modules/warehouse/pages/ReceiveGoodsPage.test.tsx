@@ -33,7 +33,9 @@ import { useFormGuardStore } from "@/store/formGuardStore";
 import { serveLocations } from "@/test/serveLocations";
 import { createProductTemplate } from "@/lib/api/productTemplateOptions";
 import ReceiveGoodsPage from "./ReceiveGoodsPage";
-import { settle } from "@/test/time";
+import { gate, settle } from "@/test/time";
+import { scanWithHardwareScanner } from "@/test/scanner";
+import { mockPhoneViewport } from "@/test/viewport";
 
 const state = vi.hoisted(() => ({
   postNew: vi.fn(),
@@ -543,16 +545,25 @@ function DocumentStub() {
 
 /** A screen narrower than `sm`, as a phone in the hand is. */
 function holdAPhone() {
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: query === "(max-width: 639px)",
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }));
+  window.matchMedia = vi.fn();
+  mockPhoneViewport("(max-width: 639px)");
+}
+
+/** The bar's filled button, which counts the goods it is about to receive. */
+const receiveLines = { name: /^Receive \d+ lines?$/ };
+
+/** Opens the full-screen camera and answers with what it reads. */
+async function openCamera() {
+  camera.onCode = null;
+  await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+  const screenOver = await screen.findByRole("dialog");
+  return {
+    dialog: screenOver,
+    read: async (code: string) => {
+      await act(async () => camera.onCode?.(code));
+      await settle();
+    },
+  };
 }
 
 // The year after this one, so that the date read is never a past one.
@@ -3407,20 +3418,6 @@ describe("ReceiveGoodsPage", () => {
         .mockResolvedValue({ id: "doc-9", status: "CONFIRMED" });
     });
 
-    it("puts the cursor in the scan field without moving the page to it", () => {
-      // A phone draws the field below the fold: a focus that scrolls opens the
-      // page with its title and the choice of the goods' source off screen.
-      const focus = vi.spyOn(HTMLInputElement.prototype, "focus");
-      renderPage();
-
-      const scan = screen.getByRole("combobox", {
-        name: "Scan or search a product",
-      });
-      expect(scan).toHaveFocus();
-      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
-      focus.mockRestore();
-    });
-
     it("puts what the order expects above the question the order has answered", async () => {
       renderAt("/warehouse/receive?order=po-1");
 
@@ -3432,25 +3429,11 @@ describe("ReceiveGoodsPage", () => {
       ).toBeTruthy();
     });
 
-    it("puts the search field first when nothing was ordered, its explanation after", async () => {
-      renderAt("/warehouse/receive");
-
-      const note = await screen.findByText(/^Nothing was ordered/);
-      const scan = screen.getByRole("combobox", {
-        name: "Scan or search a product",
-      });
-      expect(
-        scan.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    });
-
     it("opens the line-by-line card without making a receipt, and Back leaves none", async () => {
       const user = userEvent.setup();
       renderAt("/warehouse/receive?order=po-1");
 
-      const start = await screen.findByRole("button", {
-        name: "Receive one product at a time",
-      });
+      const start = await screen.findByRole("button", receiveLines);
       // The desk sheet's table and its count fields are not on a phone, and
       // the note does not send the reader to lines that are not there.
       expect(
@@ -3475,23 +3458,36 @@ describe("ReceiveGoodsPage", () => {
 
       await user.click(screen.getByRole("button", { name: "Back" }));
 
-      expect(
-        screen.getByRole("button", { name: "Receive one product at a time" }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("button", receiveLines)).toBeInTheDocument();
       expect(state.createDraft).not.toHaveBeenCalled();
       expect(state.confirm).not.toHaveBeenCalled();
       expect(screen.queryByText(/Document doc-9/)).not.toBeInTheDocument();
+    });
+
+    it("leaves a hardware scan to the counting session once it is open", async () => {
+      const user = userEvent.setup();
+      renderAt("/warehouse/receive?order=po-1");
+      await user.click(await screen.findByRole("button", receiveLines));
+      await screen.findByRole("region", { name: "Jasmine Rice" });
+
+      // Nothing on the sheet has this code: the session says so, and the
+      // screen under it does not offer to add the product as well.
+      state.search.mockReset().mockResolvedValue([]);
+      scanWithHardwareScanner("5909990000001", document.body);
+
+      await waitFor(() => expect(state.search).toHaveBeenCalled());
+      expect(await screen.findByText(/5909990000001/)).toBeInTheDocument();
+      expect(
+        screen.queryByText("You don't have this product yet"),
+      ).not.toBeInTheDocument();
+      expect(state.search).toHaveBeenCalledTimes(1);
     });
 
     it("hands a To do delivery to the receiving session, not the desk sheet", async () => {
       const user = userEvent.setup();
       renderAt("/warehouse/receive?order=po-1");
 
-      await user.click(
-        await screen.findByRole("button", {
-          name: "Receive one product at a time",
-        }),
-      );
+      await user.click(await screen.findByRole("button", receiveLines));
 
       // The first confirmed count makes the receipt; its own page opens the
       // receiving session — the camera, the stepper, the location.
@@ -3561,11 +3557,7 @@ describe("ReceiveGoodsPage", () => {
       const user = userEvent.setup();
       renderAt("/warehouse/receive?order=po-1");
 
-      await user.click(
-        await screen.findByRole("button", {
-          name: "Receive one product at a time",
-        }),
-      );
+      await user.click(await screen.findByRole("button", receiveLines));
       await user.click(
         await screen.findByRole("button", {
           name: "Correct, finish receiving",
@@ -3590,11 +3582,7 @@ describe("ReceiveGoodsPage", () => {
       renderAt("/warehouse/receive");
       await userEvent.selectOptions(screen.getByLabelText("From"), "partner-1");
 
-      await userEvent.click(
-        await screen.findByRole("button", {
-          name: "Receive one product at a time",
-        }),
-      );
+      await userEvent.click(await screen.findByRole("button", receiveLines));
 
       expect(
         await screen.findByText("Choose the location the goods go to."),
@@ -3607,9 +3595,7 @@ describe("ReceiveGoodsPage", () => {
       // same truck: the phone takes it in, and the order's lines stay.
       const user = userEvent.setup();
       renderAt("/warehouse/receive?order=po-1");
-      await screen.findByRole("button", {
-        name: "Receive one product at a time",
-      });
+      await screen.findByRole("button", receiveLines);
 
       await user.click(screen.getByRole("button", { name: "Scan" }));
       await waitFor(() => expect(camera.onCode).not.toBeNull());
@@ -3635,9 +3621,8 @@ describe("ReceiveGoodsPage", () => {
       await user.clear(count);
       await user.type(count, "3");
 
-      await user.click(
-        screen.getByRole("button", { name: "Receive one product at a time" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Finish" }));
+      await user.click(screen.getByRole("button", receiveLines));
       await user.click(
         await screen.findByRole("button", { name: "Correct, next" }),
       );
@@ -3676,9 +3661,7 @@ describe("ReceiveGoodsPage", () => {
       renderAt("/warehouse/receive");
       await userEvent.selectOptions(screen.getByLabelText("From"), "partner-1");
 
-      const start = await screen.findByRole("button", {
-        name: "Receive one product at a time",
-      });
+      const start = await screen.findByRole("button", receiveLines);
       scrolled.mockClear();
       await userEvent.click(start);
 
@@ -3695,11 +3678,7 @@ describe("ReceiveGoodsPage", () => {
       state.confirm.mockReset().mockRejectedValue(new Error("refused"));
       renderAt("/warehouse/receive?order=po-1");
 
-      await user.click(
-        await screen.findByRole("button", {
-          name: "Receive one product at a time",
-        }),
-      );
+      await user.click(await screen.findByRole("button", receiveLines));
       await user.click(
         await screen.findByRole("button", {
           name: "Correct, finish receiving",
@@ -3749,9 +3728,8 @@ describe("ReceiveGoodsPage", () => {
       await user.clear(count);
       await user.type(count, "3");
 
-      await user.click(
-        screen.getByRole("button", { name: "Receive one product at a time" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Finish" }));
+      await user.click(screen.getByRole("button", receiveLines));
       await user.click(
         await screen.findByRole("button", {
           name: "Correct, finish receiving",
@@ -3821,29 +3799,343 @@ describe("ReceiveGoodsPage", () => {
       expect(screen.getByLabelText("Lot")).toHaveValue("");
     });
 
-    it("names a camera code the catalogue does not know", async () => {
+    /** The catalogue knows only these codes, each a product of its own. */
+    const knowCodes = (codes: Record<string, string>) =>
+      state.search.mockImplementation(async (query: string) =>
+        codes[query]
+          ? [
+              {
+                product_template_id: `tpl-${query}`,
+                item_id: null,
+                name: codes[query],
+                sku: null,
+                barcode: query,
+                uom_id: "uom-pcs",
+                uom_symbol: "pcs",
+              },
+            ]
+          : [],
+      );
+
+    it("starts with a name and the camera in the bar, and no empty list", () => {
+      renderPage();
+
+      const names = screen
+        .getAllByRole("button")
+        .map((button) => button.textContent);
+      expect(names.slice(-2)).toEqual(["Enter a name", "Scan"]);
+      expect(
+        screen.queryByRole("button", receiveLines),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("list", { name: "What arrived" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("scans five products over one camera before the supplier or the place is known", async () => {
       const user = userEvent.setup();
-      ordersHook.mockImplementation(() => ({
+      state.locationRequests = serveLocations([
+        { id: "loc-1", name: "Main Warehouse" },
+        { id: "loc-2", name: "Annex" },
+      ]);
+      ordersHook.mockReturnValue({
         orders: [],
         isLoading: false,
         error: null,
         refetch: vi.fn(),
-      }));
-      state.search.mockResolvedValue([]);
-      renderAt("/warehouse/receive");
-
-      await user.click(screen.getByRole("button", { name: "Scan" }));
-      await waitFor(() => expect(camera.onCode).not.toBeNull());
-      await act(async () => {
-        camera.onCode?.("0000");
       });
+      const goods = {
+        "111": "Dates",
+        "222": "Figs",
+        "333": "Plums",
+        "444": "Raisins",
+        "555": "Walnuts",
+      };
+      knowCodes(goods);
+      renderAt("/warehouse/receive");
+      const { dialog, read } = await openCamera();
+      expect(within(dialog).getByText("Goods receipt")).toBeInTheDocument();
+
+      for (const [at, [code, name]] of Object.entries(goods).entries()) {
+        await read(code);
+        // The answer names the last product; the camera under it is the same.
+        expect(within(dialog).getByText(name)).toBeInTheDocument();
+        expect(within(dialog).getByText("Added to the receipt")).toBeVisible();
+        expect(
+          within(dialog).getByText(
+            at === 0 ? "1 product" : `${at + 1} products`,
+          ),
+        ).toBeInTheDocument();
+        expect(screen.getByRole("dialog")).toBe(dialog);
+      }
+
+      await user.click(within(dialog).getByRole("button", { name: "Finish" }));
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      const list = screen.getByRole("list", { name: "What arrived" });
+      for (const name of Object.values(goods)) {
+        expect(within(list).getByText(name)).toBeInTheDocument();
+      }
+      // What was taken in stands above the delivery's own fields.
+      expect(
+        list.compareDocumentPosition(screen.getByLabelText("From")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+
+      // Only now does the receipt ask who it is from and where it goes.
+      const receive = screen.getByRole("button", { name: "Receive 5 lines" });
+      await user.click(receive);
+      expect(
+        await screen.findByText("Choose the location the goods go to."),
+      ).toBeInTheDocument();
+      expect(state.createDraft).not.toHaveBeenCalled();
+      expect(within(list).getAllByText("1 pcs.")).toHaveLength(5);
+
+      await user.selectOptions(screen.getByLabelText("To location"), "loc-2");
+      await user.click(receive);
+      expect(
+        await screen.findByText("Choose the supplier."),
+      ).toBeInTheDocument();
+
+      await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+      await user.click(receive);
+      expect(
+        await screen.findByRole("region", { name: "Dates" }),
+      ).toBeInTheDocument();
+    });
+
+    it("keeps the scanned goods beside the order of a supplier chosen later", async () => {
+      const user = userEvent.setup();
+      renderAt("/warehouse/receive");
+      const { read } = await openCamera();
+      await read("sugar-code");
+      await user.click(screen.getByRole("button", { name: "Finish" }));
+
+      await user.selectOptions(screen.getByLabelText("From"), "partner-1");
 
       expect(
-        await screen.findByText("No product found for “0000”."),
+        await screen.findByRole("button", { name: "Receive 2 lines" }),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole("spinbutton", { name: /How many arrived/ }),
+        within(screen.getByRole("list", { name: "What arrived" })).getByText(
+          "Cane Sugar",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("answers codes in the order they were read, however long a lookup takes", async () => {
+      knowCodes({ "111": "Dates", "222": "Figs" });
+      const known = state.search.getMockImplementation()!;
+      const slow = gate();
+      state.search.mockImplementation(async (query: string) => {
+        if (query === "111") await slow.promise;
+        return known(query);
+      });
+      renderPage();
+      const { dialog, read } = await openCamera();
+      await read("111");
+      await read("222");
+      expect(within(dialog).getByText("Searching…")).toBeInTheDocument();
+
+      slow.open();
+
+      expect(await within(dialog).findByText("2 products")).toBeInTheDocument();
+      expect(within(dialog).getByText("Figs")).toBeInTheDocument();
+    });
+
+    it("says a product scanned again is on the list, and counts it", async () => {
+      renderPage();
+      const { dialog, read } = await openCamera();
+      await read("sugar-code");
+      await read("sugar-code");
+
+      expect(
+        within(dialog).getByText("Already on the list: set how many arrived"),
+      ).toBeInTheDocument();
+      expect(within(dialog).getByText("1 product")).toBeInTheDocument();
+    });
+
+    it("takes a scanned product off again, and corrects a row from the list", async () => {
+      const user = userEvent.setup();
+      knowCodes({ "111": "Dates", "222": "Figs" });
+      renderPage();
+      const { dialog, read } = await openCamera();
+      await read("111");
+      await read("222");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Remove Figs" }),
+      );
+      expect(within(dialog).getByText("1 product")).toBeInTheDocument();
+      expect(within(dialog).queryByText("Figs")).not.toBeInTheDocument();
+      await user.click(
+        within(dialog).getByRole("button", { name: "Close camera view" }),
+      );
+
+      await user.click(screen.getByRole("button", { name: /^Dates/ }));
+      const count = within(await screen.findByRole("dialog")).getByRole(
+        "spinbutton",
+        { name: "How many arrived: Dates" },
+      );
+      await user.clear(count);
+      await user.type(count, "7");
+      await user.click(screen.getByRole("button", { name: "Finish" }));
+
+      expect(
+        within(screen.getByRole("list", { name: "What arrived" })).getByText(
+          "7 pcs.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("creates a product nobody knew over the camera, with its code, lot and date", async () => {
+      const user = userEvent.setup();
+      state.search.mockResolvedValue([]);
+      state.readGs1.mockResolvedValueOnce({
+        product_code: "9506000134352",
+        batch_number: "LOT-7",
+        expiry_date: `${expiryYear}-12-31`,
+      });
+      vi.mocked(createProductTemplate).mockResolvedValue({
+        product_template_id: "tpl-new",
+        name: "Apricots",
+        sku: null,
+        barcode: "9506000134352",
+      });
+      renderPage();
+      const { dialog, read } = await openCamera();
+      await read("]d201095060001343521727123110LOT-7");
+      const over = within(dialog);
+      expect(over.getByText("You don't have this product yet")).toBeVisible();
+      expect(over.getByText("Code 9506000134352")).toBeInTheDocument();
+      expect(over.getByLabelText("Lot")).toHaveValue("LOT-7");
+
+      // A name is asked for by the field, not refused after the press.
+      await user.click(over.getByRole("button", { name: "Add product" }));
+      expect(over.getByText("Enter the product's name.")).toBeInTheDocument();
+      expect(createProductTemplate).not.toHaveBeenCalled();
+
+      await user.type(over.getByLabelText("Product name"), "Apricots");
+      // A code that drifts past while the name is typed changes nothing.
+      await read("sugar-code");
+      await user.click(over.getByRole("button", { name: "Add product" }));
+
+      expect(await over.findByText("Added to the receipt")).toBeInTheDocument();
+      expect(createProductTemplate).toHaveBeenCalledWith(
+        "Apricots",
+        "uom-pcs",
+        { barcode: "9506000134352" },
+      );
+      expect(over.getByLabelText("Lot")).toHaveValue("LOT-7");
+      expect(over.getByText("1 product")).toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toBe(dialog);
+    });
+
+    it("offers an account that cannot create products only to skip the code", async () => {
+      const user = userEvent.setup();
+      rights.items = false;
+      state.search.mockResolvedValue([]);
+      renderPage();
+      const { dialog, read } = await openCamera();
+      await read("0000");
+      const over = within(dialog);
+      expect(over.getByText("Code 0000")).toBeInTheDocument();
+      expect(over.queryByLabelText("Product name")).not.toBeInTheDocument();
+      expect(
+        over.queryByRole("button", { name: "Add product" }),
       ).not.toBeInTheDocument();
+
+      await user.click(over.getByRole("button", { name: "Skip" }));
+
+      expect(over.queryByText("Code 0000")).not.toBeInTheDocument();
+      expect(over.getByText("Goods receipt")).toBeInTheDocument();
+    });
+
+    it("settles a carton over the camera: its product is picked, its count typed", async () => {
+      const user = userEvent.setup();
+      const carton = "19506000134359";
+      state.search.mockImplementation(async (query: string) =>
+        query.includes("Rice")
+          ? [
+              {
+                product_template_id: "tpl-rice",
+                item_id: null,
+                name: "Jasmine Rice",
+                sku: null,
+                barcode: null,
+                uom_id: "uom-1",
+                uom_symbol: "pcs",
+              },
+            ]
+          : [],
+      );
+      state.readGs1.mockResolvedValueOnce({
+        product_code: carton,
+        batch_number: "CT-7",
+        expiry_date: null,
+        carton: true,
+      });
+      renderPage();
+      const { dialog, read } = await openCamera();
+      await read(`(01)${carton}(10)CT-7`);
+      const over = within(dialog);
+      expect(over.getByText(/is a carton code/)).toBeInTheDocument();
+
+      await user.type(
+        over.getByRole("combobox", { name: "Scan or search a product" }),
+        "Rice",
+      );
+      await user.click(await screen.findByRole("option", { name: /Rice/ }));
+
+      expect(await over.findByText("Set how many arrived")).toBeInTheDocument();
+      expect(
+        over.getByRole("spinbutton", {
+          name: "How many arrived: Jasmine Rice",
+        }),
+      ).toHaveValue(0);
+      expect(over.getByLabelText("Lot")).toHaveValue("CT-7");
+    });
+
+    it("asks for the lot a code did not say clearly, over the camera", async () => {
+      knowCodes({ "9506000134352": "Dates" });
+      state.readGs1.mockResolvedValueOnce({
+        product_code: "9506000134352",
+        batch_number: null,
+        expiry_date: null,
+        lot_unclear: true,
+      });
+      renderPage();
+      const { dialog, read } = await openCamera();
+      await read("010950600013435210LOT721A");
+
+      expect(within(dialog).getByText("Dates")).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(i18n.t("warehouse:receive.lotUnclear")),
+      ).toBeInTheDocument();
+    });
+
+    it("adds a product by name, from the bar and again from the list", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByRole("button", { name: "Enter a name" }));
+      const field = await screen.findByRole("combobox", {
+        name: "Scan or search a product",
+      });
+      expect(field).toHaveFocus();
+      await user.type(field, "sugar");
+      await user.click(
+        await screen.findByRole("option", { name: /Cane Sugar/ }),
+      );
+      await user.click(await screen.findByRole("button", { name: "Finish" }));
+
+      expect(
+        within(screen.getByRole("list", { name: "What arrived" })).getByRole(
+          "button",
+          { name: "Enter a name" },
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Receive 1 line" }),
+      ).toBeInTheDocument();
     });
   });
 });

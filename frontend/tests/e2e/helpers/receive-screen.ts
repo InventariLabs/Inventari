@@ -72,6 +72,33 @@ export async function scanProduct(page: Page, code: string, name: string) {
   ).toBeVisible();
 }
 
+/** A row of what a phone has taken in: the product and how many of it. */
+export function listedGoods(page: Page, name: string, arrived: number) {
+  return page.getByRole("button", { name: `${name} ${arrived} pcs.` });
+}
+
+/**
+ * Take a product in on a phone without its camera: the bar's "Enter a name"
+ * opens the search over the form, and "Finish" goes back to the list.
+ */
+export async function takeInOnPhone(
+  page: Page,
+  product: { barcode: string; name: string },
+  arrived = 1,
+) {
+  await page.getByRole("button", { name: "Enter a name" }).click();
+  await scanProduct(page, product.barcode, product.name);
+  await expect(arrivedField(page, product.name)).toHaveValue("1");
+  await arrivedField(page, product.name).fill(String(arrived));
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(listedGoods(page, product.name, arrived)).toBeVisible();
+}
+
+/** A phone's way from the goods to counting them one at a time. */
+export async function startCounting(page: Page) {
+  await page.getByRole("button", { name: /^Receive \d+ lines?$/ }).click();
+}
+
 /**
  * The receiving session a phone opens on a receipt: its card is the product in
  * hand, its footer the one button that moves on.

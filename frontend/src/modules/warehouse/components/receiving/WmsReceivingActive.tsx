@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { ScannerReadyHint } from "@/components/ui/ScannerReadyHint";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
+import { useCameraFillsScreen } from "@/module-sdk";
 import { useScannerInput } from "@/hooks/useScannerInput";
 import { useScanCamera } from "@/hooks/useScanCamera";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -62,12 +63,20 @@ export default function WmsReceivingActive({
   const barcodeRef = useRef<HTMLInputElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   // A code the camera reads takes the same path as one typed and confirmed.
-  const camera = useScanCamera({ onCodeScanned: (code) => submitScan(code) });
+  const camera = useScanCamera({
+    open: cameraOpen,
+    onCodeScanned: (code) => submitScan(code),
+  });
 
   const receivableLines = lines.filter((ln) => ln.status !== "skipped");
   const receivedCount = lines.filter(
     (ln) => ln.status === "received" || ln.status === "short",
   ).length;
+  const progress = (
+    <>
+      {receivedCount}/{receivableLines.length} {t("receiving.progress")}
+    </>
+  );
   const pendingLines = lines.filter((ln) => ln.status === "pending");
   // Throwing the scans away asks first once the session holds any work: on
   // a phone one stray tap would otherwise empty it.
@@ -113,6 +122,40 @@ export default function WmsReceivingActive({
   };
   useScannerInput(submitScan, { enabled: Boolean(nextLine) });
 
+  // What a scan is read against stands in one place: on the page, or over
+  // the camera that covers it.
+  const inCamera = useCameraFillsScreen() && cameraOpen;
+  const refused = refusal && <ScanRefusal message={refusal} />;
+  // A line part of which has already arrived stays the next one to scan, so
+  // naming only what was ordered would put "12.5 kg" above a field whose job
+  // is now to take the remaining 7.5.
+  const expected = nextLine && (
+    <p className="mt-1 text-sm text-on-secondary [overflow-wrap:anywhere]">
+      {nextLine.product_name} —{" "}
+      {nextLine.received_quantity > 0
+        ? `${formatQuantityValue(nextLine.received_quantity)}/${formatQuantityValue(
+            nextLine.expected_quantity,
+          )}`
+        : formatQuantityValue(nextLine.expected_quantity)}{" "}
+      {unitLabel(t, nextLine.uom_symbol)}
+    </p>
+  );
+  // The unit decides the step, not this screen, so every quantity field of
+  // this module steps alike.
+  const quantityField = (
+    <QuantityInput
+      wrapperClassName="w-24"
+      uomSymbol={unitSymbol}
+      value={quantity.value}
+      onChange={(e) => quantity.set(e.target.value)}
+      className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+      aria-label={t("receiving.quantity")}
+      // A scan taken while this field has the focus is still the barcode's;
+      // what was typed here stays.
+      data-scanner-keep=""
+    />
+  );
+
   return (
     <Sheet
       open
@@ -127,9 +170,7 @@ export default function WmsReceivingActive({
           <h2 className="text-sm font-semibold text-on truncate">
             {t("receiving.title")}
           </h2>
-          <p className="text-xs text-on-secondary">
-            {receivedCount}/{receivableLines.length} {t("receiving.progress")}
-          </p>
+          <p className="text-xs text-on-secondary">{progress}</p>
         </div>
         <Button
           onClick={onClose}
@@ -167,19 +208,7 @@ export default function WmsReceivingActive({
                 autoFocus
               />
               <div className="flex items-center gap-2">
-                {/* The unit decides the step, not this screen, so every quantity field
-                  of this module steps alike. */}
-                <QuantityInput
-                  wrapperClassName="w-24"
-                  uomSymbol={unitSymbol}
-                  value={quantity.value}
-                  onChange={(e) => quantity.set(e.target.value)}
-                  className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-                  aria-label={t("receiving.quantity")}
-                  // A scan taken while this field has the focus is still the
-                  // barcode's; what was typed here stays.
-                  data-scanner-keep=""
-                />
+                {!inCamera && quantityField}
                 <Button
                   type="button"
                   variant="default"
@@ -192,7 +221,7 @@ export default function WmsReceivingActive({
                 </Button>
               </div>
             </div>
-            {refusal && <ScanRefusal message={refusal} />}
+            {!inCamera && refused}
             <ScannerReadyHint className="mt-1.5" />
             <ScanCameraPanel
               open={cameraOpen}
@@ -203,19 +232,19 @@ export default function WmsReceivingActive({
               onToggleTorch={camera.toggleTorch}
               onClose={closeCamera}
               className="mt-2"
-            />
-            {/* A line part of which has already arrived stays the next one to
-              scan, so naming only what was ordered would put "12.5 kg" above a
-              field whose job is now to take the remaining 7.5. */}
-            <p className="mt-1 text-sm text-on-secondary [overflow-wrap:anywhere]">
-              {nextLine.product_name} —{" "}
-              {nextLine.received_quantity > 0
-                ? `${formatQuantityValue(nextLine.received_quantity)}/${formatQuantityValue(
-                    nextLine.expected_quantity,
-                  )}`
-                : formatQuantityValue(nextLine.expected_quantity)}{" "}
-              {unitLabel(t, nextLine.uom_symbol)}
-            </p>
+              onManualCode={submitScan}
+              status={progress}
+            >
+              <div className="space-y-3">
+                {refused}
+                {expected}
+                <div className="flex items-center gap-3 text-sm text-on-secondary">
+                  <span aria-hidden="true">{t("receiving.quantity")}</span>
+                  {quantityField}
+                </div>
+              </div>
+            </ScanCameraPanel>
+            {!inCamera && expected}
           </div>
         )}
 

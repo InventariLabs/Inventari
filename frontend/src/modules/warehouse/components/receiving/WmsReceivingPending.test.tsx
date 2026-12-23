@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
+import { pendingCameraCode } from "./pendingFirstCount";
 import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
 import {
   withImportedLines,
@@ -642,6 +643,27 @@ describe("WmsReceivingPending", () => {
     await waitFor(() => expect(keptScans()).toEqual(["sugar", "sugar"]));
     expect(state.create).toHaveBeenCalledTimes(1);
     expect(state.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["the camera open and the code it read last", true, "sugar"],
+    ["no camera when a hardware scanner made the receipt", false, null],
+  ])("hands the session %s", async (_case, withCamera, code) => {
+    sessionStorage.clear();
+    state.scan.mockResolvedValue(sugarRead);
+    renderPending(withSugar());
+    await screen.findByRole("region", { name: "Rice" });
+    const field = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Scan any product",
+    });
+    if (withCamera) {
+      await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+    }
+
+    scanIntoField("sugar", field);
+
+    await waitFor(() => expect(state.navigate).toHaveBeenCalled());
+    expect(pendingCameraCode("doc-9")).toBe(code);
   });
 
   it.each([

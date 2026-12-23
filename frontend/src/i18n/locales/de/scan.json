@@ -19,6 +19,8 @@
   "errorAdding": "Fehler beim Hinzufügen",
   "errorCamera": "Kamerafehler",
   "aimAtCode": "Auf Barcode oder QR zielen",
+  "pointCamera": "Kamera auf den Code richten",
+  "scannerTitle": "Scanner",
   "closeCamera": "Kameraansicht schließen",
   "dataFromHistory": "Daten automatisch aus dem Verlauf zugeordnet",
   "dataFromOFFShort": "OFF-Daten",

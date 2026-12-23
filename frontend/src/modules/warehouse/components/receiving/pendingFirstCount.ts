@@ -76,10 +76,42 @@ export function takePendingScans(documentId: string): string[] {
   return takeFresh<StoredScans>(scansKeyOf(documentId))?.codes ?? [];
 }
 
+function cameraKeyOf(documentId: string): string {
+  return `wms-receiving-camera:${documentId}`;
+}
+
+interface StoredCamera {
+  lastCode: string;
+  at: number;
+}
+
+/** The camera was open when its scan made the receipt: the session opens with
+ *  it, knowing the code still held in front of it as the one already read. */
+export function rememberPendingCamera(
+  documentId: string,
+  lastCode: string,
+): void {
+  writeSessionJson(cameraKeyOf(documentId), { lastCode, at: Date.now() });
+}
+
+/** Looks without taking, for a first render that may be thrown away. */
+export function pendingCameraCode(documentId: string): string | null {
+  return readFresh<StoredCamera>(cameraKeyOf(documentId))?.lastCode ?? null;
+}
+
+export function dropPendingCamera(documentId: string): void {
+  writeSessionJson(cameraKeyOf(documentId), null);
+}
+
 /** Read once: what is taken, or too old to act on, is dropped. */
 function takeFresh<T extends { at: number }>(key: string): T | null {
-  const stored = readSessionJson<T | null>(key, null);
+  const stored = readFresh<T>(key);
   writeSessionJson(key, null);
+  return stored;
+}
+
+function readFresh<T extends { at: number }>(key: string): T | null {
+  const stored = readSessionJson<T | null>(key, null);
   if (
     !stored ||
     typeof stored !== "object" ||

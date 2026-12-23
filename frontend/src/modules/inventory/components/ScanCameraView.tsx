@@ -1,23 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import {
-  X,
-  Camera,
-  Zap,
-  ZapOff,
-  RefreshCcw,
-  Info,
-  Keyboard,
-} from "lucide-react";
+import { X, Camera, Info } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
-import { Input } from "@/components/ui/Input";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
-import { ScannerReadyHint } from "@/components/ui/ScannerReadyHint";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import {
+  ManualCodeEntry,
+  ScanCameraError,
+  ScanTopControls,
+  ScanViewfinder,
+  TypeCodeFromCamera,
+} from "@/module-sdk";
 import { cn } from "@/lib/utils";
-import { useTorchAvailable } from "@/module-sdk";
 import { useScannerInput } from "@/hooks/useScannerInput";
 import type { StorageContext } from "@/store/scanStore";
 interface ScanCameraViewProps {
@@ -126,130 +118,6 @@ function StorageContextBadge({
   );
 }
 
-/**
- * Typing a barcode instead of scanning it. Reachable from every state where
- * the camera is not delivering codes — including the error overlay, which
- * must not cover the only copy of this field and leave a phone user stuck.
- */
-function ManualCodeEntry({
-  onSubmit,
-  inSheet = false,
-}: {
-  onSubmit: (code: string) => void;
-  /** Opened on purpose from the running camera: focus the field at once. */
-  inSheet?: boolean;
-}) {
-  const { t: tScan } = useTranslation(["scan", "common"]);
-  const [value, setValue] = useState("");
-  const [emptySubmitted, setEmptySubmitted] = useState(false);
-  // A USB scanner at a desktop types into the field without a click first; on
-  // a phone the focus would open a keyboard over the camera.
-  const isDesktop = useMediaQuery("(min-width: 768px)");
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (isDesktop || inSheet) inputRef.current?.focus();
-  }, [isDesktop, inSheet]);
-
-  const submit = () => {
-    const code = value.trim();
-    if (!code) {
-      setEmptySubmitted(true);
-      inputRef.current?.focus();
-      return;
-    }
-    onSubmit(code);
-    setValue("");
-  };
-
-  return (
-    <div className={inSheet ? "w-full" : "mt-8 w-full max-w-sm"}>
-      {!inSheet && (
-        <div className="flex items-center gap-2 mb-3 text-on-muted text-xs font-medium uppercase tracking-widest justify-center">
-          <Keyboard size={14} />
-          {tScan("manualInputLabel")}
-        </div>
-      )}
-      <div className="flex items-start gap-2">
-        <Input
-          type="text"
-          aria-label={tScan("manualInputLabel")}
-          data-testid="manual-barcode-input"
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setEmptySubmitted(false);
-          }}
-          error={emptySubmitted ? tScan("manualInputEmpty") : undefined}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") submit();
-          }}
-          placeholder={tScan("manualInputPlaceholder")}
-          ref={inputRef}
-        />
-        <Button variant="outline" onClick={submit} className="shrink-0">
-          {tScan("manualInputSubmit")}
-        </Button>
-      </div>
-      {/* The app reads three different code spaces and told the reader which
-          one it wanted only after they had submitted the wrong one. */}
-      <p className="mt-2 text-xs text-on-muted text-center">
-        {tScan("manualInputHint")}
-      </p>
-      {/* The view listens for a USB or Bluetooth scanner, so a code it reads
-          needs no field at all. */}
-      <ScannerReadyHint className="mt-2 text-center" />
-    </div>
-  );
-}
-
-/**
- * A code typed while the camera is running: a damaged label does not scan,
- * and the camera view held no field for it, so the only way out was to stop
- * the scanner by leaving it.
- */
-function TypeCodeFromCamera({ onCode }: { onCode: (code: string) => void }) {
-  const { t: tScan } = useTranslation(["scan", "common"]);
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button
-        variant="secondary"
-        onClick={() => setOpen(true)}
-        className="pointer-events-auto rounded-full bg-black/40 backdrop-blur-xl border-white/10 text-white hover:bg-black/60"
-        leftIcon={<Keyboard size={16} />}
-      >
-        {tScan("typeCode")}
-      </Button>
-      {open &&
-        // The controls overlay is `pointer-events-none`, so the camera stays
-        // reachable around its buttons; a sheet rendered inside it inherits
-        // that and takes no touch. The body is outside it.
-        createPortal(
-          <Sheet
-            open
-            onClose={() => setOpen(false)}
-            aria-label={tScan("typeCode")}
-          >
-            <SheetHeader
-              title={tScan("typeCode")}
-              onClose={() => setOpen(false)}
-            />
-            <SheetBody className="p-5">
-              <ManualCodeEntry
-                inSheet
-                onSubmit={(code) => {
-                  setOpen(false);
-                  onCode(code);
-                }}
-              />
-            </SheetBody>
-          </Sheet>,
-          document.body,
-        )}
-    </>
-  );
-}
-
 export default function ScanCameraView({
   isCameraActive,
   scannerError,
@@ -265,7 +133,6 @@ export default function ScanCameraView({
   onDismissLookupFailure,
 }: ScanCameraViewProps) {
   const { t: tScan } = useTranslation(["scan", "common", "items"]);
-  const hasTorch = useTorchAvailable();
   const surface = cameraSurface(isCameraActive, scannerError);
   // A hardware scanner's code takes the camera's path, from any state.
   useScannerInput((code) => onManualCode?.(code), {
@@ -273,48 +140,18 @@ export default function ScanCameraView({
   });
 
   return (
-    // The video keeps its own shape (width fills, height follows): html5-qrcode
-    // maps the decode region onto the picture assuming it is scaled, not
-    // cropped, so forcing it to cover the screen sent the decoder a slice
-    // that differs from what the frame shows.
-    <div
-      className={cn(
-        "flex-1 relative overflow-hidden [&_#qr-reader>div]:!border-0 [&_#qr-reader>div]:!bg-transparent [&_canvas]:!bg-transparent",
-        surface,
-      )}
-    >
-      <div
-        id="qr-reader"
-        className={cn(
-          "absolute inset-0 w-full h-full z-0 shadow-inner flex flex-col justify-center overflow-hidden",
-          surface,
-        )}
-      ></div>
+    <div className={cn("flex-1 relative overflow-hidden", surface)}>
+      <ScanViewfinder
+        aiming={isCameraActive && !scannerError}
+        surface={surface}
+      />
 
-      {/* The aim frame: the video is centred in #qr-reader and so is the
-          region html5-qrcode decodes, whose size the camera hook publishes as
-          --aim-w / --aim-h. Drawn from them, the frame cannot drift from it. */}
-      {!scannerError && isCameraActive && (
-        <div
-          data-testid="scan-aim-frame"
-          className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 pointer-events-none rounded-2xl border border-white/80 w-[var(--aim-w,0px)] h-[var(--aim-h,0px)] shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
-        />
-      )}
-
-      {/* HUD: Top Controls */}
-      <div className="absolute top-6 left-0 right-0 z-30 px-6 flex items-start justify-between pointer-events-none">
-        <div className="flex flex-col gap-3 pointer-events-auto">
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={onBack}
-            className="rounded-full bg-black/40 backdrop-blur-xl border-white/10 text-white hover:bg-black/60"
-            aria-label={tScan("common:a11y.goBack")}
-          >
-            <X size={24} />
-          </Button>
-        </div>
-
+      <ScanTopControls
+        onClose={onBack}
+        closeLabel={tScan("common:a11y.goBack")}
+        isTorchOn={isTorchOn}
+        onToggleTorch={onToggleTorch}
+      >
         {/* Storage Context Bubble. Only while the viewfinder is the surface:
             a panel below covers it whole, and carries the badge itself. */}
         {storageContext && isCameraActive && !scannerError && (
@@ -323,29 +160,7 @@ export default function ScanCameraView({
             onClear={onClearStorageContext}
           />
         )}
-
-        {hasTorch && (
-          <div className="flex flex-col gap-3 pointer-events-auto">
-            <Button
-              variant="secondary"
-              size="icon"
-              onClick={onToggleTorch}
-              aria-label={tScan(isTorchOn ? "torchOff" : "torchOn")}
-              className={`rounded-full backdrop-blur-xl border-white/10 transition-all ${
-                isTorchOn
-                  ? "bg-amber-400 text-black shadow-lg shadow-amber-400/20"
-                  : "bg-black/40 text-white"
-              }`}
-            >
-              {isTorchOn ? (
-                <Zap size={24} fill="currentColor" />
-              ) : (
-                <ZapOff size={24} />
-              )}
-            </Button>
-          </div>
-        )}
-      </div>
+      </ScanTopControls>
 
       {/* Desktop Mode / Camera Not Active Overlay. In a short window both
           overlays scroll; their parts keep their size rather than squash. */}
@@ -384,11 +199,11 @@ export default function ScanCameraView({
         </div>
       )}
 
-      {/* Error Overlay */}
       {scannerError && (
-        <div
-          data-testid="scan-camera-error"
-          className="absolute inset-0 z-50 bg-surface-card/95 backdrop-blur-xl flex flex-col items-center overflow-y-auto [&>*]:shrink-0 [justify-content:safe_center] p-10 text-center animate-in fade-in"
+        <ScanCameraError
+          message={scannerError}
+          onRetry={onRestartCamera}
+          onManualCode={onManualCode}
         >
           {storageContext && (
             <div className="mb-10">
@@ -399,32 +214,7 @@ export default function ScanCameraView({
               />
             </div>
           )}
-          <div className="w-20 h-20 bg-red-50 text-red-500 rounded-xl flex items-center justify-center mb-6 shadow-sm">
-            <X size={40} />
-          </div>
-          <h3 className="text-on font-semibold text-2xl mb-3 leading-tight">
-            {tScan("errorCamera")}
-          </h3>
-          <p className="text-on-secondary font-medium max-w-xs mb-3 leading-relaxed">
-            {scannerError}
-          </p>
-          {/* Every cause above leads somewhere else — a permission, an
-              address, a device — and this is the one way through that works
-              for all of them. The field itself is right below. */}
-          <p className="text-on-muted text-sm max-w-xs mb-10 leading-relaxed">
-            {tScan("errorCameraManualHint")}
-          </p>
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={onRestartCamera}
-            className="h-14 px-10 rounded-2xl border"
-            leftIcon={<RefreshCcw size={20} />}
-          >
-            {tScan("retry")}
-          </Button>
-          {onManualCode && <ManualCodeEntry onSubmit={onManualCode} />}
-        </div>
+        </ScanCameraError>
       )}
 
       {!scannerError && isCameraActive && (

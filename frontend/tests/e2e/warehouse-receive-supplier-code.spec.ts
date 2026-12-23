@@ -7,6 +7,7 @@ import {
   choosePartner,
   countField,
   session,
+  startCounting,
 } from "./helpers/receive-screen";
 
 /**
@@ -58,6 +59,9 @@ test.describe("camera", () => {
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
+    // The phone's sheets and full-screen camera are not drawn on a desktop, so
+    // resizing to measure them would close them.
+    measureDialogs: false,
   });
   // Camera reads are measured in Chromium only; see scan-camera.spec.ts.
   test.skip(
@@ -93,10 +97,9 @@ test.describe("camera", () => {
       YEAR,
     );
     await camera.hide();
+    await page.getByRole("button", { name: "Finish", exact: true }).click();
 
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await startCounting(page);
     await countField(page, flour.name).fill("1");
     await session(page)
       .getByRole("button", { name: "Correct, finish receiving" })
@@ -125,9 +128,7 @@ test.describe("camera", () => {
 
     await page.goto(`/warehouse/receive?order=${order.id}`);
     await chooseLocation(page, shelf.name);
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await startCounting(page);
     await session(page)
       .getByRole("button", { name: "Scan", exact: true })
       .click();
@@ -269,9 +270,7 @@ test.describe("session", () => {
 
     await page.goto(`/warehouse/receive?order=${order.id}`);
     await chooseLocation(page, shelf.name);
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await startCounting(page);
     const field = session(page).getByRole("textbox", {
       name: "Scan any product",
     });

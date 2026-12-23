@@ -13,6 +13,7 @@ import {
   keepGs1Separators,
 } from "./useScanCamera";
 import { useTorchAvailable } from "./useTorchAvailable";
+import { registerOverlaySheet } from "@/components/ui/overlayStack";
 import { logger } from "@/utils/logger";
 import { fakeClock, nextTurn, passTime, until } from "@/test/time";
 
@@ -570,13 +571,16 @@ describe("useScanCamera — one presence is one read", () => {
   // hook's own allowance, mirrored here so the test says what it means.
   const AWAY = 40;
 
-  async function boot(onCodeScanned: (code: string) => void) {
+  async function boot(
+    onCodeScanned: (code: string) => void,
+    options: { open?: boolean; alreadyRead?: string } = {},
+  ) {
     const MockQr = Html5Qrcode as unknown as { rejectError: unknown };
     MockQr.rejectError = null;
     const start = vi.spyOn(Html5Qrcode.prototype, "start");
     document.body.innerHTML = '<div id="qr-reader"></div>';
     const { result, unmount } = renderHook(() =>
-      useScanCamera({ onCodeScanned }),
+      useScanCamera({ ...options, onCodeScanned }),
     );
     act(() => {
       result.current.setIsCameraActive(true);
@@ -770,6 +774,96 @@ describe("useScanCamera — one presence is one read", () => {
     });
 
     expect(onCodeScanned).toHaveBeenCalledTimes(2);
+    await scanner.unmount();
+  });
+
+  it("holds back the code another screen's camera has just read, until it leaves", async () => {
+    const onCodeScanned = vi.fn();
+    const scanner = await boot(onCodeScanned, { alreadyRead: EAN });
+
+    act(() => {
+      for (let frame = 0; frame < 20; frame++) scanner.read(EAN);
+    });
+    expect(onCodeScanned).not.toHaveBeenCalled();
+
+    act(() => {
+      for (let attempt = 0; attempt < AWAY; attempt++) scanner.miss();
+      for (let frame = 0; frame < 4; frame++) scanner.read(EAN);
+    });
+    expect(onCodeScanned).toHaveBeenCalledTimes(1);
+    await scanner.unmount();
+  });
+
+  it("gives the camera to a scanner opened over it, and takes it back with its code read", async () => {
+    const underneath = vi.fn();
+    const onTop = vi.fn();
+    const scanner = await boot(underneath, { open: true });
+    act(() => {
+      for (let frame = 0; frame < 4; frame++) scanner.read(EAN);
+    });
+    expect(underneath).toHaveBeenCalledTimes(1);
+
+    const over = renderHook(() =>
+      useScanCamera({ open: true, onCodeScanned: onTop }),
+    );
+    act(() => over.result.current.setIsCameraActive(true));
+    await passTime(600);
+    await until(() => scanner.start.mock.calls.length === 2);
+    const upper = scanner.current();
+    act(() => {
+      for (let frame = 0; frame < 4; frame++) upper.read("LOT-99");
+      // A frame the lower camera had still to answer reports nothing.
+      for (let frame = 0; frame < 4; frame++) scanner.read(OTHER_EAN);
+    });
+    expect(onTop).toHaveBeenCalledWith("LOT-99");
+    expect(underneath).toHaveBeenCalledTimes(1);
+
+    // The lot is read; the pack it was on is the one already counted.
+    over.unmount();
+    await passTime(600);
+    await until(() => scanner.start.mock.calls.length === 3);
+    const back = scanner.current();
+    act(() => {
+      for (let frame = 0; frame < 20; frame++) back.read(EAN);
+    });
+    expect(underneath).toHaveBeenCalledTimes(1);
+    await scanner.unmount();
+  });
+
+  it("reads nothing while something stands in front of the full-screen camera", async () => {
+    const onCodeScanned = vi.fn();
+    const scanner = await boot(onCodeScanned);
+    const screenSheet = document.createElement("div");
+    screenSheet.setAttribute("role", "dialog");
+    screenSheet.innerHTML = "<div data-scanner-screen><input /></div>";
+    document.body.append(screenSheet);
+    screenSheet.firstElementChild?.append(
+      document.getElementById("qr-reader") as HTMLElement,
+    );
+    const camera = registerOverlaySheet(screenSheet);
+    const drift = () =>
+      act(() => {
+        for (let frame = 0; frame < 4; frame++) scanner.read(EAN);
+      });
+
+    // A list of the answer, opened over the camera.
+    const list = document.createElement("div");
+    document.body.append(list);
+    const listSheet = registerOverlaySheet(list);
+    drift();
+    expect(onCodeScanned).not.toHaveBeenCalled();
+    listSheet.release();
+
+    // The keyboard, up for a field of the answer.
+    vi.stubGlobal("visualViewport", { height: window.innerHeight / 2 });
+    screenSheet.querySelector("input")?.focus();
+    drift();
+    expect(onCodeScanned).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+
+    drift();
+    expect(onCodeScanned).toHaveBeenCalledExactlyOnceWith(EAN);
+    camera.release();
     await scanner.unmount();
   });
 

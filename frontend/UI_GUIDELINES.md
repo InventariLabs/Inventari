@@ -994,6 +994,12 @@ sits one step under `--z-module-nav`. At the bar's layer it paints over the **Mo
 on More looks like nothing. A page that covers the bar on purpose — a fullscreen wizard or the
 command palette — uses `--z-fullscreen` instead.
 
+A camera that scans into a screen is `<ScanCameraPanel>`, never a small preview of your own. Below `md`
+it is a full-bleed `Sheet` over the screen it was opened from and closes back onto it, with everything
+typed still there; from `md` up it is a panel in the page. Pass `zIndex="modal-nested"` when it opens
+from a sheet. What a read came to goes in its `children`, with the buttons in `actions`, so the person
+settles it without leaving the camera.
+
 A surface that opens over _whatever_ is on screen — the command palette, reachable with Ctrl+K from
 any sheet or wizard — stands on the highest sheet tier and renders at the end of `body`: equal tiers
 paint in document order, so the one opened last lands on top. On a lower tier it opens under the

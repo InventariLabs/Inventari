@@ -12,6 +12,21 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Changed
+
+- On a phone every camera that scans into a screen now fills the screen, as the
+  scanner of *Inventory* does, and closes back onto that screen with everything
+  typed still there: receiving, picking, counting, stock takes, equipment and
+  the barcode fields. For a module: `ScanCameraPanel` does this by itself below
+  768 px, takes the answer to a code as its `children` and `actions`, and no
+  longer takes `pinned`.
+- *Receive goods* on a phone keeps **Scan** and **Enter a name** in a bar at
+  the bottom of the screen, and scanning may start before the supplier and the
+  place are chosen. The camera stays open from one product to the next: each
+  one is shown with its quantity, lot and date to correct, and a new product, a
+  carton or a lot that cannot be read is settled there too. What was scanned
+  then stands above the form, and the bar receives it.
+
 ### Fixed
 
 - The exported item sheet heads the column of an opened package **Opened**, in

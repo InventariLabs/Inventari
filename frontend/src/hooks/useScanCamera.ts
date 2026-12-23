@@ -1,5 +1,10 @@
 import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { setTorchAvailable } from "@/hooks/useTorchAvailable";
+import { useCameraTurn } from "@/hooks/useCameraTurn";
+import {
+  getTopmostOverlaySheetPanel,
+  hasAlertDialogOpen,
+} from "@/components/ui/overlayStack";
 
 import { logger } from "@/utils/logger";
 import { cameraErrorMessage } from "@/lib/cameraErrors";
@@ -10,6 +15,17 @@ import { useTranslation } from "react-i18next";
 
 interface UseScanCameraOptions {
   onCodeScanned: (code: string) => void;
+  /**
+   * Whether this caller's scanner is on screen. Only the scanner opened last
+   * reads then, so one opened over another takes the camera and gives it
+   * back. Leave it out on a page whose only camera is this one.
+   */
+  open?: boolean;
+  /**
+   * The code another screen's camera read just before this one took over. It
+   * is probably still in view, and is not read again until it has left.
+   */
+  alreadyRead?: string | null;
 }
 
 /**
@@ -260,6 +276,26 @@ function hasTorch(track: MediaStreamTrack | null | undefined): boolean {
   return Boolean(capabilities?.torch);
 }
 
+/**
+ * Whether the person is busy over a full-screen camera: a question or a list
+ * stands in front of the picture, or the keyboard is up for a field of the
+ * answer under it. A code that drifts through the view then would change the
+ * product under their hands.
+ */
+function readerIsSetAside(): boolean {
+  const screen = document
+    .getElementById("qr-reader")
+    ?.closest("[data-scanner-screen]")
+    ?.closest('[role="dialog"]');
+  if (!screen) return false;
+  if (hasAlertDialogOpen() || getTopmostOverlaySheetPanel() !== screen) {
+    return true;
+  }
+  const typing = document.activeElement instanceof HTMLInputElement;
+  const visible = window.visualViewport?.height ?? window.innerHeight;
+  return typing && visible < window.innerHeight * 0.75;
+}
+
 const readerIsMounted = () => !!document.getElementById("qr-reader");
 
 function subscribeToReader(notify: () => void) {
@@ -346,7 +382,7 @@ interface ReadState {
  */
 function createReadHandlers(state: ReadState, isMounted: () => boolean) {
   const onDecoded = (decodedText: string) => {
-    if (!isMounted()) return;
+    if (!isMounted() || readerIsSetAside()) return;
     const { reportedCode, missedAttempts, lastReadCode, readCount } = state;
 
     const symbol = symbolOf(decodedText);
@@ -400,7 +436,11 @@ function createReadHandlers(state: ReadState, isMounted: () => boolean) {
   return { onDecoded, onMiss };
 }
 
-export function useScanCamera({ onCodeScanned }: UseScanCameraOptions) {
+export function useScanCamera({
+  onCodeScanned,
+  open,
+  alreadyRead = null,
+}: UseScanCameraOptions) {
   const { t: tScan } = useTranslation("scan");
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
@@ -427,7 +467,7 @@ export function useScanCamera({ onCodeScanned }: UseScanCameraOptions) {
   // hands the code it reported to the run after it, which keeps it reported
   // until the decoder stops seeing it — a held code was counted once more on
   // every turn.
-  const reportedBeforeTurn = useRef<string | null>(null);
+  const reportedBeforeTurn = useRef<string | null>(alreadyRead);
   // The size of the reader's box the running camera's frame was computed for.
   const aimedFor = useRef<{ width: number; height: number } | null>(null);
   // Read through a ref: at every call site this is an inline arrow, so as an
@@ -475,7 +515,16 @@ export function useScanCamera({ onCodeScanned }: UseScanCameraOptions) {
       window.removeEventListener("pagehide", onVisibility);
     };
   }, []);
-  const shouldRun = isCameraActive && isReaderMounted && !isPageHidden;
+  const isTopmost = useCameraTurn("reader", open === true);
+  const shouldRun =
+    isCameraActive &&
+    isReaderMounted &&
+    !isPageHidden &&
+    (open === undefined || isTopmost);
+  // Still open, under a scanner opened over it: the pack in front of the
+  // camera is the one already read when that scanner closes.
+  const isUnderAnother = useRef(false);
+  isUnderAnother.current = open === true && !isTopmost;
 
   // The restart cooldown is delayed work on the global timer queue, and a
   // component (or a test environment) that goes away inside the window used
@@ -778,6 +827,9 @@ export function useScanCamera({ onCodeScanned }: UseScanCameraOptions) {
       isMounted = false;
       clearTimeout(timer);
       stopWatchingCanvas();
+      if (isUnderAnother.current) {
+        reportedBeforeTurn.current = reportedCode.current;
+      }
       // Whatever the reader had established about the code in front of it
       // belongs to the run that established it: the next start is a fresh
       // reading, and a code still in view is read again.
@@ -786,6 +838,7 @@ export function useScanCamera({ onCodeScanned }: UseScanCameraOptions) {
       // or the component goes away, and in every one of those cases nothing is
       // delivering frames any more.
       setIsCameraRunning(false);
+      setIsTorchOn(false);
       setTorchAvailable(false);
 
       if (!isStarting && scannerRef.current) {

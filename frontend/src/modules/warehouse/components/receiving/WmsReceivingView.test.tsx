@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { act, render, screen, waitFor, within } from "@/test/utils";
+import { findPhoneScanner, mockPhoneViewport } from "@/test/viewport";
 import { render as rtlRender } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -683,6 +684,19 @@ describe("WmsReceivingView", () => {
     });
     // The receipt is recorded exactly as the same code typed and confirmed.
     expect(await screen.findByText("Widget — 1/5 pcs.")).toBeInTheDocument();
+  });
+
+  it("fills the screen between a phone and a wide window too, with the line and its quantity on it", async () => {
+    // Wider than the one-product-at-a-time phone, narrower than a tablet.
+    mockPhoneViewport("(max-width: 767px)");
+    server.use(http.post(START_PATH, () => HttpResponse.json(buildSession())));
+    render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await screen.findByText("Widget — 5 pcs.");
+    await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+
+    const over = within(await findPhoneScanner());
+    expect(over.getByText("Widget — 5 pcs.")).toBeInTheDocument();
+    expect(over.getByLabelText("Quantity")).toBeInTheDocument();
   });
 
   it("says why the empty Scan cannot open a camera instead of doing nothing", async () => {

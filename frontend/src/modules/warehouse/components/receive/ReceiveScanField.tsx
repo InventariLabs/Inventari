@@ -24,6 +24,8 @@ interface Props {
   onSelect: (product: ProductSearchResult, lot?: ScannedLot) => void;
   /** A carton's code was read and no product carries it. */
   onCarton: (scanned: ScannedProduct) => void;
+  /** Takes the focus as it appears: the sheet it stands in was opened to type. */
+  focusOnOpen?: boolean;
 }
 
 /**
@@ -45,10 +47,16 @@ interface Props {
  * the fresh product lands on the same callback as a hit.
  */
 export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
-  function ReceiveScanField({ disabled, onSelect, onCarton }, ref) {
+  function ReceiveScanField(
+    { disabled, onSelect, onCarton, focusOnOpen },
+    ref,
+  ) {
     const { t } = useTranslation("warehouse");
     const canCreate = useCanWrite("items");
     const fieldRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+      if (focusOnOpen) fieldRef.current?.querySelector("input")?.focus();
+    }, [focusOnOpen]);
     const [highlighted, setHighlighted] = useState(0);
     const [panelPos, setPanelPos] = useState<ListPanelPlace | null>(null);
     // The code whose GTIN stands in the field, while no product has it: its

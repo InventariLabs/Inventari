@@ -1,9 +1,10 @@
 import React from "react";
-import { render, screen, act, waitFor } from "@testing-library/react";
+import { render, screen, act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { findPhoneScanner, mockPhoneViewport } from "@/test/viewport";
 import { signInWith, signOut } from "@/test/auth";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
@@ -183,5 +184,23 @@ describe("AddEquipmentPage — scanning into Barcode / EAN", () => {
     expect(toast).toHaveBeenCalledWith(
       expect.stringContaining("Spaghetti 500g"),
     );
+  });
+
+  it("fills a phone's screen and gives the form back as it was typed", async () => {
+    const user = userEvent.setup();
+    mockPhoneViewport();
+    vi.spyOn(labelsApi, "scan").mockResolvedValue(blankLabel);
+    await renderAddPage();
+    const name = screen.getByLabelText(/^name/i);
+    await user.type(name, "Drill");
+
+    await user.click(screen.getByRole("button", { name: /^scan$/i }));
+    const scanner = await findPhoneScanner();
+    await user.click(
+      within(scanner).getByRole("button", { name: "Close camera view" }),
+    );
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(name).toHaveValue("Drill");
   });
 });

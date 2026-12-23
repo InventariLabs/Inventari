@@ -15,6 +15,7 @@ import type {
 } from "@/modules/warehouse/api/documents_receiving";
 import { gate, nextTurn, settle, turns } from "@/test/time";
 import {
+  rememberPendingCamera,
   rememberPendingFirstCount,
   rememberPendingScan,
 } from "./pendingFirstCount";
@@ -24,20 +25,26 @@ vi.mock("sonner", () => ({
 }));
 
 // The camera is a live device; the screen is what these tests read.
+const camera = vi.hoisted(() => ({
+  options: {} as { alreadyRead?: string | null; open?: boolean },
+}));
 vi.mock("@/hooks/useScanCamera", () => ({
   useTorchAvailable: () => false,
-  useScanCamera: () => ({
-    scannerError: null,
-    isCameraActive: false,
-    isCameraRunning: false,
-    setIsCameraActive: vi.fn(),
-    restartCamera: vi.fn(),
-    startCamera: vi.fn(),
-    resumeCamera: vi.fn(),
-    pauseCamera: vi.fn(),
-    toggleTorch: vi.fn(),
-    isTorchOn: false,
-  }),
+  useScanCamera: (options: typeof camera.options) => {
+    camera.options = options;
+    return {
+      scannerError: null,
+      isCameraActive: false,
+      isCameraRunning: false,
+      setIsCameraActive: vi.fn(),
+      restartCamera: vi.fn(),
+      startCamera: vi.fn(),
+      resumeCamera: vi.fn(),
+      pauseCamera: vi.fn(),
+      toggleTorch: vi.fn(),
+      isTorchOn: false,
+    };
+  },
 }));
 
 const DOC = "doc-1";
@@ -56,7 +63,7 @@ beforeEach(() => {
   };
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     get matches() {
-      return phone && query === "(max-width: 639px)";
+      return phone && /^\(max-width: (639|767)px\)$/.test(query);
     },
     media: query,
     onchange: null,
@@ -975,6 +982,42 @@ describe("WmsReceivingView on a phone", () => {
     await screen.findByRole("region", { name: "Damson Plums" });
     await settle();
     expect(scanned).toEqual(["FIRST", "SECOND"]);
+  });
+
+  it("goes on scanning when the camera's scan made the receipt, and holds back the code still in view", async () => {
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(session([line("plums", "Damson Plums")])),
+      ),
+    );
+    rememberPendingCamera(DOC, "PLUMS");
+
+    const first = render(
+      <WmsReceivingView documentId={DOC} onClose={vi.fn()} />,
+    );
+    const scanner = await screen.findByRole("dialog", {
+      name: "Scanner",
+    });
+    // The card stands over the picture, with its button in reach.
+    expect(
+      within(scanner).getByRole("region", { name: "Damson Plums" }),
+    ).toBeInTheDocument();
+    expect(
+      within(scanner).getByRole("button", { name: /^Correct/ }),
+    ).toBeInTheDocument();
+    expect(camera.options).toEqual(
+      expect.objectContaining({ open: true, alreadyRead: "PLUMS" }),
+    );
+
+    // Opened again later, the session leaves the camera to its button.
+    first.unmount();
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    await screen.findByRole("region", { name: "Damson Plums" });
+    expect(
+      screen.queryByRole("dialog", { name: "Scanner" }),
+    ).not.toBeInTheDocument();
+    expect(camera.options.open).toBe(false);
   });
 
   it("keeps the card after a scan that does not fill the line, until the count is confirmed", async () => {

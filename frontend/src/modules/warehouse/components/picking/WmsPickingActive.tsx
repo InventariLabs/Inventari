@@ -59,12 +59,20 @@ export default function WmsPickingActive({
   const lotRef = useRef<HTMLInputElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   // A code the camera reads takes the same path as one typed and confirmed.
-  const camera = useScanCamera({ onCodeScanned: (code) => submitScan(code) });
+  const camera = useScanCamera({
+    open: cameraOpen,
+    onCodeScanned: (code) => submitScan(code),
+  });
 
   const pickableLines = lines.filter((ln) => ln.status !== "skipped");
   const pickedCount = lines.filter(
     (ln) => ln.status === "picked" || ln.status === "short",
   ).length;
+  const progress = (
+    <>
+      {pickedCount}/{pickableLines.length} {t("picking.progress")}
+    </>
+  );
   const pendingLines = lines.filter((ln) => ln.status === "pending");
   // Throwing the scans away asks first once the session holds any work: on
   // a phone one stray tap would otherwise empty it.
@@ -133,9 +141,7 @@ export default function WmsPickingActive({
           <p className="text-sm font-semibold text-on truncate">
             {t("picking.title")}
           </p>
-          <p className="text-xs text-on-secondary">
-            {pickedCount}/{pickableLines.length} {t("picking.progress")}
-          </p>
+          <p className="text-xs text-on-secondary">{progress}</p>
         </div>
         <div className="flex items-center shrink-0">
           <PickListButton
@@ -207,6 +213,7 @@ export default function WmsPickingActive({
             camera={camera}
             cameraOpen={cameraOpen}
             onCloseCamera={closeCamera}
+            progress={progress}
           />
         )}
 
