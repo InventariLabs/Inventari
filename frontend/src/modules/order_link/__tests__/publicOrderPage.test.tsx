@@ -1470,8 +1470,10 @@ describe("the customer's order page", () => {
     );
     open();
 
-    expect(await screen.findByText("on Mon, 11/30")).toBeInTheDocument();
-    expect(screen.queryByText(/sent out 11|sent out Mon/)).toBeNull();
+    expect(
+      await screen.findByText(/^for .* · on Mon, 11\/30$/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/sent out/)).toBeNull();
   });
 });
 
