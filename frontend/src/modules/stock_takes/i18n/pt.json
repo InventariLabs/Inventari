@@ -251,6 +251,7 @@
   "scan": {
     "cameraOpen": "Escanear com a câmera",
     "cameraClose": "Fechar câmera",
+    "counted": "Contado: {{quantity}}",
     "chooseTitle": "Qual deles você contou?",
     "chooseHint": "Este código corresponde a várias linhas desta contagem. Escolha a que está na sua mão — ela conta mais um e é salva.",
     "expires": "vence em {{date}}"

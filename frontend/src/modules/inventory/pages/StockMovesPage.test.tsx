@@ -195,7 +195,7 @@ describe("StockMovesPage", () => {
 
     const list = screen.getByRole("tablist");
     expect(list.className).toContain("flex-wrap");
-    expect(list.className).not.toContain("overflow-x-auto");
+    expect(list.querySelector(".overflow-x-auto")).toBeNull();
     expect(list.closest(".overflow-x-auto")).toBeNull();
   });
 

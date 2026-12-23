@@ -1345,7 +1345,7 @@
       },
       "storage": "Location",
       "codes": {
-        "nothingToNumber": "There are no locations inside this one yet, so there is nothing to number.",
+        "nothingToNumber": "The template numbers only the locations inside, and “{{name}}” has none yet.",
         "title": "Location codes",
         "tree": "Locations below the top level are numbered one level after another: {{examples}}. The top-level location keeps its own code.",
         "random": "Random codes after {{prefix}}, such as {{prefix}}-7KQ2.",
@@ -1609,6 +1609,8 @@
     "close": "Discard scans",
     "closeTitle": "Discard the scans of this session?",
     "closeMessage": "Discarding puts back every scan recorded in the session. This cannot be undone.",
+    "closeOthers_one": "The scans of {{count}} other document picked in the same session are discarded too.",
+    "closeOthers_other": "The scans of {{count}} other documents picked in the same session are discarded too.",
     "takeOver": "Take over {{owner}}'s session and continue",
     "continueOwn": "Continue that session",
     "discardAndStart": "Discard {{owner}}'s scans and start over",
@@ -2412,11 +2414,31 @@
     "guardName": "The receive sheet",
     "phone": {
       "hint": "Each product is scanned with the camera or a scanner and counted one by one. What did not come stays expected on the order.",
-      "start": "Receive one product at a time",
       "starting": "Opening the receipt…",
-      "noOrder": "Nothing was ordered: scan each product that arrived, or search it by name, and set how many came. Then each one is put away at its suggested location.",
       "extra": "Something came that is not on the order? Scan it or search it by name, and set how many came; it is received with the order's goods.",
-      "onOrder": "{{product}} is on the order: count it once receiving starts."
+      "onOrder": "{{product}} is on the order: count it once receiving starts.",
+      "typeName": "Enter a name",
+      "scannerTitle": "Goods receipt",
+      "products_one": "{{count}} product",
+      "products_other": "{{count}} products",
+      "added": "Added to the receipt",
+      "alreadyListed": "Already on the list: set how many arrived",
+      "countMissing": "Set how many arrived",
+      "howMany": "How many arrived",
+      "done": "Finish",
+      "scanNext": "You can scan the next product right away",
+      "notAdded": "What was still being added is not on the receipt. Scan it again or enter its name.",
+      "unknownTitle": "You don't have this product yet",
+      "unknownCode": "Code {{code}}",
+      "productName": "Product name",
+      "nameMissing": "Enter the product's name.",
+      "skip": "Skip",
+      "addProduct": "Add product",
+      "lotFromCode": "The lot and expiry are already filled in from the code",
+      "lot": "Lot {{lot}}",
+      "expires": "expires {{date}}",
+      "receiveLines_one": "Receive {{count}} line",
+      "receiveLines_other": "Receive {{count}} lines"
     },
     "unpricedLines": "Lines without a price: {{total}}. They will be posted without a value and left out of the register totals.",
     "addLot": "Add another lot",
@@ -2601,11 +2623,5 @@
     "submit": "Book the sale",
     "settled": "Sale booked as {{number}}",
     "failed": "The settlement could not be booked"
-  },
-  "lotDate": {
-    "title": "Which expiry date is right?",
-    "message": "Lot {{lot}} of {{product}} is already known with the expiry date {{known}}. This delivery says {{stated}}. The lot will carry the date you choose.",
-    "keep": "Keep {{date}}",
-    "change": "Change to {{date}}"
   }
 }

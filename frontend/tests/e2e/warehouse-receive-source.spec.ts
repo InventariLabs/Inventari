@@ -18,6 +18,9 @@ import {
   scanShelf,
   session,
   type Source,
+  listedGoods,
+  startCounting,
+  takeInOnPhone,
 } from "./helpers/receive-screen";
 
 /**
@@ -75,6 +78,30 @@ async function scene(seed: ReceivingSeed): Promise<Scene> {
   };
 }
 
+/** Take a product in with its count: a row on a desk, a sheet on a phone. */
+async function takeIn(
+  page: Page,
+  viewport: ViewportName,
+  product: SeededProduct,
+  arrived: number,
+) {
+  if (viewport === "phone") return takeInOnPhone(page, product, arrived);
+  await scanProduct(page, product.barcode, product.name);
+  await arrivedField(page, product.name).fill(String(arrived));
+}
+
+async function expectTakenIn(
+  page: Page,
+  viewport: ViewportName,
+  product: SeededProduct,
+  arrived: number,
+) {
+  if (viewport === "phone")
+    await expect(listedGoods(page, product.name, arrived)).toBeVisible();
+  else
+    await expect(arrivedField(page, product.name)).toHaveValue(String(arrived));
+}
+
 /**
  * Press the post button of the open source. A desk posts the sheet; a phone
  * saves it as a receipt and walks it in the receiving session, which posts
@@ -93,9 +120,7 @@ async function postOneLine(
     ).toBeVisible({ timeout: 15000 });
     return page;
   }
-  await page
-    .getByRole("button", { name: "Receive one product at a time" })
-    .click();
+  await startCounting(page);
   await scanShelf(page, s.shelf.code, { confirmed: false });
   await countField(page, s.rice.name).fill("4");
   await session(page)
@@ -114,6 +139,9 @@ for (const viewport of Object.keys(VIEWPORTS) as ViewportName[]) {
       viewport: VIEWPORTS[viewport],
       hasTouch: viewport === "phone",
       isMobile: viewport === "phone",
+      // The phone's search sheet is not drawn on a desktop, so resizing to
+      // measure it would close it.
+      measureDialogs: viewport === "desktop",
     });
 
     for (const source of ["supplier", "return", "internal"] as Source[]) {
@@ -145,8 +173,7 @@ for (const viewport of Object.keys(VIEWPORTS) as ViewportName[]) {
           );
         }
         await chooseLocation(page, s.shelf.name);
-        await scanProduct(page, s.rice.barcode, s.rice.name);
-        await arrivedField(page, s.rice.name).fill("4");
+        await takeIn(page, viewport, s.rice, 4);
 
         const result = await postOneLine(page, viewport, source, s);
         const document = await seed.documentLinkedFrom(result);
@@ -206,12 +233,7 @@ for (const viewport of Object.keys(VIEWPORTS) as ViewportName[]) {
         await expect(arrivedField(page, s.rice.name)).toHaveCount(0);
         await expect(arrivedField(page, s.beans.name)).toHaveValue("2");
       } else {
-        // With no order the phone takes the goods in itself.
-        await scanProduct(page, s.beans.barcode, s.beans.name);
-        // The count is typed: the stepper's step depends on a unit the card
-        // may not have read yet, and one run in a few moved it by 0.001.
-        await arrivedField(page, s.beans.name).fill("2");
-        await expect(arrivedField(page, s.beans.name)).toHaveValue("2");
+        await takeInOnPhone(page, s.beans, 2);
       }
 
       // An internal receipt: no partner at all, and the goods still there.
@@ -220,7 +242,7 @@ for (const viewport of Object.keys(VIEWPORTS) as ViewportName[]) {
       await expect(
         page.getByRole("combobox", { name: "To location" }),
       ).toContainText(s.shelf.name);
-      await expect(arrivedField(page, s.beans.name)).toHaveValue("2");
+      await expectTakenIn(page, viewport, s.beans, 2);
 
       // Back to a supplier: nobody is chosen, and the order is not reloaded
       // until the supplier is.
@@ -229,7 +251,7 @@ for (const viewport of Object.keys(VIEWPORTS) as ViewportName[]) {
         "Choose the supplier",
       );
       await expect(page.getByText(order.number)).toHaveCount(0);
-      await expect(arrivedField(page, s.beans.name)).toHaveValue("2");
+      await expectTakenIn(page, viewport, s.beans, 2);
       await expect(
         page.getByRole("combobox", { name: "To location" }),
       ).toContainText(s.shelf.name);
@@ -263,8 +285,7 @@ for (const viewport of Object.keys(VIEWPORTS) as ViewportName[]) {
               : "Supplier's document number",
           )
           .fill(reference);
-        await scanProduct(page, s.rice.barcode, s.rice.name);
-        await arrivedField(page, s.rice.name).fill("7");
+        await takeIn(page, viewport, s.rice, 7);
 
         // The same answer again — a tap on the radio that is already on.
         await chooseSource(page, source);
@@ -282,7 +303,7 @@ for (const viewport of Object.keys(VIEWPORTS) as ViewportName[]) {
               : "Supplier's document number",
           ),
         ).toHaveValue(reference);
-        await expect(arrivedField(page, s.rice.name)).toHaveValue("7");
+        await expectTakenIn(page, viewport, s.rice, 7);
       }
     });
   });

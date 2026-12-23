@@ -10,7 +10,7 @@ import WmsPickingView from "@/modules/warehouse/components/picking/WmsPickingVie
 import { HomeShelvesAfterPosting } from "@/modules/warehouse/components/todo/ReceiptHomeShelves";
 import WmsReceivingView from "@/modules/warehouse/components/receiving/WmsReceivingView";
 import WmsLotExpiryDialog from "@/modules/warehouse/components/receiving/WmsLotExpiryDialog";
-import LotDateQuestion from "./LotDateQuestion";
+import LotDateQuestion from "@/modules/shared/components/LotDateQuestion";
 import type { ReceiptExpiryPrompt } from "../hooks/useReceiptExpiryQuestion";
 import { isPackedType } from "@/modules/warehouse/components/packing/DocumentPackingStep";
 import { leavesWithCarrier } from "@/modules/warehouse/components/shipping/shipmentDraft";

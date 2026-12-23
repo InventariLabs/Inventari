@@ -7,8 +7,10 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
+import { useCameraFillsScreen } from "@/module-sdk";
 import { useUomPrecision } from "@/hooks/useUomPrecision";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
+import { cn } from "@/lib/utils";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import {
@@ -100,11 +102,14 @@ function CandidateCard({
   onChange,
   onConfirm,
   onCancel,
+  inCamera = false,
 }: {
   candidate: Candidate;
   onChange: (quantity: number) => void;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Over the open camera, whose sheet is the card's own surface. */
+  inCamera?: boolean;
 }) {
   const { t } = useTranslation(["warehouse", "common"]);
   const { line } = candidate;
@@ -125,7 +130,14 @@ function CandidateCard({
     );
 
   return (
-    <Card role="region" aria-labelledby={headingId} className="space-y-4 p-4">
+    <Card
+      role="region"
+      aria-labelledby={headingId}
+      className={cn(
+        "space-y-4 p-4",
+        inCamera && "border-0 bg-transparent p-0 shadow-none",
+      )}
+    >
       <div className="space-y-0.5">
         <h3 id={headingId} className="text-base font-semibold text-on">
           {line.name}
@@ -291,22 +303,44 @@ export function PhoneLineByLine({
     setCandidate(null);
   };
 
+  // A scanned product is confirmed over the camera, which goes on to the next.
+  const inCamera = useCameraFillsScreen() && scanner.scanOpen;
+  const card = candidate && (
+    <CandidateCard
+      candidate={candidate}
+      onChange={(quantity) =>
+        setCandidate({
+          ...candidate,
+          line: { ...candidate.line, quantity },
+        })
+      }
+      onConfirm={confirm}
+      onCancel={() => setCandidate(null)}
+      inCamera={inCamera}
+    />
+  );
+
   return (
     <div className="space-y-3">
-      {candidate ? (
-        <div ref={candidateRef}>
-          <CandidateCard
-            candidate={candidate}
-            onChange={(quantity) =>
-              setCandidate({
-                ...candidate,
-                line: { ...candidate.line, quantity },
-              })
-            }
-            onConfirm={confirm}
-            onCancel={() => setCandidate(null)}
-          />
-        </div>
+      <ScanCameraPanel
+        // From `md` up the panel is a part of the search card's step.
+        open={scanner.scanOpen && (inCamera || !candidate)}
+        scannerError={scanner.scannerError}
+        isCameraActive={scanner.isCameraActive}
+        isTorchOn={scanner.isTorchOn}
+        onRetry={scanner.restartCamera}
+        onToggleTorch={scanner.toggleTorch}
+        onClose={() => scanner.setScanOpen(false)}
+        onManualCode={scanner.handleCodeScanned}
+        status={
+          lines.length > 0 &&
+          t("action.phone.listTitle", { count: lines.length })
+        }
+      >
+        {card}
+      </ScanCameraPanel>
+      {card && !inCamera ? (
+        <div ref={candidateRef}>{card}</div>
       ) : (
         <Card className="space-y-3 p-4">
           <form
@@ -345,16 +379,6 @@ export function PhoneLineByLine({
           >
             {scanner.scanOpen ? t("scan.close") : t("scan.open")}
           </Button>
-          <ScanCameraPanel
-            open={scanner.scanOpen}
-            pinned
-            scannerError={scanner.scannerError}
-            isCameraActive={scanner.isCameraActive}
-            isTorchOn={scanner.isTorchOn}
-            onRetry={scanner.restartCamera}
-            onToggleTorch={scanner.toggleTorch}
-            onClose={() => scanner.setScanOpen(false)}
-          />
           {query.trim() && !isLoading && results.length === 0 && (
             <p className="text-sm text-on-secondary">
               {t(reserved ? "picker.allReserved" : "picker.noResults")}

@@ -523,6 +523,7 @@ apart.
 | `INVALID_API_KEY` | Invalid or expired API key |
 | `INVALID_COUNTRY_CODE` | Country must be a two-letter ISO 3166-1 alpha-2 code (e.g. PL). |
 | `INVALID_CURRENCY_CODE` | Currency must be a valid ISO 4217 code (e.g. PLN). |
+| `INVALID_DATE` | Invalid date format |
 | `INVALID_EMAIL` | Invalid email format |
 | `INVALID_INPUT` | Invalid input |
 | `INVALID_MAPPING_JSON` | Invalid mapping JSON |

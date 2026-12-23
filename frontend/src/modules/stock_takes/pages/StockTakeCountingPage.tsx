@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { CheckCircle, EyeOff, XCircle } from "lucide-react";
@@ -13,6 +13,7 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useStockTakeCounting } from "../hooks/useStockTakeCounting";
 import { useScanCounting } from "../hooks/useScanCounting";
 import StockTakeReadOnlyView from "../components/StockTakeReadOnlyView";
+import StockTakeScanAnswer from "../components/StockTakeScanAnswer";
 import StockTakeScanChooser from "../components/StockTakeScanChooser";
 import StockTakeProgress from "../components/StockTakeProgress";
 import StockTakeSearchSection from "../components/StockTakeSearchSection";
@@ -121,6 +122,7 @@ export default function StockTakeCountingPage() {
     searchNote,
   } = useStockTakeCounting(id);
 
+  const [lastCountedId, setLastCountedId] = useState<string | null>(null);
   const hasSaveErrors = Object.keys(saveErrors).length > 0;
 
   // choosing a fuzzy search hit must not silently add +1 to the
@@ -171,6 +173,7 @@ export default function StockTakeCountingPage() {
       // highlight; only an exact barcode match adjusts the quantity.
       if (!isListed || exactBarcode) {
         handleAddItem(item);
+        setLastCountedId(item.id);
       } else {
         setSearchQuery("");
       }
@@ -186,6 +189,7 @@ export default function StockTakeCountingPage() {
     outsideItemIds: outsideItems.map((item) => item.id),
     onCount: (itemId) => {
       countOneMore(itemId);
+      setLastCountedId(itemId);
       setSearchQuery("");
       scrollToItemCard(itemId);
     },
@@ -194,7 +198,10 @@ export default function StockTakeCountingPage() {
     shelf: shelfCounting.shelf,
     onShelf: shelfCounting.setShelf,
     onShelfOutside: shelfCounting.refuseShelfOutside,
-    onFoundOnShelf: shelfCounting.countFoundOnShelf,
+    onFoundOnShelf: (itemId, shelf) => {
+      setLastCountedId(itemId);
+      shelfCounting.countFoundOnShelf(itemId, shelf);
+    },
   });
 
   useEffect(() => {
@@ -328,6 +335,20 @@ export default function StockTakeCountingPage() {
         lines={stockTake.items ?? []}
         searchNote={searchNote}
         onSubmitCode={(code) => void scanCounting.countByCode(code)}
+        progress={t("stock_takes:progress.countedOf", {
+          counted: countedCount,
+          total: totalCount,
+        })}
+        scanAnswer={
+          (lastCountedId || shelfCounting.shelf) && (
+            <StockTakeScanAnswer
+              item={lastCountedId ? getItemById(lastCountedId) : undefined}
+              quantity={countedQuantities[lastCountedId ?? ""]}
+              saveError={saveErrors[lastCountedId ?? ""]}
+              shelfPath={shelfCounting.shelf?.path}
+            />
+          )
+        }
         isAddingNewItem={isAddingNewItem}
         onToggleAddNewItem={() => setIsAddingNewItem(!isAddingNewItem)}
         newItemName={newItemName}

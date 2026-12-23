@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchiveX, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +13,7 @@ import { downloadBlob } from "@/utils/helpers";
 import { useStorageEditForm } from "@/modules/spaces/hooks/useStorageEditForm";
 import { useStorageTypes } from "@/modules/shared/hooks/useStorages";
 import { LocationMoveQuestion } from "@/modules/spaces/components/LocationMoveQuestion";
-import { useLocationsById } from "@/module-sdk";
+import { MissingFieldsNote, useLocationsById } from "@/module-sdk";
 import { useLocationsInside } from "@/modules/spaces/hooks/useLocationsInside";
 import { StorageArchiveDialog } from "./StorageArchiveDialog";
 import { StorageEditFields } from "./StorageEditFields";
@@ -45,6 +45,7 @@ export function StorageSettingsTab({
   const { t } = useTranslation(["locations", "common"]);
   const [isGeneratingCode, setIsGeneratingCode] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const missingId = useId();
 
   const {
     data: storageTypes = [],
@@ -74,6 +75,7 @@ export function StorageSettingsTab({
     handleSave,
     handleDelete,
   } = useStorageEditForm(true, storage, summary, () => undefined, onDeleted);
+  const missing = formData.name.trim() ? [] : [t("locations:edit.nameLabel")];
   const insideCount = useLocationsInside(summary);
   // A location's own records block the server's delete until they are moved
   // away; the menu says so rather than opening a question that cannot end in
@@ -210,9 +212,11 @@ export function StorageSettingsTab({
           t={t}
         />
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+          <MissingFieldsNote id={missingId} fields={missing} />
           <Button
             onClick={handleSave}
-            disabled={!formData.name.trim() || updateMutation.isPending}
+            disabled={missing.length > 0 || updateMutation.isPending}
+            aria-describedby={missing.length > 0 ? missingId : undefined}
             leftIcon={<Save size={16} />}
           >
             {updateMutation.isPending

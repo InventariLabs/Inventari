@@ -312,7 +312,7 @@ export function DocumentsFilters({
               <ScrollRow
                 role="group"
                 aria-label={t("warehouse:filters.status")}
-                className="flex gap-2 -mx-1 px-1"
+                className="flex gap-2"
               >
                 {STATUS_OPTIONS.map((s) => (
                   // eslint-disable-next-line no-restricted-syntax -- chip-toggle styling (rounded-full pill) is not covered by Button variants

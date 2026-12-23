@@ -14,6 +14,7 @@ import {
   SheetBody,
   SheetFooter,
 } from "@/components/ui/Sheet";
+import { useCameraFillsScreen } from "@/module-sdk";
 import { useScanResolver } from "@/hooks/useScanResolver";
 import { useUomPrecisionBySymbol } from "@/hooks/useUomPrecision";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
@@ -38,7 +39,11 @@ import { readSessionJson, writeSessionJson } from "@/lib/localStorage";
 import { buzzRefusal } from "../refusalBuzz";
 import { useScanRefusal } from "@/modules/warehouse/hooks/useScanRefusal";
 import { receivingRefusal } from "./announceScanResult";
-import { takePendingScans } from "./pendingFirstCount";
+import {
+  dropPendingCamera,
+  pendingCameraCode,
+  takePendingScans,
+} from "./pendingFirstCount";
 import {
   HeldBackNote,
   LotPartsNote,
@@ -92,6 +97,8 @@ interface Props {
   ) => void;
   onComplete: () => void;
   onClose: () => void;
+  /** Tells the parent whether the worker is counting with the camera. */
+  onCameraChange?: (open: boolean) => void;
 }
 
 /** Why a count came up short, as the card's two fields hold it. */
@@ -801,6 +808,12 @@ function ReceivingCard({
   onRest,
   heldLines,
   reason,
+  cameraOpen,
+  alreadyRead,
+  inCamera,
+  onCameraChange,
+  progress,
+  confirmButton,
 }: {
   line: WmsReceiveLine | null;
   error: string | null;
@@ -826,18 +839,104 @@ function ReceivingCard({
   onRest: () => void;
   heldLines: WmsReceiveLine[];
   reason: ReturnType<typeof useGapReason>;
+  cameraOpen: boolean;
+  alreadyRead: string | null;
+  /** The camera covers the card, which then stands in its sheet instead. */
+  inCamera: boolean;
+  onCameraChange: (open: boolean) => void;
+  progress: string;
+  confirmButton: ReactNode;
 }) {
   const { t } = useTranslation(["warehouse", "common"]);
-  return (
-    <SheetBody className="space-y-4 bg-surface p-5">
-      {error && (
+  const failure = error && (
+    <p
+      role="alert"
+      className="rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
+    >
+      {error}
+    </p>
+  );
+  const counted = line && (
+    <>
+      {refusal && <ScanRefusal message={refusal} />}
+      {unrecorded.length > 0 && (
         <p
           role="alert"
           className="rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
         >
-          {error}
+          {t("receiving.phone.scansNotRecorded", {
+            codes: unrecorded.join(", "),
+          })}
         </p>
       )}
+      <Card
+        role="region"
+        aria-label={line.product_name ?? undefined}
+        className="space-y-4 p-4"
+      >
+        <div className="space-y-0.5">
+          {scannedId === line.id && (
+            <p className="text-xs font-medium text-on-success">
+              {t("receiving.phone.scanned")}
+            </p>
+          )}
+          <h3 className="text-xl font-semibold text-on [overflow-wrap:anywhere]">
+            {keepUnitsWithNumbers(line.product_name)}
+          </h3>
+          <ProductCode code={line.product_code} />
+          {lineFigures(t, line) && (
+            <p className="text-sm text-on-secondary">{lineFigures(t, line)}</p>
+          )}
+          <LotPartsNote line={line} />
+        </div>
+        {read && <CodeLotFields read={read} onChange={onLotChange} />}
+        <CountStepper
+          line={line}
+          quantity={quantity}
+          onChange={onQuantityChange}
+        />
+        {note && <p className="text-sm text-on-warning">{note}</p>}
+        <GapReasonFields reason={reason} />
+        <HeldBackNote line={line} />
+        {reason.shortBesideHeld && (
+          <p className="text-sm text-on-secondary">
+            {t("receiving.phone.shortBesideHeld")}
+          </p>
+        )}
+        <Button
+          variant="ghost"
+          className="w-full"
+          disabled={isLoading}
+          onClick={onSplitLots}
+        >
+          {t("receiving.lots.open")}
+        </Button>
+        <Button
+          variant="ghost"
+          className="w-full"
+          disabled={isLoading}
+          onClick={onHeld}
+        >
+          {t("receiving.phone.heldPart")}
+        </Button>
+        <PutawayBlock
+          // A shelf code still being looked up belongs to the line it
+          // was read for, never to the one that follows it.
+          key={line.id}
+          line={line}
+          shelf={shelf}
+          session={session}
+          pending={targetChangePending}
+          elsewhere={elsewhereFor === line.id}
+          onElsewhere={onElsewhere}
+          onTargetChange={onTargetChange}
+        />
+      </Card>
+    </>
+  );
+  return (
+    <SheetBody className="space-y-4 bg-surface p-5">
+      {!inCamera && failure}
 
       {line ? (
         <>
@@ -845,84 +944,17 @@ function ReceivingCard({
             <ScanField
               prompt={t("receiving.phone.scanPrompt")}
               onCode={scanProduct}
-            />
+              startsWithCamera={cameraOpen}
+              alreadyRead={alreadyRead}
+              onCameraChange={onCameraChange}
+              status={progress}
+              actions={confirmButton}
+            >
+              {failure}
+              {counted}
+            </ScanField>
           )}
-          {refusal && <ScanRefusal message={refusal} />}
-          {unrecorded.length > 0 && (
-            <p
-              role="alert"
-              className="rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
-            >
-              {t("receiving.phone.scansNotRecorded", {
-                codes: unrecorded.join(", "),
-              })}
-            </p>
-          )}
-          <Card
-            role="region"
-            aria-label={line.product_name ?? undefined}
-            className="space-y-4 p-4"
-          >
-            <div className="space-y-0.5">
-              {scannedId === line.id && (
-                <p className="text-xs font-medium text-on-success">
-                  {t("receiving.phone.scanned")}
-                </p>
-              )}
-              <h3 className="text-xl font-semibold text-on [overflow-wrap:anywhere]">
-                {keepUnitsWithNumbers(line.product_name)}
-              </h3>
-              <ProductCode code={line.product_code} />
-              {lineFigures(t, line) && (
-                <p className="text-sm text-on-secondary">
-                  {lineFigures(t, line)}
-                </p>
-              )}
-              <LotPartsNote line={line} />
-            </div>
-            {read && <CodeLotFields read={read} onChange={onLotChange} />}
-            <CountStepper
-              line={line}
-              quantity={quantity}
-              onChange={onQuantityChange}
-            />
-            {note && <p className="text-sm text-on-warning">{note}</p>}
-            <GapReasonFields reason={reason} />
-            <HeldBackNote line={line} />
-            {reason.shortBesideHeld && (
-              <p className="text-sm text-on-secondary">
-                {t("receiving.phone.shortBesideHeld")}
-              </p>
-            )}
-            <Button
-              variant="ghost"
-              className="w-full"
-              disabled={isLoading}
-              onClick={onSplitLots}
-            >
-              {t("receiving.lots.open")}
-            </Button>
-            <Button
-              variant="ghost"
-              className="w-full"
-              disabled={isLoading}
-              onClick={onHeld}
-            >
-              {t("receiving.phone.heldPart")}
-            </Button>
-            <PutawayBlock
-              // A shelf code still being looked up belongs to the line it
-              // was read for, never to the one that follows it.
-              key={line.id}
-              line={line}
-              shelf={shelf}
-              session={session}
-              pending={targetChangePending}
-              elsewhere={elsewhereFor === line.id}
-              onElsewhere={onElsewhere}
-              onTargetChange={onTargetChange}
-            />
-          </Card>
+          {!inCamera && counted}
           {somethingAwaited && (
             <Button
               variant="outline"
@@ -991,6 +1023,7 @@ export default function WmsReceivingPhone({
   onSplitLots,
   onComplete,
   onClose,
+  onCameraChange,
 }: Props) {
   const { t } = useTranslation(["warehouse", "common"]);
   const { data: document } = useDocument(documentId);
@@ -1016,6 +1049,14 @@ export default function WmsReceivingPhone({
   // location label, and the product scan steps aside: two fields listening
   // to one hardware scanner would both act on the same code.
   const [elsewhereFor, setElsewhereFor] = useState<string | null>(null);
+  const [alreadyRead] = useState(() =>
+    documentId ? pendingCameraCode(documentId) : null,
+  );
+  const [cameraOpen, setCameraOpen] = useState(alreadyRead !== null);
+  useEffect(() => {
+    if (documentId) dropPendingCamera(documentId);
+  }, [documentId]);
+  const cameraFillsScreen = useCameraFillsScreen();
   // Scans wait here in the order they were read and go to the server one at
   // a time: a scanner does not wait for the screen, and a code read while the
   // last one is still out is neither dropped nor answered out of order.
@@ -1047,6 +1088,16 @@ export default function WmsReceivingPhone({
   const percent = lines.length ? Math.round((done / lines.length) * 100) : 0;
   const quantity = line ? (counts[line.id] ?? line.received_quantity) : 0;
   const isLast = open.length === 1;
+  const progress = t("receiving.phone.progress", {
+    count: done,
+    total: lines.length,
+  });
+  // Naming another location sets the product camera aside until it is named.
+  const inCamera =
+    cameraOpen &&
+    cameraFillsScreen &&
+    line !== null &&
+    elsewhereFor !== line.id;
   const partner = document?.partner_snapshot?.name ?? partnerName;
   const title = partner
     ? t("receiving.phone.title", { partner })
@@ -1118,6 +1169,17 @@ export default function WmsReceivingPhone({
     void book((ln, count, tracking) => onConfirm(ln, count, tracking, answer));
   };
 
+  const confirmButton = (
+    <Button
+      size="lg"
+      className="w-full"
+      isLoading={isLoading}
+      onClick={confirm}
+    >
+      {isLast ? t("receiving.phone.finish") : t("receiving.phone.next")}
+    </Button>
+  );
+
   return (
     <Sheet
       open
@@ -1159,10 +1221,7 @@ export default function WmsReceivingPhone({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percent}
-              aria-label={t("receiving.phone.progress", {
-                count: done,
-                total: lines.length,
-              })}
+              aria-label={progress}
               className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-raised"
             >
               <div
@@ -1171,10 +1230,7 @@ export default function WmsReceivingPhone({
               />
             </div>
             <span className="text-sm text-on-secondary tabular-nums">
-              {t("receiving.phone.progress", {
-                count: done,
-                total: lines.length,
-              })}
+              {progress}
             </span>
           </div>
           <ExpectedLines
@@ -1218,14 +1274,21 @@ export default function WmsReceivingPhone({
         onRest={() => setAskRest(true)}
         heldLines={heldLines}
         reason={reason}
+        cameraOpen={cameraOpen}
+        alreadyRead={alreadyRead}
+        inCamera={inCamera}
+        onCameraChange={(next) => {
+          setCameraOpen(next);
+          onCameraChange?.(next);
+        }}
+        progress={progress}
+        confirmButton={confirmButton}
       />
 
       <SheetFooter>
         <SheetActions>
           {line ? (
-            <Button size="lg" isLoading={isLoading} onClick={confirm}>
-              {isLast ? t("receiving.phone.finish") : t("receiving.phone.next")}
-            </Button>
+            !inCamera && confirmButton
           ) : (
             <Button size="lg" isLoading={isLoading} onClick={onComplete}>
               {t("receiving.complete")}

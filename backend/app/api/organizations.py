@@ -340,17 +340,22 @@ async def create_invitation_code(
     # Handing out a way into the organization is an administrative act, and
     # the log held nothing about it. The code itself never goes in —
     # an audit entry a reader can use to join is not an audit entry.
+    issued = {
+        'expires_at': invitation['expires_at'],
+        'role': invitation['role_label'],
+    }
+    before = invitation['before']
     await core_api.audit_log.log_action_async(
         db,
         organization_id=current_user.organization_id,
         user_id=current_user.id,
-        action=AuditAction.CREATE,
+        action=AuditAction.UPDATE if before else AuditAction.CREATE,
         target_type=AuditTargetType.INVITATION,
         target_id=invitation['id'],
         snapshot={
-            'expires_at': invitation.get('expires_at'),
-            'role': invitation.get('role_label') or invitation.get('role'),
-            'invited_email': invitation.get('invited_email'),
+            **issued,
+            'invited_email': invitation['invited_email'],
+            **({'before': before, 'after': issued} if before else {}),
         },
     )
     # Last: the mail queue commits on its own, and nothing after it may fail

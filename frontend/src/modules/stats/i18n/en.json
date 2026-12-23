@@ -94,6 +94,7 @@
       },
       "batch": "Batch {{lot}}",
       "noAlerts": "No alerts - your inventory looks good!",
+      "noOtherAlerts": "No other alerts.",
       "noData": "Nothing to check yet — add items and alerts will follow"
     },
     "forecast": {
@@ -142,7 +143,7 @@
   "health": {
     "title": "Inventory Health Check",
     "needsAttention": "Needs Attention",
-    "needsAttentionHint": "Stock expired or expiring soon, and all stock of products running low.",
+    "needsAttentionHint": "Positions expired or expiring soon, and every position of a product running low. The Inventory overview shows the same number.",
     "runningLow": "Running Low",
     "runningLowHint": "Products at or below their threshold. Their stock also counts in Needs Attention.",
     "totalValue": "Estimated Value",

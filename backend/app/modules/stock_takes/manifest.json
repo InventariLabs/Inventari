@@ -1,6 +1,6 @@
 {
   "name": "stock_takes",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "inventari_min_version": "0.9.0",
   "category": "business",
   "display_name": "Stock Takes",

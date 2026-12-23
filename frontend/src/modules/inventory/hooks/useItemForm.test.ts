@@ -387,6 +387,46 @@ describe("useItemForm — validation on submit", () => {
   });
 });
 
+describe("useItemForm — a wrong value is named while it is typed", () => {
+  it("says the emptied name is required, and takes it back once typed", () => {
+    const { result } = renderItemForm({
+      ...defaultProps,
+      initialData: { name: "Milk" },
+    });
+
+    act(() => result.current.handleInputChange("name", ""));
+    expect(result.current.errors.name).toBe("Name is required");
+
+    act(() => result.current.handleInputChange("name", "Oat milk"));
+    expect(result.current.errors.name).toBeUndefined();
+  });
+
+  it("refuses a negative quantity at the field and on save", () => {
+    const onSubmit = vi.fn();
+    const { result } = renderItemForm({
+      onSubmit,
+      initialData: { name: "Milk", location_id: "loc-1" },
+    });
+
+    act(() => result.current.handleInputChange("quantity", "-3"));
+    expect(result.current.errors.quantity).toBe("Enter a value of at least 0");
+
+    act(() => result.current.submit());
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(result.current.errors.quantity).toBe("Enter a value of at least 0");
+
+    act(() => result.current.handleInputChange("quantity", "3"));
+    expect(result.current.errors.quantity).toBeUndefined();
+  });
+
+  it("leaves a custom field that shares a core field's key alone", () => {
+    const { result } = renderItemForm(defaultProps);
+
+    act(() => result.current.handleInputChange("name", "", true));
+    expect(result.current.errors).toEqual({});
+  });
+});
+
 describe("useItemForm — changing the unit", () => {
   it("converts the quantity when the new unit measures the same thing", async () => {
     const { result } = renderItemForm({

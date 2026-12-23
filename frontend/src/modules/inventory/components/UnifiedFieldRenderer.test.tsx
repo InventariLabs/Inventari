@@ -210,6 +210,24 @@ describe("UnifiedFieldRenderer", () => {
     );
     expect(screen.getByText("Quantity is required")).toBeInTheDocument();
   });
+
+  it("announces what is wrong with a quantity shown beside its unit", () => {
+    render(
+      <UnifiedFieldRenderer
+        fieldDefinitions={[numberFieldDef, unitFieldDef]}
+        formData={{ quantity: "-3" }}
+        onChange={vi.fn()}
+        errors={{ quantity: "Enter a value of at least 0" }}
+      />,
+      { wrapper: createWrapper() },
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter a value of at least 0",
+    );
+    const field = screen.getByRole("spinbutton");
+    expect(field).toHaveAccessibleDescription("Enter a value of at least 0");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+  });
 });
 
 // ── Money + multi-select + boolean renderers ──────────────

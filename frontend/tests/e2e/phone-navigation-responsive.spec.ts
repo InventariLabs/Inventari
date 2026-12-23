@@ -267,7 +267,8 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     await expect(
       page.getByRole("button", { name: /^Product actions: / }).first(),
     ).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText(/^\d+ records/)).toBeVisible();
+    // The totals under the list say it too; the bar's own count comes first.
+    await expect(page.getByText(/^\d+ positions/).first()).toBeVisible();
     const lowStock = page.getByRole("button", { name: "Running low" });
     await lowStock.scrollIntoViewIfNeeded();
     const dates = page.getByTestId("filter-expired");

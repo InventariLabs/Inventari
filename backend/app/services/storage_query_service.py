@@ -634,6 +634,7 @@ async def list_storages_with_counts_async(
         StorageLocationSummary(
             id=s.id,
             name=s.name,
+            description=s.description,
             parent_id=s.parent_id,
             short_code=s.short_code,
             sequence=s.sequence,

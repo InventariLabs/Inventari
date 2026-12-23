@@ -283,7 +283,7 @@ export default function AssetListPage() {
     refetch: refetchCategories,
   } = useAllCategories();
   // Both filters on this screen answer the same question — what equipment may
-  // call its own. A category enters by its tag or by having none; a location
+  // call its own. A category enters by its tag; a location
   // enters by its tag or by holding this module's records, which is the union
   // `moduleScope` resolves (the scope the module's own locations screen
   // lists). The location pickers search that scope on the server; the one

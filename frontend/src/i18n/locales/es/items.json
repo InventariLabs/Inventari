@@ -117,8 +117,8 @@
     "title": "Algunos productos están ocultos",
     "description": "Los productos que pertenecen a un módulo no aparecen en esta lista mientras \"Datos de módulos en las listas generales\" esté desactivado. Actívalo en Ajustes para ver todo en una sola lista.",
     "openSettings": "Abrir ajustes",
-    "inlineCount_one": "{{count}} registro de un módulo está oculto porque mostrarlo aquí está desactivado.",
-    "inlineCount_other": "{{count}} registros de módulos están ocultos porque mostrarlos aquí está desactivado."
+    "inlineCount_one": "{{count}} posición de un módulo está oculta porque mostrarla aquí está desactivado.",
+    "inlineCount_other": "{{count}} posiciones de módulos están ocultas porque mostrarlas aquí está desactivado."
   },
   "actions": {
     "edit": "Editar",
@@ -156,8 +156,8 @@
     "quotedName": "«{{name}}»",
     "added_one": "Se añadió {{count}} producto.",
     "added_other": "Se añadieron {{count}} productos.",
-    "addedToExisting_one": "{{count}} registro añadido a un producto que ya tenías. Aparece como una fila propia con el nombre de ese producto.",
-    "addedToExisting_other": "{{count}} registros añadidos a productos que ya tenías. Cada uno aparece como una fila propia con el nombre de ese producto.",
+    "addedToExisting_one": "{{count}} posición añadida a un producto que ya tenías. Aparece como una fila propia con el nombre de ese producto.",
+    "addedToExisting_other": "{{count}} posiciones añadidas a productos que ya tenías. Cada una aparece como una fila propia con el nombre de ese producto.",
     "fields": {
       "name": "Nombre del producto",
       "quantity": "Cantidad",
@@ -405,6 +405,8 @@
     "internalCodeHint": "Un código interno: solo vale en la empresa que lo asignó, no para productos que revenden otros comercios.",
     "sku": "SKU",
     "serial_number": "Número de serie",
+    "lot_name": "Lote",
+    "lotUnclearHint": "El código no muestra dónde termina el número de lote, así que no se ha rellenado. Escríbalo según el envase.",
     "purchasePricePer": "Precio de compra por 1 {{unit}}",
     "purchasePriceUnitHint": "No es el importe pagado por toda la cantidad.",
     "purchasePriceCurrencyHint": "El precio guardado está en {{stored}}. Un precio introducido aquí se guarda en {{current}}: los importes no se convierten.",
@@ -571,10 +573,10 @@
   "itemNotFound": "Producto no encontrado",
   "itemNotFoundDescription": "El producto que buscas ha sido eliminado o nunca existió.",
   "onlyLowStock": "Queda poco",
-  "recordsCount_one": "registro",
-  "recordsCount_other": "registros",
+  "recordsCount_one": "posición",
+  "recordsCount_other": "posiciones",
   "ofProductsCount_one": "· {{count}} producto",
-  "ofProductsCount_other": "· {{count}} productos",
+  "ofProductsCount_other": "· {{count}} productos distintos",
   "stock": {
     "batch": "Lote {{name}}",
     "opened": "Abierto",
@@ -668,8 +670,8 @@
   "totals": {
     "label": "Total",
     "moduleSlice": "Los datos de módulos no entran en esta suma: el total de estadísticas sí los cuenta.",
-    "positions_one": "{{count}} producto",
-    "positions_other": "{{count}} productos",
+    "positions_one": "{{count}} posición",
+    "positions_other": "{{count}} posiciones",
     "unlistedLayers": "El coste que el libro guarda para productos sin posición en esta lista no entra en esta suma — el mosaico de estadísticas sí lo cuenta.",
     "unpriced_one": "{{count}} posición no tiene coste en existencias y queda fuera del valor.",
     "unpriced_other": "{{count}} posiciones no tienen coste en existencias y quedan fuera del valor.",
@@ -710,5 +712,11 @@
     "frozenExpiryHint_one": "Propuesta según lo que dura congelado: {{count}} día. Vacía, se queda la fecha actual.",
     "frozenExpiryHint_other": "Propuesta según lo que dura congelado: {{count}} días. Vacía, se queda la fecha actual."
   },
-  "loadFailed": "No se pudieron cargar los productos."
+  "loadFailed": "No se pudieron cargar los productos.",
+  "lotDate": {
+    "title": "¿Qué fecha de caducidad es la correcta?",
+    "message": "El lote {{lot}} de {{product}} ya consta con la fecha de caducidad {{known}}. La mercancía nueva indica {{stated}}. El lote llevará la fecha que elijas.",
+    "keep": "Mantener {{date}}",
+    "change": "Cambiar a {{date}}"
+  }
 }

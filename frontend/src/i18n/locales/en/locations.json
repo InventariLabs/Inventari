@@ -269,14 +269,14 @@
     "archive": "Archive…"
   },
   "card": {
-    "unit_one": "here and inside",
-    "unit_other": "here and inside"
+    "unit_one": "position here and inside",
+    "unit_other": "positions here and inside"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sublocation",
     "sublocationCount_other": "{{count}} sublocations",
-    "recordsInside_one": "{{count}} here and in sublocations",
-    "recordsInside_other": "{{count}} here and in sublocations"
+    "recordsInside_one": "{{count}} position here and in sublocations",
+    "recordsInside_other": "{{count}} positions here and in sublocations"
   },
   "stats": {},
   "storageNotFound": "Location not found",

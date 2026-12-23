@@ -14,16 +14,18 @@ import {
   choosePartner,
   countField,
   openReceive,
-  scanProduct,
   scanShelf,
   session,
+  listedGoods,
+  startCounting,
+  takeInOnPhone,
 } from "./helpers/receive-screen";
 
 /**
  * Receiving on a phone, from the two doors that lead to it.
  *
  * At 390x844 the Receive screen does not list the delivery: choosing the
- * supplier and the location and pressing "Receive one product at a time" opens
+ * supplier and the location and pressing "Receive 2 lines" opens
  * the card, which saves and confirms the receipt only when its first count is
  * confirmed and then walks the goods one by one with the camera, a count and a
  * location to confirm. The route's component tests stub that session; this
@@ -36,6 +38,9 @@ test.use({
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
+  // The phone's sheets and full-screen camera are not drawn on a desktop, so
+  // resizing to measure them would close them.
+  measureDialogs: false,
 });
 
 /**
@@ -73,16 +78,14 @@ async function settledBox(field: Locator) {
 }
 
 /**
- * The receive screen as it opens: the scan field has the cursor and the page
- * has not moved, so its title and what the goods come from are where the
- * reader looks. Returns where the field and the tab bar are drawn.
+ * The receive screen as it opens: the page has not moved, so its title and
+ * what the goods come from are where the reader looks, and "Scan" stands
+ * clear of the tab bar. Returns where the button is drawn.
  */
 async function openedScreen(page: Page) {
-  const field = page.getByRole("combobox", {
-    name: "Scan or search a product",
-  });
-  await expect(field).toBeFocused({ timeout: 30000 });
-  const box = await settledBox(field);
+  const scan = page.getByRole("button", { name: "Scan", exact: true });
+  await expect(scan).toBeVisible({ timeout: 30000 });
+  const box = await settledBox(scan);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(
     page.getByRole("heading", { name: "Receive goods", level: 1 }),
@@ -95,7 +98,8 @@ async function openedScreen(page: Page) {
     .last()
     .boundingBox();
   if (!nav) throw new Error("The tab bar is not drawn");
-  return { field, box, nav };
+  expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+  return box;
 }
 
 async function openFromStart(page: Page) {
@@ -108,9 +112,7 @@ async function openFromStart(page: Page) {
 
 async function openSession(page: Page, supplier: string, shelf: string) {
   await chooseLocation(page, shelf);
-  await page
-    .getByRole("button", { name: "Receive one product at a time" })
-    .click();
+  await startCounting(page);
   await expect(session(page).getByRole("heading", { level: 2 })).toContainText(
     `Delivery from ${supplier}`,
   );
@@ -280,9 +282,7 @@ test.describe("Receiving on a phone", () => {
     ).toBeVisible();
 
     await chooseLocation(page, d.shelf.name);
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await startCounting(page);
     const dialog = session(page);
     await expect(dialog.getByText("Still due 5 pcs.")).toBeVisible();
     await scanShelf(page, d.shelf.code);
@@ -388,25 +388,25 @@ test.describe("Receiving on a phone", () => {
     await expect(
       page.getByText("No order from this supplier is waiting."),
     ).toBeVisible();
+
+    // Nothing to start on yet: the goods are taken in first.
+    await expect(page.getByRole("button", { name: /^Receive \d/ })).toHaveCount(
+      0,
+    );
+    await takeInOnPhone(page, rice);
+    await takeInOnPhone(page, beans);
+    // A tap on a row opens it for correcting.
+    await listedGoods(page, rice.name, 1).click();
+    const increase = page.getByRole("button", { name: "Increase" });
+    await increase.click();
+    await increase.click();
     await expect(
-      page.getByText(/Nothing was ordered: scan each product/),
-    ).toBeVisible();
+      page.getByRole("spinbutton", { name: `How many arrived: ${rice.name}` }),
+    ).toHaveValue("3");
+    await page.getByRole("button", { name: "Finish", exact: true }).click();
+    await expect(listedGoods(page, rice.name, 3)).toBeVisible();
 
-    // Nothing to start on yet: the goods are taken in first, as a wedge types them.
-    await scanProduct(page, rice.barcode, rice.name);
-    await scanProduct(page, beans.barcode, beans.name);
-    const riceCount = page.getByRole("spinbutton", {
-      name: `How many arrived: ${rice.name}`,
-    });
-    await expect(riceCount).toHaveValue("1");
-    const increase = page.getByRole("button", { name: "Increase" }).first();
-    await increase.click();
-    await increase.click();
-    await expect(riceCount).toHaveValue("3");
-
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await startCounting(page);
     const dialog = session(page);
     // No order to speak of: the card starts at zero, and nothing calls the
     // count the sheet was typed at expected.
@@ -416,6 +416,10 @@ test.describe("Receiving on a phone", () => {
     await expect(riceCard).toHaveValue("0");
     await expect(dialog.getByText(/^Expected /)).toHaveCount(0);
     await expect(dialog.getByText(/^Still due /)).toHaveCount(0);
+    // The card asks for the label once it knows where the goods go.
+    await expect(
+      dialog.getByText("Scan the location to confirm"),
+    ).toBeVisible();
     await countField(page, rice.name).fill("3");
     await scanShelf(page, shelf.code);
     await dialog.getByRole("button", { name: "Correct, next" }).click();
@@ -455,11 +459,13 @@ test.describe("Receiving on a phone", () => {
     await choosePartner(page, supplier.name);
     await chooseLocation(page, shelf.name);
     // The row starts at 1; five came, which nobody could have ordered.
-    await scanProduct(page, sugar.barcode, sugar.name);
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await takeInOnPhone(page, sugar);
+    await startCounting(page);
     const dialog = session(page);
+    // The card asks for the label once it knows where the goods go.
+    await expect(
+      dialog.getByText("Scan the location to confirm"),
+    ).toBeVisible();
     await scanShelf(page, shelf.code);
     await countField(page, sugar.name).fill("5");
     await dialog
@@ -493,17 +499,18 @@ test.describe("Receiving on a phone", () => {
     ).toBeVisible();
     await chooseLocation(page, shelf.name);
     // The sugar is not on the order: it joins the delivery as a line of its own.
-    await scanProduct(page, sugar.barcode, sugar.name);
+    await takeInOnPhone(page, sugar);
 
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await startCounting(page);
     const dialog = session(page);
     await expect(dialog.getByText("0 of 2", { exact: true })).toBeVisible();
 
     // The ordered line comes first, with what is still due on it.
     await expect(dialog.getByRole("region", { name: rice.name })).toBeVisible();
     await expect(dialog.getByText("Still due 4 pcs.")).toBeVisible();
+    await expect(
+      dialog.getByText("Scan the location to confirm"),
+    ).toBeVisible();
     await scanShelf(page, shelf.code);
     await countField(page, rice.name).fill("4");
     await dialog.getByRole("button", { name: "Correct, next" }).click();
@@ -530,7 +537,7 @@ test.describe("Receiving on a phone", () => {
     expect(await seed.orderStatus(order)).not.toBe("CONFIRMED");
   });
 
-  test("the camera counts the first piece and, opened again, the next product", async ({
+  test("the camera counts the first piece and, still open, the next product", async ({
     page,
     camera,
     playwright,
@@ -541,9 +548,7 @@ test.describe("Receiving on a phone", () => {
 
     await page.goto(`/warehouse/receive?order=${d.order.id}`);
     await chooseLocation(page, d.shelf.name);
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await startCounting(page);
     const dialog = session(page);
     // The rice is the first card; the beans are in the worker's hand.
     await expect(
@@ -558,23 +563,18 @@ test.describe("Receiving on a phone", () => {
     await expect(video).toBeVisible({ timeout: 15000 });
     await camera.showEan13(d.beans.barcode);
     // The first piece makes the receipt and is saved on it; the session
-    // opens on the line it belongs to, with the camera put away.
-    await expect(countField(page, d.beans.name)).toHaveValue("1", {
-      timeout: 20000,
-    });
-    await expect(dialog.getByText("Scanned", { exact: true })).toBeVisible();
-    await expect(video).toHaveCount(0);
-
+    // opens on the line it belongs to, and the camera goes on over it.
+    const answer = page.getByTestId("scan-answer");
+    await expect(answer).toContainText(d.beans.name, { timeout: 20000 });
     await camera.showEan13(d.rice.barcode);
-    await scan.click();
-    await expect(countField(page, d.rice.name)).toHaveValue("1", {
-      timeout: 20000,
-    });
+    await expect(answer).toContainText(d.rice.name, { timeout: 20000 });
     await camera.hide();
 
-    // Closing the camera lets the phone have it back.
-    await dialog.getByRole("button", { name: "Close", pressed: true }).click();
+    // Closing the camera lets the phone have it back, and the card holds the
+    // one piece that was read.
+    await page.getByRole("button", { name: "Close camera view" }).click();
     await expect(video).toHaveCount(0);
+    await expect(countField(page, d.rice.name)).toHaveValue("1");
     await expect.poll(async () => (await camera.streams()).live).toBe(0);
   });
 
@@ -597,9 +597,10 @@ test.describe("Receiving on a phone", () => {
       timeout: 15000,
     });
     await camera.showEan13(rice.barcode);
-    await expect(
-      page.getByRole("spinbutton", { name: `How many arrived: ${rice.name}` }),
-    ).toHaveValue("1", { timeout: 20000 });
+    const arrived = page.getByRole("spinbutton", {
+      name: `How many arrived: ${rice.name}`,
+    });
+    await expect(arrived).toHaveValue("1", { timeout: 20000 });
   });
 
   test("a line put elsewhere is booked on the shelf that was scanned", async ({
@@ -614,9 +615,7 @@ test.describe("Receiving on a phone", () => {
 
     await page.goto(`/warehouse/receive?order=${d.order.id}`);
     await chooseLocation(page, d.shelf.name);
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await startCounting(page);
     const dialog = session(page);
     await expect(dialog.getByText(d.shelf.name, { exact: true })).toBeVisible();
 
@@ -699,7 +698,7 @@ test.describe("Receiving on a phone", () => {
     await expect(session(page).getByText("Still due 4 pcs.")).toBeVisible();
   });
 
-  test("the receive screen opens at its top, with the search field clear of the tab bar", async ({
+  test("the receive screen opens at its top, with its bar clear of the tab bar", async ({
     page,
     playwright,
     baseURL,
@@ -714,25 +713,25 @@ test.describe("Receiving on a phone", () => {
     ];
     for (const open of doors) {
       await open();
-      const { field, box, nav } = await openedScreen(page);
-      expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+      const box = await openedScreen(page);
 
       // Tapped by its place on the screen, as a finger does: a locator's own
-      // tap would scroll the field clear first.
+      // tap would scroll the button clear first.
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 2);
       await expect(page).toHaveURL(/\/warehouse\/receive/);
-      await expect(field).toBeFocused();
+      const scanner = page.getByRole("dialog", { name: "Scanner" });
+      await expect(scanner).toBeVisible();
+      await scanner.getByRole("button", { name: "Close camera view" }).click();
+      await expect(scanner).toBeHidden();
     }
 
-    // An order puts its own parts above the field, which then starts below
-    // the screen: never half under the tab bar, and never a reason to move.
+    // An order puts its own parts on the page: the bar stays where it was.
     const fromOrder = async () => {
       // A second load of an address returns to where the reader left it; this
       // visit is a first one.
       await page.evaluate(() => sessionStorage.removeItem("inventari.scroll"));
       await page.goto(`/warehouse/receive?order=${d.order.id}`);
-      const { box, nav } = await openedScreen(page);
-      expect(box.y + box.height <= nav.y || box.y >= 844).toBe(true);
+      await openedScreen(page);
     };
     await fromOrder();
 

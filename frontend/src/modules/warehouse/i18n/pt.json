@@ -1345,7 +1345,7 @@
       },
       "storage": "Local",
       "codes": {
-        "nothingToNumber": "Ainda não há locais no interior, por isso não há nada para numerar.",
+        "nothingToNumber": "O modelo numera apenas os locais no interior, e “{{name}}” ainda não tem nenhum.",
         "title": "Códigos dos locais",
         "tree": "Os locais deste armazém recebem o código nível a nível: {{examples}}. O próprio armazém mantém o seu código.",
         "random": "Códigos aleatórios após {{prefix}}, como {{prefix}}-7KQ2.",
@@ -1609,6 +1609,8 @@
     "close": "Descartar escaneamentos",
     "closeTitle": "Descartar os escaneamentos desta sessão?",
     "closeMessage": "Descartar desfaz todos os escaneamentos registrados na sessão. Esta ação não pode ser desfeita.",
+    "closeOthers_one": "Os escaneamentos de {{count}} outro documento separado na mesma sessão também são descartados.",
+    "closeOthers_other": "Os escaneamentos de {{count}} outros documentos separados na mesma sessão também são descartados.",
     "takeOver": "Assumir a sessão de {{owner}} e continuar",
     "continueOwn": "Continuar essa sessão",
     "discardAndStart": "Descartar os escaneamentos de {{owner}} e recomeçar",
@@ -2412,11 +2414,31 @@
     "guardName": "A folha de recebimento",
     "phone": {
       "hint": "Cada produto é escaneado com a câmera ou um leitor e contado um a um. O que não chegou continua esperado no pedido.",
-      "start": "Receber um produto de cada vez",
       "starting": "Abrindo o recebimento…",
-      "noOrder": "Nada foi pedido: escaneie cada produto que chegou, ou busque pelo nome, e informe quantos vieram. Depois cada um é guardado no local sugerido.",
       "extra": "Chegou algo que não está no pedido? Escaneie ou busque pelo nome e informe quantos vieram; ele é recebido junto com a mercadoria do pedido.",
-      "onOrder": "{{product}} está no pedido: conte-o quando o recebimento começar."
+      "onOrder": "{{product}} está no pedido: conte-o quando o recebimento começar.",
+      "typeName": "Digitar nome",
+      "scannerTitle": "Recebimento",
+      "products_one": "{{count}} produto",
+      "products_other": "{{count}} produtos",
+      "added": "Adicionado ao recebimento",
+      "alreadyListed": "Já está na lista: informe quantos chegaram",
+      "countMissing": "Informe quantos chegaram",
+      "howMany": "Quantos chegaram",
+      "done": "Concluir",
+      "scanNext": "Você já pode escanear o próximo produto",
+      "notAdded": "O que ainda estava sendo adicionado não entrou no recebimento. Escaneie de novo ou digite o nome.",
+      "unknownTitle": "Você ainda não tem este produto",
+      "unknownCode": "Código {{code}}",
+      "productName": "Nome do produto",
+      "nameMissing": "Digite o nome do produto.",
+      "skip": "Pular",
+      "addProduct": "Adicionar",
+      "lotFromCode": "O lote e a validade já vieram do código",
+      "lot": "Lote {{lot}}",
+      "expires": "vence em {{date}}",
+      "receiveLines_one": "Receber {{count}} linha",
+      "receiveLines_other": "Receber {{count}} linhas"
     },
     "unpricedLines": "Linhas sem preço: {{total}}. Elas serão lançadas sem valor e ficarão fora dos totais do registro.",
     "addLot": "Adicionar outro lote",
@@ -2601,11 +2623,5 @@
     "submit": "Lançar a venda",
     "settled": "Venda lançada como {{number}}",
     "failed": "Não foi possível lançar o acerto"
-  },
-  "lotDate": {
-    "title": "Qual data de validade está certa?",
-    "message": "O lote {{lot}} de {{product}} já está registrado com a validade {{known}}. Esta entrega informa {{stated}}. O lote ficará com a data que você escolher.",
-    "keep": "Manter {{date}}",
-    "change": "Mudar para {{date}}"
   }
 }

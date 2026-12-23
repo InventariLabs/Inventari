@@ -185,20 +185,20 @@
     "weight": "Масса / объём"
   },
   "card": {
-    "unit_one": "здесь и внутри",
-    "unit_few": "здесь и внутри",
-    "unit_many": "здесь и внутри",
-    "unit_other": "здесь и внутри"
+    "unit_one": "позиция здесь и внутри",
+    "unit_few": "позиции здесь и внутри",
+    "unit_many": "позиций здесь и внутри",
+    "unit_other": "позиции здесь и внутри"
   },
   "counts": {
     "sublocationCount_one": "Вложенных мест: {{count}}",
     "sublocationCount_few": "Вложенных мест: {{count}}",
     "sublocationCount_many": "Вложенных мест: {{count}}",
     "sublocationCount_other": "Вложенных мест: {{count}}",
-    "recordsInside_one": "{{count}} здесь и во вложенных местах",
-    "recordsInside_few": "{{count}} здесь и во вложенных местах",
-    "recordsInside_many": "{{count}} здесь и во вложенных местах",
-    "recordsInside_other": "{{count}} здесь и во вложенных местах"
+    "recordsInside_one": "{{count}} позиция здесь и во вложенных местах",
+    "recordsInside_few": "{{count}} позиции здесь и во вложенных местах",
+    "recordsInside_many": "{{count}} позиций здесь и во вложенных местах",
+    "recordsInside_other": "{{count}} позиции здесь и во вложенных местах"
   },
   "storageNotFound": "Место хранения не найдено",
   "storageNotFoundDescription": "Возможно, оно было удалено или ссылка устарела.",

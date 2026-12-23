@@ -207,7 +207,11 @@ export function DocumentScanSessionNotice({
       <ConfirmDialog
         open={confirmOpen}
         title={t("scanSession.closeTitle")}
-        message={t("scanSession.closeMessage")}
+        message={
+          session.otherDocuments > 0
+            ? `${t("scanSession.closeMessage")} ${t("scanSession.closeOthers", { count: session.otherDocuments })}`
+            : t("scanSession.closeMessage")
+        }
         confirmLabel={t("scanSession.closeConfirm")}
         variant="danger"
         errorFallback={t("scanSession.closeFailed")}

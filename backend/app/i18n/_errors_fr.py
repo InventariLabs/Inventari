@@ -929,7 +929,7 @@ ERRORS_FR: ErrorMessages = {
     'document_complete_unanswered_lines': 'Terminer sans réponse pour chaque ligne enregistrerait les lignes sans réponse comme livrées en totalité. Numéros des lignes sans réponse : {lines}. Envoyez leurs quantités ou demandez expressément à les enregistrer comme prévu',
     'document_complete_skipped_lines': "Terminer enregistrerait les lignes ignorées comme prélevées ou réceptionnées en totalité, sans que personne n'ait dit ce qu'elles deviennent. Numéros des lignes ignorées : {lines}. Remettez chacune dans la liste, ou répondez qu'elle est incomplète avec un motif, avant de terminer",
     'document_receipt_lines_need_expiry': 'Un produit sorti selon la péremption la plus proche ne peut pas être réceptionné sans date de péremption : il serait classé après chaque stock daté. Lignes : {lines}. Envoyez le lot et la date avec la validation, ou saisissez la date sur la ligne',
-    'document_lot_expiry_conflict': 'Le lot {lot} de {product} est enregistré avec la péremption {known}, et cette livraison indique {stated}. Indiquez la bonne date',
+    'document_lot_expiry_conflict': 'Le lot {lot} de {product} est enregistré avec la péremption {known}, et la nouvelle marchandise indique {stated}. Indiquez la bonne date',
     'wms_lot_parts_do_not_add_up': 'Les lots ne totalisent pas la quantité réceptionnée',
     'wms_lot_part_needs_expiry': 'Chaque lot de ce produit doit avoir une date de péremption',
     'document_held_quantity_needs_one_lot': 'Cette ligne est arrivée en plusieurs lots : impossible de savoir lequel bloquer. Réceptionnez-la, puis bloquez ce lot depuis sa fiche',

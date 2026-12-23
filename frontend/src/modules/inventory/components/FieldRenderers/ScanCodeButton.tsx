@@ -9,8 +9,6 @@ interface ScanCodeButtonProps {
   label: string;
   /** The code the camera read, for the field it belongs to. */
   onCode: (code: string) => void;
-  /** See `ScanCameraPanel`: keep the viewfinder in view while the page scrolls. */
-  pinned?: boolean;
 }
 
 /**
@@ -19,17 +17,14 @@ interface ScanCodeButtonProps {
  * One read fills the field and puts the camera away: a field holds one code,
  * and a camera left running would overwrite a correction.
  */
-export function ScanCodeButton({
-  label,
-  onCode,
-  pinned = false,
-}: ScanCodeButtonProps) {
+export function ScanCodeButton({ label, onCode }: ScanCodeButtonProps) {
   const [open, setOpen] = useState(false);
   const close = () => {
     camera.setIsCameraActive(false);
     setOpen(false);
   };
   const camera = useScanCamera({
+    open,
     onCodeScanned: (code) => {
       onCode(withoutGs1Marks(code).trim());
       close();
@@ -54,7 +49,8 @@ export function ScanCodeButton({
       </Button>
       <ScanCameraPanel
         open={open}
-        pinned={pinned}
+        // Opened from fields inside dialogs of any layer.
+        zIndex="fullscreen"
         scannerError={camera.scannerError}
         isCameraActive={camera.isCameraActive}
         isTorchOn={camera.isTorchOn}

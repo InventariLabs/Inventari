@@ -361,6 +361,27 @@ class TestNumberingABranch:
         assert _code(client, auth_headers, second) == 'A-02'
         assert _scan(client, auth_headers, 'OLD9')['location']['id'] == (stray['id'])
 
+    def test_a_lone_shelf_takes_a_number_and_a_lone_warehouse_does_not(
+        self, client, auth_headers, db_session, test_user
+    ):
+        """The template numbers what stands below a warehouse, so a place with
+        nothing inside is numbered only when it stands in one."""
+        _, zone, *_ = _tree(
+            client, auth_headers, 'equipment_wms', db_session, test_user
+        )
+        lone = _add(client, auth_headers, 'Rack 9', zone, short_code='OLD9')
+        empty = _add(client, auth_headers, 'Quarantine')
+        changes = {}
+        for place in (lone, empty):
+            response = client.post(
+                f'/api/v1/locations/{place["id"]}/number',
+                json={'renumber': True},
+                headers=auth_headers,
+            )
+            assert response.status_code == status.HTTP_200_OK, response.text
+            changes[place['name']] = [c['new_code'] for c in response.json()['changes']]
+        assert changes == {'Rack 9': ['A-03'], 'Quarantine': []}
+
     def test_renumbering_follows_the_walk_order_for_what_has_no_code_yet(
         self, client, auth_headers, db_session, test_user
     ):

@@ -283,20 +283,20 @@
     "archive": "Archiwizuj…"
   },
   "card": {
-    "unit_one": "tutaj i w środku",
-    "unit_few": "tutaj i w środku",
-    "unit_many": "tutaj i w środku",
-    "unit_other": "tutaj i w środku"
+    "unit_one": "pozycja tutaj i w środku",
+    "unit_few": "pozycje tutaj i w środku",
+    "unit_many": "pozycji tutaj i w środku",
+    "unit_other": "pozycji tutaj i w środku"
   },
   "counts": {
     "sublocationCount_one": "{{count}} miejsce podrzędne",
     "sublocationCount_few": "{{count}} miejsca podrzędne",
     "sublocationCount_many": "{{count}} miejsc podrzędnych",
     "sublocationCount_other": "{{count}} miejsca podrzędnego",
-    "recordsInside_one": "{{count}} tutaj i w miejscach podrzędnych",
-    "recordsInside_few": "{{count}} tutaj i w miejscach podrzędnych",
-    "recordsInside_many": "{{count}} tutaj i w miejscach podrzędnych",
-    "recordsInside_other": "{{count}} tutaj i w miejscach podrzędnych"
+    "recordsInside_one": "{{count}} pozycja tutaj i w miejscach podrzędnych",
+    "recordsInside_few": "{{count}} pozycje tutaj i w miejscach podrzędnych",
+    "recordsInside_many": "{{count}} pozycji tutaj i w miejscach podrzędnych",
+    "recordsInside_other": "{{count}} pozycji tutaj i w miejscach podrzędnych"
   },
   "stats": {},
   "storageNotFound": "Nie znaleziono miejsca",

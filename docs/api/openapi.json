@@ -67138,6 +67138,13 @@
             "type": "array",
             "title": "Cascade Disable"
           },
+          "cascade_reasons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Cascade Reasons"
+          },
           "disable_all": {
             "items": {
               "type": "string"
@@ -67180,13 +67187,14 @@
           "enable",
           "disable",
           "cascade_disable",
+          "cascade_reasons",
           "disable_all",
           "unchanged",
           "manual_kept",
           "final_enabled_modules"
         ],
         "title": "FocusModeDiff",
-        "description": "The planned enabled-set delta for entering single-module focus mode.\n\nMirrors the profile-switch diff: ``disable``/``cascade_disable`` are what\nswitches off (with the cascade naming its reason in ``warnings``), and\n``final_enabled_modules`` is the enabled set the mode settles on."
+        "description": "The planned enabled-set delta for entering single-module focus mode.\n\nMirrors the profile-switch diff: ``disable``/``cascade_disable`` are what\nswitches off, ``cascade_reasons`` maps each module of the cascade to the\nmodule it requires that goes away (``warnings`` says the same as English\ntext with technical names), and ``final_enabled_modules`` is the enabled\nset the mode settles on."
       },
       "FocusModeRequest": {
         "properties": {
@@ -73125,6 +73133,35 @@
             ],
             "title": "Freeze Date"
           },
+          "lot_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Name"
+          },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
+          },
           "image_url": {
             "anyOf": [
               {
@@ -74093,6 +74130,34 @@
               }
             ],
             "title": "Document Mode"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "lot_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Name"
+          },
+          "lot_unclear": {
+            "type": "boolean",
+            "title": "Lot Unclear",
+            "default": false
           }
         },
         "type": "object",
@@ -109002,6 +109067,17 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
           },
           "parent_id": {
             "anyOf": [

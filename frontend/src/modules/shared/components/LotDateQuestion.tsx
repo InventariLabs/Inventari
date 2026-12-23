@@ -9,12 +9,13 @@ interface Props {
   lotName: string;
   /** The date the lot is on record with. */
   known: string;
-  /** The date this delivery states. */
+  /** The date the new goods state. */
   stated: string;
   isLoading?: boolean;
   serverError?: string | null;
-  /** "modal" over a page, "modal-nested" over the receiving sheet. */
-  zIndex?: "modal" | "modal-nested";
+  /** "modal" over a page, "modal-nested" over the receiving sheet, "confirm"
+   * over the form a scan opens. */
+  zIndex?: "modal" | "modal-nested" | "confirm";
   onChoose: (chosen: string, rejected: string) => void;
   onCancel: () => void;
 }
@@ -34,7 +35,7 @@ export default function LotDateQuestion({
   onChoose,
   onCancel,
 }: Props) {
-  const { t } = useTranslation(["warehouse", "common"]);
+  const { t } = useTranslation(["items", "common"]);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Neither date is the default, so the focus starts on the question rather
   // than on a button a stray Enter would press.

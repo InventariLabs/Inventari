@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import AssetListPage from "../pages/AssetListPage";
 import { server } from "@/test/mocks/server";
+import { onePage } from "@/test/mocks/page";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 
 vi.mock("sonner", () => ({
@@ -94,6 +95,57 @@ describe("AssetListPage — what the address says is what the controls show", ()
     await waitFor(() =>
       expect(screen.getByTestId("address")).toHaveTextContent("q=Dell"),
     );
+  });
+});
+
+describe("AssetListPage — the filters name what the register holds", () => {
+  it("lists the retired assets by chip, and lights it from the address", async () => {
+    const user = userEvent.setup();
+    let requested = "";
+    server.use(
+      http.get("/api/v1/equipment/assets", ({ request }) => {
+        requested = new URL(request.url).search;
+        return HttpResponse.json(emptyPage);
+      }),
+    );
+    const { unmount } = renderList("/equipment/assets");
+    expect(await screen.findByTestId("filter-RETIRED")).toHaveTextContent(
+      "Retired",
+    );
+    await user.click(chip("RETIRED"));
+    await waitFor(() => expect(requested).toContain("status=RETIRED"));
+    expect(screen.getByTestId("address")).toHaveTextContent("status=RETIRED");
+    unmount();
+
+    renderList("/equipment/assets?status=RETIRED");
+    expect(isLit(chip("RETIRED"))).toBe(true);
+    expect(isLit(chip("all"))).toBe(false);
+  });
+
+  it("offers equipment's categories, not the ones no asset can be filed under", async () => {
+    server.use(
+      http.get("/api/v1/equipment/assets", () => HttpResponse.json(emptyPage)),
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(
+          onePage([
+            { id: "c-1", name: "Drones", code: null, context_tag: "equipment" },
+            { id: "c-2", name: "Oddments", code: null, context_tag: null },
+            { id: "c-3", name: "Dairy", code: null, context_tag: "food" },
+          ]),
+        ),
+      ),
+    );
+    renderList("/equipment/assets?category=c-1");
+
+    expect(
+      await screen.findByRole("option", { name: "Drones" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "Oddments" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "Dairy" }),
+    ).not.toBeInTheDocument();
   });
 });
 

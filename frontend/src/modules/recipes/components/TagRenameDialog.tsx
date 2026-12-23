@@ -39,6 +39,7 @@ export function TagRenameDialog({
       confirmLabel={t("recipes:tags_manager.rename")}
       cancelLabel={t("common:actions.cancel")}
       confirmDisabled={trimmed === "" || trimmed === name}
+      missing={trimmed === "" ? [t("recipes:tags_manager.rename_label")] : []}
       variant={merges ? "warning" : "default"}
       submitOnEnter
       errorFallback={t("recipes:tags_manager.rename_failed")}

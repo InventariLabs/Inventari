@@ -64,7 +64,7 @@ export default function DashboardStorages({
   loadError,
   onRetry,
 }: DashboardStoragesProps) {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["common", "items"]);
   const byZone = new Map(composition.map((c) => [c.zoneId, c]));
 
   const zones = storageZones.slice(0, MAX_ZONES);
@@ -200,8 +200,9 @@ export default function DashboardStorages({
                           {t("common:dashboard.legend.ok")}
                         </span>
                       ) : ready ? (
+                        // Nothing stands here, so nothing is in order either.
                         <span className="shrink-0 text-xs text-on-muted">
-                          {t("common:dashboard.legend.ok")}
+                          {t("items:empty.title")}
                         </span>
                       ) : null}
                     </div>

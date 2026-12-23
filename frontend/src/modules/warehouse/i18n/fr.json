@@ -1345,7 +1345,7 @@
       },
       "storage": "Emplacement",
       "codes": {
-        "nothingToNumber": "Il n’y a pas encore d’emplacement à l’intérieur : il n’y a rien à numéroter.",
+        "nothingToNumber": "Le modèle ne numérote que les emplacements à l’intérieur, et « {{name}} » n’en contient pas encore.",
         "title": "Codes d'emplacement",
         "tree": "Les emplacements de cet entrepôt reçoivent leur code niveau par niveau : {{examples}}. L'entrepôt lui-même garde son propre code.",
         "random": "Codes au hasard après {{prefix}}, comme {{prefix}}-7KQ2.",
@@ -1609,6 +1609,8 @@
     "close": "Abandonner les scans",
     "closeTitle": "Abandonner les scans de cette session ?",
     "closeMessage": "L'abandon annule chaque scan enregistré dans la session. Cette action est irréversible.",
+    "closeOthers_one": "Les scans de {{count}} autre document préparé dans la même session sont aussi abandonnés.",
+    "closeOthers_other": "Les scans de {{count}} autres documents préparés dans la même session sont aussi abandonnés.",
     "takeOver": "Reprendre la session de {{owner}} et continuer",
     "continueOwn": "Poursuivre cette session",
     "discardAndStart": "Abandonner les scans de {{owner}} et recommencer",
@@ -2412,11 +2414,31 @@
     "guardName": "Le bon de réception",
     "phone": {
       "hint": "Chaque produit est scanné avec la caméra ou un scanner et compté un par un. Ce qui n’est pas arrivé reste attendu sur la commande.",
-      "start": "Réceptionner article par article",
       "starting": "Ouverture de la réception…",
-      "noOrder": "Rien n’a été commandé : scannez chaque produit arrivé, ou cherchez-le par son nom, et indiquez combien sont arrivés. Chacun est ensuite rangé à l’emplacement proposé.",
       "extra": "Il est arrivé quelque chose qui n’est pas sur la commande ? Scannez-le ou cherchez-le par son nom, et indiquez combien sont arrivés ; il est réceptionné avec la marchandise commandée.",
-      "onOrder": "{{product}} est sur la commande : comptez-le une fois la réception commencée."
+      "onOrder": "{{product}} est sur la commande : comptez-le une fois la réception commencée.",
+      "typeName": "Saisir un nom",
+      "scannerTitle": "Réception",
+      "products_one": "{{count}} produit",
+      "products_other": "{{count}} produits",
+      "added": "Ajouté à la réception",
+      "alreadyListed": "Déjà dans la liste : indiquez combien sont arrivés",
+      "countMissing": "Indiquez combien sont arrivés",
+      "howMany": "Quantité arrivée",
+      "done": "Terminer",
+      "scanNext": "Vous pouvez scanner le produit suivant",
+      "notAdded": "Ce qui était en cours d’ajout ne figure pas dans la réception. Scannez-le à nouveau ou saisissez son nom.",
+      "unknownTitle": "Vous n’avez pas encore ce produit",
+      "unknownCode": "Code {{code}}",
+      "productName": "Nom du produit",
+      "nameMissing": "Saisissez le nom du produit.",
+      "skip": "Passer",
+      "addProduct": "Ajouter",
+      "lotFromCode": "Le lot et la péremption sont déjà remplis depuis le code",
+      "lot": "Lot {{lot}}",
+      "expires": "périme le {{date}}",
+      "receiveLines_one": "Réceptionner {{count}} ligne",
+      "receiveLines_other": "Réceptionner {{count}} lignes"
     },
     "unpricedLines": "Lignes sans prix : {{total}}. Elles seront enregistrées sans valeur et absentes des totaux du registre.",
     "addLot": "Ajouter un autre lot",
@@ -2601,11 +2623,5 @@
     "submit": "Enregistrer la vente",
     "settled": "Vente enregistrée sous {{number}}",
     "failed": "Le règlement n'a pas pu être enregistré"
-  },
-  "lotDate": {
-    "title": "Quelle date de péremption est la bonne ?",
-    "message": "Le lot {{lot}} de {{product}} est déjà enregistré avec la date de péremption {{known}}. Cette livraison indique {{stated}}. Le lot portera la date que vous choisissez.",
-    "keep": "Garder le {{date}}",
-    "change": "Passer au {{date}}"
   }
 }

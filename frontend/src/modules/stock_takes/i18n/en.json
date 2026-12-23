@@ -251,6 +251,7 @@
   "scan": {
     "cameraOpen": "Scan with camera",
     "cameraClose": "Close camera",
+    "counted": "Counted: {{quantity}}",
     "chooseTitle": "Which one did you count?",
     "chooseHint": "This code fits several lines of this count. Pick the one in your hand — it counts one more and is saved.",
     "expires": "expires {{date}}"

@@ -361,6 +361,7 @@
       "diffTitle": "O que vai mudar",
       "diffDisable": "Será desativado",
       "reasons": "Motivos",
+      "reasonRequires": "O módulo “{{name}}” não funciona sem o módulo “{{required}}”.",
       "diffEnableBackground": "Será ativado em segundo plano",
       "diffEnableBackgroundHint": "Desativado de novo quando você mostrar todos os módulos. Seus dados são mantidos; ative o módulo novamente para vê-los.",
       "diffHide": "Será ocultado da navegação",
@@ -534,6 +535,7 @@
         "module_name": "Módulo",
         "name": "Nome",
         "new_status": "Novo status",
+        "note": "Nota",
         "notes": "Observações",
         "not_delivered": "Não entregue",
         "number": "Número",
@@ -1108,7 +1110,8 @@
       "saved": "Configurações guardadas",
       "guardName": "As configurações do módulo",
       "saveFailed": "Não foi possível guardar as configurações.",
-      "offHint": "Enquanto não estiver ativado, nada aqui tem efeito."
+      "offHint": "Enquanto não estiver ativado, nada aqui tem efeito.",
+      "enableHint": "Ative-o na página Módulos para usá-lo."
     },
     "modules": {
       "openAppStore": "Abrir Módulos"
@@ -1323,10 +1326,11 @@
       "lowProducts_one": "{{count}} produto com estoque baixo",
       "lowProducts_other": "{{count}} produtos com estoque baixo",
       "quiet": "Tudo sob controle",
+      "emptyHint": "O que precisar de atenção aparecerá aqui quando houver produtos.",
       "unavailable": "Não foi possível carregar o que precisa de atenção, então isto não é um sinal de que está tudo bem.",
       "summaryInAll": "No total: {{summary}}",
-      "cardShown_one": "{{shown}} de {{count}} registo neste cartão",
-      "cardShown_other": "{{shown}} de {{count}} registos neste cartão",
+      "cardShown_one": "{{shown}} de {{count}} posição neste cartão",
+      "cardShown_other": "{{shown}} de {{count}} posições neste cartão",
       "showAll_one": "Mostrar todos os {{count}}",
       "showAll_other": "Mostrar todos os {{count}}"
     },
@@ -1437,8 +1441,8 @@
     "matchedByBrand": "encontrado pela marca: {{value}}",
     "matchedByCode": "encontrado pelo código: {{value}}",
     "matchedBySerial": "encontrado pelo número de série: {{value}}",
-    "productTotal_one": "{{amount}} em {{count}} registro",
-    "productTotal_other": "{{amount}} em {{count}} registros",
+    "productTotal_one": "{{amount}} em {{count}} posição",
+    "productTotal_other": "{{amount}} em {{count}} posições",
     "searchFailed": "A busca falhou, então esta lista pode estar incompleta. Tente novamente.",
     "searchForbidden": "Sua conta não pode pesquisar tudo isto, então esta lista pode estar incompleta. Peça acesso a um administrador da sua organização.",
     "typeMore": "Digite pelo menos 2 caracteres para pesquisar",

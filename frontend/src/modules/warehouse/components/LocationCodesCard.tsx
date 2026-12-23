@@ -88,7 +88,11 @@ export function LocationCodesCard({
     queryFn: () => storagesApi.codes(locationId),
   });
   const { byId } = useLocationsById([locationId]);
-  const nothingInside = byId.get(locationId)?.direct_children_count === 0;
+  // The template numbers what stands below a top-level location, never that
+  // location itself; a nested one takes a number even with nothing inside.
+  const location = byId.get(locationId);
+  const nothingToNumber =
+    location && !location.parent_id && location.direct_children_count === 0;
 
   const renumber = useAppMutation(
     (id: string) => storagesApi.number(id, true),
@@ -161,7 +165,7 @@ export function LocationCodesCard({
             >
               {t("putaway.locations.codes.editTemplate")}
             </Button>
-            {data.is_tree && !nothingInside && (
+            {data.is_tree && !nothingToNumber && (
               <Button
                 variant="outline"
                 size="sm"
@@ -174,9 +178,11 @@ export function LocationCodesCard({
             )}
           </div>
         )}
-        {data.is_tree && nothingInside && (
+        {data.is_tree && nothingToNumber && (
           <p className="text-sm text-on-secondary">
-            {t("putaway.locations.codes.nothingToNumber")}
+            {t("putaway.locations.codes.nothingToNumber", {
+              name: location.name,
+            })}
           </p>
         )}
         {data.reprint.length > 0 && (

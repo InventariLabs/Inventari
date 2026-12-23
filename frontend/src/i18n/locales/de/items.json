@@ -117,8 +117,8 @@
     "title": "Einige Produkte sind ausgeblendet",
     "description": "Produkte, die zu einem Modul gehören, erscheinen nicht in dieser Liste, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "openSettings": "Einstellungen öffnen",
-    "inlineCount_one": "{{count}} Datensatz aus einem Modul ist ausgeblendet, weil seine Anzeige hier ausgeschaltet ist.",
-    "inlineCount_other": "{{count}} Datensätze aus Modulen sind ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist."
+    "inlineCount_one": "{{count}} Position aus einem Modul ist ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist.",
+    "inlineCount_other": "{{count}} Positionen aus Modulen sind ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist."
   },
   "actions": {
     "edit": "Bearbeiten",
@@ -156,8 +156,8 @@
     "quotedName": "„{{name}}“",
     "added_one": "{{count}} Produkt hinzugefügt.",
     "added_other": "{{count}} Produkte hinzugefügt.",
-    "addedToExisting_one": "{{count}} Datensatz zu einem vorhandenen Produkt hinzugefügt. Er steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
-    "addedToExisting_other": "{{count}} Datensätze zu vorhandenen Produkten hinzugefügt. Jeder steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
+    "addedToExisting_one": "{{count}} Position zu einem vorhandenen Produkt hinzugefügt. Sie steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
+    "addedToExisting_other": "{{count}} Positionen zu vorhandenen Produkten hinzugefügt. Jede steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
     "fields": {
       "name": "Produktname",
       "quantity": "Menge",
@@ -404,6 +404,8 @@
     "internalCodeHint": "Ein interner Code: Er gilt nur in dem Unternehmen, das ihn vergeben hat – nicht für Ware, die andere Geschäfte weiterverkaufen.",
     "sku": "SKU",
     "serial_number": "Seriennummer",
+    "lot_name": "Charge",
+    "lotUnclearHint": "Der Code zeigt nicht, wo die Chargennummer endet, deshalb wurde sie nicht übernommen. Geben Sie sie von der Verpackung ein.",
     "purchasePricePer": "Einkaufspreis pro 1 {{unit}}",
     "purchasePriceUnitHint": "Nicht der Betrag für die gesamte Menge.",
     "purchasePriceCurrencyHint": "Der gespeicherte Preis steht in {{stored}}. Ein hier eingegebener Preis wird in {{current}} gespeichert — Beträge werden nicht umgerechnet.",
@@ -570,10 +572,10 @@
   "itemNotFound": "Produkt nicht gefunden",
   "itemNotFoundDescription": "Das gesuchte Produkt wurde entfernt oder existierte nie.",
   "onlyLowStock": "Wird knapp",
-  "recordsCount_one": "Datensatz",
-  "recordsCount_other": "Datensätze",
+  "recordsCount_one": "Position",
+  "recordsCount_other": "Positionen",
   "ofProductsCount_one": "· {{count}} Produkt",
-  "ofProductsCount_other": "· {{count}} Produkte",
+  "ofProductsCount_other": "· {{count}} verschiedene Produkte",
   "stock": {
     "batch": "Charge {{name}}",
     "opened": "Geöffnet",
@@ -709,5 +711,11 @@
     "frozenExpiryHint_one": "Vorgeschlagen aus der Haltbarkeit eingefroren: {{count}} Tag. Leer lässt das bisherige Datum.",
     "frozenExpiryHint_other": "Vorgeschlagen aus der Haltbarkeit eingefroren: {{count}} Tage. Leer lässt das bisherige Datum."
   },
-  "loadFailed": "Die Produkte konnten nicht geladen werden."
+  "loadFailed": "Die Produkte konnten nicht geladen werden.",
+  "lotDate": {
+    "title": "Welches Verfallsdatum stimmt?",
+    "message": "Die Charge {{lot}} von {{product}} ist bereits mit dem Verfallsdatum {{known}} erfasst. Die neue Ware nennt {{stated}}. Die Charge erhält das Datum, das Sie wählen.",
+    "keep": "{{date}} behalten",
+    "change": "Auf {{date}} ändern"
+  }
 }

@@ -194,7 +194,9 @@ describe("DashboardStorages", () => {
     const tile = tileOf("Kitchen");
     expect(tile.querySelectorAll("[data-segment]")).toHaveLength(0);
     expect(within(tile).getByText("0")).toBeInTheDocument();
-    expect(within(tile).getByText("In order")).toBeInTheDocument();
+    // An empty place holds nothing that could be in order.
+    expect(within(tile).getByText("No products")).toBeInTheDocument();
+    expect(within(tile).queryByText("In order")).toBeNull();
   });
 
   it("does not call a place in order while its composition has not arrived", () => {

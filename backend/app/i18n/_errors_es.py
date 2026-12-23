@@ -930,7 +930,7 @@ ERRORS_ES: ErrorMessages = {
     'document_complete_unanswered_lines': 'Completar sin una respuesta para cada línea registraría las líneas sin respuesta como entregadas por completo. Números de las líneas sin respuesta: {lines}. Envíe sus cantidades o pida expresamente que se registren según lo previsto',
     'document_complete_skipped_lines': 'Completar registraría las líneas omitidas como preparadas o recibidas por completo, sin que nadie haya dicho qué ocurre con ellas. Números de las líneas omitidas: {lines}. Devuelva cada una a la lista, o respóndala como incompleta con un motivo, antes de completar',
     'document_receipt_lines_need_expiry': 'Un producto que sale por la caducidad más próxima no puede recibirse sin fecha de caducidad: quedaría ordenado detrás de cada registro con fecha. Líneas: {lines}. Envía el lote y la fecha con la finalización o escribe la fecha en la línea',
-    'document_lot_expiry_conflict': 'El lote {lot} de {product} está registrado con caducidad {known} y esta entrega indica {stated}. Indica cuál es la fecha correcta',
+    'document_lot_expiry_conflict': 'El lote {lot} de {product} está registrado con caducidad {known} y la mercancía nueva indica {stated}. Indica cuál es la fecha correcta',
     'wms_lot_parts_do_not_add_up': 'Los lotes no suman la cantidad recibida',
     'wms_lot_part_needs_expiry': 'Cada lote de este producto necesita una fecha de caducidad',
     'document_held_quantity_needs_one_lot': 'Esta línea llegó en varios lotes, así que no se sabe cuál retener. Recíbela y luego retén ese lote desde su ficha',

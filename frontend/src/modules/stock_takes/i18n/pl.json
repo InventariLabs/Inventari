@@ -279,6 +279,7 @@
   "scan": {
     "cameraOpen": "Skanuj aparatem",
     "cameraClose": "Zamknij aparat",
+    "counted": "Policzono: {{quantity}}",
     "chooseTitle": "Którą pozycję policzono?",
     "chooseHint": "Ten kod należy do kilku pozycji tej inwentaryzacji. Wybierz tę, którą trzymasz — jej liczba wzrośnie o jeden i zostanie zapisana.",
     "expires": "ważne do {{date}}"

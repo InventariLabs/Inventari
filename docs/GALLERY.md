@@ -9,15 +9,17 @@ same two places as the [README's](../README.md#what-it-looks-like):
   entry with the moment it was made; the morning was entered in one sitting,
   so the stamps were afterwards moved, in order, onto the hours between 07:44
   and 10:35. Nothing else was changed outside the application.
-- **Equipment, the kitchen, production and stock takes** — the demo seed,
-  rebuilt with `make demo-reset` (see [DEMO.md](DEMO.md)) and shown as the
+- **Sales, the order link, equipment, rentals, the kitchen, production and
+  stock takes** — the demo seed, rebuilt with `make demo-reset` (see
+  [DEMO.md](DEMO.md)) and shown as the
   [public demo](https://demo.inventari.app) shows it to every visitor, signed
-  in as its administrator, with nothing edited.
+  in as its administrator, with nothing edited. On the customer's order page two
+  quantities, a day and a note were typed in and not sent.
 
-The README shows the warehouse at work — the Start screen with its to-do list, picking, a shipped
-delivery, occupancy, labels, statistics and the phone — one screen each of
-equipment, a recipe and a production batch, and the module store; this page shows
-more, module by module.
+The README shows the warehouse at work — the Start screen with its to-do list,
+picking, a shipped delivery, occupancy, labels, statistics and the phone — two
+orders from customers, one screen each of equipment, a recipe and a production
+batch, and the module store; this page shows more, module by module.
 
 These screens belong to applications built as Inventari modules. Kitchen,
 equipment and production show different workflows using the shared core.
@@ -71,6 +73,51 @@ this delivery shipped, the step after it, and the
 
 **A purchase order** — the order line by line, and how much of it has
 arrived.
+
+## Sales
+
+The chapter of the [user guide](USER_GUIDE.md#16-sales) says how to do each of
+these.
+
+![The Start screen of Sales: one order to confirm, one late, none ready to hand over, one waiting for goods that have arrived and $7.00 owed; under it the to-do list with an order of two lines from Corner Deli to check and confirm and the goods that arrived for Rose Café, and the $7.00 Rose Café has to pay with a Record payment link](images/sales-start.webp)
+
+**Start** — what waits for a person: orders to confirm, goods that arrived for
+an order, and who owes what.
+
+![Order ZK/2026/D001 for Rose Café, late and partly paid, with a button that reserves the goods that have arrived: 20 packs of almonds and 10 baking powders, five of each shipped, each line with its base price, its total and the buttons that find a source for the rest or order it from a supplier; below them $107.00 shipped, a $100.00 advance, $7.00 owed, and the shipped delivery OUT/2026/003](images/sales-order.webp)
+
+**An order** — every line with its price, what has shipped and what is still to
+go, and the money beside it.
+
+![Order ZK/2026/D003 as Corner Deli sent it through their link, marked To confirm, with the Refuse and Confirm and reserve buttons and a note that no e-mail can reach this customer: 8 packs of almonds and 2 kg of bananas, each with what the customer asked for, the quantity to confirm and how much is available, wanted on December 26, $148.00 in all, with nothing reserved yet](images/sales-incoming-order.webp)
+
+**An order a customer sent** — what they asked for beside what you confirm and
+what is there; it holds no goods until you say yes.
+
+![The Prices screen showing the price list Cafés and delis: almonds at $11.50, baking powder at $8.19, bananas at $22.08 and broccoli at $4.97, each marked as coming from the list, with its cost and the profit as a percent of the price — 57.8% on almonds, −3.4% on broccoli — and above the table the folded price lists and the location orders ship from](images/sales-prices.webp)
+
+**A price list** — what one group of customers pays, with the cost and the
+profit on each product.
+
+![Sales and margin for December 2026: $107.00 of sales before tax, $44.40 of cost, a margin of $62.60 or 58.5% and $7.00 owed by one customer; by product, almonds with a margin of 65.8% and baking powder with 48.3%, and by customer, Rose Café](images/sales-report.webp)
+
+**Sales and margin** — a month's sales, what the goods cost and what is left,
+per product and per customer.
+
+## Order link
+
+Each customer gets a private link to a page of their own, and orders there
+without an account. The [user guide](USER_GUIDE.md#17-order-link) says how to
+give one out and take it back.
+
+![Village Shop's order page on a phone, from Larkspur Trading Co.: baking powder at $8.90, bananas at $24.00 a kilogram, broccoli and almonds, all available now, with 4 baking powders and 6 packs of almonds typed in and the value of each](images/order-link-page.webp)
+
+**The customer's order page** — the products with this customer's prices, ready
+to take quantities.
+
+![The lower half of Village Shop's order page on a phone: the wanted day, Friday 12/25, with the earliest day named under it, a field for the customer's own order number, the note “Please ring at the back door”, and two lines worth $110.60 above the Send order button, with the note that nothing is reserved until the seller confirms](images/order-link-send.webp)
+
+**Sending the order** — the day they want it, a note, the total and one button.
 
 ## Equipment
 

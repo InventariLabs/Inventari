@@ -16,7 +16,7 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 
 /** The product name column's length; the create refuses anything longer. */
-const PRODUCT_NAME_MAX_LENGTH = 255;
+export const PRODUCT_NAME_MAX_LENGTH = 255;
 
 interface ProductQuickCreateSearchProps<T extends ProductComboboxOption> {
   /** Called with the picked product, or with the one just created. */
@@ -50,19 +50,125 @@ export interface CreatedProductUnit {
   symbol: string | null;
 }
 
-interface ProductQuickCreatePanelProps<T> {
-  /** The typed name that matched nothing, which the product is made from. */
-  query: string;
+interface QuickCreateOptions<T> {
   /** Create a product from the typed name and the chosen unit. */
   createProduct: (name: string, uomId: string) => Promise<T>;
   /** Called with the made product and the unit it was made in. */
   onSelect: (product: T, unit: CreatedProductUnit) => void;
-  /** Prefix for `data-testid` on the panel's controls. */
-  testId: string;
   /** Seed the unit select with a unit the caller already holds. */
   defaultUomId?: string | null;
   /** The same seed for a caller that knows the unit by its symbol only. */
   defaultUomSymbol?: string | null;
+}
+
+/** Making a product from a name: the unit it is measured in, and the save. */
+export function useProductQuickCreate<T>({
+  createProduct,
+  onSelect,
+  defaultUomId,
+  defaultUomSymbol,
+}: QuickCreateOptions<T>) {
+  const { t } = useTranslation("common");
+  const queryClient = useQueryClient();
+  const { data: uoms = [], isError, error, refetch } = useFlatUoms();
+  const units = { uoms, failed: isError, error, refetch };
+  const defaultId =
+    uoms.find(
+      (u) =>
+        (defaultUomId && u.id === defaultUomId) ||
+        (!defaultUomId && defaultUomSymbol && u.symbol === defaultUomSymbol),
+    )?.id ?? "";
+  // Only what the reader picked here is kept; until then the select follows
+  // the caller's default, which may arrive after the panel or change with the
+  // line it serves.
+  const [pickedUomId, setPickedUomId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const uomId = pickedUomId ?? defaultId;
+
+  async function create(name: string) {
+    if (!name || creating || !uomId) return;
+    setCreating(true);
+    try {
+      const product = await createProduct(name, uomId);
+      // A first product changes "is the catalogue empty" for every screen
+      // that gates on it (price lists, reorder rules); left alone they keep
+      // saying "no products" until their cache expires.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.productTemplates.count,
+      });
+      onSelect(product, {
+        id: uomId,
+        symbol: uoms.find((u) => u.id === uomId)?.symbol ?? null,
+      });
+    } catch (failure) {
+      // The name stays, so the user can retry or refine it.
+      toast.error(extractApiError(failure, t("productQuickCreate.error")));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  return { units, uomId, pickUom: setPickedUomId, creating, create };
+}
+
+/** The unit a new product is measured in, asked where the product is made. */
+export function QuickCreateUnitField({
+  units,
+  uomId,
+  onChange,
+  testId,
+}: {
+  units: ReturnType<typeof useProductQuickCreate>["units"];
+  uomId: string;
+  onChange: (uomId: string) => void;
+  testId: string;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <>
+      <NativeSelect
+        label={t("productQuickCreate.uom")}
+        value={uomId}
+        onChange={(e) => onChange(e.target.value)}
+        data-testid={`${testId}-uom`}
+      >
+        <option value="">{t("productQuickCreate.uomPlaceholder")}</option>
+        {units.uoms.map((uom) => (
+          <option key={uom.id} value={uom.id}>
+            {unitLabel(t, uom.symbol)}
+          </option>
+        ))}
+      </NativeSelect>
+      {/* An empty list of units reads as a catalogue without any, and the
+          product cannot be created without one. */}
+      {units.failed && (
+        <InlineQueryError
+          error={units.error}
+          message={t("productQuickCreate.unitsLoadFailed")}
+          onRetry={() => void units.refetch()}
+        />
+      )}
+      {/* A disabled button swallows the click silently (`pointer-events-none`),
+          so the reason it waits lives here, told to the pointer and to screen
+          readers alike. */}
+      {!uomId && (
+        <p
+          className="text-xs text-on-muted"
+          data-testid={`${testId}-uom-required`}
+          id={`${testId}-uom-required`}
+        >
+          {t("productQuickCreate.uomRequired")}
+        </p>
+      )}
+    </>
+  );
+}
+
+interface ProductQuickCreatePanelProps<T> extends QuickCreateOptions<T> {
+  /** The typed name that matched nothing, which the product is made from. */
+  query: string;
+  /** Prefix for `data-testid` on the panel's controls. */
+  testId: string;
 }
 
 /**
@@ -75,55 +181,12 @@ interface ProductQuickCreatePanelProps<T> {
  */
 export function ProductQuickCreatePanel<T>({
   query,
-  createProduct,
-  onSelect,
   testId,
-  defaultUomId,
-  defaultUomSymbol,
+  ...options
 }: ProductQuickCreatePanelProps<T>) {
   const { t } = useTranslation("common");
-  const queryClient = useQueryClient();
-  const {
-    data: uoms = [],
-    isError: unitsFailed,
-    error: unitsLoadError,
-    refetch: refetchUnits,
-  } = useFlatUoms();
-  const defaultId =
-    uoms.find(
-      (u) =>
-        (defaultUomId && u.id === defaultUomId) ||
-        (!defaultUomId && defaultUomSymbol && u.symbol === defaultUomSymbol),
-    )?.id ?? "";
-  // Only what the reader picked here is kept; until then the select follows
-  // the caller's default, which may arrive after the panel or change with the
-  // line it serves.
-  const [pickedUomId, setPickedUomId] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const createUomId = pickedUomId ?? defaultId;
-
-  async function handleQuickCreate() {
-    if (!query || creating || !createUomId) return;
-    setCreating(true);
-    try {
-      const product = await createProduct(query, createUomId);
-      // A first product changes "is the catalogue empty" for every screen
-      // that gates on it (price lists, reorder rules); left alone they keep
-      // saying "no products" until their cache expires.
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.productTemplates.count,
-      });
-      onSelect(product, {
-        id: createUomId,
-        symbol: uoms.find((u) => u.id === createUomId)?.symbol ?? null,
-      });
-    } catch (error) {
-      // Keep the query so the user can retry or refine it.
-      toast.error(extractApiError(error, t("productQuickCreate.error")));
-    } finally {
-      setCreating(false);
-    }
-  }
+  const { units, uomId, pickUom, creating, create } =
+    useProductQuickCreate(options);
 
   return (
     <div className="p-3 space-y-2">
@@ -133,47 +196,19 @@ export function ProductQuickCreatePanel<T>({
       {/* The unit is asked here, beside the button that creates the
           product, and nowhere else: a reason for a disabled button that
           lies in another field is one the reader never finds. */}
-      <NativeSelect
-        label={t("productQuickCreate.uom")}
-        value={createUomId}
-        onChange={(e) => setPickedUomId(e.target.value)}
-        data-testid={`${testId}-uom`}
-      >
-        <option value="">{t("productQuickCreate.uomPlaceholder")}</option>
-        {uoms.map((uom) => (
-          <option key={uom.id} value={uom.id}>
-            {unitLabel(t, uom.symbol)}
-          </option>
-        ))}
-      </NativeSelect>
-      {/* An empty list of units reads as a catalogue without any, and the
-          product cannot be created without one. */}
-      {unitsFailed && (
-        <InlineQueryError
-          error={unitsLoadError}
-          message={t("productQuickCreate.unitsLoadFailed")}
-          onRetry={() => void refetchUnits()}
-        />
-      )}
-      {/* A disabled button swallows the click silently (`pointer-events-none`),
-          so the reason it waits lives here, told to the pointer and to screen
-          readers alike. */}
-      {!createUomId && (
-        <p
-          className="text-xs text-on-muted"
-          data-testid={`${testId}-uom-required`}
-          id={`${testId}-uom-required`}
-        >
-          {t("productQuickCreate.uomRequired")}
-        </p>
-      )}
+      <QuickCreateUnitField
+        units={units}
+        uomId={uomId}
+        onChange={pickUom}
+        testId={testId}
+      />
       <Button
         size="content"
         type="button"
         variant="ghost"
-        onClick={() => void handleQuickCreate()}
-        disabled={creating || !createUomId}
-        aria-describedby={!createUomId ? `${testId}-uom-required` : undefined}
+        onClick={() => void create(query)}
+        disabled={creating || !uomId}
+        aria-describedby={!uomId ? `${testId}-uom-required` : undefined}
         leftIcon={<Plus size={16} className="shrink-0" />}
         // Semantic accent tokens, not numbered shades: `accent` has no 950 in
         // tailwind.config.js, so the dark variants silently did not exist and

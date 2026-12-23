@@ -263,14 +263,14 @@
     "archive": "Archivieren…"
   },
   "card": {
-    "unit_one": "hier und darin",
-    "unit_other": "hier und darin"
+    "unit_one": "Position hier und darin",
+    "unit_other": "Positionen hier und darin"
   },
   "counts": {
     "sublocationCount_one": "{{count}} Unterort",
     "sublocationCount_other": "{{count}} Unterorte",
-    "recordsInside_one": "{{count}} hier und in Unterorten",
-    "recordsInside_other": "{{count}} hier und in Unterorten"
+    "recordsInside_one": "{{count}} Position hier und in Unterorten",
+    "recordsInside_other": "{{count}} Positionen hier und in Unterorten"
   },
   "stats": {},
   "storageNotFound": "Lagerort nicht gefunden",

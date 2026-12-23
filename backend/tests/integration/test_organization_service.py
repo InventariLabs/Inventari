@@ -219,20 +219,70 @@ class TestCreateInvitationCode:
         assert set(result['code']) <= set(INVITE_CODE_ALPHABET)
         assert not set(result['code']) & set('01OI')
 
-    async def test_each_call_mints_a_new_code(
+    async def test_another_address_gets_a_code_of_its_own(
         self, real_async_db_session: AsyncSession, async_test_household, async_test_user
     ):
-        # Reusing a live code was a saving worth having while a code was a
-        # bearer token. Bound to an address, it would send one invitee the
-        # invitation issued for another.
+        # A code opens for one address, so handing it to another invitee
+        # would send them somebody else's invitation.
         db = real_async_db_session
-        result1 = await create_invitation_code(
-            db, async_test_household.id, async_test_user.id
+        codes = {
+            (
+                await create_invitation_code(
+                    db,
+                    async_test_household.id,
+                    async_test_user.id,
+                    invited_email=address,
+                )
+            )['code']
+            for address in ('anna@example.com', 'bea@example.com', None)
+        }
+        assert len(codes) == 3
+
+    @pytest.mark.parametrize(
+        ('state', 'renewed'),
+        [
+            ({}, True),
+            # Resending revives an expired one, so a second row beside it
+            # could end up pending too.
+            ({'expires_at': datetime(2020, 1, 1, tzinfo=UTC)}, True),
+            ({'is_used': True}, False),
+            ({'revoked_at': datetime(2020, 1, 1, tzinfo=UTC)}, False),
+        ],
+        ids=['pending', 'expired', 'used', 'revoked'],
+    )
+    async def test_only_an_unspent_invitation_is_renewed(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household,
+        async_test_user,
+        state,
+        renewed,
+    ):
+        db = real_async_db_session
+        earlier = OrganizationInvitation(
+            **{
+                'organization_id': async_test_household.id,
+                'code': 'EARLIER2',
+                'created_by': async_test_user.id,
+                'expires_at': datetime.now(UTC) + timedelta(days=1),
+                'invited_email': 'anna@example.com',
+                **state,
+            }
         )
-        result2 = await create_invitation_code(
-            db, async_test_household.id, async_test_user.id
+        db.add(earlier)
+        await db.flush()
+
+        result = await create_invitation_code(
+            db,
+            async_test_household.id,
+            async_test_user.id,
+            invited_email='anna@example.com',
         )
-        assert result1['code'] != result2['code']
+
+        assert (result['code'] == 'EARLIER2') is renewed
+        assert datetime.fromisoformat(result['expires_at']) > datetime.now(
+            UTC
+        ) + timedelta(days=6)
 
     async def test_the_code_is_bound_to_the_address_it_was_issued_for(
         self, real_async_db_session: AsyncSession, async_test_household, async_test_user

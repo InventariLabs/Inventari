@@ -275,14 +275,14 @@
     "archive": "Archivar…"
   },
   "card": {
-    "unit_one": "aquí y dentro",
-    "unit_other": "aquí y dentro"
+    "unit_one": "posición aquí y dentro",
+    "unit_other": "posiciones aquí y dentro"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sububicación",
     "sublocationCount_other": "{{count}} sububicaciones",
-    "recordsInside_one": "{{count}} aquí y en sububicaciones",
-    "recordsInside_other": "{{count}} aquí y en sububicaciones"
+    "recordsInside_one": "{{count}} posición aquí y en sububicaciones",
+    "recordsInside_other": "{{count}} posiciones aquí y en sububicaciones"
   },
   "stats": {},
   "storageNotFound": "Ubicación no encontrada",

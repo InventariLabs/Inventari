@@ -47,7 +47,10 @@ export function LocationFilter({
   );
 }
 
-/** The asset list's category filter — equipment's own categories and untagged ones. */
+/**
+ * The asset list's category filter — equipment's own categories only: an asset
+ * is a record filed under one of them, so any other choice lists nothing.
+ */
 export function CategoryFilter({
   value,
   onChange,
@@ -67,7 +70,7 @@ export function CategoryFilter({
     >
       <option value="">{t("list.all_categories", "All Categories")}</option>
       {sortByCategoryLabel(t, options, i18n.language)
-        .filter((c) => c.context_tag === "equipment" || !c.context_tag)
+        .filter((c) => c.context_tag === "equipment")
         .map((c) => (
           <option key={c.id} value={c.id}>
             {getCategoryLabel(t, { code: c.code, name: c.name })}

@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Database, Scale, Home } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
-import { ScrollRow } from "@/module-sdk";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import IngredientDefaultsPage from "./IngredientDefaultsPage";
 import UnitConversionsPage from "./UnitConversionsPage";
@@ -46,22 +45,13 @@ export default function RecipeSettingsPage() {
         value={activeTab}
         onValueChange={(v) => setActiveTab(v as RecipeSettingsTab)}
       >
-        {/* The strip scrolls sideways on a phone; the ScrollRow draws the edge
-            fade on an inner track so the pill's rounded corners stay whole. */}
-        <div className="inline-flex max-w-full rounded-xl bg-surface-raised/50">
-          <ScrollRow className="flex min-w-0 items-center rounded-xl p-1.5 m-0">
-            <TabsList
-              scrollable={false}
-              className="flex-none rounded-none bg-transparent p-0"
-            >
-              {tabs.map((tab) => (
-                <TabsTrigger key={tab.id} value={tab.id} icon={tab.icon}>
-                  {tab.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </ScrollRow>
-        </div>
+        <TabsList>
+          {tabs.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id} icon={tab.icon}>
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
         <div className="mt-6">
           <TabsContent value="nutrition">

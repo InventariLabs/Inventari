@@ -185,7 +185,9 @@ describe("AttentionCard with something to report", () => {
 
   it("says when it holds fewer rows than the heading counts", () => {
     renderCard({ totalCount: 6 });
-    expect(screen.getByText("4 of 6 records on this card")).toBeInTheDocument();
+    expect(
+      screen.getByText("4 of 6 positions on this card"),
+    ).toBeInTheDocument();
   });
 
   it("says nothing when every counted record has a row", () => {
@@ -226,6 +228,23 @@ describe("AttentionCard on a quiet day", () => {
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     expect(screen.queryByText("4 items need attention")).toBeNull();
   });
+
+  it.each(["rows", "strip"] as const)(
+    "draws no green check over an empty workspace (%s)",
+    (variant) => {
+      const { container } = renderCard({
+        variant,
+        items: [],
+        chips: [],
+        quiet: { ...quiet, okText: "No products", neutral: true },
+      });
+      expect(
+        screen.getByRole("heading", { name: "No products" }),
+      ).toBeInTheDocument();
+      expect(container.querySelector(".text-on-success")).toBeNull();
+      expect(container.querySelector("svg.text-on-muted")).not.toBeNull();
+    },
+  );
 
   it("still draws the actions: a quiet day is when a card's note matters most", () => {
     // A product with stock in use outside the shelves raises no alert, and the

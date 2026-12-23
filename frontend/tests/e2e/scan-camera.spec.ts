@@ -8,7 +8,9 @@ const UNKNOWN_EAN = "5901234123457";
 
 // A phone held upright: the priority form factor, and the one whose viewfinder
 // the reader's crop is computed for.
-test.use({ viewport: { width: 390, height: 844 } });
+// The camera a form opens fills a phone's screen and stands in the page on a
+// desktop, so resizing to measure it would start another camera.
+test.use({ viewport: { width: 390, height: 844 }, measureDialogs: false });
 
 /**
  * A test that waits for the reader to read a code runs in Chromium, at the
@@ -529,9 +531,7 @@ test.describe("Scan — one read per presence on the forms", () => {
       .poll(() => camera.scanRequests(), { timeout: 20000 })
       .toContain(storageCode);
 
-    await page
-      .getByRole("button", { name: "Close scanner", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Close camera view" }).click();
     await expect(page.locator("#qr-reader")).toHaveCount(0);
     await expect.poll(() => camera.streams()).toMatchObject({ live: 0 });
     const afterClose = camera.scanRequests().length;

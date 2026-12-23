@@ -79,10 +79,12 @@ describe("icon controls on the asset detail header", () => {
       name: "Cannot retire — return the asset first",
     });
     expect(blocked).toBeDisabled();
-    // The reason is visible text, not `title` alone, which a finger never sees.
-    expect(
-      screen.getByText("Cannot retire or archive — return the asset first"),
-    ).toBeInTheDocument();
+    // The reason is visible text at every width: `title` alone never opens
+    // under a finger, and a greyed icon does not say there is one.
+    const reason = screen.getByText(
+      "Cannot retire or archive — return the asset first",
+    );
+    expect(reason.className).not.toMatch(/(^|\s)(\w+:)?hidden(\s|$)/);
   });
 });
 
