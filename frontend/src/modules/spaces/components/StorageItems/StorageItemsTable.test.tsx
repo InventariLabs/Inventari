@@ -238,12 +238,16 @@ describe("the location table reads at the products list size", () => {
 
 /** Answer every `max-width` question as a screen of this width would. */
 function screenWide(width: number) {
-  window.matchMedia = ((query: string) => ({
+  window.matchMedia = (query) => ({
     matches: width <= Number(/max-width: (\d+)px/.exec(query)?.[1]),
     media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
-  })) as unknown as typeof window.matchMedia;
+    dispatchEvent: vi.fn(),
+  });
 }
 
 // jsdom has no layout: whether the table fits is measured in the browser, and
