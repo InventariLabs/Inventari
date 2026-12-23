@@ -1609,6 +1609,8 @@
     "close": "Descartar escaneamentos",
     "closeTitle": "Descartar os escaneamentos desta sessão?",
     "closeMessage": "Descartar desfaz todos os escaneamentos registrados na sessão. Esta ação não pode ser desfeita.",
+    "closeOthers_one": "Os escaneamentos de {{count}} outro documento separado na mesma sessão também são descartados.",
+    "closeOthers_other": "Os escaneamentos de {{count}} outros documentos separados na mesma sessão também são descartados.",
     "takeOver": "Assumir a sessão de {{owner}} e continuar",
     "continueOwn": "Continuar essa sessão",
     "discardAndStart": "Descartar os escaneamentos de {{owner}} e recomeçar",

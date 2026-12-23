@@ -120,6 +120,70 @@ describe("useDocumentScanSession", () => {
     });
   });
 
+  it("counts this document's lines of a session that walks several", async () => {
+    const line = {
+      status: "pending",
+      picked_quantity: 0,
+      expected_quantity: 2,
+      uom_symbol: "pcs",
+    };
+    const round = {
+      id: "round-1",
+      document_id: "doc-2",
+      assigned_to: "user-1",
+      status: "paused",
+      started_at: "2026-10-11T08:00:00Z",
+      completed_at: null,
+      total_lines: 3,
+      picked_lines: 1,
+      pending_lines: 1,
+      lines: [
+        { ...line, id: "l-1", document_id: "doc-1", product_name: "Flour" },
+        {
+          ...line,
+          id: "l-2",
+          document_id: "doc-2",
+          product_name: "Sugar",
+          status: "skipped",
+        },
+        {
+          ...line,
+          id: "l-3",
+          document_id: "doc-2",
+          product_name: "Salt",
+          status: "short",
+          picked_quantity: 1,
+        },
+      ],
+      documents: [
+        { document_id: "doc-2", total_lines: 2, picked_lines: 1 },
+        { document_id: "doc-1", total_lines: 1, picked_lines: 0 },
+      ],
+    };
+    server.use(
+      http.get("/api/v1/warehouse/documents/doc-1/receiving", () =>
+        HttpResponse.json(onePage([])),
+      ),
+      http.get("/api/v1/warehouse/documents/doc-1/picking", () =>
+        HttpResponse.json(onePage([round])),
+      ),
+    );
+
+    const { result } = renderHook(() => useDocumentScanSession("doc-1"), {
+      wrapper: QueryWrapper,
+    });
+
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data).toMatchObject({
+      kind: "picking",
+      doneLines: 0,
+      totalLines: 1,
+      otherDocuments: 1,
+      skippedLines: 0,
+      shortLines: [{ name: "Flour", missing: 2, unit: "pcs" }],
+    });
+  });
+
   it("says nothing when the latest session was cancelled", async () => {
     server.use(
       http.get("/api/v1/warehouse/documents/doc-1/receiving", () =>

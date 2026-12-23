@@ -18,9 +18,11 @@ export interface DocumentScanSession {
   status: "active" | "paused" | "finished";
   started_at: string | null;
   assigned_to: string | null;
-  /** Lines answered so far, and all of them — "2 of 3 picked". */
+  /** This document's lines answered so far, and all of them — "2 of 3 picked". */
   doneLines: number;
   totalLines: number;
+  /** Documents picked in the same session besides this one. */
+  otherDocuments: number;
   /** Lines put off that still wait for the summary's answer. */
   skippedLines: number;
   /**
@@ -98,6 +100,8 @@ export function useDocumentScanSession(
             kind: "receiving" as const,
             session: s,
             done: s.received_lines ?? 0,
+            total: s.total_lines ?? 0,
+            otherDocuments: 0,
             skipped: lines.filter((line) => line.status === "skipped").length,
             counted: lines.some((line) => line.received_quantity > 0),
             short: shortOf(lines, (line) => line.received_quantity),
@@ -106,11 +110,20 @@ export function useDocumentScanSession(
         ...picking
           .filter((s) => !inbound.has(s.id))
           .map((s) => {
-            const lines = s.lines ?? [];
+            // One picking session can walk several documents; the page shows
+            // one, so its share is counted and not the whole session.
+            const documents = s.documents ?? [];
+            const own = documents.find((d) => d.document_id === documentId);
+            const lines = (s.lines ?? []).filter(
+              (line) => !own || line.document_id === documentId,
+            );
+            const progress = own ?? s;
             return {
               kind: "picking" as const,
               session: s,
-              done: s.picked_lines ?? 0,
+              done: progress.picked_lines ?? 0,
+              total: progress.total_lines ?? 0,
+              otherDocuments: own ? documents.length - 1 : 0,
               skipped: lines.filter((line) => line.status === "skipped").length,
               counted: lines.some((line) => line.picked_quantity > 0),
               short: shortOf(lines, (line) => line.picked_quantity),
@@ -138,12 +151,11 @@ export function useDocumentScanSession(
         started_at: chosen.session.started_at ?? null,
         assigned_to: chosen.session.assigned_to ?? null,
         doneLines: chosen.done,
-        totalLines: chosen.session.total_lines ?? 0,
+        totalLines: chosen.total,
+        otherDocuments: chosen.otherDocuments,
         skippedLines: chosen.skipped,
         nothingCounted:
-          chosen.kind === "receiving" &&
-          (chosen.session.total_lines ?? 0) > 0 &&
-          !chosen.counted,
+          chosen.kind === "receiving" && chosen.total > 0 && !chosen.counted,
         shortLines: chosen.short,
       };
     },

@@ -1609,6 +1609,8 @@
     "close": "Scans verwerfen",
     "closeTitle": "Die Scans dieser Sitzung verwerfen?",
     "closeMessage": "Beim Verwerfen werden alle in der Sitzung erfassten Scans zurückgesetzt. Das lässt sich nicht rückgängig machen.",
+    "closeOthers_one": "Auch die Scans von {{count}} weiteren Dokument aus derselben Sitzung werden verworfen.",
+    "closeOthers_other": "Auch die Scans von {{count}} weiteren Dokumenten aus derselben Sitzung werden verworfen.",
     "takeOver": "Sitzung von {{owner}} übernehmen und fortsetzen",
     "continueOwn": "Diese Sitzung fortsetzen",
     "discardAndStart": "Scans von {{owner}} verwerfen und neu beginnen",
