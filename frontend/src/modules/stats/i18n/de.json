@@ -94,6 +94,7 @@
       },
       "batch": "Charge {{lot}}",
       "noAlerts": "Keine Benachrichtigungen - Ihr Bestand sieht gut aus!",
+      "noOtherAlerts": "Keine weiteren Benachrichtigungen.",
       "noData": "Noch nichts zu prüfen — fügen Sie Artikel hinzu, dann folgen die Hinweise"
     },
     "forecast": {

@@ -227,6 +227,23 @@ describe("AttentionCard on a quiet day", () => {
     expect(screen.queryByText("4 items need attention")).toBeNull();
   });
 
+  it.each(["rows", "strip"] as const)(
+    "draws no green check over an empty workspace (%s)",
+    (variant) => {
+      const { container } = renderCard({
+        variant,
+        items: [],
+        chips: [],
+        quiet: { ...quiet, okText: "No products", neutral: true },
+      });
+      expect(
+        screen.getByRole("heading", { name: "No products" }),
+      ).toBeInTheDocument();
+      expect(container.querySelector(".text-on-success")).toBeNull();
+      expect(container.querySelector("svg.text-on-muted")).not.toBeNull();
+    },
+  );
+
   it("still draws the actions: a quiet day is when a card's note matters most", () => {
     // A product with stock in use outside the shelves raises no alert, and the
     // note that explains it lives in the actions. Dropping them on the quiet

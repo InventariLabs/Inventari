@@ -1320,6 +1320,7 @@
       "lowProducts_one": "{{count}} produit en stock bas",
       "lowProducts_other": "{{count}} produits en stock bas",
       "quiet": "Tout est sous contrôle",
+      "emptyHint": "Ce qui nécessite votre attention s'affichera ici dès qu'il y aura des produits.",
       "unavailable": "Ce qui demande votre attention n'a pas pu être chargé — ce n'est donc pas un feu vert.",
       "summaryInAll": "Au total : {{summary}}",
       "cardShown_one": "{{shown}} sur {{count}} enregistrement sur cette carte",

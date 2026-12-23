@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Inbox } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { CardLink } from "@/components/ui/CardLink";
@@ -81,6 +81,17 @@ const CHIP_SEVERITY: Partial<Record<AttentionStripChipKey, AttentionSeverity>> =
     low: "low",
   };
 
+interface AttentionQuiet {
+  okText: string;
+  linkLabel: string;
+  linkHref: string;
+  /**
+   * Nothing is held yet, so there is nothing to be well: the line is drawn
+   * without the green check, and `okText` says what is missing.
+   */
+  neutral?: boolean;
+}
+
 interface AttentionCardProps {
   /**
    * "rows" lists each record with its place; "strip" condenses the overview
@@ -103,7 +114,7 @@ interface AttentionCardProps {
    */
   chips?: readonly AttentionStripChip[];
   /** The one line shown when there is nothing to report. */
-  quiet: { okText: string; linkLabel: string; linkHref: string };
+  quiet: AttentionQuiet;
   /**
    * The request behind the rows failed, or part of it did. The card then says
    * so instead of reading the missing answer as "nothing to report" — on the
@@ -150,7 +161,7 @@ interface AttentionCardProps {
 
 /**
  * The top of an overview: what needs doing, most urgent first — or, on a
- * quiet day, one green line saying nothing does.
+ * quiet day, one line saying nothing does.
  */
 export function AttentionCard(props: AttentionCardProps) {
   const { variant = "rows", loading = false, unavailable, quiet } = props;
@@ -181,6 +192,17 @@ function AttentionSkeleton() {
   );
 }
 
+function QuietIcon({ neutral = false }: { neutral?: boolean }) {
+  const Icon = neutral ? Inbox : CheckCircle2;
+  return (
+    <Icon
+      size={18}
+      className={cn("shrink-0", neutral ? "text-on-muted" : "text-on-success")}
+      aria-hidden="true"
+    />
+  );
+}
+
 function AttentionRows({
   items = [],
   attentionLabel = "",
@@ -204,13 +226,7 @@ function AttentionRows({
     return (
       <Card className="p-4 sm:px-5">
         <StatusLine
-          icon={
-            <CheckCircle2
-              size={18}
-              className="shrink-0 text-on-success"
-              aria-hidden="true"
-            />
-          }
+          icon={<QuietIcon neutral={quiet.neutral} />}
           heading={quiet.okText}
           headingClassName="text-on"
           summary={summary}
@@ -287,7 +303,7 @@ function AttentionStrip({
   heading: string;
   chips: readonly AttentionStripChip[];
   summary?: string;
-  quiet: { okText: string; linkLabel: string; linkHref: string };
+  quiet: AttentionQuiet;
   unavailable?: AttentionCardProps["unavailable"];
   actions?: ReactNode;
 }) {
@@ -308,11 +324,7 @@ function AttentionStrip({
               actions && "basis-48",
             )}
           >
-            <CheckCircle2
-              size={18}
-              className="shrink-0 text-on-success"
-              aria-hidden="true"
-            />
+            <QuietIcon neutral={quiet.neutral} />
             <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold text-on">{quiet.okText}</h2>
               {summary && (

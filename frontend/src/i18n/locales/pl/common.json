@@ -1392,6 +1392,7 @@
       "lowProducts_many": "{{count}} produktów z niskim stanem",
       "lowProducts_other": "{{count}} produktu z niskim stanem",
       "quiet": "Wszystko pod kontrolą",
+      "emptyHint": "Gdy pojawią się produkty, zobaczysz tu, co wymaga uwagi.",
       "unavailable": "Nie udało się wczytać tego, co wymaga uwagi — to nie znaczy, że wszystko jest w porządku.",
       "summaryInAll": "Razem: {{summary}}",
       "cardShown_one": "{{shown}} z {{count}} rekordu na karcie",

@@ -118,6 +118,7 @@
       },
       "batch": "Partia {{lot}}",
       "noAlerts": "Brak alertów - Twoje zapasy wyglądają świetnie!",
+      "noOtherAlerts": "Brak innych alertów.",
       "noData": "Nie ma jeszcze czego sprawdzać — dodaj produkty, a alerty się pojawią"
     },
     "forecast": {

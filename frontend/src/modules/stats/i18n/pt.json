@@ -100,6 +100,7 @@
       },
       "batch": "Lote {{lot}}",
       "noAlerts": "Sem alertas - seu inventário está em ordem!",
+      "noOtherAlerts": "Sem outros alertas.",
       "noData": "Ainda não há nada para verificar — adicione itens e os alertas aparecerão"
     },
     "forecast": {

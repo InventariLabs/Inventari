@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import StatsTabs from "../components/StatsTabs";
 import RotationAnalysisCard from "../components/RotationAnalysisCard";
 import SmartAlertsPanel from "../components/SmartAlertsPanel";
+import NoAlertsCard from "../components/NoAlertsCard";
 import ExpenseForecastChart from "../components/ExpenseForecastChart";
 import PurchasePatternsGrid from "../components/PurchasePatternsGrid";
 import StatsOverviewTab from "../components/StatsOverviewTab";
@@ -323,14 +324,11 @@ export default function StatsPage() {
           smartAlerts.alerts &&
           smartAlerts.alerts.length > 0 ? (
             <SmartAlertsPanel alerts={smartAlerts} t={t} />
-          ) : !isLoadingAlerts && !alertsError ? (
-            <Card className="p-8 text-center border-border">
-              <p className="text-on-secondary font-medium">
-                {headline && headline.overview.total_items > 0
-                  ? t("analytics.alerts.noAlerts")
-                  : t("analytics.alerts.noData")}
-              </p>
-            </Card>
+          ) : !isLoadingAlerts && !alertsError && headline ? (
+            <NoAlertsCard
+              totalItems={headline.overview.total_items}
+              lowStockCount={headline.counts.low_stock}
+            />
           ) : null}
 
           {rotationAnalysis ? (
