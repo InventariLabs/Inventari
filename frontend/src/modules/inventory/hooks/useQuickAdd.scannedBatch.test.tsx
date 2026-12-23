@@ -180,14 +180,14 @@ describe("useQuickAdd — a pack whose code states its lot and date", () => {
     expect(field(plain.result, "lot_name")).toBeUndefined();
 
     const read = openForm(pack);
-    expect(field(read.result, "lot_name")?.hint).toBeUndefined();
+    expect(field(read.result, "lot_name")?.helpKey).toBeUndefined();
 
     const unclear = openForm({
       expiryDate: PACK_DATE,
       lotName: "",
       lotUnclear: true,
     });
-    expect(field(unclear.result, "lot_name")?.hint).toBe(
+    expect(field(unclear.result, "lot_name")?.helpKey).toBe(
       "items:fields.lotUnclearHint",
     );
     expect(unclear.result.current.formData.lot_name).toBe("");

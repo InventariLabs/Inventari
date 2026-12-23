@@ -76,7 +76,7 @@ export function withBatchFields(
   );
   if (!batch.lotName && !batch.lotUnclear) return shown;
   const lot = batch.lotUnclear
-    ? { ...LOT_FIELD, hint: "items:fields.lotUnclearHint" }
+    ? { ...LOT_FIELD, helpKey: "items:fields.lotUnclearHint" }
     : LOT_FIELD;
   const after = shown.findIndex((field) => field.key === "expiry_date") + 1;
   return [...shown.slice(0, after), lot, ...shown.slice(after)];

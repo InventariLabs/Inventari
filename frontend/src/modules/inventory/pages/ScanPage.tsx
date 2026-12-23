@@ -156,7 +156,7 @@ export default function ScanPage() {
    * form, so nothing typed for the first is saved under the second's code. */
   const [formNumber, setFormNumber] = useState(0);
   /** The latest scan taken while the form is open; an earlier one, or one
-   * answered after the form closed, no longer counts. */
+   * answered after the form closed, is dropped. */
   const formScan = useRef(0);
   /** A code nothing recognized, opened in the same quick-add sheet. Kept
    * apart from `scannedLabelData`: no label answered, so the form starts from

@@ -76,7 +76,7 @@ export interface FieldDefinitionExtras {
    * inside the wire's open field dicts, which do not declare it. */
   placeholder?: string | null;
   /** Translation key of a sentence shown under the field. */
-  hint?: string;
+  helpKey?: string;
   /** Context tags this field belongs to (e.g. ['food']). null = universal. */
   contexts?: string[] | null;
   /** For `date` fields: which relative jumps the picker offers. An expiry

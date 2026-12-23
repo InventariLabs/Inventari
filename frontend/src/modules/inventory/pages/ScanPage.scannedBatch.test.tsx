@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { signInWith, signOut } from "@/test/auth";
 import { server } from "@/test/mocks/server";
+import { settle } from "@/test/time";
 import { useScanStore } from "@/store/scanStore";
 import type { LabelScanView } from "@/types";
 import { formatDate } from "@/utils/formatters";
@@ -356,7 +357,7 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
       await act(async () =>
         late(HttpResponse.json({ ...newProduct, expiry_date: PACK_DATE })),
       );
-      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      await settle();
 
       await expectForm(NEXT_DATE, "LOT-7");
     });
@@ -374,7 +375,7 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
       await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       await act(async () => late(HttpResponse.json(newProduct)));
-      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      await settle();
 
       expect(screen.queryByRole("dialog")).toBeNull();
     });
