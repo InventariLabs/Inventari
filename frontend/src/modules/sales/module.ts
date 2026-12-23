@@ -49,7 +49,12 @@ moduleRegistry.register({
       component: ReportPage,
       readPermission: ["sales:margin"],
     },
-    { path: "/sales/import", component: ImportPage },
+    // The import asks for the write alone; a reader is told so by the page.
+    {
+      path: "/sales/import",
+      component: ImportPage,
+      readPermission: ["sales:write", "sales:read"],
+    },
     { path: "/sales/guide", component: GuidePage },
   ],
   slots: [

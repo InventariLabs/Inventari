@@ -110,9 +110,23 @@ moduleRegistry.register({
     { path: "/warehouse/history", component: DocumentHistoryPage },
     { path: "/warehouse/register", component: DocumentRegisterPage },
     { path: "/warehouse/scan", component: DocumentScanPage },
-    { path: "/warehouse/receive", component: ReceiveGoodsPage },
-    { path: "/warehouse/issue", component: IssueGoodsPage },
-    { path: "/warehouse/move", component: MoveGoodsPage },
+    // These three post a document, which asks for the write alone; a reader is
+    // told so by the page.
+    {
+      path: "/warehouse/receive",
+      component: ReceiveGoodsPage,
+      readPermission: ["warehouse:write", "warehouse:read"],
+    },
+    {
+      path: "/warehouse/issue",
+      component: IssueGoodsPage,
+      readPermission: ["warehouse:write", "warehouse:read"],
+    },
+    {
+      path: "/warehouse/move",
+      component: MoveGoodsPage,
+      readPermission: ["warehouse:write", "warehouse:read"],
+    },
     { path: "/warehouse/templates", component: DocumentsTemplatesPage },
     { path: "/warehouse/putaway-rules", component: PutawayRulesPage },
     { path: "/warehouse/location-settings", component: DocumentsLocationsPage },

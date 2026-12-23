@@ -264,7 +264,7 @@ export default function ArchivedItemsPage() {
 
   return (
     <div className="space-y-6">
-      <ReadOnlyNotice module="items" />
+      <ReadOnlyNotice module="items" permission="items:write" />
       {/* The active list has a search and a filter; this one had neither, over
           sixty rows whose names repeat. The search bar survives an empty
           answer — it is the only way to widen the list back. */}

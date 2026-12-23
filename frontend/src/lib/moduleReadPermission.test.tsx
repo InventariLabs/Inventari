@@ -31,6 +31,52 @@ describe("the read each module screen asks for", () => {
     );
   });
 
+  /**
+   * The endpoints behind these screens accept more keys, or another one, than
+   * the module's own read: a role holding just that key is served by the
+   * server, so the route tree may not turn it away.
+   */
+  it.each([
+    ["/inventory/items", "items:write"],
+    ["/inventory/items/add", "items:write"],
+    ["/inventory/items/:id", "equipment:read"],
+    ["/inventory/items/archived", "equipment:read"],
+    ["/inventory/categories", "categories:read"],
+    ["/inventory/categories", "equipment:read"],
+    ["/inventory/categories", "warehouse:read"],
+    ["/equipment/add", "equipment:write"],
+    ["/equipment/:id/edit", "equipment:write"],
+    ["/equipment/:id", "items:read"],
+    ["/equipment/categories", "categories:read"],
+    ["/equipment/categories", "warehouse:read"],
+    ["/equipment/locations", "locations:read"],
+    ["/equipment/locations", "warehouse:read"],
+    ["/equipment/locations/archived", "locations:read"],
+    ["/equipment/settings", "admin:access"],
+    ["/recipes/settings", "admin:access"],
+    ["/maker/recipes/new", "maker:manage"],
+    ["/sales/import", "sales:write"],
+    ["/sales/report", "sales:margin"],
+    ["/warehouse/receive", "warehouse:write"],
+    ["/warehouse/issue", "warehouse:write"],
+    ["/warehouse/move", "warehouse:write"],
+  ])("opens %s to a role holding only %s", (path, permission) => {
+    expect(routes.find((r) => r.path === path)?.readPermission).toContain(
+      permission,
+    );
+  });
+
+  it.each([
+    ["/equipment/settings", "equipment:read"],
+    ["/recipes/settings", "recipes:read"],
+    ["/equipment/locations/archived", "equipment:read"],
+    ["/inventory/locations", "warehouse:read"],
+  ])("refuses %s to a role the server refuses with %s", (path, permission) => {
+    expect(routes.find((r) => r.path === path)?.readPermission).not.toContain(
+      permission,
+    );
+  });
+
   it("has a name the refusal can tell the reader", () => {
     const named = new Set(routes.flatMap((r) => r.readPermission?.[0] ?? []));
 

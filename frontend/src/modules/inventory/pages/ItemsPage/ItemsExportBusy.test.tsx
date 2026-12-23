@@ -4,7 +4,12 @@ import { onePreparedAtATime } from "@/modules/shared/lib/exportProgress";
 import { ItemsHeaderActions } from "./ItemsHeaderActions";
 import { ItemsMobileActionsSheet } from "./ItemsMobileActionsSheet";
 
-const list = { canWrite: false, hasRows: true, listFailed: false };
+const list = {
+  canWrite: false,
+  hasRows: true,
+  listFailed: false,
+  refused: false,
+};
 
 /** Both doors to the product export show that its file is on the way. */
 describe.each([

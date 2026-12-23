@@ -159,7 +159,12 @@ moduleRegistry.register({
   readPermission: ["items:read"],
   routes: [
     { path: "/inventory", component: InventoryDashboard, index: true },
-    { path: "/inventory/items", component: ItemsPage },
+    // `?import=1` opens the import here, which asks for the write alone.
+    {
+      path: "/inventory/items",
+      component: ItemsPage,
+      readPermission: ["items:read", "items:write"],
+    },
     // These two and the categories also open to the modules whose records
     // they list, as their endpoints do.
     {
@@ -167,7 +172,12 @@ moduleRegistry.register({
       component: ArchivedItemsPage,
       readPermission: ["items:read", "equipment:read"],
     },
-    { path: "/inventory/items/add", component: AddItemPage },
+    // Adding asks for the write alone; a reader is told so by the page.
+    {
+      path: "/inventory/items/add",
+      component: AddItemPage,
+      readPermission: ["items:write", "items:read"],
+    },
     {
       path: "/inventory/items/:id",
       component: ItemDetailPage,

@@ -142,6 +142,26 @@ describe("ReadOnlyNotice", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("refuses nothing to an account that may write without reading", () => {
+    rights.write = true;
+    rights.read = false;
+    render(<ReadOnlyNotice module="sales" />);
+
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("does not deny a screen another read key has opened", () => {
+    rights.write = false;
+    rights.read = false;
+    render(
+      <ReadOnlyNotice module="categories" permission="categories:write" />,
+    );
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "You can view this, not change it",
+    );
+  });
+
   it("refuses nothing to a manager of a module that has no read key", () => {
     rights.manage = true;
     rights.read = false;

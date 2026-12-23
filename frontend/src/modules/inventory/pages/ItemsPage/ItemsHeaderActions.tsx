@@ -12,6 +12,8 @@ interface ItemsHeaderActionsProps {
   hasRows: boolean;
   /** The list's request failed: "no rows" then means "not known", not "empty". */
   listFailed: boolean;
+  /** The account may not read the list: what works on it is not offered. */
+  refused: boolean;
   onExitSelectionMode: () => void;
   onOpenMobileActions: () => void;
   onImport: () => void;
@@ -36,6 +38,7 @@ export function ItemsHeaderActions({
   canWrite,
   hasRows,
   listFailed,
+  refused,
   onExitSelectionMode,
   onOpenMobileActions,
   onImport,
@@ -83,26 +86,28 @@ export function ItemsHeaderActions({
       )}
       {/* A disabled button takes no pointer events, so the reason rides on
           the wrapper. */}
-      <span
-        title={hasRows ? undefined : disabledReason}
-        className="hidden sm:flex"
-      >
-        <Button
-          variant="outline"
-          onClick={onExport}
-          disabled={!hasRows}
-          isLoading={exporting}
-          leftIcon={<FileDown size={16} className="text-amber-600" />}
-          aria-describedby={hasRows ? undefined : "export-disabled-reason"}
+      {!refused && (
+        <span
+          title={hasRows ? undefined : disabledReason}
+          className="hidden sm:flex"
         >
-          {t("common:actions.export")}
-        </Button>
-        {!hasRows && (
-          <span id="export-disabled-reason" className="sr-only">
-            {disabledReason}
-          </span>
-        )}
-      </span>
+          <Button
+            variant="outline"
+            onClick={onExport}
+            disabled={!hasRows}
+            isLoading={exporting}
+            leftIcon={<FileDown size={16} className="text-amber-600" />}
+            aria-describedby={hasRows ? undefined : "export-disabled-reason"}
+          >
+            {t("common:actions.export")}
+          </Button>
+          {!hasRows && (
+            <span id="export-disabled-reason" className="sr-only">
+              {disabledReason}
+            </span>
+          )}
+        </span>
+      )}
       {/* UI_GUIDELINES §11.3: never wrap the CTA in <Link>. */}
       {canWrite && (
         <Button

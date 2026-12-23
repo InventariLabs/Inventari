@@ -12,6 +12,8 @@ interface ItemsMobileActionsSheetProps {
   hasRows: boolean;
   /** The list's request failed: "no rows" then means "not known", not "empty". */
   listFailed: boolean;
+  /** The account may not read the list: what works on it is not offered. */
+  refused: boolean;
   onClose: () => void;
   onImport: () => void;
   onExport: () => void;
@@ -35,6 +37,7 @@ export function ItemsMobileActionsSheet({
   canWrite,
   hasRows,
   listFailed,
+  refused,
   onClose,
   onImport,
   onExport,
@@ -63,20 +66,22 @@ export function ItemsMobileActionsSheet({
             {t("common:actions.import")}
           </Button>
         )}
-        <Button
-          variant="outline"
-          onClick={() => {
-            onClose();
-            onExport();
-          }}
-          disabled={!hasRows}
-          isLoading={exporting}
-          leftIcon={<FileDown size={16} className="text-amber-600" />}
-          className="w-full justify-start"
-        >
-          {t("common:actions.export")}
-        </Button>
-        {!hasRows && (
+        {!refused && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              onClose();
+              onExport();
+            }}
+            disabled={!hasRows}
+            isLoading={exporting}
+            leftIcon={<FileDown size={16} className="text-amber-600" />}
+            className="w-full justify-start"
+          >
+            {t("common:actions.export")}
+          </Button>
+        )}
+        {!refused && !hasRows && (
           <p className="text-sm text-on-muted">
             {t(
               listFailed
@@ -96,7 +101,7 @@ export function ItemsMobileActionsSheet({
         >
           {t("common:navigation.categories")}
         </Button>
-        {canWrite && (
+        {canWrite && !refused && (
           <Button
             variant="outline"
             onClick={() => {

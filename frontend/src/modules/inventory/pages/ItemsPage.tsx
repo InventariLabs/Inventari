@@ -40,6 +40,7 @@ import ItemsModalsContainer from "./ItemsPage/ItemsModalsContainer";
 import { ItemsHeaderActions } from "./ItemsPage/ItemsHeaderActions";
 import { ItemsMobileActionsSheet } from "./ItemsPage/ItemsMobileActionsSheet";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { isForbiddenError } from "@/lib/errors";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 
 /**
@@ -304,6 +305,9 @@ export default function ItemsPage() {
   const matchesNothing = moduleFilters.templateIds?.length === 0;
   const listQuery = useItems(listParams, true, { enabled: !matchesNothing });
   const { isLoading, isError, error, refetch } = listQuery;
+  // A role may add and import products without reading them: the refusal
+  // stands for the list, and nothing that works on a list stands beside it.
+  const refused = isForbiddenError(error);
   const itemsResponse = matchesNothing ? undefined : listQuery.data;
   const isPlaceholderData = listQuery.isPlaceholderData && !matchesNothing;
   const aggregatesQuery = useItemAggregates(aggregateParams, {
@@ -420,6 +424,7 @@ export default function ItemsPage() {
           canWrite={canWrite}
           hasRows={total > 0}
           listFailed={isError}
+          refused={refused}
           onExitSelectionMode={exitSelectionMode}
           onOpenMobileActions={() => setShowMobileActions(true)}
           onImport={() => setShowImportModal(true)}
@@ -436,6 +441,7 @@ export default function ItemsPage() {
     exitSelectionMode,
     total,
     isError,
+    refused,
     canWrite,
   ]);
 
@@ -474,7 +480,7 @@ export default function ItemsPage() {
         onConsumeCancel={() => setConsumeDialogItem(null)}
       />
 
-      {showControls ? (
+      {refused ? null : showControls ? (
         <ListControlBar
           primaryTabs={archiveTabs}
           search={{
@@ -676,6 +682,7 @@ export default function ItemsPage() {
         canWrite={canWrite}
         hasRows={total > 0}
         listFailed={isError}
+        refused={refused}
         onClose={() => setShowMobileActions(false)}
         onImport={() => setShowImportModal(true)}
         onExport={handleExport}
