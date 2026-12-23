@@ -42,11 +42,11 @@
     "storageRestored": "Miejsce przywrócone"
   },
   "detail": {
-    "records": "Rekordy ({{count}})",
-    "records_one": "Rekord ({{count}})",
-    "records_few": "Rekordy ({{count}})",
-    "records_many": "Rekordów ({{count}})",
-    "records_other": "Rekordów ({{count}})",
+    "records": "Co tu jest ({{count}})",
+    "records_one": "Co tu jest ({{count}})",
+    "records_few": "Co tu jest ({{count}})",
+    "records_many": "Co tu jest ({{count}})",
+    "records_other": "Co tu jest ({{count}})",
     "table": {
       "product": "Produkt",
       "quantity": "Ilość",
@@ -283,20 +283,20 @@
     "archive": "Archiwizuj…"
   },
   "card": {
-    "unit_one": "rekord",
-    "unit_few": "rekordy",
-    "unit_many": "rekordów",
-    "unit_other": "rekordu"
+    "unit_one": "tutaj i w środku",
+    "unit_few": "tutaj i w środku",
+    "unit_many": "tutaj i w środku",
+    "unit_other": "tutaj i w środku"
   },
   "counts": {
     "sublocationCount_one": "{{count}} miejsce podrzędne",
     "sublocationCount_few": "{{count}} miejsca podrzędne",
     "sublocationCount_many": "{{count}} miejsc podrzędnych",
     "sublocationCount_other": "{{count}} miejsca podrzędnego",
-    "recordsInside_one": "{{count}} rekord tutaj i w miejscach podrzędnych",
-    "recordsInside_few": "{{count}} rekordy tutaj i w miejscach podrzędnych",
-    "recordsInside_many": "{{count}} rekordów tutaj i w miejscach podrzędnych",
-    "recordsInside_other": "{{count}} rekordu tutaj i w miejscach podrzędnych"
+    "recordsInside_one": "{{count}} tutaj i w miejscach podrzędnych",
+    "recordsInside_few": "{{count}} tutaj i w miejscach podrzędnych",
+    "recordsInside_many": "{{count}} tutaj i w miejscach podrzędnych",
+    "recordsInside_other": "{{count}} tutaj i w miejscach podrzędnych"
   },
   "stats": {},
   "storageNotFound": "Nie znaleziono miejsca",
@@ -371,11 +371,11 @@
   },
   "contents": {
     "emptyTitle": "W tym miejscu nic nie ma",
-    "emptyDescriptionNone": "Nie ma tu żadnych rekordów ani miejsc w środku.",
-    "emptyDescription_one": "Jego {{count}} rekord jest na karcie Produkty.",
-    "emptyDescription_other": "Jego {{count}} rekordu jest na karcie Produkty.",
-    "emptyDescription_few": "Jego {{count}} rekordy są na karcie Produkty.",
-    "emptyDescription_many": "Jego {{count}} rekordów jest na karcie Produkty.",
+    "emptyDescriptionNone": "Nic tu nie leży i nie ma tu miejsc w środku.",
+    "emptyDescription_one": "To, co tu leży ({{count}}), jest na karcie Produkty.",
+    "emptyDescription_other": "To, co tu leży ({{count}}), jest na karcie Produkty.",
+    "emptyDescription_few": "To, co tu leży ({{count}}), jest na karcie Produkty.",
+    "emptyDescription_many": "To, co tu leży ({{count}}), jest na karcie Produkty.",
     "noLocationsInside": "Brak miejsc w środku",
     "showProducts": "Pokaż produkty",
     "selected_one": "Wybrano {{count}} miejsce",
@@ -389,15 +389,15 @@
     "code": "Kod",
     "type": "Typ",
     "inside": "W środku",
-    "products": "Rekordy"
+    "products": "Co tu jest"
   },
   "products": {
     "includeInside": "Uwzględnij miejsca wewnątrz",
-    "noneHere": "Tu bezpośrednio nie ma rekordów",
-    "insideDescription_one": "{{count}} rekord jest w miejscach wewnątrz.",
-    "insideDescription_few": "{{count}} rekordy są w miejscach wewnątrz.",
-    "insideDescription_many": "{{count}} rekordów jest w miejscach wewnątrz.",
-    "insideDescription_other": "{{count}} rekordu jest w miejscach wewnątrz.",
+    "noneHere": "Bezpośrednio tutaj nic nie leży",
+    "insideDescription_one": "W miejscach wewnątrz: {{count}}.",
+    "insideDescription_few": "W miejscach wewnątrz: {{count}}.",
+    "insideDescription_many": "W miejscach wewnątrz: {{count}}.",
+    "insideDescription_other": "W miejscach wewnątrz: {{count}}.",
     "includingInside_one": "W tym 1 miejsce wewnątrz",
     "includingInside_other": "W tym {{count}} miejsc wewnątrz",
     "includingInside_few": "W tym {{count}} miejsca wewnątrz",

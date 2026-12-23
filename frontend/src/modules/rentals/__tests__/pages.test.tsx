@@ -16,6 +16,7 @@ import { server } from "@/test/mocks/server";
 import { formatDateInZone } from "@/utils/formatters";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
+import { settle } from "@/test/time";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
   PageHeaderContext,
@@ -555,9 +556,19 @@ describe("rentals screens", () => {
   });
 
   it("says nothing about kept-free time where none is set", async () => {
+    let answered = 0;
+    server.use(
+      http.get("/api/v1/rentals/buffer-rules", () => {
+        answered += 1;
+        return HttpResponse.json([]);
+      }),
+    );
     renderPage(<NewBookingPage />);
 
     await screen.findByLabelText("Partner");
+    // The sentence is also missing while the rules are on their way.
+    await waitFor(() => expect(answered).toBeGreaterThan(0));
+    await settle();
     expect(screen.queryByText(/kept free|buffer/i)).not.toBeInTheDocument();
   });
 

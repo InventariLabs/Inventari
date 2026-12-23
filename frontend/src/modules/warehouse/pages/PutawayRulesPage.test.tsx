@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { http, HttpResponse } from "msw";
+import { settle } from "@/test/time";
 import { act, render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import {
@@ -277,6 +278,45 @@ describe("PutawayRulesPage — what a rule matches", () => {
     expect(await screen.findByText(/Laptop, Monitor/)).toHaveTextContent(
       /Type: Cold cabinet/,
     );
+  });
+
+  it.each([
+    ["the lookups hold neither", () => HttpResponse.json(onePage([]))],
+    [
+      "the lookups fail",
+      () => HttpResponse.json({ detail: "boom" }, { status: 500 }),
+    ],
+  ])("shows no code or id where %s", async (_case, answer) => {
+    putawayRulesFixture.data = [
+      {
+        id: "r1",
+        organization_id: "o1",
+        product_template_id: "aaaaaaaa-0000-0000-0000-000000000001",
+        category_id: "bbbbbbbb-0000-0000-0000-000000000001",
+        context_tag: "equipment",
+        location_type_code: "FRIDGE",
+        target_location_id: "loc-1",
+        priority: 10,
+        is_active: true,
+        created_at: "2026-09-15T10:00:00Z",
+        target_location_name: "Shelf",
+        target_location_active: true,
+      },
+    ];
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json(onePage([{ id: "loc-1", name: "Shelf" }])),
+      ),
+      http.get("/api/v1/categories", answer),
+      http.get("/api/v1/location-types", answer),
+    );
+
+    await renderWithHeader(<PutawayRulesPage />);
+
+    const matches = await screen.findByText(/Type: name not available/);
+    await settle();
+    expect(matches).toHaveTextContent(/group: name not available/i);
+    expect(matches).not.toHaveTextContent(/equipment|FRIDGE|aaaa|bbbb/);
   });
 });
 

@@ -1288,9 +1288,7 @@ describe("WmsReceivingView on a phone", () => {
       await screen.findByRole("button", { name: /Aisle A, shelf 2/ }),
     ).toBeInTheDocument();
 
-    expect(
-      within(card).queryByText("Default location"),
-    ).not.toBeInTheDocument();
+    expect(within(card).queryByText(/^Automatic/)).not.toBeInTheDocument();
   });
 
   it("finishes without the rest with nothing counted: posts nothing and says so", async () => {

@@ -38,9 +38,9 @@
     "storageRestored": "Local restaurado"
   },
   "detail": {
-    "records": "Registros ({{count}})",
-    "records_one": "Registro ({{count}})",
-    "records_other": "Registros ({{count}})",
+    "records": "O que há aqui ({{count}})",
+    "records_one": "O que há aqui ({{count}})",
+    "records_other": "O que há aqui ({{count}})",
     "table": {
       "product": "Produto",
       "quantity": "Quantidade",
@@ -298,14 +298,14 @@
     "archive": "Arquivar…"
   },
   "card": {
-    "unit_one": "registro",
-    "unit_other": "registros"
+    "unit_one": "aqui e dentro",
+    "unit_other": "aqui e dentro"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sublocal",
     "sublocationCount_other": "{{count}} sublocais",
-    "recordsInside_one": "{{count}} registro aqui e nos sublocais",
-    "recordsInside_other": "{{count}} registros aqui e nos sublocais"
+    "recordsInside_one": "{{count}} aqui e nos sublocais",
+    "recordsInside_other": "{{count}} aqui e nos sublocais"
   },
   "stats": {},
   "storageNotFound": "Local não encontrado",
@@ -380,9 +380,9 @@
   },
   "contents": {
     "emptyTitle": "Não há nada dentro deste local",
-    "emptyDescriptionNone": "Não contém registros nem locais dentro.",
-    "emptyDescription_one": "O registro dele ({{count}}) está na aba Produtos.",
-    "emptyDescription_other": "Os {{count}} registros dele estão na aba Produtos.",
+    "emptyDescriptionNone": "Não há nada guardado aqui nem locais dentro.",
+    "emptyDescription_one": "O que há aqui ({{count}}) está na aba Produtos.",
+    "emptyDescription_other": "O que há aqui ({{count}}) está na aba Produtos.",
     "noLocationsInside": "Nenhum local dentro",
     "showProducts": "Mostrar produtos",
     "selected_one": "{{count}} local selecionado",
@@ -394,13 +394,13 @@
     "code": "Código",
     "type": "Tipo",
     "inside": "Dentro",
-    "products": "Registros"
+    "products": "O que há aqui"
   },
   "products": {
     "includeInside": "Incluir locais dentro",
-    "noneHere": "Nenhum registro diretamente aqui",
-    "insideDescription_one": "{{count}} registro está nos locais dentro.",
-    "insideDescription_other": "{{count}} registros estão nos locais dentro.",
+    "noneHere": "Nada diretamente aqui",
+    "insideDescription_one": "Nos locais dentro: {{count}}.",
+    "insideDescription_other": "Nos locais dentro: {{count}}.",
     "includingInside_one": "Incluindo 1 local dentro",
     "includingInside_other": "Incluindo {{count}} locais dentro"
   },

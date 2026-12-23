@@ -366,20 +366,23 @@ export function WorkItemRow({
           </div>
         </div>
         {canChooseAssignee(item, canWrite, canAssign, done, onTake) && (
-          <NativeSelect
-            aria-label={t("todo.assignTo", { task: sentence })}
-            // As wide as the longest name it offers, so the holder reads whole.
-            wrapperClassName="w-full sm:w-auto sm:min-w-44 sm:max-w-96 sm:shrink-0"
-            value={item.assignee_id ?? ""}
-            onChange={(e) => onAssign(item, e.target.value || null)}
-          >
-            <option value="">{t("todo.unassigned")}</option>
-            {assignableMembers(item, byPermission).map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <label className="flex w-full items-center gap-2 text-xs text-on-secondary sm:w-auto sm:shrink-0">
+            {t("todo.person")}
+            <NativeSelect
+              aria-label={t("todo.assignTo", { task: sentence })}
+              // As wide as the longest name it offers, so the holder reads whole.
+              wrapperClassName="min-w-0 flex-1 sm:min-w-44 sm:max-w-96"
+              value={item.assignee_id ?? ""}
+              onChange={(e) => onAssign(item, e.target.value || null)}
+            >
+              <option value="">{t("todo.unassigned")}</option>
+              {assignableMembers(item, byPermission).map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
         )}
         {onGiveBack && (
           <Button

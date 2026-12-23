@@ -1,15 +1,15 @@
 {
   "title": "Statistiken",
   "subtitle": "Übersicht Ihrer Bestände",
-  "records": "Datensätze",
-  "recordCount_one": "{{count}} Datensatz",
-  "recordCount_other": "{{count}} Datensätze",
+  "records": "In der Produktliste",
+  "recordCount_one": "{{count}} in der Liste",
+  "recordCount_other": "{{count}} in der Liste",
   "places": "Orte, alle Ebenen",
   "expiringSoon": "Läuft bald ab",
   "expired": "Abgelaufen",
   "storageDistribution": "Produktverteilung nach Lagerort",
   "categoryDistribution": "Produktverteilung nach Kategorie",
-  "categoryValueHint": "Wert des aktuellen Bestands zu den Preisen der Datensätze.",
+  "categoryValueHint": "Wert des aktuellen Bestands zu den Preisen, die dabei gespeichert sind.",
   "expiryForecast": "Ablaufprognose",
   "noData": "Keine Daten",
   "noExpiryData": "Keine Daten zu Ablaufdaten",
@@ -28,10 +28,10 @@
     "excludedOtherCurrency_one": "Ein Produkt ist in einer anderen Währung ausgezeichnet und zählt hier nicht mit.",
     "excludedOtherCurrency_other": "{{count}} Produkte sind in einer anderen Währung ausgezeichnet und zählen hier nicht mit.",
     "notValuedYet": "Für diesen Zeitraum ist keine Bewertung erfasst",
-    "categoriesPricedFromRecords": "Was in den letzten 30 Tagen gekauft wurde, zu den Preisen der Datensätze – nicht der Bestandswert.",
+    "categoriesPricedFromRecords": "Was in den letzten 30 Tagen gekauft wurde, zu den gespeicherten Preisen – nicht der Bestandswert.",
     "categoriesPricedFromLedger": "Kategorien werden laut Kostenbuch bewertet.",
-    "categoryUnpriced_one": "Eine Position hat keinen Preis auf ihrem Datensatz und zählt nicht in die Summe.",
-    "categoryUnpriced_other": "{{count}} Positionen haben keinen Preis auf ihren Datensätzen und zählen nicht in die Summe."
+    "categoryUnpriced_one": "Eine Position hat keinen Preis und zählt nicht in die Summe.",
+    "categoryUnpriced_other": "{{count}} Positionen haben keinen Preis und zählen nicht in die Summe."
   },
   "waste": {
     "period": "Zeitraum",
@@ -173,8 +173,8 @@
   },
   "reconciliation": {
     "title": "Bestandsabgleich",
-    "subtitle_one": "Gerade eben geprüft, über {{count}} Eintrag. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
-    "subtitle_other": "Gerade eben geprüft, über {{count}} Einträge. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
+    "subtitle_one": "Gerade eben geprüft: insgesamt {{count}}. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
+    "subtitle_other": "Gerade eben geprüft: insgesamt {{count}}. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
     "tableCaption": "Die zwei Paarvergleiche und was sie ergeben haben",
     "expectedGap": "Ein Unterschied, der gleich bleibt, ist normal; auffällig ist einer, der wächst.",
     "columns": {

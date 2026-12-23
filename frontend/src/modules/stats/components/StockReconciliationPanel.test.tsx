@@ -85,7 +85,7 @@ describe("StockReconciliationPanel", () => {
 
   it("says how much was read to reach the figures", () => {
     renderPanel({ items_scanned: 11 });
-    expect(screen.getByText(/across 11 records/)).toBeInTheDocument();
+    expect(screen.getByText(/just now: 11 in all/)).toBeInTheDocument();
   });
 
   it("prints a dash for a pair the server did not measure", () => {

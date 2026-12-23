@@ -284,7 +284,7 @@ describe("the inventory overview", () => {
       await screen.findByRole("heading", { name: "All under control" }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText("In all: 76 records in 2 locations"),
+      await screen.findByText("In all: 76 on the product list in 2 locations"),
     ).toBeInTheDocument();
     await settle();
   });
@@ -323,7 +323,7 @@ describe("the inventory overview", () => {
     render(<InventoryDashboard />, { wrapper });
 
     const markers = await screen.findByRole("img", {
-      name: /24 records: 1 expired/,
+      name: /24 on the product list: 1 expired/,
     });
     expect(markers).toBeInTheDocument();
     expect(markers.querySelector('[data-segment="bad"]')).toBeInTheDocument();
@@ -430,7 +430,9 @@ describe("the inventory overview", () => {
 
     release();
     expect(
-      await screen.findByRole("img", { name: /24 records: 1 expired/ }),
+      await screen.findByRole("img", {
+        name: /24 on the product list: 1 expired/,
+      }),
     ).toBeInTheDocument();
     expect(document.querySelector('[data-segment="bad"]')).not.toBeNull();
     await settle();

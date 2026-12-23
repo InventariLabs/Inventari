@@ -2096,6 +2096,9 @@ says what the release does rather than what changed since them.
   Figures that only looked like data are left out until there is something to
   show, such as a batch yield before its product is chosen, and the booking
   form names the hours kept free around bookings only where some are set.
+  Locations, statistics and the overview give a count without calling it
+  "records", and Sales speaks of prices before and with tax, of profit and of
+  where goods ship from.
 - A record with nothing left reads **Out of stock** instead of **Consumed** or
   **Used up**, on the product list, the product's page and in search, and the
   chip that brings such records back is **Show out of stock**. Goods that were

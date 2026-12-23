@@ -313,16 +313,19 @@ describe("StatsPage", () => {
     server.use(
       http.get("/api/v1/stats/config", () =>
         HttpResponse.json({
-          enable_analytics: true,
+          enable_analytics: false,
           show_inventory_value: false,
         }),
       ),
     );
     render(<StatsPage />, { wrapper: Wrapper });
 
-    // The page settled: the "needs attention" signal is up, the business
-    // metric is not offered.
+    // The page settled: the "needs attention" signal is up and the setting
+    // has been applied, as the analytics tab it also switches off is gone.
     expect(await screen.findByText("7")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Analytics")).not.toBeInTheDocument(),
+    );
     expect(screen.queryByText("PLN 30.00")).not.toBeInTheDocument();
   });
 
@@ -336,7 +339,7 @@ describe("StatsPage", () => {
           answer = resolve;
         });
         return HttpResponse.json({
-          enable_analytics: true,
+          enable_analytics: false,
           show_inventory_value: false,
         });
       }),
@@ -347,9 +350,13 @@ describe("StatsPage", () => {
     expect(await screen.findByText("7")).toBeInTheDocument();
     await waitFor(() => expect(answer).toBeDefined());
     expect(screen.queryByText("PLN 30.00")).not.toBeInTheDocument();
+    expect(screen.getByText("Analytics")).toBeInTheDocument();
 
+    // The tab the same answer switches off is what says it was applied.
     answer?.();
-    expect(await screen.findByText("7")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Analytics")).not.toBeInTheDocument(),
+    );
     expect(screen.queryByText("PLN 30.00")).not.toBeInTheDocument();
   });
 

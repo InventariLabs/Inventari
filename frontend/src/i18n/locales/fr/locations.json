@@ -38,9 +38,9 @@
     "storageRestored": "Emplacement restauré"
   },
   "detail": {
-    "records": "Enregistrements ({{count}})",
-    "records_one": "Enregistrement ({{count}})",
-    "records_other": "Enregistrements ({{count}})",
+    "records": "Ce qui est ici ({{count}})",
+    "records_one": "Ce qui est ici ({{count}})",
+    "records_other": "Ce qui est ici ({{count}})",
     "table": {
       "product": "Produit",
       "quantity": "Quantité",
@@ -269,14 +269,14 @@
     "archive": "Archiver…"
   },
   "card": {
-    "unit_one": "enregistrement",
-    "unit_other": "enregistrements"
+    "unit_one": "ici et à l’intérieur",
+    "unit_other": "ici et à l’intérieur"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sous-emplacement",
     "sublocationCount_other": "{{count}} sous-emplacements",
-    "recordsInside_one": "{{count}} enregistrement ici et dans les sous-emplacements",
-    "recordsInside_other": "{{count}} enregistrements ici et dans les sous-emplacements"
+    "recordsInside_one": "{{count}} ici et dans les sous-emplacements",
+    "recordsInside_other": "{{count}} ici et dans les sous-emplacements"
   },
   "stats": {},
   "storageNotFound": "Emplacement introuvable",
@@ -351,9 +351,9 @@
   },
   "contents": {
     "emptyTitle": "Rien à l’intérieur de cet emplacement",
-    "emptyDescriptionNone": "Il ne contient aucun enregistrement ni emplacement.",
-    "emptyDescription_one": "Son {{count}} enregistrement est dans l’onglet Produits.",
-    "emptyDescription_other": "Ses {{count}} enregistrements sont dans l’onglet Produits.",
+    "emptyDescriptionNone": "Rien n’est rangé ici et il n’y a aucun emplacement à l’intérieur.",
+    "emptyDescription_one": "Ce qui est rangé ici ({{count}}) est dans l’onglet Produits.",
+    "emptyDescription_other": "Ce qui est rangé ici ({{count}}) est dans l’onglet Produits.",
     "noLocationsInside": "Aucun emplacement à l’intérieur",
     "showProducts": "Afficher les produits",
     "selected_one": "{{count}} emplacement sélectionné",
@@ -365,13 +365,13 @@
     "code": "Code",
     "type": "Type",
     "inside": "À l’intérieur",
-    "products": "Enregistrements"
+    "products": "Ce qui est ici"
   },
   "products": {
     "includeInside": "Inclure les emplacements à l’intérieur",
-    "noneHere": "Aucun enregistrement directement ici",
-    "insideDescription_one": "{{count}} enregistrement est dans les emplacements à l’intérieur.",
-    "insideDescription_other": "{{count}} enregistrements sont dans les emplacements à l’intérieur.",
+    "noneHere": "Rien directement ici",
+    "insideDescription_one": "Dans les emplacements à l’intérieur : {{count}}.",
+    "insideDescription_other": "Dans les emplacements à l’intérieur : {{count}}.",
     "includingInside_one": "Y compris 1 emplacement à l’intérieur",
     "includingInside_other": "Y compris {{count}} emplacements à l’intérieur"
   },

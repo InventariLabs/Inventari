@@ -207,7 +207,9 @@ describe("the sales and margin report", () => {
     renderWithin(<ReportPage />);
 
     // The page header drops its subtitle below this width.
-    expect(await screen.findByText(/^Net amounts/)).toHaveClass("sm:hidden");
+    expect(await screen.findByText(/^Amounts before tax/)).toHaveClass(
+      "sm:hidden",
+    );
   });
 
   it("says what has no known cost and never gives it a margin", async () => {
@@ -272,7 +274,9 @@ describe("the sales and margin report", () => {
   it("names its figure net sales rather than sharing the word with the partner tab", async () => {
     renderWithin(<ReportPage />);
 
-    expect((await screen.findAllByText("Net sales")).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByText("Sales before tax")).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByText("Sales")).not.toBeInTheDocument();
   });
 });
@@ -419,7 +423,7 @@ describe("the goods at a partner", () => {
     expect(
       await screen.findByText("Confirmed orders this month"),
     ).toBeInTheDocument();
-    expect(screen.getByText("gross, by order date")).toBeInTheDocument();
+    expect(screen.getByText("with tax, by order date")).toBeInTheDocument();
     expect(screen.queryByText("Sales this month")).not.toBeInTheDocument();
   });
 

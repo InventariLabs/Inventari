@@ -38,9 +38,9 @@
     "storageRestored": "Location restored"
   },
   "detail": {
-    "records": "Records ({{count}})",
-    "records_one": "Record ({{count}})",
-    "records_other": "Records ({{count}})",
+    "records": "What is here ({{count}})",
+    "records_one": "What is here ({{count}})",
+    "records_other": "What is here ({{count}})",
     "table": {
       "product": "Product",
       "quantity": "Quantity",
@@ -269,14 +269,14 @@
     "archive": "Archive…"
   },
   "card": {
-    "unit_one": "record",
-    "unit_other": "records"
+    "unit_one": "here and inside",
+    "unit_other": "here and inside"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sublocation",
     "sublocationCount_other": "{{count}} sublocations",
-    "recordsInside_one": "{{count}} record here and in sublocations",
-    "recordsInside_other": "{{count}} records here and in sublocations"
+    "recordsInside_one": "{{count}} here and in sublocations",
+    "recordsInside_other": "{{count}} here and in sublocations"
   },
   "stats": {},
   "storageNotFound": "Location not found",
@@ -351,9 +351,9 @@
   },
   "contents": {
     "emptyTitle": "Nothing inside this location",
-    "emptyDescriptionNone": "It holds no records and has no locations inside.",
-    "emptyDescription_one": "Its {{count}} record is on the Products tab.",
-    "emptyDescription_other": "Its {{count}} records are on the Products tab.",
+    "emptyDescriptionNone": "Nothing is kept here, and it has no locations inside.",
+    "emptyDescription_one": "What is kept here ({{count}}) is on the Products tab.",
+    "emptyDescription_other": "What is kept here ({{count}}) is on the Products tab.",
     "noLocationsInside": "No locations inside",
     "showProducts": "Show products",
     "selected_one": "{{count}} location selected",
@@ -365,13 +365,13 @@
     "code": "Code",
     "type": "Type",
     "inside": "Inside",
-    "products": "Records"
+    "products": "What is here"
   },
   "products": {
     "includeInside": "Include locations inside",
-    "noneHere": "No records directly here",
-    "insideDescription_one": "{{count}} record is in the locations inside.",
-    "insideDescription_other": "{{count}} records are in the locations inside.",
+    "noneHere": "Nothing directly here",
+    "insideDescription_one": "In the locations inside: {{count}}.",
+    "insideDescription_other": "In the locations inside: {{count}}.",
     "includingInside_one": "Including 1 location inside",
     "includingInside_other": "Including {{count}} locations inside"
   },

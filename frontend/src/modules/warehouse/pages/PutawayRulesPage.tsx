@@ -349,7 +349,7 @@ export default function PutawayRulesPage() {
     const parts: string[] = [];
     if (rule.product_template_id)
       parts.push(
-        `${t("putaway.fields.product_template_short", "Product")}: ${rule.product_template_name ?? `${rule.product_template_id.slice(0, 8)}…`}`,
+        `${t("putaway.fields.product_template_short", "Product")}: ${rule.product_template_name ?? t("putaway.nameUnavailable")}`,
       );
     if (rule.category_id) {
       // The rule stores the category's name as of its creation; the reader
@@ -357,7 +357,7 @@ export default function PutawayRulesPage() {
       const category = categories?.find((c) => c.id === rule.category_id);
       const name = category
         ? categoryLabel(t, category.code, category.name)
-        : (rule.category_name ?? `${rule.category_id.slice(0, 8)}…`);
+        : (rule.category_name ?? t("putaway.nameUnavailable"));
       parts.push(`${t("putaway.fields.category_short", "Category")}: ${name}`);
     }
     if (rule.context_tag)
@@ -369,7 +369,7 @@ export default function PutawayRulesPage() {
         `${t("putaway.fields.storage_type_short", "Type")}: ${
           storageTypes?.find(
             (type) => type.type_code === rule.location_type_code,
-          )?.name ?? rule.location_type_code
+          )?.name ?? t("putaway.nameUnavailable")
         }`,
       );
     return parts.join(" · ");

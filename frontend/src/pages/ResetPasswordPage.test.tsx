@@ -102,7 +102,7 @@ describe("ResetPasswordPage", () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "The password can be at most 72 characters; an accented letter counts as two.",
+        "The password can be at most 72 characters; an accented letter counts as two, a sign such as € as three, an emoji as four or more.",
         expect.objectContaining({ id: "reset-password-error" }),
       ),
     );

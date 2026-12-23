@@ -82,7 +82,7 @@ describe("StorageItemsSection", () => {
       { wrapper },
     );
     expect(
-      screen.getByRole("heading", { name: "Records (3)" }),
+      screen.getByRole("heading", { name: "What is here (3)" }),
     ).toBeInTheDocument();
   });
 

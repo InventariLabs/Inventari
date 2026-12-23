@@ -103,7 +103,7 @@ describe("the overview when what needs attention does not arrive", () => {
 
     // The attention card and the storages card each say so.
     expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/\b0 records\b/)).toBeNull();
+    expect(screen.queryByText(/\b0 on the product list/)).toBeNull();
     expect(screen.queryByText(/\bin 0 places\b/)).toBeNull();
     await settle();
   });

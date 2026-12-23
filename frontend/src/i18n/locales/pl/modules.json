@@ -69,7 +69,8 @@
     },
     "nutrition": {
       "name": "Wartości odżywcze",
-      "description": "Wyświetlaj dane odżywcze i składniki z Open Food Facts."
+      "description": "Wyświetlaj dane odżywcze i składniki z Open Food Facts.",
+      "degradedHint": "Zeskanowanie kodu lub etykiety może nie uzupełnić nazwy i wartości odżywczych nowego produktu; wpisz je ręcznie."
     },
     "approvals": {
       "name": "Zatwierdzenia",
@@ -212,7 +213,7 @@
     "connectionFailedCapability": "Połączenia {{names}} nie ma na tej liście: oblało test „{{capability}}”.",
     "connectionsLoadFailed": "Nie udało się wczytać połączeń AI.",
     "purposesLoadFailed": "Nie udało się wczytać przypisań do celów, więc nie można powiązać połączenia.",
-    "fieldApiKeySaved": "Klucz jest zapisany. Zostaw puste pole, aby go zachować."
+    "fieldApiKeySaved": "Klucz jest zapisany i zapis z pustym polem go zachowa. Żeby sprawdzić połączenie, wpisz klucz jeszcze raz."
   },
   "fieldBuilder": {
     "title": "Definicja pól własnych",

@@ -732,9 +732,9 @@ describe("an order", () => {
       "/sales/orders/:id",
     );
     const row = (await screen.findByText("Raspberry syrup")).closest("li");
-    expect(row).toHaveTextContent(/10 kg × .*10[.,]00 net/);
+    expect(row).toHaveTextContent(/10 kg × .*10[.,]00 before tax/);
     expect(row).toHaveTextContent("shipped 5 kg, held 5 kg");
-    expect(row).toHaveTextContent(/123[.,]00\s*Gross/);
+    expect(row).toHaveTextContent(/123[.,]00\s*With tax/);
   });
 
   it("offers no confirmation PDF for a cancelled order", async () => {
@@ -864,13 +864,13 @@ describe("an order", () => {
     await user.click(await screen.findByRole("button", { name: "Confirm" }));
 
     const dialog = await screen.findByRole("dialog", {
-      name: "Dispatch location",
+      name: "Goods ship from",
     });
     expect(
       within(dialog).getByText("Choose where the goods are dispatched from"),
     ).toBeInTheDocument();
     await user.click(
-      within(dialog).getByRole("combobox", { name: "Dispatch location" }),
+      within(dialog).getByRole("combobox", { name: "Goods ship from" }),
     );
     await user.click(
       await screen.findByRole("button", { name: /Main Warehouse/ }),
@@ -920,11 +920,11 @@ describe("an order", () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(message, {
         description:
-          "Ask someone who can manage sales to choose the dispatch location in Sales → Prices.",
+          "Ask someone who can manage sales to choose where goods ship from in Sales → Prices.",
       }),
     );
     expect(
-      screen.queryByRole("dialog", { name: "Dispatch location" }),
+      screen.queryByRole("dialog", { name: "Goods ship from" }),
     ).not.toBeInTheDocument();
     expect(saved).toEqual([]);
   });
@@ -1143,7 +1143,7 @@ describe("a new order", () => {
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
     await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
@@ -1252,17 +1252,17 @@ describe("a new order", () => {
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
     await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
     await user.click(screen.getByRole("button", { name: "Save and confirm" }));
 
     const dialog = await screen.findByRole("dialog", {
-      name: "Dispatch location",
+      name: "Goods ship from",
     });
     await user.click(
-      within(dialog).getByRole("combobox", { name: "Dispatch location" }),
+      within(dialog).getByRole("combobox", { name: "Goods ship from" }),
     );
     await user.click(
       await screen.findByRole("button", { name: /Main Warehouse/ }),
@@ -1322,7 +1322,7 @@ describe("a new order", () => {
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
     await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
@@ -1331,11 +1331,11 @@ describe("a new order", () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(message, {
         description:
-          "Ask someone who can manage sales to choose the dispatch location in Sales → Prices.",
+          "Ask someone who can manage sales to choose where goods ship from in Sales → Prices.",
       }),
     );
     expect(
-      screen.queryByRole("dialog", { name: "Dispatch location" }),
+      screen.queryByRole("dialog", { name: "Goods ship from" }),
     ).not.toBeInTheDocument();
     expect(saved).toEqual([]);
   });
@@ -1377,7 +1377,7 @@ describe("a new order", () => {
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
     await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
@@ -1445,7 +1445,7 @@ describe("a new order", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
     await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
@@ -1537,7 +1537,7 @@ describe("a new order", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
     await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
@@ -1622,7 +1622,7 @@ describe("a new order", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
     await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
@@ -1633,7 +1633,7 @@ describe("a new order", () => {
 
     // A base price in the organization's currency does not price the euro
     // order, so the line takes one typed here and the offer can be saved.
-    const price = await screen.findByLabelText("Net price");
+    const price = await screen.findByLabelText("Price before tax");
     await user.type(price, "12.50");
     await user.click(screen.getByRole("button", { name: "Save and confirm" }));
 
@@ -1699,7 +1699,7 @@ describe("a new order", () => {
     );
     await user.click(screen.getByRole("combobox", { name: "Product" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      screen.getByRole("textbox", { name: "Name, code or barcode" }),
       "SYR-1",
     );
     await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
@@ -1981,7 +1981,7 @@ describe("the prices screen", () => {
 
     async function chooseDispatchPlace(user: ReturnType<typeof renderPage>) {
       const picker = await screen.findByRole("combobox", {
-        name: "Dispatch location",
+        name: "Goods ship from",
       });
       await waitFor(() => expect(picker).toBeEnabled());
       await user.click(picker);
@@ -2016,7 +2016,9 @@ describe("the prices screen", () => {
       const picker = await chooseDispatchPlace(user);
 
       await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith("Dispatch location saved"),
+        expect(toast.success).toHaveBeenCalledWith(
+          "Saved where goods ship from",
+        ),
       );
       expect(stored).toBe("loc-main");
       expect(picker).toHaveTextContent("Main Warehouse");
@@ -2052,7 +2054,7 @@ describe("the prices screen", () => {
     );
     renderPage(<PricesPage />, "/sales/prices");
     expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
-    expect(screen.queryByText("Margin")).not.toBeInTheDocument();
+    expect(screen.queryByText("Profit (% of price)")).not.toBeInTheDocument();
   });
 
   it("prints the product unit in the reader's language", async () => {
@@ -2126,7 +2128,7 @@ describe("the prices screen", () => {
     expect(
       within(row as HTMLElement).getByText("not known"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Margin")).toBeInTheDocument();
+    expect(screen.getByText("Profit (% of price)")).toBeInTheDocument();
   });
 
   it("removes a base price when its field is cleared", async () => {
@@ -2336,7 +2338,7 @@ describe("the prices screen", () => {
     );
     renderPage(<PricesPage />, "/sales/prices");
     const header = await screen.findByRole("columnheader", {
-      name: /Net price/,
+      name: /Price before tax/,
     });
     expect(header).toHaveTextContent("PLN");
   });
@@ -2378,7 +2380,7 @@ describe("the prices screen", () => {
       const card = await screen.findByTestId("price-card");
       const price = within(card).getByLabelText("Price of Raspberry syrup");
       expect(price).toHaveValue("");
-      expect(within(card).getByText("Net price")).toBeInTheDocument();
+      expect(within(card).getByText("Price before tax")).toBeInTheDocument();
       expect(card).toHaveTextContent("PLN");
     } finally {
       vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
@@ -2446,11 +2448,11 @@ describe("the prices screen", () => {
 
       expect(screen.queryByRole("table")).not.toBeInTheDocument();
       const card = screen.getByTestId("price-card");
-      expect(within(card).getByText("Net price")).toBeInTheDocument();
-      expect(within(card).getByText("VAT")).toBeInTheDocument();
+      expect(within(card).getByText("Price before tax")).toBeInTheDocument();
+      expect(within(card).getByText("Tax")).toBeInTheDocument();
       expect(within(card).getByText("23%")).toBeInTheDocument();
       expect(within(card).getByText("Cost")).toBeInTheDocument();
-      expect(within(card).getByText("Margin")).toBeInTheDocument();
+      expect(within(card).getByText("Profit (% of price)")).toBeInTheDocument();
       expect(within(card).getByText("56.5%")).toBeInTheDocument();
       expect(within(card).getByText("base price")).toBeInTheDocument();
       expect(
@@ -2761,14 +2763,14 @@ describe("a sales screen whose read failed", () => {
     const retry = await screen.findByRole("button", { name: "Try again" });
     expect(screen.queryByText("Dispatch from")).toBeNull();
     expect(
-      screen.queryByRole("combobox", { name: "Dispatch location" }),
+      screen.queryByRole("combobox", { name: "Goods ship from" }),
     ).toBeNull();
 
     failing = false;
     await user.click(retry);
 
     const picker = await screen.findByRole("combobox", {
-      name: "Dispatch location",
+      name: "Goods ship from",
     });
     await waitFor(() => expect(picker).toBeEnabled());
   });

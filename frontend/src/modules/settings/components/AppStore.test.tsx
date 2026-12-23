@@ -578,6 +578,33 @@ describe("AppStore taxonomy", () => {
       await screen.findByText(t("appStore.degradedHint")),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["an administrator", ["startup"]],
+    ["anyone else", []],
+  ])(
+    "says to %s what a limited Nutrition stops doing",
+    async (_reader, degraded_parts) => {
+      withCatalog([
+        {
+          ...visionModule,
+          name: "nutrition",
+          display_name: "Nutrition Info",
+          degraded_parts,
+        },
+      ]);
+      render(<AppStore />, { wrapper: Wrapper });
+
+      expect(
+        await screen.findByText(
+          /may not fill in the name and nutrition facts of a new product.*Restarting Inventari may help/,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Did not start|Part of this module/),
+      ).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe("AppStore optional companions", () => {

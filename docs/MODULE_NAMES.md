@@ -214,7 +214,7 @@ Rules:
 |---|---|---|---|---|---|---|---|---|
 | A place stock is kept — the top level a user opens (`Cold Storage`, `Receiving`) and every node inside it (`Shelf A - Top`, `Bay 3`) | **Location** | Miejsce | Lagerort | Emplacement | Ubicación | Local | storage (as a name for it), place, room, zone, spot, warehouse, shelf (outside shelf life and named shelves); fr stockage; pl magazyn, lokalizacja, miejsce przechowywania; de Standort | The app had five words for one thing — Storages, storage location, target location, Locations (equipment) and Warehouse. The tree already treats the levels alike; the word does too. "Warehouse" became the name of the module that moves stock. |
 | The thing that is stocked | **Product** | Produkt | Produkt | Produit | Producto | Produto | item, article, przedmiot | The sidebar said Items over a subtitle that said products (§14.3). |
-| A product's stock row in a location, counted across modules | **Record** | Rekord | Datensatz | Enregistrement | Registro | Registro | entry, row (in prose) | Boundary with *asset* written down in "asset vs equipment vs record". |
+| A product's stock row in a location, counted across modules | **Record** | Rekord | Datensatz | Enregistrement | Registro | Registro | entry, row (in prose) | Boundary with *asset* written down in "asset vs equipment vs record". The location, statistics and overview screens show such a count with where it stands and no noun ("What is here (3)", "3 on the product list"): there the word asks the reader to know the database. |
 | One row of the Stock levels register: the records of one product that share a location, batch and owner, added up | **Stock line** | Pozycja stanu | Bestandszeile | Ligne de stock | Línea de stock | Linha de estoque | record (for this row) | The product list counts records; a register that used the same noun gave a second total for the same stock. |
 | The physical quantity | **On hand** | Na stanie | Bestand | En stock | En existencia | Em estoque | in hand, current stock (as a column) | It is the figure the ledger posts against (ADR-022). |
 | Quantity set aside for something | **Reserved** | Zarezerwowane | Reserviert | Réservé | Reservado | Reservado | spoken for, promised, committed, held | "Spoken for" appeared nowhere else, and "reserved" is the column header beside it. |
@@ -331,7 +331,8 @@ Rules:
   sentence kept its articles. The domain keeps Ausrüstung and the plural Geräte (as in
   Geräteverfolgung). Words retired this way are listed under `retiredWords` in the map and
   counted per catalog file, so none of them returns.
-- **A location's contents are counted as records**, because the count spans every
+- **A location's contents are counted across modules and shown without a noun** ("What is
+  here (3)"); where a sentence needs one, it is *record*, because the count spans every
   module's things, the equipment module's own included — renaming it to the module's word
   would be narrow, and at a delete-refusal outright misleading (the locations-row unification settled this for
   the row messages; this entry keeps it and writes the boundary down). The badge beside the
@@ -339,7 +340,7 @@ Rules:
   says *which module this row's origin is*.
 - `locations.view_assets` ("Show the assets kept at this location") is the boundary in
   action, not an exception: it links into the module's **own** filtered list, so it speaks
-  the module's individual word — the counts next to it speak "records".
+  the module's individual word — the counts next to it name none.
 - **Frozen feature names are not vocabulary**: the My-Assets screen is My Assets / Mój
   sprzęt / Meine Geräte / Mon matériel / Mi equipo / Meus equipamentos, and stays so — every
   other language chose the domain word for the screen a holder sees (German a plural, as

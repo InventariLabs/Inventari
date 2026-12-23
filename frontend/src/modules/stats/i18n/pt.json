@@ -1,15 +1,15 @@
 {
   "title": "Estatísticas",
   "subtitle": "Visão geral do seu estoque",
-  "records": "Registros",
-  "recordCount_one": "{{count}} registro",
-  "recordCount_other": "{{count}} registros",
+  "records": "Na lista de produtos",
+  "recordCount_one": "{{count}} na lista",
+  "recordCount_other": "{{count}} na lista",
   "places": "Locais, todos os níveis",
   "expiringSoon": "Vencendo em breve",
   "expired": "Vencidos",
   "storageDistribution": "Distribuição de produtos por local",
   "categoryDistribution": "Distribuição de produtos por categoria",
-  "categoryValueHint": "Valor do que está em estoque agora, pelos preços dos registros.",
+  "categoryValueHint": "Valor do que está em estoque agora, pelos preços guardados com ele.",
   "expiryForecast": "Previsão de vencimentos",
   "noData": "Sem dados",
   "noExpiryData": "Sem dados sobre datas de validade",
@@ -29,10 +29,10 @@
     "excludedOtherCurrency_one": "Um produto tem preço em outra moeda e não é contabilizado aqui.",
     "excludedOtherCurrency_other": "{{count}} produtos têm preço em outra moeda e não são contabilizados aqui.",
     "notValuedYet": "Nenhuma avaliação registrada neste período",
-    "categoriesPricedFromRecords": "O que foi comprado nos últimos 30 dias, pelos preços dos registros — não o valor em estoque.",
+    "categoriesPricedFromRecords": "O que foi comprado nos últimos 30 dias, pelos preços guardados na compra — não o valor em estoque.",
     "categoriesPricedFromLedger": "As categorias são avaliadas a partir do livro de custos.",
-    "categoryUnpriced_one": "Uma posição não tem preço no registro e não entra na soma.",
-    "categoryUnpriced_other": "{{count}} posições não têm preço nos registros e não entram na soma."
+    "categoryUnpriced_one": "Uma posição não tem preço e não entra na soma.",
+    "categoryUnpriced_other": "{{count}} posições não têm preço e não entram na soma."
   },
   "waste": {
     "period": "Período",
@@ -179,8 +179,8 @@
   },
   "reconciliation": {
     "title": "Conciliação de estoque",
-    "subtitle_one": "Verificado agora há pouco, em {{count}} registro. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
-    "subtitle_other": "Verificado agora há pouco, em {{count}} registros. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
+    "subtitle_one": "Verificado agora há pouco: {{count}} no total. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
+    "subtitle_other": "Verificado agora há pouco: {{count}} no total. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
     "tableCaption": "As duas comparações em pares e o que cada uma encontrou",
     "expectedGap": "Uma diferença que não muda é normal; o que preocupa é a que cresce.",
     "columns": {

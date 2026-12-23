@@ -360,7 +360,7 @@ describe("RecipeForm — new ingredient picking", () => {
     fireEvent.change(screen.getByRole("spinbutton", { name: "Quantity" }), {
       target: { value: "5" },
     });
-    const unit = await screen.findByRole("button", { name: /unit choose/i });
+    const unit = await screen.findByRole("button", { name: "Unit…" });
     await waitFor(() => expect(unit).toBeEnabled());
     await userEvent.click(unit);
     await userEvent.click(await screen.findByRole("button", { name: /gram/i }));
@@ -461,7 +461,7 @@ describe("RecipeForm — ingredient identity on edit", () => {
 
 describe("RecipeForm — an amount needs a unit", () => {
   it("refuses to save an ingredient line with a quantity and no unit", () => {
-    // "Salt, 1" with the unit left at "Choose" was saved, and became
+    // "Salt, 1" with the unit left unchosen was saved, and became
     // "Uncountable 1" on the recipe and "1 —" on the shopping list.
     const onSubmit = vi.fn();
     renderForm({

@@ -69,7 +69,8 @@
     },
     "nutrition": {
       "name": "Nutrition Info",
-      "description": "Display nutritional data and ingredients from Open Food Facts."
+      "description": "Display nutritional data and ingredients from Open Food Facts.",
+      "degradedHint": "Scanning a barcode or a label may not fill in the name and nutrition facts of a new product; type them in yourself."
     },
     "approvals": {
       "name": "Approvals",
@@ -208,7 +209,7 @@
     "connectionFailedCapability": "{{names}} is not on this list: it failed the {{capability}} test.",
     "connectionsLoadFailed": "Could not load the AI connections.",
     "purposesLoadFailed": "Could not load the purpose assignments, so no connection can be bound.",
-    "fieldApiKeySaved": "A key is saved. Leave this empty to keep it."
+    "fieldApiKeySaved": "A key is saved, and saving with this empty keeps it. To test the connection, type the key again."
   },
   "fieldBuilder": {
     "title": "Custom Field Definitions",

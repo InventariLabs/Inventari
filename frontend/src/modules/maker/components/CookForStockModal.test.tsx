@@ -386,7 +386,7 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
       fireEvent.click(screen.getByTestId("mock-product-option"));
 
       expect(
-        await screen.findByText(/one batch makes 10 pcs\. Change it there/),
+        await screen.findByText(/one batch makes 10 pcs\. Change it in/),
       ).toBeInTheDocument();
       expect(screen.queryByText(/pcs\.\./)).not.toBeInTheDocument();
     });

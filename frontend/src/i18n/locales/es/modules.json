@@ -69,7 +69,8 @@
     },
     "nutrition": {
       "name": "Información nutricional",
-      "description": "Muestre datos nutricionales e ingredientes de Open Food Facts."
+      "description": "Muestre datos nutricionales e ingredientes de Open Food Facts.",
+      "degradedHint": "Escanear un código de barras o una etiqueta puede no rellenar el nombre y los valores nutricionales de un producto nuevo; escríbalos a mano."
     },
     "approvals": {
       "name": "Aprobaciones",
@@ -208,7 +209,7 @@
     "connectionFailedCapability": "{{names}} no está en esta lista: no superó la prueba «{{capability}}».",
     "connectionsLoadFailed": "No se pudieron cargar las conexiones de IA.",
     "purposesLoadFailed": "No se pudieron cargar las asignaciones a propósitos, así que no se puede vincular ninguna conexión.",
-    "fieldApiKeySaved": "Hay una clave guardada. Deje el campo vacío para conservarla."
+    "fieldApiKeySaved": "Hay una clave guardada; guardar con el campo vacío la conserva. Para probar la conexión, escríbala de nuevo."
   },
   "fieldBuilder": {
     "title": "Definiciones de campos personalizados",

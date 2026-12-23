@@ -34,7 +34,7 @@ const createWrapper = () => {
  * results": the stats overview counts every item in every internal
  * location, while the products list hides what a vertical module owns. The
  * count now sits in the attention card's status line and still has to be
- * the list's own — and it says "records", as the list does, because one
+ * the list's own — and it says so without a noun, because one
  * product held in two places is two of its rows.
  */
 describe("the records count and the list underneath it", () => {
@@ -70,8 +70,10 @@ describe("the records count and the list underneath it", () => {
 
     render(<InventoryDashboard />, { wrapper: createWrapper() });
 
-    expect(await screen.findByText(/^In all: 5 records/)).toBeInTheDocument();
-    expect(screen.queryByText(/^In all: 7 records/)).toBeNull();
+    expect(
+      await screen.findByText(/^In all: 5 on the product list/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^In all: 7 on the product list/)).toBeNull();
     expect(askedToHideModuleData).toBe("true");
     await settle();
   });
@@ -107,7 +109,9 @@ describe("the records count and the list underneath it", () => {
 
     render(<InventoryDashboard />, { wrapper: createWrapper() });
 
-    expect(await screen.findByText(/^In all: 2 records/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^In all: 2 on the product list/),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/\d+ products/)).toBeNull();
   });
 
@@ -157,7 +161,9 @@ describe("the records count and the list underneath it", () => {
     render(<InventoryDashboard />, { wrapper: createWrapper() });
 
     expect(
-      await screen.findByText(/^In all: 6 records in 1 location(?!s)/),
+      await screen.findByText(
+        /^In all: 6 on the product list in 1 location(?!s)/,
+      ),
     ).toBeInTheDocument();
     await settle();
   });
@@ -189,7 +195,7 @@ describe("the records count and the list underneath it", () => {
     render(<InventoryDashboard />, { wrapper: createWrapper() });
 
     expect(
-      await screen.findByText(/^In all: more than 10000 records/),
+      await screen.findByText(/^In all: more than 10000 on the product list/),
     ).toBeInTheDocument();
   });
 });

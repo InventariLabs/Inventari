@@ -668,7 +668,8 @@
       "quarantine": "Pasująca reguła wskazuje kwarantannę ({{rule}}) — pominięta; linia trafi do {{location}}"
     },
     "lineTargetLabel": "Miejsce linii",
-    "lineTargetFollowPlan": "Domyślne miejsce",
+    "lineTargetFollowPlan": "Automatycznie",
+    "lineTargetFollowPlanNamed": "Automatycznie: {{location}}",
     "lineTargetCurrent": "bieżące",
     "lineTargetPlanned": "planowane",
     "ruleMatchKeys": {
@@ -1261,6 +1262,7 @@
     "updated": "Zaktualizowano regułę rozmieszczenia",
     "deleted": "Usunięto regułę rozmieszczenia",
     "empty_title": "Brak reguł rozmieszczania",
+    "nameUnavailable": "nazwa niedostępna",
     "empty_description": "Jeszcze nic nie jest kierowane automatycznie. Dodaj regułę, a przyjęte towary będą same trafiać do właściwego miejsca — po produkcie, kategorii albo typie miejsca.",
     "empty_description_readonly": "Jeszcze nic nie jest kierowane automatycznie.",
     "fields": {
@@ -1975,7 +1977,8 @@
     "produce": "Zrób",
     "count": "Policz",
     "unassigned": "Nieprzydzielone",
-    "assignTo": "Przydziel komuś: {{task}}",
+    "assignTo": "Osoba: {{task}}",
+    "person": "Osoba",
     "markDone": "Oznacz jako zrobione: {{task}}",
     "deleteTask": "Usuń zadanie: {{task}}",
     "showing": "Pokazano {{shown}} z {{total}}",

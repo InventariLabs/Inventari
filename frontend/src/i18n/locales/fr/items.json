@@ -307,6 +307,7 @@
     "unitLabel": "Unité",
     "unitLockedByStock": "L’unité est verrouillée tant qu’il y a du stock : une autre ne ferait que réétiqueter la quantité.",
     "unitEmpty": "Choisir",
+    "unitUnset": "Unité…",
     "templateUnitHint": "{{product}} est compté en {{unit}} — cette fiche prend cette unité, sauf si vous en choisissez une autre.",
     "existingProducts": "Déjà dans vos produits :",
     "unitsLoadFailed": "Les unités n'ont pas pu être chargées, aucune unité ne peut donc être choisie."

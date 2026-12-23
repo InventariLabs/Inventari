@@ -35,6 +35,12 @@ class TestPolicyByteCeiling:
         assert 'bcrypt' not in message.lower()
         assert 'truncate' not in message.lower()
 
+    def test_emoji_are_counted_as_the_sentence_says(self):
+        """21 characters are refused, so the sentence names what counts as more."""
+        with pytest.raises(ValueError, match='an emoji as four or more'):
+            validate_password_policy('\N{GRINNING FACE}' * 18 + 'Aa1')
+        assert validate_password_policy('\N{GRINNING FACE}' * 17 + 'Aa1')
+
     def test_the_ceiling_itself_is_accepted(self):
         assert validate_password_policy(AT_THE_CEILING) == AT_THE_CEILING
 

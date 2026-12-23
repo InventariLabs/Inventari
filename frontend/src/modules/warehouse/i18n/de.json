@@ -602,7 +602,8 @@
       "quarantine": "Eine passende Regel zeigt auf den Quarantäneort ({{rule}}) — nicht angewendet; die Zeile geht an {{location}}"
     },
     "lineTargetLabel": "Ziellagerort der Position",
-    "lineTargetFollowPlan": "Standardort",
+    "lineTargetFollowPlan": "Automatisch",
+    "lineTargetFollowPlanNamed": "Automatisch: {{location}}",
     "lineTargetCurrent": "aktuell",
     "lineTargetPlanned": "geplant",
     "ruleMatchKeys": {
@@ -1163,6 +1164,7 @@
     "updated": "Einlagerungsregel aktualisiert",
     "deleted": "Einlagerungsregel entfernt",
     "empty_title": "Noch keine Einlagerungsregeln",
+    "nameUnavailable": "Name nicht verfügbar",
     "empty_description": "Noch wird nichts automatisch zugewiesen. Legen Sie eine Regel an, dann landen Wareneingänge von selbst am richtigen Lagerort — nach Produkt, Kategorie oder Lagerorttyp.",
     "empty_description_readonly": "Noch wird nichts automatisch zugewiesen.",
     "fields": {
@@ -1839,7 +1841,8 @@
     "produce": "Herstellen",
     "count": "Zählen",
     "unassigned": "Nicht zugewiesen",
-    "assignTo": "Jemandem zuweisen: {{task}}",
+    "assignTo": "Person: {{task}}",
+    "person": "Person",
     "markDone": "Als erledigt markieren: {{task}}",
     "deleteTask": "Aufgabe löschen: {{task}}",
     "showing": "{{shown}} von {{total}} angezeigt",

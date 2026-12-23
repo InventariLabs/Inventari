@@ -101,7 +101,7 @@ export function ShelfSelect({
   disabled?: boolean;
   onChange: (target: string | null) => void;
   wrapperClassName?: string;
-  /** Replaces "default location" with a prompt that cannot be picked: the
+  /** Replaces "Automatic" with a prompt that cannot be picked: the
    *  phone's card names its shelf itself, and a default is no choice for the
    *  person holding the box. */
   placeholder?: string;
@@ -118,7 +118,6 @@ export function ShelfSelect({
   const planned = useLocationsById(
     plannedId && plannedId !== value ? [plannedId] : [],
   );
-  const followPlan = placeholder ?? t("detail.lineTargetFollowPlan");
 
   const marked = (mark: LineChoiceMark, option: LocationOption) => ({
     id: option.id,
@@ -128,6 +127,15 @@ export function ShelfSelect({
     badge: t(MARK_LABEL_KEYS[mark]),
   });
   const plannedLocation = plannedId ? planned.byId.get(plannedId) : undefined;
+  // The unset control names where the plan sends the goods, so it reads as an
+  // answer and not as a setting kept somewhere else.
+  const followPlan =
+    placeholder ??
+    (plannedLocation
+      ? t("detail.lineTargetFollowPlanNamed", {
+          location: locationOption(plannedLocation, atPartner).name,
+        })
+      : t("detail.lineTargetFollowPlan"));
   const offered = picker.options;
   const named = (id: string | null | undefined) =>
     id

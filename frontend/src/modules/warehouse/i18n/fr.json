@@ -602,7 +602,8 @@
       "quarantine": "Une règle correspondante vise l'emplacement de quarantaine ({{rule}}) — non appliquée ; la ligne ira en {{location}}"
     },
     "lineTargetLabel": "Destination de la ligne",
-    "lineTargetFollowPlan": "Emplacement par défaut",
+    "lineTargetFollowPlan": "Automatique",
+    "lineTargetFollowPlanNamed": "Automatique : {{location}}",
     "lineTargetCurrent": "actuel",
     "lineTargetPlanned": "prévu",
     "ruleMatchKeys": {
@@ -1163,6 +1164,7 @@
     "updated": "Règle de stockage mise à jour",
     "deleted": "Règle de stockage supprimée",
     "empty_title": "Aucune règle de stockage",
+    "nameUnavailable": "nom non disponible",
     "empty_description": "Rien n'est encore acheminé automatiquement. Ajoutez une règle et les réceptions rejoindront d'elles-mêmes le bon emplacement — par produit, catégorie ou type d'emplacement.",
     "empty_description_readonly": "Rien n'est encore acheminé automatiquement.",
     "fields": {
@@ -1839,7 +1841,8 @@
     "produce": "Fabriquer",
     "count": "Compter",
     "unassigned": "Non attribué",
-    "assignTo": "Confier à quelqu'un : {{task}}",
+    "assignTo": "Personne : {{task}}",
+    "person": "Personne",
     "markDone": "Marquer comme fait : {{task}}",
     "deleteTask": "Supprimer la tâche : {{task}}",
     "showing": "{{shown}} sur {{total}} affichées",

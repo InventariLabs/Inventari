@@ -9,7 +9,8 @@ const SHOWN = 3;
  *
  * The tag itself is an identifier; the categories standing behind it are what
  * the reader recognises. A long group names the first few and counts the rest.
- * A tag no category carries any more has nothing else to be called.
+ * Where no category stands behind it, or the list did not load, the reader is
+ * told the name is not available: the tag means nothing to them.
  */
 export function contextTagLabel(
   t: TFunction,
@@ -19,7 +20,7 @@ export function contextTagLabel(
   const names = categories
     .filter((category) => category.context_tag === tag)
     .map((category) => categoryLabel(t, category.code, category.name));
-  if (names.length === 0) return tag;
+  if (names.length === 0) return t("warehouse:putaway.nameUnavailable");
   const shown = names.slice(0, SHOWN).join(", ");
   return names.length > SHOWN ? `${shown} +${names.length - SHOWN}` : shown;
 }

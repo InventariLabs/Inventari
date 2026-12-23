@@ -284,9 +284,9 @@ describe("StatsOverviewCards", () => {
     expect(screen.getByText("50")).toBeInTheDocument();
   });
 
-  it("calls the row count records, as the products list does", () => {
+  it("says the count is of the product list, and names no unit it is not", () => {
     // total_items counts stock rows, so a product held as two rows is two
-    // of them; the tile calls that number "records", not "Products".
+    // of them; the tile names the list it counts, not "Products".
     render(
       wrap(
         <StatsOverviewCards
@@ -296,7 +296,7 @@ describe("StatsOverviewCards", () => {
         />,
       ),
     );
-    expect(screen.getByText("Records")).toBeInTheDocument();
+    expect(screen.getByText("On the product list")).toBeInTheDocument();
     expect(screen.queryByText("Products")).toBeNull();
   });
 
@@ -493,13 +493,13 @@ describe("StatsHealthCard", () => {
   it("says the value is a lower bound when some records carry no price", () => {
     const { rerender } = render(wrap(<StatsHealthCard {...defaultProps} />));
     expect(
-      screen.queryByText(/Records without a price/),
+      screen.queryByText(/Positions without a price/),
     ).not.toBeInTheDocument();
 
     rerender(wrap(<StatsHealthCard {...defaultProps} unpricedItemCount={5} />));
     expect(
       screen.getByText(
-        "Records without a price: 5. This value is a lower bound.",
+        "Positions without a price: 5. This value is a lower bound.",
       ),
     ).toBeInTheDocument();
   });
@@ -746,8 +746,8 @@ describe("StatsDistributionGrid", () => {
         categoryStats={[{ ...categoryStats[0], items_count: 1 }]}
       />,
     );
-    expect(container.textContent).toContain("2 records");
-    expect(container.textContent).toContain("1 record");
+    expect(container.textContent).toContain("2 on the list");
+    expect(container.textContent).toContain("1 on the list");
     expect(container.textContent).not.toMatch(/pcs/i);
   });
 

@@ -602,7 +602,8 @@
       "quarantine": "A matching rule points at the quarantine location ({{rule}}) — not applied; the line goes to {{location}}"
     },
     "lineTargetLabel": "Line location",
-    "lineTargetFollowPlan": "Default location",
+    "lineTargetFollowPlan": "Automatic",
+    "lineTargetFollowPlanNamed": "Automatic: {{location}}",
     "lineTargetCurrent": "current",
     "lineTargetPlanned": "planned",
     "ruleMatchKeys": {
@@ -1163,6 +1164,7 @@
     "updated": "Putaway rule updated",
     "deleted": "Putaway rule removed",
     "empty_title": "No putaway rules yet",
+    "nameUnavailable": "name not available",
     "empty_description": "Nothing is routed automatically yet. Add a rule and received goods will go to the right location by themselves — by product, category, or location type.",
     "empty_description_readonly": "Nothing is routed automatically yet.",
     "fields": {
@@ -1839,7 +1841,8 @@
     "produce": "Make it",
     "count": "Count",
     "unassigned": "Unassigned",
-    "assignTo": "Give to someone: {{task}}",
+    "assignTo": "Person: {{task}}",
+    "person": "Person",
     "markDone": "Mark as done: {{task}}",
     "deleteTask": "Delete task: {{task}}",
     "showing": "Showing {{shown}} of {{total}}",

@@ -319,6 +319,10 @@ export default function ModuleStoreCard({
       part in DEGRADED_PART_LABELS ? t(DEGRADED_PART_LABELS[part]) : null,
     )
     .filter((part): part is string => part !== null);
+  // What stopped working, in the reader's words, where the module has said it.
+  const degradedHint = t(`modules:modules.${module.name}.degradedHint`, {
+    defaultValue: "",
+  });
 
   return (
     // `h-full` plus a column layout: the grid stretches every card to the
@@ -369,15 +373,18 @@ export default function ModuleStoreCard({
           {/* Both facts arrive from the API and had no reader here:
               `nutrition` comes back degraded and its card looked like every
               other one. They belong before the decision to switch a module on,
-              not after. The API names the failed step only to an
-              administrator; everyone else keeps the general sentence. */}
+              not after. A module that says what a failed start takes away
+              is quoted; for the rest the API names the failed step to an
+              administrator, and everyone else keeps the general sentence. */}
           {module.degraded && (
             <p className="text-xs text-on-warning mt-1 leading-snug">
-              {degradedParts.length > 0
-                ? t("appStore.degradedHintAdmin", {
-                    parts: degradedParts.join(", "),
-                  })
-                : t("appStore.degradedHint")}
+              {degradedHint
+                ? `${degradedHint} ${t("appStore.degradedAdvice")}`
+                : degradedParts.length > 0
+                  ? t("appStore.degradedHintAdmin", {
+                      parts: degradedParts.join(", "),
+                    })
+                  : t("appStore.degradedHint")}
             </p>
           )}
           {module.requires_api_key && (

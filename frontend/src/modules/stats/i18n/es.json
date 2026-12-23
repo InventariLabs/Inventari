@@ -1,15 +1,15 @@
 {
   "title": "Estadísticas",
   "subtitle": "Resumen de su stock",
-  "records": "Registros",
-  "recordCount_one": "{{count}} registro",
-  "recordCount_other": "{{count}} registros",
+  "records": "En la lista de productos",
+  "recordCount_one": "{{count}} en la lista",
+  "recordCount_other": "{{count}} en la lista",
   "places": "Lugares, todos los niveles",
   "expiringSoon": "Por caducar",
   "expired": "Caducado",
   "storageDistribution": "Distribución de productos por ubicación",
   "categoryDistribution": "Distribución de productos por categoría",
-  "categoryValueHint": "Valor de lo que hay ahora en existencias, a los precios de los registros.",
+  "categoryValueHint": "Valor de lo que hay ahora en existencias, a los precios guardados con ellas.",
   "expiryForecast": "Previsión de caducidad",
   "noData": "Sin datos",
   "noExpiryData": "Sin datos sobre fechas de caducidad",
@@ -29,10 +29,10 @@
     "excludedOtherCurrency_one": "Un producto tiene el precio en otra moneda y no se cuenta aquí.",
     "excludedOtherCurrency_other": "{{count}} productos tienen el precio en otra moneda y no se cuentan aquí.",
     "notValuedYet": "No hay valoración registrada para este periodo",
-    "categoriesPricedFromRecords": "Lo comprado en los últimos 30 días, a los precios de los registros, no el valor en existencias.",
+    "categoriesPricedFromRecords": "Lo comprado en los últimos 30 días, a los precios guardados con la compra, no el valor en existencias.",
     "categoriesPricedFromLedger": "Las categorías se valoran según el libro de costes.",
-    "categoryUnpriced_one": "Una posición no tiene precio en su registro y no entra en la suma.",
-    "categoryUnpriced_other": "{{count}} posiciones no tienen precio en su registro y no entran en la suma."
+    "categoryUnpriced_one": "Una posición no tiene precio y no entra en la suma.",
+    "categoryUnpriced_other": "{{count}} posiciones no tienen precio y no entran en la suma."
   },
   "waste": {
     "period": "Periodo",
@@ -179,8 +179,8 @@
   },
   "reconciliation": {
     "title": "Conciliación de existencias",
-    "subtitle_one": "Comprobado ahora mismo, sobre {{count}} registro. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
-    "subtitle_other": "Comprobado ahora mismo, sobre {{count}} registros. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
+    "subtitle_one": "Comprobado ahora mismo: {{count}} en total. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
+    "subtitle_other": "Comprobado ahora mismo: {{count}} en total. También cuentan el equipamiento y lo demás que guardan los módulos; el Resumen solo cuenta productos.",
     "tableCaption": "Las dos comparaciones de pares y lo que encontró cada una",
     "expectedGap": "Una diferencia que no cambia es normal; la que preocupa es la que crece.",
     "columns": {

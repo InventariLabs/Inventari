@@ -269,7 +269,8 @@ describe("AiConnectionsTab", () => {
   it("says an empty key field keeps the saved key, only when editing one", async () => {
     renderTab();
     const user = userEvent.setup();
-    const kept = "A key is saved. Leave this empty to keep it.";
+    const kept =
+      "A key is saved, and saving with this empty keeps it. To test the connection, type the key again.";
 
     await user.click(screen.getByRole("button", { name: /Add connection/i }));
     await screen.findByRole("heading", { name: /Add connection/i });

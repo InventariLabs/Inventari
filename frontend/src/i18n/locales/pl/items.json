@@ -333,6 +333,7 @@
     "unitLabel": "Jednostka",
     "unitLockedByStock": "Jednostka jest zablokowana, dopóki jest stan: inna tylko przemianowałaby tę samą ilość.",
     "unitEmpty": "Wybierz",
+    "unitUnset": "Jednostka…",
     "templateUnitHint": "{{product}} jest liczony w {{unit}} — ta pozycja przyjmie tę jednostkę, jeśli nie wybierzesz innej.",
     "existingProducts": "Już w Twoich produktach:",
     "unitsLoadFailed": "Nie udało się wczytać jednostek, więc nie można wybrać jednostki."

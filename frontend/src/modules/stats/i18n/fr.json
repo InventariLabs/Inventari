@@ -1,15 +1,15 @@
 {
   "title": "Statistiques",
   "subtitle": "Aperçu de vos stocks",
-  "records": "Enregistrements",
-  "recordCount_one": "{{count}} enregistrement",
-  "recordCount_other": "{{count}} enregistrements",
+  "records": "Dans la liste des produits",
+  "recordCount_one": "{{count}} dans la liste",
+  "recordCount_other": "{{count}} dans la liste",
   "places": "Lieux, tous niveaux",
   "expiringSoon": "Expire bientôt",
   "expired": "Expiré",
   "storageDistribution": "Répartition des produits par emplacement",
   "categoryDistribution": "Répartition des produits par catégorie",
-  "categoryValueHint": "Valeur de ce qui est en stock aujourd’hui, aux prix des enregistrements.",
+  "categoryValueHint": "Valeur de ce qui est en stock aujourd’hui, aux prix saisis avec le stock.",
   "expiryForecast": "Prévision d'expiration",
   "noData": "Aucune donnée",
   "noExpiryData": "Aucune donnée sur les dates d'expiration",
@@ -29,10 +29,10 @@
     "excludedOtherCurrency_one": "Un produit est libellé dans une autre devise et n'entre pas dans ce total.",
     "excludedOtherCurrency_other": "{{count}} produits sont libellés dans une autre devise et n'entrent pas dans ce total.",
     "notValuedYet": "Aucune valorisation enregistrée pour cette période",
-    "categoriesPricedFromRecords": "Ce qui a été acheté ces 30 derniers jours, aux prix des enregistrements — et non la valeur en stock.",
+    "categoriesPricedFromRecords": "Ce qui a été acheté ces 30 derniers jours, aux prix saisis à l’achat — et non la valeur en stock.",
     "categoriesPricedFromLedger": "Les catégories sont valorisées d'après le livre des coûts.",
-    "categoryUnpriced_one": "Une position n'a pas de prix sur son enregistrement et n'entre pas dans la somme.",
-    "categoryUnpriced_other": "{{count}} positions n'ont pas de prix sur leur enregistrement et n'entrent pas dans la somme."
+    "categoryUnpriced_one": "Une position n'a pas de prix et n'entre pas dans la somme.",
+    "categoryUnpriced_other": "{{count}} positions n'ont pas de prix et n'entrent pas dans la somme."
   },
   "waste": {
     "period": "Période",
@@ -179,8 +179,8 @@
   },
   "reconciliation": {
     "title": "Rapprochement des stocks",
-    "subtitle_one": "Vérifié à l'instant, sur {{count}} fiche. L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
-    "subtitle_other": "Vérifié à l'instant, sur {{count}} fiches. L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
+    "subtitle_one": "Vérifié à l'instant : {{count}} au total. L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
+    "subtitle_other": "Vérifié à l'instant : {{count}} au total. L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
     "tableCaption": "Les deux comparaisons de paires et ce qu’elles ont trouvé",
     "expectedGap": "Un écart qui reste le même est normal ; celui qui inquiète est celui qui grandit.",
     "columns": {

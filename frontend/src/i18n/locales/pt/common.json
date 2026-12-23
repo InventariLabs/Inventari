@@ -1276,8 +1276,8 @@
     "thisMonth": "Este mês",
     "locationCount_one": "{{count}} local",
     "locationCount_other": "{{count}} locais",
-    "recordCount_one": "{{count}} registro",
-    "recordCount_other": "{{count}} registros",
+    "recordCount_one": "{{count}} na lista de produtos",
+    "recordCount_other": "{{count}} na lista de produtos",
     "journal": {
       "title": "Movimentações recentes",
       "link": "Diário",
@@ -1328,8 +1328,8 @@
       "showAll_one": "Mostrar todos os {{count}}",
       "showAll_other": "Mostrar todos os {{count}}"
     },
-    "recordCountMore_one": "mais de {{count}} registro",
-    "recordCountMore_other": "mais de {{count}} registros",
+    "recordCountMore_one": "mais de {{count}} na lista de produtos",
+    "recordCountMore_other": "mais de {{count}} na lista de produtos",
     "replenishAlreadyListed": "Já está na sua lista de compras:"
   },
   "search": "Buscar",
@@ -1381,6 +1381,7 @@
     "degraded": "Limitado",
     "degradedHint": "Parte deste módulo não iniciou, então nem tudo funciona. Reiniciar o Inventari pode ajudar.",
     "degradedHintAdmin": "Não iniciou: {{parts}}. Reiniciar o Inventari pode ajudar; se não, quem administra o servidor encontra a causa no registro.",
+    "degradedAdvice": "Reiniciar o Inventari pode ajudar; se não, quem administra o servidor encontra a causa no registro.",
     "degradedPartContributions": "integrações",
     "degradedPartReady": "tarefas após o arranque",
     "degradedPartRoutes": "ecrãs",

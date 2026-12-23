@@ -1,15 +1,15 @@
 {
   "title": "Statistics",
   "subtitle": "Overview of your stock",
-  "records": "Records",
-  "recordCount_one": "{{count}} record",
-  "recordCount_other": "{{count}} records",
+  "records": "On the product list",
+  "recordCount_one": "{{count}} on the list",
+  "recordCount_other": "{{count}} on the list",
   "places": "Locations, all levels",
   "expiringSoon": "Expiring soon",
   "expired": "Expired",
   "storageDistribution": "Product distribution by location",
   "categoryDistribution": "Product distribution by category",
-  "categoryValueHint": "Value of what is in stock now, at the prices on the records.",
+  "categoryValueHint": "Value of what is in stock now, at the prices saved with it.",
   "expiryForecast": "Expiry forecast",
   "noData": "No data",
   "noExpiryData": "No data about expiry dates",
@@ -28,10 +28,10 @@
     "excludedOtherCurrency_one": "One product is priced in another currency and is not counted here.",
     "excludedOtherCurrency_other": "{{count}} products are priced in another currency and are not counted here.",
     "notValuedYet": "No valuation recorded for this period",
-    "categoriesPricedFromRecords": "What was bought in the last 30 days, at the prices on the records — not the value in stock.",
+    "categoriesPricedFromRecords": "What was bought in the last 30 days, at the prices saved with it — not the value in stock.",
     "categoriesPricedFromLedger": "Categories are priced from the cost ledger.",
-    "categoryUnpriced_one": "One position has no price on its record and is not counted in the sum.",
-    "categoryUnpriced_other": "{{count}} positions have no price on their records and are not counted in the sum."
+    "categoryUnpriced_one": "One position has no price and is not counted in the sum.",
+    "categoryUnpriced_other": "{{count}} positions have no price and are not counted in the sum."
   },
   "waste": {
     "period": "Period",
@@ -155,7 +155,7 @@
     "unvaluedStock": "Receipts in stock posted without a price: {{total}}. This value is a lower bound.",
     "valueUnknown": "Unknown",
     "valueUnknownHint": "No product here has a price yet, so there is nothing to add up.",
-    "unpricedItems": "Records without a price: {{total}}. This value is a lower bound.",
+    "unpricedItems": "Positions without a price: {{total}}. This value is a lower bound.",
     "subtitle": "What needs your attention, at a glance."
   },
   "permissions": {
@@ -173,8 +173,8 @@
   },
   "reconciliation": {
     "title": "Stock reconciliation",
-    "subtitle_one": "Checked just now, across {{count}} record. Equipment and other things the modules keep count too; the Overview counts products only.",
-    "subtitle_other": "Checked just now, across {{count}} records. Equipment and other things the modules keep count too; the Overview counts products only.",
+    "subtitle_one": "Checked just now: {{count}} in all. Equipment and other things the modules keep count too; the Overview counts products only.",
+    "subtitle_other": "Checked just now: {{count}} in all. Equipment and other things the modules keep count too; the Overview counts products only.",
     "tableCaption": "The two pair comparisons and what each found",
     "expectedGap": "A difference that stays the same is normal; worry about one that grows.",
     "columns": {

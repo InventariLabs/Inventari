@@ -602,7 +602,8 @@
       "quarantine": "Uma regra correspondente aponta para o local de quarentena ({{rule}}) — não aplicada; a linha vai para {{location}}"
     },
     "lineTargetLabel": "Local da linha",
-    "lineTargetFollowPlan": "Local padrão",
+    "lineTargetFollowPlan": "Automático",
+    "lineTargetFollowPlanNamed": "Automático: {{location}}",
     "lineTargetCurrent": "atual",
     "lineTargetPlanned": "planejado",
     "ruleMatchKeys": {
@@ -1163,6 +1164,7 @@
     "updated": "Regra de armazenagem atualizada",
     "deleted": "Regra de armazenagem removida",
     "empty_title": "Nenhuma regra de armazenagem ainda",
+    "nameUnavailable": "nome não disponível",
     "empty_description": "Nada é encaminhado automaticamente ainda. Adicione uma regra e as mercadorias recebidas irão sozinhas para o local certo — por produto, categoria ou tipo de local.",
     "empty_description_readonly": "Nada é encaminhado automaticamente ainda.",
     "fields": {
@@ -1831,7 +1833,8 @@
     "produce": "Produzir",
     "count": "Contar",
     "unassigned": "Não atribuído",
-    "assignTo": "Atribuir a alguém: {{task}}",
+    "assignTo": "Pessoa: {{task}}",
+    "person": "Pessoa",
     "markDone": "Marcar como concluída: {{task}}",
     "deleteTask": "Excluir tarefa: {{task}}",
     "showing": "Mostrando {{shown}} de {{total}}",

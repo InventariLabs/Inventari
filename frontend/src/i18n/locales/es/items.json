@@ -307,6 +307,7 @@
     "unitLabel": "Unidad",
     "unitLockedByStock": "La unidad queda bloqueada mientras haya existencias: otra solo cambiaría la etiqueta de la cantidad.",
     "unitEmpty": "Elegir",
+    "unitUnset": "Unidad…",
     "templateUnitHint": "{{product}} se cuenta en {{unit}} — este registro toma esa unidad salvo que elijas otra.",
     "existingProducts": "Ya en tus productos:",
     "unitsLoadFailed": "No se pudieron cargar las unidades, así que no se puede elegir ninguna unidad."

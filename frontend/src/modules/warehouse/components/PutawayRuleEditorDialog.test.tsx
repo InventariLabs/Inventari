@@ -178,6 +178,33 @@ describe("PutawayRuleEditorDialog", () => {
     expect(screen.getByText("Shelf")).toBeInTheDocument();
   });
 
+  it("names a module's category group already on the rule, though it offers none", async () => {
+    servePutawayState({ capacity: [], cells: [] });
+    renderDialog({ rule: ruleFixture({ context_tag: "equipment" }) });
+
+    const group = await screen.findByRole("combobox", {
+      name: /Category group/i,
+    });
+    await waitFor(() => expect(group).toHaveTextContent("Laptop"));
+    expect(screen.getByTestId("putaway-match-summary")).toHaveTextContent(
+      "Category group = Laptop",
+    );
+    expect(screen.queryByText(/equipment/)).not.toBeInTheDocument();
+  });
+
+  it("says a rule's type has no name rather than showing its code or dropping it", async () => {
+    servePutawayState({ capacity: [], cells: [] });
+    renderDialog({ rule: ruleFixture({ location_type_code: "OLD_FRIDGE" }) });
+
+    expect(
+      await screen.findByRole("combobox", { name: /Location type/i }),
+    ).toHaveTextContent("name not available");
+    expect(screen.getByTestId("putaway-match-summary")).toHaveTextContent(
+      "= name not available",
+    );
+    expect(screen.queryByText(/OLD_FRIDGE/)).not.toBeInTheDocument();
+  });
+
   it("submits the type code the engine matches on, not the display name", async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();

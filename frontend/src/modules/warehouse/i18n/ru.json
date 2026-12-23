@@ -627,7 +627,8 @@
       "quarantine": "Подходящее правило указывает на место карантина ({{rule}}) — оно не применено; строка направлена в {{location}}"
     },
     "lineTargetLabel": "Место хранения строки",
-    "lineTargetFollowPlan": "Место по умолчанию",
+    "lineTargetFollowPlan": "Автоматически",
+    "lineTargetFollowPlanNamed": "Автоматически: {{location}}",
     "lineTargetCurrent": "текущее",
     "lineTargetPlanned": "запланированное",
     "ruleMatchKeys": {
@@ -1166,6 +1167,7 @@
     "updated": "Правило размещения обновлено",
     "deleted": "Правило размещения удалено",
     "empty_title": "Правил размещения пока нет",
+    "nameUnavailable": "название недоступно",
     "empty_description": "Автоматического размещения пока нет. Добавьте правило, чтобы товары автоматически направлялись в нужное место хранения по товару, категории или типу места.",
     "fields": {
       "product_template": "Товар",
@@ -1832,7 +1834,8 @@
     "produce": "Изготовить",
     "count": "Пересчитать",
     "unassigned": "Не назначено",
-    "assignTo": "Назначить кому-нибудь: {{task}}",
+    "assignTo": "Исполнитель: {{task}}",
+    "person": "Исполнитель",
     "markDone": "Отметить как выполненное: {{task}}",
     "deleteTask": "Удалить задачу: {{task}}",
     "showing": "Показано {{shown}} из {{total}}",

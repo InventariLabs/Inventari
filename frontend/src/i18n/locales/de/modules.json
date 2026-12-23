@@ -69,7 +69,8 @@
     },
     "nutrition": {
       "name": "Nährwertinformationen",
-      "description": "Nährwertdaten und Zutaten von Open Food Facts anzeigen."
+      "description": "Nährwertdaten und Zutaten von Open Food Facts anzeigen.",
+      "degradedHint": "Das Scannen eines Barcodes oder Etiketts trägt Name und Nährwerte eines neuen Produkts womöglich nicht ein; geben Sie sie selbst ein."
     },
     "approvals": {
       "name": "Genehmigungen",
@@ -208,7 +209,7 @@
     "connectionFailedCapability": "{{names}} steht nicht auf dieser Liste: Test „{{capability}}“ nicht bestanden.",
     "connectionsLoadFailed": "Die KI-Verbindungen konnten nicht geladen werden.",
     "purposesLoadFailed": "Die Zuordnungen zu Zwecken konnten nicht geladen werden, daher kann keine Verbindung zugewiesen werden.",
-    "fieldApiKeySaved": "Ein Schlüssel ist gespeichert. Leer lassen, um ihn zu behalten."
+    "fieldApiKeySaved": "Ein Schlüssel ist gespeichert; beim Speichern mit leerem Feld bleibt er erhalten. Um die Verbindung zu testen, geben Sie ihn erneut ein."
   },
   "fieldBuilder": {
     "title": "Benutzerdefinierte Felddefinitionen",
