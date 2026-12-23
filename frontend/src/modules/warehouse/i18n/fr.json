@@ -2298,6 +2298,7 @@
     "noOrderWaiting": "Aucune commande de ce fournisseur n’est en attente.",
     "unconfirmedOrders": {
       "draft": "{{number}} est encore un brouillon de commande. Ouvrez-le ou confirmez-le pour réceptionner contre cette commande.",
+      "draftNotConfirmable": "{{number}} est encore un brouillon de commande. La réception sera possible après confirmation.",
       "pendingApproval": "{{number}} attend une validation. La réception sera possible après validation.",
       "open": "Ouvrir {{number}}",
       "confirm": "Confirmer {{number}}",

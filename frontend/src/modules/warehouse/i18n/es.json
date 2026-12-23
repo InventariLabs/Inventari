@@ -2298,6 +2298,7 @@
     "noOrderWaiting": "No hay ningún pedido de este proveedor pendiente.",
     "unconfirmedOrders": {
       "draft": "{{number}} todavía es un borrador de pedido. Ábrelo o confírmalo para recibir contra él.",
+      "draftNotConfirmable": "{{number}} todavía es un borrador de pedido. Se podrá recibir cuando se confirme.",
       "pendingApproval": "{{number}} está esperando aprobación. Se podrá recibir cuando se apruebe.",
       "open": "Abrir {{number}}",
       "confirm": "Confirmar {{number}}",

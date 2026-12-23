@@ -2298,6 +2298,7 @@
     "noOrderWaiting": "No order from this supplier is waiting.",
     "unconfirmedOrders": {
       "draft": "{{number}} is still a draft order. Open it, or confirm it to receive against it.",
+      "draftNotConfirmable": "{{number}} is still a draft order. It can be received once confirmed.",
       "pendingApproval": "{{number}} is waiting for approval. It can be received once approved.",
       "open": "Open {{number}}",
       "confirm": "Confirm {{number}}",

@@ -2298,6 +2298,7 @@
     "noOrderWaiting": "Nenhum pedido deste fornecedor está em espera.",
     "unconfirmedOrders": {
       "draft": "{{number}} ainda é um rascunho de encomenda. Abra-o ou confirme-o para receber contra ele.",
+      "draftNotConfirmable": "{{number}} ainda é um rascunho de encomenda. A receção será possível depois de confirmada a encomenda.",
       "pendingApproval": "{{number}} está aguardando aprovação. A receção será possível depois de aprovado.",
       "open": "Abrir {{number}}",
       "confirm": "Confirmar {{number}}",

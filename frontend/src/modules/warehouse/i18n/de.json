@@ -2298,6 +2298,7 @@
     "noOrderWaiting": "Keine Bestellung dieses Lieferanten wartet.",
     "unconfirmedOrders": {
       "draft": "{{number}} ist noch ein Bestellentwurf. Öffnen oder bestätigen Sie die Bestellung, um Ware dagegen zu vereinnahmen.",
+      "draftNotConfirmable": "{{number}} ist noch ein Bestellentwurf. Ware kann nach der Bestätigung dagegen vereinnahmt werden.",
       "pendingApproval": "{{number}} wartet auf eine Genehmigung. Ware kann nach der Genehmigung dagegen vereinnahmt werden.",
       "open": "{{number}} öffnen",
       "confirm": "{{number}} bestätigen",

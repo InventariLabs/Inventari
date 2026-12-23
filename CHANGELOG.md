@@ -270,8 +270,9 @@ says what the release does rather than what changed since them.
   while the group is missing are handled once it comes back, and published
   notifications reach open sockets again without restarting the backend.
 - Receive goods names a supplier's draft purchase order instead of saying no
-  order is waiting, and offers to open or confirm it. An order waiting for
-  approval is named too and opens from there.
+  order is waiting, and offers to open or confirm it. A draft you cannot
+  confirm there opens from the notice, which says it can be received once
+  confirmed. An order waiting for approval is named too and opens from there.
 - Receiving damaged goods: a receipt with a damaged or held quantity can be
   saved as a draft, which keeps it until the goods are booked: undoing a count,
   skipping the line or discarding the scans does not release it. The draft's

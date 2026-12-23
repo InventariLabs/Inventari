@@ -829,6 +829,12 @@ describe("ReceiveGoodsPage", () => {
     expect(
       await screen.findByRole("button", { name: "Open PO/2026/004" }),
     ).toBeInTheDocument();
+    // The sentence offers no confirmation the row does not.
+    expect(
+      screen.getByText(
+        "PO/2026/004 is still a draft order. It can be received once confirmed.",
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Confirm PO/2026/004" }),
     ).not.toBeInTheDocument();
@@ -860,6 +866,17 @@ describe("ReceiveGoodsPage", () => {
     expect(
       screen.queryByRole("button", { name: "Confirm PO/2026/005" }),
     ).not.toBeInTheDocument();
+    // Each row's sentence matches its own buttons.
+    expect(
+      screen.getByText(
+        "PO/2026/004 is still a draft order. Open it, or confirm it to receive against it.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "PO/2026/005 is still a draft order. It can be received once confirmed.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("does not say that no order is waiting while the drafts are still being read", async () => {
@@ -1029,7 +1046,9 @@ describe("ReceiveGoodsPage", () => {
     await user.selectOptions(screen.getByLabelText("From"), "partner-1");
 
     expect(
-      await screen.findByText(/PO\/2026\/004 is still a draft order/),
+      await screen.findByText(
+        "PO/2026/004 is still a draft order. It can be received once confirmed.",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Open PO/2026/004" }),
