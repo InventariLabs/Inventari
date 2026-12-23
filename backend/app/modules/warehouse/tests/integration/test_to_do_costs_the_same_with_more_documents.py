@@ -10,11 +10,12 @@ Three rounds and nine are answered with the same number of statements.
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
 import pytest
+import time_machine
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import update
@@ -317,6 +318,7 @@ def test_a_batch_nobody_recorded_is_covered_as_the_older_draft_is(
     org: Organization,
     user: User,
     places: dict[str, StorageLocation],
+    frozen_clock: time_machine.Traveller,
     batches: tuple[str | None, str | None],
     covers: list[str],
 ) -> None:
@@ -325,6 +327,8 @@ def test_a_batch_nobody_recorded_is_covered_as_the_older_draft_is(
     product = h.create_template(org, name='Rice', sku='RICE')
     post_on_shelf(client, headers, product, places['store'].id, '50')
     for number, batch in enumerate(batches):
+        # The held clock would tie the two, and either could be read as older.
+        frozen_clock.shift(timedelta(seconds=1))
         _draft_of_a_short_dispatch(
             db_session, org, user, product, places['store'], str(number), batch
         )

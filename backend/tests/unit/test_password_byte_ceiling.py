@@ -23,7 +23,9 @@ AT_THE_CEILING = 'Ą' * 34 + 'Aa1x'
 
 class TestPolicyByteCeiling:
     def test_the_policy_refuses_a_password_past_the_ceiling(self):
-        with pytest.raises(ValueError, match='72 bytes'):
+        with pytest.raises(
+            ValueError, match='at most 72 characters; an accented letter'
+        ):
             validate_password_policy(PAST_THE_CEILING)
 
     def test_the_policy_refuses_it_with_a_sentence_of_ours(self):
@@ -67,7 +69,7 @@ class TestHashPastTheCeiling:
         with pytest.raises(ValueError) as exc:
             get_password_hash(PAST_THE_CEILING)
         message = str(exc.value)
-        assert '72 bytes' in message
+        assert 'at most 72 characters; an accented letter' in message
         assert 'bcrypt' not in message.lower()
         assert 'truncate' not in message.lower()
 

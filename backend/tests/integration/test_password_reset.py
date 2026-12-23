@@ -462,7 +462,7 @@ class TestPasswordReset:
             json={'token': token, 'new_password': past_the_ceiling},
         )
         assert response.status_code == 422
-        assert 'bytes' in response.text
+        assert 'accented letter' in response.text
         assert 'bcrypt' not in response.text.lower()
         assert 'truncate' not in response.text.lower()
         assert (
@@ -631,7 +631,7 @@ class TestPasswordChangeHardening:
         )
 
         assert response.status_code == 422, response.text
-        assert 'bytes' in response.text
+        assert 'accented letter' in response.text
         assert 'bcrypt' not in response.text.lower()
         assert 'truncate' not in response.text.lower()
         assert (

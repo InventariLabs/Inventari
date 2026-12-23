@@ -328,7 +328,7 @@ class TestCreateAdminEnforcesThePasswordPolicy:
             )
 
         assert result.exit_code == 1
-        assert 'bytes' in result.output
+        assert 'accented letter' in result.output
         db.add.assert_not_called()
 
     def test_accepts_the_development_default(self):
