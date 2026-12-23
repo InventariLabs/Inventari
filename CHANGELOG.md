@@ -397,7 +397,8 @@ says what the release does rather than what changed since them.
   means; applying a correction asks for confirmation before stock moves; and a
   corrected document shows the quantity it now stands at, the change applied
   and a corrected mark, with each correction row naming its change and
-  resulting quantity.
+  resulting quantity. The reversal written by Undo is listed with its change
+  only, since it leaves the document's lines as filed.
 - Re-importing an edited export updates the records it names instead of adding
   their quantities a second time. Product import opens in Overwrite, which
   writes the row's columns — the quantity column as a stock correction
