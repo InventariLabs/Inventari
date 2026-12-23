@@ -251,6 +251,31 @@ class TestTheAccessWritesAreRecorded:
         assert creation['target_id'] != str(async_test_household.id)
         assert creation['snapshot']['invited_email'] == 'anna@example.com'
 
+    async def test_inviting_an_address_again_records_what_changed(
+        self,
+        real_async_client,
+        async_test_household,
+        admin,
+        sent,
+    ):
+        for role in ('user', 'manager'):
+            response = await real_async_client.post(
+                '/api/v1/organizations/my/invitation-code',
+                json={'email': 'anna@example.com', 'role': role},
+                headers=auth_headers_for(admin),
+            )
+            assert response.status_code == 200
+
+        entries = await _entries(real_async_client, admin, target_type='invitation')
+        by_action = {entry['action']: entry for entry in entries}
+        assert len(entries) == 2
+        update, creation = by_action['UPDATE'], by_action['CREATE']
+        assert update['target_id'] == creation['target_id']
+        assert update['snapshot']['before']['role'] == 'user'
+        assert update['snapshot']['after']['role'] == 'manager'
+        assert update['snapshot']['invited_email'] == 'anna@example.com'
+        assert response.json()['code'] not in str(entries)
+
     async def test_resending_an_invitation_is_recorded(
         self,
         real_async_client,

@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Inviting an address that already has an unused invitation renews that
+  invitation instead of adding a second one beside it. The link stays the same,
+  the role is the one chosen last, and the seven days start again.
 - The exported item sheet heads the column of an opened package **Opened**, in
   the reader's language, as the screens name it. It was headed "Custom:
   opened", as if it were a field a person had added.

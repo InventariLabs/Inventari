@@ -7,6 +7,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
+from app.core.db_utils import acquire_advisory_lock
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
 from app.core.exceptions import (
     CodedConflictError,
@@ -171,12 +172,13 @@ async def create_invitation_code(
     role_id: UUID | None = None,
     invited_email: str | None = None,
 ) -> dict[str, Any]:
-    """Mint one invitation, for one address.
+    """Issue the one invitation an address holds.
 
-    Every call issues a new code. A code names a recipient, so handing back a
-    live code for the same ``(role, role_id)`` pair to a second caller would
-    send one person the invitation meant for another, bound to that other
-    person's address.
+    An unspent invitation to the same address is renewed: its code stays, so a
+    link already passed on keeps working, and it takes the role asked for now.
+    An expired one counts, because resending would revive it beside a new one.
+    ``before`` in the result is what the renewed row said, ``None`` for a new
+    invitation.
     """
     await _refuse_admin_level_from_custom_role(db, user_id, role)
     role_label = role
@@ -192,33 +194,57 @@ async def create_invitation_code(
         role_label = custom_role.name
 
     now = datetime.now(UTC)
-    code = _gen_invite_code()
-    while await db.scalar(
-        select(OrganizationInvitation).where(OrganizationInvitation.code == code)
-    ):
-        code = _gen_invite_code()
+    invitation = None
+    if invited_email is not None:
+        address = invited_email.lower()
+        await acquire_advisory_lock(db, f'invitation:{organization_id}:{address}')
+        invitation = await db.scalar(
+            select(OrganizationInvitation)
+            .where(
+                OrganizationInvitation.organization_id == organization_id,
+                func.lower(OrganizationInvitation.invited_email) == address,
+                OrganizationInvitation.is_used == False,
+                OrganizationInvitation.revoked_at.is_(None),
+            )
+            .order_by(OrganizationInvitation.created_at.desc())
+            .limit(1)
+            .with_for_update()
+        )
 
-    invitation = OrganizationInvitation(
-        organization_id=organization_id,
-        code=code,
-        created_by=user_id,
-        expires_at=now + INVITE_TTL,
-        role=role,
-        role_id=role_id,
-        invited_email=invited_email,
-    )
-    db.add(invitation)
+    before = None
+    if invitation is None:
+        code = _gen_invite_code()
+        while await db.scalar(
+            select(OrganizationInvitation).where(OrganizationInvitation.code == code)
+        ):
+            code = _gen_invite_code()
+        invitation = OrganizationInvitation(
+            organization_id=organization_id, code=code, invited_email=invited_email
+        )
+        db.add(invitation)
+    else:
+        before = {
+            'expires_at': invitation.expires_at.isoformat(),
+            'role': await invitation_role_label_async(db, invitation),
+        }
+    invitation.created_by = user_id
+    # The list is ordered by it, and mail older than it is not this issue's.
+    invitation.created_at = now
+    invitation.expires_at = now + INVITE_TTL
+    invitation.role = role
+    invitation.role_id = role_id
     await db.flush()
     return {
         # Not in the public response: the entry in the log points at this row,
         # and not at the organization.
         'id': invitation.id,
-        'code': code,
+        'before': before,
+        'code': invitation.code,
         'expires_at': invitation.expires_at.isoformat(),
         'role': role,
         'role_id': str(role_id) if role_id else None,
         'role_label': role_label,
-        'invited_email': invited_email,
+        'invited_email': invitation.invited_email,
     }
 
 
