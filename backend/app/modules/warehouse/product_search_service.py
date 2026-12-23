@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import ItemDTO, ProductTemplateDTO
+from app.core.contracts import DrawQuestionDTO, ItemDTO, ProductTemplateDTO
 from app.core.public_api import core_api
 
 from ._types import ProductHit, StockHit
@@ -331,11 +331,39 @@ async def _apply_shelf_claims_async(
         offered = min(available, claimable[key])
         claimable[key] -= offered
         row['available_quantity'] = offered
-    return [
+    bookable = [
         row
         for row in kept
         if row['available_quantity'] is None or row['available_quantity'] > 0
     ]
+    await _state_what_a_summed_row_draws_async(db, org_id, bookable)
+    return bookable
+
+
+async def _state_what_a_summed_row_draws_async(
+    db: AsyncSession, org_id: UUID, rows: list[StockHit]
+) -> None:
+    """Put on each summed row all a write-off of it can take.
+
+    That draw takes the free undated stock, which is more than the row offers
+    while a hold on dated stock comes out of the shelf's pool.
+    """
+    summed = [r for r in rows if r['merged'] and r['product_template_id']]
+    free = await core_api.stock.free_for_draws_async(
+        db,
+        org_id,
+        [
+            DrawQuestionDTO(
+                product_template_id=UUID(r['product_template_id']),
+                storage_location_id=UUID(r['location_id']),
+                any_owner=True,
+                undated=True,
+            )
+            for r in summed
+        ],
+    )
+    for row, quantity in zip(summed, free, strict=True):
+        row['undated_quantity'] = quantity
 
 
 def _state_what_the_shelf_holds(

@@ -90358,6 +90358,17 @@
             ],
             "title": "Batchless Quantity"
           },
+          "undated_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undated Quantity"
+          },
           "expiry_date": {
             "anyOf": [
               {

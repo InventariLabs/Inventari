@@ -469,6 +469,12 @@ describe("DocumentLinesEditor — the stock figure under a picked row", () => {
   });
   const loose = row({ available_quantity: 4, batchless_quantity: 7 });
   const summed = row({ available_quantity: 16, merged: true });
+  // A hold on dated stock leaves the row offering less than its draw takes.
+  const trimmed = row({
+    available_quantity: 8,
+    merged: true,
+    undated_quantity: 16,
+  });
 
   it.each([
     ["a batch on a dispatch", "OUT", batch, 4, "with number L-1: 5 kg", false],
@@ -487,6 +493,14 @@ describe("DocumentLinesEditor — the stock figure under a picked row", () => {
       20,
       "More than this line can take at Rack A (16 kg)",
       true,
+    ],
+    [
+      "a summed row offering less than its undated stock, written off",
+      "SCRAP",
+      trimmed,
+      12,
+      "Available to this line at Rack A: 16 kg",
+      false,
     ],
     [
       "a batchless record written off",

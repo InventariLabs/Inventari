@@ -15,6 +15,8 @@ export interface LineItemProduct {
   shelf_quantity?: number | string | null;
   lot_quantity?: number | string | null;
   batchless_quantity?: number | string | null;
+  /** A summed row only: all a write-off of it can take. */
+  undated_quantity?: number | string | null;
   /** What makes two rows of one product on one shelf two rows. */
   expiry_date?: string | null;
   serial_number?: string | null;

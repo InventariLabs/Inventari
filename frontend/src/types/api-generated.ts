@@ -27718,6 +27718,8 @@ export interface components {
             lot_quantity?: string | null;
             /** Batchless Quantity */
             batchless_quantity?: string | null;
+            /** Undated Quantity */
+            undated_quantity?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
             /** Serial Number */

@@ -27,6 +27,7 @@ from sqlalchemy import (
     Numeric,
     Row,
     Select,
+    and_,
     column,
     exists,
     func,
@@ -324,6 +325,11 @@ def _lasting(records: Sequence[_Candidate], expires_from: date) -> list[_Candida
     ]
 
 
+def _is_undated() -> ColumnElement[bool]:
+    """No expiry date and no serial: nothing tells such a record apart."""
+    return and_(Item.expiry_date.is_(None), Item.serial_number.is_(None))
+
+
 def _narrow_to_kind[QueryT: Select[Any]](
     candidates: QueryT,
     *,
@@ -333,10 +339,7 @@ def _narrow_to_kind[QueryT: Select[Any]](
 ) -> QueryT:
     """Narrow a draw to its named batch, batchless stock or undated stock."""
     if undated:
-        candidates = candidates.where(
-            Item.expiry_date.is_(None),
-            Item.serial_number.is_(None),
-        )
+        candidates = candidates.where(_is_undated())
     if lot_id is not None or batchless:
         candidates = candidates.where(
             Item.lot_id.is_(None)
@@ -593,6 +596,7 @@ async def _records_of_products_async(
             Item.owner_id,
             Item.quantity,
             earliest_lot_date(Item.effective_expiry_date).label('expiry_date'),
+            _is_undated().label('undated'),
         )
         .outerjoin(StockLot, Item.lot_id == StockLot.id)
         .where(
@@ -622,6 +626,7 @@ def _free_for(
         if (shelves is None or record.storage_location_id in shelves)
         and record.storage_location_id not in asked.excluding_shelves
         and (asked.lot_id is None or record.lot_id == asked.lot_id)
+        and (not asked.undated or record.undated)
     ]
     left = _free_to_draw(records, held)
     if asked.expires_from is not None:

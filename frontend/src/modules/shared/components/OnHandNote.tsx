@@ -63,6 +63,7 @@ type StockRow = Parameters<typeof onHandOf>[0] & {
   shelf_quantity?: number | string | null;
   lot_quantity?: number | string | null;
   batchless_quantity?: number | string | null;
+  undated_quantity?: number | string | null;
 };
 
 /**
@@ -70,7 +71,8 @@ type StockRow = Parameters<typeof onHandOf>[0] & {
  * records, by the rules of its posting. The line takes the whole batch it
  * names. Without one a dispatch takes all of the product on the shelf; a
  * write-off does so only for a product code (``named`` false), and otherwise
- * keeps to the undated stock of a summed row or to the batchless stock.
+ * keeps to the free undated stock behind a summed row or to the batchless
+ * stock.
  */
 export function onHandDrawn(
   hit: StockRow,
@@ -86,7 +88,8 @@ export function onHandDrawn(
   }
   const shelf = Number(hit.shelf_quantity ?? own.quantity);
   let quantity = shelf;
-  if (writeOff && hit.merged) quantity = own.quantity;
+  if (writeOff && hit.merged)
+    quantity = Number(hit.undated_quantity ?? own.quantity);
   else if (writeOff && named)
     quantity = Number(hit.batchless_quantity ?? own.quantity);
   return { ...own, quantity, ...(quantity < shelf ? { part: true } : {}) };

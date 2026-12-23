@@ -70,6 +70,9 @@ class ProductSearchResult(BaseModel):
     shelf_quantity: Decimal | None = None
     lot_quantity: Decimal | None = None
     batchless_quantity: Decimal | None = None
+    #: A summed row only: the free stock with no best-before and no serial,
+    #: all a write-off of the row can take.
+    undated_quantity: Decimal | None = None
     #: What makes two rows of one product on one shelf two rows: the records
     #: differ by their best-before or their serial, and the reader sees it.
     expiry_date: date | None = None

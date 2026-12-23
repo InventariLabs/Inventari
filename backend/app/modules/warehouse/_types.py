@@ -182,6 +182,7 @@ class StockHit(ProductHit):
     shelf_quantity: NotRequired[Decimal]
     lot_quantity: NotRequired[Decimal]
     batchless_quantity: NotRequired[Decimal]
+    undated_quantity: NotRequired[Decimal]
 
 
 class UnstockedRow(TypedDict):
