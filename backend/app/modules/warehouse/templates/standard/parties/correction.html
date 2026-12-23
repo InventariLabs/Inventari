@@ -1,16 +1,16 @@
 <div class="info-block">
   <h3>{{ labels.corrected_document }}</h3>
-  {% if corrected_doc_number or document.external_reference or document.notes %}
+  {% if corrected_doc_number or printed_reference or document.notes %}
   {% if corrected_doc_number %}
   <div class="info-row">
     <span class="info-label">{{ labels.reference }}:</span>
     <span class="info-value">{{ corrected_doc_number }}</span>
   </div>
   {% endif %}
-  {% if document.external_reference %}
+  {% if printed_reference %}
   <div class="info-row">
     <span class="info-label">{{ labels.reference }}:</span>
-    <span class="info-value">{{ document.external_reference }}</span>
+    <span class="info-value">{{ printed_reference }}</span>
   </div>
   {% endif %}
   {% if document.notes %}

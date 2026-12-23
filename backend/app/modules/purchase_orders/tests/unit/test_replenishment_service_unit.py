@@ -121,12 +121,14 @@ class _FakeDB:
         self,
         db: Any,
         org_id: UUID,
-        product_template_id: UUID | None = None,
+        product_template_ids: list[UUID] | None = None,
         **_: Any,
     ) -> list[Any]:
-        if product_template_id is None:
-            return []
-        return self._by_template.get(product_template_id, [])
+        return [
+            SimpleNamespace(**vars(quant), product_template_id=template_id)
+            for template_id in product_template_ids or []
+            for quant in self._by_template.get(template_id, [])
+        ]
 
 
 @pytest.mark.unit

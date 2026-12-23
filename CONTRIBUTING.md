@@ -205,6 +205,7 @@ own):
 ```bash
 python3 scripts/select-tests.py         # the plan: each test and why
 python3 scripts/select-tests.py --run   # the plan, run on your stack
+python3 scripts/select-tests.py --round # a bounded set, never the whole backend
 ```
 
 A change inside a module picks that module's tests and the ones that import or
@@ -219,6 +220,13 @@ catalogs. The setup registers no module: a test that reads a module's
 registration imports its `module.ts`. The selection is a shortcut for the
 rounds before a push, not the gate: it can miss a test, and the full suite
 still runs once.
+
+With `--round`, a change that would run the whole suite runs a bounded set
+instead: the changed tests, the tests of the changed modules, the tests that
+name or closely import a changed file, the ones that read the repository, and
+for a migration or a model the tests of the schema. The plan says that it was
+narrowed and what it leaves out. Only Vitest's own configuration still runs
+every frontend test.
 
 The pre-commit hook installs with `make setup-hooks`. On a commit it runs each
 check that watches one of the staged files, and each **checks** the whole tree

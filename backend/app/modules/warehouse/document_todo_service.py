@@ -41,6 +41,7 @@ the reader to the screen where the decision is taken.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterable
 from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any, Literal, cast
@@ -95,16 +96,15 @@ def _next_action(doc: Document) -> NextAction:
     return 'receive' if dt.is_receipt(doc.type) else 'pick'
 
 
-async def _holder_name_async(
-    db: AsyncSession, org_id: UUID, user_id: UUID | None
-) -> str | None:
-    """The holder's display name, as a colleague reads it."""
-    if user_id is None:
-        return None
-    holder = await core_api.users.get_async(db, org_id, user_id)
-    if holder is None:
-        return None
-    return holder.full_name or holder.email or None
+async def _holder_names_async(
+    db: AsyncSession, org_id: UUID, sessions: Iterable[WmsPickSession]
+) -> dict[UUID, str | None]:
+    """Display names of the people holding these sessions, as a colleague reads them."""
+    holders = {s.assigned_to for s in sessions if s.assigned_to is not None}
+    return {
+        holder.id: holder.full_name or holder.email or None
+        for holder in await core_api.users.get_by_ids_async(db, org_id, list(holders))
+    }
 
 
 async def _sessions_by_document_async(
@@ -231,7 +231,16 @@ async def work_stage_updates_async(
     packed_by_document = await _packing_by_document_async(db, org_id, doc_ids)
 
     updates: dict[UUID, WorkStage] = {}
-    holder_names: dict[UUID, str | None] = {}
+    holder_names = await _holder_names_async(
+        db,
+        org_id,
+        (
+            session
+            for sessions in sessions_by_document.values()
+            for session in sessions
+            if session.status in _OPEN_SESSION_STATUSES
+        ),
+    )
     for doc in documents:
         sessions = sessions_by_document.get(doc.id, [])
         open_sessions = [
@@ -239,10 +248,6 @@ async def work_stage_updates_async(
         ]
         if open_sessions:
             holder_id = open_sessions[-1].assigned_to
-            if holder_id is not None and holder_id not in holder_names:
-                holder_names[holder_id] = await _holder_name_async(
-                    db, org_id, holder_id
-                )
             updates[doc.id] = {
                 'work_stage': 'in_progress',
                 'next_action': 'resume',

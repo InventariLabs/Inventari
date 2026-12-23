@@ -392,6 +392,8 @@ class DocumentLineSchema(BaseModel):
     #: The part of ``done_quantity`` that is booked but held back — see
     #: ``DocumentLine.held_quantity``.
     held_quantity: Decimal
+    #: The part of ``done_quantity`` a picker confirmed without scanning it.
+    unscanned_quantity: Decimal = Decimal('0')
     #: What a return of this line can still take back: ``done_quantity`` less
     #: what corrections and returns, drafts included, already took, and — on
     #: a receipt — no more than the line's record holds less what those

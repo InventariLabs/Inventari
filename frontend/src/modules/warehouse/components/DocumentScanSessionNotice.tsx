@@ -263,7 +263,9 @@ function FinishedScanNotice({
     kind === "receiving"
       ? t("scanSession.finishedReceiving")
       : packed
-        ? t("scanSession.finishedPacking")
+        ? t("scanSession.finishedPacking", {
+            action: t("scanSession.complete"),
+          })
         : t("scanSession.finishedPicking");
   return (
     <div

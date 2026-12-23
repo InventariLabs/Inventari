@@ -11,19 +11,22 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, SQLColumnExpression, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import DrawQuestionDTO
 from app.core.cursor import KeysetCursor
 from app.core.db_utils import escape_ilike
 from app.core.keyset import read_page_after
 from app.core.public_api import core_api
+from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._customer import asked_of
 from ._invoice import failed_records
 from ._reserve import (
     available_for,
     dispatch_location,
-    read_documents,
-    reserved_by_line,
+    document_reads,
+    line_quantities,
 )
+from ._shelf_life import expires_from_many
 from ._state import (
     OrderMoney,
     in_organization_currency,
@@ -180,6 +183,85 @@ def _awaited(order: SalesOrder) -> list[PromiseOut]:
     return [p for line in order.lines for p in line_promises(order, line)]
 
 
+async def _held_by_line(
+    db: AsyncSession,
+    org_id: UUID,
+    orders: Sequence[SalesOrder],
+    document_ids: list[UUID],
+) -> dict[UUID, Decimal]:
+    """What each order line holds: on its documents, or as the line last recorded
+    for an order that has none.
+    """
+
+    rows = await warehouse_api.list_document_lines_async(db, org_id, document_ids)
+    held: dict[UUID, Decimal] = {}
+    for order in orders:
+        if order.documents:
+            linked = {link.document_id for link in order.documents}
+            reserved, _ = line_quantities(r for r in rows if r.document_id in linked)
+            held.update(reserved)
+        else:
+            held.update({line.id: line.quantity_reserved for line in order.lines})
+    return held
+
+
+def _lacks(order: SalesOrder, held_by_line: dict[UUID, Decimal]) -> bool:
+    return any(
+        line.quantity - line.quantity_delivered - held_by_line.get(line.id, ZERO) > ZERO
+        for line in stock_lines(order)
+    )
+
+
+async def _orders_with_goods(
+    db: AsyncSession,
+    org_id: UUID,
+    orders: Sequence[SalesOrder],
+    held_by_line: dict[UUID, Decimal],
+) -> set[UUID]:
+    """The waiting orders for which some line finds free goods in its place now:
+    ``available_for`` above zero, asked for all of them at once.
+    """
+
+    places: dict[UUID | None, UUID | None] = {}
+    lines: list[tuple[SalesOrder, SalesOrderLine, UUID, UUID | None]] = []
+    for order in orders:
+        chosen = order.dispatch_location_id
+        if chosen not in places:
+            places[chosen] = await dispatch_location(db, org_id, order)
+        for line in stock_lines(order):
+            held = held_by_line.get(line.id, ZERO)
+            if (
+                line.product_template_id is not None
+                and line.quantity - line.quantity_delivered - held > ZERO
+            ):
+                lines.append((order, line, line.product_template_id, places[chosen]))
+    floors = await expires_from_many(
+        db,
+        org_id,
+        [
+            (order.partner_id, product, line.promised_date or order.promised_date)
+            for order, line, product, _ in lines
+        ],
+    )
+    free = await core_api.stock.free_for_draws_async(
+        db,
+        org_id,
+        [
+            DrawQuestionDTO(
+                product_template_id=product,
+                storage_location_id=place,
+                expires_from=floor,
+            )
+            for (_, _, product, place), floor in zip(lines, floors, strict=True)
+        ],
+    )
+    return {
+        order.id
+        for (order, *_), quantity in zip(lines, free, strict=True)
+        if quantity > ZERO
+    }
+
+
 async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
     """What the open orders ask of a person, read from the orders and their WZs now.
 
@@ -205,55 +287,33 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
             )
         ).all()
     )
+    orders = [o for o in orders if shipping_state(o, today) != 'shipped']
+    # Every order's documents are read at once, then each order picks its own.
+    document_ids = [link.document_id for o in orders for link in o.documents]
+    states = await warehouse_api.get_document_states_async(db, org_id, document_ids)
+    held_by_line = await _held_by_line(db, org_id, orders, document_ids)
+    waiting = [o for o in orders if _lacks(o, held_by_line)]
+    arrived = await _orders_with_goods(db, org_id, waiting, held_by_line)
     work: list[Work] = []
     for order in orders:
-        if shipping_state(order, today) == 'shipped':
-            continue
         late = is_late(order, today)
-        reserved = await reserved_by_line(db, org_id, order)
-        held_by_line = (
-            reserved
-            if order.documents
-            else {line.id: line.quantity_reserved for line in order.lines}
-        )
         held = any(
             held_by_line.get(line.id, ZERO) > ZERO for line in stock_lines(order)
         )
-        waits = any(
-            line.quantity - line.quantity_delivered - held_by_line.get(line.id, ZERO)
-            > ZERO
-            for line in stock_lines(order)
-        )
+        waits = _lacks(order, held_by_line)
+        documents = document_reads(order, states)
         item = None
         if waits:
-            documents = await read_documents(db, org_id, order)
             sent_back = next((d for d in documents if d.blocks_reserving), None)
-            place = await dispatch_location(db, org_id, order)
-            arrived = False
-            for line in stock_lines(order):
-                if (
-                    await available_for(
-                        db,
-                        org_id,
-                        order,
-                        line,
-                        place,
-                        reserved=held_by_line.get(line.id, ZERO),
-                    )
-                    > ZERO
-                ):
-                    arrived = True
-                    break
             if sent_back is not None:
                 item = Work(order, 'sent_back', sent_back.document_id, sent_back.number)
-            elif arrived:
+            elif order.id in arrived:
                 item = Work(order, 'arrived')
             elif any(p.change for p in _awaited(order)):
                 item = Work(order, 'changed')
             elif not held:
                 item = Work(order, 'late' if late else 'waiting')
         if item is None and held:
-            documents = await read_documents(db, org_id, order)
             open_doc = next(
                 (
                     d

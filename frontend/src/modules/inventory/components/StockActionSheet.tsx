@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
   Plus,
   Minus,
@@ -24,11 +25,28 @@ import {
 } from "@/modules/shared/hooks/usePartialPackage";
 import { keepsUntil } from "@/module-sdk";
 import PartlyUsedSheet, { type LeftAmount } from "./PartlyUsedSheet";
+import { asksForRemoveAmount } from "../lib/removeAmount";
 import {
   partialPackageSentence,
   type PartialPackage,
   type PieceMeasure,
 } from "@/utils/partialPackage";
+
+/**
+ * Whether the remove dialog opens empty for this unit, so the button that opens
+ * it names no amount. A scan answer carries the unit as its symbol.
+ */
+const asksAmountIn = (unit: string) =>
+  asksForRemoveAmount({ uom: { symbol: unit } });
+
+/** The words of the button under the list. */
+function takeFirstLabel(t: TFunction<["labels", "common"]>, unit: string) {
+  return asksAmountIn(unit)
+    ? t("labels:stockActions.consumeAsk")
+    : t("labels:stockActions.consume", {
+        amount: formatQuantityLocalized(t, 1, unit),
+      });
+}
 
 interface Props {
   data: LabelScanView;
@@ -107,6 +125,9 @@ function StockItemRow({
     item.expiry_date && formatDate(item.expiry_date),
   ].filter(Boolean);
   const place = apart.length ? `${where} (${apart.join(", ")})` : where;
+  const consumeName = asksAmountIn(unit)
+    ? t("stockActions.consumeNamed", { location: place })
+    : t("stockActions.consume1Named", { amount: amount(1), location: place });
   return (
     <div className="bg-surface-card px-3 py-2.5 rounded-xl border border-border shadow-sm flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-[12rem] flex-1">
@@ -188,10 +209,7 @@ function StockItemRow({
           <Button
             type="button"
             onClick={() => onConsume(item.id)}
-            aria-label={t("stockActions.consume1Named", {
-              amount: amount(1),
-              location: place,
-            })}
+            aria-label={consumeName}
             variant="ghost"
             size="icon"
             className="rounded-md md:h-11 md:w-11 text-on-muted hover:bg-red-50 hover:text-red-500"
@@ -415,9 +433,7 @@ export default function StockActionSheet({
               className="w-full rounded-2xl font-semibold"
               leftIcon={<Minus size={20} />}
             >
-              {t("stockActions.consume", {
-                amount: formatQuantityLocalized(t, 1, unit),
-              })}
+              {takeFirstLabel(t, unit)}
             </Button>
           )}
 

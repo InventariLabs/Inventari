@@ -127,17 +127,7 @@ export default function ApiKeysPage() {
         <EmptyState
           icon={KeyRound}
           title={t("noKeys")}
-          // The list holds active keys only, so it is empty after the last
-          // one is revoked too: the screen says where that one went.
-          description={`${t("noKeysDescription")} ${t("table.revokedTrace")}`}
-          secondaryAction={
-            <Link
-              to="/settings/audit-log"
-              className="inline-flex min-h-6 items-center text-sm text-on-primary hover:underline"
-            >
-              {t("table.revokedTraceLink")}
-            </Link>
-          }
+          description={t("noKeysDescription")}
           primaryAction={
             canWrite ? (
               <EmptyStateAction
@@ -200,18 +190,22 @@ export default function ApiKeysPage() {
                       </div>
                       <div>
                         <p className="font-medium text-on-muted uppercase tracking-wide text-[10px] mb-0.5">
-                          {key.expires_at && isKeyExpired(key.expires_at)
-                            ? t("table.expiredOn")
-                            : t("table.expires")}
+                          {key.revoked_at
+                            ? t("table.revoked")
+                            : isKeyExpired(key.expires_at)
+                              ? t("table.expiredOn")
+                              : t("table.expires")}
                         </p>
                         <p>
-                          {key.expires_at
-                            ? formatDate(key.expires_at)
-                            : t("table.noExpiry")}
+                          {key.revoked_at
+                            ? formatDate(key.revoked_at)
+                            : key.expires_at
+                              ? formatDate(key.expires_at)
+                              : t("table.noExpiry")}
                         </p>
                       </div>
                     </div>
-                    {canWrite && (
+                    {canWrite && key.is_active && (
                       <Button
                         data-testid="api-key-revoke-btn"
                         aria-label={t("revokeNamed", { name: key.name })}
@@ -301,17 +295,21 @@ export default function ApiKeysPage() {
                           </td>
                           <td
                             className={
-                              isKeyExpired(key.expires_at)
+                              !key.is_active || isKeyExpired(key.expires_at)
                                 ? "px-3 py-3 text-on-muted"
                                 : "px-3 py-3 text-on-secondary"
                             }
                           >
-                            {key.expires_at
-                              ? formatDate(key.expires_at)
-                              : t("table.noExpiry")}
+                            {key.revoked_at
+                              ? t("table.revokedOn", {
+                                  date: formatDate(key.revoked_at),
+                                })
+                              : key.expires_at
+                                ? formatDate(key.expires_at)
+                                : t("table.noExpiry")}
                           </td>
                           <td className="px-3 py-3 text-right">
-                            {canWrite && (
+                            {canWrite && key.is_active && (
                               <Button
                                 data-testid="api-key-revoke-btn"
                                 aria-label={t("revokeNamed", {
@@ -341,9 +339,8 @@ export default function ApiKeysPage() {
             }
           />
 
-          {/* The list holds active keys only, so a status column could say
-              one thing and a revoked key vanished without a word. The trace
-              lives in one place, and the screen says where. */}
+          {/* The list says a key is revoked and when; who revoked it is in the
+              audit log, and the screen says so. */}
           <p className="text-xs text-on-muted">
             {t("table.revokedTrace")}{" "}
             <Link

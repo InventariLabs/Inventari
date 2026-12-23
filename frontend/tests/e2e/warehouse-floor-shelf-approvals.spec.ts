@@ -458,7 +458,7 @@ test.describe("Floor shelf card — picking", () => {
     await expect(
       sheet.getByRole("button", { name: "Scan tracking number" }),
     ).toBeVisible();
-    await sheet.getByRole("button", { name: "Complete and book" }).click();
+    await sheet.getByRole("button", { name: "Complete and post stock" }).click();
 
     // The pick is on the document: the line is done and the unit it took is
     // still held on the shelf the card named, until the order ships.
@@ -531,7 +531,7 @@ test.describe("Floor shelf card — picking", () => {
 
     await expect(sheet.getByText("Picking complete")).toBeVisible();
     await expect(sheet.getByText("2 of 2 lines picked")).toBeVisible();
-    await sheet.getByRole("button", { name: "Complete and book" }).click();
+    await sheet.getByRole("button", { name: "Complete and post stock" }).click();
     await expect.poll(() => lineStates(docId)).toEqual(["DONE", "DONE"]);
   });
 });

@@ -30,6 +30,7 @@ _OWN_COLUMNS = frozenset(
         'quantity',
         'expected_quantity',
         'done_quantity',
+        'unscanned_quantity',
         'batch_number',
         'discrepancy_code',
         'discrepancy_reason',
@@ -50,6 +51,8 @@ async def insert_sibling_lines_async(
     from *line* as it stands when this is called. The siblings are placed
     directly after *line*, in the order given, and the document's lines are
     renumbered in that order. The caller has already written *line* itself.
+    What was confirmed without a scan is shared out over the parts by what
+    each did, the last ones first, so the parts add up to what the line said.
     """
     columns = [
         column.key
@@ -73,6 +76,11 @@ async def insert_sibling_lines_async(
         compute_line_values(clone)
         db.add(clone)
         clones.append(clone)
+    unscanned = line.unscanned_quantity or Decimal('0')
+    if unscanned:
+        for part in reversed([line, *clones]):
+            part.unscanned_quantity = min(unscanned, part.done_quantity or Decimal('0'))
+            unscanned -= part.unscanned_quantity
     ordered: list[DocumentLine] = []
     for sibling in existing:
         ordered.append(sibling)

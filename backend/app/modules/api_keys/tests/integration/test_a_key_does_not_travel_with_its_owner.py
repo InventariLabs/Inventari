@@ -193,10 +193,15 @@ class TestTheRefusalOutlivesTheRequestItEnds:
         assert await _resolve_api_key(real_async_db_session, raw) is None
         await real_async_db_session.rollback()
 
-        active = await real_async_db_session.scalar(
-            select(ApiKey.is_active).where(ApiKey.user_id == owner_id)
-        )
+        active, revoked_at = (
+            await real_async_db_session.execute(
+                select(ApiKey.is_active, ApiKey.revoked_at).where(
+                    ApiKey.user_id == owner_id
+                )
+            )
+        ).one()
         assert active is False
+        assert revoked_at is not None
 
     async def test_it_commits_nothing_the_request_has_not_finished(
         self, real_async_db_session: AsyncSession, home_org: Organization

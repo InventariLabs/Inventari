@@ -157,7 +157,7 @@ and the static assets the frontend serves.
 | `yarl` | 1.25.1 | Apache-2.0 |  |
 | `zopfli` | 0.4.3 | Apache-2.0 |  |
 
-## Frontend production bundle (304 packages)
+## Frontend production bundle (303 packages)
 
 | Package | Version | Licence | Note |
 |---|---|---|---|
@@ -265,7 +265,6 @@ and the static assets the frontend serves.
 | `comma-separated-tokens` | 2.0.3 | MIT |  |
 | `commander` | 4.1.1 | MIT |  |
 | `cookie` | 1.1.1 | MIT |  |
-| `cssesc` | 3.0.0 | MIT |  |
 | `csstype` | 3.2.3 | MIT |  |
 | `d3-array` | 3.2.4 | ISC |  |
 | `d3-color` | 3.1.0 | ISC |  |
@@ -293,7 +292,7 @@ and the static assets the frontend serves.
 | `es-errors` | 1.3.0 | MIT |  |
 | `es-object-atoms` | 1.1.2 | MIT |  |
 | `es-set-tostringtag` | 2.1.0 | MIT |  |
-| `es-toolkit` | 1.52.0 | MIT |  |
+| `es-toolkit` | 1.54.0 | MIT |  |
 | `estree-util-is-identifier-name` | 3.0.0 | MIT |  |
 | `eventemitter3` | 5.0.4 | MIT |  |
 | `extend` | 3.0.2 | MIT |  |
@@ -396,7 +395,7 @@ and the static assets the frontend serves.
 | `postcss-js` | 4.1.0 | MIT |  |
 | `postcss-load-config` | 6.0.1 | MIT |  |
 | `postcss-nested` | 6.2.0 | MIT |  |
-| `postcss-selector-parser` | 6.1.5 | MIT |  |
+| `postcss-selector-parser` | 6.1.6 | MIT |  |
 | `postcss-value-parser` | 4.2.0 | MIT |  |
 | `property-information` | 7.2.0 | MIT |  |
 | `proxy-from-env` | 2.1.0 | MIT |  |

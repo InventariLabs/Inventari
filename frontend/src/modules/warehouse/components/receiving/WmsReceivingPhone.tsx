@@ -35,6 +35,7 @@ import { shelfConfirmationState } from "../ShelfConfirmation";
 import ScanRefusal from "../ScanRefusal";
 import { readSessionJson, writeSessionJson } from "@/lib/localStorage";
 import { buzzRefusal } from "../refusalBuzz";
+import { useScanRefusal } from "@/modules/warehouse/hooks/useScanRefusal";
 import { receivingRefusal } from "./announceScanResult";
 import { takePendingScans } from "./pendingFirstCount";
 import {
@@ -1006,8 +1007,10 @@ export default function WmsReceivingPhone({
   latest.current = { lines, onScan };
   // The codes the server did not record, until they are read again.
   const [unrecorded, setUnrecorded] = useState<string[]>([]);
-  // What the last refused scan said, until the next scan answers.
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useScanRefusal(
+    lines,
+    (ln) => ln.received_quantity,
+  );
 
   const line = currentLine(lines, chosenId);
   const open = lines.filter((ln) => ln.status === "pending");

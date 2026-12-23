@@ -1,16 +1,16 @@
 <div class="info-block">
   <h3>{{ labels.document_details }}</h3>
-  {% if printed_reference or document.scheduled_date or source_location or target_location %}
+  {% if printed_reference or planned_date or source_location or target_location %}
   {% if printed_reference %}
   <div class="info-row">
     <span class="info-label">{{ labels.reference }}:</span>
     <span class="info-value">{{ printed_reference }}</span>
   </div>
   {% endif %}
-  {% if document.scheduled_date %}
+  {% if planned_date %}
   <div class="info-row">
     <span class="info-label">{{ labels.scheduled }}:</span>
-    <span class="info-value">{{ document.scheduled_date }}</span>
+    <span class="info-value">{{ planned_date }}</span>
   </div>
   {% endif %}
   {% if source_location %}
@@ -30,8 +30,9 @@
   {% endif %}
 </div>
 
-{# A count has no counterparty: the block above already names its place. #}
-{% if not is_adjustment %}
+{# A count, a write-off and a move have no counterparty: the block above
+   already names their places. #}
+{% if not (is_adjustment or is_scrap or (is_transfer and not partner)) %}
 <div class="info-block">
   {% if is_external_in %}
   <h3>{{ labels.supplier }}</h3>

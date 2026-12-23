@@ -142,6 +142,7 @@
   "stockActions": {
     "inStock": "В наличии",
     "consume": "Списать {{amount}} (сначала открытая упаковка)",
+    "consumeAsk": "Списать (сначала открытая упаковка)",
     "viewDetails": "Все сведения",
     "firstExpiry": "Ближайший срок годности: {{date}}",
     "outOfStock": "Нет в наличии",
@@ -166,6 +167,7 @@
     "markOpened": "Отметить как вскрытый",
     "finished": "Израсходован",
     "consume1Named": "Списать {{amount}} из места «{{location}}»",
+    "consumeNamed": "Списать из места «{{location}}»",
     "add1Named": "Добавить {{amount}} в место «{{location}}»"
   },
   "assignLabel": "Назначить этикетку",

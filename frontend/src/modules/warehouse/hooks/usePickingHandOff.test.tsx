@@ -16,7 +16,7 @@ function List({ onLeave }: { onLeave: () => void }) {
   return (
     <>
       <button onClick={() => handOff.onClose(true, { carrier: "DHL" }, "d1")}>
-        Complete and book
+        Complete and post stock
       </button>
       <button onClick={() => handOff.onClose(false)}>Close</button>
       <button
@@ -79,7 +79,7 @@ describe("a one-document picking session started from a list", () => {
     const { onLeave, complete } = renderApp();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete and book" }),
+      screen.getByRole("button", { name: "Complete and post stock" }),
     );
 
     expect(onLeave).toHaveBeenCalledOnce();
@@ -96,7 +96,7 @@ describe("a one-document picking session started from a list", () => {
     const { complete } = renderApp("COMPLETED");
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete and book" }),
+      screen.getByRole("button", { name: "Complete and post stock" }),
     );
 
     expect(

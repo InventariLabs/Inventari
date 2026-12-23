@@ -2,7 +2,7 @@
 
 import uuid
 from calendar import monthrange
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 import pytest
@@ -773,3 +773,78 @@ class TestInventoryPeriodClosure:
         )
 
         assert resp.status_code == status.HTTP_409_CONFLICT, resp.text
+
+
+def _a_posted_issue_of_last_month(
+    client: TestClient,
+    headers: dict[str, str],
+    item: Item,
+    source: StorageLocation,
+) -> tuple[str, date]:
+    """A completed internal issue dated last month, and that date."""
+    last_month = date.today().replace(day=1) - timedelta(days=1)
+    document = create_document(
+        client,
+        headers,
+        {
+            'type': 'INTERNAL_OUT',
+            'source_location_id': str(source.id),
+            'scheduled_date': last_month.isoformat(),
+            'lines': [{'item_id': str(item.id), 'expected_quantity': 1}],
+        },
+    )
+    confirm_document(client, headers, document['id'])
+    complete_document(client, headers, document['id'])
+    return str(document['id']), last_month
+
+
+def _close(client: TestClient, headers: dict[str, str], day: date) -> None:
+    closed = client.post(
+        f'/api/v1/warehouse/periods/{day.year}/{day.month}/close', headers=headers
+    )
+    assert closed.status_code == status.HTTP_200_OK, closed.text
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize('closed', [False, True])
+def test_a_copy_takes_today_only_when_the_originals_month_is_closed(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_stock_item: Item,
+    doc_source_location: StorageLocation,
+    closed: bool,
+) -> None:
+    original_id, last_month = _a_posted_issue_of_last_month(
+        client, doc_auth_headers, doc_stock_item, doc_source_location
+    )
+    if closed:
+        _close(client, doc_auth_headers, last_month)
+
+    copy = client.post(f'{DOCUMENTS}/{original_id}/duplicate', headers=doc_auth_headers)
+
+    assert copy.status_code == status.HTTP_201_CREATED, copy.text
+    expected = date.today() if closed else last_month
+    assert copy.json()['scheduled_date'] == expected.isoformat()
+
+
+@pytest.mark.integration
+def test_a_copy_refused_in_a_closed_current_month_asks_for_no_new_date(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_stock_item: Item,
+    doc_source_location: StorageLocation,
+) -> None:
+    original_id, last_month = _a_posted_issue_of_last_month(
+        client, doc_auth_headers, doc_stock_item, doc_source_location
+    )
+    _close(client, doc_auth_headers, last_month)
+    _close(client, doc_auth_headers, date.today())
+
+    refused = client.post(
+        f'{DOCUMENTS}/{original_id}/duplicate', headers=doc_auth_headers
+    )
+
+    assert refused.status_code == status.HTTP_409_CONFLICT, refused.text
+    message = refused.json()['detail']['message']
+    assert 'Change the document date' not in message
+    assert 'reopen' in message

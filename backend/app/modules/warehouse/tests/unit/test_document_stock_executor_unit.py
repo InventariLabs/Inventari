@@ -114,6 +114,7 @@ def _patch_core_api(mock_core: MagicMock) -> ExitStack:
     mock_core.locations.get_with_type_async = AsyncMock(return_value=None)
     # The planner also resolves shelf names for the lines it decides about.
     mock_core.locations.get_async = AsyncMock(return_value=None)
+    mock_core.locations.get_many_async = AsyncMock(return_value={})
     # The planner resolves the product name behind a template match even
     # when the line only tops a row up — a read that path otherwise skips.
     # Default to None unless the test stubbed the attribute
