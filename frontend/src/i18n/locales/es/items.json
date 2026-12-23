@@ -404,6 +404,8 @@
     "internalCodeHint": "Un código que empieza por 20 es un código interno. Solo vale dentro de la empresa que lo asignó: los productos que revenden otros comercios necesitan un código registrado para la venta.",
     "sku": "SKU",
     "serial_number": "Número de serie",
+    "lot_name": "Lote",
+    "lotUnclearHint": "El código no muestra dónde termina el número de lote, así que no se ha rellenado. Escríbalo según el envase.",
     "purchasePricePer": "Precio de compra por 1 {{unit}}",
     "purchasePriceUnitHint": "No es el importe pagado por toda la cantidad.",
     "purchasePriceCurrencyHint": "El precio guardado está en {{stored}}. Un precio introducido aquí se guarda en {{current}}: los importes no se convierten.",
@@ -709,5 +711,11 @@
     "frozenExpiryHint_one": "Propuesta según lo que dura congelado: {{count}} día. Vacía, se queda la fecha actual.",
     "frozenExpiryHint_other": "Propuesta según lo que dura congelado: {{count}} días. Vacía, se queda la fecha actual."
   },
-  "loadFailed": "No se pudieron cargar los productos."
+  "loadFailed": "No se pudieron cargar los productos.",
+  "lotDate": {
+    "title": "¿Qué fecha de caducidad es la correcta?",
+    "message": "El lote {{lot}} de {{product}} ya consta con la fecha de caducidad {{known}}. La mercancía nueva indica {{stated}}. El lote llevará la fecha que elijas.",
+    "keep": "Mantener {{date}}",
+    "change": "Cambiar a {{date}}"
+  }
 }

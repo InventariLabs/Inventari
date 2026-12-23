@@ -71,6 +71,7 @@
     "storage": "Esto es una ubicación: {{name}}",
     "document": "Esto es el documento {{name}}",
     "description": "Esta pantalla gestiona otro tipo de código.",
+    "formKept": "El formulario se ha dejado como estaba.",
     "action": "Abrir"
   },
   "torchOn": "Encender la linterna",

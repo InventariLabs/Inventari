@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Item } from "@/types";
@@ -125,6 +125,37 @@ describe("QuickAddModal — what its buttons and children do", () => {
     mocks.hookOnSuccess?.(saved);
     expect(onSuccess).toHaveBeenCalledWith(saved);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("asks which date is right for a known lot, and passes the answer on", async () => {
+    const answerLotDate = vi.fn();
+    const dismissLotDate = vi.fn();
+    hookState({
+      lotDateConflict: {
+        lineId: "",
+        lineNumber: 0,
+        product: "Jam",
+        lotName: "AB12",
+        known: "2027-10-01",
+        stated: "2027-12-31",
+      },
+      answerLotDate,
+      dismissLotDate,
+    });
+    const user = userEvent.setup();
+    open();
+
+    const question = await screen.findByRole("dialog", {
+      name: "Which expiry date is right?",
+    });
+    await user.click(within(question).getByRole("button", { name: /^Keep/ }));
+    expect(answerLotDate).toHaveBeenLastCalledWith("2027-10-01", "2027-12-31");
+    await user.click(
+      within(question).getByRole("button", { name: /^Change to/ }),
+    );
+    expect(answerLotDate).toHaveBeenLastCalledWith("2027-12-31", "2027-10-01");
+    await user.click(within(question).getByRole("button", { name: "Cancel" }));
+    expect(dismissLotDate).toHaveBeenCalledTimes(1);
   });
 
   it("switches to the camera tab and back from it", async () => {

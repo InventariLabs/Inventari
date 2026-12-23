@@ -458,6 +458,22 @@ async def _lock_record_group_async(db: AsyncSession, org_id: UUID, item: Item) -
     )
 
 
+async def _named_lot_id_async(
+    db: AsyncSession,
+    org_id: UUID,
+    template: ProductTemplate,
+    lot_name: str,
+    item_data: dict[str, Any],
+) -> UUID:
+    """The product's batch of this name, opened with the record's date if new."""
+    from app.services._stock_lot_ops import get_or_create_lot_async
+
+    lot = await get_or_create_lot_async(
+        db, org_id, template.id, lot_name, expiry_date=item_data.get('expiry_date')
+    )
+    return lot.id
+
+
 async def create_item_async(
     db: AsyncSession,
     item_in: ItemCreate,
@@ -469,6 +485,7 @@ async def create_item_async(
     history_action: ItemAction = ItemAction.CREATED,
     label_code: str | None = None,
     lot_id: UUID | None = None,
+    lot_name: str | None = None,
     owner_id: UUID | None = None,
     move_reference_type: str = StockMoveReferenceType.ITEM,
     currency_carried_from_record: bool = False,
@@ -497,7 +514,9 @@ async def create_item_async(
     moment they are written.
 
     ``lot_id`` and ``owner_id`` name the batch and owner the record's stock
-    is in, for a caller that knows them. ``move_reference_type`` is the source
+    is in, for a caller that knows them. ``lot_name`` names the batch where the
+    product may be minted by this very call, so no batch of it can exist yet;
+    it is opened with the record's date. ``move_reference_type`` is the source
     the register names for the stock the record arrives with.
     """
     if user.organization_id is None:
@@ -587,6 +606,9 @@ async def create_item_async(
         # sees the template. A matched template keeps whatever it has.
         template.uom_id = item_data['uom_id']
         db.add(template)
+
+    if lot_name:
+        lot_id = await _named_lot_id_async(db, org_id, template, lot_name, item_data)
 
     # The batch and owner are the caller's to say — a receipt that named a
     # batch — and they are on the row before the posting writes its

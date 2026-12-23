@@ -100,6 +100,34 @@ describe("StockActionSheet", () => {
     ).toBeInTheDocument();
   });
 
+  it.each<[string, Partial<LabelScanView>, string | null]>([
+    ["a code that states neither lot nor date", {}, null],
+    [
+      "a date alone",
+      { expiry_date: "2027-12-31" },
+      `Scanned pack: expiry date ${formatDate("2027-12-31")}`,
+    ],
+    ["a lot alone", { lot_name: "AB12" }, "Scanned pack: Batch AB12"],
+    [
+      "a lot whose end the code does not show",
+      { lot_unclear: true },
+      "The scanned code does not show where the batch number ends, so it is not read.",
+    ],
+  ])("says what the scanned code read: %s", (_, stated, line) => {
+    render(
+      <StockActionSheet
+        data={{ ...mockData, ...stated }}
+        onClose={vi.fn()}
+        onConsume={vi.fn()}
+        onAddOne={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+      { wrapper: createWrapper() },
+    );
+    if (line) expect(screen.getByText(line)).toBeInTheDocument();
+    else expect(screen.queryByText(/^(The s|S)canned/)).toBeNull();
+  });
+
   it("calls onClose when close button is clicked", () => {
     const onClose = vi.fn();
     const { container } = render(

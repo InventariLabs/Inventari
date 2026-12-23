@@ -49,6 +49,7 @@ import { useIsWarehouseWorkspace, useLocationsById } from "@/module-sdk";
 import type { LocationScope } from "@/module-sdk";
 import { useStorageOffer } from "./useStorageOffer";
 import { frozenExpiry, useProposedExpiry } from "./useProposedExpiry";
+import { withBatchFields, type ScannedBatch } from "../lib/scannedBatch";
 export interface ItemFormData {
   // Index signature required because uom field is a nested object
   // and consumers assign ItemFormData to Record<string, unknown>
@@ -158,6 +159,8 @@ interface UseItemFormProps {
   storageScope?: LocationScope;
   /** A place the form arrived holding; offered whatever the scope says. */
   keepStorageId?: string | null;
+  /** What the scanned code says of the pack; its fields are always drawn. */
+  scanned?: ScannedBatch;
   onSubmit: (data: Partial<ItemCreate>) => void;
   /**
    * Which core form this is, so enabled modules can contribute validation
@@ -182,14 +185,18 @@ function warnIfCategoryHidesFilledFields(
   formData: Record<string, unknown>,
   t: (key: string, opts?: Record<string, unknown>) => string,
   resolveLabel: (field: FieldDefinition) => string,
+  scanned: ScannedBatch | undefined,
 ): void {
   if (!nextCategory) return;
   const nextVisible = new Set(
-    computeFieldDefinitions({
-      selectedCategory: nextCategory,
-      selectedStorage,
-      uomCategoryName,
-    })
+    withBatchFields(
+      computeFieldDefinitions({
+        selectedCategory: nextCategory,
+        selectedStorage,
+        uomCategoryName,
+      }),
+      scanned,
+    )
       .filter((f) => f.visible)
       .map((f) => f.key),
   );
@@ -520,6 +527,7 @@ export function useItemForm({
   categories,
   storageScope,
   keepStorageId,
+  scanned,
   onSubmit,
   form = "item_create",
 }: UseItemFormProps) {
@@ -654,7 +662,7 @@ export function useItemForm({
     (date: string) => setFormData((prev) => ({ ...prev, expiry_date: date })),
     [setFormData],
   );
-  useProposedExpiry(
+  const proposedExpiry = useProposedExpiry(
     form === "item_create" ? matchedTemplate : null,
     formData.expiry_date,
     setExpiry,
@@ -700,13 +708,17 @@ export function useItemForm({
   // The visibility rules — the profile's context, the selected location's
   // tracked fields and the inventory-value switch — live in the sibling hook;
   // the form just consumes the list.
-  const fieldDefinitions = useFieldDefinitions({
+  const ownDefinitions = useFieldDefinitions({
     selectedCategory,
     selectedStorage,
     uomCategoryName,
     scannedAsFood: Boolean(formData.metadata?.off_enriched),
     isCreate: form === "item_create",
   });
+  const fieldDefinitions = useMemo(
+    () => withBatchFields(ownDefinitions, scanned),
+    [ownDefinitions, scanned],
+  );
 
   const handleInputChange = useCallback(
     (name: string, value: unknown, isMetadata: boolean = false) => {
@@ -744,6 +756,7 @@ export function useItemForm({
               formData,
               t,
               (f) => getLabel(f, tDyn),
+              scanned,
             );
           }
           setFormData(
@@ -777,6 +790,7 @@ export function useItemForm({
       fieldDefinitions,
       askIfDifferent,
       frozenDays,
+      scanned,
     ],
   );
 
@@ -937,5 +951,7 @@ export function useItemForm({
     /** A chosen unit the template does not keep, waiting on the reader. */
     pendingUnitChoice,
     resolveUnitChoice: answerUnitChoice,
+    /** The date the product's shelf life last proposed, or "". */
+    proposedExpiry,
   };
 }

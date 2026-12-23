@@ -136,6 +136,35 @@ class EntityNotFoundError(LookupError):
         super().__init__(detail or f'{resource} not found')
 
 
+class LotExpiryConflictError(AppException):
+    """409: a batch is on record with another expiry date than the goods state.
+
+    A batch has one date, so which one is right is a question for a person,
+    and every door that takes goods in asks it with this refusal. One row per
+    batch, naming both dates. The same call goes again with the chosen
+    ``expiry_date`` and the other as ``rejected_expiry_date``.
+    """
+
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
+        lang = get_current_lang()
+        super().__init__(
+            status_code=409,
+            code='LOT_EXPIRY_CONFLICT',
+            message=' '.join(
+                get_error_message(
+                    'document_lot_expiry_conflict',
+                    lang,
+                    lot=row['lot_name'],
+                    product=row['product'],
+                    known=row['known_expiry_date'],
+                    stated=row['expiry_date'],
+                )
+                for row in rows
+            ),
+            extra={'lines': rows},
+        )
+
+
 class ValidationException(AppException):
     """400 — invalid business input.
 

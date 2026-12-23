@@ -167,7 +167,13 @@ export default function ProductFormContent({
   const FIELD_GROUPS = {
     identity: ["brand", "category_id", "barcode", "sku"],
     inventory: ["shelf_location", "quantity", "unit", "weight"],
-    dates: ["expiry_date", "freeze_date", "purchase_price", "description"],
+    dates: [
+      "expiry_date",
+      "lot_name",
+      "freeze_date",
+      "purchase_price",
+      "description",
+    ],
     traceability: ["serial_number"],
   };
 

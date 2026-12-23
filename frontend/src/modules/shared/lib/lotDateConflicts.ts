@@ -1,6 +1,6 @@
 import { extractApiErrorCode, extractApiErrorRows } from "@/lib/errors";
 
-/** A lot that is on record with another expiry date than the delivery states. */
+/** A lot that is on record with another expiry date than the new goods state. */
 export interface LotDateConflict {
   lineId: string;
   lineNumber: number;
@@ -8,7 +8,7 @@ export interface LotDateConflict {
   lotName: string;
   /** The date the lot is on record with. */
   known: string;
-  /** The date this delivery states. */
+  /** The date the new goods state. */
   stated: string;
 }
 

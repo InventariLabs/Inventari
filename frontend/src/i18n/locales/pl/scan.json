@@ -71,6 +71,7 @@
     "storage": "To jest miejsce: {{name}}",
     "document": "To jest dokument {{name}}",
     "description": "Ten ekran obsługuje inny rodzaj kodu.",
+    "formKept": "Formularz został bez zmian.",
     "action": "Otwórz"
   },
   "torchOn": "Włącz latarkę",

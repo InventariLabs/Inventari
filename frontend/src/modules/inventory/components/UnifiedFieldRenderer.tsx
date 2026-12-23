@@ -443,6 +443,10 @@ export default function UnifiedFieldRenderer({
 
             {renderField(field, fieldId(field))}
 
+            {field.hint && (
+              <p className="text-xs text-on-muted">{tDyn(field.hint)}</p>
+            )}
+
             {field.key === "purchase_price" && priceUnit && (
               <p className="text-xs text-on-muted">
                 {t("items:fields.purchasePriceUnitHint")}

@@ -403,6 +403,8 @@
     "internalCodeHint": "A code starting with 20 is an in-house code. It is valid only inside the business that assigned it: goods that other shops resell need a code registered for sale.",
     "sku": "SKU",
     "serial_number": "Serial Number",
+    "lot_name": "Batch",
+    "lotUnclearHint": "The code does not show where the batch number ends, so it was not filled in. Type it from the pack.",
     "purchasePricePer": "Purchase price per 1 {{unit}}",
     "purchasePriceUnitHint": "Not the amount paid for the whole quantity.",
     "purchasePriceCurrencyHint": "The saved price is in {{stored}}. A price entered here is saved in {{current}} — amounts are not converted.",
@@ -708,5 +710,11 @@
     "frozenExpiryHint_one": "Proposed from how long the product keeps frozen: {{count}} day. Empty keeps the date it has.",
     "frozenExpiryHint_other": "Proposed from how long the product keeps frozen: {{count}} days. Empty keeps the date it has."
   },
-  "loadFailed": "Could not load the products."
+  "loadFailed": "Could not load the products.",
+  "lotDate": {
+    "title": "Which expiry date is right?",
+    "message": "Lot {{lot}} of {{product}} is already known with the expiry date {{known}}. The new goods say {{stated}}. The lot will carry the date you choose.",
+    "keep": "Keep {{date}}",
+    "change": "Change to {{date}}"
+  }
 }
