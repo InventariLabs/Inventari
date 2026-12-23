@@ -90,8 +90,18 @@ describe("WebhookDeliveryLogs", () => {
     ],
     [
       "item.used",
-      { item: { name: "Flour" }, quantity: "2.5000" },
-      "Flour · Quantity: 2.5 · Attempt 2",
+      { item: { name: "Flour", quantity: "0.500" }, quantity: "2.500" },
+      "Flour · Removed: 2.5 · Attempt 2",
+    ],
+    [
+      "item.disposed",
+      { item: { name: "Flour", quantity: "0.500" }, quantity: "2.500" },
+      "Flour · Removed: 2.5 · Attempt 2",
+    ],
+    [
+      "module.event",
+      { item_name: "Flour", quantity: 3 },
+      "Flour · Quantity: 3 · Attempt 2",
     ],
     [
       "item.updated",

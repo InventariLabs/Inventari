@@ -102,6 +102,23 @@ describe("useWebhooks", () => {
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
   });
+
+  it("asks the server again when the page is reopened", async () => {
+    let asked = 0;
+    server.use(
+      http.get("/api/v1/webhooks/endpoints", () => {
+        asked += 1;
+        return HttpResponse.json(onePage([mockWebhook]));
+      }),
+    );
+    const wrapper = createStaleWrapper();
+    const first = renderHook(() => useWebhooks(), { wrapper });
+    await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+    first.unmount();
+
+    renderHook(() => useWebhooks(), { wrapper });
+    await waitFor(() => expect(asked).toBe(2));
+  });
 });
 
 describe("useWebhookAvailableEvents", () => {
