@@ -274,6 +274,20 @@ describe("StockMovesPage", () => {
     expect(within(table).queryByText("maker_production")).toBeNull();
   });
 
+  it("names a production move by the number of its run", () => {
+    // Two batches' movements read alike while both say only "Production".
+    listState = {
+      items: [{ ...MOVES[1], reference_label: "PR/2026/0002" }],
+      total: 1,
+    };
+    renderPage();
+
+    const table = screen.getByRole("table");
+    expect(
+      within(table).getByRole("link", { name: "Production PR/2026/0002" }),
+    ).toHaveTextContent("PR/2026/0002");
+  });
+
   it("leads to the source itself, not only to its kind", async () => {
     // "Stock take" as an answer to "why did the yoghurt go down" is the kind
     // of thing, not the thing: `reference_id` names which stock take, and the

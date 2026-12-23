@@ -33237,8 +33237,8 @@ export interface components {
          *     have that end at all — a delivery from outside has no origin, a product
          *     without batches has no batch, and a row written by a background path has
          *     nobody's name on it. What the source *is* stays ``reference_type`` and
-         *     ``reference_id``: naming a document means reading a table Core must not
-         *     import.
+         *     ``reference_id``; its number is the owning module's to give, in
+         *     ``reference_label``.
          */
         StockMoveRowDTO: {
             /**
@@ -33316,6 +33316,8 @@ export interface components {
             relocated_from_path?: string | null;
             /** Relocated To Path */
             relocated_to_path?: string | null;
+            /** Reference Label */
+            reference_label?: string | null;
         };
         /**
          * StockQuantRowDTO

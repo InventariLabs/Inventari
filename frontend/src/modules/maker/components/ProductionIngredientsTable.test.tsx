@@ -704,3 +704,22 @@ describe("ProductionIngredientsTable — one consumption, one figure", () => {
     expect(screen.getByText("0.4 g")).toBeInTheDocument();
   });
 });
+
+describe("ProductionIngredientsTable — the quantity is named for the run's state", () => {
+  it.each([
+    ["a finished run", {}, "detail.line.qty"],
+    ["a planned run", { isPlanned: true }, "detail.line.qtyPlanned"],
+    ["a run taken back", { returned: true }, "detail.line.qtyReturned"],
+  ])("heads the column of %s", (_state, props, key) => {
+    render(
+      <ProductionIngredientsTable
+        lines={[line]}
+        planned={[entry]}
+        {...props}
+      />,
+    );
+
+    // The desktop header and the phone card's label.
+    expect(screen.getAllByText(key)).toHaveLength(2);
+  });
+});

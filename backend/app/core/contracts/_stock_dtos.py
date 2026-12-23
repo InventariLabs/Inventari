@@ -392,8 +392,8 @@ class StockMoveRowDTO(StockMoveDTO):
     have that end at all — a delivery from outside has no origin, a product
     without batches has no batch, and a row written by a background path has
     nobody's name on it. What the source *is* stays ``reference_type`` and
-    ``reference_id``: naming a document means reading a table Core must not
-    import.
+    ``reference_id``; its number is the owning module's to give, in
+    ``reference_label``.
     """
 
     product_name: str | None = None
@@ -425,6 +425,11 @@ class StockMoveRowDTO(StockMoveDTO):
     relocated_location_name: str | None = None
     relocated_from_path: str | None = None
     relocated_to_path: str | None = None
+    #: The number a person knows the source by (a document's, a production
+    #: run's), from the ``LotTraceSource`` of its ``reference_type``. Filled
+    #: by ``GET /stock-moves``; ``None`` where no module names that type or
+    #: the source has no number.
+    reference_label: str | None = None
 
 
 class StockMovePostedGroupDTO(BaseModel):

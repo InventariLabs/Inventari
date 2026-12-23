@@ -9,7 +9,8 @@ a delivery and the number printed on either live in the module that wrote
 the movement, which Core must never import.
 
 So a module registers a source here for each ``reference_type`` it writes,
-and the trace asks it to describe the references it found. A source that
+and the trace asks it to describe the references it found; the movement
+ledger's list asks the same source for the number each row shows. A source that
 turns what it consumes into new batches — a production run — says so with
 ``transforms``, and the trace follows it to the batch it made.
 
