@@ -106,11 +106,12 @@ How each signal was read, so it can be repeated:
   that is still loading, so its counts do not compare with November's.
 - **Tests to source** — test lines against source lines. Backend: the module's
   own `tests/` directory and the tests under `backend/tests/` whose file name
-  carries the module's name as a whole word, singular or plural (partners, which
-  has no module directory, counts its core files: its router, model, schema,
-  services and `core_api` facade). Frontend: the unit specs under
-  `frontend/src/modules/<module>/`; end-to-end specs under `frontend/tests/e2e/`
-  are not in the ratio. The module's migrations are left out of the source lines.
+  carries the module's name (partners, which has no module directory, counts its
+  core files: its router, model, schema, services, the storage one included, and
+  `core_api` facade, and the tests whose file name carries `partner`). Frontend:
+  the unit specs under `frontend/src/modules/<module>/`; end-to-end specs under
+  `frontend/tests/e2e/` are not in the ratio. The module's migrations are left out
+  of the source lines.
 - **Wrapper** — permissions declared in `manifest.json`, migrations the module
   owns, and the six-language catalogue under its `i18n/`. Every module has all
   six backend languages (de, en, es, fr, pt, pl).
@@ -130,19 +131,19 @@ wrapper holds a module down however many cycles it has closed. The two numbers i
 | `purchase_orders` | 0.8.0 | several closed | small defects (a supplier price rounded to four places, tabs cut on a phone); 1 value error, 3 unread queries | 2.26x, 1.36x | complete | **Unchanged.** Defects and unread queries remain, which the 0.8 row describes |
 | `approvals` | 0.8.0 | some closed | one small layout defect on a phone; 1 frozen function | 1.67x, 1.55x | complete | **Raised from 0.7.0.** The condition the November record set is met (see below) |
 | `maker` | 0.8.0 | several closed | small wording and layout defects; 1 unread query | 1.92x, 1.07x | complete | **Raised from 0.7.0.** The items the November record named are closed (see below) |
-| `stock_takes` | 0.7.0 | more than one closed | drafts and recurring count schedules exist in the API and have no screen; one defect in what a person without the permission is shown | 2.20x, 1.58x | complete | **Raised from 0.6.0.** Two more cycles closed, on counting an opened pack and on a record that appears during a count among others |
+| `stock_takes` | 0.7.0 | more than one closed | drafts and recurring count schedules exist in the API and have no screen; one defect in what a person without the permission is shown | 2.16x, 1.58x | complete | **Raised from 0.6.0.** Two more cycles closed, on counting an opened pack and on a record that appears during a count among others |
 | `sales` | 0.6.0 | one closed | small defects (a product picked before the currency keeps its price, a refusal that points at the wrong remedy, wording and layout) | 0.79x, 0.73x | complete | **Raised from 0.1.0.** A complete module whose first cycle is closed. Tests below parity and a single cycle keep it out of 0.7 |
 | `order_link` | 0.6.0 | one closed | nothing of its own | 0.97x, 0.70x | complete | **Raised from 0.1.0.** Complete for what it does, first cycle closed; tests below parity |
-| `rentals` | 0.6.0 | more than one closed | the browser's Back button leaves an unfinished hand-out without asking; screens shown to people without the permission | 1.00x, 0.74x | complete | **Raised from 0.1.0.** Complete, and walked through before both releases. Tests only at parity in the backend and below it in the frontend keep it out of 0.7 |
-| `partners` | 0.6.0 | more than one closed | one small layout defect on a phone; 1 frozen function | 2.32x, 1.18x | no declared permissions, no migrations (its tables are core tables) | **Raised from 0.5.0.** It had no cycle of its own in November. Without declared permissions it goes no higher, like `webhooks` |
+| `rentals` | 0.6.0 | more than one closed | the browser's Back button leaves an unfinished hand-out without asking; screens shown to people without the permission | 0.98x, 0.74x | complete | **Raised from 0.1.0.** Complete, and walked through before both releases. Tests below parity on both sides keep it out of 0.7 |
+| `partners` | 0.6.0 | more than one closed | one small layout defect on a phone; 1 frozen function | 2.40x, 1.18x | no declared permissions, no migrations (its tables are core tables) | **Raised from 0.5.0.** It had no cycle of its own in November. Without declared permissions it goes no higher, like `webhooks` |
 | `shopping_lists` | 0.6.0 | one closed | two small defects (a suggestion that counts an empty record, a long name cut on a phone); 3 unread queries | 1.79x, 1.06x | complete | **Raised from 0.5.0.** It had never been through a cycle in November. A single cycle keeps it out of 0.7 |
 | `stats` | 0.6.0 | one closed | counts that disagree between two screens, wording; 1 frozen function | 3.61x, 1.22x | no tables, so no migrations of its own | **Raised from 0.5.0.** Totals that did not add up were found, fixed and checked |
-| `webhooks` | 0.6.0 | more than one closed | a delivery's next retry time goes stale on an open page; 2 value errors, 1 frozen function | 2.44x, 1.39x | no declared permissions | **Unchanged.** Its cycles and tests would carry it further; the missing permissions hold it |
+| `webhooks` | 0.6.0 | more than one closed | a delivery's next retry time goes stale on an open page; 2 value errors, 1 frozen function | 2.38x, 1.39x | no declared permissions | **Unchanged.** Its cycles and tests would carry it further; the missing permissions hold it |
 | `printing` | 0.5.0 | none; one or two defects of its own found and fixed | nothing of its own | 1.54x, 1.89x | complete | **Raised from 0.4.0.** November called this raise arguable once the wrapper was complete. The module is now larger than some placed in 0.5–0.6 and covers labels, the code pool and the print queue, so "small surface" no longer describes it |
 | `mcp_server` | 0.4.0 | one closed | small layout defects on its settings screen | 1.36x, 0.89x | complete; no tables, so no migrations | **Unchanged.** New since November. Seven read tools and two write tools cover part of what the application does: a partial surface, whatever its cycles |
 | `nutrition` | 0.4.0 | none; two defects of its own found and fixed | nothing of its own; 1 frozen function | 2.18x, 0.74x | no declared permissions, no endpoints, no migrations | **Unchanged.** Partial surface |
 | `api_keys` | 0.3.0 | one closed | nothing of its own | 2.59x, 1.27x | no declared permissions | **Unchanged.** Small surface and no declared permissions |
-| `vision` | 0.3.0 | none | nothing of its own | 1.96x backend; the frontend module has one 25-line source file and no specs | no migrations | **Unchanged.** Two endpoints; its weight sits in the core LLM subsystem |
+| `vision` | 0.3.0 | none | nothing of its own | 2.11x backend (three of the named tests carry the word only inside "revision" or "provisions"; without them 1.96x); the frontend module has one 25-line source file and no specs | no migrations | **Unchanged.** Two endpoints; its weight sits in the core LLM subsystem |
 | `example_widgets` | 0.2.0 | one, on its permissions | nothing | 1.42x, 1.37x | complete | **Unchanged.** A worked example of part of the extension API; the 0.1–0.2 row describes it whatever its other signals say |
 
 **Approvals.** November set 0.8.0 for the day the last bug it named is fixed.
