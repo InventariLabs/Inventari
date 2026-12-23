@@ -21,6 +21,7 @@ from decimal import Decimal
 from typing import Any, cast
 
 import pytest
+import time_machine
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import func, insert, select
@@ -51,6 +52,21 @@ def _post(
 ) -> dict[str, Any]:
     resp = client.post(
         '/api/v1/warehouse/documents/post', headers=headers, json=payload
+    )
+    assert resp.status_code == status.HTTP_201_CREATED, resp.text
+    return cast(dict[str, Any], resp.json())
+
+
+def _return(
+    client: TestClient, headers: dict[str, str], document_id: str, quantity: str
+) -> dict[str, Any]:
+    resp = client.post(
+        f'/api/v1/warehouse/documents/{document_id}/return',
+        headers=headers,
+        json={
+            'reason_code': 'DAMAGED',
+            'lines': [{'original_line_number': 1, 'return_quantity': quantity}],
+        },
     )
     assert resp.status_code == status.HTTP_201_CREATED, resp.text
     return cast(dict[str, Any], resp.json())
@@ -629,6 +645,130 @@ class TestUndoAPostedDocument:
         record = db_session.get(Item, posted['lines'][0]['item_id'])
         assert record is not None
         assert record.quantity == Decimal('0')
+
+    def test_a_draft_return_of_the_whole_issue_is_named_instead_of_a_reversal(
+        self,
+        client: TestClient,
+        db_session: Session,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_source_location: StorageLocation,
+        doc_stock_item: Item,
+    ) -> None:
+        """Nothing is reversed yet, so the refusal names the draft in the way."""
+        posted = _post(
+            client,
+            doc_auth_headers,
+            _issue_payload(
+                partner=doc_partner, source=doc_source_location, item=doc_stock_item
+            ),
+        )
+        draft = _return(client, doc_auth_headers, posted['id'], '5')
+
+        refused = client.post(
+            f'/api/v1/warehouse/documents/{posted["id"]}/undo', headers=doc_auth_headers
+        )
+
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_UNDO_HELD_BY_OPEN_DOCUMENT'
+        assert f'draft return {draft["number"][-4:]} ' in detail['message']
+        assert draft['number'] not in detail['message']
+        assert (
+            client.delete(
+                f'/api/v1/warehouse/documents/{draft["id"]}', headers=doc_auth_headers
+            ).status_code
+            == status.HTTP_204_NO_CONTENT
+        )
+        undone = client.post(
+            f'/api/v1/warehouse/documents/{posted["id"]}/undo', headers=doc_auth_headers
+        )
+        assert undone.status_code == status.HTTP_200_OK, undone.text
+
+    def test_a_draft_correction_of_the_whole_receipt_is_named(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+    ) -> None:
+        posted = _post(
+            client,
+            doc_auth_headers,
+            _receipt_payload(
+                partner=doc_partner,
+                target=doc_target_location,
+                template=doc_template,
+            ),
+        )
+        drafted = client.post(
+            '/api/v1/warehouse/corrections',
+            headers=doc_auth_headers,
+            json={
+                'corrects_document_id': posted['id'],
+                'reason_code': 'DATA_ENTRY_ERROR',
+                'lines': [{'original_line_number': 1, 'quantity_delta': '-10'}],
+            },
+        )
+        assert drafted.status_code == status.HTTP_201_CREATED, drafted.text
+        draft = drafted.json()
+
+        refused = client.post(
+            f'/api/v1/warehouse/documents/{posted["id"]}/undo', headers=doc_auth_headers
+        )
+
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_UNDO_HELD_BY_OPEN_DOCUMENT'
+        assert f'draft correction {draft["number"][-4:]} ' in detail['message']
+
+    def test_a_confirmed_return_is_named_ahead_of_a_newer_completed_one(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        """The document to name is the one still open, not the newest one."""
+        posted = _post(
+            client,
+            doc_auth_headers,
+            _receipt_payload(
+                partner=doc_partner,
+                target=doc_target_location,
+                template=doc_template,
+            ),
+        )
+        waiting = _return(client, doc_auth_headers, posted['id'], '6')
+        confirmed = client.patch(
+            f'/api/v1/warehouse/documents/{waiting["id"]}/confirm',
+            headers=doc_auth_headers,
+        )
+        assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+        frozen_clock.shift(timedelta(minutes=1))
+        done = _return(client, doc_auth_headers, posted['id'], '4')
+        for step, body in (
+            ('confirm', None),
+            ('complete', {'complete_as_planned': True}),
+        ):
+            moved = client.patch(
+                f'/api/v1/warehouse/documents/{done["id"]}/{step}',
+                headers=doc_auth_headers,
+                json=body,
+            )
+            assert moved.status_code == status.HTTP_200_OK, moved.text
+
+        refused = client.post(
+            f'/api/v1/warehouse/documents/{posted["id"]}/undo', headers=doc_auth_headers
+        )
+
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_UNDO_HELD_BY_OPEN_DOCUMENT'
+        assert f'document {confirmed.json()["number"]} ' in detail['message']
 
     def test_a_move_is_refused_when_its_stock_left_the_target_shelf(
         self,

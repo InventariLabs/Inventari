@@ -115,10 +115,14 @@ function undoDocument(
     },
     onError: (err) => {
       const status = apiErrorStatus(err);
-      const refused = status === 400 || status === 409;
+      // While an open document holds the goods, the correction form has
+      // nothing to take off either.
+      const correctable =
+        (status === 400 || status === 409) &&
+        extractApiErrorCode(err) !== "DOCUMENT_UNDO_HELD_BY_OPEN_DOCUMENT";
       toast.error(extractApiError(err, context.t("errors.undoFailed")), {
         action:
-          refused && context.onOpenCorrection
+          correctable && context.onOpenCorrection
             ? {
                 label: context.t("actions.correct"),
                 onClick: context.onOpenCorrection,

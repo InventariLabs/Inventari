@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Undo no longer says a document was already reversed when a return or a
+  correction that is not posted yet holds what is left of it. It names that
+  document and says what to do with it, and no longer offers “Correct”, which
+  had nothing to take off.
 - Price fields on the new purchase order and the price list form keep both
   decimals (2.80, not 2.8) and name the currency inside the field, and a
   document line shows a large price whole instead of cutting its last digit.

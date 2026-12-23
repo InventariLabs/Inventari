@@ -215,6 +215,22 @@ describe("useDocumentActions — undo answers with the reversal", () => {
     expect(onOpenCorrection).toHaveBeenCalledTimes(1);
   });
 
+  it("offers no correction form while an open document holds the goods", () => {
+    const { m, utils } = setup({ onOpenCorrection: vi.fn() });
+    runConfirmed(utils, "undo");
+    const held = refusal("Delete that draft first", 400);
+    held.response!.data = {
+      detail: {
+        code: "DOCUMENT_UNDO_HELD_BY_OPEN_DOCUMENT",
+        message: "Delete that draft first",
+      },
+    };
+    act(() => m.undo.mock.calls[0][1].onError(held));
+    expect(toast.error).toHaveBeenCalledWith("Delete that draft first", {
+      action: undefined,
+    });
+  });
+
   it.each([403, 500])(
     "offers no correction form when the undo fails with %i",
     (status) => {
