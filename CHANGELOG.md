@@ -263,7 +263,9 @@ says what the release does rather than what changed since them.
   the delivery log as "Not sent" and counted on the card, so the gap stays in
   sight after it is switched back on; they are still not sent. Each log row
   shows the attempt number and the product or document and quantity it is
-  about.
+  about. A retry that is due or running is described as such, not by a time
+  already past, and a row about used or discarded stock says how much was
+  removed.
 - An import's result lists every row that was added, filed under a product
   already here, updated or left alone, with the product it was matched to and
   what matched it: a barcode, say, or the name. A row filed by its barcode

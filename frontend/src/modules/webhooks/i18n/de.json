@@ -110,6 +110,7 @@
     "attempt": "Versuch {{number}}",
     "change": {
       "amount": "Menge: {{quantity}}",
+      "removed": "Entfernt: {{quantity}}",
       "quantityNow": "Neue Menge: {{quantity}}",
       "fields": "Geändert: {{fields}}"
     }
@@ -153,6 +154,7 @@
     "lastAttempt": "Letzter Versuch: {{cause}}",
     "answered": "Der Empfänger hat mit HTTP {{status}} geantwortet.",
     "retrying": "Wird automatisch wiederholt. Nächster Versuch: {{when}}.",
+    "retryingNow": "Wird automatisch wiederholt. Der nächste Versuch läuft gerade oder beginnt gleich.",
     "noRetry": "Es steht keine Wiederholung aus. Das nächste Ereignis wird wie gewohnt gesendet.",
     "switchOffAt": "Beim {{limit}}. Fehler in Folge wird er automatisch abgeschaltet."
   }

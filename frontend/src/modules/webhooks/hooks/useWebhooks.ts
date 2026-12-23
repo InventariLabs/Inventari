@@ -17,6 +17,9 @@ export function useWebhooks() {
   return useModuleQuery<WebhookEndpoint[]>("webhooks", {
     queryKey: queryKeys.webhooks.all,
     queryFn: () => webhooksApi.getAll(),
+    // The card says whether a retry is running, which a cached answer no
+    // longer knows.
+    staleTime: 0,
   });
 }
 

@@ -226,7 +226,7 @@ describe("WebhookCard status", () => {
       consecutive_failures: 3,
       last_error: "Could not connect to example.test.",
       last_error_cause: "connect_failed",
-      next_retry_at: "2026-08-01T10:05:00Z",
+      next_retry_at: new Date(Date.now() + 60_000).toISOString(),
     });
 
     expect(
@@ -236,6 +236,19 @@ describe("WebhookCard status", () => {
       screen.getByText(/retrying automatically\. next attempt:/i),
     ).toBeInTheDocument();
     expect(screen.getByText(/failure number 10 in a row/i)).toBeInTheDocument();
+  });
+
+  it("does not promise a next attempt at a time already past", () => {
+    renderCard({
+      consecutive_failures: 1,
+      next_retry_at: new Date(Date.now() - 1_000).toISOString(),
+    });
+
+    expect(
+      screen.getByText(/next attempt is under way or about to start/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/next attempt:/i)).toBeNull();
+    expect(screen.queryByText(/no retry is waiting/i)).toBeNull();
   });
 
   it("names the status a receiver answered, and says when nothing waits", () => {
