@@ -3,14 +3,15 @@
 This guide walks through Inventari the way you meet it: first the account and
 the workspace, then the locations you keep things in and the products on them,
 and then one chapter per area — the kitchen, equipment, the warehouse,
-purchasing and production. Names of screens, tabs and buttons are written the
-way the English interface shows them, in **bold**.
+purchasing, production and sales. Names of screens, tabs and buttons are
+written the way the English interface shows them, in **bold**.
 
 The pictures come from two places, as in the [gallery](GALLERY.md): the
 launcher, the product list, the warehouse and the purchase order are a
 wholesaler set up and entered through the application; the label pool, the
-module store, equipment, the kitchen, production and the stock take are the
-demo organization, rebuilt from its seed. The gallery shows more of them.
+module store, equipment, rentals, the kitchen, production, sales, the order
+link and the stock take are the demo organization, rebuilt from its seed. The
+gallery shows more of them.
 
 What you see depends on two things:
 
@@ -37,7 +38,9 @@ What you see depends on two things:
 13. [Partners and approvals](#13-partners-and-approvals)
 14. [Settings and administration](#14-settings-and-administration)
 15. [Statistics](#15-statistics)
-16. [Key ideas](#16-key-ideas)
+16. [Sales](#16-sales)
+17. [Order link](#17-order-link)
+18. [Key ideas](#18-key-ideas)
 
 ---
 
@@ -116,9 +119,11 @@ Workspace mode** (chapter 14).
   equipment when those modules are on. It also lists every module under
   **Switch to**, and has **Quick actions**: **Add new product** and
   **Scan barcode** — and, with the Warehouse module on, **Scan document**, and
-  with Sales on, **New order**. While Sales is off, an administrator who
-  searches for an order is offered to switch it on, and the start screen shows
-  them a **Take an order** tile that leads to the same place.
+  with Sales on, **New order** (chapter 16). While Sales is off, an
+  administrator who searches for an order is offered to switch it on, and the
+  start screen shows them a **Take an order** tile that leads to the same
+  place. With Sales on, the **Sales** tile opens the list of orders that wait
+  for someone.
 - **The bell** holds your notifications. Unless your administrator has changed
   it, one you have read goes after 90 days and one you have not after a year.
 - **The screen icon** switches between **Light**, **Dark** and **Follow system**.
@@ -1208,7 +1213,8 @@ Warehouse module is on), and History lists it beside corrections.
 
 **Warehouse → History**, then **New document manually** in the office panel and
 the type — or **Documents** in the same panel, where **New document** in the
-header does the same.
+header does the same. With Sales on, confirming an order writes its delivery for
+you (chapter 16).
 
 - **Partner** — the supplier or customer (not on a transfer). With the Partners
   module on, a receipt and a delivery need one; **Create new partner** adds one
@@ -2323,7 +2329,9 @@ partner's page** leads to a page of its own: its header names the partner and
 holds **Edit** and the actions the modules add, and its tabs start with
 **Details** — the partner's fields, switched off or back on there — followed by
 one tab for each module that keeps the partner's records: **Purchases** with the
-purchase orders placed with it, **Documents** with its warehouse documents, and
+purchase orders placed with it, **Documents** with its warehouse documents,
+**Sales** with the customer's orders, terms and standing orders (16.8),
+**Order link** with the private page they order from (17.1), and
 **Rentals** with its **Rental history** — the loans out now, the next bookings
 and the latest past ones. **Purchases** and **Documents** carry the number the
 partners list shows (documents without drafts or cancellations, purchase orders
@@ -2349,6 +2357,8 @@ cannot be sold, so the sheet names it beside the figure instead of counting it
 book it; the difference leaves the
 location as one delivery to that partner, posted in one press; the rest stays.
 Inventari refuses more left than there is, or a settlement where nothing sold.
+With **Sales** on, the partner's **Sales** tab settles the same goods as an
+order, so that what they owe is counted too (16.8).
 
 An organization in Poland, France or Spain expects the partner's tax ID on a
 warehouse document naming that partner — the country's law or business
@@ -2413,7 +2423,8 @@ a link to the source code; the rest is for administrators.
 - **AI connections** — the AI providers Inventari may use (hosted services such
   as OpenAI, Anthropic, Gemini or OpenRouter, or a local model through Ollama,
   LM Studio or vLLM), with **Test connection**, and which connection serves
-  *Read a product from a photo* and *Read a recipe from text*.
+  *Read a product from a photo*, *Read a recipe from text* and, with Sales on,
+  *Orders from a message* and *Orders from a photo of a list*.
 - **Audit Log** — every change, with filters and **Export CSV**.
 - **Access & Roles** — the built-in roles (Administrator, Manager, Member,
   Viewer) and your own, with **Create role** and a list of permissions.
@@ -2464,7 +2475,397 @@ Server**.
 
 ---
 
-## 16. Key ideas
+## 16. Sales
+
+**Sales** takes a customer's order, holds the goods for it, ships it in as many
+parts as it takes and shows what the customer owes. It works on top of
+**Warehouse** and **Partners**: a customer is a partner (chapter 13), and what
+an order holds and ships is a warehouse document (chapter 10).
+
+### 16.1 What waits for you
+
+**Sales → Start** counts the orders **To confirm**, the ones that are **Late**,
+the ones **Ready to hand over**, the ones **Waiting for goods**, and what is
+**Owed now**. Under the counts:
+
+- **To do** lists what needs a person, the most urgent first: an order a
+  customer sent, a delivery date that has passed, goods that have arrived for a
+  line that waited. A row opens its order. **Show** narrows the list to one
+  kind.
+- **Standing orders that need you** appears when an order that repeats could
+  not be written or confirmed, and says why (16.8).
+- **To pay now** lists what each customer owes, with **Record payment** beside
+  it.
+
+![The Start screen of Sales: one order to confirm, one late, none ready to hand over, one waiting for goods that have arrived and $7.00 owed; under it the to-do list with an order of two lines from Corner Deli to check and confirm and the goods that arrived for Rose Café, and the $7.00 Rose Café has to pay with a Record payment link](images/sales-start.webp)
+
+**Orders** lists every order and offer, with a search and a **Status** filter.
+**How it works** on Start explains the module in one page.
+
+### 16.2 Writing an offer or an order
+
+Press **New order** on Start, on a partner's **Sales** tab, or in the quick
+actions of the search box.
+
+1. Pick the **Customer**. Leave **Days to pay** and **Delivery address** empty
+   to take them from the customer's terms (16.8).
+2. Set the **Delivery date**, and under **Hand-over** choose **Delivery** or
+   **Pickup in person**. Tick **Urgent** for an order that should get arriving
+   goods before the others. **Customer's order number** and a **Note** are
+   optional.
+3. Under **Lines**, press **Add a product** and type the quantity, or **Add a
+   service** for a fee such as transport. **As last time** fills in the
+   products of the customer's last order at today's prices; add its services
+   and fees again yourself. Pressing Enter in the last quantity adds another
+   line. **Discount %** takes a percentage off a line.
+4. Press **Save and confirm** to confirm it and hold at once the goods that
+   are in stock, or **Save as offer** to send a proposal that holds nothing.
+   An offer can carry a date in **Offer valid until**.
+
+**Where a line's price comes from.** You do not type it: choosing a product
+shows its **Price before tax** for this customer. The order's page then says
+beside each line which price it was:
+
+1. *customer's own price*, when one was agreed with them;
+2. otherwise *price list: …*, the price on the list the customer is on, lower
+   from a larger quantity if the list says so;
+3. otherwise *base price*.
+
+A product with none of these asks you to type a price. To charge something else
+on one order, save it, press **Edit** on the line and change **Price before tax
+and discount**; the line then reads *typed by hand*. An order keeps the prices
+it was written with: changing a price list later does not change it.
+
+**Send by e-mail** on the order's page mails the offer or the confirmation to
+the customer. While an order is open, **Edit details** changes its dates,
+address and terms, **Edit** on a line its quantity, price and discount, and
+**Add lines** adds more. A line that has started to ship keeps its price and
+discount.
+
+### 16.3 Confirming holds the goods
+
+Confirm with **Save and confirm** on a new order, or with **Confirm** on an
+offer. An offer past its date asks for a new **Offer valid until** first.
+
+Confirming writes a delivery in the warehouse for the goods that are in stock
+and reserves them on it, so what is sold here cannot be sold again to someone
+else. The goods come from the place set on **Prices** under **Goods ship from**
+(16.9). If your warehouse asks for approval of deliveries, the line says
+*Reserved, waiting for approval* until someone decides.
+
+A line with too little in stock is still confirmed: what is there is reserved,
+and the rest waits. When goods arrive for it, Start says so, and **Reserve what
+is there now** on the order takes them. An order of services only, or of goods
+none of which are in stock, is confirmed without a delivery: there is nothing
+to reserve yet.
+
+![Order ZK/2026/D001 for Rose Café, late and partly paid, with a button that reserves the goods that have arrived: 20 packs of almonds and 10 baking powders, five of each shipped, each line with its base price, its total and the buttons that find a source for the rest or order it from a supplier; below them $107.00 shipped, a $100.00 advance, $7.00 owed, and the shipped delivery OUT/2026/003](images/sales-order.webp)
+
+### 16.4 Promising what is short
+
+While you write an order, a line that asks for more than is free says how much
+is short and offers what to do: sell only what is there, let the rest wait for
+stock, or take it from a batch planned in Production or from an open purchase
+order. When nothing is on its way and you make the product yourself, **Plan a
+run** plans a batch for the **Day of the run** you give. The choice takes
+effect when the order is confirmed.
+
+On a confirmed order the same is done from the line:
+
+- *Find a source for …*, with the missing quantity, opens a sheet. Under
+  **Where it comes from** pick a planned batch or a purchase order, each with
+  its date and what is still free on it, or **Plan a new run**. Then press
+  **Promise**.
+- *Order … from a supplier* drafts a purchase order for the missing quantity.
+  It shows with **Purchase Orders** on, for people who may write purchase
+  orders.
+
+When the promised goods arrive, they are reserved for the order without you.
+Several orders waiting for the same goods get them in this order: urgent ones,
+then the earliest delivery date, then the oldest order. If the source moves to
+another day, brings less or is cancelled, the order and Start say so.
+**Withdraw promise** lets a source go so that you can find another; **Dismiss**
+clears the note about one that was cancelled or brought too little.
+
+### 16.5 Shipping, in parts if need be
+
+- **From the order.** **Hand over the order** — **Hand over for pickup** when
+  the customer collects — ships everything that is there for the order in one
+  press and takes it off the shelf. What is missing stays on the order as still
+  to go, and the order reads **Partly shipped**, or **Partly picked up** when
+  the customer collects. Press it again when the rest is there. Once everything
+  has left, it reads **Shipped**, or **Picked up**.
+- **From the warehouse.** The delivery is an ordinary warehouse document,
+  listed on the order under **Delivery documents**. Open it to pick, pack and
+  ship it as chapter 10 describes. Picking less than the document asks for
+  leaves the rest to go here too.
+
+If the rest will never go, **Close the order** lets it go and keeps what was
+shipped. **Cancel the order** releases what is reserved; what has shipped stays
+shipped. Either can carry a reason.
+
+Each shipment also leaves a record under **Invoice** on the order. Inventari
+does not issue invoices: **Copy invoice data**, **Download CSV** or **Download
+JSON** hands the record to your invoicing program, and **Enter invoice number**
+keeps the number that program gave it.
+
+### 16.6 Payments and what is owed
+
+**Record a payment** on the order asks for the **Amount**, the day it was
+**Paid on**, the **Method** and a **Note**; **Save payment** keeps it. The
+**Payments** card then shows:
+
+- **Shipped value** — what has left, with tax;
+- **Paid** — the payments added up;
+- **Owed now** — the shipped value less what was paid. Money taken before the
+  goods leave is an advance: it lowers what will be owed and is never shown as
+  too much;
+- **Due on** — the day it has to be paid by, counted from the shipment;
+- **Balance to return** — what the customer paid too much. It shows on an
+  order you closed or cancelled, and on one with goods returned once everything
+  ordered has shipped.
+
+To give money back, record a payment with a negative amount.
+
+### 16.7 A return from the customer
+
+1. On the order, press **Record a return**. It is there once something has
+   shipped.
+2. Type how much of each product comes back. It cannot be more than was
+   shipped.
+3. Choose the **Reason for the return**; **Other** needs a **Note**.
+4. Press **Record the return**.
+
+The return is now listed under **Delivery documents** as **Return expected**,
+with one document for each shipment the goods left on: goods that went out in
+parts can give several. Open each of them and receive its goods when they are
+really back, as any receipt (chapter 10). Each then reads **Returned**: its
+goods are in stock, the order shows that much less shipped and the customer
+owes less. Money already paid is given back as a negative payment (16.6).
+
+### 16.8 A customer's terms and standing orders
+
+A partner's page has a **Sales** tab with their orders, what they owe, **New
+order** and **Order as last time**. **Edit** beside **Terms** sets what every
+new order for them starts from: their price list, **Days to pay**, the
+**Delivery address**, and **Minimum shelf life left, %** if they only take
+goods with enough time ahead.
+
+A customer who takes the same goods again and again gets a standing order.
+Every product on it needs a price for this customer first (16.9), or it cannot
+be saved. You do not type a product's price there, only that of a service or
+fee.
+
+1. On the **Sales** tab, press **New standing order**.
+2. Set how often under **Every** — a number of days or weeks — and the first
+   day under **Next order on**. **Ends on (optional)** stops it.
+3. Add the lines and save.
+
+On each due day Inventari writes the order at that day's prices and confirms
+it. Tick **Write standing orders as offers** in the terms to have it wait as an
+offer for you to confirm. An order that could not be written or confirmed shows
+on Start. If several due days were missed, only the latest one is written. The
+days to come count as demand when you plan production.
+
+If the partner sells your goods from their own shelf, **Goods at the partner**
+on the same tab settles them: type what is left and press **Settle what sold**.
+It writes the order and its delivery at the partner's prices.
+
+### 16.9 Prices and price lists
+
+**Sales → Prices**. Under **Show**, pick whose prices the table lists:
+
+- **Base prices** — what everyone pays unless something else is agreed. Type
+  the price in the row; it is saved when you leave the field, and emptying the
+  field removes it.
+- **A customer's prices** — pick the customer and type a price in a row to
+  agree one for them alone. **Where from** says where each price comes from;
+  emptying the field returns the customer to their list or the base price.
+- **A price list** — the prices one list gives, to look at or **Print**.
+
+To make a list, unfold **Price lists**:
+
+1. Give it a **Name** and, if the whole list follows the base price, a
+   percentage under **Percent over base (−10 for 10% off)**. Press **Add a
+   list**.
+2. For a product with a price of its own on the list, choose the product, type
+   the **Price before tax** and press **Add price**. Fill in **From quantity**
+   to make the price apply from that quantity up.
+3. Put customers on the list in their terms (16.8).
+
+People who may see costs also see each product's **Cost** and **Profit (% of
+price)**. **Goods ship from** on the same screen sets where goods are taken
+from when an order is confirmed.
+
+![The Prices screen showing the price list Cafés and delis: almonds at $11.50, baking powder at $8.19, bananas at $22.08 and broccoli at $4.97, each marked as coming from the list, with its cost and the profit as a percent of the price — 57.8% on almonds, −3.4% on broccoli — and above the table the folded price lists and the location orders ship from](images/sales-prices.webp)
+
+### 16.10 Orders that arrive as a message or a sheet
+
+**From a message.** With an AI connection chosen for it in **Settings → AI
+connections** (chapter 14), press **From a message** on Start or on a new
+order. Paste the text under **E-mail or text message** and press **Read the
+message**, or take a picture of a handwritten list with **Photograph or choose
+a list**. Inventari drafts the lines and shows beside each what the message
+said. A line marked **Not matched to a product** or **No quantity** has to be
+completed or removed. Nothing is saved until you check the draft and save the
+order yourself.
+
+**From a sheet.** **Sales → Import** takes a CSV or a spreadsheet with one row
+per line. Say which column is which; rows with the same customer and customer's
+order number become one order. A row that cannot be read is refused with its
+reason, along with the rest of its order. The orders made wait under **To
+confirm**; open each and press **Confirm**.
+
+### 16.11 Confirming an order the customer sent
+
+An order sent through an Order link (chapter 17) waits on Start under **To
+confirm**. It holds no goods yet, and nobody picking sees it. Open it with
+**Check and confirm**:
+
+1. Compare **Customer asked** with **Availability**. Type another quantity
+   under **You confirm** if you will send less or more.
+2. For a line that is short, answer **What about the rest?**. Where some of it
+   is there, choose *Only …* to sell just that, or *… waits for stock*. Where
+   none is there, choose **Waits for stock** or **Remove line**. An order keeps
+   at least one line: if you will send nothing, refuse it.
+3. Check the **Delivery date**; the day the customer asked for stands beside
+   it. **Add delivery** adds a delivery charge.
+4. Press **Confirm and reserve**. The goods that are in stock are held, and
+   the customer sees what you changed beside what they asked for.
+
+To say no, press **Refuse**. **Quick reason** fills in a common answer, which
+you can rewrite under **Reason for the customer**; then press **Refuse and tell
+the customer**.
+
+The customer learns of either by e-mail and on their page. When no e-mail can
+reach them, the order says so: call or text them.
+
+![Order ZK/2026/D003 as Corner Deli sent it through their link, marked To confirm, with the Refuse and Confirm and reserve buttons and a note that no e-mail can reach this customer: 8 packs of almonds and 2 kg of bananas, each with what the customer asked for, the quantity to confirm and how much is available, wanted on December 26, $148.00 in all, with nothing reserved yet](images/sales-incoming-order.webp)
+
+### 16.12 The sales and margin report
+
+**Sales → Sales & margin** is for people whose role may **See cost and
+margin**. Pick a month or **Last 12 months** under **Period**. It counts what
+was shipped in that time, before tax:
+
+- **Sales before tax**, with how much of it was services;
+- **Cost of goods sold**, at what the delivered goods cost you;
+- **Margin**, in money and in percent. Goods whose cost is not known, and
+  services, are left out of it, and the report says how much that was;
+- **Owed now**, by all customers today.
+
+**By product** lists each product's quantity, sales, cost and margin in
+percent. **By customer** lists each customer's number of orders, sales and
+margin in percent. A return lowers the month the goods came back in.
+**Download CSV** takes the figures out line by line.
+
+![Sales and margin for December 2026: $107.00 of sales before tax, $44.40 of cost, a margin of $62.60 or 58.5% and $7.00 owed by one customer; by product, almonds with a margin of 65.8% and baking powder with 48.3%, and by customer, Rose Café](images/sales-report.webp)
+
+---
+
+## 17. Order link
+
+**Order link** gives a customer a private page where they order from you
+without an account, at their own prices. Every order waits until you confirm
+it. The module needs **Sales**, and your installation has to be reachable from
+the internet for a customer to open the page: **Order link → Settings** shows
+under **Address in links** which address the links carry.
+
+### 17.1 Giving a customer their link
+
+The page offers every product that has a selling price for the customer, so set
+prices first (16.9).
+
+1. Open the customer under **Partners** and choose the **Order link** tab.
+2. Press **Issue and copy** and paste the link into a message to them, or
+   **Issue and send** to mail it. Mailing needs the customer's e-mail address
+   and an e-mail server; without them the tab says what is missing.
+
+**Order link → Links → Issue a link** issues one too, for a customer you pick
+there. That list shows every customer's link with its state, when it was last
+used and whether an order is waiting; **Open** leads to the customer's tab.
+
+Each customer has one link, and it is the only key to their page: whoever holds
+it sees their prices and orders and can order in their name.
+
+### 17.2 Sending it again, replacing it, switching it off
+
+On the customer's **Order link** tab:
+
+- **Copy link** or **Send link** gives the same link again, when the customer
+  has lost it.
+- **New link** replaces it, when it reached the wrong person. The old link
+  stops working at once and the new one is copied for you to pass on.
+- **Switch off** stops the link, and the customer can no longer order. **Issue
+  a new link** lets them back in.
+
+The tab also says when the link was **Issued**, **Last opened** and **Last
+used**, whom it was **Sent to**, and under **Link history** what happened to it
+before. **Orders from the link** lists what came through it.
+
+### 17.3 What the customer sees
+
+The page opens in any browser, on a phone or a computer. On it the customer
+can:
+
+- **Order.** **Offer** lists the products with their price, what a larger
+  quantity costs and whether they are available. The customer types quantities,
+  chooses a **Wanted day**, may add **Your order number** and **Notes**, and
+  presses **Send order**. The page answers with the order's number.
+- **Repeat an order** with **Same as last time**, which fills in the products
+  still on offer, at today's prices.
+- **Follow it** under **Your orders**: whether it waits, was confirmed, sent
+  out or refused, what you changed when you confirmed, and what is left to pay.
+  The page takes no payments.
+- **Change their mind** while the order waits for you. **Change order** puts it
+  back into the form, and nothing changes until they press **Send the changed
+  order**, which sends it under a new number in place of the waiting one.
+  **Withdraw order**, then **Yes, withdraw**, takes it back.
+
+A customer who opens the link you replaced last can press **Send the current
+link**: the new one goes to the e-mail address you keep for them, and nowhere
+else. The button is there for 30 days after the replacement, while the new link
+works, and only if the installation can e-mail that customer; it sends once a
+day. An older or switched-off link tells them to contact you.
+
+![Village Shop's order page on a phone, from Larkspur Trading Co.: baking powder at $8.90, bananas at $24.00 a kilogram, broccoli and almonds, all available now, with 4 baking powders and 6 packs of almonds typed in and the value of each](images/order-link-page.webp)
+
+### 17.4 When an order arrives
+
+People who may save sales orders get a notification, and the order appears in
+Sales under **To confirm**. To have a mail sent as well, add an address under
+**E-mail to** in **Order link → Settings** and press **Save**.
+
+Nothing is reserved until you answer. Check the order in Sales, then confirm or
+refuse it as section 16.11 describes. The customer's page shows your answer.
+
+### 17.5 Which days may be asked for
+
+**Order link → Settings → Earliest day** decides which days the page offers:
+
+- **Days to prepare** — how many calendar days after the order the goods can go
+  at the earliest. With 1, an order sent on Monday can be for Tuesday.
+- **Cutoff hour** — an order sent after it counts as the next day's.
+- **Delivery days** — the days of the week you deliver on. If the earliest day
+  is not one of them, the next one that is counts.
+
+The hours are those of your organization's time zone, and the screen says what
+the earliest day is right now under the saved settings.
+
+From the earliest day on, the list under **Wanted day** offers at most 60
+delivery days, and none more than 365 days after the earliest one.
+
+The same settings hold what the customer sees. Under **Availability** the page
+says only whether a product is in stock, or shows the exact free quantity.
+**Phone on the page** and **E-mail on the page** tell customers how to reach
+you.
+
+No change on this screen takes effect until you press **Save** in the bar that
+appears at the bottom once you have changed something.
+
+---
+
+## 18. Key ideas
 
 - **Product and record.** A *product* is a thing you keep — "Earl Grey Tea,
   Orchard & Oak". A *record* is a quantity of it in one location, with its own
