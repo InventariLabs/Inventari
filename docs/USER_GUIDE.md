@@ -2405,7 +2405,8 @@ a link to the source code; the rest is for administrators.
 - **Access & Roles** — the built-in roles (Administrator, Manager, Member,
   Viewer) and your own, with **Create role** and a list of permissions.
 - **API Keys** (with its module on) — **Generate New Key** for scripts and other
-  systems: a new key starts read-only; tick a write permission only if the key must
+  systems: its permissions are grouped by module, with a search above them. A new
+  key starts read-only; tick a write permission only if the key must
   change data (at most what you can do yourself), or choose **Printing only**
   for the print agent's queue (its blank-label modes need a key that reads
   products). Each key's permissions are
@@ -2413,14 +2414,17 @@ a link to the source code; the rest is for administrators.
 - **Webhooks** (with its module on) — **Add webhook**: a URL, a signing secret
   and the events that call it, with delivery logs kept 30 days unless
 **Log retention (days)** says otherwise.
-- **Approvals** and **Statistics** — the settings of those modules.
+- **Approvals**, **MCP Server** and **Statistics** — the settings of those modules.
 
 The **MCP Server** module (it needs **API Keys**) lets an AI agent work with the
 workspace over the Model Context Protocol. Its page, opened from the **MCP
 Server** tile on the launcher, shows the address the agent connects to. The
-agent sends an API key that has **Use the MCP endpoint**; what it may read and
-change follows the key's other permissions. An administrator lists the hosts
-the address answers on in **MCP Server settings**.
+agent sends an API key that has **Use the MCP endpoint** in the `X-API-Key`
+header. It is offered only the tools the key's other permissions allow,
+described in the language it asks for, and a quantity it writes in an unclear
+form or finer than three decimals is refused instead of rounded. An
+administrator lists the hosts the address answers on under **Settings → MCP
+Server**.
 
 ![The demo's module store: fifteen of the seventeen modules switched on — partners, API keys, approvals, equipment tracking, production, MCP server, nutrition info, label printing, purchase orders, recipes, rentals, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each with its version, where it comes from and what it needs: stored data, files, background tasks or internet access](images/app-store.webp)
 

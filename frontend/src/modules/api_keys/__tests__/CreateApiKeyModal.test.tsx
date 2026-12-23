@@ -18,12 +18,20 @@ const option = (key: string) => ({
   description_key: null,
 });
 
+/** The name, not the search over the permissions below it. */
+const nameField = () => screen.getByRole("textbox", { name: /^name/i });
+
 const capabilities = (scopes: string[]) => ({
   catalog: [
     option("items:read"),
     option("items:write"),
     option("items:delete"),
-    { ...option("printing:agent"), label_key: "printing:permissions.agent" },
+    {
+      ...option("printing:agent"),
+      label_key: "printing:permissions.agent",
+      module: "printing",
+      module_display_name: "Printing",
+    },
   ],
   grantable: ["items:read", "items:write", "items:delete", "printing:agent"],
   default_permissions: ["items:read", "org:read"],
@@ -88,7 +96,7 @@ describe("CreateApiKeyModal", () => {
     );
     const onSubmit = renderModal();
 
-    await userEvent.type(screen.getByRole("textbox"), "garage printer");
+    await userEvent.type(nameField(), "garage printer");
     await userEvent.selectOptions(
       await screen.findByRole("combobox", { name: /what the key is for/i }),
       "printing",
@@ -114,7 +122,7 @@ describe("CreateApiKeyModal", () => {
     const onSubmit = renderModal();
 
     await screen.findByRole("combobox", { name: /what the key is for/i });
-    await userEvent.type(screen.getByRole("textbox"), "backup script");
+    await userEvent.type(nameField(), "backup script");
     await userEvent.click(
       screen.getByRole("button", { name: /generate key/i }),
     );
@@ -160,7 +168,7 @@ describe("CreateApiKeyModal", () => {
     );
     const onSubmit = renderModal();
 
-    await userEvent.type(screen.getByRole("textbox"), "importer");
+    await userEvent.type(nameField(), "importer");
     await userEvent.click(
       await screen.findByRole("checkbox", {
         name: "Add products and change stock levels",
@@ -179,6 +187,81 @@ describe("CreateApiKeyModal", () => {
       [],
       ["items:delete", "items:read", "items:write"],
     );
+  });
+
+  describe("with permissions of more than one module", () => {
+    beforeEach(() => {
+      server.use(
+        http.get("/api/v1/api-keys/capabilities", () =>
+          HttpResponse.json(capabilities([])),
+        ),
+      );
+    });
+
+    const search = () =>
+      screen.findByRole("textbox", { name: /find a permission/i });
+
+    it("files them under their module, open where the key holds something", async () => {
+      renderModal();
+
+      const general = await screen.findByRole("button", { name: /^General/ });
+      const printing = screen.getByRole("button", { name: /^Label Printing/ });
+      expect(general).toHaveAttribute("aria-expanded", "true");
+      expect(general).toHaveTextContent("1 of 3");
+      expect(printing).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByText("Act as a print agent")).toBeNull();
+
+      await userEvent.click(printing);
+      expect(
+        screen.getByRole("checkbox", { name: "Act as a print agent" }),
+      ).not.toBeChecked();
+    });
+
+    it("finds a permission in a closed module, and says when none matches", async () => {
+      renderModal();
+
+      await userEvent.type(await search(), "print agent");
+      expect(
+        screen.getByRole("checkbox", { name: "Act as a print agent" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("checkbox", { name: "Delete products" }),
+      ).toBeNull();
+
+      await userEvent.clear(await search());
+      await userEvent.type(await search(), "zebra");
+      expect(screen.getByRole("status")).toHaveTextContent(
+        'No results for "zebra"',
+      );
+    });
+
+    it("ticks a heading for the rows on screen, never a hidden one", async () => {
+      const onSubmit = renderModal();
+      await userEvent.type(nameField(), "cleaner");
+
+      await userEvent.type(await search(), "delete");
+      await userEvent.click(screen.getByRole("checkbox", { name: "General" }));
+      await userEvent.clear(await search());
+      await userEvent.click(
+        screen.getByRole("button", { name: /generate key/i }),
+      );
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        "cleaner",
+        null,
+        [],
+        ["items:delete", "items:read"],
+      );
+    });
+
+    it("issues no key when Enter ends a search", async () => {
+      const onSubmit = renderModal();
+      await userEvent.type(nameField(), "assistant");
+
+      await userEvent.type(await search(), "products{Enter}");
+
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
   });
 
   it("offers only what the reader may grant, and names what no key carries", async () => {
@@ -217,7 +300,7 @@ describe("CreateApiKeyModal", () => {
     );
     renderModal();
 
-    await userEvent.type(screen.getByRole("textbox"), "nothing");
+    await userEvent.type(nameField(), "nothing");
     await userEvent.click(
       await screen.findByRole("checkbox", {
         name: "Read products and stock levels",
@@ -265,7 +348,7 @@ describe("CreateApiKeyModal", () => {
     expect(
       await screen.findByText(/could not be loaded, so no key can be created/i),
     ).toBeInTheDocument();
-    await userEvent.type(screen.getByRole("textbox"), "blind");
+    await userEvent.type(nameField(), "blind");
     expect(
       screen.getByRole("button", { name: /generate key/i }),
     ).toBeDisabled();
@@ -302,7 +385,7 @@ describe("CreateApiKeyModal", () => {
     it("asks before Escape throws away a typed name, and closes on Discard", async () => {
       const onCancel = vi.fn();
       renderModal(vi.fn(), onCancel);
-      await userEvent.type(screen.getByRole("textbox"), "garage printer");
+      await userEvent.type(nameField(), "garage printer");
 
       await userEvent.keyboard("{Escape}");
 
@@ -316,7 +399,7 @@ describe("CreateApiKeyModal", () => {
     it("asks before a tap on the backdrop or Cancel throws it away", async () => {
       const onCancel = vi.fn();
       renderModal(vi.fn(), onCancel);
-      await userEvent.type(screen.getByRole("textbox"), "garage printer");
+      await userEvent.type(nameField(), "garage printer");
 
       const backdrop = screen.getByRole("dialog").parentElement as HTMLElement;
       fireEvent.mouseDown(backdrop);

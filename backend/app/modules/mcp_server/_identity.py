@@ -31,7 +31,7 @@ def refusal(code: str, key: str, **kwargs: object) -> ToolError:
     return ToolError(f'{code}: {message}')
 
 
-def _permission_label(permission: str) -> str:
+def permission_label(permission: str) -> str:
     """*permission* as the API key form names it, the box a reader ticks.
 
     The raw key (``items:write``) is the form's internal name; a permission
@@ -61,7 +61,7 @@ class McpIdentity:
             raise refusal(
                 'PERMISSION_REQUIRED',
                 'insufficient_permission',
-                permission=_permission_label(permission),
+                permission=permission_label(permission),
             )
 
 
@@ -75,6 +75,17 @@ def bind_identity(identity: McpIdentity) -> Token[McpIdentity | None]:
 
 def reset_identity(token: Token[McpIdentity | None]) -> None:
     _current.reset(token)
+
+
+def may(permission: str) -> bool:
+    """Whether the caller's key holds *permission*.
+
+    With no caller there is nobody to hide anything from: the catalogue is read
+    outside a request only to review it. A call made that way is refused by
+    ``current_identity``.
+    """
+    identity = _current.get()
+    return identity is None or identity.user.has_permission(permission)
 
 
 def current_identity() -> McpIdentity:

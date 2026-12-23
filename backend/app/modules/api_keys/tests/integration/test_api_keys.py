@@ -789,6 +789,19 @@ class TestApiKeyPermissions:
         assert body['admin_areas_blocked'] is True
         assert body['header'] == API_KEY_HEADER == 'X-API-Key'
 
+    async def test_a_permission_names_the_module_it_belongs_to(
+        self, real_async_client: AsyncClient, admin_headers: dict[str, str]
+    ) -> None:
+        """The key form files the permissions under their modules."""
+        resp = await real_async_client.get(
+            f'{API_KEYS_URL}/capabilities', headers=admin_headers
+        )
+
+        catalog = {entry['key']: entry for entry in resp.json()['catalog']}
+        assert catalog['mcp_server:use']['module'] == 'mcp_server'
+        assert catalog['mcp_server:use']['module_display_name'] == 'MCP Server'
+        assert catalog['items:read']['module'] is None
+
     async def test_a_switched_off_modules_permission_is_labelled_but_not_grantable(
         self,
         real_async_client: AsyncClient,

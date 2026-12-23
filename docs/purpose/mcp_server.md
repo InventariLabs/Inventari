@@ -13,7 +13,8 @@ request in its own envelope, and revision 2025-11-25 for one that opens with the
 handshake, at one endpoint (`/api/v1/mcp-server/mcp`). A request authenticates with an API key from
 **API Keys**, acts only in
 the key's organization, and sees what that key's permission list allows: `items:read` for stock,
-batches and expiry, `locations:read` for the location tree, `items:write` for the two writes. The
+batches and expiry, `locations:read` for the location tree, `items:write` for the two writes. A key
+is offered only the tools it may call, described in the request's language. The
 seven read tools (`search_items`, `get_item`, `list_locations`, `get_location_tree`,
 `get_stock_levels`, `list_lots`, `get_expiring_soon`) and the two resources (workspace overview,
 location tree) answer from CoreAPI, so the stock number, the tenant scope and the journal actor stay

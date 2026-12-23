@@ -220,9 +220,9 @@ class TestTransportSecurity:
 
 class TestTheWire:
     def test_tools_list_answers_the_2026_07_28_revision(
-        self, client: TestClient, mcp_key: str
+        self, client: TestClient, mcp_write_key: str
     ) -> None:
-        response = rpc(client, mcp_key, 'tools/list')
+        response = rpc(client, mcp_write_key, 'tools/list')
 
         assert response.status_code == 200, response.text
         result = response.json()['result']
@@ -241,12 +241,10 @@ class TestTheWire:
         ]
 
     def test_the_read_tools_are_read_only_and_the_writes_say_so(
-        self, client: TestClient, mcp_key: str
+        self, client: TestClient, mcp_write_key: str
     ) -> None:
-        tools = {
-            tool['name']: tool
-            for tool in rpc(client, mcp_key, 'tools/list').json()['result']['tools']
-        }
+        answer = rpc(client, mcp_write_key, 'tools/list').json()
+        tools = {tool['name']: tool for tool in answer['result']['tools']}
         read_names = [
             'search_items',
             'get_item',

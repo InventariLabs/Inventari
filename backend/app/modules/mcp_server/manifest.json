@@ -1,7 +1,7 @@
 {
   "name": "mcp_server",
   "module_type": "official",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "inventari_min_version": "0.11.0",
   "category": "integrations",
   "display_name": "MCP Server",
@@ -27,6 +27,6 @@
     }
   ],
   "permission_action_exceptions": {
-    "mcp_server:use": "the transport gate: it admits a key to the MCP endpoint and tools/list, not to any stored record. The read tools check items:read and locations:read themselves."
+    "mcp_server:use": "the transport gate: it admits a key to the MCP endpoint and tools/list, not to any stored record. Every tool and resource checks its own Core permission."
   }
 }

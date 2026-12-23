@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Annotated
 from uuid import UUID
 
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
-from pydantic import Field
 
 from app.core.public_api import core_api
 
@@ -23,36 +21,15 @@ _READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True)
 def register_location_tools(server: MCPServer) -> None:
     @server.tool(
         name='list_locations',
-        title='List locations',
-        description=(
-            'List the shelves, zones and other locations of this workspace, flat, '
-            'in name order, with each location parent_id. Use it to find a shelf '
-            'id for search_items, get_stock_levels or get_expiring_soon, or to '
-            'see the whole hierarchy as a flat page. Use get_location_tree for '
-            'the hierarchy nested. It answers the real places, as the screens '
-            "do; places the workspace's general lists hide are left out, and "
-            'notice says so. Example: list_locations(usage="all").'
-        ),
         annotations=_READ_ONLY,
     )
     async def list_locations(
-        usage: Annotated[
-            str | None,
-            Field(
-                description=(
-                    'internal (default: real places), customer, inventory, '
-                    'production, or all.'
-                )
-            ),
-        ] = None,
-        limit: Annotated[
-            int, Field(description='Maximum locations to answer with (1-500).')
-        ] = 200,
-        offset: Annotated[int, Field(description='How many locations to skip.')] = 0,
+        usage: str | None = None,
+        limit: int = 200,
+        offset: int = 0,
     ) -> LocationsResult:
         """List locations flat, with parent ids."""
         identity = current_identity()
-        identity.require('locations:read')
         limit = max(1, min(limit, 500))
         offset = max(0, offset)
         usage = usage or 'internal'
@@ -74,30 +51,13 @@ def register_location_tools(server: MCPServer) -> None:
 
     @server.tool(
         name='get_location_tree',
-        title='Read the location tree',
-        description=(
-            'Read locations as a tree: roots with their children. Without '
-            'root_id it is the whole workspace hierarchy; with root_id it is '
-            'that location and everything below it, plus its ancestors as a '
-            'breadcrumb. Use it when a person says "the cold room" or "aisle 3" '
-            'and you need the shelves under it. Virtual places and places the '
-            "workspace's general lists hide are left out, and notice says so "
-            'for the hidden ones. Example: '
-            'get_location_tree(root_id="<a zone id>").'
-        ),
         annotations=_READ_ONLY,
     )
     async def get_location_tree(
-        root_id: Annotated[
-            UUID | None,
-            Field(
-                description='Read this location and everything below it; omit for the whole tree.'
-            ),
-        ] = None,
+        root_id: UUID | None = None,
     ) -> LocationTreeResult:
         """Read the location hierarchy, or one subtree with its ancestors."""
         identity = current_identity()
-        identity.require('locations:read')
         async with request_session() as db:
             screens = await general_lists(db, identity.organization_id)
             hidden = screens.hidden_tags or set()
