@@ -119,8 +119,9 @@ says what the release does rather than what changed since them.
   the key in the product's history and stock movements instead of showing only
   its owner, and both show the reason the assistant gave for a correction. The
   movement export gains `API key` and `Note` columns. Changes made before the
-  upgrade do not name the key there; the audit log shows which key made them,
-  by its name or its prefix.
+  upgrade do not name the key there, and their stock movements do not show that
+  reason either; the audit log shows which key made them, by its name or its
+  prefix.
 - The label window for products, batches and shelves shows the size range each
   field takes and waits for a size in it: typing 50 no longer asks for a 5 mm
   label on the way. A size left out of range is marked on its field, and
