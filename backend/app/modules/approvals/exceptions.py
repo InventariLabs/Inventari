@@ -4,24 +4,16 @@ from app.core.exceptions import ServiceRejectionError
 
 
 class ApprovalError(ServiceRejectionError):
-    """Raised for business rule violations in approval workflows.
-
-    A keyed refusal: the envelope answers with the key as its ``code``, as
-    for every other ``ServiceRejectionError``.
-    """
+    """A business-rule refusal; the envelope answers with its key as the ``code``."""
 
     @classmethod
     def translated(cls, key: str, **params: Any) -> Self:
         """Build the error with its message in the reader's language.
 
-        Every refusal this module raises travels through ``str(exc)`` into an
-        HTTP envelope and lands in a toast verbatim — here and in the modules
-        that proxy the engine (documents, purchase orders, equipment). An
-        English literal at the raise site therefore answers a Polish interface
-        in English, which is exactly the failure to avoid.
-
-        ``ApprovalNotFoundError`` needs no such treatment: routers turn it into
-        ``NotFoundException``, which looks its own message up by resource slug.
+        Refusals reach a toast verbatim, here and in the modules that proxy the
+        engine, so never raise one with an English literal. Only
+        ``ApprovalNotFoundError`` is replaced on the way, by a 404 with a message
+        of its own.
         """
         return cls(key, **params)
 
@@ -33,35 +25,27 @@ class ApprovalRequiredError(ApprovalError):
 class ApprovalStageUnsolvableError(ApprovalError):
     """Raised when a stage nobody could decide is being saved.
 
-    Its own class so the router can answer with its own code: the workflow
-    form offers to save the stage anyway, and the screen has to tell this
-    refusal from the other conflicts (a pending request, a duplicate target)
-    without reading the sentence, which is translated.
+    Its own class, so it gets its own code: the form offers to save the stage
+    anyway, and cannot tell this from other conflicts by a translated sentence.
     """
 
 
 class ApprovalScopeChangedError(ApprovalError):
     """Raised when a workflow is switched on against a scope that has moved.
 
-    The switch-on dialog sends the scope it showed; when the owning module's
-    settings changed in between, the reader agreed to a rule other than
-    the one that would hold. Its own class so the router answers with its own
-    code and the dialog can read the new scope and ask again.
+    The reader agreed to a rule other than the one that would hold. Its own
+    class, so it gets its own code and the dialog can read the new scope and ask
+    again.
     """
 
 
 class ApprovalScopeRequiredError(ApprovalError):
     """Raised when a workflow is switched on without the scope the reader saw.
 
-    The switch-on guarantee is that nobody brings a workflow into force
-    under a rule they were not shown; a caller that sends no
-    ``expected_scope`` has not been shown one. Answered 422, naming the field.
+    Nobody may bring a workflow into force under a rule they were not shown.
+    Answered 422, naming ``expected_scope``.
     """
 
 
 class ApprovalNotFoundError(ApprovalError):
-    """Raised when a workflow or request lookup yields no result.
-
-    Routers translate this to ``404 Not Found`` so the HTTP layer can
-    distinguish missing resources from genuine business-rule conflicts.
-    """
+    """Raised when a workflow or request does not exist; routers answer 404."""

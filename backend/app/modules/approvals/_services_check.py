@@ -20,11 +20,9 @@ async def requester_exempt_async(
 ) -> bool:
     """Whether the active workflow for ``target_type`` leaves this person out.
 
-    ``False`` when there is no active workflow — whether an approval is due
-    then is the module's own question, and its answer (usually a refusal
-    naming the missing workflow) stays what it was — and when nobody is
-    named: a submission nobody can be found behind is held rather than
-    waved through.
+    ``False`` with no active workflow, which is the module's own question to
+    answer, and with no person named: such a submission is held, not waved
+    through.
     """
     if user_id is None:
         return False
@@ -44,21 +42,14 @@ async def check_and_block(
 ) -> None:
     """Refuse unless this target has the approval it needs.
 
-    No active workflow normally means nobody asked for a control here, so
-    there is nothing to enforce. ``require_workflow`` says the caller has
-    already decided this particular target is under one — and a control that
-    cannot be run is not a control that has been satisfied. A target already
-    approved still passes: the approval was given while the workflow existed,
-    and taking the workflow away does not take it back. One that has been
-    *spent* does not, though — a target that acts once spends its approval
-    with :func:`consume_approval`, and a spent row is not a live one.
+    With no active workflow there is nothing to enforce, unless
+    ``require_workflow`` says the target is already known to be under a control.
+    An approval outlives its workflow; it stops passing once
+    :func:`consume_approval` spends it.
 
-    Switched off means stood down (``docs/purpose/approvals.md``): when the
-    module is not enabled for the organization, this is a no-op and the
-    operation that would have waited simply proceeds. A document parked in
-    PENDING_APPROVAL is not held back by a disabled module: it stays postable,
-    readable and withdrawable, and no refusal tells the reader to request an
-    approval that a disabled module cannot raise.
+    A no-op when the module is switched off for the organization
+    (``docs/purpose/approvals.md``): a document parked in PENDING_APPROVAL must
+    not wait for an approval nobody can raise.
     """
     if not await core_api.organizations.is_module_enabled_async(
         db, org_id, 'approvals'
@@ -69,20 +60,10 @@ async def check_and_block(
     if workflow is None and not require_workflow:
         return
 
-    # The newest request that says something decides. Asking "is there an
-    # approved request" first meant the answer never changed again: approval
-    # rows are an audit trail, so the old one stays in the table and every
-    # later submission was decorative -- resubmit, be rejected, and the
-    # target went through anyway.
-    #
-    # A withdrawn request says nothing, so it is not the newest anything;
-    # without that, cancelling a resubmission would block a target its
-    # owner had already approved.
-    #
-    # An approval already spent is spent: a target that acts once (an
-    # equipment checkout) consumes its approval, and a document consumes the
-    # one it had when a change sends it back for a fresh sign-off; the same
-    # row must not keep passing the gate afterwards.
+    # The newest request decides, not any approved one: old approvals stay in the
+    # table as an audit trail, and a later rejection must win. A withdrawn
+    # request does not count, so cancelling a resubmission does not block a
+    # target already approved. A spent approval does not pass.
     latest = (
         await db.scalars(
             select(ApprovalRequest)
@@ -108,8 +89,7 @@ async def check_and_block(
         raise ApprovalRequiredError.translated('approval_required_after_rejection')
 
     if workflow is None:
-        # Under a control with nothing to run it through. "Request one first"
-        # would be advice nobody can follow.
+        # "Request one first" would be advice nobody can follow.
         raise ApprovalRequiredError.translated('approval_workflow_required_but_missing')
 
     raise ApprovalRequiredError.translated('approval_required_first')
@@ -124,15 +104,9 @@ async def consume_approval(
 ) -> bool:
     """Spend the target's newest unconsumed approval, so it authorises one act.
 
-    A consuming module calls this after :func:`check_and_block` has let it
-    past and inside its own transaction -- this flushes and returns, it does
-    not commit. ``False`` when there was nothing to spend, which means the
-    gate was satisfied some other way (no workflow, or an already-spent
-    approval under no control).
-
-    Only the newest APPROVED request is spent. The gate reads that same row
-    and refuses on anything newer, so spending an older one would consume an
-    approval the gate had already stopped counting.
+    Call it in the act's own transaction, after :func:`check_and_block` has let
+    it past: this flushes and does not commit. ``False`` when there was nothing
+    to spend. Only the newest is spent, because that is the one the gate reads.
     """
     request = (
         await db.scalars(

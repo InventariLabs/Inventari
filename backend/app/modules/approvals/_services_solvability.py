@@ -1,24 +1,14 @@
 """One answer to "can this stage ever be decided?".
 
-The workflow form lets an administrator name approvers, leave a stage open to
-"anyone with the grant", and pick a role label that carries no authority at
-all (see ``roleLabels.ts`` — ``role`` is a free-form label, never validated
-against RBAC). Nothing stopped the genuine dead ends from being saved: an
-open stage in an organization where nobody holds ``approvals:approve``, a
-stage naming people who cannot see approvals, and — the default shape of a
-fresh solo organization — an open stage where the only holder of the grant
-is the requester the door refuses a self-decision to. All three produce a
-request parked where nobody can act on it — and such a request must not look
-exactly like an empty queue.
+Three dead ends park a request where nobody can act on it: an open stage where
+nobody holds ``approvals:approve``; an open stage where only the requester holds
+it and may not decide their own request, the default in a solo organization; and
+a stage naming people who cannot see approvals.
 
-The rule is the decision door's own, so that this module can neither refuse
-what the door would accept nor accept what it would refuse. An open stage is
-decided by anyone holding ``approvals:approve``. A stage naming people is
-decided by one of them, who reach it through delegation with
-``approvals:read`` alone as the floor — naming is the authority the form
-promises — or with the approve grant, which decides on any stage it is named
-on. ``_services_decisions.stage_accepts_approver`` and the router's
-``_require_decision_possible`` are the door this mirrors.
+The rule must mirror the decision door (``stage_accepts_approver`` and the
+router's ``_require_decision_possible``): an open stage is decided by any holder
+of the approve grant, a named one only by the people named, for whom
+``approvals:read`` is enough.
 """
 
 from __future__ import annotations
@@ -39,8 +29,7 @@ APPROVE_GRANT = 'approvals:approve'
 #: The floor for a person the stage names (delegation).
 READ_GRANT = 'approvals:read'
 
-#: Why a stage has nobody who can decide it, in stable codes: the frontend
-#: turns each one into a sentence beside the request it holds up.
+#: Why nobody can decide a stage. Stable codes: the frontend words each one.
 NO_APPROVER_IN_ORGANIZATION = 'no_approver_in_organization'
 NAMED_APPROVERS_CANNOT_DECIDE = 'named_approvers_cannot_decide'
 ONLY_THE_REQUESTER_CAN_DECIDE = 'only_the_requester_can_decide'
@@ -75,23 +64,15 @@ def cannot_be_decided_reason(
 ) -> str | None:
     """Why nobody could decide this stage, or ``None`` when somebody can.
 
-    Pure on purpose: the callers differ in how many stages they ask about —
-    a save asks about one workflow, the queue asks about every request it
-    lists — and only the fetching should differ, not the rule.
-
-    The requester-keyed arguments stay ``None`` where no request exists yet
-    (a workflow being saved): the dead end they describe needs an author.
+    Pure, so callers that fetch in different batches share one rule. The
+    requester arguments stay unset where no request exists yet (a workflow being
+    saved).
     """
     named = named_approvers(stage)
     if not named:
         if not org_has_approver:
             return NO_APPROVER_IN_ORGANIZATION
-        # The third dead end, and the default shape of a fresh solo
-        # organization: the stage is open, somebody holds the grant — and
-        # that somebody is the requester alone. The decision door refuses a
-        # self-decision (unless the organization opted in and the requester
-        # is an admin), so the request parks while every surface reads it as
-        # merely waiting its turn.
+        # Open, but its only holder is the requester, who may not decide it.
         if (
             requester_id is not None
             and approver_holders is not None
@@ -100,9 +81,9 @@ def cannot_be_decided_reason(
         ):
             return ONLY_THE_REQUESTER_CAN_DECIDE
         return None
-    # The door refuses a self-decision, so the requester's own name on a stage
-    # is no authority unless the organization opted in. A stage naming only
-    # the requester is not judged here: it is skipped before it is ever held.
+    # The door refuses a self-decision, so the requester's own name counts only
+    # when the organization opted in. A stage naming only the requester is not
+    # judged here: it is skipped before it is ever held.
     if requester_id is not None and not requester_may_decide_own:
         others = [user_id for user_id in named if user_id != requester_id]
         if others:
@@ -119,15 +100,8 @@ async def workflow_dead_ends_async(
 ) -> dict[UUID, tuple[bool, str | None]]:
     """Whether every stage of each workflow has somebody who could decide it.
 
-    The same rule the save refuses under and the request reports under,
-    asked about whole definitions: the list is the earliest screen a dead
-    end can be seen on, before it parks somebody's document. The
-    requester-keyed third dead end needs an author, so it is not answered
-    here — a definition is judged without one.
-
-    Batched like the request-side version: one permission lookup for every
-    named approver of every workflow, and one for the organization's
-    holders, so the cost does not grow with the number of rows.
+    Judged without a requester, so ``ONLY_THE_REQUESTER_CAN_DECIDE`` is never
+    reported here. The permission lookups are batched for all workflows.
     """
     stages = [stage for workflow in workflows for stage in (workflow.stages or [])]
     every_named: list[UUID] = [
@@ -162,12 +136,7 @@ async def org_has_approver_async(db: AsyncSession, org_id: UUID) -> bool:
 async def deciders_async(
     db: AsyncSession, org_id: UUID, user_ids: Sequence[UUID]
 ) -> set[UUID]:
-    """Which of these people can decide, in one batch.
-
-    Either grant is enough for the people a stage names: the approve grant
-    decides on any stage, and the read grant is the floor that lets a named
-    person through the door.
-    """
+    """Which of these people could decide a stage naming them; either grant will do."""
     if not user_ids:
         return set()
     held = await core_api.roles.permissions_for_users_async(

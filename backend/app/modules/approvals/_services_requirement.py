@@ -1,17 +1,9 @@
 """Whether a request not yet raised would park where somebody can decide it.
 
-A request already parked answers this through its enriched form
-(``_services_enrichment._solvability_by_request``). The question that matters
-earlier is the one asked before the click: confirming a document raises the
-request, and the dialog behind the button has to say whether the stage it
-will land on has anybody who could decide it — otherwise it promises the
-approval queue for a request that will never reach one.
-
-The rule is the same ``cannot_be_decided_reason`` the request side uses, asked
-about every stage the request would have to pass and answered with the first
-one nobody can decide: stages naming the requester alone are decided on their
-behalf the moment the request is raised (``_services_skip``), so they are
-walked past here as well.
+For a dialog to say before the click that raises it. The rule is the one open
+requests are judged by (``cannot_be_decided_reason``), asked of every stage and
+answered with the first dead end. Stages naming the requester alone are walked
+past: they are decided the moment the request is raised (``_services_skip``).
 """
 
 from __future__ import annotations
@@ -49,9 +41,8 @@ async def first_stage_verdict_async(
 ) -> FirstStageVerdict | None:
     """The verdict on every stage a new request of this requester would pass.
 
-    ``None`` when no active workflow with stages exists for the target type,
-    or when the workflow does not hold this requester — there is no request
-    to judge, and the caller has its own sentence for that.
+    ``None`` when there would be no request to judge: no active workflow with
+    stages, or one that does not hold this requester.
     """
     workflow = await get_active_workflow(db, org_id, target_type)
     if workflow is None or not workflow.stages:
@@ -61,9 +52,7 @@ async def first_stage_verdict_async(
 
     ordered = sorted(workflow.stages, key=lambda s: s.get('order', 0))
     me = str(requester_id)
-    # Every stage the request would have to pass, not only the first one it
-    # waits at: a later stage nobody can decide parks the request just as
-    # surely, one approval later. The first such stage is the one named.
+    # Every stage, not only the first: a later dead end parks the request too.
     holders: set[UUID] | None = None
     may_decide_own: bool | None = None
     for stage in ordered:
@@ -75,8 +64,8 @@ async def first_stage_verdict_async(
             holders = await core_api.roles.holders_of_permission_async(
                 db, organization_id=org_id, permission=APPROVE_GRANT
             )
-        # Asked only when the answer can matter — the requester is named on
-        # this stage, or is the one holder of the grant on an open one.
+        # Asked only when it can matter: the requester is named on this stage,
+        # or is the one holder of the grant on an open one.
         if may_decide_own is None and (
             requester_id in named or (not named and holders == {requester_id})
         ):
@@ -95,6 +84,4 @@ async def first_stage_verdict_async(
                 undecidable_reason=reason,
                 stage_label=stage_label(stage),
             )
-    # Every stage can be decided, or is the requester's alone (decided at
-    # once, nothing waits).
     return FirstStageVerdict(solvable=True)

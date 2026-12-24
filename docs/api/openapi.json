@@ -1060,7 +1060,7 @@
           "Approvals"
         ],
         "summary": "Get Document Approval",
-        "description": "The newest request about the document, enriched as the queue shows it.\n\nEnriched, because the list read drops the workflow's stages and a\nmulti-stage workflow then rendered as \"Single approval\".",
+        "description": "The newest request about the document, or null when there is none.",
         "operationId": "get_document_approval_api_v1_approvals_documents__doc_id__approval_get",
         "security": [
           {
@@ -1120,7 +1120,7 @@
           "Approvals"
         ],
         "summary": "Get Document Approval Requirement",
-        "description": "Whether confirming this document would send it to the approval queue.\n\nThe dialog behind the confirm button has to name the consequence before\nthe button is pressed. A draft is weighed here as the document it is about\nto become: the sentence the reader is shown and the thing the confirmation\nthen does are one rule, asked twice.\n\nThe answer also says whether the stage the document would wait at has\nanybody who could decide it for the person asking: the dialog must not\npromise the queue for a request that no queue would ever show.",
+        "description": "Whether confirming this document would send it to the approval queue.\n\nA draft is judged as the document it becomes once confirmed. The answer also\nsays whether every stage has somebody who could decide it, so a dialog does\nnot promise a queue nobody can act on.",
         "operationId": "get_document_approval_requirement_api_v1_approvals_documents__doc_id__approval_requirement_get",
         "security": [
           {
@@ -1234,7 +1234,7 @@
           "Approvals"
         ],
         "summary": "Reject Document",
-        "description": "Reject the document's request; the document goes back to a draft.\n\nSo the requester can correct it and submit it again, and is told why. The\nreason travels in the body: a query string is what proxies and access logs\nkeep, and this one is free text about a colleague's document.",
+        "description": "Reject the document's request; the document goes back to a draft.\n\nThe requester is told why, and can correct the document and submit it again.",
         "operationId": "reject_document_api_v1_approvals_documents__doc_id__reject_post",
         "security": [
           {
@@ -1296,7 +1296,7 @@
           "Approvals"
         ],
         "summary": "Request Document Approval",
-        "description": "Ask for a sign-off on a document no rule demanded it for.\n\nThe document waits for the answer like one the rule held: a request that\nleft it CONFIRMED kept it out of the \"Pending Approval\" filter while the\nqueue asked about it. A workflow whose every stage is the requester's own\nis decided the moment it is raised, and the document is not held for an\nanswer it already has.",
+        "description": "Ask for approval of a document no rule requires it for.\n\nThe document waits in PENDING_APPROVAL until the request is decided. If every\nstage names only the requester, the request is approved at once and the\ndocument is not held.",
         "operationId": "request_document_approval_api_v1_approvals_documents__doc_id__request_approval_post",
         "security": [
           {
@@ -1856,7 +1856,7 @@
           "Approvals"
         ],
         "summary": "List People Who Can Decide",
-        "description": "Which members of the organization could decide a stage they are named on.\n\nThe picker that names approvers reads it, so a person who cannot see\napprovals is marked before the save refuses a stage that names only such\npeople. It is the same test the save applies (``deciders_async``).\nDeclared above ``/workflows/{workflow_id}`` for the reason the\n``configured`` route is.",
+        "description": "Which members of the organization could decide a stage they are named on.\n\nSaving a workflow refuses a stage that names only people outside this list,\nunless ``allow_undecidable_stages`` is set.",
         "operationId": "list_people_who_can_decide_api_v1_approvals_workflows_approvers_get",
         "responses": {
           "200": {
@@ -1886,7 +1886,7 @@
           "Approvals"
         ],
         "summary": "Get Workflow Configured",
-        "description": "Whether a request for ``target_type`` would land anywhere.\n\nDeliberately not gated on ``approvals:read``: the accounts that need\nthis answer are the ones composing a request, and a role may hold the\ntarget module's write right without any read grant over approvals \u2014\nfor those, the workflow list says nothing and the refusal behind the\nbutton arrived only after the click. The answer is one bit about the\nconfiguration, the same bit the request endpoint itself reveals by\naccepting or refusing.\n\nDeclared above ``/workflows/{workflow_id}`` on purpose: below it,\n``configured`` is parsed as a workflow id and answered 422.",
+        "description": "Whether an active workflow with stages exists for ``target_type``.\n\nNeeds no approvals permission, so whoever is composing a request can learn\nthis before sending it.",
         "operationId": "get_workflow_configured_api_v1_approvals_workflows_configured_get",
         "security": [
           {
@@ -1998,7 +1998,7 @@
           "Approvals"
         ],
         "summary": "Delete Workflow Endpoint",
-        "description": "Delete a workflow, or archive it when it already carries history.\n\nThe response says which happened so the UI can be honest about it \u2014 the\napprovals taken under a workflow outlive the workflow itself.",
+        "description": "Delete a workflow, or archive it when requests were raised under it.\n\nThe response says which happened. The requests and their decisions are kept.",
         "operationId": "delete_workflow_endpoint_api_v1_approvals_workflows__workflow_id__delete",
         "security": [
           {
@@ -2099,7 +2099,7 @@
           "Approvals"
         ],
         "summary": "Get Workflow Waiting Endpoint",
-        "description": "What switching this workflow off or deleting it would release.\n\nThe dialogs read it before asking: how many documents, orders and\ncheckouts wait, and whether settings still demand an approval.",
+        "description": "What switching this workflow off or deleting it would release.\n\nCounts the open requests per target type and names the settings that would\nstill demand an approval.",
         "operationId": "get_workflow_waiting_endpoint_api_v1_approvals_workflows__workflow_id__waiting_get",
         "security": [
           {
@@ -60972,7 +60972,7 @@
           "approval_required"
         ],
         "title": "DocumentApprovalRequirement",
-        "description": "Whether confirming this document would send it to the approval queue.\n\nThe answer to the one rule (``document_gate.document_needs_approval_async``),\npublished so a screen about to confirm the document can name the\nconsequence instead of recomputing the rule from a workflow list and a\nprofile."
+        "description": "Whether confirming this document would send it to the approval queue."
       },
       "DocumentCancel": {
         "properties": {
@@ -102289,7 +102289,7 @@
           "everyone"
         ],
         "title": "RequesterScope",
-        "description": "Whose submissions a workflow holds.\n\n``everyone``, or the people and roles named \u2014 a role by the id the roles\nlist gives it, the built-in levels included. Anybody else's document,\norder or checkout goes through without an approval. Choosing people and\nnaming nobody is refused rather than read as \"nobody\": a workflow that\nholds nobody is a workflow switched off, and that is a different button."
+        "description": "Whose submissions a workflow holds: everyone, or the people and roles named.\n\nRole ids are those of the roles list, built-in levels included. Anybody\nelse's submission goes through without an approval. ``everyone: false`` with\nnobody named is refused; to hold nobody, switch the workflow off."
       },
       "ReserveRequest": {
         "properties": {
@@ -105053,7 +105053,7 @@
           "label"
         ],
         "title": "StageDefinition",
-        "description": "One stage of a workflow: its name and the people who decide it.\n\nAn empty ``approver_user_ids`` is an open stage, decided by anyone who\nholds the approve grant. Stages saved before this shape also carry a\n``role`` \u2014 a free-form label that never decided anything \u2014 which the\nschema now leaves out of what it reads and returns."
+        "description": "One stage of a workflow: its name and the people who decide it.\n\nAn empty ``approver_user_ids`` is an open stage, decided by anyone who\nholds the approve grant."
       },
       "StandingIn": {
         "properties": {
@@ -115958,7 +115958,7 @@
           "configured"
         ],
         "title": "WorkflowConfigured",
-        "description": "Whether a request for this target type would land anywhere.\n\n``True`` is the engine's own test before it writes a request: an\nactive workflow with at least one stage. Both refusals are covered\nhere \u2014 no active workflow (``approval_no_active_workflow``) and an\nactive one with no stages (``approval_workflow_no_stages``) \u2014 so the\nscreen that offers the request button and the endpoint that receives\nit are one rule, asked twice."
+        "description": "Whether a request for this target type would find a workflow with stages.\n\nWhen ``false``, a request is refused: no active workflow\n(``APPROVAL_NO_ACTIVE_WORKFLOW``) or one with no stages\n(``APPROVAL_WORKFLOW_NO_STAGES``)."
       },
       "WorkflowCreate": {
         "properties": {
@@ -116028,7 +116028,7 @@
           "requests_kept"
         ],
         "title": "WorkflowDeletionResult",
-        "description": "What became of a workflow the user asked to delete.\n\n``archived`` means it was kept because requests were already raised\nunder it: it is off the list, frozen, and a new workflow for its target\ntype is a new row. ``requests_kept`` counts those requests."
+        "description": "Whether a deleted workflow was removed or archived.\n\n``archived`` means requests were raised under it, so it is kept, frozen and\noff the list. ``requests_kept`` counts those requests."
       },
       "WorkflowSchema": {
         "properties": {
@@ -116188,7 +116188,7 @@
           "holds"
         ],
         "title": "WorkflowScope",
-        "description": "What an active workflow for a target type holds, in the owner's words.\n\nAnswered by the module that owns the target and its gate, so the sentence\nan administrator reads before switching a workflow on is the rule the\ngate then applies. ``all`` with no ``required_by_settings`` is the\nworkflow itself being the rule (the settings name nothing); ``nothing``\nis a workflow that holds nothing until the module's settings ask.\n``required_by_settings`` names the settings that demand an approval of\ntheir own, whatever the workflow."
+        "description": "What an active workflow for a target type holds.\n\n``all`` with no ``required_by_settings``: the module's settings name nothing,\nso the workflow holds everything. ``nothing``: it holds nothing until the\nsettings ask. ``required_by_settings`` names the settings that demand an\napproval whatever the workflow."
       },
       "WorkflowScope-Output": {
         "properties": {
@@ -116223,7 +116223,7 @@
           "holds"
         ],
         "title": "WorkflowScope",
-        "description": "What an active workflow for a target type holds, in the owner's words.\n\nAnswered by the module that owns the target and its gate, so the sentence\nan administrator reads before switching a workflow on is the rule the\ngate then applies. ``all`` with no ``required_by_settings`` is the\nworkflow itself being the rule (the settings name nothing); ``nothing``\nis a workflow that holds nothing until the module's settings ask.\n``required_by_settings`` names the settings that demand an approval of\ntheir own, whatever the workflow."
+        "description": "What an active workflow for a target type holds.\n\n``all`` with no ``required_by_settings``: the module's settings name nothing,\nso the workflow holds everything. ``nothing``: it holds nothing until the\nsettings ask. ``required_by_settings`` names the settings that demand an\napproval whatever the workflow."
       },
       "WorkflowScopeCondition-Input": {
         "properties": {
@@ -116280,7 +116280,7 @@
           "kind"
         ],
         "title": "WorkflowScopeCondition",
-        "description": "One filter a module's settings put on what a workflow holds.\n\n``document_types`` lists the kinds always held; ``value_above`` holds\nwhatever is worth more than ``amount`` (in ``currency``) and, with\n``unpriced_included``, whatever has no value to compare;\n``foreign_currency`` holds anything priced in another currency than the\none the limit is written in, which no threshold can be compared with."
+        "description": "One filter a module's settings put on what a workflow holds.\n\n``document_types``: the types always held. ``value_above``: whatever is worth\nmore than ``amount`` in ``currency`` and, with ``unpriced_included``, whatever\nhas no value. ``foreign_currency``: whatever is priced in another currency\nthan the limit, and so cannot be compared with it."
       },
       "WorkflowScopeCondition-Output": {
         "properties": {
@@ -116334,7 +116334,7 @@
           "kind"
         ],
         "title": "WorkflowScopeCondition",
-        "description": "One filter a module's settings put on what a workflow holds.\n\n``document_types`` lists the kinds always held; ``value_above`` holds\nwhatever is worth more than ``amount`` (in ``currency``) and, with\n``unpriced_included``, whatever has no value to compare;\n``foreign_currency`` holds anything priced in another currency than the\none the limit is written in, which no threshold can be compared with."
+        "description": "One filter a module's settings put on what a workflow holds.\n\n``document_types``: the types always held. ``value_above``: whatever is worth\nmore than ``amount`` in ``currency`` and, with ``unpriced_included``, whatever\nhas no value. ``foreign_currency``: whatever is priced in another currency\nthan the limit, and so cannot be compared with it."
       },
       "WorkflowUpdate": {
         "properties": {
@@ -116433,7 +116433,7 @@
           "settings_requiring_approval"
         ],
         "title": "WorkflowWaiting",
-        "description": "What switching a workflow off would release, and what still demands it.\n\n``settings_requiring_approval`` names the settings of the owning module\nthat keep asking for an approval; released items would meet that demand\nwith no workflow to carry it out."
+        "description": "What switching a workflow off would release, and what still demands it.\n\n``settings_requiring_approval`` names the settings that keep demanding an\napproval of the released items, with no workflow left to carry it out."
       },
       "_GeneratedItem": {
         "properties": {

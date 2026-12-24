@@ -21,12 +21,9 @@ async def require_target_exists(
 ) -> None:
     """Refuse a request about something its own module cannot describe.
 
-    A request for an id that names no record is stored and then listed by no
-    queue, because every queue reaches a request through its target: nobody
-    sees it, nobody can decide it. The module that owns the target type
-    already describes its targets for the queue (``target_summaries``), so the
-    same provider answers whether the target is there. A type nobody claimed
-    cannot be checked and is let through, as the queue lets it through.
+    Every queue reaches a request through its target, so nobody would see or
+    decide one that names no record. A type with no summary provider cannot be
+    checked and is let through.
     """
     provider = get_target_summary_provider(target_type)
     if provider is None:
@@ -43,18 +40,14 @@ async def request_approval(
     created_by: UUID,
     meta_data: dict[str, Any] | None = None,
 ) -> ApprovalRequest:
-    """Open an approval request for a target.
+    """Open an approval request for a target, in the caller's transaction.
 
-    The request is written, or rolled back, together with the rest of the
-    caller's work (the one-step document post confirms and asks in one
-    transaction). The approvers are told only once that transaction has
-    committed: the mail and the push leave the database, and a refused post
-    must not announce a request it never raised.
+    The approvers are told only after the commit: a rolled-back operation must
+    not announce a request it never raised.
     """
     # Advisory lock to prevent TOCTOU race on concurrent approval requests
     await acquire_advisory_lock(db, f'approval:{org_id}:{target_type}:{target_id}')
 
-    # Check for existing pending request for the same target
     existing = await db.scalar(
         select(ApprovalRequest).where(
             ApprovalRequest.organization_id == org_id,
@@ -66,8 +59,8 @@ async def request_approval(
     if existing is not None:
         raise ApprovalError.translated('approval_request_already_open')
 
-    # Choose stages only after any edit or replacement has finished. The
-    # same key protects both workflow save paths and archival.
+    # Read the stages only after any edit has finished: both workflow save paths
+    # and archival take this key.
     await acquire_advisory_lock(db, f'approval_workflow:{org_id}:{target_type}')
     workflow = await get_active_workflow(db, org_id, target_type)
     if workflow is None:
@@ -102,11 +95,7 @@ async def request_approval(
     )
     db.add(decision)
     await db.flush()
-    # Before the auto-skip, so the journal reads in the order things
-    # happened: somebody asked, then the machine walked past the stages
-    # only they could have decided. Without this row the log showed an
-    # answer with no question, and a request nobody has answered yet --
-    # the reason a document will not move -- showed nothing at all.
+    # Before the auto-skip, so the journal reads in the order things happened.
     await log_request_async(
         db,
         request,
@@ -124,9 +113,7 @@ async def request_approval(
 
     await db.refresh(request, ['decisions'])
 
-    # The caller's commit is still ahead; the notice to the approvers of the
-    # (possibly auto-advanced) pending stage waits for it, and like every
-    # after-commit notice it never breaks the request.
+    # Waits for the caller's commit, and a failure there never breaks the request.
     after_commit(
         db,
         lambda: _notify_pending_stage_approvers_async(

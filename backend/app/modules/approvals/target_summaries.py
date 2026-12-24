@@ -1,12 +1,8 @@
-"""Who can describe the thing an approval request points at.
+"""Providers that describe the thing an approval request points at.
 
-The approvals queue shows a card per request. Filling that card needs
-knowledge only the requesting module has — a document's number and value, a
-purchase order's supplier and total — so the engine keeps no list of the
-modules it asks. A module that requests approval registers a provider for its
-own target type at import time, and the engine asks whoever is registered. A
-target type with no provider degrades to ``target_summary`` of ``None``, and
-the card falls back to the identifier.
+Only the requesting module knows a document's number or an order's supplier, so
+it registers a provider for its own target type at import time. Without one
+``target_summary`` is ``None`` and the card shows the identifier.
 """
 
 from collections.abc import Awaitable, Callable, Collection, Mapping
@@ -30,11 +26,7 @@ _SEARCH_PROVIDERS: dict[str, TargetSearchProvider] = {}
 def register_target_summary_provider(
     target_type: str, provider: TargetSummaryProvider
 ) -> None:
-    """Claim the summaries for one target type.
-
-    Registering twice for the same type replaces the earlier provider, which
-    keeps module reloads (and tests) from accumulating stale entries.
-    """
+    """Claim the summaries for one target type, replacing any earlier provider."""
     _PROVIDERS[target_type] = provider
 
 
@@ -48,10 +40,7 @@ def register_target_search_provider(
 ) -> None:
     """Let the queue's search find a target by what its card shows.
 
-    The card names an asset or an order the way its module describes it, and
-    the search box knew only identifiers: searching for the name on the card
-    found nothing while the request waited. The module that describes its
-    target answers the search too. Registering twice replaces the earlier one.
+    Replaces any earlier provider for the type.
     """
     _SEARCH_PROVIDERS[target_type] = provider
 

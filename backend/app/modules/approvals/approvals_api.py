@@ -41,12 +41,10 @@ class ApprovalsAPI:
     ) -> None:
         """Describe your own target type in the approvals queue.
 
-               Called at the consuming module's import time — the module package is
-               imported by the registry at startup, so ``on_startup`` (which runs per
-               organisation) would miss service-side calls. The provider takes
-               ``(db, org_id, target_ids)`` and returns a mapping of id to a Pydantic
-               summary; ids it does not recognise are simply omitted. Without one the
-        queue falls back to the bare identifier.
+        Call it at import time: ``on_startup`` runs per organisation and would
+        miss service-side calls. The provider takes ``(db, org_id, target_ids)``
+        and maps ids to Pydantic summaries, omitting those it does not recognise.
+        Without one the queue shows the bare identifier.
         """
         register_target_summary_provider(target_type, provider)
 
@@ -56,10 +54,9 @@ class ApprovalsAPI:
     ) -> None:
         """Let the approvals queue's search find your target by its name.
 
-        Registered at import time, beside the summary provider. The provider
-        takes ``(db, org_id, text)`` and returns the ids of your targets whose
-        card would show that text (a name, a serial). Without one the search
-        matches your requests by their identifier only.
+        Call it at import time. The provider takes ``(db, org_id, text)`` and
+        returns the ids of the targets whose card shows that text. Without one
+        the search matches your requests by their identifier only.
         """
         register_target_search_provider(target_type, provider)
 
@@ -69,13 +66,9 @@ class ApprovalsAPI:
     ) -> None:
         """Hear how the requests about your own target type ended.
 
-        Registered at the consuming module's import time, like the summary
-        provider above. The listener takes ``(db, org_id, target_id,
-        outcome, requester_id)`` -- outcome being APPROVED, REJECTED or
-        CANCELLED -- runs inside the deciding transaction and must not
-        commit. Without one, a decision changes the request and nothing
-        else, which is what left approved documents sitting in
-        PENDING_APPROVAL.
+        Call it at import time. The listener takes ``(db, TargetDecision)``, runs
+        inside the deciding transaction and must not commit. Without one a
+        decision changes only the request, so a parked target stays parked.
         """
         register_target_decision_listener(target_type, listener)
 
@@ -85,12 +78,10 @@ class ApprovalsAPI:
     ) -> None:
         """Say what a workflow for your own target type would hold.
 
-        Registered at the consuming module's import time, like the summary
-        provider above. The provider takes ``(db, org_id)`` and returns a
-        :class:`WorkflowScope` worked out from your module's own settings — the
-        same answer your approval gate gives — so the workflow screen can tell an
-        administrator, before they switch a workflow on, what it will hold.
-        Without one the screen says nothing about scope.
+        Call it at import time. The provider takes ``(db, org_id)`` and must give
+        the same answer as your approval gate: the workflow screen shows it to an
+        administrator before they switch a workflow on. Without one the screen
+        says nothing about scope.
         """
         register_target_scope_provider(target_type, provider)
 
@@ -114,10 +105,9 @@ class ApprovalsAPI:
     ) -> FirstStageVerdictDTO | None:
         """Whether a request raised now could be decided at every stage.
 
-        For the screen that raises the request (a document about to be
-        confirmed): the answer is known before the click, so the dialog can
-        say it. The first stage nobody can decide is the one named. ``None`` when
-        no active workflow exists for the target type.
+        For a screen to say before the click. Names the first stage nobody can
+        decide. ``None`` when no request would be raised: no active workflow, or
+        one that does not hold this requester.
         """
         verdict = await first_stage_verdict_async(db, org_id, target_type, requester_id)
         if verdict is None:
@@ -134,10 +124,9 @@ class ApprovalsAPI:
     ) -> bool:
         """Whether the active workflow for this target type leaves the person out.
 
-        Asked first by every module's own approval rule: a submission from
-        somebody the workflow does not name needs no approval, whatever the
-        module's settings ask of the rest. ``False`` with no active workflow,
-        and for an unknown requester.
+        Every module's approval rule asks this first: somebody the workflow does
+        not hold needs no approval, whatever the module's settings say. ``False``
+        with no active workflow, and for an unknown requester.
         """
         return await services.requester_exempt_async(
             db, org_id, target_type, requester_id
@@ -149,12 +138,11 @@ class ApprovalsAPI:
         org_id: UUID,
         documents: Sequence[tuple[UUID, UUID | None]],
     ) -> set[UUID]:
-        """Which documents a screen must not offer its own start for.
+        """Which documents need an approval, so a list offers no start for them.
 
-        ``documents`` pairs each document id with the person who submitted
-        it (for a confirmed document, its confirmer). The answer is the rule
-        the confirmation and the posting ask, asked about a page of documents
-        at once so a list can label the row before the reader taps it.
+        ``documents`` pairs each document id with whoever submitted it (for a
+        confirmed document, its confirmer). The rule is the one the confirmation
+        and the posting apply.
         """
         from .document_gate import (
             documents_needing_approval_async as _documents_needing_approval,
@@ -173,11 +161,11 @@ class ApprovalsAPI:
         requester_scope: dict[str, Any] | None = None,
         created_by: UUID | None = None,
     ) -> ApprovalWorkflowDTO:
-        """Save a workflow — switched off unless ``is_active`` says otherwise.
+        """Save a workflow, switched off by default, or rewrite the existing one.
 
-        A workflow holds nothing until somebody switches it on knowing what it
-        will hold; a module seeding one on enable gets one that waits for that.
-        ``requester_scope`` says whose submissions it holds (``None``: everyone).
+        It holds nothing until somebody who knows what it will hold switches it
+        on. ``requester_scope`` is whose submissions it holds; ``None`` means
+        everyone on a new workflow and no change on an existing one.
         """
         result = await services.create_workflow(
             db,
@@ -221,10 +209,9 @@ class ApprovalsAPI:
         workflow_id: UUID,
         released_by: UUID | None = None,
     ) -> dict[str, Any]:
-        """Delete a workflow, or archive it when decisions were taken under it.
+        """Delete a workflow, or archive it when requests were raised under it.
 
-               Returns ``{'archived': bool, 'requests_kept': int}`` — see
-        ``services.delete_workflow``.
+        Returns ``{'archived': bool, 'requests_kept': int}``.
         """
         return await services.delete_workflow(db, org_id, workflow_id, released_by)
 
@@ -279,9 +266,8 @@ class ApprovalsAPI:
     ) -> ApprovalRequestDTO:
         """Withdraw an open request.
 
-               Pass ``cascade=True`` when the target (document, purchase order) is
-               itself being cancelled or deleted: the ownership rule belongs to the
-        direct withdrawal, not to a follow-on cleanup.
+        Pass ``cascade=True`` when the target itself is being cancelled or
+        deleted: only a direct withdrawal is limited to the requester.
         """
         result = await services.cancel_request(
             db, org_id, request_id, cancelled_by, cascade=cascade
@@ -299,9 +285,8 @@ class ApprovalsAPI:
     ) -> None:
         """Refuse unless this target has the approval it needs.
 
-        ``require_workflow`` is for a caller that has already decided the
-        target is under a control: a missing workflow then means the control
-        cannot be run, which is not the same as there being none to run.
+        Pass ``require_workflow`` when the target is already known to be under a
+        control: a missing workflow then refuses instead of letting the act by.
         """
         await services.check_and_block(
             db, org_id, target_type, target_id, require_workflow=require_workflow
@@ -317,12 +302,10 @@ class ApprovalsAPI:
     ) -> bool:
         """Spend the target's newest unconsumed approval, so it authorises one act.
 
-        For a target whose approval is one-shot -- an equipment checkout,
-        where one grant must not open every later checkout of the asset.
-        Call it after ``check_and_block`` has let the act past, inside the
-        caller's transaction: it does not commit. A target whose approval is
-        a state of the record need not call it, and its gate keeps treating
-        an APPROVED request as live. Returns whether an approval was spent.
+        For a one-shot approval: one grant must not open every later checkout of
+        an asset. A target whose approval is a state of the record need not call
+        it. Call it after ``check_and_block``, in the caller's transaction: it
+        does not commit. Returns whether an approval was spent.
         """
         return await services.consume_approval(
             db, org_id, target_type, target_id, consumed_by
@@ -332,12 +315,9 @@ class ApprovalsAPI:
     async def find_active_request(
         db: AsyncSession, org_id: UUID, target_type: str, target_id: UUID
     ) -> ApprovalRequestDTO | None:
-        """Return the active request (PENDING/IN_PROGRESS) for a target, if any.
+        """Return the open request (PENDING or IN_PROGRESS) for a target, if any.
 
-        Use this when you need to *query* whether a request exists, not to
-        enforce approval. For enforcement, ``check_and_block`` is the
-        canonical guard (it also raises if a workflow exists but no approval
-        has been granted).
+        A query, not a guard: to enforce approval use ``check_and_block``.
         """
         result = await services.find_active_request(db, org_id, target_type, target_id)
         if result is None:
@@ -362,13 +342,11 @@ class ApprovalsAPI:
         viewer_has_approve_grant: bool | None = None,
         viewer_has_read_grant: bool | None = None,
     ) -> dict[str, Any] | None:
-        """Return a request with workflow stages, user names and target
-        summary already resolved (JSON-compatible dict).
+        """A request with workflow stages, user names and target summary resolved.
 
-        Pass ``viewer_id`` to have the response carry ``viewer_can_decide``
-        for that person, together with ``viewer_has_approve_grant`` and
-        ``viewer_has_read_grant`` — the rights the decision door counts. A
-        viewer named without both grants gets the verdict as null."""
+        ``viewer_can_decide`` is answered for ``viewer_id`` only when both grants
+        are passed too, as the decision door counts them; otherwise it is null.
+        """
         return await services.get_request_enriched(
             db,
             org_id,
@@ -388,9 +366,8 @@ class ApprovalsAPI:
     ) -> None:
         """Guard for a target's own approve and reject doors.
 
-        Raises the 403 the generic decision door raises, so a person the
-        queue offers the decision to (the approve grant, or named on the open
-        stage with the read grant) is admitted and anyone else is refused.
+        Admits the approve grant, and a person named on the open stage who holds
+        the read grant. Anyone else gets the 403 of the generic decision door.
         """
         from .router import require_decision_possible_on_target
 
@@ -427,10 +404,7 @@ class ApprovalsAPI:
         requester_id: UUID,
         reason: str | None,
     ) -> None:
-        """Notify the requester their request was rejected.
-
-        Best-effort, never raises. See ``_services_notify.notify_rejection_async``.
-        """
+        """Tell the requester their request was rejected. Best-effort, never raises."""
         from ._services_notify import notify_rejection_async as _impl
 
         await _impl(
@@ -452,10 +426,7 @@ class ApprovalsAPI:
         requester_id: UUID,
         notes: str | None,
     ) -> None:
-        """Notify the requester their request was approved.
-
-        Best-effort, never raises. See ``_services_notify.notify_approval_async``.
-        """
+        """Tell the requester their request was approved. Best-effort, never raises."""
         from ._services_notify import notify_approval_async as _impl
 
         await _impl(

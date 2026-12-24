@@ -1,13 +1,7 @@
-"""Auto-skip for approval stages where the requester is the sole approver.
+"""Auto-approval of stages where the requester is the sole approver.
 
-Prevents deadlocks in solo organizations: when the user who requested approval
-is the only configured approver on a stage, no one else can approve it and the
-requester is normally blocked from approving their own request. Such stages are
-auto-approved on the requester's behalf (with an audit entry) and the request
-advances, looping over consecutive self-only stages.
-
-Extracted from ``_services_decisions.py`` to keep that file under the
-architecture-lint line limit.
+Nobody else can decide such a stage, and the requester normally may not decide
+their own request, so in a solo organization it would wait forever.
 """
 
 from datetime import UTC, datetime
@@ -29,11 +23,10 @@ async def _auto_advance_self_only_stages(
     stages: list[dict[str, Any]],
     org_id: UUID,
 ) -> None:
-    """Auto-skip stages where the requester is the sole configured approver.
+    """Approve, one after another, the stages that name only the requester.
 
-    A stage qualifies only when ``approver_user_ids`` is exactly
-    ``[request.created_by]`` — an empty list means "anyone" and is NOT
-    auto-skipped. Does NOT commit; the caller owns the transaction boundary.
+    ``approver_user_ids`` must be exactly ``[request.created_by]``: an empty list
+    means "anyone" and is not skipped. Does not commit.
     """
     ordered = sorted(stages, key=lambda s: s.get('order', 0))
     stage_by_order = {s.get('order'): s for s in ordered}

@@ -1,13 +1,9 @@
-"""Who can say what a workflow for a target type would hold.
+"""Providers that say what a workflow for a target type would hold.
 
-Whether something waits for an approval is the asking module's decision,
-never the engine's (``docs/purpose/approvals.md``): a document is held by the
-documents profile and its gate, a purchase order by its own settings. So the
-engine cannot tell an administrator what a workflow will hold once switched
-on — only the module that owns the gate can. Each registers a provider at
-import time, like the summary providers and decision listeners, and the
-workflow list asks whoever is registered. A target type nobody claimed has
-no scope to show, and the list says nothing rather than guessing.
+Whether something waits for an approval is the asking module's decision, never
+the engine's (``docs/purpose/approvals.md``), so the module that owns the gate
+registers a provider at import time. Without one the workflow list shows no
+scope rather than guessing.
 """
 
 from collections.abc import Awaitable, Callable
@@ -26,21 +22,14 @@ _PROVIDERS: dict[str, TargetScopeProvider] = {}
 def register_target_scope_provider(
     target_type: str, provider: TargetScopeProvider
 ) -> None:
-    """Claim the scope question for one target type.
-
-    Registering twice for the same type replaces the earlier provider, which
-    keeps module reloads (and tests) from accumulating stale entries.
-    """
+    """Claim the scope question for one target type, replacing any earlier provider."""
     _PROVIDERS[target_type] = provider
 
 
 def fixed_target_scope(scope: WorkflowScope) -> TargetScopeProvider:
     """A provider for a target type whose rule no setting changes.
 
-    Equipment checkouts, for one: an active workflow holds every checkout,
-    whatever the organization configured. The answer needs neither the
-    session nor the organization, so the provider takes them and ignores
-    them by design rather than pretending to read them.
+    Equipment checkouts, for one: an active workflow holds every checkout.
     """
 
     async def _provider(*_: object) -> WorkflowScope:
@@ -67,10 +56,8 @@ async def ensure_scope_unchanged_async(
 ) -> None:
     """Refuse when what a workflow would hold is not what the reader was shown.
 
-    Compared as values: an amount sent back as ``"100.00"`` is the same limit
-    as the ``Decimal('100')`` the provider answers. No ``expected`` is a
-    refusal of its own wherever a provider says what the workflow would hold;
-    a target type nobody claimed has nothing to show and nothing to compare.
+    Compared as values, so ``"100.00"`` matches ``Decimal('100')``. A missing
+    ``expected`` is refused too, unless the target type has no scope to show.
     """
     current = await describe_scope_async(db, org_id, target_type)
     if current is None:

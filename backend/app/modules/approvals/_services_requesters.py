@@ -1,16 +1,10 @@
-"""Whose submissions a workflow holds.
+"""Whose submissions a workflow holds, by its ``requester_scope``.
 
-A workflow says who decides (its stages) and, in ``requester_scope``, whose
-documents, orders or checkouts it holds: everyone, or the people and roles
-it names. The module that owns a target still decides *what* needs an
-approval (``docs/purpose/approvals.md``); this answers the question every
-one of them asks first — is this person's submission under the workflow at
-all? Somebody outside the scope never waits, whatever the module's settings
-say.
-
-A role is read at the moment of the question, so a person moved out of a
-scoped role stops being held from their next submission. Requests already
-open are not asked again: they were raised, and they wait on their stages.
+The module that owns a target decides *what* needs an approval
+(``docs/purpose/approvals.md``) but asks this first: somebody outside the scope
+never waits, whatever the module's settings say. Roles are read when asked, so a
+person moved out of a scoped role is free from their next submission; requests
+already open are not asked again.
 """
 
 from __future__ import annotations
@@ -75,9 +69,7 @@ async def requester_labels_async(
 ) -> dict[UUID, list[RequesterLabel]]:
     """The people and roles each workflow names, by name, roles first.
 
-    Read once for the whole list. Somebody who has since left the
-    organization, or a role deleted after it was chosen, is left out rather
-    than shown as an id nobody can read.
+    Somebody who has left the organization, or a deleted role, is left out.
     """
     scoped = [
         wf for wf in workflows if not (wf.requester_scope or {}).get('everyone', True)

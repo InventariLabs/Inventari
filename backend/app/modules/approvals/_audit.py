@@ -1,13 +1,8 @@
 """What the organization log is told about an approval request.
 
-The log holds the whole life of a request, not only its end: somebody asked,
-somebody answered, or the asker took the question back. Only the answers were
-written down at first, so the journal showed a decision with nothing before it
--- and a request still waiting showed nothing at all, while it was the reason
-a document would not move.
-
-A leaf module on purpose: the request service and the decision service both
-need the same shape, and neither should have to import the other for it.
+The log holds its whole life: asked, answered or withdrawn. A leaf module,
+because the request and the decision services both need it and neither should
+import the other.
 """
 
 from __future__ import annotations
@@ -23,8 +18,8 @@ from app.core.public_api import core_api
 from .models import ApprovalRequest
 from .target_summaries import get_target_summary_provider
 
-#: The reason column is 500 characters and a note is unbounded text. A note
-#: too long to store must not be able to fail the decision it explains.
+#: The size of the reason column. A longer note must not fail the decision it
+#: explains.
 _REASON_LIMIT = 500
 
 
@@ -39,10 +34,8 @@ async def people_names_async(
 ) -> dict[str, str]:
     """The names the log writes for people, keyed by the id as a string.
 
-    A journal reader cannot look an id up: an entry naming an approver by
-    ``b1235cdc-…`` answers nothing. The name a person had when the entry was
-    written is what the entry keeps; an id nobody in the organization
-    carries any more stays as it was.
+    A log reader cannot look an id up. The result leaves out ids nobody in the
+    organization carries any more.
     """
     if not user_ids:
         return {}
@@ -51,26 +44,14 @@ async def people_names_async(
 
 
 def approves(request: ApprovalRequest) -> dict[str, str]:
-    """What the request stands in front of.
-
-    The entry is about the request; this is the thing a reader is actually
-    after -- an entry saying "approved" without naming the document is an
-    answer to a question the log never recorded.
-    """
+    """The target the request stands in front of, for its log entry to name."""
     return {'type': request.target_type, 'id': str(request.target_id)}
 
 
 async def _target_number_async(
     db: AsyncSession, request: ApprovalRequest
 ) -> str | None:
-    """The number the target is known by, when its module can say one.
-
-    The journal's Target column showed eight characters of the request's
-    uuid and the type — "8d6f4bf7 Wniosek o akceptację" — so an auditor
-    filtering for a document number found nothing to read. Whoever
-    registered the target's summary provider names the record; a type
-    nobody claimed keeps the identifier it had.
-    """
+    """The number the target is known by, or ``None`` when its module says none."""
     provider = get_target_summary_provider(request.target_type)
     if provider is None:
         return None

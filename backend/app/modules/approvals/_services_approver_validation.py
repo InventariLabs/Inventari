@@ -22,18 +22,9 @@ async def validate_approvers_in_org(
 ) -> set[UUID]:
     """Return the subset of ``approver_ids`` that do NOT belong to ``org_id``.
 
-    Closes a cross-tenant leak: callers can pass any UUID in
-    ``stage.approver_user_ids`` (the field is a ``list[UUID]`` with no FK),
-    so without this check a workflow could pin approvals to users from
-    another organisation (or to non-existent IDs). The check is a single
-    ``id IN (...) AND organization_id = :org`` query against the Core
-    ``users`` table.
-
-    ``approver_ids`` may contain either UUID objects (in-process callers)
-    or strings (when ``stages`` has been run through
-    ``model_dump(mode='json')`` at the router boundary); both forms are
-    normalised to UUIDs before the query. Pydantic validates the
-    schema-level shape, so malformed strings cannot reach this path.
+    ``stage.approver_user_ids`` has no foreign key, so without this check a
+    workflow could pin approvals to people of another organisation. Takes UUIDs,
+    or strings the schema has already validated.
     """
     parsed: set[UUID] = {
         uid if isinstance(uid, UUID) else UUID(str(uid)) for uid in approver_ids if uid
@@ -57,8 +48,7 @@ async def ensure_approvers_in_org(
     """Raise ``ApprovalError`` when any of ``approver_ids`` is outside org_id."""
     invalid = await validate_approvers_in_org(db, org_id, approver_ids)
     if invalid:
-        # The ids go to the log, not to the reader: a list of UUIDs tells
-        # someone picking approvers nothing they can act on.
+        # Logged, not shown: UUIDs tell the reader nothing they can act on.
         logger.warning(
             '[Approvals] approvers outside org %s: %s',
             org_id,

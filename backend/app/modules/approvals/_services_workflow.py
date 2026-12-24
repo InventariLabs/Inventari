@@ -33,11 +33,9 @@ async def _journal_workflow(
     before: Any,
     after: Any,
 ) -> None:
-    """Which targets stop and wait for an answer is decided here: journalled.
+    """Journal a change to the workflow, in the change's own transaction.
 
-    Written in the change's own transaction, so the entry and the change it
-    describes land together. The requests a change closes write their own
-    rows; this one is about the rule they waited under.
+    The requests the change closes write their own entries.
     """
     before_map = record_settings(before) if before is not None else None
     after_map = record_settings(after) if after is not None else None
@@ -56,13 +54,10 @@ async def _journal_workflow(
 async def _stages_by_name_async(
     db: AsyncSession, org_id: UUID, settings: dict[str, Any] | None
 ) -> dict[str, Any] | None:
-    """The workflow as the journal reads it: each stage by its order, its
-    approvers by name.
+    """The workflow for the journal: stages keyed by order, approvers by name.
 
-    The stage list went in as written, so an approver change read
-    ``Stages: {…"approver_user_ids":[]} → {…["b1235cdc-…"]}`` — a list the
-    journal prints whole, holding an id nobody can look up. Keyed by order,
-    the journal names the stage field that moved; by name, the person.
+    Keyed by order, the journal names the stage field that moved, not the whole
+    list; an approver's id would tell its reader nothing.
     """
     if not settings or not isinstance(settings.get('stages'), list):
         return settings
@@ -97,12 +92,7 @@ class _Waiting(NamedTuple):
 async def _requests_waiting_on(
     db: AsyncSession, org_id: UUID, workflow_id: UUID
 ) -> _Waiting | None:
-    """What open requests still stand on a workflow, for the refusal to name.
-
-    A change to the workflow is refused while any wait, and the sentence has
-    to say how many and which, because the reader has to find them: it is the
-    only thing the toast shows.
-    """
+    """How many open requests stand on a workflow, and which, for a refusal to name."""
     waiting = (await waiting_requests_async(db, org_id, [workflow_id])).get(
         workflow_id, []
     )
@@ -138,15 +128,10 @@ async def get_workflow_by_id(
 
 
 async def list_workflows(db: AsyncSession, org_id: UUID) -> list[dict[str, Any]]:
-    """Every workflow of the organization, each with the dead-end verdict.
+    """Every live workflow of the organization, each with its dead-end verdict.
 
-    The verdict belongs beside the definition, not only beside the request
-    that hits it: whether a stage can ever be decided is a property of the
-    definition, and the list is where an administrator can still fix it —
-    after a document has parked on it, it is somebody else's screen.
-
-    An archived workflow is not on it: it was deleted, and what remains of it
-    is the history its requests read.
+    This list is where an administrator can fix a stage nobody can decide before
+    a document parks on it. Archived workflows are left out.
     """
     result = await db.execute(
         select(ApprovalWorkflow)
@@ -154,14 +139,12 @@ async def list_workflows(db: AsyncSession, org_id: UUID) -> list[dict[str, Any]]
             ApprovalWorkflow.organization_id == org_id,
             ApprovalWorkflow.archived_at.is_(None),
         )
-        # A page boundary holds only over an order that does not change
-        # between two reads.
+        # A total order, so page boundaries hold between two reads.
         .order_by(ApprovalWorkflow.created_at, ApprovalWorkflow.id)
     )
     workflows = list(result.scalars().all())
     dead_ends = await workflow_dead_ends_async(db, org_id, workflows)
-    # Asked once per target type, not per row: the answer is about the
-    # module's settings, which every workflow of that type shares.
+    # Per target type, not per row: the scope depends on the module's settings.
     scopes = {
         target_type: await describe_scope_async(db, org_id, target_type)
         for target_type in {workflow.target_type for workflow in workflows}
@@ -230,19 +213,16 @@ async def create_workflow(
 ) -> ApprovalWorkflow:
     """Save a workflow for a target type, or rewrite the one already there.
 
-    ``requester_scope`` is whose submissions it holds; ``None`` keeps the
-    column's default, everyone — the API never sends ``None``, it makes the
-    administrator choose. ``created_by`` is who the journal names.
+    ``requester_scope`` is whose submissions it holds; ``None`` means everyone on
+    a new workflow and no change on an existing one. ``created_by`` is who the
+    journal names.
     """
-    # Saved off by default: a workflow holds nothing until somebody switches
-    # it on, and the screen that does so says what it will hold. Saved on, a
-    # workflow for documents whose profile names nothing held every confirmed
-    # document from that moment — with nothing on the form to say so.
+    # Off by default: switched on, a workflow can hold every confirmed document
+    # from that moment, and only the switch-on screen says so.
     if not stages:
         raise ApprovalError.translated('approval_workflow_needs_stage')
 
-    # Copy to avoid mutating the caller's list/dicts when we auto-assign
-    # ``order`` below.
+    # Copied: ``order`` is assigned below, and the dicts are the caller's.
     stages = [dict(s) for s in stages]
     for i, stage in enumerate(stages):
         if stage.get('order') is None:
@@ -256,17 +236,11 @@ async def create_workflow(
     if requester_scope is not None:
         await ensure_requesters_in_org(db, org_id, requester_scope)
 
-    # Serialize per (org, target_type) so the "does one already exist?"
-    # check and the subsequent insert/update are atomic across concurrent
-    # callers. A transaction-scoped advisory lock is lighter than a row
-    # FOR UPDATE (it blocks no reads, only other writers on the same key)
-    # and workflow creation is a rare admin operation, so serializing it
-    # is cheap. The ``uq_workflow_org_target`` unique index remains as a
-    # backstop defence-in-depth. ``delete_workflow`` takes the same key
-    # before it archives, so an archive and a create never interleave.
-    #
-    # An archived workflow is not "one already": its stages are what its
-    # requests were decided under, so the new workflow is a new row.
+    # An advisory lock per (org, target type), held until the transaction ends,
+    # makes the existence check and the write below atomic; the unique index
+    # ``uq_workflow_org_target`` is the backstop. ``delete_workflow`` takes the
+    # same key before it archives. An archived workflow does not count as
+    # existing: its requests still read its stages, so the new one is a new row.
     await acquire_advisory_lock(db, f'approval_workflow:{org_id}:{target_type}')
     existing = await db.execute(
         select(ApprovalWorkflow).where(
@@ -278,12 +252,8 @@ async def create_workflow(
     existing_workflow = existing.scalars().first()
 
     if existing_workflow:
-        # If there are any in-flight requests, refuse to overwrite the
-        # existing workflow's stages — re-shaping the stages while requests
-        # are pending can leave them in a broken state (e.g. an approver
-        # hits a removed stage, or skips an authorization
-        # check because the restricted list was removed).  This mirrors
-        # the guard in ``update_workflow``.
+        # Stages may not change under open requests: one could be left on a
+        # removed stage, or lose the approver list that guards it.
         waiting = await _requests_waiting_on(db, org_id, existing_workflow.id)
         if waiting:
             raise ApprovalError.translated(
@@ -331,22 +301,16 @@ async def update_workflow(
 ) -> ApprovalWorkflow:
     """Edit a workflow.
 
-    A new ``requester_scope`` applies from the next submission and is not
-    refused while requests wait: those were raised, and they wait on their
-    stages whoever the workflow holds now.
+    A new ``requester_scope`` applies from the next submission, so open requests
+    do not block it. They do block a change of stages, which they were raised
+    against. Switching off (``is_active=False``) closes them as ``released_by``
+    and lets their targets go on as if no approval had been asked; without
+    ``released_by`` it is refused.
 
-    Switching it off (``is_active=False``) while requests wait on it closes
-    those requests as ``released_by`` and lets their targets go on as if no
-    approval had been asked; without an actor to record the refusal stands.
-    A change of stages stays refused while anything waits: the requests were
-    raised against the stages as they were.
-
-    With only past requests, changed stages archive this definition and
-    return a replacement. Those requests keep reading their original stages.
-
-    An archived workflow is refused whole — name, stages and switch alike:
-    its requests read their stages from it, and switched on it would hold
-    targets again from beside the workflow that replaced it.
+    With past requests only, changed stages archive this workflow and return a
+    replacement, so those requests keep reading their own stages. An archived
+    workflow cannot be edited at all: switched on, it would hold targets beside
+    its replacement.
     """
     await acquire_advisory_lock(db, f'approval_workflow:{workflow_id}')
     workflow = await get_workflow_by_id(db, org_id, workflow_id)
@@ -423,35 +387,15 @@ async def delete_workflow(
     workflow_id: UUID,
     released_by: UUID | None = None,
 ) -> dict[str, Any]:
-    """Remove a workflow — without erasing the decisions taken under it.
+    """Delete a workflow no request was raised under; archive any other.
 
-    Deleting leaves the requests and decisions raised against the workflow in
-    place, terminal ones included. Who approved a €40,000
-    order, and when, is exactly the record an approval feature exists to
-    leave behind; a settings screen must not be able to delete it.
+    Who approved what, and when, must outlive the workflow, and even a withdrawn
+    request records that its target went on without an approval. An archived
+    workflow is off the list, frozen, and holds no slot: the next one for its
+    target type is a new row, so old requests keep reading their own stages.
 
-    So a workflow that has history is archived and one that never ran is
-    deleted outright, because leaving a mistyped draft on the list forever is
-    its own kind of mess. Archived is a state of its own, not "inactive": the
-    workflow leaves the list, nothing edits or switches it on again, and the
-    next workflow for its target type is a new row, so the requests decided
-    under it keep reading the stages they were decided under. Switching it
-    off instead left it on the list unchanged, and the next workflow
-    overwrote it in place.
-
-    A workflow whose requests were all withdrawn, none decided, is archived
-    too. A withdrawn request is still the record that its target was put up
-    for approval and went on without one — a workflow switched off or
-    deleted closes what waits on it exactly that way — and the requests list
-    and the target's own approval badge read it. Archived, it costs nothing:
-    it is off the list and holds no slot.
-
-    Requests still waiting are closed as ``released_by`` first, and their
-    targets go on as if no approval had been asked — which also makes the
-    workflow one that has history, so it is archived. Without an actor to
-    record, they block.
-
-    Returns what happened so the caller can say it plainly.
+    Open requests are first closed as ``released_by`` and their targets go on as
+    if no approval had been asked; without ``released_by`` they block.
     """
     await acquire_advisory_lock(db, f'approval_workflow:{workflow_id}')
     workflow = await get_workflow_by_id(db, org_id, workflow_id)
@@ -459,9 +403,8 @@ async def delete_workflow(
         raise ApprovalNotFoundError.translated('approval_workflow_not_found')
     if workflow.archived_at is not None:
         raise ApprovalError.translated('approval_workflow_archived')
-    # The key ``create_workflow`` takes: the archive frees the target type's
-    # slot, and a create running beside it must see the row before or after,
-    # never rewrite it halfway.
+    # The key ``create_workflow`` takes: archiving frees the target type's slot,
+    # and a create running beside it must not rewrite the row halfway.
     await acquire_advisory_lock(
         db, f'approval_workflow:{org_id}:{workflow.target_type}'
     )
@@ -490,8 +433,7 @@ async def delete_workflow(
         workflow.archived_at = archived_at
         workflow.updated_at = archived_at
         await db.flush()
-        # Archived or deleted, the workflow leaves the list: the entry reads
-        # the same, and the response says which it was.
+        # The same entry as for a delete: the workflow leaves the list too.
         await _journal_workflow(
             db, org_id, released_by, workflow.target_type, before, None
         )
@@ -528,12 +470,12 @@ async def release_waiting_requests(
     *,
     reason: str,
 ) -> int:
-    """Close every open request of a workflow that is being switched off.
+    """Close every open request of a workflow being switched off or deleted.
 
-    Each one is cancelled as ``released_by`` with ``reason`` on the request and
-    in the journal, its target is told (a document goes back to CONFIRMED, an
-    order out of PENDING_APPROVAL) and its requester gets a notice. Runs in the
-    caller's transaction.
+    Each is cancelled as ``released_by`` with ``reason`` on the request and in the
+    journal, its target goes on (a document back to CONFIRMED, an order out of
+    PENDING_APPROVAL) and its requester gets a notice. Runs in the caller's
+    transaction.
     """
     from ._services_decisions import cancel_request
     from ._services_notify import notify_request_closed
