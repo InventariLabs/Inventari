@@ -214,13 +214,9 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         subtitle={headerData.subtitle || tDyn(exactItem?.subtitleKey ?? "")}
         actions={
           effectiveModuleName === focusModule ? (
-            <>
-              <FocusBackgroundFeatures
-                key={focusModule}
-                moduleName={focusModule}
-              />
+            <FocusBackgroundFeatures key={focusModule} moduleName={focusModule}>
               {headerData.actions}
-            </>
+            </FocusBackgroundFeatures>
           ) : (
             headerData.actions
           )

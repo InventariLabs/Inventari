@@ -1,10 +1,17 @@
 import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
-import { useState, useEffect } from "react";
+import {
+  Fragment,
+  useCallback,
+  useState,
+  useEffect,
+  type ReactNode,
+} from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { todayIso } from "@/utils/formatters";
+import { PHONE_QUERY } from "@/module-sdk";
 import { Card } from "@/components/ui/Card";
 import {
   InlineQueryError,
@@ -26,10 +33,14 @@ import { RECEIPT_TYPES } from "@/modules/warehouse/components/LineTargetPicker";
 import { DocumentValueTotals } from "@/modules/warehouse/components/DocumentValueTotals";
 import { DocumentCorrectionsSection } from "@/modules/warehouse/components/DocumentCorrectionsSection";
 import { DocumentDeliveryCosts } from "@/modules/warehouse/components/DocumentDeliveryCosts";
-import { DocumentMetadataGrid } from "@/modules/warehouse/components/DocumentMetadataGrid";
+import {
+  DocumentMetadataGrid,
+  DocumentNotes,
+} from "@/modules/warehouse/components/DocumentMetadataGrid";
 import { DocumentExecutionPanel } from "@/modules/warehouse/components/DocumentExecutionPanel";
 import { DocumentPackingStep } from "@/modules/warehouse/components/packing/DocumentPackingStep";
 import { DocumentShipmentCard } from "@/modules/warehouse/components/shipping/DocumentShipmentCard";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
@@ -687,6 +698,66 @@ function useOpenScanSession(doc: WarehouseDocument | undefined): boolean {
   return session?.status === "active" || session?.status === "paused";
 }
 
+type PageSection =
+  | "details"
+  | "execution"
+  | "lines"
+  | "record"
+  | "packing"
+  | "shipment"
+  | "summary";
+
+/** A desktop reads the figures first, then the lines they add up. */
+const WIDE_ORDER: readonly PageSection[] = [
+  "details",
+  "execution",
+  "summary",
+  "shipment",
+  "packing",
+  "lines",
+];
+
+/** A phone shows the goods right under what they are for; what was noted and
+ * what comes after the picking follow them. */
+const PHONE_ORDER: readonly PageSection[] = [
+  "details",
+  "execution",
+  "lines",
+  "record",
+  "packing",
+  "shipment",
+  "summary",
+];
+
+/** The page's middle. Every section keeps its key in both orders, so a phone
+ * turned on its side keeps what was typed into it. */
+function OrderedSections({
+  sections,
+}: {
+  sections: Record<PageSection, ReactNode>;
+}) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const order = isPhone ? PHONE_ORDER : WIDE_ORDER;
+  return order.map((name) => <Fragment key={name}>{sections[name]}</Fragment>);
+}
+
+/** The document's facts, and from `md` up its notes and history with them. */
+function DetailsCard({
+  facts,
+  record,
+}: {
+  facts: ReactNode;
+  record: ReactNode;
+}) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  return (
+    <Card className="p-4 sm:p-6 space-y-5">
+      {facts}
+      {!isPhone && record}
+    </Card>
+  );
+}
+
 export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation("warehouse");
@@ -756,6 +827,8 @@ export default function DocumentDetailPage() {
     undoDocument,
   } = useDocumentWorkflow();
   const duplicateMutation = useDuplicateDocument();
+  // Stable: the header effect below follows what the hook builds on it.
+  const openCorrection = useCallback(() => setCorrectionOpen(true), []);
 
   const {
     confirmAction,
@@ -785,7 +858,7 @@ export default function DocumentDetailPage() {
     cancelMutation: cancelDocument,
     deleteMutation: deleteDocument,
     undoMutation: undoDocument,
-    onOpenCorrection: () => setCorrectionOpen(true),
+    onOpenCorrection: openCorrection,
   });
 
   const { setHeader } = useModulePageHeader();
@@ -821,8 +894,9 @@ export default function DocumentDetailPage() {
           onCancel={() => setConfirmAction("cancel")}
           onDelete={() => setConfirmAction("delete")}
           onExecute={door.execute}
+          onSessionComplete={handleSessionComplete}
           onReturn={() => setReturnOpen(true)}
-          onNewCorrection={() => setCorrectionOpen(true)}
+          onNewCorrection={openCorrection}
           onUndo={() => setConfirmAction("undo")}
           canUndo={canUndo}
           isUndoPending={isUndoPending}
@@ -851,9 +925,11 @@ export default function DocumentDetailPage() {
     handleApplyCorrection,
     handleDownloadPdf,
     handleDuplicate,
+    handleSessionComplete,
     setConfirmAction,
     door.execute,
     gate,
+    openCorrection,
   ]);
 
   // Open the page's modals from the URL hash (the rejected banner's #edit
@@ -902,6 +978,51 @@ export default function DocumentDetailPage() {
     !isDraft && doc.status !== "COMPLETED" && doc.status !== "CANCELLED";
 
   const printed = byPath(doc);
+
+  const record = (
+    <>
+      <DocumentNotes
+        doc={printed}
+        isDraft={isDraft}
+        editValue={notesEditValue}
+        onChange={setNotesEditValue}
+        onBlur={() => {
+          if (notesEditValue === null) return;
+          const trimmed = notesEditValue.trim();
+          if (trimmed === (doc.notes ?? "")) {
+            setNotesEditValue(null);
+            return;
+          }
+          updateDocument.mutate(
+            { id: doc.id, data: { notes: trimmed || null } },
+            {
+              onSuccess: () => {
+                setNotesEditValue(null);
+                toast.success(t("toast.updated"));
+              },
+              onError: (err) =>
+                toast.error(extractApiError(err, t("errors.updateFailed"))),
+            },
+          );
+        }}
+      />
+      <DocumentStatusTimeline
+        status={doc.status}
+        createdAt={doc.created_at}
+        confirmedAt={documentConfirmedAt(doc)}
+        completedAt={doc.completed_at}
+        cancelledAt={doc.cancelled_at ?? null}
+        approval={doc.approval}
+        statusHistory={doc.status_history}
+        createdByName={doc.created_by_name}
+        confirmedByName={doc.confirmed_by_name}
+        completedByName={doc.completed_by_name}
+        cancelledByName={doc.cancelled_by_name}
+        formatDate={formatDateTime}
+        isCorrection={isCorrection}
+      />
+    </>
+  );
 
   return (
     <div className="space-y-6">
@@ -976,93 +1097,70 @@ export default function DocumentDetailPage() {
         <InlineQueryError error={pp.partnersError} onRetry={pp.retryPartners} />
       )}
 
-      <Card className="p-4 sm:p-6 space-y-5">
-        <DocumentMetadataGrid
-          doc={printed}
-          isDraft={isDraft}
-          {...pp}
-          notesEditValue={notesEditValue}
-          onNotesChange={setNotesEditValue}
-          onNotesBlur={() => {
-            if (notesEditValue === null) return;
-            const trimmed = notesEditValue.trim();
-            if (trimmed === (doc.notes ?? "")) {
-              setNotesEditValue(null);
-              return;
-            }
-            updateDocument.mutate(
-              { id: doc.id, data: { notes: trimmed || null } },
-              {
-                onSuccess: () => {
-                  setNotesEditValue(null);
-                  toast.success(t("toast.updated"));
-                },
-                onError: (err) =>
-                  toast.error(extractApiError(err, t("errors.updateFailed"))),
-              },
-            );
-          }}
-          onPartnerChange={(partnerId) =>
-            changePartner(updateDocument, doc.id, partnerId, t)
-          }
-          formatDate={formatDate}
-          formatDateTime={formatDateTime}
-          t={t}
-        />
-
-        <DocumentStatusTimeline
-          status={doc.status}
-          createdAt={doc.created_at}
-          confirmedAt={documentConfirmedAt(doc)}
-          completedAt={doc.completed_at}
-          cancelledAt={doc.cancelled_at ?? null}
-          approval={doc.approval}
-          statusHistory={doc.status_history}
-          createdByName={doc.created_by_name}
-          confirmedByName={doc.confirmed_by_name}
-          completedByName={doc.completed_by_name}
-          cancelledByName={doc.cancelled_by_name}
-          formatDate={formatDateTime}
-          isCorrection={isCorrection}
-        />
-      </Card>
-
-      {executionPanelVisible(
-        isConfirmed,
-        door.panelOpen,
-        gate,
-        doc.type,
-        scanSessionOpen,
-      ) && (
-        <DocumentExecutionPanel
-          document={doc}
-          isPending={completeDocument.isPending}
-          onCancel={() => setExecutionOpen(false)}
-          onSubmit={handleComplete}
-        />
-      )}
-
-      <DocumentExecutionSection document={doc} isCorrection={isCorrection} />
-
-      <DocumentShipmentCard shipment={doc.shipment} />
-
-      <DocumentPackingStep
-        document={doc}
-        onComplete={handleSessionComplete}
-        isCompletePending={completeDocument.isPending}
-      />
-
-      <DocumentDetailLinesCard
-        document={printed}
-        formatQuantity={formatQuantity}
-        targetChangePending={setLineTarget.isPending}
-        onLineTargetChange={(lineId, target) =>
-          setLineTarget.mutate({
-            docId: doc.id,
-            lineId,
-            targetLocationId: target,
-          })
-        }
+      <OrderedSections
+        sections={{
+          details: (
+            <DetailsCard
+              facts={
+                <DocumentMetadataGrid
+                  doc={printed}
+                  isDraft={isDraft}
+                  {...pp}
+                  onPartnerChange={(partnerId) =>
+                    changePartner(updateDocument, doc.id, partnerId, t)
+                  }
+                  formatDate={formatDate}
+                  formatDateTime={formatDateTime}
+                  t={t}
+                />
+              }
+              record={record}
+            />
+          ),
+          execution: executionPanelVisible(
+            isConfirmed,
+            door.panelOpen,
+            gate,
+            doc.type,
+            scanSessionOpen,
+          ) && (
+            <DocumentExecutionPanel
+              document={doc}
+              isPending={completeDocument.isPending}
+              onCancel={() => setExecutionOpen(false)}
+              onSubmit={handleComplete}
+            />
+          ),
+          summary: (
+            <DocumentExecutionSection
+              document={doc}
+              isCorrection={isCorrection}
+            />
+          ),
+          shipment: <DocumentShipmentCard shipment={doc.shipment} />,
+          packing: (
+            <DocumentPackingStep
+              document={doc}
+              onComplete={handleSessionComplete}
+              isCompletePending={completeDocument.isPending}
+            />
+          ),
+          lines: (
+            <DocumentDetailLinesCard
+              document={printed}
+              formatQuantity={formatQuantity}
+              targetChangePending={setLineTarget.isPending}
+              onLineTargetChange={(lineId, target) =>
+                setLineTarget.mutate({
+                  docId: doc.id,
+                  lineId,
+                  targetLocationId: target,
+                })
+              }
+            />
+          ),
+          record: <Card className="p-4 space-y-5">{record}</Card>,
+        }}
       />
 
       <DocumentValueTotals document={doc} />

@@ -2,6 +2,7 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import type {
   DocumentLine,
   DocumentLineStatus,
+  WarehouseDocument,
 } from "@/modules/warehouse/types";
 import type { TranslateFn } from "@/types/i18n";
 
@@ -105,6 +106,26 @@ export function documentShowsLineStatus(document: {
  */
 export function isHandledLineStatus(status: DocumentLineStatus): boolean {
   return status === "DONE" || status === "EXCEPTION";
+}
+
+/**
+ * "3 of 3 picked", once any line of a receipt, a dispatch or a move was
+ * worked on. Null before that, and for a type nobody picks or receives.
+ */
+export function linesProgress(
+  t: TranslateFn,
+  document: Pick<WarehouseDocument, "type" | "status" | "lines">,
+): string | null {
+  const isReceipt = ["IN", "INTERNAL_IN"].includes(document.type);
+  const isPicked = ["OUT", "INTERNAL_OUT", "INT"].includes(document.type);
+  if (!(isReceipt || isPicked) || !documentHasExecution(document)) return null;
+  const total = document.lines.length;
+  const count = document.lines.filter(
+    (line) => getDocumentLineStatus(line, document.status) === "DONE",
+  ).length;
+  return isReceipt
+    ? t("warehouse:detail.linesReceived", { count, total })
+    : t("warehouse:detail.linesPicked", { count, total });
 }
 
 /**

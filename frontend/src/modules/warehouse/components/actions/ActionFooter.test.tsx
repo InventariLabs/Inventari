@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockPhoneViewport } from "@/test/viewport";
 import { ActionFooter } from "./ActionFooter";
 
 function renderFooter() {
@@ -42,6 +43,7 @@ describe("ActionFooter — the page's scroll padding clears the pinned bar", () 
   });
 
   it("does not pin an empty list's bar over a phone form", () => {
+    mockPhoneViewport();
     const props = {
       error: null,
       errorFix: null,
@@ -51,12 +53,12 @@ describe("ActionFooter — the page's scroll padding clears the pinned bar", () 
     };
     const { rerender } = render(<ActionFooter {...props} count={0} />);
     const bar = () =>
-      screen.getByRole("button", { name: "Issue" }).closest(".sticky");
+      screen.getByRole("button", { name: "Issue" }).closest('[role="region"]');
     expect(screen.queryByText("0 lines")).not.toBeInTheDocument();
-    expect(bar()).toHaveClass("max-md:static");
+    expect(bar()).toBeNull();
 
     rerender(<ActionFooter {...props} count={1} />);
     expect(screen.getByText("1 line")).toBeInTheDocument();
-    expect(bar()).not.toHaveClass("max-md:static");
+    expect(bar()).toHaveClass("fixed", "bottom-0");
   });
 });

@@ -221,7 +221,6 @@
     "duplicateSuccess": "Document duplicated as {{number}}",
     "duplicateError": "Failed to duplicate document",
     "applyCorrection": "Apply correction",
-    "moreActions": "More actions",
     "moreActionsFor": "More actions for {{number}}",
     "execute": "Execute",
     "executeReceive": "Receive stock",
@@ -689,7 +688,11 @@
     "corrected": "Corrected",
     "correctedChange": "Change: {{change}}",
     "changeProductsCount_one": "{{count}} product",
-    "changeProductsCount_other": "{{count}} products"
+    "changeProductsCount_other": "{{count}} products",
+    "linesPicked_one": "{{count}} of {{total}} picked",
+    "linesPicked_other": "{{count}} of {{total}} picked",
+    "linesReceived_one": "{{count}} of {{total}} received",
+    "linesReceived_other": "{{count}} of {{total}} received"
   },
   "value": {
     "unpricedLines": "Lines with no price have no value, and that stock has no recorded cost.",
@@ -1628,7 +1631,8 @@
     "receivingOpen": "Receiving on this document is in progress, lines received: {{done}}/{{total}}. What was scanned is kept — continue it.",
     "pickingOpen": "Picking on this document is in progress, lines picked: {{done}}/{{total}}. What was scanned is kept — continue it.",
     "shortageTitle": "Complete with a shortage?",
-    "shortageMessage": "Not everything was counted. Completing books what was counted and records the rest as a shortage. {{lines}}"
+    "shortageMessage": "Not everything was counted. Completing books what was counted and records the rest as a shortage. {{lines}}",
+    "pickedInStock": "The goods are picked. They leave stock once you complete the issue."
   },
   "newDocument": "New document",
   "permissions": {
@@ -1794,7 +1798,9 @@
       "labelFailed": "The label could not be downloaded"
     },
     "qtyOver_one": "Only {{amount}} is left to pack",
-    "qtyOver_other": "Only {{amount}} are left to pack"
+    "qtyOver_other": "Only {{amount}} are left to pack",
+    "start": "Pack",
+    "completeIssue": "Complete the issue"
   },
   "statusBadge": {
     "todo": "to do today"

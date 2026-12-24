@@ -221,7 +221,6 @@
     "duplicateSuccess": "Documento duplicado como {{number}}",
     "duplicateError": "Error al duplicar el documento",
     "applyCorrection": "Aplicar corrección",
-    "moreActions": "Más acciones",
     "moreActionsFor": "Más acciones para {{number}}",
     "execute": "Ejecutar",
     "executeReceive": "Recibir existencias",
@@ -689,7 +688,11 @@
     "corrected": "Corregido",
     "correctedChange": "Cambio: {{change}}",
     "changeProductsCount_one": "{{count}} producto",
-    "changeProductsCount_other": "{{count}} productos"
+    "changeProductsCount_other": "{{count}} productos",
+    "linesPicked_one": "{{count}} de {{total}} preparada",
+    "linesPicked_other": "{{count}} de {{total}} preparadas",
+    "linesReceived_one": "{{count}} de {{total}} recibida",
+    "linesReceived_other": "{{count}} de {{total}} recibidas"
   },
   "value": {
     "unpricedLines": "Las líneas sin precio no tienen valor y esas existencias no tienen coste registrado.",
@@ -1628,7 +1631,8 @@
     "receivingOpen": "La recepción de este documento está en curso, líneas recibidas: {{done}}/{{total}}. Lo escaneado se conserva: continúela.",
     "pickingOpen": "La preparación de este documento está en curso, líneas preparadas: {{done}}/{{total}}. Lo escaneado se conserva: continúela.",
     "shortageTitle": "¿Completar con faltantes?",
-    "shortageMessage": "No se ha contado todo. Al completar se registra lo contado y el resto queda como faltante. {{lines}}"
+    "shortageMessage": "No se ha contado todo. Al completar se registra lo contado y el resto queda como faltante. {{lines}}",
+    "pickedInStock": "La mercancía está preparada. Saldrá del stock cuando completes la salida."
   },
   "newDocument": "Nuevo documento",
   "permissions": {
@@ -1794,7 +1798,9 @@
       "labelFailed": "No se pudo descargar la etiqueta"
     },
     "qtyOver_one": "Solo queda {{amount}} por embalar",
-    "qtyOver_other": "Solo quedan {{amount}} por embalar"
+    "qtyOver_other": "Solo quedan {{amount}} por embalar",
+    "start": "Embalar",
+    "completeIssue": "Completar la salida"
   },
   "statusBadge": {
     "todo": "por hacer hoy"

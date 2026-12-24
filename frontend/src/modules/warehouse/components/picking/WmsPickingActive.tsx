@@ -150,7 +150,6 @@ export default function WmsPickingActive({
             number={
               session.documents[0]?.document_number ?? session.document_id
             }
-            iconOnly
           />
           <Button
             onClick={onClose}

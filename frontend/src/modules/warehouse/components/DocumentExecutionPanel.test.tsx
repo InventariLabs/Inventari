@@ -5,6 +5,7 @@ import { server } from "@/test/mocks/server";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import { DocumentExecutionPanel } from "./DocumentExecutionPanel";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
+import { mockPhoneViewport } from "@/test/viewport";
 import { documentLine } from "@/test/factories/documents";
 import { warehouseDocument } from "@/test/factories/documents";
 
@@ -752,7 +753,8 @@ describe("DocumentExecutionPanel", () => {
     expect(screen.queryByLabelText("Carrier")).not.toBeInTheDocument();
   });
 
-  it("keeps execution actions sticky on mobile", () => {
+  it("puts its buttons in the bar at the bottom of a phone's screen", () => {
+    mockPhoneViewport();
     render(
       <DocumentExecutionPanel
         document={buildDocument()}
@@ -762,20 +764,18 @@ describe("DocumentExecutionPanel", () => {
       />,
     );
 
-    expect(screen.getByTestId("document-execution-actions")).toHaveClass(
-      "sticky",
-      "bottom-20",
-    );
+    const bar = screen.getByRole("region", { name: "Actions" });
+    expect(bar).toHaveClass("fixed", "bottom-0");
     expect(
-      screen.getByRole("button", { name: RECEIVE_STOCK }),
+      within(bar).getByRole("button", { name: RECEIVE_STOCK }),
     ).toBeInTheDocument();
   });
 
-  it("lets the actions bar stop floating while the camera is open on a phone", () => {
-    // Floating over the panel, the bar sat on the lower half of the camera
-    // picture and on the sentence a refused camera shows — a scan screen
-    // whose camera the worker could not see. With the camera open the bar
-    // waits at the end of the panel; closed, it floats again.
+  it("takes the bar away while the camera is open on a phone", () => {
+    // Over the panel, the bar would sit on the lower half of the camera
+    // picture and on the sentence a refused camera shows. With the camera
+    // open the buttons wait at the end of the panel.
+    mockPhoneViewport();
     render(
       <DocumentExecutionPanel
         document={buildDocument()}
@@ -784,14 +784,17 @@ describe("DocumentExecutionPanel", () => {
         onSubmit={vi.fn()}
       />,
     );
-    const actions = screen.getByTestId("document-execution-actions");
+    const bar = () => screen.queryByRole("region", { name: "Actions" });
 
     fireEvent.click(screen.getByRole("button", { name: "Scan mode" }));
     fireEvent.click(screen.getByRole("button", { name: "Open camera" }));
-    expect(actions).not.toHaveClass("sticky");
+    expect(bar()).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: RECEIVE_STOCK }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Close camera" }));
-    expect(actions).toHaveClass("sticky", "bottom-20");
+    expect(bar()).toBeInTheDocument();
   });
 
   it("moves focus to the next incomplete line after fill remaining", () => {

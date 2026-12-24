@@ -331,7 +331,6 @@ export default tseslint.config(
       "src/modules/warehouse/components/DocumentActionButtons.tsx",
       "src/modules/warehouse/components/DocumentFormModal.tsx",
       "src/modules/warehouse/components/DocumentListItem.tsx",
-      "src/modules/warehouse/components/DocumentMetadataGrid.tsx",
       "src/modules/warehouse/hooks/useDocumentWorkspaceState.ts",
       "src/modules/equipment/pages/AssetListPage.tsx",
       "src/modules/inventory/hooks/useItemForm.ts",

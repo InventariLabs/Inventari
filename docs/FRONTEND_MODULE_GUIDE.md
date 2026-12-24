@@ -314,6 +314,7 @@ moduleRegistry.register({
 - An item may name `roles` or a `permission` (`sales:margin`): it is then listed only to a reader who has one of the roles, or holds the permission. This hides the entry and is not access control — the screen behind it answers a refused reader itself.
 - `ModuleShell` renders the page title and subtitle from `titleKey` / `subtitleKey` (the title falls back to `labelKey`); a back arrow appears when the page sets `backTo` through `useModulePageHeader()`.
 - Never render your own `<h1>` inside page components — use `useModulePageHeader()` instead.
+- Hand the page's buttons over as `actions: <PageActions actions={[…]} />`: a list of what the page offers, with `role: "next"` on the step that is due, `role: "second"` on one more beside it and `role: "create"` on a list's create button. On a phone the first two stand in a bar at the bottom of the screen and the rest behind three dots; from `md` up each is a button. `ActionBar` is the same bar for the end of a form. An element of your own in `actions` still works, and wraps under the title on a phone. The rule is `frontend/UI_GUIDELINES.md` §11.4.
 
 ---
 

@@ -1,0 +1,260 @@
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import {
+  PHONE_QUERY,
+  PhoneActionBar,
+  type ActionBarButton,
+} from "@/components/ui/ActionBar";
+import { ActionMenu, type ActionMenuAction } from "@/components/ui/ActionMenu";
+import {
+  Button,
+  buttonVariants,
+  type ButtonProps,
+} from "@/components/ui/Button";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { cn } from "@/lib/utils";
+import { useActionBarClaim } from "@/store/actionBarStore";
+
+export interface PageAction extends Omit<
+  ActionMenuAction,
+  "onSelect" | "className"
+> {
+  /** What pressing does; an action with `to` is a link and needs none. */
+  onSelect?: () => void;
+  /** The screen the action leads to. */
+  to?: string;
+  /**
+   * The action's place on a phone. `next` is the step that is due in the
+   * record's current state, `second` one more beside it; both stand in the
+   * bar at the bottom. `create` is a list's create button, which keeps its
+   * place in the header. An action without a role is in the menu.
+   */
+  role?: "next" | "second" | "create";
+  /** The button's look from `md` up. */
+  variant?: ButtonProps["variant"];
+  isLoading?: boolean;
+  /** The action exists on one side of `md` alone. */
+  only?: "phone" | "wide";
+  /** From `md` up too, the action is in a menu instead of a button. */
+  folded?: boolean;
+  /** Gives the button to the menu it opens, which a create button may do. */
+  opens?: (trigger: ReactElement) => ReactNode;
+}
+
+/**
+ * What the shell adds to every page's menu on a phone, where its own buttons
+ * have no room beside the title.
+ */
+export const HeaderMenuContext = createContext<PageAction[]>([]);
+
+/**
+ * A page's actions, given to `setHeader({ actions })`. The page says what it
+ * offers and which step is due; where each one stands is settled here, the
+ * same for every screen (UI_GUIDELINES §11.4).
+ *
+ * The list is in the order the buttons have from `md` up.
+ */
+export function PageActions({ actions }: { actions: PageAction[] }) {
+  return useMediaQuery(PHONE_QUERY) ? (
+    <PhoneActions actions={actions} />
+  ) : (
+    <WideActions actions={actions} />
+  );
+}
+
+/** Every action as a function: a link is followed from code in a menu. */
+function useRun() {
+  const navigate = useNavigate();
+  return (action: PageAction) => {
+    if (action.to) navigate(action.to);
+    else action.onSelect?.();
+  };
+}
+
+function PhoneActions({ actions }: { actions: PageAction[] }) {
+  const { t } = useTranslation("common");
+  const run = useRun();
+  const fromShell = useContext(HeaderMenuContext);
+  const offered = actions.filter((action) => action.only !== "wide");
+  const due = offered.find((action) => action.role === "next");
+  // A part of the page being worked in may hold the bar: its button is the
+  // step that is due, and this page's own steps wait in the menu.
+  const holdsBar = useActionBarClaim("header", due !== undefined);
+  const next = holdsBar ? due : undefined;
+  const second = next && offered.find((action) => action.role === "second");
+  const create = offered.find((action) => action.role === "create");
+  const inMenu = [...offered, ...fromShell].filter(
+    (action) => ![next, second, create].includes(action),
+  );
+  const toBar = (action: PageAction): ActionBarButton => ({
+    label: action.label,
+    onClick: () => run(action),
+    disabled: action.disabled,
+    isLoading: action.isLoading,
+  });
+
+  return (
+    <div data-page-actions="row" className="flex items-center gap-1">
+      {inMenu.length > 0 && (
+        <ActionMenu
+          presentation="sheet"
+          label={t("actions.more")}
+          actions={inMenu.map((action) => ({
+            id: action.id,
+            label: action.label,
+            description: action.description,
+            icon: action.icon,
+            badge: action.badge,
+            destructive: action.destructive,
+            disabled: action.disabled || action.isLoading,
+            onSelect: () => run(action),
+          }))}
+        />
+      )}
+      {create && <CreateButton action={create} onPress={() => run(create)} />}
+      {next && (
+        <PhoneActionBar
+          next={toBar(next)}
+          second={second ? toBar(second) : undefined}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The create button beside the title. When its words do not fit there the
+ * icon stands alone and the words stay for a screen reader.
+ */
+function CreateButton({
+  action,
+  onPress,
+}: {
+  action: PageAction;
+  onPress: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const { label } = action;
+  useLayoutEffect(() => {
+    const button = ref.current;
+    const row = button?.closest("[data-page-header]");
+    const title = row?.querySelector("h1");
+    if (!button || !row || !title) return;
+    // Measured with the words shown and the title on one line: the title is
+    // cut short exactly when the two do not fit side by side.
+    const measure = () => {
+      delete button.dataset.short;
+      title.style.whiteSpace = "nowrap";
+      const fits = title.scrollWidth <= title.clientWidth;
+      title.style.whiteSpace = "";
+      if (!fits) button.dataset.short = "";
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, [label]);
+
+  const button = (
+    <Button
+      ref={ref}
+      size="sm"
+      className="group/create shrink-0 whitespace-nowrap data-[short]:w-11 data-[short]:px-0"
+      leftIcon={action.icon}
+      disabled={action.disabled}
+      isLoading={action.isLoading}
+      onClick={action.opens ? undefined : onPress}
+      aria-haspopup={action.opens ? "menu" : undefined}
+    >
+      <span className="group-data-[short]/create:sr-only">{label}</span>
+    </Button>
+  );
+  return action.opens ? action.opens(button) : button;
+}
+
+function WideActions({ actions }: { actions: PageAction[] }) {
+  const { t } = useTranslation("common");
+  const run = useRun();
+  const offered = actions.filter((action) => action.only !== "phone");
+  const folded = offered.filter((action) => action.folded);
+  if (offered.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {offered.map((action) => {
+        if (action === folded[0]) {
+          return (
+            <ActionMenu
+              key="folded"
+              label={t("actions.more")}
+              actions={folded.map((one) => ({
+                ...one,
+                className: undefined,
+                onSelect: () => run(one),
+              }))}
+            />
+          );
+        }
+        if (action.folded) return null;
+        return (
+          <WideAction
+            key={action.id}
+            action={action}
+            onPress={() => run(action)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function WideAction({
+  action,
+  onPress,
+}: {
+  action: PageAction;
+  onPress: () => void;
+}) {
+  if (action.to) {
+    return (
+      <Link
+        to={action.to}
+        className={cn(buttonVariants({ variant: action.variant }), "shrink-0")}
+      >
+        {action.icon}
+        {action.label}
+        {action.badge}
+      </Link>
+    );
+  }
+  const button = (
+    <Button
+      variant={action.variant}
+      size="sm"
+      leftIcon={action.icon}
+      disabled={action.disabled}
+      isLoading={action.isLoading}
+      onClick={action.opens ? undefined : onPress}
+      aria-haspopup={action.opens ? "menu" : undefined}
+    >
+      {action.label}
+      {action.badge}
+    </Button>
+  );
+  if (action.opens) return action.opens(button);
+  // A disabled button takes no pointer, so the reason stands on its wrapper.
+  return action.description ? (
+    <span title={action.description}>{button}</span>
+  ) : (
+    button
+  );
+}

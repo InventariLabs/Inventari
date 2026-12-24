@@ -2338,6 +2338,21 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- The buttons of the warehouse's screens have one order on a phone. A
+  document's header is one row: its number, its status and a three-dots menu.
+  The step that is due stands in a bar at the bottom of the screen, such as
+  **Complete the issue** beside **Pack** once everything is picked, and it
+  changes as the document moves on; a finished document has no bar, and the
+  module's navigation stays there. The other actions are in the menu, and
+  cancelling or deleting is last, in red. The lines come right after the
+  details, and packing, notes and the status history after them. On the
+  document list, the templates and the put-away rules the button that adds one
+  stays beside the title. Wider screens keep their buttons. For a module:
+  `PageActions` and `ActionBar` in `@/module-sdk` give its screens the same
+  header and bar, and `actions` still takes any element.
+- On an iPhone the bar at the bottom, sheets and the full-screen camera keep
+  clear of the home indicator, and of the notch when the phone is held
+  sideways.
 - On a phone every camera that scans into a screen now fills the screen, as the
   scanner of *Inventory* does, and closes back onto that screen with everything
   typed still there: receiving, picking, counting, stock takes, equipment and

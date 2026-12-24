@@ -41,8 +41,9 @@ interface SelectionToolbarProps {
  * `flex-1` siblings, which on a desktop is two buttons each half the screen
  * wide, above a filter row and below a title that also has a button.
  *
- * `bottom-20` clears the mobile tab bar; `max-w-lg` keeps the pill readable on
- * a wide screen instead of stretching a toolbar across 1400px.
+ * On a phone it stands on whatever is at the bottom of the screen, the module's
+ * navigation or the action bar; `max-w-lg` keeps the pill readable on a wide
+ * screen instead of stretching a toolbar across 1400px.
  */
 export function SelectionToolbar({
   count,
@@ -63,7 +64,7 @@ export function SelectionToolbar({
       : t("selection.count", { count });
 
   return (
-    <div className="fixed bottom-20 left-0 right-0 z-50 px-4">
+    <div className="fixed bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] md:bottom-20 left-0 right-0 z-50 px-4">
       <div
         role="toolbar"
         aria-label={scoped}

@@ -48,10 +48,13 @@ defineStepTask({
       shelfId: place.id,
     };
   },
-  async walk(page, seed) {
+  async walk(page, seed, viewport) {
     // The receipt is in today's activity on the Start screen: one click to
-    // its page, where Undo is.
+    // its page, where Undo is: a button on a desktop, a row of the page's
+    // menu on a phone.
     await page.getByRole("link", { name: seed.number, exact: true }).click();
+    if (viewport === "phone")
+      await page.getByRole("button", { name: "More actions" }).click();
     await page.getByRole("button", { name: "Undo receipt" }).click();
     await page
       .getByRole("alertdialog", { name: "Undo this document?" })

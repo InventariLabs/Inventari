@@ -221,7 +221,6 @@
     "duplicateSuccess": "Dokument als {{number}} dupliziert",
     "duplicateError": "Dokument konnte nicht dupliziert werden",
     "applyCorrection": "Korrektur anwenden",
-    "moreActions": "Weitere Aktionen",
     "moreActionsFor": "Weitere Aktionen für {{number}}",
     "execute": "Ausführen",
     "executeReceive": "Wareneingang buchen",
@@ -689,7 +688,11 @@
     "corrected": "Korrigiert",
     "correctedChange": "Änderung: {{change}}",
     "changeProductsCount_one": "{{count}} Produkt",
-    "changeProductsCount_other": "{{count}} Produkte"
+    "changeProductsCount_other": "{{count}} Produkte",
+    "linesPicked_one": "{{count}} von {{total}} entnommen",
+    "linesPicked_other": "{{count}} von {{total}} entnommen",
+    "linesReceived_one": "{{count}} von {{total}} angenommen",
+    "linesReceived_other": "{{count}} von {{total}} angenommen"
   },
   "value": {
     "unpricedLines": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
@@ -1628,7 +1631,8 @@
     "receivingOpen": "Der Wareneingang zu diesem Dokument läuft, erfasste Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie ihn fort.",
     "pickingOpen": "Die Kommissionierung zu diesem Dokument läuft, kommissionierte Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie sie fort.",
     "shortageTitle": "Mit Fehlmenge abschließen?",
-    "shortageMessage": "Nicht alles wurde gezählt. Beim Abschließen wird das Gezählte gebucht und der Rest als Fehlmenge erfasst. {{lines}}"
+    "shortageMessage": "Nicht alles wurde gezählt. Beim Abschließen wird das Gezählte gebucht und der Rest als Fehlmenge erfasst. {{lines}}",
+    "pickedInStock": "Die Ware ist kommissioniert. Sie verlässt den Bestand, sobald Sie den Ausgang buchen."
   },
   "newDocument": "Neues Dokument",
   "permissions": {
@@ -1794,7 +1798,9 @@
       "labelFailed": "Das Etikett konnte nicht heruntergeladen werden"
     },
     "qtyOver_one": "Zu verpacken bleibt nur {{amount}}",
-    "qtyOver_other": "Zu verpacken bleiben nur {{amount}}"
+    "qtyOver_other": "Zu verpacken bleiben nur {{amount}}",
+    "start": "Packen",
+    "completeIssue": "Ausgang buchen"
   },
   "statusBadge": {
     "todo": "heute zu erledigen"

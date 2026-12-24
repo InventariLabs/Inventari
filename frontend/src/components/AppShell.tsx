@@ -111,10 +111,23 @@ import { ModuleSwitcher } from "./shell/ModuleSwitcher";
 import { UserMenu } from "./shell/UserMenu";
 import { FocusModeMarker } from "./shell/FocusModeMarker";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
+import { useActionBarStore } from "@/store/actionBarStore";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useInitStatus } from "@/hooks/useInitStatus";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+
+/**
+ * What is fixed to the bottom of a phone's screen: a screen with a step that
+ * is due puts it there, in the place of the module's navigation.
+ */
+function useBottomBar(hasNav: boolean) {
+  const actionBarShown = useActionBarStore((state) => state.claims.length > 0);
+  return {
+    showMobileNav: hasNav && !actionBarShown,
+    hasBottomBar: hasNav || actionBarShown,
+  };
+}
 
 export default function AppShell() {
   const { t } = useTranslation("common");
@@ -293,7 +306,9 @@ export default function AppShell() {
       }));
   }, [visibleModules, activeModule, t]);
 
-  const showMobileNav = mobileNavItems.bar.length > 1;
+  const { showMobileNav, hasBottomBar } = useBottomBar(
+    mobileNavItems.bar.length > 1,
+  );
 
   // The root's scroll padding keeps a focused field clear of the fixed bar,
   // and it belongs to the shell: outside it (the first-day setup, the sign-in
@@ -352,7 +367,7 @@ export default function AppShell() {
       </a>
       {/* ── Top Bar ────────────────────────────────────────────────── */}
       <header
-        className="fixed top-0 left-0 right-0 z-[var(--z-app-bar)] h-14 bg-surface-card border-b border-border flex items-center px-3 lg:px-4 gap-1 sm:gap-2"
+        className="fixed top-0 left-0 right-0 z-[var(--z-app-bar)] h-14 bg-surface-card border-b border-border flex items-center pl-[calc(0.75rem+env(safe-area-inset-left,0px))] pr-[calc(0.75rem+env(safe-area-inset-right,0px))] lg:px-4 gap-1 sm:gap-2"
         onClickCapture={guardClick}
       >
         {/* ── Left: Logo + module breadcrumb ── */}
@@ -486,11 +501,11 @@ export default function AppShell() {
       <main
         id="main-content"
         className={cn(
-          "pt-14",
-          // compensate the fixed bottom bar (height + safe area) so
-          // the last list row / form control is never hidden behind it.
-          showMobileNav &&
-            "pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:pb-0",
+          // Clears the home indicator and, on a phone, the fixed bar over it,
+          // so the last list row or form control is never hidden behind them.
+          "pt-14 pb-[env(safe-area-inset-bottom,0px)]",
+          hasBottomBar &&
+            "pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:pb-[env(safe-area-inset-bottom,0px)]",
         )}
       >
         <div
@@ -510,13 +525,13 @@ export default function AppShell() {
             // bottom past the fold and grew a scrollbar the height of the
             // stack. On the window's height, the panel takes what is left.
             isNopad &&
-              "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))] lg:min-h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))] lg:flex lg:flex-col",
+              "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))] lg:min-h-[calc(100dvh-3.5rem-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))] lg:flex lg:flex-col",
             // The screen below the app bar — and above the bottom bar, whose
             // room `main` already pads in: counted twice, every short page
             // on a phone scrolled by the bar's height.
-            showMobileNav
-              ? "min-h-[calc(100dvh-3.5rem-var(--mobile-nav-height)-env(safe-area-inset-bottom,0px))] md:min-h-[calc(100dvh-3.5rem)]"
-              : "min-h-[calc(100dvh-3.5rem)]",
+            hasBottomBar
+              ? "min-h-[calc(100dvh-3.5rem-var(--mobile-nav-height)-env(safe-area-inset-bottom,0px))] md:min-h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom,0px))]"
+              : "min-h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom,0px))]",
           )}
         >
           {/* The list of enabled modules is the map of what this organization

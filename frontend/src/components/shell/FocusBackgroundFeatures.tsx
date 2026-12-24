@@ -1,16 +1,29 @@
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
+import {
+  HeaderMenuContext,
+  PageActions,
+  type PageAction,
+} from "@/components/ui/PageActions";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useModules } from "@/contexts/ModulesContext";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 
+/**
+ * What the modules running behind the focused one offer, before the page's
+ * own actions. Beside a page's three-dots menu they are rows of that menu; a
+ * page with no actions gets the menu for them.
+ */
 export function FocusBackgroundFeatures({
   moduleName,
+  children,
 }: {
   moduleName: string;
+  /** The page's own header actions. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const translate = makeTDynamic(t);
@@ -24,21 +37,31 @@ export function FocusBackgroundFeatures({
     (feature) => `${feature.provider}:${feature.feature}` === open,
   );
   const Panel = active?.component;
+  const offered: PageAction[] = features.map((feature) => {
+    const id = `${feature.provider}:${feature.feature}`;
+    return {
+      id,
+      label: translate(feature.labelKey),
+      onSelect: () => setOpen(id),
+    };
+  });
   return (
-    <div className="flex items-center gap-1">
-      {features.map((feature) => {
-        const key = `${feature.provider}:${feature.feature}`;
-        return (
-          <Button
-            key={key}
-            variant="ghost"
-            size="sm"
-            onClick={() => setOpen(key)}
-          >
-            {translate(feature.labelKey)}
-          </Button>
-        );
-      })}
+    <HeaderMenuContext.Provider value={offered}>
+      {offered.length > 0 && (
+        <div className="flex items-center gap-1 max-md:group-has-[[data-page-actions=row]]/header:hidden">
+          {offered.map((feature) => (
+            <Button
+              key={feature.id}
+              variant="ghost"
+              size="sm"
+              onClick={feature.onSelect}
+            >
+              {feature.label}
+            </Button>
+          ))}
+        </div>
+      )}
+      {children ?? <PageActions actions={[]} />}
       <Sheet
         open={Boolean(active)}
         onClose={() => setOpen(null)}
@@ -59,6 +82,6 @@ export function FocusBackgroundFeatures({
           </>
         )}
       </Sheet>
-    </div>
+    </HeaderMenuContext.Provider>
   );
 }

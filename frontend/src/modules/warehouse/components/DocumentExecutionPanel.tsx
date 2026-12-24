@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Check } from "lucide-react";
+import { ActionBar } from "@/module-sdk";
 import { Card } from "@/components/ui/Card";
 import { useCameraFillsScreen } from "@/module-sdk";
 import { useScanCamera } from "@/hooks/useScanCamera";
@@ -7,7 +9,6 @@ import { useScanResolver } from "@/hooks/useScanResolver";
 import { useDocumentScanResult } from "../hooks/useDocumentScanResult";
 import { ExecutionLineCard } from "./ExecutionLineCard";
 import { executeLabelKeyFor } from "./DocumentActionButtons";
-import { ExecutionActions } from "./ExecutionActions";
 import { ScanModeSection } from "./ScanModeSection";
 import { ShipmentFields } from "./shipping/ShipmentFields";
 import {
@@ -243,13 +244,21 @@ export function DocumentExecutionPanel({
         <p className="text-sm font-medium text-red-600">{exec.error}</p>
       )}
 
-      <ExecutionActions
-        isPending={isPending}
-        onCancel={onCancel}
-        onSubmit={exec.handleSubmit}
-        cancelText={t("common:form.cancel")}
-        submitText={t(executeLabelKeyFor(document.type))}
-        floating={!exec.cameraOpen}
+      <ActionBar
+        inline
+        // Over the camera the bar would cover its picture and what it says.
+        pinnedOnPhone={!exec.cameraOpen}
+        second={{
+          label: t("common:form.cancel"),
+          disabled: isPending,
+          onClick: onCancel,
+        }}
+        next={{
+          label: t(executeLabelKeyFor(document.type)),
+          icon: <Check size={16} />,
+          isLoading: isPending,
+          onClick: exec.handleSubmit,
+        }}
       />
     </Card>
   );

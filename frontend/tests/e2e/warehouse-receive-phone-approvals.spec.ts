@@ -79,8 +79,9 @@ async function settledBox(field: Locator) {
 
 /**
  * The receive screen as it opens: the page has not moved, so its title and
- * what the goods come from are where the reader looks, and "Scan" stands
- * clear of the tab bar. Returns where the button is drawn.
+ * what the goods come from are where the reader looks, and "Scan" is whole on
+ * the screen, in the bar that takes the tab bar's place. Returns where the
+ * button is drawn.
  */
 async function openedScreen(page: Page) {
   const scan = page.getByRole("button", { name: "Scan", exact: true });
@@ -93,12 +94,10 @@ async function openedScreen(page: Page) {
   await expect(
     page.getByRole("radio", { name: /From a supplier/ }),
   ).toBeInViewport({ ratio: 1 });
-  const nav = await page
-    .getByRole("navigation", { name: "Module navigation" })
-    .last()
-    .boundingBox();
-  if (!nav) throw new Error("The tab bar is not drawn");
-  expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+  await expect(scan).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByRole("navigation", { name: "Module navigation" }),
+  ).toHaveCount(0);
   return box;
 }
 
@@ -698,7 +697,7 @@ test.describe("Receiving on a phone", () => {
     await expect(session(page).getByText("Still due 4 pcs.")).toBeVisible();
   });
 
-  test("the receive screen opens at its top, with its bar clear of the tab bar", async ({
+  test("the receive screen opens at its top, with its bar in place of the tab bar", async ({
     page,
     playwright,
     baseURL,

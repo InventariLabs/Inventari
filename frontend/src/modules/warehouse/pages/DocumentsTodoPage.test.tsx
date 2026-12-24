@@ -742,8 +742,11 @@ describe("DocumentsTodoPage", () => {
     storageTree.data = [{ id: "w-main", name: "Main Warehouse" }];
     render(<DocumentsTodoPage />);
 
-    const lastHeader = headerStub.setHeader.mock.calls.at(-1)?.[0];
-    expect(lastHeader?.actions).toBeUndefined();
+    const actions = headerStub.setHeader.mock.calls.at(-1)?.[0]?.actions;
+    render(<>{actions}</>);
+    expect(
+      screen.queryByRole("combobox", { name: "Location" }),
+    ).not.toBeInTheDocument();
   });
 
   it("says so when the storages could not be read", () => {

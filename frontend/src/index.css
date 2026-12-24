@@ -507,6 +507,10 @@ html.app-shell {
 
 body {
   margin: 0;
+  /* A phone held sideways has its notch beside the page. What is fixed to the
+     screen's edges insets itself. */
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   min-width: 320px;
   /* dvh tracks the *dynamic* viewport — on mobile Safari 100vh
      ignores the collapsing address bar and causes layout jumps. */

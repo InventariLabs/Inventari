@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/Button";
-import { StickyActionBar } from "./StickyActionBar";
+import { ActionBar } from "@/module-sdk";
 
 interface ActionFooterProps {
   /** Lines on the list. */
@@ -34,7 +33,10 @@ export function ActionFooter({
   return (
     // An empty list has nothing to post yet: pinning the bar on a phone
     // would cover the search field a fresh form opens on.
-    <StickyActionBar pinnedOnPhone={count > 0}>
+    <ActionBar
+      pinnedOnPhone={count > 0}
+      next={{ label, disabled: pending, onClick: onPost }}
+    >
       {(count > 0 || error) && (
         <div className="min-w-0 space-y-1">
           {/* Nothing entered has no count: the desktop's opening blank row
@@ -61,13 +63,6 @@ export function ActionFooter({
           )}
         </div>
       )}
-      <Button
-        className="w-full sm:ml-auto sm:w-auto"
-        disabled={pending}
-        onClick={onPost}
-      >
-        {label}
-      </Button>
-    </StickyActionBar>
+    </ActionBar>
   );
 }

@@ -22,6 +22,7 @@ import ModuleShell from "./ModuleShell";
 import "@/modules/warehouse/module";
 import "@/modules/inventory/module";
 import "@/modules/spaces/module";
+import { useActionBarStore } from "@/store/actionBarStore";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { SessionEndedError, extractApiError } from "@/lib/errors";
 import { http, HttpResponse } from "msw";
@@ -834,6 +835,24 @@ describe("AppShell — the phone's module bar names the section", () => {
   });
 });
 
+describe("AppShell — the bottom of a phone's screen", () => {
+  it("gives the module bar's place to the page's due step while there is one", () => {
+    modulesState.enabledModules = ["equipment"];
+    modulesState.focusModule = null;
+    renderShell("/equipment/assets");
+    const moduleBar = () =>
+      screen.queryByRole("navigation", { name: "Module navigation" });
+    expect(moduleBar()).toBeInTheDocument();
+
+    const { claim, release } = useActionBarStore.getState();
+    act(() => claim({ id: "due", origin: "header" }));
+    expect(moduleBar()).not.toBeInTheDocument();
+
+    act(() => release("due"));
+    expect(moduleBar()).toBeInTheDocument();
+  });
+});
+
 describe("AppShell — a new screen opens at its top", () => {
   beforeEach(() => {
     modulesState.enabledModules = ["equipment"];
@@ -934,7 +953,7 @@ describe("AppShell — the scanner takes the room left under the page title", ()
 
     const shellContent = container.querySelector("main > div:last-child");
     expect(shellContent?.className).toContain(
-      "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))]",
+      "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))]",
     );
     expect(shellContent?.className).toContain("lg:flex");
     expect(shellContent?.className).toContain("lg:flex-col");
@@ -954,7 +973,9 @@ describe("AppShell — the scanner takes the room left under the page title", ()
     const { container } = renderShell("/equipment/assets");
 
     const shellContent = container.querySelector("main > div:last-child");
-    expect(shellContent?.className).toContain("md:min-h-[calc(100dvh-3.5rem)]");
+    expect(shellContent?.className).toContain(
+      "md:min-h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom,0px))]",
+    );
     expect(shellContent?.className).not.toContain("lg:h-[calc(100dvh-3.5rem");
   });
 });

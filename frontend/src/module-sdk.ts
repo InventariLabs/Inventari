@@ -230,6 +230,13 @@ export { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 // The one Save of a settings page: sections register their edit with the
 // provider, and the bar writes them together (UI_GUIDELINES §11.9).
 export { SettingsSaveBar } from "@/components/ui/SettingsSaveBar";
+// A page's actions for `setHeader({ actions })`: the page names them and says
+// which step is due, the shell gives each its place (UI_GUIDELINES §11.4).
+export { PageActions } from "@/components/ui/PageActions";
+export type { PageAction } from "@/components/ui/PageActions";
+// The buttons a long form or a step ends in, in the same bar on a phone, and
+// the width that counts as one.
+export { ActionBar, PHONE_QUERY } from "@/components/ui/ActionBar";
 export {
   PageSaveProvider,
   usePageSave,

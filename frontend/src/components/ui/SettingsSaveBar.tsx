@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { ActionBar } from "@/components/ui/ActionBar";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { usePageSave } from "@/hooks/usePageSave";
 import { extractApiError } from "@/lib/errors";
@@ -39,15 +38,14 @@ export function SettingsSaveBar({
   };
 
   return (
-    <Card
-      role="region"
-      aria-label={t("settingsSave.region")}
-      className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-3 p-4 shadow-lg md:bottom-2"
+    <ActionBar
+      next={{
+        label: t("actions.save"),
+        isLoading: saving,
+        onClick: () => void save(),
+      }}
     >
       <p className="text-sm font-medium text-on">{t("settingsSave.unsaved")}</p>
-      <Button onClick={() => void save()} isLoading={saving}>
-        {t("actions.save")}
-      </Button>
-    </Card>
+    </ActionBar>
   );
 }

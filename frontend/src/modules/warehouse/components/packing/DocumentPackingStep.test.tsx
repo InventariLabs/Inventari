@@ -17,6 +17,7 @@ import { signInWith, signOut } from "@/test/auth";
 import * as scanSessionHooks from "@/modules/warehouse/hooks/useDocumentScanSession";
 import { DocumentPackingStep } from "./DocumentPackingStep";
 import { onePage } from "@/test/mocks/page";
+import { mockPhoneViewport } from "@/test/viewport";
 
 const downloadBlob = vi.hoisted(() => vi.fn());
 vi.mock("@/utils/helpers", async (importOriginal) => ({
@@ -685,6 +686,29 @@ describe("DocumentPackingStep", () => {
         "Name the carrier this tracking number belongs to.",
       ),
     ).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it("ends a dispatch from the bar on a phone, and shows the field that is missing", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    packingServer();
+    renderStep(pickedDispatch(), { onComplete });
+
+    await user.type(await screen.findByLabelText("Tracking number"), "X1");
+    const bar = screen.getByRole("region", { name: "Actions" });
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Pack", "Complete the issue"]);
+    await user.click(
+      within(bar).getByRole("button", { name: "Complete the issue" }),
+    );
+
+    // The bar is far from the field, so the reader is taken to it.
+    await waitFor(() => expect(screen.getByLabelText("Carrier")).toHaveFocus());
     expect(onComplete).not.toHaveBeenCalled();
   });
 

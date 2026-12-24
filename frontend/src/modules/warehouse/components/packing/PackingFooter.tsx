@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
 import { CheckCircle2, FileText } from "lucide-react";
+import { ActionBar, PHONE_QUERY } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { runWithToast } from "@/lib/api/runWithToast";
 import { downloadBlob } from "@/utils/helpers";
 import { packingApi } from "@/modules/warehouse/api/packing";
@@ -25,6 +27,10 @@ interface Props {
   canComplete: boolean;
   /** Goods still wait to be packed. */
   packingLeft: boolean;
+  /** Brings the packing part of the page into view. */
+  onPack: () => void;
+  /** A skipped line still waits for an answer, which is the step due first. */
+  answersLeft: boolean;
   isCompletePending: boolean;
   isWritePending: boolean;
   onComplete: (shipment?: ShipmentCreate) => void;
@@ -37,6 +43,8 @@ export function PackingFooter({
   packageCount,
   canComplete,
   packingLeft,
+  onPack,
+  answersLeft,
   isCompletePending,
   isWritePending,
   onComplete,
@@ -48,6 +56,8 @@ export function PackingFooter({
     ?.shipment;
   const [shipment, setShipment] = useState(carried ?? EMPTY_SHIPMENT);
   const [shipmentFault, setShipmentFault] = useState<string>();
+  const carrierRef = useRef<HTMLDivElement>(null);
+  const isPhone = useMediaQuery(PHONE_QUERY);
   // The step can already be on the page when the summary hands the carrier over.
   useEffect(() => {
     if (carried) setShipment(carried);
@@ -79,17 +89,24 @@ export function PackingFooter({
   const complete = () => {
     const fault = asksCarrier ? shipmentError(shipment, t) : undefined;
     setShipmentFault(fault);
-    if (!fault) onComplete(asksCarrier ? shipmentPayload(shipment) : undefined);
+    if (fault) {
+      // The button can be a whole screen away from the field it refuses.
+      carrierRef.current?.querySelector("input")?.focus();
+      return;
+    }
+    onComplete(asksCarrier ? shipmentPayload(shipment) : undefined);
   };
 
   return (
     <div className="space-y-4 border-t border-border pt-4">
       {canComplete && asksCarrier && (
-        <ShipmentFields
-          value={shipment}
-          onChange={setShipment}
-          error={shipmentFault}
-        />
+        <div ref={carrierRef}>
+          <ShipmentFields
+            value={shipment}
+            onChange={setShipment}
+            error={shipmentFault}
+          />
+        </div>
       )}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {/* One package's slip is on its own card; the file of all of them
@@ -105,18 +122,28 @@ export function PackingFooter({
           </Button>
         )}
         {canComplete && (
-          <Button
-            // One filled button per screen: while goods wait to be packed
-            // the packing action is the next step, and completing without
-            // packing stays a step away, not a rival.
-            variant={packingLeft ? "outline" : "default"}
-            leftIcon={<CheckCircle2 size={16} />}
-            isLoading={isCompletePending}
-            disabled={isWritePending}
-            onClick={complete}
-          >
-            {t("scanSession.complete")}
-          </Button>
+          <ActionBar
+            inline
+            pinnedOnPhone={!answersLeft}
+            second={
+              isPhone && packingLeft
+                ? { label: t("packing.start"), onClick: onPack }
+                : undefined
+            }
+            next={{
+              label: isPhone
+                ? t("packing.completeIssue")
+                : t("scanSession.complete"),
+              // One filled button per screen: while goods wait to be packed
+              // the packing action is the next step, and completing without
+              // packing stays a step away, not a rival.
+              variant: packingLeft ? "outline" : "default",
+              icon: <CheckCircle2 size={16} />,
+              isLoading: isCompletePending,
+              disabled: isWritePending,
+              onClick: complete,
+            }}
+          />
         )}
       </div>
     </div>

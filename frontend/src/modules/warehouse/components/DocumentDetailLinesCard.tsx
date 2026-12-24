@@ -2,7 +2,9 @@ import { Package } from "lucide-react";
 import { TableOrCards } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/Badge";
+import { PHONE_QUERY } from "@/module-sdk";
 import { Card } from "@/components/ui/Card";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import { DocumentLineExtra } from "@/modules/warehouse/components/DocumentLineExtra";
 import { DocumentDetailLineCards } from "@/modules/warehouse/components/DocumentDetailLineCards";
@@ -20,6 +22,7 @@ import {
   lineCorrectionDelta,
   lineExecutedQuantity,
   linePrintsPlannedValue,
+  linesProgress,
   shortfallOnLot,
   heldLineShortfall,
   shortageQuantitySummary,
@@ -60,19 +63,27 @@ export function DocumentDetailLinesCard({
   const showValue = useShowDocumentValue(document.type);
   const placeOf = useAdjustmentLinePlaces(document);
 
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const progress = isPhone ? linesProgress(t, document) : null;
+
   const hasValueColumns =
     showValue && document.lines.some((l) => l.unit_price != null);
 
   return (
     <Card className="overflow-hidden p-0">
-      <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-border">
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-border">
         {/* First level of content under the page title (UI_GUIDELINES §2.11). */}
         <h2 className="font-medium text-on text-sm">
           {t("fields.lines")}
-          <span className="ml-2 text-xs text-on-muted font-normal">
-            {t("detail.linesCount", { count: document.lines.length })}
-          </span>
+          {!progress && (
+            <span className="ml-2 text-xs text-on-muted font-normal">
+              {t("detail.linesCount", { count: document.lines.length })}
+            </span>
+          )}
         </h2>
+        {progress && (
+          <span className="shrink-0 text-xs text-on-muted">{progress}</span>
+        )}
       </div>
 
       {document.lines.length === 0 ? (

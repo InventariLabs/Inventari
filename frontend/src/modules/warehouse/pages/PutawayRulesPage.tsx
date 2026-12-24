@@ -11,6 +11,7 @@ import { contextTagLabel } from "@/modules/warehouse/lib/contextTagLabel";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { PageActions } from "@/module-sdk";
 import { useConfirm } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -272,17 +273,21 @@ export default function PutawayRulesPage() {
       title: t("putaway.title"),
       subtitle: t("putaway.subtitle"),
       actions: canWrite ? (
-        <Button
-          size="sm"
-          leftIcon={<Plus size={16} />}
-          onClick={() => {
-            setEditingRule(null);
-            setSaveError(null);
-            setEditorOpen(true);
-          }}
-        >
-          {t("putaway.actions.add", "Add rule")}
-        </Button>
+        <PageActions
+          actions={[
+            {
+              id: "add",
+              label: t("putaway.actions.add", "Add rule"),
+              icon: <Plus size={16} />,
+              role: "create",
+              onSelect: () => {
+                setEditingRule(null);
+                setSaveError(null);
+                setEditorOpen(true);
+              },
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);

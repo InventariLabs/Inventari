@@ -62,6 +62,7 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 
 | "I need to..."                    | Use this                                                   |
 | --------------------------------- | ---------------------------------------------------------- |
+| State what a page offers          | `<PageActions actions={[…]}>` in the header (§11.4)        |
 | Show a clickable action           | `<Button variant="..." size="...">`                        |
 | Wrap content in a box             | `<Card>` + `CardHeader/Content/Footer`                     |
 | Show status text                  | `<Badge variant="...">`                                    |
@@ -73,7 +74,7 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 | Layout 2 fields side by side      | `grid grid-cols-1 md:grid-cols-2 gap-4`                    |
 | Start a new list/dashboard page   | Copy the canonical layout from §11.1                       |
 | Write a page title                | `text-lg md:text-xl font-semibold text-on` (§11.2)         |
-| Add a "Create" CTA to page header | `<Button leftIcon={<Plus size={16} />}>` rightmost (§11.4) |
+| Add a "Create" CTA to page header | `PageActions`, the action with `role: "create"` (§11.4)    |
 | Add search + filters bar          | Follow toolbar pattern from §11.6                          |
 | Show an empty list state          | `<EmptyState>` (§11.7, §13.4)                              |
 | Create a detail page with "back"  | Follow detail header pattern from §11.8                    |
@@ -547,9 +548,17 @@ export default function MyModulePage() {
       title: t("pageTitle"),
       subtitle: t("pageSubtitle"),
       actions: (
-        <Button leftIcon={<Plus size={16} />} onClick={() => setOpen(true)}>
-          {t("addButton")}
-        </Button>
+        <PageActions
+          actions={[
+            {
+              id: "add",
+              label: t("addButton"),
+              icon: <Plus size={16} />,
+              role: "create",
+              onSelect: () => setOpen(true),
+            },
+          ]}
+        />
       ),
     });
   }, [t, setHeader]);
@@ -871,7 +880,8 @@ Mobile:
 ├──────────────────────────┤
 │ Module Content           │
 ├──────────────────────────┤
-│ Module-scoped bottom nav │  ← MobileModuleNav, rendered by AppShell
+│ Module-scoped bottom nav │  ← MobileModuleNav, rendered by AppShell;
+│                          │    the action bar while a step is due (§11.4)
 └──────────────────────────┘
 ```
 
@@ -950,7 +960,7 @@ Every new page outside `ModuleShell` MUST use `<PageContainer>` (wraps `max-w-sc
 
 > **Module pages** (inside `ModuleShell`) are an exception: they must NOT wrap in `<PageContainer>` because the shell already provides sizing and padding. Return `<div className="space-y-6">` directly.
 
-> **Shell height tokens**: AppShell top bar = `h-14` (56px, `top-0`). ModuleShell nav bar = `h-11` (44px, `sticky`, below the top bar and any app notice: `top-[calc(3.5rem+var(--app-notice-height,0px))]`). The mobile bottom nav (`MobileModuleNav`, rendered by AppShell) is `fixed bottom-0` at `--mobile-nav-height` (4rem, 64px). AppShell pads `<main>` by that height on phones, so a page adds no bottom padding for it.
+> **Shell height tokens**: AppShell top bar = `h-14` (56px, `top-0`). ModuleShell nav bar = `h-11` (44px, `sticky`, below the top bar and any app notice: `top-[calc(3.5rem+var(--app-notice-height,0px))]`). The mobile bottom nav (`MobileModuleNav`, rendered by AppShell) is `fixed bottom-0` at `--mobile-nav-height` (4rem, 64px). A screen with a step that is due shows its action bar there instead (§11.4), and the bar sets the same variable to its own height. AppShell pads `<main>` by that height and the safe-area inset on phones, so a page adds no bottom padding for either.
 
 The widths are the two tiers of §3.2a — `<PageContainer>` (1536px) and `<PageContainer wide>`
 (1920px) — and `PageContainer` sets them; a page root never writes `max-w-*` itself.
@@ -1319,15 +1329,27 @@ const { setHeader } = useModulePageHeader();
 useEffect(() => {
   setHeader({
     // title/subtitle when the page needs one beyond the module's own
+    // What the page offers; the shared header places it (§11.4)
     actions: (
-      <div className="flex items-center gap-2">
-        {/* Secondary actions (outline buttons, left) */}
-        <Button variant="outline" leftIcon={<FileDown size={16} />}>
-          {t("common:actions.export")}
-        </Button>
-        {/* Primary CTA (always rightmost) */}
-        <Button leftIcon={<Plus size={16} />}>{t("addButton")}</Button>
-      </div>
+      <PageActions
+        actions={[
+          {
+            id: "export",
+            label: t("common:actions.export"),
+            icon: <FileDown size={16} />,
+            variant: "outline",
+            onSelect: exportList,
+          },
+          // The create button is last: rightmost from `md` up
+          {
+            id: "add",
+            label: t("addButton"),
+            icon: <Plus size={16} />,
+            role: "create",
+            onSelect: () => setOpen(true),
+          },
+        ]}
+      />
     ),
   });
 }, [t, setHeader]);
@@ -1371,11 +1393,17 @@ A page outside any shell (§11.5) renders the same header itself (§11.3) inside
 ### 11.3 Page Header Layout
 
 Inside `ModuleShell` or `SettingsShell` the shell's `PageHeader` renders this from what the page passes to
-`useModulePageHeader()`; a page there never writes it. The markup below is what `PageHeader` renders, and
-what a page outside any shell writes itself. The header is always a `flex` row that stacks on mobile:
+`useModulePageHeader()`; a page there never writes it. The markup below is its shape from `md` up, and what
+a page outside any shell writes itself.
+
+**Below `md` the header is one row**: the title, the status badge, then the three-dots menu at the right
+edge, and on a list the create button after it. No action takes a second row; `PageActions` (§11.4) sees to
+that, and `check:layout` fails a screen whose header actions stand on more than one row. Screens that still
+draw their own `actions` are listed in `scripts/screen-layout-exceptions.json`; the list only gets shorter.
+From `md` up the actions stand right of the title and drop under it only when they do not fit beside it:
 
 ```tsx
-<div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4">
+<div className="flex flex-row flex-wrap items-center justify-between gap-4">
   {/* Left: title + subtitle */}
   <div>
     <h1 className="text-lg md:text-xl font-semibold text-on text-balance">
@@ -1383,20 +1411,76 @@ what a page outside any shell writes itself. The header is always a `flex` row t
     </h1>
     <p className="text-sm text-on-muted mt-0.5 hidden sm:block">{subtitle}</p>
   </div>
-  {/* Right: action buttons */}
-  <div className="flex items-center gap-2">{/* ... buttons */}</div>
+  {/* Right: the page's actions */}
+  <PageActions actions={actions} />
 </div>
 ```
 
 #### ⛔ RULES
 
-- **Always** `sm:gap-4` between title block and actions (`gap-3` on a phone, where the actions wrap under the title). Not `gap-6`.
-- **Always** `sm:flex-row sm:items-center` for responsive stacking.
+- **Always** `gap-4` between title block and actions from `md` up. Not `gap-6`.
+- **Never** lay the actions out yourself: no wrapper, no wrapping row, no `hidden sm:inline` on a label.
 - **Never** wrap the CTA in `<Link>` — use `onClick` + `navigate()` or the Button's `onClick`.
 
-### 11.4 Action Button Hierarchy
+### 11.4 Page actions
 
-Buttons in the page header follow a strict hierarchy, **always left-to-right by importance**:
+A page **states** its actions and which one is due; it does not place them. It hands the list to the header,
+and `PageActions` (`@/components/ui/PageActions`, in `@/module-sdk`) puts each one where it belongs at
+the width it has:
+
+```tsx
+setHeader({
+  title: document.number,
+  statusBadge: <StatusBadge status={document.status} />,
+  actions: (
+    <PageActions
+      actions={[
+        { id: "edit", label: t("edit"), role: "second", onSelect: edit },
+        { id: "post", label: t("post"), role: "next", onSelect: post },
+        {
+          id: "pdf",
+          label: t("pdf"),
+          icon: <Download size={16} />,
+          onSelect: pdf,
+        },
+        {
+          id: "cancel",
+          label: t("cancel"),
+          destructive: true,
+          onSelect: cancel,
+        },
+      ]}
+    />
+  ),
+});
+```
+
+**Below `md`:**
+
+| `role`     | Where it stands on a phone                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| `"next"`   | The filled button, on the right of a bar fixed to the bottom of the screen                              |
+| `"second"` | The outline button on the left of that bar, of the same width; at most one, and never without a `next`  |
+| `"create"` | In the header row, right of the three dots; its icon alone when its words do not fit beside the title   |
+| none       | In the sheet behind the three dots, icon and label per row; a `destructive` one last, red, after a line |
+
+- **`next` is the step that is due in the record's current state**, so it changes with the state: a draft
+  is posted, a confirmed dispatch is picked, a picked one is sent out. An action that waits for something
+  else (an approval, a scan session) has no role until it is due.
+- **A state with nothing to do has no `next`.** There is no bar then, and the module's bottom navigation
+  stays. While there is a bar it takes the navigation's place; the back arrow stays in the top bar.
+- **Leave out what the person may not do**; do not put a disabled row in the menu to say so.
+- `only: "wide"` and `only: "phone"` are for an action that a phone, or a desktop, already offers elsewhere
+  on the page.
+
+**A form or a step inside the page** ends in `ActionBar` (`@/components/ui/ActionBar`), which takes the same
+`next` and `second`: the same bar on a phone, a card that stays in reach from `md` up, or a plain row at the
+end of its form with `inline`. When the page and a part of it both have a step that is due, the part's
+stands in the bar and the page's goes into the menu. Do not fix a second bar to the bottom of a screen: the
+footer of a list, a settings page or a packing step is this one.
+
+**From `md` up** every action is a button, in the order of the list, **left-to-right by importance**; one with
+`folded` is in a menu there too:
 
 ```
 [Tertiary: ghost/outline] → [Secondary: outline] → [Primary CTA: default/primary]
@@ -1417,7 +1501,7 @@ Buttons in the page header follow a strict hierarchy, **always left-to-right by 
   sanctioned exceptions, both by the button's own size: `size="sm"` / `contentSm` (`text-xs`) may
   use `14`, and `size="lg"` (`text-base`, the prominent phone CTA) may use `20`. The
   `button-icon-size` detector (`lint:ui`) fails on any other number; icon-only buttons are not read.
-- **Primary CTA always has `leftIcon={<Plus size={16} />}`** when the action is "create/add".
+- **Primary CTA always has a `<Plus size={16} />` icon** when the action is "create/add".
 - **An icon-only button carries `aria-label` _and_ `title` — both, with the same
   words.** With no text inside, there is nothing for the accessibility tree to
   read, and the control announces as "button" and nothing more. `title` alone
@@ -1538,7 +1622,7 @@ useEffect(() => {
     title: po ? po.number : t("title"),
     subtitle: partnerName ?? undefined,
     statusBadge: po ? <StatusBadge status={po.status} /> : undefined,
-    actions: <>{/* Actions */}</>,
+    actions: <PageActions actions={actions} />,
   });
 }, [setHeader, po, partnerName, t]);
 ```
@@ -1551,9 +1635,9 @@ same way: open the page at 1440x900 and 390x844 and count.
 
 #### ⛔ RULES
 
-- **One save model.** Either one Save for the whole page — it appears, stuck above the bottom nav, only while
-  something changed (`<SettingsSaveBar>` with `PageSaveProvider` and `usePageSavePart`, `@/hooks/usePageSave`),
-  and the page asks before it is left with unsaved work (the bar arms `useFormGuard` itself) — or every control
+- **One save model.** Either one Save for the whole page — it appears only while something changed, on a phone
+  in the bar at the bottom of the screen (§11.4), from `md` up in a card stuck to its foot
+  (`<SettingsSaveBar>` with `PageSaveProvider` and `usePageSavePart`, `@/hooks/usePageSave`), and the page asks before it is left with unsaved work (the bar arms `useFormGuard` itself) — or every control
   saves on change and says so with a visible confirmation. Never a Save per fragment, and never the two models
   on one page: a select that writes at once next to a text field that waits for a button teaches the reader
   that neither can be trusted. A section that keeps its own state registers it with `usePageSavePart`; it does

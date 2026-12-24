@@ -533,7 +533,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
           <div
             ref={panelRef}
             data-testid="uom-select-sheet"
-            className="relative w-full sm:max-w-sm bg-surface-card rounded-t-3xl sm:rounded-2xl shadow-2xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-300 flex flex-col"
+            className="relative w-full pb-[env(safe-area-inset-bottom,0px)] sm:pb-0 sm:max-w-sm bg-surface-card rounded-t-3xl sm:rounded-2xl shadow-2xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-300 flex flex-col"
             style={{ maxHeight: "85vh" }}
           >
             {/* Handle */}
