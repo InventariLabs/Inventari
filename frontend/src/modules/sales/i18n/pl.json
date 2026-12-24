@@ -539,6 +539,7 @@
   "supply": {
     "failed": "Nie udało się odczytać stanu.",
     "onShelf": "Dostępne {{available}} na stanie, rezerwuję {{quantity}} na to zamówienie.",
+    "noPlace": "Dostępne {{available}} na stanie. Ile zarezerwuję, zależy od miejsca, z którego wydasz towar.",
     "short": "{{available}} dostępne, brakuje {{missing}}",
     "choices": "Skąd wziąć resztę: {{name}}",
     "source": {

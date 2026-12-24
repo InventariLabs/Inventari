@@ -31,6 +31,19 @@ def _price(
     assert response.status_code == 200, response.text
 
 
+def _supply(
+    client: TestClient, headers: dict[str, str], syrup: ProductTemplate
+) -> dict[str, object]:
+    response = client.get(
+        f'{API}/supply',
+        headers=headers,
+        params={'product_template_id': str(syrup.id)},
+    )
+    assert response.status_code == 200, response.text
+    body: dict[str, object] = response.json()
+    return body
+
+
 class TestAFreshOrganizationDispatchesFromItsOnePlace:
     def test_confirming_an_offer_takes_the_goods_from_the_only_place(
         self,
@@ -43,6 +56,7 @@ class TestAFreshOrganizationDispatchesFromItsOnePlace:
     ) -> None:
         """With one place and no dispatch setting, confirming picks it."""
         _price(client, headers, syrup)
+        assert _supply(client, headers, syrup)['dispatch_location_id'] == str(shelf.id)
         offer = order_of(client, headers, customer, [stock_line(syrup)], as_offer=True)
         confirmed = client.post(
             f'{API}/orders/{offer["id"]}/confirm', headers=headers, json={}
@@ -83,6 +97,7 @@ class TestAFreshOrganizationDispatchesFromItsOnePlace:
             sales_org, storage_type, sales_user, name='Second warehouse'
         )
         _price(client, headers, syrup)
+        assert _supply(client, headers, syrup)['dispatch_location_id'] is None
         offer = order_of(client, headers, customer, [stock_line(syrup)], as_offer=True)
         refused = client.post(
             f'{API}/orders/{offer["id"]}/confirm', headers=headers, json={}

@@ -439,6 +439,7 @@ function Line({
             <Availability
               unit={line.unit}
               available={available}
+              placeKnown={Boolean(supply.data?.dispatch_location_id)}
               quantity={quantity}
               planned={(supply.data?.sources.length ?? 0) > 0}
             />
@@ -523,11 +524,13 @@ function QuantityField({
 
 function Availability({
   available,
+  placeKnown,
   quantity,
   planned,
   unit,
 }: {
   available: number;
+  placeKnown: boolean;
   quantity: number;
   planned: boolean;
   unit: string | null | undefined;
@@ -538,7 +541,7 @@ function Availability({
   if (available >= quantity) {
     return (
       <span className="text-on-muted">
-        {t("supply.onShelf", {
+        {t(placeKnown ? "supply.onShelf" : "supply.noPlace", {
           available: shownQty(available),
           quantity: shownQty(quantity),
         })}

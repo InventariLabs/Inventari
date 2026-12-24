@@ -60,10 +60,15 @@ export function LineSupply({
   if (wanted <= available) {
     return (
       <p className="m-0 w-full text-sm text-on-muted">
-        {t("supply.onShelf", {
-          available: shownQty(available),
-          quantity: shownQty(wanted),
-        })}
+        {t(
+          supply.data.dispatch_location_id
+            ? "supply.onShelf"
+            : "supply.noPlace",
+          {
+            available: shownQty(available),
+            quantity: shownQty(wanted),
+          },
+        )}
       </p>
     );
   }
