@@ -282,7 +282,7 @@ function Product({
           </span>
         ))}
       </div>
-      <div className="col-start-1 lg:col-start-3 lg:row-start-1">
+      <div className="col-start-1 flex flex-wrap gap-1 lg:col-start-3 lg:row-start-1">
         <Badge variant={product.in_stock ? "success" : "info"}>
           {product.free_quantity !== null
             ? t("public.free", { quantity: amount(product.free_quantity) })
@@ -290,6 +290,13 @@ function Product({
               ? t("public.inStock")
               : t("public.onOrder")}
         </Badge>
+        {product.available_from ? (
+          <Badge variant="warning" className="whitespace-normal">
+            {t("public.from", {
+              day: formatDay(product.available_from, i18n.language),
+            })}
+          </Badge>
+        ) : null}
       </div>
       {line?.short ? (
         <span className="col-start-1 text-xs text-on-warning lg:row-start-2">

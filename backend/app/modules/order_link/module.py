@@ -17,10 +17,10 @@ from .router import router
 from .router_public import router_public
 
 
-async def _confirmation_footer(
-    db: AsyncSession, org_id: UUID, order: ConfirmationOrder, lang: str
+async def _live_address(
+    db: AsyncSession, org_id: UUID, order: ConfirmationOrder
 ) -> str | None:
-    """The customer's link at the end of their order's confirmation."""
+    """Where the link the order's customer can use now leads, if they have one."""
 
     partner = await core_api.partners.get_async(db, org_id, order.partner_id)
     if partner is None or not partner.is_active:
@@ -28,12 +28,31 @@ async def _confirmation_footer(
     link = await latest_link(db, org_id, order.partner_id)
     if link is None or link.status != 'ACTIVE':
         return None
-    return _mails.confirmation_footer(link_address(token_of(link)), lang)
+    return link_address(token_of(link))
+
+
+async def _confirmation_footer(
+    db: AsyncSession, org_id: UUID, order: ConfirmationOrder, lang: str
+) -> str | None:
+    """The customer's link at the end of the mail that confirms their order."""
+
+    address = await _live_address(db, org_id, order)
+    return _mails.confirmation_footer(address, lang) if address else None
+
+
+async def _confirmation_code(
+    db: AsyncSession, org_id: UUID, order: ConfirmationOrder, lang: str
+) -> str | None:
+    """The same link as a QR code at the end of the printed confirmation."""
+
+    address = await _live_address(db, org_id, order)
+    return _mails.confirmation_code(address, lang) if address else None
 
 
 # Registered at import; Sales asks only while this module is on for the
 # organization.
 sales_api.register_confirmation_block('order_link', _confirmation_footer)
+sales_api.register_confirmation_print_block('order_link', _confirmation_code)
 
 module = define_module(
     router=router,

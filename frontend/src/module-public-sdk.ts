@@ -44,6 +44,7 @@ export { SUPPORTED_LANGUAGES, type Language } from "@/i18n/languages";
 // that whole chunk into every public page that only needs a date.
 export { formatDate } from "@/utils/formatters";
 export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
+export { downloadBlob } from "@/utils/downloadBlob";
 
 export { useDebounce } from "@/hooks/useDebounce";
 export { cn } from "@/lib/utils";

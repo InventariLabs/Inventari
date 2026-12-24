@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   apiErrorStatus,
+  downloadBlob,
   extractApiError,
   queryKeys,
   useAppMutation,
@@ -72,6 +73,16 @@ export function useWithdrawOrder(token: string) {
       void client.invalidateQueries({
         queryKey: queryKeys.publicPage.read("order_link", token),
       }),
+    { silentError: true },
+  );
+}
+
+/** Fetches a document with the token in its header and saves it as a file. */
+export function useDownload(token: string, orderId: string) {
+  return useAppMutation(
+    ({ path }: { path: string; filename: string }) =>
+      publicOrderApi.document(token, orderId, path),
+    (_client, pdf, { filename }) => downloadBlob(pdf, filename),
     { silentError: true },
   );
 }

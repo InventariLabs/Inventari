@@ -77,7 +77,14 @@ from .document_value_service import (
 from .document_workflow_service import confirm_document, create_document
 from .line_remainder_owners import register_line_remainder_owner
 from .line_shelf_life import shelf_life_meta
-from .models import Document, DocumentLine, DocumentStatus, PutawayCapacity
+from .models import (
+    Document,
+    DocumentLine,
+    DocumentPackage,
+    DocumentStatus,
+    PutawayCapacity,
+)
+from .packing_service import packing_slip_pdf_async
 from .partner_settlement import records_on_places_async, settled_places_async
 from .partner_settlement_bookers import (
     PostDispatch,
@@ -868,6 +875,35 @@ class WarehouseAPI:
             )
             for row in rows.all()
         }
+
+    async def packed_shipments_async(
+        self, db: AsyncSession, org_id: UUID, document_ids: Sequence[UUID]
+    ) -> dict[UUID, str]:
+        """The numbers of those of these documents that were completed in packages."""
+
+        if not document_ids:
+            return {}
+        rows = await db.execute(
+            select(Document.id, Document.number).where(
+                Document.organization_id == org_id,
+                in_ids(Document.id, document_ids),
+                Document.status == DocumentStatus.COMPLETED.value,
+                Document.id.in_(
+                    select(DocumentPackage.document_id).where(
+                        DocumentPackage.organization_id == org_id
+                    )
+                ),
+            )
+        )
+        return dict(rows.tuples().all())
+
+    async def packing_slip_pdf_async(
+        self, db: AsyncSession, org_id: UUID, document_id: UUID, lang: str
+    ) -> bytes:
+        """The packing slip of every package of a dispatch, one sheet each."""
+
+        _, pdf = await packing_slip_pdf_async(db, org_id, document_id, None, lang)
+        return pdf
 
     async def document_sign_off_async(
         self,

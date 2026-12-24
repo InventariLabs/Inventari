@@ -653,6 +653,8 @@ export const API_ROUTES = [
   "/public/invitation/{code}",
   "/public/order-link/basket",
   "/public/order-link/orders",
+  "/public/order-link/orders/{order_id}/confirmation",
+  "/public/order-link/orders/{order_id}/packing-lists/{document_id}",
   "/public/order-link/orders/{order_id}/withdraw",
   "/public/order-link/page",
   "/public/order-link/resend",

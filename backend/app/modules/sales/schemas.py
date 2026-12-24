@@ -540,6 +540,8 @@ class OfferProduct(BaseModel):
     tax_rate: Decimal | None
     #: Own stock free on the dispatch place's shelf.
     free_quantity: Qty
+    #: With nothing free, the day a planned run or an open purchase can cover it.
+    available_from: date | None = None
 
 
 class CustomerOffer(BaseModel):
@@ -591,6 +593,15 @@ class CustomerOrderLine(BaseModel):
     asked_quantity: Qty | None
     unit_price: Money | None
     line_gross: Money | None
+    #: When the last goods the line still waits for are due.
+    expected_on: date | None = None
+
+
+class CustomerPackingList(BaseModel):
+    """The packing list of one completed shipment."""
+
+    document_id: UUID
+    number: str
 
 
 class CustomerOrder(BaseModel):
@@ -621,6 +632,8 @@ class CustomerOrder(BaseModel):
     #: Why it was refused, or what the customer said on withdrawing it.
     reason: str | None
     lines: list[CustomerOrderLine]
+    #: Of the shipments that left packed; empty where nobody packed them.
+    packing_lists: list[CustomerPackingList] = []
 
 
 class CustomerLastLine(BaseModel):

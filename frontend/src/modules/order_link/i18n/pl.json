@@ -29,6 +29,7 @@
     "free": "wolne: {{quantity}}",
     "inStock": "dostępne od ręki",
     "onOrder": "na zamówienie",
+    "from": "od {{day}}",
     "short": "Nie wszystko od razu. Potwierdzimy dzień.",
     "lineSum": "{{quantity}} × {{price}} netto · {{gross}} brutto",
     "lineSumPlain": "{{quantity}} × {{price}} = {{gross}}",
@@ -142,6 +143,9 @@
     "reason": "„{{reason}}”",
     "changed": "Zmienione przy potwierdzeniu",
     "details": "Pozycje",
+    "confirmation": "Potwierdzenie",
+    "packingList": "List pakowy",
+    "waitingForGoods": "Czeka na towar: od {{day}}",
     "columns": {
       "number": "Numer",
       "day": "Termin",

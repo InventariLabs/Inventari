@@ -839,9 +839,7 @@ page a client needs for the `detail` envelope and its codes.
 
 ## What's next
 
-The next modules reach further than keeping stock: from the Order link, the
-day a product to order can come, the order's documents on the customer's page,
-and the link as a QR code on the confirmation; handing shipped orders to
+The next modules reach further than keeping stock: handing shipped orders to
 the invoicing program you already use, charging for rentals, and keeping the
 papers of things — receipts and warranties — with the things they belong to.
 If you want a say in any of them,

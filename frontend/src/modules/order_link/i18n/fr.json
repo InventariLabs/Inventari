@@ -29,6 +29,7 @@
     "free": "disponible : {{quantity}}",
     "inStock": "disponible tout de suite",
     "onOrder": "sur commande",
+    "from": "dès le {{day}}",
     "short": "Pas tout d'un coup. Nous confirmerons le jour.",
     "lineSum": "{{quantity}} × {{price}} HT · {{gross}} TTC",
     "lineSumPlain": "{{quantity}} × {{price}} = {{gross}}",
@@ -141,6 +142,9 @@
     "reason": "« {{reason}} »",
     "changed": "Modifiée à la confirmation",
     "details": "Articles",
+    "confirmation": "Confirmation",
+    "packingList": "Bordereau de colisage",
+    "waitingForGoods": "En attente de marchandise : dès le {{day}}",
     "columns": {
       "number": "Numéro",
       "day": "Jour",

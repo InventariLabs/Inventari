@@ -13257,6 +13257,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/order-link/orders/{order_id}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Confirmation */
+        get: operations["download_confirmation_public_order_link_orders__order_id__confirmation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/order-link/orders/{order_id}/packing-lists/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Packing List */
+        get: operations["download_packing_list_public_order_link_orders__order_id__packing_lists__document_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/order-link/orders/{order_id}/withdraw": {
         parameters: {
             query?: never;
@@ -24493,6 +24527,8 @@ export interface components {
             reason: string | null;
             /** Lines */
             lines: components["schemas"]["PageOrderLine"][];
+            /** Packing Lists */
+            packing_lists: components["schemas"]["PagePackingList"][];
         };
         /** PageOrderLine */
         PageOrderLine: {
@@ -24508,6 +24544,18 @@ export interface components {
             asked_quantity: string | null;
             /** Line Gross */
             line_gross: string | null;
+            /** Expected On */
+            expected_on: string | null;
+        };
+        /** PagePackingList */
+        PagePackingList: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Number */
+            number: string;
         };
         /** PageProduct */
         PageProduct: {
@@ -24536,6 +24584,8 @@ export interface components {
             in_stock: boolean;
             /** Free Quantity */
             free_quantity: string | null;
+            /** Available From */
+            available_from: string | null;
         };
         /** PageSeller */
         PageSeller: {
@@ -63094,6 +63144,69 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SentOrder"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_confirmation_public_order_link_orders__order_id__confirmation_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Order-Link"?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_packing_list_public_order_link_orders__order_id__packing_lists__document_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Order-Link"?: string | null;
+            };
+            path: {
+                order_id: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

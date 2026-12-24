@@ -12,8 +12,10 @@ link. Whoever confirms sales orders answers the order in Sales.
 ## Inside the boundary
 One private link per customer and its history; the page without an account behind it: the
 customer's offer and prices, the wanted day, sending an order once, the customer's own orders
-with what Sales has recorded as paid and owed on them, and taking back a waiting one; the earliest day an order may want; how availability is shown;
-telling the seller that an order arrived and the customer that it was received.
+with what Sales has recorded as paid and owed on them, their confirmation and packing slips as
+files, and taking back a waiting one; the earliest day an order may want; how availability is
+shown, with the day goods on their way can cover an order; the link as a QR code on the printed
+confirmation; telling the seller that an order arrived and the customer that it was received.
 
 ## Outside the boundary
 **The order.** Sales prices it, keeps it waiting, confirms or refuses it and ships it; this
@@ -31,6 +33,7 @@ partner and the product (CoreAPI); the order, offer and price (`sales_api`).
 - **No order confirms itself.** A waiting order reserves no stock until a person says yes.
 - **No price from the page.** The server prices every line; what a browser sends is only
   products and quantities.
+- **No link on a packing slip.** It travels with the parcel, and the link is the key.
 - **One link per customer, not one per person** at the customer's company.
 - **No payment on the page.** It says what is owed and takes no money.
 

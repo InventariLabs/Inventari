@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -44,8 +44,10 @@ const order: Order = {
       quantity: "2.000",
       asked_quantity: null,
       line_gross: "26.10",
+      expected_on: null,
     },
   ],
+  packing_lists: [],
 };
 
 const content: Content = {
@@ -67,6 +69,7 @@ const content: Content = {
       breaks: [],
       in_stock: true,
       free_quantity: null,
+      available_from: null,
     },
   ],
   today: "2026-11-28",
@@ -1967,5 +1970,191 @@ describe("an order still waiting on the customer's page", () => {
     ).toHaveFocus();
     expect(await quantity()).toHaveValue("2");
     expect(screen.getByDisplayValue("No raisins")).toBeInTheDocument();
+  });
+});
+
+describe("goods that are not in stock yet", () => {
+  it("are on order from the day the server names, and plainly on order without one", async () => {
+    const [jam] = content.products;
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              { ...jam, in_stock: false, available_from: "2026-12-05" },
+              { ...jam, product_id: "p-2", name: "Plum", in_stock: false },
+              { ...jam, product_id: "p-3", name: "Pear" },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    const row = (name: string) =>
+      screen.getByRole("textbox", { name: `Quantity: ${name}` }).closest("li")!;
+    await quantity();
+    expect(within(row("Jam")).getByText("on order")).toBeInTheDocument();
+    expect(within(row("Jam")).getByText("from Sat, 12/05")).toBeInTheDocument();
+    expect(within(row("Plum")).getByText("on order")).toBeInTheDocument();
+    expect(within(row("Plum")).queryByText(/^from/)).not.toBeInTheDocument();
+    expect(within(row("Pear")).getByText("available now")).toBeInTheDocument();
+  });
+
+  it("say on an ordered line when they are due", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            orders: [
+              {
+                ...order,
+                state: "confirmed",
+                lines: [{ ...order.lines[0], expected_on: "2026-12-05" }],
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByText("Waiting for goods: from Sat, 12/05"),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("the documents of an order", () => {
+  const confirmed: Order = {
+    ...order,
+    number: "ZK/2026/7",
+    state: "partly_shipped",
+    packing_lists: [
+      { document_id: "d-1", number: "WZ/1" },
+      { document_id: "d-2", number: "WZ/2" },
+    ],
+  };
+
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => "blob:pdf");
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("are saved as files, fetched with the link's token in a header only", async () => {
+    const asked: { url: string; token: string | null }[] = [];
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(`${this.href} ${this.download}`);
+    });
+    const pdf = ({ request }: { request: Request }) => {
+      asked.push({
+        url: request.url,
+        token: request.headers.get("X-Order-Link"),
+      });
+      return new HttpResponse("%PDF-1.7", {
+        headers: { "Content-Type": "application/pdf" },
+      });
+    };
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            orders: [confirmed, { ...order, id: "o-2", number: "ZK/8" }],
+          }),
+        ),
+      ),
+      http.get(`${ROOT}/orders/:id/confirmation`, pdf),
+      http.get(`${ROOT}/orders/:id/packing-lists/:document`, pdf),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Confirmation (PDF), ZK/2026/7",
+      }),
+    );
+    await waitFor(() => expect(saved).toHaveLength(1));
+    await user.click(
+      screen.getByRole("button", { name: "Packing slip (PDF), WZ/2" }),
+    );
+    await waitFor(() => expect(saved).toHaveLength(2));
+
+    expect(saved).toEqual([
+      "blob:pdf Confirmation ZK-2026-7.pdf",
+      "blob:pdf Packing slip WZ-2.pdf",
+    ]);
+    expect(asked.map(({ url }) => new URL(url).pathname)).toEqual([
+      "/public/order-link/orders/o-1/confirmation",
+      "/public/order-link/orders/o-1/packing-lists/d-2",
+    ]);
+    for (const { url, token } of asked) {
+      expect(token).toBe("tok-1");
+      expect(url).not.toContain("tok-1");
+    }
+    // A waiting order has no document yet.
+    expect(screen.getAllByRole("button", { name: /PDF/ })).toHaveLength(3);
+  });
+
+  it("keep the packing slips of what left before the rest was cancelled", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({ orders: [{ ...confirmed, state: "cancelled" }] }),
+        ),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByRole("button", { name: "Packing slip (PDF), WZ/1" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Packing slip (PDF), WZ/2" }),
+    ).toBeEnabled();
+    // The server refuses the confirmation of a cancelled order.
+    expect(
+      screen.queryByRole("button", { name: /^Confirmation/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("read the server's refusal under the button that was pressed", async () => {
+    // jsdom's Blob cannot read itself; every browser's can.
+    Blob.prototype.text = function (this: Blob) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.readAsText(this);
+      });
+    };
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ orders: [confirmed] })),
+      ),
+      http.get(`${ROOT}/orders/:id/confirmation`, () =>
+        HttpResponse.json(
+          { detail: { code: "X", message: "This order is not here" } },
+          { status: 404 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.click(
+      await screen.findByRole("button", { name: /^Confirmation/ }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This order is not here",
+    );
   });
 });
