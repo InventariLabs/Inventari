@@ -48,8 +48,8 @@
       "description": "Ofertas e pedidos que reservam a mercadoria por uma saída, preços de clientes, envios parciais e pagamentos."
     },
     "order_link": {
-      "name": "Encomendas por ligação",
-      "description": "Uma página privada para cada cliente, onde encomenda aos seus preços; você confirma cada encomenda."
+      "name": "Pedidos por link",
+      "description": "Uma página privada para cada cliente, onde faz pedidos aos seus preços; você confirma cada pedido."
     },
     "example_widgets": {
       "name": "Widgets de exemplo",

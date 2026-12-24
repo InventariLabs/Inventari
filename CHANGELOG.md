@@ -52,6 +52,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The Portuguese name of the Order link module is *Pedidos por link*. The
+  former *Encomendas por ligação* read in Brazil as orders taken by phone
+  call; the module's screens, the customer's page, its refusal messages and
+  its audit entries now say *link* and *pedido*.
 - The first setup opens in your browser's language after an installation from
   a terminal that names no language, as most servers' do. It opened in English,
   whatever language the sign-in page was in.
