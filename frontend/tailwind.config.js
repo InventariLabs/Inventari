@@ -1,9 +1,13 @@
 /** @type {import('tailwindcss').Config} */
 import animate from "tailwindcss-animate";
+import plugin from "tailwindcss/plugin.js";
 
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   darkMode: "class",
+  // A touch screen keeps the last tapped element "hovered", so `hover:` and
+  // `group-hover:` apply only where the main pointer hovers.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       fontFamily: {
@@ -216,5 +220,12 @@ export default {
       },
     },
   },
-  plugins: [animate],
+  plugins: [
+    animate,
+    // The query `hoverOnlyWhenSupported` puts around `hover:`: what a hover
+    // brings back may be hidden only on a device where that hover happens.
+    plugin(({ addVariant }) =>
+      addVariant("hoverable", "@media (hover: hover) and (pointer: fine)"),
+    ),
+  ],
 };

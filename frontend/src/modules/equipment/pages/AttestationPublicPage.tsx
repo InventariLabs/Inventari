@@ -93,7 +93,7 @@ function LoadFailedCard({
       ? extractApiError(error, loadFailedDesc)
       : loadFailedDesc;
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="min-h-dvh flex items-center justify-center p-4">
       <Card className="w-full max-w-md p-8 text-center">
         <XCircle size={48} className="mx-auto mb-4 text-on-muted" />
         {/* eslint-disable-next-line no-restricted-syntax -- standalone public page outside ModuleShell: <h1> is the document title of the attestation link, not a shell page heading */}
@@ -253,7 +253,7 @@ export default function AttestationPublicPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-dvh flex items-center justify-center">
         <LoadingSpinner />
       </div>
     );
@@ -273,7 +273,7 @@ export default function AttestationPublicPage() {
 
   if (!displayResponse) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="min-h-dvh flex items-center justify-center p-4">
         <Card className="w-full max-w-md p-8 text-center">
           <XCircle size={48} className="mx-auto mb-4 text-on-muted" />
           {/* eslint-disable-next-line no-restricted-syntax -- standalone public page outside ModuleShell: <h1> is the document title of the attestation link, not a shell page heading */}
@@ -310,7 +310,7 @@ export default function AttestationPublicPage() {
   setOrganizationCountry(displayResponse.organization_country);
 
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-surface flex items-center justify-center p-4">
       {/* The phone keeps a narrow sheet; from `sm` the card gets the width a
           40-character serial needs to stay on one line (F-46). */}
       <Card className="w-full max-w-md p-8 sm:max-w-lg">

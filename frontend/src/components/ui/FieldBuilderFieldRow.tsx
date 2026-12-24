@@ -89,7 +89,7 @@ export default function FieldBuilderFieldRow({
             )}
             <Pencil
               size={12}
-              className="ml-auto shrink-0 text-on-muted transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+              className="ml-auto shrink-0 text-on-muted transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
             />
           </button>
           <button

@@ -59,6 +59,12 @@ export function ManualCodeEntry({
       <div className="flex items-start gap-2">
         <Input
           type="text"
+          // A code is typed as it is printed: nothing capitalised, corrected
+          // or marked as a spelling mistake.
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="go"
           aria-label={tScan("manualInputLabel")}
           data-testid="manual-barcode-input"
           value={value}

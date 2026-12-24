@@ -61,6 +61,7 @@ export function OrderEditForm({
           <Input
             label={t("detail.plannedQty")}
             type="number"
+            inputMode="decimal"
             step="any"
             value={plannedQty}
             onChange={(e) => setPlannedQty(e.target.value)}

@@ -752,8 +752,8 @@ export default function DocumentFormModal({
         className="sm:max-w-4xl xl:max-w-6xl 3xl:max-w-7xl"
       >
         {/* `Sheet` already draws the panel — surface, radius, shadow and the
-            90vh cap. Repeating the cap here made the inner panel ask for the
-            full 90vh inside a parent whose border had already spent 2px of it,
+            90dvh cap. Repeating the cap here made the inner panel ask for the
+            full 90dvh inside a parent whose border had already spent 2px of it,
             so the form scrolled on content that fits. */}
         <div
           data-testid="document-form-modal-shell"

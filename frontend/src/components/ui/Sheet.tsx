@@ -306,13 +306,13 @@ export function Sheet({
             : fullBleedOnMobile
               ? [
                   "sm:bg-surface-card sm:border sm:border-border sm:rounded-2xl sm:shadow-xl",
-                  "h-full sm:h-auto sm:max-h-[90vh] overflow-hidden",
+                  "h-full sm:h-auto sm:max-h-[90dvh] overflow-hidden",
                   maxWidthSmClasses[maxWidth],
                 ]
               : [
                   "bg-surface-card border border-border rounded-t-3xl sm:rounded-2xl shadow-xl",
                   maxWidthSmClasses[maxWidth],
-                  "max-h-[90vh] overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-300",
+                  "max-h-[90dvh] overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-300",
                 ],
           className,
         )}

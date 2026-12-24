@@ -51,6 +51,32 @@ describe("useThemeStore", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
+  it("colours the status bar of a phone like the top bar of the chosen theme", () => {
+    stubPrefersColorScheme(false);
+    for (const media of ["light", "dark"]) {
+      const meta = document.createElement("meta");
+      meta.name = "theme-color";
+      meta.media = `(prefers-color-scheme: ${media})`;
+      document.head.append(meta);
+    }
+    const colours = () =>
+      [
+        ...document.querySelectorAll<HTMLMetaElement>(
+          'meta[name="theme-color"]',
+        ),
+      ].map((meta) => meta.content);
+
+    useThemeStore.getState().setMode("dark");
+    expect(colours()).toEqual(["#27272a", "#27272a"]);
+
+    useThemeStore.getState().setMode("light");
+    expect(colours()).toEqual(["#ffffff", "#ffffff"]);
+
+    document
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((meta) => meta.remove());
+  });
+
   it("resolves the system preference to a light interface", () => {
     stubPrefersColorScheme(false);
     useThemeStore.getState().setMode("system");

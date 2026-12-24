@@ -388,7 +388,7 @@ export function PutawayRuleEditorDialog({
           cap keeps the frame inside the viewport; the field body is the one
           scroll owner, so the frame's exits can never be scrolled away
           (ModelEditModal is the sibling that established the shape). */}
-      <DialogContent className="inset-0 m-auto h-fit !transform-none sm:max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <DialogContent className="inset-0 m-auto h-fit !transform-none sm:max-w-lg max-h-[90dvh] flex flex-col overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>
             {rule

@@ -25,7 +25,7 @@ describe("hover-only-reveal", () => {
   it("accepts the guarded pattern the recipe card uses", () => {
     const { findings } = hoverOnlyReveal.run(
       files(
-        `<div className="transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100" />`,
+        `<div className="transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100" />`,
       ),
     );
 
@@ -43,9 +43,21 @@ describe("hover-only-reveal", () => {
     expect(findings).toEqual(["Fixture.tsx:1"]);
   });
 
-  it("is not satisfied by a breakpoint alone", () => {
+  it("reports a control that only a breakpoint hides, as on a tablet", () => {
     const { findings } = hoverOnlyReveal.run(
-      files(`<div className="md:opacity-0 md:group-hover:opacity-100" />`),
+      files(
+        `<div className="md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100" />`,
+      ),
+    );
+
+    expect(findings).toEqual(["Fixture.tsx:1"]);
+  });
+
+  it("is not satisfied by the hover query alone", () => {
+    const { findings } = hoverOnlyReveal.run(
+      files(
+        `<div className="hoverable:md:opacity-0 md:group-hover:opacity-100" />`,
+      ),
     );
 
     expect(findings).toEqual(["Fixture.tsx:1"]);
@@ -63,7 +75,7 @@ describe("hover-only-reveal", () => {
 
   it("does not let a sibling's guard cover an unguarded tag", () => {
     const { findings } = hoverOnlyReveal.run(
-      files(`<div className="md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100" />
+      files(`<div className="hoverable:md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100" />
 <span className="opacity-0 group-hover:opacity-100" />`),
     );
 

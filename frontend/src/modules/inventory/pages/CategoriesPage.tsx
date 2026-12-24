@@ -402,7 +402,7 @@ export default function CategoriesPage() {
                   keyboard user needs the buttons the moment they are tabbed
                   to. On a pointer device they still fade in on hover. */}
                   {canWrite && (
-                    <div className="absolute right-1 top-1 flex gap-0.5 transition-opacity focus-within:opacity-100 group-hover:opacity-100 lg:right-2 lg:top-2 lg:opacity-0">
+                    <div className="absolute right-1 top-1 flex gap-0.5 transition-opacity focus-within:opacity-100 group-hover:opacity-100 lg:right-2 lg:top-2 hoverable:lg:opacity-0">
                       <Button
                         size="icon"
                         variant="ghost"

@@ -157,7 +157,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
   // ui/Dialog rather than a fixed z-[100] overlay.
   return (
     <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-      <DialogContent className="w-full max-w-md sm:max-w-lg lg:max-w-xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <DialogContent className="w-full max-w-md sm:max-w-lg lg:max-w-xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90dvh] flex flex-col overflow-hidden">
         <DialogHeader className="flex flex-row items-center gap-3 border-b border-border py-4 pl-5 pr-12 text-left">
           <CheckCheck size={18} className="shrink-0 text-primary-500" />
           <DialogTitle className="font-semibold text-on">

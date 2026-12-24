@@ -19,7 +19,7 @@ export default function BackendUnavailable() {
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center min-h-screen p-8 text-center bg-surface"
+      className="flex flex-col items-center justify-center min-h-dvh p-8 text-center bg-surface"
     >
       <div className="w-16 h-16 bg-amber-100 text-on-warning dark:bg-amber-900/30 dark:text-amber-300 rounded-full flex items-center justify-center mb-6">
         <CloudOff className="w-9 h-9" />

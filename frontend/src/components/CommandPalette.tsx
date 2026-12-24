@@ -387,6 +387,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   <Search size={18} className="text-on-muted shrink-0" />
                   <Command.Input
                     ref={inputRef}
+                    enterKeyHint="search"
                     value={searchValue}
                     onValueChange={setSearchValue}
                     placeholder={t(

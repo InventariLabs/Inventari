@@ -172,7 +172,7 @@ describe("UomSelect", () => {
     await user.click(screen.getAllByRole("button")[0]);
     const sheet = screen.getByTestId("uom-select-sheet");
     expect(sheet).not.toHaveClass("mb-16");
-    expect(sheet.style.maxHeight).toBe("85vh");
+    expect(sheet.style.maxHeight).toBe("85dvh");
   });
   it("leaves the form sheet around it open when Escape closes the picker", async () => {
     const user = userEvent.setup();

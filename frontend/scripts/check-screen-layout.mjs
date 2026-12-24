@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Controls of one row line up, labels stay on one line, nothing is cut.
+ * Controls of one row line up, labels stay on one line, nothing is cut, and
+ * no field on a phone is small enough for an iPhone to zoom on.
  *
  * Judging screens by eye keeps missing a field shifted by a few pixels, so
  * this opens every screen and main form in Chromium at five widths and reads

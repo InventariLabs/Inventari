@@ -19,7 +19,7 @@ function Notice({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-surface">
+    <div className="flex min-h-dvh flex-col bg-surface">
       <header className="border-b border-border bg-surface-card p-4">
         <p className="mx-auto my-0 w-full max-w-md text-lg font-semibold text-on">
           {header}

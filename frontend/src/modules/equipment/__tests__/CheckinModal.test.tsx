@@ -58,7 +58,7 @@ const mockItem = {
 
 const expectScrollableModal = (cardTestId: string, bodyTestId: string) => {
   expect(screen.getByTestId(cardTestId)).toHaveClass(
-    "max-h-[90vh]",
+    "max-h-[90dvh]",
     "flex",
     "flex-col",
     "overflow-hidden",

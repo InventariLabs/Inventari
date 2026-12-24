@@ -217,7 +217,7 @@ function ModeChoice({
 function ForbiddenScreen({ onSignOut }: { onSignOut: () => void }) {
   const { t } = useTranslation("onboarding");
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-surface p-4 sm:p-8">
+    <div className="min-h-dvh flex flex-col items-center justify-center bg-surface p-4 sm:p-8">
       <div className="max-w-md space-y-4 text-center">
         <ShieldAlert size={32} className="mx-auto text-amber-600" />
         <h1 className="text-xl font-semibold text-on">{t("forbiddenTitle")}</h1>
@@ -403,7 +403,7 @@ export default function OnboardingPage() {
   // module row scrolls under it, with a live sign-out under the tap meant for
   // the row.
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div className="min-h-dvh flex flex-col bg-surface">
       {/* The two ways off this screen. Without them the only exit from a
           first run started on the wrong account, or in the wrong language,
           was to clear the session cookie by hand. */}

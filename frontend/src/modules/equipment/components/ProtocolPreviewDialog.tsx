@@ -55,7 +55,7 @@ export function ProtocolPreviewDialog({
 
   return (
     <Dialog open={html !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-full max-w-3xl max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden">
+      <DialogContent className="w-full max-w-3xl max-h-[90dvh] flex flex-col gap-0 p-0 overflow-hidden">
         <DialogHeader className="p-4 pb-3">
           <DialogTitle>
             {t("equipment:protocol.preview_html", "Print preview")}

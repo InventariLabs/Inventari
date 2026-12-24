@@ -146,6 +146,18 @@ describe("Input", () => {
     });
   });
 
+  it.each([
+    ["an amount that cannot go below zero", { min: 0 }, "decimal"],
+    ["an amount that may need a minus", {}, null],
+    ["a field that names its own", { min: 1, inputMode: "numeric" }, "numeric"],
+  ] as const)("asks a phone for the right keypad: %s", (_, props, expected) => {
+    render(<Input type="number" aria-label="Amount" {...props} />);
+
+    expect(screen.getByLabelText("Amount").getAttribute("inputmode")).toBe(
+      expected,
+    );
+  });
+
   it("renders left and right icons", () => {
     const LeftIcon = () => <span data-testid="left-icon" />;
     const RightIcon = () => <span data-testid="right-icon" />;

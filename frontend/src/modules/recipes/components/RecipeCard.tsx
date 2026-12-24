@@ -296,7 +296,7 @@ export const RecipeCard = memo(function RecipeCard({
       </Link>
 
       {canWrite && (
-        <div className="flex justify-end gap-1 px-4 pb-3 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+        <div className="flex justify-end gap-1 px-4 pb-3 transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
           <Button
             onClick={() => onEdit(recipe)}
             variant="outline"

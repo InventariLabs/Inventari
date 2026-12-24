@@ -261,7 +261,7 @@ export default function OrganizationMembers() {
                       variant="ghost"
                       size="iconSm"
                       onClick={() => setMemberToRemoveId(member.id)}
-                      className="text-on-muted transition-all hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                      className="text-on-muted transition-all hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                       aria-label={t("a11y.removeMember", {
                         name: member.full_name || member.email,
                       })}

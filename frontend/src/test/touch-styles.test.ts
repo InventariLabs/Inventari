@@ -1,0 +1,87 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import postcss, { type AtRule, type Rule } from "postcss";
+import tailwindcss from "tailwindcss";
+import loadConfig from "tailwindcss/loadConfig";
+import { beforeAll, describe, expect, it } from "vitest";
+
+/**
+ * What the built stylesheet tells a phone. jsdom applies no media query, so
+ * the rules are read from the compiled CSS.
+ */
+const HOVER = "(hover: hover) and (pointer: fine)";
+
+let css: postcss.Root;
+
+beforeAll(async () => {
+  const file = resolve(process.cwd(), "src/index.css");
+  const built = await postcss([
+    tailwindcss({
+      ...loadConfig(resolve(process.cwd(), "tailwind.config.js")),
+      content: [
+        {
+          raw: '<p class="hover:underline group-hover:opacity-100 hoverable:md:opacity-0">',
+        },
+      ],
+    }),
+  ]).process(readFileSync(file, "utf8"), { from: file });
+  css = built.root;
+});
+
+const rules = (matches: (rule: Rule) => boolean): Rule[] => {
+  const found: Rule[] = [];
+  css.walkRules((rule) => {
+    if (matches(rule)) found.push(rule);
+  });
+  return found;
+};
+
+const mediaOf = (rule: Rule): string[] => {
+  const media: string[] = [];
+  for (
+    let up = rule.parent as AtRule | undefined;
+    up?.type === "atrule";
+    up = up.parent as AtRule | undefined
+  )
+    media.push(up.params);
+  return media;
+};
+
+describe("styles on a touch screen", () => {
+  it("gives every field 16px text on a phone, upright and sideways", () => {
+    const [rule, ...others] = rules((r) =>
+      r.selector.includes(
+        ':is(input, textarea, select, button[role="combobox"])',
+      ),
+    );
+
+    expect(others).toEqual([]);
+    expect(mediaOf(rule)).toEqual([
+      "(max-width: 767.98px), (max-height: 500px) and (pointer: coarse)",
+    ]);
+    expect(rule.toString()).toContain("font-size: 1rem");
+  });
+
+  it.each([".hover\\:underline", ".group-hover\\:opacity-100"])(
+    "applies %s only where the pointer hovers",
+    (selector) => {
+      const [rule] = rules((r) => r.selector.includes(selector));
+
+      expect(mediaOf(rule)).toEqual([HOVER]);
+    },
+  );
+
+  it("hides a hover-revealed control only where the pointer hovers", () => {
+    const [rule] = rules((r) => r.selector.includes(".hoverable\\:md"));
+
+    expect(mediaOf(rule)).toContain(HOVER);
+  });
+
+  it("leaves zooming the page to the reader", () => {
+    const html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
+    const viewport = /<meta\s+name="viewport"[^>]*>/.exec(html)?.[0];
+
+    expect(viewport).toBeDefined();
+    expect(viewport).not.toMatch(/user-scalable|maximum-scale/);
+  });
+});

@@ -80,6 +80,7 @@ export function ConversionAddForm({
         </NativeSelect>
         <Input
           type="number"
+          inputMode="decimal"
           label={t("recipes:unit_conversions.field_metric_qty")}
           aria-required
           value={form.metric_quantity ?? ""}

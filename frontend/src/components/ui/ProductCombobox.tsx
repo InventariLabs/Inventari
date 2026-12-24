@@ -758,6 +758,7 @@ export function ProductCombobox<T extends ProductComboboxOption>({
       <Input
         ref={inputRef}
         type="text"
+        enterKeyHint="search"
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={dropdownOpen}

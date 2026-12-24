@@ -277,6 +277,7 @@ export function LabelSettingsSidebar({
                 </>
               }
               type="number"
+              inputMode="decimal"
               value={printSettings.width}
               onChange={(e) =>
                 setPrintSettings({
@@ -294,6 +295,7 @@ export function LabelSettingsSidebar({
                 </>
               }
               type="number"
+              inputMode="decimal"
               value={printSettings.height}
               onChange={(e) =>
                 setPrintSettings({

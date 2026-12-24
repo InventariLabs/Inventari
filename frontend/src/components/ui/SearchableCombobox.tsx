@@ -288,6 +288,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
           />
           <input
             type="text"
+            enterKeyHint="search"
             aria-label={searchPlaceholder ?? t("common:actions.search")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

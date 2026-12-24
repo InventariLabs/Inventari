@@ -709,7 +709,7 @@ Controls that do the same job must **look** like they do the same job. Every for
 | Radius          | `rounded-lg` (8px)                                                                           |
 | Border          | `border border-border` (1px, in every context)                                               |
 | Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator                                         |
-| Text            | `text-sm`                                                                                    |
+| Text            | `text-sm`; 16px below `md`, set for every field by `index.css`                               |
 | Label → control | `space-y-1.5` (6px), owned by the control's own wrapper                                      |
 | Label display   | `block` — an inline label inherits the wrapper's line-height                                 |
 | Error message   | `text-xs text-red-600 font-medium`, below the control (`Select` shows it inside its trigger) |
@@ -832,6 +832,10 @@ the window width.
 
 `lint:ui` (`hover-only-reveal`) enforces it and prints the classes; a tooltip
 (`pointer-events-none`) is exempt.
+
+`hover:` and `group-hover:` do nothing on a touch screen, a wide tablet
+included. So what a hover brings back is hidden with `hoverable:`, never with a
+breakpoint alone.
 
 ### 2.14 Module navigation bar — from two items up
 
@@ -1172,7 +1176,8 @@ form at 1440 and 390 px in Polish, German and French, and at 1024, 768 and
 have every optional field empty (`scripts/screen-layout-screens.mjs`). It fails
 on controls of one row that differ in top or height by more than 2 px, a button
 or badge label on a second line, a control or table cell cut at the edge of its
-container, and a text that leaves its box, is cut without an ellipsis or is
+container, a field under 16px below `md` (an iPhone zooms the page on it), and
+a text that leaves its box, is cut without an ellipsis or is
 squeezed into a column a few letters wide.
 Every such fault fails; there is no baseline. A layout that is meant to differ
 goes to `scripts/screen-layout-exceptions.json` with its reason; a control with

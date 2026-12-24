@@ -33,7 +33,7 @@ export default function ModulesUnavailable({
       role="alert"
       className={cn(
         "flex flex-col items-center justify-center p-8 text-center bg-surface",
-        reason === "chunks" ? "min-h-screen" : "py-16",
+        reason === "chunks" ? "min-h-dvh" : "py-16",
       )}
     >
       <div className="w-16 h-16 bg-amber-100 text-on-warning dark:bg-amber-900/30 dark:text-amber-300 rounded-full flex items-center justify-center mb-6">

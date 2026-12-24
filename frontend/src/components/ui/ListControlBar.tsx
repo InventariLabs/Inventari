@@ -114,6 +114,7 @@ function SearchField({ search }: { search: ListControlBarSearchProps }) {
       // on the first keystroke — so name the field for assistive technology
       // explicitly.
       aria-label={search.placeholder ?? t("common:actions.search")}
+      enterKeyHint="search"
       value={search.value}
       maxLength={search.maxLength}
       onChange={(e) => search.onChange(e.target.value)}

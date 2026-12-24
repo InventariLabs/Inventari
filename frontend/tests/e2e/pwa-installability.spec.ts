@@ -49,7 +49,7 @@ test.describe("Inventari installs as an app", () => {
       start_url: "/",
       scope: "/",
       display: "standalone",
-      theme_color: "#14b8a6",
+      theme_color: "#ffffff",
       background_color: "#ffffff",
     });
     expect(manifest.icons.map((icon) => icon.sizes)).toEqual(

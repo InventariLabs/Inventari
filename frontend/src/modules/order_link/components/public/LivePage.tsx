@@ -83,7 +83,7 @@ export function LivePage({
   }, [form]);
 
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-dvh bg-surface">
       <header className="border-b border-border bg-surface-card">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">

@@ -43,7 +43,7 @@ export default function PublicWidgetPage() {
   const dead = apiErrorStatus(widget.error) === 404;
 
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-surface flex items-center justify-center p-4">
       <Card className="w-full max-w-md text-center">
         {widget.data ? (
           <>

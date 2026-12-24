@@ -309,7 +309,7 @@ export default function ImportEquipmentModal({
   // by the rest of the module.
   return (
     <Dialog open onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="w-full max-w-md sm:max-w-xl lg:max-w-2xl xl:max-w-3xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <DialogContent className="w-full max-w-md sm:max-w-xl lg:max-w-2xl xl:max-w-3xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90dvh] flex flex-col overflow-hidden">
         {/* The right padding keeps a wrapped title clear of the close button. */}
         <DialogHeader className="py-4 pl-5 pr-14 border-b border-border">
           <DialogTitle className="flex items-center gap-3">

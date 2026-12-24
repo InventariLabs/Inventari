@@ -430,7 +430,7 @@ export function DateInput({
       className={cn(
         // One control scale (UI_GUIDELINES §2.10) — this trigger was 44px tall
         // with a 12px radius next to 40px/8px selects in the same dialog.
-        "flex items-center w-full h-11 md:h-10 px-3 rounded-lg border bg-surface-card text-left",
+        "flex items-center w-full h-11 md:h-10 px-3 rounded-lg border bg-surface-card text-sm text-left",
         "focus:outline-none focus-visible:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-400/20 transition-all",
         error ? "border-red-500" : "border-border",
         disabled && "opacity-50 cursor-not-allowed",
@@ -440,7 +440,7 @@ export function DateInput({
       <Calendar size={15} className="text-on-muted shrink-0 mr-2.5" />
       <span
         className={cn(
-          "flex-1 min-w-0 truncate text-sm font-medium",
+          "flex-1 min-w-0 truncate font-medium",
           formatted ? "text-on" : "text-on-muted",
         )}
       >
