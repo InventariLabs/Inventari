@@ -72,10 +72,10 @@ export function ModalShell({
   if (!open) return null;
   const layoutClass =
     layout === "bottom-sheet"
-      ? "items-end p-0 overflow-hidden sm:items-center sm:p-4"
+      ? "items-end p-0 overflow-hidden pt-[env(safe-area-inset-top,0px)] sm:items-center sm:p-4 sm:pt-[max(1rem,env(safe-area-inset-top,0px))]"
       : layout === "centered"
-        ? "items-center p-4"
-        : "items-stretch p-0";
+        ? "items-center p-4 pt-[max(1rem,env(safe-area-inset-top,0px))]"
+        : "items-stretch p-0 pt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]";
 
   return (
     <div

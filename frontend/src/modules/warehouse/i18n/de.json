@@ -221,10 +221,9 @@
     "duplicateSuccess": "Dokument als {{number}} dupliziert",
     "duplicateError": "Dokument konnte nicht dupliziert werden",
     "applyCorrection": "Korrektur anwenden",
-    "moreActions": "Weitere Aktionen",
     "moreActionsFor": "Weitere Aktionen für {{number}}",
     "execute": "Ausführen",
-    "executeReceive": "Wareneingang buchen",
+    "executeReceive": "Ware einbuchen",
     "executePick": "Positionen kommissionieren",
     "executeScrap": "Bestand abschreiben",
     "approvalPendingHint": "Wartet auf Genehmigung — Ausführung ist bis zur Entscheidung gesperrt.",
@@ -233,11 +232,11 @@
     "approvalNoWorkflowHint": "Dieses Dokument erfordert eine Genehmigung, aber noch ist niemand dafür eingerichtet. Bitten Sie Ihren Administrator, das einzurichten.",
     "approvalNoWorkflowAdminHint": "Dieses Dokument erfordert eine Genehmigung, aber noch ist niemand dafür eingerichtet. Legen Sie einen Genehmigungs-Workflow für Dokumente an.",
     "createApprovalWorkflow": "Workflow anlegen",
-    "postNowReceive": "Wareneingang buchen",
+    "postNowReceive": "Ware einbuchen",
     "postNowIssue": "Bestand ausbuchen",
     "postNowMove": "Bestand umlagern",
     "postNowConsume": "Bestand verbrauchen",
-    "postNowRecordOnly": "Beleg festhalten — Bestand bereits geändert",
+    "postNowRecordOnly": "Beleg festhalten (schon gebucht)",
     "postNowScrap": "Bestand abschreiben",
     "postNowAdjust": "Bestand anpassen",
     "postNowDefault": "Beleg buchen",
@@ -689,7 +688,11 @@
     "corrected": "Korrigiert",
     "correctedChange": "Änderung: {{change}}",
     "changeProductsCount_one": "{{count}} Produkt",
-    "changeProductsCount_other": "{{count}} Produkte"
+    "changeProductsCount_other": "{{count}} Produkte",
+    "linesPicked_one": "{{count}} von {{total}} entnommen",
+    "linesPicked_other": "{{count}} von {{total}} entnommen",
+    "linesReceived_one": "{{count}} von {{total}} angenommen",
+    "linesReceived_other": "{{count}} von {{total}} angenommen"
   },
   "value": {
     "unpricedLines": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
@@ -1622,7 +1625,7 @@
     "finishedReceiving": "Der Wareneingang ist fertig gescannt, aber noch ist kein Bestand gebucht: Das Dokument bucht ihn erst beim Abschließen.",
     "finishedPicking": "Die Kommissionierung ist fertig gescannt, aber noch ist kein Bestand gebucht: Das Dokument bucht ihn erst beim Abschließen.",
     "finishedPacking": "Die Kommissionierung ist fertig gescannt, aber noch ist kein Bestand gebucht: Wählen Sie unten im Schritt „Verpacken“ „{{action}}“, bei Bedarf nach dem Verpacken.",
-    "answerSkipped": "Übersprungene Positionen beantworten",
+    "answerSkipped": "Übersprungene beantworten",
     "nothingCountedTitle": "Nichts wurde empfangen. Eingang abschließen?",
     "nothingCountedMessage": "Es wird nichts eingebucht: Jede Position wird als Fehlmenge erfasst. Ware ohne Bestellung geht in eine Nachlieferung; eine bestellte Menge bleibt in ihrer Bestellung erwartet.",
     "complete": "Abschließen und Bestand buchen",
@@ -1630,7 +1633,8 @@
     "receivingOpen": "Der Wareneingang zu diesem Dokument läuft, erfasste Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie ihn fort.",
     "pickingOpen": "Die Kommissionierung zu diesem Dokument läuft, kommissionierte Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie sie fort.",
     "shortageTitle": "Mit Fehlmenge abschließen?",
-    "shortageMessage": "Nicht alles wurde gezählt. Beim Abschließen wird das Gezählte gebucht und der Rest als Fehlmenge erfasst. {{lines}}"
+    "shortageMessage": "Nicht alles wurde gezählt. Beim Abschließen wird das Gezählte gebucht und der Rest als Fehlmenge erfasst. {{lines}}",
+    "pickedInStock": "Die Ware ist kommissioniert. Sie verlässt den Bestand, sobald Sie den Ausgang buchen."
   },
   "newDocument": "Neues Dokument",
   "permissions": {
@@ -1796,7 +1800,9 @@
       "labelFailed": "Das Etikett konnte nicht heruntergeladen werden"
     },
     "qtyOver_one": "Zu verpacken bleibt nur {{amount}}",
-    "qtyOver_other": "Zu verpacken bleiben nur {{amount}}"
+    "qtyOver_other": "Zu verpacken bleiben nur {{amount}}",
+    "start": "Packen",
+    "completeIssue": "Ausgang buchen"
   },
   "statusBadge": {
     "todo": "heute zu erledigen"

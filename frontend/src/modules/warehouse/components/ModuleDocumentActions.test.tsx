@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -8,12 +8,11 @@ import type { User } from "@/types/core";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { ReadableError } from "@/lib/errors";
 import type { DocumentView } from "@/lib/moduleRegistry";
+import type { DocumentScanSession } from "@/modules/warehouse/hooks/useDocumentScanSession";
 import { documentLine, warehouseDocument } from "@/test/factories/documents";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
-import {
-  DocumentHeaderActions,
-  ModuleDocumentActions,
-} from "./ModuleDocumentActions";
+import { mockPhoneViewport } from "@/test/viewport";
+import { DocumentHeaderActions } from "./ModuleDocumentActions";
 
 const toastError = vi.hoisted(() => vi.fn());
 const toastSuccess = vi.hoisted(() => vi.fn());
@@ -29,11 +28,29 @@ vi.mock("@/hooks/useCanWrite", () => ({
 }));
 
 const scanSession = vi.hoisted(() => ({
-  data: null as { status: string } | null,
+  data: null as DocumentScanSession | null,
 }));
 vi.mock("@/modules/warehouse/hooks/useDocumentScanSession", () => ({
   useDocumentScanSession: () => ({ data: scanSession.data, isPending: false }),
 }));
+
+/** One scan session over the document, with nothing left to count. */
+const session = (
+  status: DocumentScanSession["status"],
+  kind: DocumentScanSession["kind"] = "receiving",
+): DocumentScanSession => ({
+  kind,
+  id: "s1",
+  status,
+  started_at: null,
+  assigned_to: null,
+  doneLines: 1,
+  totalLines: 1,
+  otherDocuments: 0,
+  skippedLines: 0,
+  nothingCounted: false,
+  shortLines: [],
+});
 
 const enabled = vi.hoisted(() => ({ modules: [] as string[] }));
 vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
@@ -72,7 +89,41 @@ const receipt = (status: string): WarehouseDocument =>
     ],
   }) as unknown as WarehouseDocument;
 
-describe("ModuleDocumentActions", () => {
+const nothing = vi.fn();
+
+/** The header's row over a document, with every handler a page gives it. */
+function HeaderActions({
+  doc,
+  hasPendingApproval,
+}: {
+  doc: WarehouseDocument;
+  hasPendingApproval?: boolean;
+}) {
+  return (
+    <DocumentHeaderActions
+      doc={doc}
+      hasPendingApproval={hasPendingApproval}
+      isApplyCorrectionPending={false}
+      isCompletePending={false}
+      isPdfDownloading={false}
+      onApplyCorrection={nothing}
+      onEdit={nothing}
+      onConfirm={nothing}
+      onPostNow={nothing}
+      onCancel={nothing}
+      onDelete={nothing}
+      onExecute={nothing}
+      onReturn={nothing}
+      onDownloadPdf={nothing}
+      onStartReceiving={nothing}
+      onStartPicking={nothing}
+      onSessionComplete={nothing}
+      t={tFor("warehouse")}
+    />
+  );
+}
+
+describe("DocumentHeaderActions with an action a module adds", () => {
   beforeEach(() => {
     canWrite = true;
     canManage = true;
@@ -84,14 +135,14 @@ describe("ModuleDocumentActions", () => {
 
   it("offers a module's action where the module says it belongs", () => {
     const { unmount } = renderWithProviders(
-      <ModuleDocumentActions doc={receipt("CONFIRMED")} />,
+      <HeaderActions doc={receipt("CONFIRMED")} />,
     );
     expect(
       screen.getByRole("button", { name: "File the certificates" }),
     ).toBeInTheDocument();
     unmount();
 
-    renderWithProviders(<ModuleDocumentActions doc={receipt("COMPLETED")} />);
+    renderWithProviders(<HeaderActions doc={receipt("COMPLETED")} />);
     expect(
       screen.queryByRole("button", { name: "File the certificates" }),
     ).not.toBeInTheDocument();
@@ -99,7 +150,7 @@ describe("ModuleDocumentActions", () => {
 
   it("hands the action the document with its lines' module fields", async () => {
     run.mockResolvedValue();
-    renderWithProviders(<ModuleDocumentActions doc={receipt("CONFIRMED")} />);
+    renderWithProviders(<HeaderActions doc={receipt("CONFIRMED")} />);
 
     await userEvent.click(
       screen.getByRole("button", { name: "File the certificates" }),
@@ -127,7 +178,7 @@ describe("ModuleDocumentActions", () => {
   it("shows the sentence an action resolves with", async () => {
     // A key nobody translated reads as itself.
     run.mockResolvedValue("1 certificate filed");
-    renderWithProviders(<ModuleDocumentActions doc={receipt("CONFIRMED")} />);
+    renderWithProviders(<HeaderActions doc={receipt("CONFIRMED")} />);
 
     await userEvent.click(
       screen.getByRole("button", { name: "File the certificates" }),
@@ -140,7 +191,7 @@ describe("ModuleDocumentActions", () => {
 
   it("shows the module's own sentence when the action is refused", async () => {
     run.mockRejectedValue(new ReadableError("Certificate C-17 has lapsed"));
-    renderWithProviders(<ModuleDocumentActions doc={receipt("CONFIRMED")} />);
+    renderWithProviders(<HeaderActions doc={receipt("CONFIRMED")} />);
 
     await userEvent.click(
       screen.getByRole("button", { name: "File the certificates" }),
@@ -157,14 +208,18 @@ describe("ModuleDocumentActions", () => {
 
   it("offers nothing to a reader who may not write documents", () => {
     canWrite = false;
-    renderWithProviders(<ModuleDocumentActions doc={receipt("CONFIRMED")} />);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    renderWithProviders(<HeaderActions doc={receipt("CONFIRMED")} />);
+    expect(
+      screen.queryByRole("button", { name: "File the certificates" }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers nothing while the module is switched off", () => {
     enabled.modules = [];
-    renderWithProviders(<ModuleDocumentActions doc={receipt("CONFIRMED")} />);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    renderWithProviders(<HeaderActions doc={receipt("CONFIRMED")} />);
+    expect(
+      screen.queryByRole("button", { name: "File the certificates" }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -181,30 +236,11 @@ describe("DocumentHeaderActions with an open scan session", () => {
   const renderRow = () => {
     canWrite = true;
     enabled.modules = [];
-    const noop = vi.fn();
-    renderWithProviders(
-      <DocumentHeaderActions
-        doc={receiptConfirmed}
-        isApplyCorrectionPending={false}
-        isCompletePending={false}
-        isPdfDownloading={false}
-        onApplyCorrection={noop}
-        onEdit={noop}
-        onConfirm={noop}
-        onPostNow={noop}
-        onCancel={noop}
-        onDelete={noop}
-        onExecute={noop}
-        onReturn={noop}
-        onDownloadPdf={noop}
-        onStartReceiving={noop}
-        t={tFor("warehouse")}
-      />,
-    );
+    renderWithProviders(<HeaderActions doc={receiptConfirmed} />);
   };
 
   it("keeps the manual form closed while a session is paused", () => {
-    scanSession.data = { status: "paused" };
+    scanSession.data = session("paused");
 
     renderRow();
 
@@ -217,7 +253,7 @@ describe("DocumentHeaderActions with an open scan session", () => {
   });
 
   it("offers the manual form once no session is open", () => {
-    scanSession.data = { status: "finished" };
+    scanSession.data = session("finished");
 
     renderRow();
 
@@ -237,36 +273,18 @@ describe("DocumentHeaderActions on a dispatch with goods picked", () => {
   const renderRow = () => {
     canWrite = true;
     enabled.modules = [];
-    const noop = vi.fn();
-    renderWithProviders(
-      <DocumentHeaderActions
-        doc={dispatch}
-        isApplyCorrectionPending={false}
-        isCompletePending={false}
-        isPdfDownloading={false}
-        onApplyCorrection={noop}
-        onEdit={noop}
-        onConfirm={noop}
-        onPostNow={noop}
-        onCancel={noop}
-        onDelete={noop}
-        onExecute={noop}
-        onReturn={noop}
-        onDownloadPdf={noop}
-        onStartPicking={noop}
-        t={(key) => key}
-      />,
-    );
+    renderWithProviders(<HeaderActions doc={dispatch} />);
   };
-  const button = (name: string) => screen.queryByRole("button", { name });
+  const button = (key: string) =>
+    screen.queryByRole("button", { name: tFor("warehouse")(key) });
 
   it("offers no picking once the picking scan has finished", () => {
-    scanSession.data = { status: "finished" };
+    scanSession.data = session("finished");
 
     renderRow();
 
-    expect(button("warehouse:picking.start_picking")).not.toBeInTheDocument();
-    expect(button("warehouse:actions.executePick")).not.toBeInTheDocument();
+    expect(button("picking.start_picking")).not.toBeInTheDocument();
+    expect(button("actions.executePick")).not.toBeInTheDocument();
   });
 
   it("keeps both while no scan has run over it", () => {
@@ -274,8 +292,8 @@ describe("DocumentHeaderActions on a dispatch with goods picked", () => {
 
     renderRow();
 
-    expect(button("warehouse:picking.start_picking")).toBeInTheDocument();
-    expect(button("warehouse:actions.executePick")).toBeInTheDocument();
+    expect(button("picking.start_picking")).toBeInTheDocument();
+    expect(button("actions.executePick")).toBeInTheDocument();
   });
 });
 
@@ -287,13 +305,12 @@ describe("DocumentHeaderActions on an empty receipt, without manage", () => {
     useAuthStore.setState({ user: { id: "user-me" } as User });
   });
 
-  const nothing = vi.fn();
   const cancelButton = (
     overrides: Partial<WarehouseDocument>,
     done: number,
   ) => {
     renderWithProviders(
-      <DocumentHeaderActions
+      <HeaderActions
         doc={warehouseDocument({
           type: "IN",
           status: "CONFIRMED",
@@ -302,19 +319,6 @@ describe("DocumentHeaderActions on an empty receipt, without manage", () => {
           lines: [documentLine({ done_quantity: String(done) })],
           ...overrides,
         })}
-        isCompletePending={false}
-        isApplyCorrectionPending={false}
-        isPdfDownloading={false}
-        onApplyCorrection={nothing}
-        onEdit={nothing}
-        onConfirm={nothing}
-        onPostNow={nothing}
-        onCancel={nothing}
-        onDelete={nothing}
-        onExecute={nothing}
-        onReturn={nothing}
-        onDownloadPdf={nothing}
-        t={tFor("warehouse")}
       />,
     );
     return screen.getByRole("button", { name: "Cancel document" });
@@ -334,4 +338,96 @@ describe("DocumentHeaderActions on an empty receipt, without manage", () => {
   it("keeps a receipt with something counted a manager's to cancel", () => {
     expect(cancelButton({ created_by: "user-me" }, 1)).toBeDisabled();
   });
+});
+
+describe("DocumentHeaderActions on a phone", () => {
+  const confirmed = { status: "CONFIRMED" } as const;
+
+  beforeEach(() => {
+    mockPhoneViewport();
+    canWrite = true;
+    canManage = true;
+    enabled.modules = [];
+    scanSession.data = null;
+  });
+
+  /** The words in the bar, left to right; nothing where there is no bar. */
+  const barOf = (doc: Partial<WarehouseDocument>) => {
+    renderWithProviders(
+      <HeaderActions
+        doc={warehouseDocument({
+          lines: [documentLine({ id: "l1", quantity: "2" })],
+          ...doc,
+        })}
+      />,
+    );
+    const bar = screen.queryByRole("region", { name: "Actions" });
+    return bar
+      ? within(bar)
+          .getAllByRole("button")
+          .map((button) => button.textContent)
+      : [];
+  };
+
+  it.each([
+    [
+      "a draft receipt",
+      { type: "IN", status: "DRAFT" },
+      ["Edit", "Receive stock"],
+    ],
+    [
+      "a draft issue",
+      { type: "OUT", status: "DRAFT" },
+      ["Edit", "Issue stock"],
+    ],
+    [
+      "a receipt",
+      { type: "IN", ...confirmed },
+      ["Receive stock", "Scan receiving"],
+    ],
+    ["an issue", { type: "OUT", ...confirmed }, ["Pick items", "Scan picking"]],
+    [
+      "a transfer",
+      { type: "INT", ...confirmed },
+      ["Pick items", "Scan picking"],
+    ],
+    ["a scrap", { type: "SCRAP", ...confirmed }, ["Write off stock"]],
+    ["a completed issue", { type: "OUT", status: "COMPLETED" }, []],
+    ["a cancelled issue", { type: "OUT", status: "CANCELLED" }, []],
+  ] as [string, Partial<WarehouseDocument>, string[]][])(
+    "offers what is due on %s",
+    (_, doc, expected) => {
+      expect(barOf(doc)).toEqual(expected);
+    },
+  );
+
+  it("goes on with an open scan session before anything else", () => {
+    scanSession.data = session("active");
+    expect(barOf({ type: "IN", ...confirmed })).toEqual(["Continue (1/1)"]);
+    expect(
+      screen.queryByRole("button", { name: "Scan receiving" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks to post what a finished session moved, not to scan it again", () => {
+    scanSession.data = session("finished");
+    expect(barOf({ type: "INT", ...confirmed })).toEqual([
+      "Complete and post stock",
+    ]);
+  });
+
+  it.each(["IN", "SCRAP"] as const)(
+    "has nothing due on a document of type %s while an approval is awaited",
+    (type) => {
+      renderWithProviders(
+        <HeaderActions
+          hasPendingApproval
+          doc={warehouseDocument({ type, ...confirmed })}
+        />,
+      );
+      expect(
+        screen.queryByRole("region", { name: "Actions" }),
+      ).not.toBeInTheDocument();
+    },
+  );
 });

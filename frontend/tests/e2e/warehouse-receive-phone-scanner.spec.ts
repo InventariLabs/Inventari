@@ -63,7 +63,7 @@ for (const language of ["pl", "de"] as const) {
           exact: true,
         });
         // Nothing has been scrolled: the whole button is on the first screen
-        // and neither the module's bar nor the form covers it.
+        // and nothing covers it.
         await expect(scan).toBeInViewport({ ratio: 1 });
         expect(
           await scan.evaluate((button) => {
@@ -75,8 +75,6 @@ for (const language of ["pl", "de"] as const) {
             );
           }),
         ).toBe(true);
-        // A narrow bar must not take the room from the icon.
-        expect((await scan.locator("svg").boundingBox())?.width).toBe(20);
 
         await scan.click();
         const scanner = page.getByRole("dialog", { name: words.scanner });

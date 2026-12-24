@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { ActionBar } from "@/module-sdk";
 import { formatQuantityLocale } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 
@@ -48,8 +47,27 @@ export function ReceiveFooter({
     return t("receive.keyboardHint");
   })();
 
+  const busy = !canWrite || savingDraft || posting;
+
   return (
-    <Card className="sticky bottom-0 flex flex-wrap items-center gap-3 px-4 py-3 shadow-lg">
+    <ActionBar
+      className="bottom-0 px-4 py-3"
+      second={{
+        label: savingDraft
+          ? t("receive.savingDraft")
+          : t("receive.finishLater"),
+        variant: "ghost",
+        disabled: busy,
+        isLoading: savingDraft,
+        onClick: onFinishLater,
+      }}
+      next={{
+        label: posting ? t("receive.posting") : postLabel,
+        disabled: busy,
+        isLoading: posting,
+        onClick: onPost,
+      }}
+    >
       <div className="min-w-0">
         <p className="text-sm font-semibold text-on">
           {t("receive.footerLines", { count: lineCount })}
@@ -59,7 +77,7 @@ export function ReceiveFooter({
         </p>
         <p className="text-xs text-on-secondary">{note}</p>
       </div>
-      <span className="flex-1" />
+      <span className="hidden flex-1 md:block" />
       {problemText && (
         <p role="alert" className="text-sm text-on-danger">
           {problemText}
@@ -78,23 +96,6 @@ export function ReceiveFooter({
           )}
         </p>
       )}
-      <Button
-        type="button"
-        variant="ghost"
-        disabled={!canWrite || savingDraft || posting}
-        isLoading={savingDraft}
-        onClick={onFinishLater}
-      >
-        {savingDraft ? t("receive.savingDraft") : t("receive.finishLater")}
-      </Button>
-      <Button
-        type="button"
-        disabled={!canWrite || savingDraft || posting}
-        isLoading={posting}
-        onClick={onPost}
-      >
-        {posting ? t("receive.posting") : postLabel}
-      </Button>
-    </Card>
+    </ActionBar>
   );
 }

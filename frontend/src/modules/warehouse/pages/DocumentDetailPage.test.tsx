@@ -1729,10 +1729,9 @@ describe("DocumentDetailPage", () => {
     });
 
     fireEvent.click(
-      within(screen.getByTestId("document-execution-actions")).getByRole(
-        "button",
-        { name: "Pick items" },
-      ),
+      within(screen.getByTestId("action-bar")).getByRole("button", {
+        name: "Pick items",
+      }),
     );
 
     // The message appears both globally and next to the field.
@@ -1752,10 +1751,9 @@ describe("DocumentDetailPage", () => {
       target: { value: "Supplier short shipped 5 pcs" },
     });
     fireEvent.click(
-      within(screen.getByTestId("document-execution-actions")).getByRole(
-        "button",
-        { name: "Pick items" },
-      ),
+      within(screen.getByTestId("action-bar")).getByRole("button", {
+        name: "Pick items",
+      }),
     );
 
     expect(workflowMutations.complete).toHaveBeenCalledWith(

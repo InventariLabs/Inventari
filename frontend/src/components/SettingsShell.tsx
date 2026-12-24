@@ -221,14 +221,14 @@ export default function SettingsShell() {
     .filter((group) => group.items.length > 0);
 
   return (
-    <div className="flex flex-col md:flex-row min-h-[calc(100dvh-3.5rem)]">
+    <div className="flex flex-col md:flex-row min-h-[calc(100dvh-var(--app-bar-height))]">
       {/* Desktop sidebar: the column and its background run as long as the
           page does, while the menu inside it stays on screen. */}
       <aside
         className="hidden md:block w-52 xl:w-64 shrink-0 border-r border-border bg-surface-card"
         onClickCapture={guardClick}
       >
-        <div className="sticky top-[calc(3.5rem+var(--app-notice-height,0px))] max-h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))] overflow-y-auto p-3 space-y-4">
+        <div className="sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] max-h-[calc(100dvh-var(--app-bar-height)-var(--app-notice-height,0px))] overflow-y-auto p-3 space-y-4">
           {/* Back + title */}
           <div className="flex items-center gap-1.5 px-1 pt-1">
             <Button
@@ -282,7 +282,7 @@ export default function SettingsShell() {
 
         return (
           <>
-            <div className="md:hidden flex items-center gap-2 px-3 h-11 border-b border-border bg-surface-card sticky top-[calc(3.5rem+var(--app-notice-height,0px))] z-[var(--z-module-nav)] w-full shrink-0">
+            <div className="md:hidden flex items-center gap-2 px-3 h-11 border-b border-border bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] w-full shrink-0">
               {/* `size="icon"` and not a `p-1.5` on the default size: that left a
                   16px chevron in a 28px box, which measured 28x44 on a phone.
                   The bar is 44px tall either way, so the button takes its full

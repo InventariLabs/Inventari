@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Trash2 } from "lucide-react";
+import { Search, Trash2 } from "lucide-react";
+import { ActionBar } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import {
@@ -11,13 +12,7 @@ import {
 } from "@/components/ui/Sheet";
 import { useScannerInput } from "@/hooks/useScannerInput";
 import { unitLabel } from "@/lib/i18nHelpers";
-import {
-  PHONE_BAR_BUTTON,
-  PhoneBarRow,
-  PhoneScanButton,
-  TypeNameButton,
-} from "@/modules/warehouse/components/actions/PhoneBar";
-import { StickyActionBar } from "@/modules/warehouse/components/actions/StickyActionBar";
+import { cn } from "@/lib/utils";
 import { formatDateNumeric, formatQuantityValue } from "@/utils/formatters";
 import { ReceiveCamera } from "./ReceiveCamera";
 import { ReceiveScanField } from "./ReceiveScanField";
@@ -136,6 +131,30 @@ const PhoneGoodsList = forwardRef<
   );
 });
 
+function TypeNameButton({
+  variant,
+  className,
+  onClick,
+}: {
+  variant: "ghost" | "outline";
+  className?: string;
+  onClick: () => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <Button
+      type="button"
+      variant={variant}
+      size="lg"
+      className={cn("gap-2 px-2 [&>svg]:shrink-0", className)}
+      leftIcon={<Search size={20} />}
+      onClick={onClick}
+    >
+      {t("receive.phone.typeName")}
+    </Button>
+  );
+}
+
 /**
  * Receiving on a phone, up to the counting: the goods are scanned or named in
  * any order with the delivery's own fields, the bar at the bottom keeps the
@@ -183,17 +202,15 @@ export function ReceivePhoneStart({
   }, [inCamera]);
 
   const listed = goods.lines.filter(isTakenIn);
-  const scanButton = (variant: "default" | "outline") => (
-    <PhoneScanButton
-      // The same button in both bars: the camera gives the focus back to it.
-      key="scan"
-      variant={variant}
-      onClick={() => {
-        clear();
-        setOpen("camera");
-      }}
-    />
-  );
+  const scan = {
+    // The camera gives the focus back to it, wherever in the bar it is by then.
+    id: "scan",
+    label: t("scan.open"),
+    onClick: () => {
+      clear();
+      setOpen("camera");
+    },
+  };
   const typeName = () => {
     clear();
     setOpen("name");
@@ -231,42 +248,38 @@ export function ReceivePhoneStart({
         </Card>
       )}
 
-      <StickyActionBar className="gap-2 p-2">
+      <ActionBar
+        {...(goods.lines.length > 0
+          ? {
+              second: scan,
+              next: {
+                label: door.starting
+                  ? t("receive.phone.starting")
+                  : t("receive.phone.receiveLines", {
+                      count: goods.lines.length,
+                    }),
+                // While the supplier's orders are read, the goods of one of
+                // them may still be on their way onto the sheet, as is the
+                // product of a code still being looked up.
+                disabled: (ordersLoading && !hasOrder) || scanned.searching,
+                isLoading: door.starting,
+                onClick: door.onStart,
+              },
+            }
+          : {
+              second: {
+                label: t("receive.phone.typeName"),
+                onClick: typeName,
+              },
+              next: scan,
+            })}
+      >
         {error && (
           <p role="alert" className="w-full text-sm text-on-danger">
             {error}
           </p>
         )}
-        <PhoneBarRow listed={goods.lines.length > 0}>
-          {goods.lines.length > 0 ? (
-            <>
-              {scanButton("outline")}
-              <Button
-                type="button"
-                size="lg"
-                className={PHONE_BAR_BUTTON}
-                // While the supplier's orders are read, the goods of one of
-                // them may still be on their way onto the sheet, as is the
-                // product of a code still being looked up.
-                disabled={(ordersLoading && !hasOrder) || scanned.searching}
-                isLoading={door.starting}
-                onClick={door.onStart}
-              >
-                {door.starting
-                  ? t("receive.phone.starting")
-                  : t("receive.phone.receiveLines", {
-                      count: goods.lines.length,
-                    })}
-              </Button>
-            </>
-          ) : (
-            <>
-              <TypeNameButton variant="outline" onClick={typeName} />
-              {scanButton("default")}
-            </>
-          )}
-        </PhoneBarRow>
-      </StickyActionBar>
+      </ActionBar>
 
       {inCamera && (
         <ReceiveCamera

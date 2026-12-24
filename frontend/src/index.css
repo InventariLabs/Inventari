@@ -440,6 +440,8 @@
   /* 52px: an icon over its label with room for a thumb. A form's action row
      stacks on this bar, so every pixel here is taken from the screen twice. */
   --mobile-nav-height: 3.25rem;
+  /* The top bar, together with the status bar or the notch it sits under. */
+  --app-bar-height: calc(3.5rem + env(safe-area-inset-top, 0px));
 
   /* === RADIUS === */
   --radius-sm: 0.5rem; /* 8px - Buttons, small cards */
@@ -492,7 +494,9 @@
    no fixed bar to clear, and a row tapped near the top must not be dragged
    under a band that is not there. */
 html.app-shell {
-  scroll-padding-top: calc(3.5rem + var(--app-notice-height, 0px));
+  scroll-padding-top: calc(
+    var(--app-bar-height) + var(--app-notice-height, 0px)
+  );
   scroll-padding-bottom: calc(
     var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
       var(--sticky-action-clearance, 0px)
@@ -500,13 +504,20 @@ html.app-shell {
 }
 @media (min-width: 768px) {
   html.app-shell {
-    scroll-padding-top: calc(6.25rem + var(--app-notice-height, 0px));
+    scroll-padding-top: calc(
+      var(--app-bar-height) + 2.75rem + var(--app-notice-height, 0px)
+    );
     scroll-padding-bottom: var(--sticky-action-clearance, 0px);
   }
 }
 
 body {
   margin: 0;
+  /* A phone has its notch above the page, or beside it when held sideways.
+     What is fixed to the screen's edges insets itself. */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   min-width: 320px;
   /* dvh tracks the *dynamic* viewport — on mobile Safari 100vh
      ignores the collapsing address bar and causes layout jumps. */
@@ -515,6 +526,10 @@ body {
   /* Inherited, so a serial number or a German compound wider than its box
      breaks inside itself instead of running over what stands beside it. */
   overflow-wrap: break-word;
+}
+
+[data-sonner-toaster] {
+  margin-top: env(safe-area-inset-top, 0px);
 }
 
 /* Titles are set in Red Hat Display, drawn tight for large sizes: its word

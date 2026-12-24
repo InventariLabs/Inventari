@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockPhoneViewport } from "@/test/viewport";
 import { ActionFooter } from "./ActionFooter";
 
 function renderFooter() {
@@ -42,6 +43,7 @@ describe("ActionFooter — the page's scroll padding clears the pinned bar", () 
   });
 
   it("holds the camera and the name search on a phone until a line is listed", () => {
+    mockPhoneViewport();
     const entry = { current: { scan: vi.fn(), typeName: vi.fn() } };
     const props = {
       error: null,
@@ -58,6 +60,7 @@ describe("ActionFooter — the page's scroll padding clears the pinned bar", () 
     fireEvent.click(screen.getByRole("button", { name: "Enter a name" }));
     expect(entry.current.typeName).toHaveBeenCalledTimes(1);
     const scan = screen.getByRole("button", { name: "Scan" });
+    expect(screen.getByRole("region")).toHaveClass("fixed", "bottom-0");
 
     rerender(<ActionFooter {...props} count={1} />);
     expect(buttons()).toEqual(["Scan", "Issue"]);

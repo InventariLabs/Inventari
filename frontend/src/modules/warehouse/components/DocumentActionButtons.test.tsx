@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render as renderBare, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mayBePlanned } from "@/modules/warehouse/types";
@@ -64,6 +66,8 @@ const baseProps = {
   onDownloadPdf: vi.fn(),
   t,
 };
+
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: MemoryRouter });
 
 describe("DocumentActionButtons permission gating", () => {
   beforeEach(() => {

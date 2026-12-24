@@ -8,8 +8,8 @@ import {
 
 /**
  * The screen layout check itself, on pages written by hand: it must go red on
- * a field shifted out of its row, a label on a second line, and a control or a
- * text cut at the edge of its box, and stay quiet on a layout that is meant to
+ * a field shifted out of its row, a label on a second line, a control or a
+ * text cut at the edge of its box, and a phone header whose actions wrap, and stay quiet on a layout that is meant to
  * differ.
  */
 
@@ -183,6 +183,28 @@ test.describe("the screen layout check", () => {
       }),
     ]);
     expect(await faultsOf(page, table(100))).toEqual([]);
+  });
+
+  test("fails header actions that wrap on a phone, and leaves a wide screen alone", async ({
+    page,
+  }) => {
+    const action = (name: string) =>
+      `<button style="${FRAME} height: 44px; width: 150px">${name}</button>`;
+    const header = (...names: string[]) =>
+      `<h1>OUT/2026/010</h1><div data-page-header-actions style="display: flex; flex-wrap: wrap; gap: 8px; max-width: 360px">${names.map(action).join("")}</div>`;
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await faultsOf(page, header("Edit", "Print", "Cancel"))).toEqual([
+      expect.objectContaining({
+        kind: "header",
+        elements: ['button "Cancel"'],
+        detail: "the page's actions take 2 rows",
+      }),
+    ]);
+    expect(await faultsOf(page, header("Edit", "Print"))).toEqual([]);
+
+    await page.setViewportSize({ width: 768, height: 900 });
+    expect(await faultsOf(page, header("Edit", "Print", "Cancel"))).toEqual([]);
   });
 
   test("measures the open dialog and not the page behind it", async ({

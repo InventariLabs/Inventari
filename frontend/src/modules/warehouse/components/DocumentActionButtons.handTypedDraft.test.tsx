@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render as renderBare, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DocumentActionButtons } from "./DocumentActionButtons";
 import { tFor } from "@/test/mocks/i18n";
@@ -58,6 +60,8 @@ const baseProps = {
   onDownloadPdf: vi.fn(),
   t,
 };
+
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: MemoryRouter });
 
 describe("DocumentActionButtons on the author's hand-typed drafts", () => {
   beforeEach(() => {

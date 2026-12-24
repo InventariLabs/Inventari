@@ -107,6 +107,114 @@
     {
       "match": "/equipment/:asset/edit @768: row: combobox \"equipment-location\" | button \"locations.addTitle\"",
       "reason": "SearchableCombobox grows to show a long chosen value whole, so it is taller than the button beside it."
+    },
+    {
+      "match": "/equipment/:asset @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/equipment/:asset @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/equipment/templates @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/equipment/templates @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/inventory/items/:emptyItem @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/inventory/items/:emptyItem @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/inventory/items/:item @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/inventory/items/:item @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/inventory/stock-takes @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/inventory/stock-takes @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/inventory/stock-takes/:stockTake/counting @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/maker/recipes/:bom @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/order-link @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/partners @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/recipes/:emptyRecipe @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/recipes/:emptyRecipe @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/recipes/:recipe @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/recipes/:recipe @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/rentals @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/rentals @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/sales @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/sales @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/sales/orders/:order @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/sales/orders/:order @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/sales/report @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/sales/report @390: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
+    },
+    {
+      "match": "/shopping-lists/:shopping @320: header:",
+      "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
     }
   ]
 }

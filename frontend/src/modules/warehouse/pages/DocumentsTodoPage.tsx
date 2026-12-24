@@ -11,10 +11,11 @@ import {
   PackageCheck,
   X,
 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageActions, type PageAction } from "@/module-sdk";
 import { QueryError } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
@@ -118,6 +119,44 @@ function startHeading(
       };
   if (!phone || !firstName) return question;
   return { ...question, title: t("start.phone.greeting", { name: firstName }) };
+}
+
+/** What to do with the dispatches ticked in the list; nothing while none is. */
+function PickSelectionBar({
+  count,
+  onPick,
+  onClear,
+}: {
+  count: number;
+  onPick: () => void;
+  onClear: () => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (count === 0) return null;
+  return (
+    <div className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 md:bottom-2 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 backdrop-blur dark:border-primary-800 dark:bg-primary-950/80">
+      <span className="text-sm font-medium text-primary-900 dark:text-primary-100">
+        {t("bulk.selectedCount", { count })}
+      </span>
+      <div className="flex items-center gap-1">
+        <Button
+          size="sm"
+          leftIcon={<PackageCheck size={14} />}
+          onClick={onPick}
+        >
+          {t("bulk.pickSelected", { count })}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onClear}
+          aria-label={t("bulk.clear")}
+        >
+          <X size={16} />
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 /** Whether there is an action tile to press: the same two keys the tiles ask. */
@@ -501,50 +540,47 @@ export default function DocumentsTodoPage() {
   //
   // Approvals wait as tasks in the list below; the count beside the link says
   // how many, and the link opens the queue where several can be decided in
-  // one pass. Both live in the page header so the list itself stays one thing.
+  // one pass. Both live in the page header so the list itself stays one thing;
+  // on a phone the header has room for its title and menu alone, and the
+  // choice of warehouse stands over the list it narrows.
   //
   // The queue lists what waits on *this* account's decision, so it is offered
   // to an account that may approve: no link leads to a page that says
   // "Approving is not something your account can do".
   const approvalsEnabled = useOffersApprovalsQueue();
-  const headerActions = useMemo(() => {
-    const approvals = approvalsEnabled ? (
-      <Link
-        to="/warehouse/approvals"
-        // The height of the warehouse select beside it.
-        className={`${buttonVariants({ variant: "outline" })} shrink-0`}
-      >
-        <Inbox size={16} aria-hidden="true" />
-        {t("navigation.approvalsQueue")}
-        <ApprovalsQueueBadge />
-      </Link>
-    ) : null;
-    const warehouse = storageTreeFailed ? (
-      <span role="alert" className="text-sm text-on-warning">
-        {t("start.warehouse.failed")}
-      </span>
-    ) : warehouses.length > 1 ? (
+  const warehouse = useMemo(() => {
+    if (storageTreeFailed)
+      return (
+        <span role="alert" className="text-sm text-on-warning">
+          {t("start.warehouse.failed")}
+        </span>
+      );
+    return warehouses.length > 1 ? (
       <WarehouseSelect
         warehouses={warehouses}
         value={warehouseId}
         onChange={setWarehouseId}
       />
     ) : null;
-    if (!approvals && !warehouse) return undefined;
+  }, [storageTreeFailed, warehouses, warehouseId, setWarehouseId, t]);
+  const headerActions = useMemo(() => {
+    const choice = isPhone ? null : warehouse;
+    if (!approvalsEnabled && !choice) return undefined;
+    const approvals: PageAction = {
+      id: "approvals",
+      label: t("navigation.approvalsQueue"),
+      icon: <Inbox size={16} aria-hidden="true" />,
+      badge: <ApprovalsQueueBadge />,
+      variant: "outline",
+      to: "/warehouse/approvals",
+    };
     return (
-      <div className="flex w-full items-center gap-2 sm:w-auto">
-        {approvals}
-        {warehouse}
-      </div>
+      <>
+        <PageActions actions={approvalsEnabled ? [approvals] : []} />
+        {choice}
+      </>
     );
-  }, [
-    approvalsEnabled,
-    storageTreeFailed,
-    warehouses,
-    warehouseId,
-    setWarehouseId,
-    t,
-  ]);
+  }, [approvalsEnabled, isPhone, warehouse, t]);
 
   useEffect(() => {
     setHeader({
@@ -612,6 +648,7 @@ export default function DocumentsTodoPage() {
           })
         }
       />
+      {isPhone && <div className="flex empty:hidden">{warehouse}</div>}
       {isLoading ? (
         <LoadingSpinner />
       ) : isError ? (
@@ -746,29 +783,12 @@ export default function DocumentsTodoPage() {
         </div>
       )}
       <RelatedScreens isModuleEnabled={isModuleEnabled} />
-      {canWrite && pickableIds.length > 0 && (
-        <div className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 md:bottom-2 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 backdrop-blur dark:border-primary-800 dark:bg-primary-950/80">
-          <span className="text-sm font-medium text-primary-900 dark:text-primary-100">
-            {t("bulk.selectedCount", { count: pickableIds.length })}
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              size="sm"
-              leftIcon={<PackageCheck size={14} />}
-              onClick={() => setPickingIds(pickableIds)}
-            >
-              {t("bulk.pickSelected", { count: pickableIds.length })}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelectedIds(new Set())}
-              aria-label={t("bulk.clear")}
-            >
-              <X size={16} />
-            </Button>
-          </div>
-        </div>
+      {canWrite && (
+        <PickSelectionBar
+          count={pickableIds.length}
+          onPick={() => setPickingIds(pickableIds)}
+          onClear={() => setSelectedIds(new Set())}
+        />
       )}
       {pickingIds && (
         <ListPickingSheet

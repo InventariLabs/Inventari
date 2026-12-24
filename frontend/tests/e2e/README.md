@@ -171,8 +171,8 @@ FORM_ROWS_WRITE_BASELINE=1 VITE_API_URL=http://127.0.0.1:5273 \
 
 The same fault, read off the whole application at once, is `make check-layout`
 (`scripts/check-screen-layout.mjs`); `screen-layout-gate.spec.ts` plants a shifted
-field, a wrapped label, a cut control and a cut or squeezed name on pages
-written by hand to prove it goes red.
+field, a wrapped label, a cut control, a cut or squeezed name and a phone header
+whose actions wrap on pages written by hand to prove it goes red.
 
 ## Step counts of the core tasks
 

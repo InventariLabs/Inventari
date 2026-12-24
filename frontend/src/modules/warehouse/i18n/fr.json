@@ -221,7 +221,6 @@
     "duplicateSuccess": "Document dupliqué sous le numéro {{number}}",
     "duplicateError": "Échec de la duplication du document",
     "applyCorrection": "Appliquer correction",
-    "moreActions": "Plus d'actions",
     "moreActionsFor": "Plus d'actions pour {{number}}",
     "execute": "Exécuter",
     "executeReceive": "Réceptionner le stock",
@@ -689,7 +688,11 @@
     "corrected": "Corrigé",
     "correctedChange": "Écart : {{change}}",
     "changeProductsCount_one": "{{count}} produit",
-    "changeProductsCount_other": "{{count}} produits"
+    "changeProductsCount_other": "{{count}} produits",
+    "linesPicked_one": "{{count}} sur {{total}} préparée",
+    "linesPicked_other": "{{count}} sur {{total}} préparées",
+    "linesReceived_one": "{{count}} sur {{total}} reçue",
+    "linesReceived_other": "{{count}} sur {{total}} reçues"
   },
   "value": {
     "unpricedLines": "Les lignes sans prix n’ont pas de valeur, et ce stock n’a pas de coût enregistré.",
@@ -1625,12 +1628,13 @@
     "answerSkipped": "Répondre aux lignes sautées",
     "nothingCountedTitle": "Rien n'a été réceptionné. Terminer la réception ?",
     "nothingCountedMessage": "Rien ne sera comptabilisé : chaque ligne devient un manquant. Les marchandises sans commande passent en reliquat ; une quantité commandée reste attendue sur sa commande.",
-    "complete": "Terminer et comptabiliser le stock",
+    "complete": "Terminer et comptabiliser",
     "leftOpen": "En pause — tout ce qui a été scanné est conservé. N'importe qui peut la poursuivre, ou terminer le document avec ce qui a été scanné.",
     "receivingOpen": "La réception de ce document est en cours, lignes reçues : {{done}}/{{total}}. Les scans sont conservés — reprenez-la.",
     "pickingOpen": "La préparation de ce document est en cours, lignes préparées : {{done}}/{{total}}. Les scans sont conservés — reprenez-la.",
     "shortageTitle": "Terminer avec un manquant ?",
-    "shortageMessage": "Tout n’a pas été compté. En terminant, ce qui a été compté est comptabilisé et le reste devient un manquant. {{lines}}"
+    "shortageMessage": "Tout n’a pas été compté. En terminant, ce qui a été compté est comptabilisé et le reste devient un manquant. {{lines}}",
+    "pickedInStock": "Les articles sont préparés. Ils quitteront le stock quand vous validerez la sortie."
   },
   "newDocument": "Nouveau document",
   "permissions": {
@@ -1796,7 +1800,9 @@
       "labelFailed": "L'étiquette n'a pas pu être téléchargée"
     },
     "qtyOver_one": "Il ne reste que {{amount}} à emballer",
-    "qtyOver_other": "Il ne reste que {{amount}} à emballer"
+    "qtyOver_other": "Il ne reste que {{amount}} à emballer",
+    "start": "Emballer",
+    "completeIssue": "Valider la sortie"
   },
   "statusBadge": {
     "todo": "à faire aujourd'hui"

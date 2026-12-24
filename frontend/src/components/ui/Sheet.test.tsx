@@ -689,3 +689,19 @@ describe("Sheet inside a spaced container", () => {
     expect(overlay.className).toContain("!m-0");
   });
 });
+
+describe("Sheet on a phone with a notch", () => {
+  it.each([
+    ["a bottom sheet", {}],
+    ["a screen on a phone", { fullBleedOnMobile: true }],
+    ["a full screen", { fullBleed: true }],
+  ])("keeps %s below the status bar", (_, shape) => {
+    render(
+      <Sheet open onClose={() => {}} aria-label="Edit" {...shape}>
+        <div>content</div>
+      </Sheet>,
+    );
+    const overlay = screen.getByRole("dialog").parentElement as HTMLElement;
+    expect(overlay).toHaveClass("pt-[env(safe-area-inset-top,0px)]");
+  });
+});

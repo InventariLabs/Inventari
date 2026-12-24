@@ -126,7 +126,7 @@ describe("BulkActionBar", () => {
     renderBar();
     const bar = screen.getByText("3 selected").closest(".sticky");
     expect(bar?.className).not.toContain("top-0");
-    expect(bar?.className).toMatch(/top-\[calc\(3\.5rem\+/);
+    expect(bar?.className).toContain("top-[calc(var(--app-bar-height)+");
   });
 
   it("counts only the deletable drafts on the delete button", () => {

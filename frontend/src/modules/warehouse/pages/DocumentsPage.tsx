@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FileSpreadsheet, SearchX, X } from "lucide-react";
+import { FileSpreadsheet, Plus, SearchX, X } from "lucide-react";
 import { toast } from "sonner";
 import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 import { extractApiError } from "@/lib/errors";
-import { Button } from "@/components/ui/Button";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
+import { PageActions, type PageAction } from "@/module-sdk";
 import { QueryError } from "@/components/ui/QueryResult";
 import { PartnerFilterBanner } from "@/modules/partners/moduleApi";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -181,29 +181,33 @@ export default function DocumentsPage() {
 
   const [showOpeningStock, setShowOpeningStock] = useState(false);
   const [pickingIds, setPickingIds] = useState<string[] | null>(null);
-  const headerActions = useMemo(
-    () =>
-      !canWrite ? undefined : (
-        <div className="flex gap-2 shrink-0 ml-auto">
-          {/* The day a company leaves its spreadsheet: one receipt out of
-            the whole sheet, instead of one line typed at a time. */}
-          <Button
-            size="sm"
-            variant="outline"
-            leftIcon={<FileSpreadsheet size={16} />}
-            onClick={() => setShowOpeningStock(true)}
-          >
-            {t("openingStock.button")}
-          </Button>
-          {/* a single unambiguous "+ New document" menu on every
-            width. The old desktop row of six type buttons sat right above
-            the type filter tabs with nearly identical labels — creating
-            and filtering were visually indistinguishable. */}
-          <NewDocumentMenu onSelect={setNewDocType} />
-        </div>
-      ),
-    [canWrite, t],
-  );
+  const headerActions = useMemo(() => {
+    if (!canWrite) return undefined;
+    const actions: PageAction[] = [
+      // The day a company leaves its spreadsheet: one receipt out of the
+      // whole sheet, instead of one line typed at a time.
+      {
+        id: "opening-stock",
+        label: t("openingStock.button"),
+        icon: <FileSpreadsheet size={16} />,
+        variant: "outline",
+        onSelect: () => setShowOpeningStock(true),
+      },
+      // One menu for every type, at every width: a row of type buttons above
+      // the type filter tabs, under the same words, left creating and
+      // filtering looking alike.
+      {
+        id: "new-document",
+        label: t("newDocument"),
+        icon: <Plus size={16} />,
+        role: "create",
+        opens: (trigger) => (
+          <NewDocumentMenu onSelect={setNewDocType} trigger={trigger} />
+        ),
+      },
+    ];
+    return <PageActions actions={actions} />;
+  }, [canWrite, t]);
 
   useEffect(() => {
     setHeader({ actions: headerActions });

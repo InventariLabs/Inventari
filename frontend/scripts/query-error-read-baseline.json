@@ -13,9 +13,9 @@
     "modules/purchase_orders/components/PricelistEntriesTable.tsx :: PricelistEntriesTable :: entries with isLoading but no failure prop": 1,
     "modules/purchase_orders/components/ReorderRulesTable.tsx :: ReorderRulesTable :: rules with isLoading but no failure prop": 1,
     "modules/purchase_orders/pages/ReorderRulesPage.tsx :: ReorderRulesPage :: rules.length": 1,
-    "modules/recipes/pages/RecipesPage.tsx :: RecipesPage :: allTags.length": 1,
     "modules/recipes/pages/RecipesPage.tsx :: RecipesPage :: total>0": 1,
     "modules/recipes/pages/RecipesPage.tsx :: RecipesPage :: recipes.length": 1,
+    "modules/recipes/pages/RecipesPage.tsx :: RecipesPage :: allTags.length": 1,
     "modules/recipes/pages/UnlinkedIngredientsPage.tsx :: UnlinkedIngredientsPage :: proposedItems.length": 1,
     "modules/recipes/pages/UnlinkedIngredientsPage.tsx :: UnlinkedIngredientsPage :: selectedCount===0": 1,
     "modules/settings/pages/AuditLogPage.tsx :: AuditLogPage :: rows.length": 1,
@@ -24,7 +24,6 @@
     "modules/shopping_lists/pages/ShoppingListDetailPage.tsx :: ShoppingListDetailPage :: pending.length": 1,
     "modules/shopping_lists/pages/ShoppingListDetailPage.tsx :: ShoppingListDetailPage :: purchased.length": 1,
     "modules/warehouse/components/todo/ReplenishSheet.tsx :: ReplenishSheet :: lines.length": 1,
-    "modules/warehouse/pages/DocumentsLocationsPage.tsx :: DocumentsLocationsPage :: paged list empty state without isPlaceholderData": 1,
-    "modules/warehouse/pages/DocumentsTodoPage.tsx :: DocumentsTodoPage :: pickableIds.length": 1
+    "modules/warehouse/pages/DocumentsLocationsPage.tsx :: DocumentsLocationsPage :: paged list empty state without isPlaceholderData": 1
   }
 }

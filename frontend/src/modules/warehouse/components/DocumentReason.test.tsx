@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { DocumentCorrectionsSection } from "./DocumentCorrectionsSection";
-import { DocumentMetadataGrid } from "./DocumentMetadataGrid";
+import { DocumentMetadataGrid, DocumentNotes } from "./DocumentMetadataGrid";
 import { signInWith } from "@/test/auth";
 import type { DocumentSummary, WarehouseDocument } from "../types";
 
@@ -67,9 +67,6 @@ describe("DocumentMetadataGrid", () => {
           doc={correctionDoc()}
           isDraft={false}
           partners={[]}
-          notesEditValue={null}
-          onNotesChange={() => {}}
-          onNotesBlur={() => {}}
           onPartnerChange={() => {}}
           formatDate={() => "2026-09-01"}
           formatDateTime={() => "2026-09-01 09:00"}
@@ -96,9 +93,6 @@ describe("DocumentMetadataGrid", () => {
           })}
           isDraft
           partners={[]}
-          notesEditValue={null}
-          onNotesChange={() => {}}
-          onNotesBlur={() => {}}
           onPartnerChange={() => {}}
           formatDate={() => "2026-09-01"}
           formatDateTime={() => "2026-09-01 09:00"}
@@ -119,9 +113,6 @@ describe("DocumentMetadataGrid", () => {
           doc={correctionDoc({ type: "IN", reason_code: "DAMAGED" })}
           isDraft={false}
           partners={[]}
-          notesEditValue={null}
-          onNotesChange={() => {}}
-          onNotesBlur={() => {}}
           onPartnerChange={() => {}}
           formatDate={() => "2026-09-01"}
           formatDateTime={() => "2026-09-01 09:00"}
@@ -146,9 +137,6 @@ describe("DocumentMetadataGrid", () => {
           } as Partial<WarehouseDocument>)}
           isDraft={false}
           partners={[]}
-          notesEditValue={null}
-          onNotesChange={() => {}}
-          onNotesBlur={() => {}}
           onPartnerChange={() => {}}
           formatDate={() => "2026-09-01"}
           formatDateTime={() => "2026-09-01 09:00"}
@@ -173,9 +161,6 @@ describe("DocumentMetadataGrid", () => {
           doc={correctionDoc({ reason_code: null })}
           isDraft={false}
           partners={[]}
-          notesEditValue={null}
-          onNotesChange={() => {}}
-          onNotesBlur={() => {}}
           onPartnerChange={() => {}}
           formatDate={() => "2026-09-01"}
           formatDateTime={() => "2026-09-01 09:00"}
@@ -262,9 +247,6 @@ describe("DocumentCorrectionsSection", () => {
             } as Partial<WarehouseDocument>)}
             isDraft={false}
             partners={[]}
-            notesEditValue={null}
-            onNotesChange={() => {}}
-            onNotesBlur={() => {}}
             onPartnerChange={() => {}}
             formatDate={(d) => d ?? ""}
             formatDateTime={(d) => d ?? ""}
@@ -294,9 +276,6 @@ describe("DocumentCorrectionsSection", () => {
           } as Partial<WarehouseDocument>)}
           isDraft={false}
           partners={[]}
-          notesEditValue={null}
-          onNotesChange={() => {}}
-          onNotesBlur={() => {}}
           onPartnerChange={() => {}}
           formatDate={(d) => d ?? ""}
           formatDateTime={(d) => d ?? ""}
@@ -331,9 +310,6 @@ describe("DocumentCorrectionsSection", () => {
           } as Partial<WarehouseDocument>)}
           isDraft={false}
           partners={[]}
-          notesEditValue={null}
-          onNotesChange={() => {}}
-          onNotesBlur={() => {}}
           onPartnerChange={() => {}}
           formatDate={(d) => d ?? ""}
           formatDateTime={(d) => d ?? ""}
@@ -361,9 +337,6 @@ describe("DocumentMetadataGrid partner picker", () => {
           doc={doc}
           isDraft={isDraft}
           partners={[]}
-          notesEditValue={null}
-          onNotesChange={() => {}}
-          onNotesBlur={() => {}}
           onPartnerChange={() => {}}
           formatDate={() => "2026-09-01"}
           formatDateTime={() => "2026-09-01 09:00"}
@@ -407,11 +380,28 @@ describe("DocumentMetadataGrid partner picker", () => {
     expect(container.querySelector("button")).toBeNull();
     expect(screen.queryByText("warehouse:fields.partner")).toBeNull();
   });
+});
+
+describe("DocumentNotes", () => {
+  beforeEach(() => {
+    signInWith(["warehouse:read", "warehouse:write"]);
+  });
+
+  const renderNotes = (notes: string) =>
+    render(
+      <DocumentNotes
+        doc={correctionDoc({ status: "DRAFT", notes })}
+        isDraft
+        editValue={null}
+        onChange={() => {}}
+        onBlur={() => {}}
+      />,
+    );
 
   it("shows a reader the notes of a draft correction as text", () => {
     signInWith(["warehouse:read"]);
 
-    renderGrid(correctionDoc({ status: "DRAFT", notes: "Recounted" }), true);
+    renderNotes("Recounted");
 
     expect(screen.getByText("Recounted")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -420,10 +410,7 @@ describe("DocumentMetadataGrid partner picker", () => {
   it("keeps the line breaks of the notes a reader is shown", () => {
     signInWith(["warehouse:read"]);
 
-    renderGrid(
-      correctionDoc({ status: "DRAFT", notes: "Aisle 3\nAisle 4" }),
-      true,
-    );
+    renderNotes("Aisle 3\nAisle 4");
 
     // The text carries its newline; the paragraph has to draw it.
     const notes = screen.getByText(
@@ -434,7 +421,7 @@ describe("DocumentMetadataGrid partner picker", () => {
   });
 
   it("lets a writer edit the notes of a draft correction", () => {
-    renderGrid(correctionDoc({ status: "DRAFT", notes: "Recounted" }), true);
+    renderNotes("Recounted");
 
     expect(screen.getByRole("textbox")).toHaveValue("Recounted");
   });

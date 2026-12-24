@@ -5,6 +5,7 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Button } from "@/components/ui/Button";
+import { PageActions, type PageAction } from "@/module-sdk";
 import { TemplateEditorModal } from "@/modules/shared/components/TemplateEditorModal";
 import { TemplateCard } from "@/modules/shared/components/TemplateCard";
 import { TemplatesEmptyState } from "@/modules/shared/components/TemplatesEmptyState";
@@ -339,43 +340,40 @@ export default function DocumentsTemplatesPage() {
   const hasTemplates = !!templates && templates.length > 0;
 
   useEffect(() => {
+    const actions: PageAction[] = [
+      {
+        id: "import",
+        label: t("common:templates.import", "Import template"),
+        icon: <Upload size={16} />,
+        variant: "outline",
+        disabled: importMutation.isPending,
+        onSelect: () => fileInputRef.current?.click(),
+      },
+      {
+        id: "add",
+        label: t("common:templates.add", "Add Template"),
+        icon: <Plus size={16} />,
+        role: "create",
+        onSelect: () => {
+          setEditingTemplate(undefined);
+          setEditorOpen(true);
+        },
+      },
+    ];
+    if (hasTemplates) {
+      actions.unshift({
+        id: "seed",
+        label: t("common:templates.seed_defaults", "Load built-in templates"),
+        icon: <Download size={16} />,
+        variant: "outline",
+        disabled: seedIsPending,
+        onSelect: () => seedMutate(),
+      });
+    }
     setHeader({
       title: t("templates.title"),
       subtitle: t("templates.subtitle"),
-      actions: !canWrite ? undefined : (
-        <div className="flex items-center gap-2">
-          {hasTemplates && (
-            <Button
-              size="sm"
-              variant="outline"
-              leftIcon={<Download size={16} />}
-              onClick={() => seedMutate()}
-              disabled={seedIsPending}
-            >
-              {t("common:templates.seed_defaults", "Load built-in templates")}
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            leftIcon={<Upload size={16} />}
-            onClick={() => fileInputRef.current?.click()}
-            disabled={importMutation.isPending}
-          >
-            {t("common:templates.import", "Import template")}
-          </Button>
-          <Button
-            size="sm"
-            leftIcon={<Plus size={16} />}
-            onClick={() => {
-              setEditingTemplate(undefined);
-              setEditorOpen(true);
-            }}
-          >
-            {t("common:templates.add", "Add Template")}
-          </Button>
-        </div>
-      ),
+      actions: canWrite ? <PageActions actions={actions} /> : undefined,
     });
   }, [
     t,

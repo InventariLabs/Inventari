@@ -4,11 +4,13 @@ import type { TFunction } from "i18next";
 import { useLocation } from "react-router-dom";
 import { PackageCheck, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { PHONE_QUERY } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { ScannerReadyHint } from "@/components/ui/ScannerReadyHint";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useScannerInput } from "@/hooks/useScannerInput";
 import {
   packingApi,
@@ -88,8 +90,14 @@ interface Props {
  */
 export function DocumentPackingStep(props: Props) {
   const working = usePackingStepShown(props.document);
+  const { data: session, isError } = useDocumentScanSession(props.document.id, {
+    enabled: working,
+  });
+  // A session that could not be read may hold a skipped line, so completing
+  // is not announced as the step that is due.
+  const answersLeft = session ? session.skippedLines > 0 : isError;
   if (!working && !isShippedDispatch(props.document)) return null;
-  return <PackingStepBody {...props} />;
+  return <PackingStepBody {...props} answersLeft={answersLeft} />;
 }
 
 /**
@@ -112,20 +120,84 @@ export function usePackingStepShown(
 }
 
 /** What the step says of itself: to pack, to look at, or what was shipped. */
-function subtitleText(t: TFunction, open: boolean, canWrite: boolean) {
+function subtitleText(
+  t: TFunction,
+  open: boolean,
+  canWrite: boolean,
+  isPhone: boolean,
+) {
   if (!open) return t("warehouse:packing.subtitleShipped");
   return canWrite
     ? t("warehouse:packing.subtitle", {
-        action: t("warehouse:scanSession.complete"),
+        action: isPhone
+          ? t("warehouse:packing.completeIssue")
+          : t("warehouse:scanSession.complete"),
       })
     : t("warehouse:packing.subtitleReadOnly");
 }
 
-function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
+/** What there is to do while goods are left: pack them, or open a package. */
+function PackActions({
+  documentId,
+  started,
+  write,
+  onPacked,
+}: {
+  documentId: string;
+  /** A package is there already, so "all" is what is left. */
+  started: boolean;
+  write: ReturnType<typeof usePackingWrite>;
+  onPacked: (after: PackingView) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          // On a phone the filled button is the one in the bar.
+          variant={isPhone ? "outline" : "default"}
+          leftIcon={<PackageCheck size={16} />}
+          isLoading={write.isPending}
+          onClick={() =>
+            write.mutate(() => packingApi.packAll(documentId), {
+              onSuccess: onPacked,
+            })
+          }
+        >
+          {started ? t("packing.packRest") : t("packing.packAll")}
+        </Button>
+        <Button
+          variant="outline"
+          leftIcon={<Plus size={16} />}
+          disabled={write.isPending}
+          onClick={() =>
+            write.mutate(() => packingApi.create(documentId), {
+              onSuccess: onPacked,
+            })
+          }
+        >
+          {t("packing.addPackage")}
+        </Button>
+      </div>
+      <ScannerReadyHint />
+    </div>
+  );
+}
+
+function PackingStepBody({
+  document,
+  onComplete,
+  isCompletePending,
+  answersLeft,
+}: Props & { answersLeft: boolean }) {
   const { t } = useTranslation("warehouse");
   const canWrite = useCanWrite("warehouse");
   const reveal = useLocation().hash === PACKING_HASH;
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const cardRef = useRef<HTMLDivElement>(null);
+  const show = () =>
+    cardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   const { data: view, error, refetch } = usePacking(document.id);
   const write = usePackingWrite(document.id);
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -167,7 +239,7 @@ function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
   const loaded = view !== undefined || Boolean(error);
   useEffect(() => {
     if (!reveal || !loaded) return;
-    cardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    show();
   }, [reveal, loaded]);
 
   if (error) {
@@ -217,43 +289,17 @@ function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
       <div>
         <h2 className="text-lg font-semibold text-on">{t("packing.title")}</h2>
         <p className="text-sm text-on-secondary mt-1">
-          {subtitleText(t, view.editable, canWrite)}
+          {subtitleText(t, view.editable, canWrite, isPhone)}
         </p>
       </div>
 
       {editable && remaining.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-2">
-            <Button
-              leftIcon={<PackageCheck size={16} />}
-              isLoading={write.isPending}
-              onClick={() =>
-                write.mutate(() => packingApi.packAll(document.id), {
-                  onSuccess: (after) =>
-                    setChosenId(after.packages.at(-1)?.id ?? null),
-                })
-              }
-            >
-              {packages.length === 0
-                ? t("packing.packAll")
-                : t("packing.packRest")}
-            </Button>
-            <Button
-              variant="outline"
-              leftIcon={<Plus size={16} />}
-              disabled={write.isPending}
-              onClick={() =>
-                write.mutate(() => packingApi.create(document.id), {
-                  onSuccess: (after) =>
-                    setChosenId(after.packages.at(-1)?.id ?? null),
-                })
-              }
-            >
-              {t("packing.addPackage")}
-            </Button>
-          </div>
-          <ScannerReadyHint />
-        </div>
+        <PackActions
+          documentId={document.id}
+          started={packages.length > 0}
+          write={write}
+          onPacked={(after) => setChosenId(after.packages.at(-1)?.id ?? null)}
+        />
       )}
 
       {view.editable && (
@@ -299,6 +345,8 @@ function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
         packageCount={packages.length}
         canComplete={editable}
         packingLeft={remaining.length > 0}
+        onPack={show}
+        answersLeft={answersLeft}
         isCompletePending={isCompletePending}
         isWritePending={write.isPending}
         onComplete={onComplete}

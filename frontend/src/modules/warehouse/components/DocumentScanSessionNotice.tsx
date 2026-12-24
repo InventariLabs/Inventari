@@ -1,15 +1,18 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { CheckCircle2, ScanLine, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { PHONE_QUERY } from "@/module-sdk";
+import type { PageAction } from "@/module-sdk";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
-import { cn } from "@/lib/utils";
 import { formatDecimalQty } from "@/utils/formatters";
 import { documentsReceivingApi } from "@/modules/warehouse/api/documents_receiving";
 import { documentsPickingApi } from "@/modules/warehouse/api/documents_picking";
@@ -21,7 +24,7 @@ import {
   type ScanSessionKind,
 } from "@/modules/warehouse/hooks/useDocumentScanSession";
 
-interface DocumentScanSessionNoticeProps {
+export interface ScanSessionDoors {
   /**
    * The document, for four of its facts. Its status: only CONFIRMED and
    * PENDING_APPROVAL can stand a session over them — a session opens on
@@ -41,7 +44,16 @@ interface DocumentScanSessionNoticeProps {
    * stay open, busy, until the outcome is known. */
   onComplete: () => void | Promise<unknown>;
   isCompletePending: boolean;
-  className?: string;
+}
+
+/** What the document's page says and offers over its scanning session. */
+interface ScanSessionState {
+  finished: boolean;
+  sentence: string;
+  /** The way on first; a step the page is waiting for has its role. */
+  actions: PageAction[];
+  /** The questions the actions ask, drawn by whoever draws the actions. */
+  dialogs: ReactNode;
 }
 
 /**
@@ -59,35 +71,207 @@ interface DocumentScanSessionNoticeProps {
  *
  * The read lives here so the page stays a render: it hands over the
  * document, the state it is in and the doors, and gets nothing back to
- * branch on.
+ * branch on. On a phone the buttons are the page's own, in its bar and menu
+ * (`useScanSession`), and the notice is the sentence alone.
  */
-export function DocumentScanSessionNotice({
+export function DocumentScanSessionNotice(doors: ScanSessionDoors) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const state = useScanSession(doors);
+  if (!state) return null;
+  return (
+    <div
+      role="status"
+      data-testid={
+        state.finished
+          ? "unbooked-scan-session-notice"
+          : "open-scan-session-notice"
+      }
+      className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-on-warning dark:border-amber-800/60 dark:bg-amber-500/10"
+    >
+      <div className="flex items-start gap-2">
+        {!isPhone && (
+          <ScanLine size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+        )}
+        <p className="font-medium">{state.sentence}</p>
+      </div>
+      {!isPhone && state.actions.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {state.actions.map((action) => (
+            <Button
+              key={action.id}
+              variant={action.variant}
+              size="sm"
+              isLoading={action.isLoading}
+              onClick={action.onSelect}
+            >
+              {action.icon}
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      )}
+      {!isPhone && state.dialogs}
+    </div>
+  );
+}
+
+/**
+ * The session over a document as the page speaks of it: a sentence, the ways
+ * on and the questions they ask first. Null where the reader has nothing to
+ * decide about it.
+ */
+export function useScanSession({
   document,
   onResumeReceiving,
   onResumePicking,
   onComplete,
   isCompletePending,
-  className,
-}: DocumentScanSessionNoticeProps) {
+}: ScanSessionDoors): ScanSessionState | null {
   const { t } = useTranslation("warehouse");
-  // Every branch of this notice asks the reader to act — continue, complete,
-  // or discard. A viewer can do none of them, so the read-only notice above
-  // is the whole answer: telling them to complete the dispatch in the Packing
-  // step points at buttons the same page hides.
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  // Every way on asks the reader to act — continue, complete, or discard. A
+  // viewer can do none of them, so the page's read-only notice is the whole
+  // answer: telling them to complete the dispatch in the Packing step points
+  // at buttons the same page hides.
   const canWrite = useCanWrite("warehouse");
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const { id: documentId, status: documentStatus } = document;
   const { data: session } = useDocumentScanSession(documentId, {
     enabled:
       documentStatus === "CONFIRMED" || documentStatus === "PENDING_APPROVAL",
     confirmedAt: document.confirmed_at ?? null,
   });
+  const discard = useDiscardScans(documentId, session ?? null);
+  const complete = useCompleteWithScans({
+    session: session ?? null,
+    onComplete,
+    isCompletePending,
+  });
 
-  // The explicit discard goes through the release door, which anyone with
-  // access to the document may use; the in-session cancel is the holder's
-  // alone. Releasing rolls the session's scans back, so it invalidates what the
-  // document says about them — the same key the receiving view clears when
-  // it cancels, and the prefix that carries this notice's own query.
+  if (!canWrite || !session) return null;
+  // Only a confirmed document (or one waiting for approval over its session)
+  // can stand a session over it. A completed one keeps the last session's
+  // cached answer for a while, which is not a door to anything.
+  if (documentStatus !== "CONFIRMED" && documentStatus !== "PENDING_APPROVAL")
+    return null;
+  const onResume =
+    session.kind === "receiving" ? onResumeReceiving : onResumePicking;
+  const packed = isPackedType(document.type);
+
+  if (session.status === "finished") {
+    // Only a confirmed document can be completed from here; one waiting for
+    // approval says so in its own card.
+    if (documentStatus !== "CONFIRMED") return null;
+    // A skipped line still waits for the summary's answer, and completion is
+    // refused until it gets one: the way on is back to the summary instead of
+    // a finish that cannot happen. A dispatch completes in its Packing step,
+    // which carries the shipment as well.
+    const answers = session.skippedLines > 0;
+    const answer: PageAction = {
+      id: "answer-skipped",
+      label: t("scanSession.answerSkipped"),
+      icon: <ScanLine size={16} />,
+      role: "next",
+      onSelect: onResume,
+    };
+    const actions = packed ? [] : [complete.action];
+    return {
+      finished: true,
+      sentence: finishedSentence(t, session.kind, packed, isPhone && !answers),
+      actions: answers ? [answer] : actions,
+      dialogs: complete.dialog,
+    };
+  }
+
+  // A paused session's scans are the document's answers: completion books
+  // them and writes the rest as a shortage, so finishing needs no second
+  // round of reasons. A dispatch still completes in its Packing step, and a
+  // session somebody is scanning in is theirs to finish. A skipped line has
+  // no answer yet: the summary asks for one, so completion waits for it
+  // rather than being offered and refused.
+  const canCompleteWithScans =
+    session.status === "paused" &&
+    documentStatus === "CONFIRMED" &&
+    !packed &&
+    session.skippedLines === 0;
+  const progress = { done: session.doneLines, total: session.totalLines };
+  return {
+    finished: false,
+    sentence: openSentence(t, session.kind, canCompleteWithScans, progress),
+    actions: [
+      {
+        id: "continue-scans",
+        label: t("scanSession.continue", progress),
+        icon: <ScanLine size={16} />,
+        role: "next",
+        onSelect: onResume,
+      },
+      ...(canCompleteWithScans
+        ? [
+            {
+              ...complete.action,
+              role: "second" as const,
+              variant: "secondary" as const,
+            },
+          ]
+        : []),
+      discard.action,
+    ],
+    dialogs: (
+      <>
+        {complete.dialog}
+        {discard.dialog}
+      </>
+    ),
+  };
+}
+
+/** The sentence offers the completion only where the button for it stands. */
+function openSentence(
+  t: TFunction<"warehouse">,
+  kind: ScanSessionKind,
+  completes: boolean,
+  progress: { done: number; total: number },
+): string {
+  if (kind === "receiving") {
+    return completes
+      ? t("scanSession.receiving", progress)
+      : t("scanSession.receivingOpen", progress);
+  }
+  return completes
+    ? t("scanSession.picking", progress)
+    : t("scanSession.pickingOpen", progress);
+}
+
+/** A dispatch points at its Packing step, or, where the step's button is the
+ * bar at the bottom of the screen, at what pressing it will do. */
+function finishedSentence(
+  t: TFunction<"warehouse">,
+  kind: ScanSessionKind,
+  packed: boolean,
+  buttonInBar: boolean,
+): string {
+  if (kind === "receiving") return t("scanSession.finishedReceiving");
+  if (!packed) return t("scanSession.finishedPicking");
+  return buttonInBar
+    ? t("scanSession.pickedInStock")
+    : t("scanSession.finishedPacking", { action: t("scanSession.complete") });
+}
+
+/**
+ * Discarding goes through the release door, which anyone with access to the
+ * document may use; the in-session cancel is the holder's alone. Releasing
+ * rolls the session's scans back, so it invalidates what the document says
+ * about them — the same key the receiving view clears when it cancels, and
+ * the prefix that carries the session's own query. Asked for twice, because
+ * it cannot be undone.
+ */
+function useDiscardScans(
+  documentId: string,
+  session: DocumentScanSession | null,
+): { action: PageAction; dialog: ReactNode } {
+  const { t } = useTranslation("warehouse");
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
   const closeSession = useAppMutation<void, void>(
     async () => {
       if (!session) return;
@@ -103,123 +287,40 @@ export function DocumentScanSessionNotice({
       }),
     { errorFallback: t("scanSession.closeFailed") },
   );
-
-  const queryClient = useQueryClient();
-
-  if (!canWrite) return null;
-  if (!session) return null;
-  // Only a confirmed document (or one waiting for approval over its session)
-  // can stand a session over it. A completed one keeps the last session's
-  // cached answer for a while, which is not a door to anything.
-  if (documentStatus !== "CONFIRMED" && documentStatus !== "PENDING_APPROVAL")
-    return null;
-  const progress = { done: session.doneLines, total: session.totalLines };
-  if (session.status === "finished") {
-    // Only a confirmed document can be completed from here; one waiting for
-    // approval says so in its own card.
-    if (documentStatus !== "CONFIRMED") return null;
-    return (
-      <FinishedScanNotice
-        kind={session.kind}
-        packed={isPackedType(document.type)}
-        skippedLines={session.skippedLines}
-        nothingCounted={session.nothingCounted}
-        onResume={
-          session.kind === "receiving" ? onResumeReceiving : onResumePicking
-        }
-        onComplete={onComplete}
-        isCompletePending={isCompletePending}
-        className={className}
-      />
-    );
-  }
-
-  // A paused session's scans are the document's answers: completion books
-  // them and writes the rest as a shortage, so finishing needs no second
-  // round of reasons. A dispatch still completes in its Packing step, and a
-  // session somebody is scanning in is theirs to finish. A skipped line has
-  // no answer yet: the summary asks for one, so completion waits for it
-  // rather than being offered and refused.
-  const canCompleteWithScans =
-    session.status === "paused" &&
-    documentStatus === "CONFIRMED" &&
-    !isPackedType(document.type) &&
-    session.skippedLines === 0;
-
-  // The sentence offers the completion only where the button for it stands.
-  const sentence =
-    session.kind === "receiving"
-      ? canCompleteWithScans
-        ? t("scanSession.receiving", progress)
-        : t("scanSession.receivingOpen", progress)
-      : canCompleteWithScans
-        ? t("scanSession.picking", progress)
-        : t("scanSession.pickingOpen", progress);
-
   // Awaited, not fire-and-forget: the dialog stays open on a refusal and
   // shows the sentence, instead of closing on a click that changed nothing.
-  const handleConfirmClose = async () => {
+  const confirm = async () => {
     await closeSession.mutateAsync();
-    setConfirmOpen(false);
+    setOpen(false);
     toast.success(t("scanSession.closed"));
   };
-
-  return (
-    <div
-      role="status"
-      data-testid="open-scan-session-notice"
-      className={cn(NOTICE_CLASS, className)}
-    >
-      <div className="flex items-start gap-2">
-        <ScanLine size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-        <p className="font-medium">{sentence}</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="default"
-          size="sm"
-          onClick={
-            session.kind === "receiving" ? onResumeReceiving : onResumePicking
-          }
-        >
-          <ScanLine size={16} />
-          {t("scanSession.continue", progress)}
-        </Button>
-        {canCompleteWithScans && (
-          <CompleteButton
-            variant="secondary"
-            nothingCounted={session.nothingCounted}
-            shortLines={session.shortLines}
-            isCompletePending={isCompletePending}
-            onComplete={onComplete}
-          />
-        )}
-        <Button
-          variant="ghostDanger"
-          size="sm"
-          onClick={() => setConfirmOpen(true)}
-        >
-          <X size={16} />
-          {t("scanSession.close")}
-        </Button>
-      </div>
-
+  const others = session?.otherDocuments ?? 0;
+  return {
+    action: {
+      id: "discard-scans",
+      label: t("scanSession.close"),
+      icon: <X size={16} />,
+      variant: "ghostDanger",
+      destructive: true,
+      onSelect: () => setOpen(true),
+    },
+    dialog: (
       <ConfirmDialog
-        open={confirmOpen}
+        open={open}
         title={t("scanSession.closeTitle")}
         message={
-          session.otherDocuments > 0
-            ? `${t("scanSession.closeMessage")} ${t("scanSession.closeOthers", { count: session.otherDocuments })}`
+          others > 0
+            ? `${t("scanSession.closeMessage")} ${t("scanSession.closeOthers", { count: others })}`
             : t("scanSession.closeMessage")
         }
         confirmLabel={t("scanSession.closeConfirm")}
         variant="danger"
         errorFallback={t("scanSession.closeFailed")}
-        onConfirm={handleConfirmClose}
+        onConfirm={confirm}
         onCancel={() => {
-          setConfirmOpen(false);
-          // A refusal says the session is not what this notice shows, so it
-          // is read again once the reader has had the refusal's sentence.
+          setOpen(false);
+          // A refusal says the session is not what the page shows, so it is
+          // read again once the reader has had the refusal's sentence.
           if (closeSession.isError) {
             void queryClient.invalidateQueries({
               queryKey: queryKeys.documents.detail(documentId),
@@ -227,108 +328,35 @@ export function DocumentScanSessionNotice({
           }
         }}
       />
-    </div>
-  );
-}
-
-const NOTICE_CLASS =
-  "flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-on-warning dark:border-amber-800/60 dark:bg-amber-500/10";
-
-/**
- * A scan that ended over a document nobody completed. A dispatch completes
- * in its Packing step, which carries the shipment as well, so the notice
- * points there instead of offering a second completion beside it.
- *
- * A skipped line still waits for the summary's answer, and completion is
- * refused until it gets one: the notice leads back to the summary instead
- * of offering a finish that cannot happen.
- */
-function FinishedScanNotice({
-  kind,
-  packed,
-  skippedLines,
-  nothingCounted,
-  onResume,
-  onComplete,
-  isCompletePending,
-  className,
-}: {
-  kind: ScanSessionKind;
-  packed: boolean;
-  skippedLines: number;
-  nothingCounted: boolean;
-  onResume: () => void;
-  onComplete: () => void | Promise<unknown>;
-  isCompletePending: boolean;
-  className?: string;
-}) {
-  const { t } = useTranslation("warehouse");
-  const sentence =
-    kind === "receiving"
-      ? t("scanSession.finishedReceiving")
-      : packed
-        ? t("scanSession.finishedPacking", {
-            action: t("scanSession.complete"),
-          })
-        : t("scanSession.finishedPicking");
-  return (
-    <div
-      role="status"
-      data-testid="unbooked-scan-session-notice"
-      className={cn(NOTICE_CLASS, className)}
-    >
-      <div className="flex items-start gap-2">
-        <ScanLine size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-        <p className="font-medium">{sentence}</p>
-      </div>
-      {skippedLines > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="default" size="sm" onClick={onResume}>
-            <ScanLine size={16} />
-            {t("scanSession.answerSkipped")}
-          </Button>
-        </div>
-      ) : (
-        !packed && (
-          <div className="flex flex-wrap gap-2">
-            <CompleteButton
-              nothingCounted={nothingCounted}
-              isCompletePending={isCompletePending}
-              onComplete={onComplete}
-            />
-          </div>
-        )
-      )}
-    </div>
-  );
+    ),
+  };
 }
 
 /** How many short lines the question names before it only counts them. */
 const SHORT_LINES_NAMED = 5;
 
 /**
- * The finish the notice offers, asked about first where it records a
+ * Completing with what was scanned, asked about first where it records a
  * shortage: a paused session with lines under their quantity, and a receipt
  * that received nothing, which books nothing at all and sends the goods to a
  * backorder or leaves them expected on their order. A stray tap must not
- * decide that. A finished session passes no short lines: its summary already
- * asked about each.
+ * decide that. A finished session's summary already asked about each short
+ * line.
  */
-function CompleteButton({
-  nothingCounted,
-  shortLines = [],
-  isCompletePending,
+function useCompleteWithScans({
+  session,
   onComplete,
-  variant = "default",
+  isCompletePending,
 }: {
-  nothingCounted: boolean;
-  shortLines?: DocumentScanSession["shortLines"];
-  isCompletePending: boolean;
+  session: DocumentScanSession | null;
   onComplete: () => void | Promise<unknown>;
-  variant?: "default" | "secondary";
-}) {
+  isCompletePending: boolean;
+}): { action: PageAction; dialog: ReactNode } {
   const { t } = useTranslation("warehouse");
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const nothingCounted = session?.nothingCounted ?? false;
+  const shortLines =
+    session && session.status !== "finished" ? session.shortLines : [];
   const asks = nothingCounted || shortLines.length > 0;
   const named = shortLines
     .slice(0, SHORT_LINES_NAMED)
@@ -338,19 +366,18 @@ function CompleteButton({
     })
     .join("; ");
   const unnamed = shortLines.length - SHORT_LINES_NAMED;
-  return (
-    <>
-      <Button
-        variant={variant}
-        size="sm"
-        isLoading={isCompletePending}
-        onClick={() => (asks ? setConfirmOpen(true) : onComplete())}
-      >
-        <CheckCircle2 size={16} />
-        {t("scanSession.complete")}
-      </Button>
+  return {
+    action: {
+      id: "complete-scans",
+      label: t("scanSession.complete"),
+      icon: <CheckCircle2 size={16} />,
+      role: "next",
+      isLoading: isCompletePending,
+      onSelect: () => (asks ? setOpen(true) : void onComplete()),
+    },
+    dialog: (
       <ConfirmDialog
-        open={confirmOpen}
+        open={open}
         title={
           nothingCounted
             ? t("scanSession.nothingCountedTitle")
@@ -367,10 +394,10 @@ function CompleteButton({
         variant="warning"
         onConfirm={async () => {
           await onComplete();
-          setConfirmOpen(false);
+          setOpen(false);
         }}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => setOpen(false)}
       />
-    </>
-  );
+    ),
+  };
 }
