@@ -84,6 +84,7 @@ def _count(db: Session, scene: _Scene, model: Any) -> int | None:
     ('scope_type', 'code'),
     [('STORAGE', 'STORAGE_NOT_FOUND'), ('CATEGORY', 'CATEGORY_NOT_FOUND')],
 )
+@pytest.mark.usefixtures('frozen_clock')
 def test_a_campaign_refuses_a_foreign_scope(
     client: TestClient, db_session: Session, scene: _Scene, scope_type: str, code: str
 ) -> None:

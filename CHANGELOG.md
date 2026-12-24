@@ -68,8 +68,8 @@ says what the release does rather than what changed since them.
   or AI connection is refused as an unknown one is. Sales settings and orders
   took such a dispatch place, products, records and recipes such a unit, and a
   production order, a document line, a document type's defaults and a label batch
-  such a place. An equipment model took such a category, and an attestation
-  either.
+  such a place. An equipment model took such a category, and an attestation such
+  a place or category.
 
 ## v0.15.0 - 2026-12-24
 
