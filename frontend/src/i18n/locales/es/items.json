@@ -171,7 +171,7 @@
       "purchasePrice": "Precio de compra por unidad",
       "serialNumber": "Número de serie",
       "labelCode": "Código de etiqueta",
-      "recordId": "ID del registro",
+      "recordId": "ID de la posición",
       "sku": "SKU",
       "sublocation": "Sububicación",
       "stockAlert": "Alerta de stock",
@@ -200,7 +200,7 @@
     "foundedCategories_other": "{{count}} categorías creadas",
     "labelMatch": {
       "label": "Filas sobre existencias que ya están aquí",
-      "hint": "Una fila identifica existencias ya registradas por su ID del registro, su código de etiqueta, su SKU o su código de barras o, si no tiene ninguno, por su nombre y su marca.",
+      "hint": "Una fila identifica existencias ya registradas por su ID de la posición, su código de etiqueta, su SKU o su código de barras o, si no tiene ninguno, por su nombre y su marca.",
       "modes": {
         "add": "Añadir igualmente",
         "skip": "Dejar sin cambios",
@@ -209,9 +209,9 @@
       "notes": {
         "add": "Se añaden todas las filas, así que las existencias actuales aumentan.",
         "skip": "Una fila que identifica existencias ya registradas se deja como está. Las demás se añaden, también la que indica una ubicación donde el producto aún no está.",
-        "overwrite": "Una fila que identifica existencias ya registradas escribe sus columnas en ese registro, incluida la columna de cantidad como movimiento de corrección."
+        "overwrite": "Una fila que identifica existencias ya registradas escribe sus columnas en esa posición, incluida la columna de cantidad como movimiento de corrección."
       },
-      "noCodesInFile": "Ninguna fila lleva ID del registro, código de etiqueta, SKU ni código de barras, así que las filas solo coinciden con existencias registradas por nombre y marca.",
+      "noCodesInFile": "Ninguna fila lleva ID de la posición, código de etiqueta, SKU ni código de barras, así que las filas solo coinciden con existencias registradas por nombre y marca.",
       "rowsInStock_one": "{{count}} de {{total}} filas de este archivo nombra un producto que ya tiene existencias. Importarla en este modo vuelve a sumar la cantidad.",
       "rowsInStock_many": "{{count}} filas de {{total}} de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades.",
       "rowsInStock_other": "{{count}} filas de {{total}} de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades."
@@ -229,17 +229,17 @@
         "added": "Añadidas, sin coincidir con un producto que ya estaba"
       },
       "matchedBy": {
-        "record_id": "Asociada a «{{product}}» por su ID del registro.",
+        "record_id": "Asociada a «{{product}}» por su ID de la posición.",
         "label_code": "Asociada a «{{product}}» por su código de etiqueta.",
         "sku": "Asociada a «{{product}}» por su SKU.",
         "barcode": "Asociada a «{{product}}» por su código de barras.",
         "name": "Asociada a «{{product}}» por su nombre."
       },
-      "nameNotUsed": "El registro se llama «{{product}}»; el nombre de la fila no se ha usado.",
+      "nameNotUsed": "La posición se llama «{{product}}»; el nombre de la fila no se ha usado.",
       "renamed": "El nombre ahora es «{{name}}».",
       "because": {
-        "new_location": "El producto aún no tenía ningún registro en esta ubicación.",
-        "records_written": "Las filas anteriores ya habían actualizado todos los registros de este producto, así que esta se añadió."
+        "new_location": "El producto aún no tenía ninguna posición en esta ubicación.",
+        "records_written": "Las filas anteriores ya habían actualizado todas las posiciones de este producto, así que esta se añadió."
       }
     },
     "grocyMove": {

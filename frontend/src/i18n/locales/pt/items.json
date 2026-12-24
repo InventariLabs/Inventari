@@ -171,7 +171,7 @@
       "purchasePrice": "Preço de compra por unidade",
       "serialNumber": "Número de série",
       "labelCode": "Código da etiqueta",
-      "recordId": "ID do registro",
+      "recordId": "ID da posição",
       "sku": "SKU",
       "sublocation": "Sublocalização",
       "stockAlert": "Alerta de estoque",
@@ -200,7 +200,7 @@
     "foundedCategories_other": "{{count}} categorias criadas",
     "labelMatch": {
       "label": "Linhas sobre estoque que já está aqui",
-      "hint": "Uma linha identifica estoque já registrado pelo ID do registro, pelo código da etiqueta, pelo SKU ou pelo código de barras ou, se não tiver nenhum, pelo nome e pela marca.",
+      "hint": "Uma linha identifica estoque já registrado pelo ID da posição, pelo código da etiqueta, pelo SKU ou pelo código de barras ou, se não tiver nenhum, pelo nome e pela marca.",
       "modes": {
         "add": "Adicionar mesmo assim",
         "skip": "Deixar como está",
@@ -209,9 +209,9 @@
       "notes": {
         "add": "Todas as linhas são adicionadas, então o estoque atual aumenta.",
         "skip": "Uma linha que identifica estoque já registrado é deixada como está. As demais são adicionadas, inclusive a que indica um local onde o produto ainda não está.",
-        "overwrite": "Uma linha que identifica estoque já registrado grava suas colunas nesse registro, inclusive a coluna de quantidade como movimento de correção."
+        "overwrite": "Uma linha que identifica estoque já registrado grava suas colunas nessa posição, inclusive a coluna de quantidade como movimento de correção."
       },
-      "noCodesInFile": "Nenhuma linha tem ID do registro, código de etiqueta, SKU ou código de barras, então as linhas só localizam estoque já registrado por nome e marca.",
+      "noCodesInFile": "Nenhuma linha tem ID da posição, código de etiqueta, SKU ou código de barras, então as linhas só localizam estoque já registrado por nome e marca.",
       "rowsInStock_one": "{{count}} de {{total}} linhas deste arquivo identifica um produto que já está em estoque. Importá-la neste modo soma a quantidade de novo.",
       "rowsInStock_many": "{{count}} linhas de {{total}} deste arquivo identificam produtos que já estão em estoque. Importá-las neste modo soma as quantidades de novo.",
       "rowsInStock_other": "{{count}} linhas de {{total}} deste arquivo identificam produtos que já estão em estoque. Importá-las neste modo soma as quantidades de novo."
@@ -229,17 +229,17 @@
         "added": "Adicionadas, sem corresponder a um produto que já existia"
       },
       "matchedBy": {
-        "record_id": "Associada a “{{product}}” por seu ID do registro.",
+        "record_id": "Associada a “{{product}}” por seu ID da posição.",
         "label_code": "Associada a “{{product}}” por seu código da etiqueta.",
         "sku": "Associada a “{{product}}” por seu SKU.",
         "barcode": "Associada a “{{product}}” por seu código de barras.",
         "name": "Associada a “{{product}}” por seu nome."
       },
-      "nameNotUsed": "O registro se chama “{{product}}”; o nome da linha não foi usado.",
+      "nameNotUsed": "A posição se chama “{{product}}”; o nome da linha não foi usado.",
       "renamed": "O nome agora é “{{name}}”.",
       "because": {
-        "new_location": "O produto ainda não tinha nenhum registro neste local.",
-        "records_written": "As linhas anteriores já tinham atualizado todos os registros deste produto, então esta foi adicionada."
+        "new_location": "O produto ainda não tinha nenhuma posição neste local.",
+        "records_written": "As linhas anteriores já tinham atualizado todas as posições deste produto, então esta foi adicionada."
       }
     },
     "grocyMove": {
