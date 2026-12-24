@@ -11,18 +11,8 @@ import { extractApiError } from "@/lib/errors";
 import { formatBytes } from "@/utils/formatters";
 import { ATTACHMENT_FILE_ACCEPT, AttachmentLink } from "@/module-sdk";
 import { useRunAttachments } from "@/modules/maker/hooks/useBatches";
+import { ownHref } from "@/modules/maker/lib/ownHref";
 import type { ProductionAttachment } from "@/modules/maker/types/maker";
-
-/** Only a path on this app's own origin is a link: `/uploads/...`. */
-function ownHref(url: string): string | null {
-  if (!url.startsWith("/")) return null;
-  try {
-    const here = window.location.origin;
-    return new URL(url, here).origin === here ? url : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The photos and files filed under a run — the filled jars, a thermometer

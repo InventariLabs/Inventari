@@ -65,12 +65,13 @@ says what the release does rather than what changed since them.
   is hidden with `hoverable:md:opacity-0` instead of `md:opacity-0`, or a
   tablet never shows it.
 - An attached file opens from its name on an asset's card, by touch and by
-  keyboard. Only a file the browser cannot show, such as a spreadsheet, says
-  **Download**, and the download arrow beside images and PDF files is gone. The
-  files of a production batch and a product's file field follow the same rule,
-  and the product's page links the file where it printed its address. Save a
-  PDF or a picture from the tab it opens in. For a module:
-  `AttachmentLink` in `@/module-sdk` is that link.
+  keyboard. Only a file the browser cannot show, such as a spreadsheet,
+  says **Download**, and the download arrow beside images and PDF files is
+  gone. The files of a production batch, on its page and on its batch
+  record, and a product's file field follow the same rule, and the
+  product's page links the file where it printed its address. Save a PDF or
+  a picture from the tab it opens in. For a module: `AttachmentLink` in
+  `@/module-sdk` is that link.
 
 ### Fixed
 

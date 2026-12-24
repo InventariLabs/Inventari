@@ -23,6 +23,8 @@ interface AttachmentLinkProps {
   /** Left out where only the address is stored: its extension decides. */
   contentType?: string;
   icon?: ReactNode;
+  /** A long name runs onto more lines instead of being cut short. */
+  wrap?: boolean;
   className?: string;
 }
 
@@ -35,6 +37,7 @@ export function AttachmentLink({
   name,
   contentType,
   icon,
+  wrap = false,
   className,
 }: AttachmentLinkProps) {
   const { t } = useTranslation("common");
@@ -54,11 +57,11 @@ export function AttachmentLink({
       )}
     >
       {icon}
-      <span className="truncate">{name}</span>
+      <span className={wrap ? "min-w-0 break-words" : "truncate"}>{name}</span>
       {downloads && (
         <>
           {" "}
-          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-normal text-on-muted">
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-normal text-on-muted print:hidden">
             <Download size={14} aria-hidden="true" />
             {t("actions.download")}
           </span>
