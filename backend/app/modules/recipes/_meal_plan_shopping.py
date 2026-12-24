@@ -332,7 +332,7 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         raise ServiceRejectionError('meal_plan_empty')
 
     # A plan that already has a list goes on: entries may have been added since, so
-    # the list gains the lines it lacks.
+    # the list gains the lines it lacks and tops up those that fall short.
     existing_list = None
     if plan.shopping_list_id is not None:
         existing_list = await shopping_lists_api.get_shopping_list_async(

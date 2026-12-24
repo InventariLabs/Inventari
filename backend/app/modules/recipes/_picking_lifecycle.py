@@ -30,8 +30,8 @@ async def terminate_session(
 ) -> None:
     """Terminate a picking session and restore all the stock it consumed.
 
-    The caller owns the commit. ``reason`` goes into each item's history and the
-    application log, never into the user's note.
+    *session* must be attached to *db*, and the caller owns the commit. ``reason`` goes
+    into each item's history and the application log, never into the user's note.
     """
     if reason not in _TERMINAL_REASONS:
         raise ServiceRejectionError('picking_terminate_reason_invalid', reason=reason)

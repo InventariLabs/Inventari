@@ -28,7 +28,8 @@ from .schemas import (
     MealPlanSchema,
 )
 
-#: The order the meals of a day are served in; DINNER precedes LUNCH alphabetically.
+#: The order the meals of a day are served in. ``MealSlot`` declares LUNCH first and
+#: DINNER sorts before LUNCH by name, so neither order will do.
 _MEAL_SLOT_ORDER = {
     MealSlot.BREAKFAST: 0,
     MealSlot.LUNCH: 1,
@@ -225,9 +226,9 @@ async def _build_daily_nutrition_async(
 
     ``coverage`` is the share of the day's non-negligible ingredients that had a value
     for the least-measured nutrient, so an ingredient with calories only does not
-    vouch for the macros. A 0 in a day not fully covered is reported as unknown: the
-    missing ingredient may be that nutrient's only source (pasta is the carbs of a
-    spaghetti dinner).
+    vouch for the macros. A 0 for a nutrient not measured on every ingredient is
+    reported as unknown: the missing ingredient may be its only source (pasta is the
+    carbs of a spaghetti dinner).
     """
     keys = ('calories_kcal', 'protein_g', 'fat_g', 'carbs_g')
     totals: dict[date, dict[str, float | None]] = {}

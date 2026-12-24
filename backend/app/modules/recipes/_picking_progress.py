@@ -78,7 +78,7 @@ async def compute_session_completion(
     multiplier: Decimal,
     uoms_by_id: dict[UUID, UomDTO] | None = None,
 ) -> bool:
-    """True when every ingredient is picked, skipped or missing."""
+    """True when every ingredient is picked in full, skipped or missing."""
     result = await db.execute(
         select(PickingSessionItem).where(PickingSessionItem.session_id == session_id)
     )
