@@ -148,6 +148,10 @@ async def validate_lines_data_async(
             )
             if not tpl:
                 raise ServiceRejectionError('product_template_not_found')
+        # Existence only: a draft edit sends its stored shelves back, and one of
+        # them may have been archived since.
+        if line.target_location_id:
+            await validate_location_async(db, org_id, line.target_location_id)
 
 
 async def validate_unit_prices_async(

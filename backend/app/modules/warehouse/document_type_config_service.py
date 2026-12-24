@@ -8,6 +8,7 @@ from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import EntityNotFoundError
 from app.core.logging import get_logger
 
+from .document_validation_service import validate_location_async
 from .models import DocumentTypeConfig
 from .schemas import DocumentTypeConfigUpdate
 
@@ -55,6 +56,9 @@ async def upsert_type_config(
     document_type: str,
     data: dict[str, Any],
 ) -> DocumentTypeConfig:
+    for field in ('default_source_location_id', 'default_target_location_id'):
+        if data.get(field) is not None:
+            await validate_location_async(db, org_id, data[field])
     await acquire_advisory_lock(db, f'type_config:{org_id}:{document_type}')
     result = await db.scalars(
         select(DocumentTypeConfig).where(

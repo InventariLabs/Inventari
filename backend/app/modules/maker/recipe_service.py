@@ -225,6 +225,12 @@ async def create_recipe(
     the same grounds as one added later, and the refusal rolls back the whole
     recipe. With neither a loss nor a yield, the yield is what the batch weighs.
     """
+    if (
+        data.batch_yield_uom_id is not None
+        and await core_api.uoms.get_async(db, data.batch_yield_uom_id, organization_id)
+        is None
+    ):
+        raise EntityNotFoundError('uom')
     await acquire_advisory_lock(
         db, bom_service.first_default_lock_key(organization_id, data.output_template_id)
     )
@@ -397,6 +403,12 @@ async def create_recipe_from_culinary(
     )
     if snapshot is None:
         raise EntityNotFoundError('maker_recipe', 'Source recipe not found')
+    if (
+        data.batch_yield_uom_id is not None
+        and await core_api.uoms.get_async(db, data.batch_yield_uom_id, organization_id)
+        is None
+    ):
+        raise EntityNotFoundError('uom')
 
     # Servings are portions, so they stand for the yield only where the output
     # is counted. For a weight or volume the caller must say what a batch makes.
@@ -494,6 +506,13 @@ async def update_recipe(
     recipe = await get_recipe(db, organization_id, recipe_id)
     if recipe is None:
         raise EntityNotFoundError('maker_recipe', f'Recipe {recipe_id} not found')
+
+    if (
+        data.batch_yield_uom_id is not None
+        and await core_api.uoms.get_async(db, data.batch_yield_uom_id, organization_id)
+        is None
+    ):
+        raise EntityNotFoundError('uom')
 
     # Read before the assignments, so the entry can carry both sides.
     before = _recipe_shape(recipe)
@@ -721,6 +740,11 @@ async def _refuse_unconvertible_unit(
             db, organization_id, child_template_id
         )
     if stock_uom_id is None:
+        if (
+            line_uom_id is not None
+            and await core_api.uoms.get_async(db, line_uom_id, organization_id) is None
+        ):
+            raise EntityNotFoundError('uom')
         return None
 
     uoms = {

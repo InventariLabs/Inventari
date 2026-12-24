@@ -333,6 +333,12 @@ async def create_product_template_async(
     opened_shelf_life_days: int | None = None,
     frozen_shelf_life_days: int | None = None,
 ) -> object:
+    from app.services.items._create import _ensure_uom_async
+
+    for unit_id in (uom_id, weight_uom_id, volume_uom_id):
+        if unit_id is not None:
+            await _ensure_uom_async(db, unit_id, org_id)
+
     if not sku:
         sku = await _generate_sku_async(db, org_id)
 

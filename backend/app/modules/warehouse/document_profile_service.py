@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from app.core.async_utils import await_if_awaitable
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.public_api import core_api
 
 from .country_tax_rules import country_requires_partner_tax_id, get_country_rule
@@ -485,6 +485,14 @@ async def update_profile(
             internal_only=True,
             active_only=True,
         )
+    if (
+        data.default_template_id is not None
+        and await core_api.templates.get_async(
+            db, org_id, data.default_template_id, module='warehouse'
+        )
+        is None
+    ):
+        raise EntityNotFoundError('template')
 
     for field in provided_fields:
         setattr(profile, field, getattr(data, field))

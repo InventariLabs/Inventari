@@ -96,8 +96,9 @@ async def _ensure_referenced_ids_are_own(
             db, update_dict['storage_location_id'], org_id
         )
 
-    if update_dict.get('uom_id'):
-        await _ensure_uom_async(db, update_dict['uom_id'], org_id)
+    for field in ('uom_id', 'weight_uom_id'):
+        if update_dict.get(field):
+            await _ensure_uom_async(db, update_dict[field], org_id)
 
 
 async def _ensure_barcode_names_one_record_async(

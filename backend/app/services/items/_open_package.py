@@ -176,6 +176,9 @@ async def _pieces_left_async(
     """
     if left_uom_id is None or left_uom_id == item.uom_id:
         return quantise(left, STOCK_PLACES)
+    from ._create import _ensure_uom_async
+
+    await _ensure_uom_async(db, left_uom_id, item.organization_id)
     card_uom = await get_uom_async(db, item.uom_id) if item.uom_id else None
     chosen = await get_uom_async(db, left_uom_id)
     ratio = (
@@ -241,7 +244,11 @@ async def use_partially_async(
             'use_partially_pack_has_no_measure', item_name=item.name
         )
 
-    chosen_unit = await get_uom_async(db, left_uom_id) if left_uom_id else None
+    chosen_unit = (
+        await get_uom_async(db, left_uom_id, item.organization_id)
+        if left_uom_id
+        else None
+    )
     left_unit = chosen_unit.symbol if chosen_unit else None
     when = datetime.now(UTC)
     already_open = is_open(item)

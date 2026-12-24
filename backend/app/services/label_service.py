@@ -287,6 +287,12 @@ class LabelService:
         rare intra-batch random collision); each attempt runs in a savepoint so
         a collision undoes only its own batch, never the caller's work.
         """
+        if user.organization_id is not None:
+            from app.services.items._create import _ensure_storage_location_async
+
+            await _ensure_storage_location_async(
+                db, request.target_location_id, user.organization_id
+            )
         last_exc: IntegrityError | None = None
         for _attempt in range(LABEL_POOL_MAX_RETRIES):
             # Serialize per-prefix code generation across concurrent requests.
