@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { floor } from "@/test/factories/occupancy";
 import {
+  childrenOf,
   hitsAt,
+  matchingNodes,
   onlyProduct,
+  parentOf,
   passesFilter,
   pathOf,
   visibleNodeIds,
@@ -105,5 +108,35 @@ describe("pathOf", () => {
   it("names the way down from the warehouse", () => {
     const byId = new Map(floor.nodes.map((n) => [n.location_id, n]));
     expect(pathOf(byId, byName("Fridge A"))).toBe("Main › Cold › Fridge A");
+  });
+});
+
+describe("matchingNodes", () => {
+  const found = (...args: Parameters<typeof matchingNodes>) =>
+    matchingNodes(...args).map((node) => node.name);
+
+  it("answers with the shelves themselves, not with what is above them", () => {
+    expect(found(floor.nodes, "full", null)).toEqual(["Fridge C"]);
+    expect(found(floor.nodes, "over", goudaHits)).toEqual(["Fridge C"]);
+    expect(found(floor.nodes, "empty", goudaHits)).toEqual([]);
+  });
+});
+
+describe("childrenOf and parentOf", () => {
+  const byId = new Map(floor.nodes.map((n) => [n.location_id, n]));
+  const inside = (id: string | null) =>
+    childrenOf(floor.nodes, byId, id).map((node) => node.name);
+
+  it("keeps the walk order of one level", () => {
+    expect(inside(null)).toEqual(["Main"]);
+    expect(inside("Main")).toEqual(["Cold", "Dry"]);
+    expect(inside("Cold")).toEqual([
+      "Fridge A",
+      "Fridge B",
+      "Fridge C",
+      "Fridge D",
+    ]);
+    expect(parentOf(byId, byName("Cold"))?.name).toBe("Main");
+    expect(parentOf(byId, byName("Main"))).toBeNull();
   });
 });

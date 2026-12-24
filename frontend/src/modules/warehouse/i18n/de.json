@@ -2270,6 +2270,14 @@
       "setLimits": "Limits dieses Lagerorts festlegen",
       "inside_one": "davon {{count}} in untergeordneten Lagerorten",
       "inside_other": "davon {{count}} in untergeordneten Lagerorten"
+    },
+    "level": {
+      "here": "Direkt hier",
+      "notFound": {
+        "title": "Lagerort nicht gefunden",
+        "description": "Er wurde vielleicht archiviert, oder die Adresse ist falsch.",
+        "action": "Alle Lagerorte anzeigen"
+      }
     }
   },
   "receive": {

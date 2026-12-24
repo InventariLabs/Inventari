@@ -16,7 +16,10 @@ describe("the warehouse module bar on screens that have no tab of their own", ()
     expect(active(pathname)).toBe("/warehouse/history");
   });
 
-  it("underlines the configuration tab on the occupancy screen", () => {
-    expect(active("/warehouse/occupancy")).toBe("/warehouse/settings");
-  });
+  it.each(["/warehouse/occupancy", "/warehouse/occupancy/shelf-1"])(
+    "underlines the configuration tab on %s",
+    (pathname) => {
+      expect(active(pathname)).toBe("/warehouse/settings");
+    },
+  );
 });

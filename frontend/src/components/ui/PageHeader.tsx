@@ -1,6 +1,6 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronLeft } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
@@ -29,6 +29,7 @@ export function PageHeader({
   subtitleOnPhone = false,
   actions,
   backTo,
+  parent,
   statusBadge,
   className = "",
 }: PageHeaderProps) {
@@ -61,6 +62,20 @@ export function PageHeader({
 
   return (
     <div className={className}>
+      {parent && (
+        <Link
+          to={parent.to}
+          onClick={(event) => {
+            event.preventDefault();
+            guardNavigate(parent.onSelect);
+          }}
+          className="-ml-1.5 inline-flex min-h-11 max-w-full items-center gap-1 pr-2 text-sm font-medium text-on-primary hover:underline"
+        >
+          <ChevronLeft size={18} aria-hidden="true" className="shrink-0" />
+          <span className="sr-only">{t("actions.back")}: </span>
+          <span className="min-w-0 break-words">{parent.label}</span>
+        </Link>
+      )}
       {/* The action bar never shrinks, so a wide set of actions would squeeze
           the title into a column of words. Let the row wrap instead: the title
           asks for the width it takes on one line, and at least 20rem, and the

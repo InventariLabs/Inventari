@@ -64,6 +64,53 @@ export function onlyProduct(cell: OccupancyCell): OccupancyEntry | null {
   return cell.entries.find((entry) => Number(entry.quantity) > 0) ?? null;
 }
 
+/** Whether a location itself, not one inside it, answers a filter and a search. */
+function matches(
+  node: OccupancyNode,
+  filter: OccupancyFilter,
+  hits: HitsByLocation,
+): boolean {
+  return (
+    node.cell !== null &&
+    passesFilter(node.cell, filter) &&
+    (!hits || hitsAt(hits, node.location_id).length > 0)
+  );
+}
+
+/**
+ * The locations that answer a filter and a search, from the whole warehouse
+ * and in walk order, without the ones above them.
+ */
+export function matchingNodes(
+  nodes: OccupancyNode[],
+  filter: OccupancyFilter,
+  hits: HitsByLocation,
+): OccupancyNode[] {
+  return nodes.filter((node) => matches(node, filter, hits));
+}
+
+/**
+ * The location a node is shown under, or null at the top. A location whose
+ * parent is not on the floor (an archived one) stands at the top as well.
+ */
+export function parentOf(
+  byId: Map<string, OccupancyNode>,
+  node: OccupancyNode,
+): OccupancyNode | null {
+  return (node.parent_id && byId.get(node.parent_id)) || null;
+}
+
+/** The locations directly inside one, or the top-level ones for null. */
+export function childrenOf(
+  nodes: OccupancyNode[],
+  byId: Map<string, OccupancyNode>,
+  parentId: string | null,
+): OccupancyNode[] {
+  return nodes.filter(
+    (node) => (parentOf(byId, node)?.location_id ?? null) === parentId,
+  );
+}
+
 /**
  * The ids a filter and a search leave on screen: a shelf that passes both,
  * and every location above it. `null` when nothing filters, which every
@@ -82,11 +129,7 @@ export function visibleNodeIds(
   const visible = new Set<string>();
   for (let i = nodes.length - 1; i >= 0; i--) {
     const node = nodes[i];
-    const passes =
-      node.cell !== null &&
-      passesFilter(node.cell, filter) &&
-      (!hits || hitsAt(hits, node.location_id).length > 0);
-    if (passes || visible.has(node.location_id)) {
+    if (matches(node, filter, hits) || visible.has(node.location_id)) {
       visible.add(node.location_id);
       if (node.parent_id) visible.add(node.parent_id);
     }

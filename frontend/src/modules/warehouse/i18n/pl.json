@@ -2444,6 +2444,14 @@
       "inside_few": "w tym {{count}} w miejscach wewnątrz",
       "inside_many": "w tym {{count}} w miejscach wewnątrz",
       "inside_other": "w tym {{count}} w miejscach wewnątrz"
+    },
+    "level": {
+      "here": "Bezpośrednio tutaj",
+      "notFound": {
+        "title": "Nie znaleziono miejsca",
+        "description": "Mogło zostać zarchiwizowane albo adres jest błędny.",
+        "action": "Pokaż wszystkie miejsca"
+      }
     }
   },
   "receive": {

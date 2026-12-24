@@ -1635,6 +1635,10 @@ useEffect(() => {
 }, [setHeader, po, partnerName, t]);
 ```
 
+A phone that goes through a tree one level at a time passes `parent` instead: a link above the title
+that names the level above (`OccupancyPage`). Give each level its own address, and let `onSelect` go
+through `useBackToScreen`, so the link and the phone's back button take the same step.
+
 ### 11.9 Settings pages
 
 A module's settings screen (the last item of its nav, §2.14a) is a page a person comes back to a few times a

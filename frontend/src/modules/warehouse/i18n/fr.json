@@ -2270,6 +2270,14 @@
       "setLimits": "Fixer les limites de cet emplacement",
       "inside_one": "dont {{count}} dans les emplacements qu’il contient",
       "inside_other": "dont {{count}} dans les emplacements qu’il contient"
+    },
+    "level": {
+      "here": "Directement ici",
+      "notFound": {
+        "title": "Emplacement introuvable",
+        "description": "Il a peut-être été archivé, ou l’adresse est erronée.",
+        "action": "Afficher tous les emplacements"
+      }
     }
   },
   "receive": {

@@ -311,10 +311,10 @@ moduleRegistry.register({
 
 **Rules:**
 - Item paths are absolute (`/equipment/assets`): the shell links to each one as written. `basePath` says which URLs the module owns; it is not a prefix.
-- An item may name `matchPaths`: route patterns of screens that belong to it although their address sits outside its `path`. An asset's card at `/equipment/:id`, its edit form and the add form at `/equipment/add` are still the assets list's tab. A path under another item's own prefix wins, so a pattern cannot take a deeper section's screens.
+- An item may name `matchPaths`: route patterns of screens that belong to it although their address sits outside its `path`. An asset's card at `/equipment/:id`, its edit form and the add form at `/equipment/add` are still the assets list's tab. A path under the prefix of another item that has a tab wins, so a pattern cannot take a deeper section's screens.
 - Every `moduleNav` item path must have a matching entry in `routes`.
 - An item may name `roles` or a `permission` (`sales:margin`): it is then listed only to a reader who has one of the roles, or holds the permission. This hides the entry and is not access control — the screen behind it is refused by the route's `readPermission`.
-- `ModuleShell` renders the page title and subtitle from `titleKey` / `subtitleKey` (the title falls back to `labelKey`); a back arrow appears when the page sets `backTo` through `useModulePageHeader()`.
+- `ModuleShell` renders the page title and subtitle from `titleKey` / `subtitleKey` (the title falls back to `labelKey`); a back arrow appears when the page sets `backTo` through `useModulePageHeader()`, and a link naming the screen one level up when it sets `parent`.
 - Never render your own `<h1>` inside page components — use `useModulePageHeader()` instead.
 - Hand the page's buttons over as `actions: <PageActions actions={[…]} />`: a list of what the page offers, with `role: "next"` on the step that is due, `role: "second"` on one more beside it and `role: "create"` on a list's create button. On a phone the first two stand in a bar at the bottom of the screen and the rest behind three dots; from `md` up each is a button. `ActionBar` is the same bar for the end of a form. An element of your own in `actions` still works, and wraps under the title on a phone. The rule is `frontend/UI_GUIDELINES.md` §11.4.
 

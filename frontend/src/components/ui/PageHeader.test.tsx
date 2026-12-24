@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { PageHeader } from "./PageHeader";
@@ -105,6 +105,48 @@ describe("PageHeader long names", () => {
     const line = screen.getByText("A much longer line under it");
     expect(line).toHaveClass("w-0", "min-w-full");
     expect(line.parentElement).toHaveClass("grow");
+  });
+});
+
+describe("PageHeader parent", () => {
+  afterEach(() => act(() => useFormGuardStore.getState().setDirtyForm(null)));
+
+  function renderParent(onSelect: () => void) {
+    render(
+      <MemoryRouter initialEntries={["/orders/42/lines"]}>
+        <PageHeader
+          title="Lines"
+          parent={{ label: "Order 42", to: "/orders/42", onSelect }}
+        />
+        <Where />
+      </MemoryRouter>,
+    );
+    return screen.getByRole("link", { name: /^Back:\s*Order 42$/ });
+  }
+
+  it("names the screen above over the title and leaves the way there to the page", async () => {
+    const onSelect = vi.fn();
+    const link = renderParent(onSelect);
+
+    expect(link).toHaveAttribute("href", "/orders/42");
+    expect(
+      link.compareDocumentPosition(screen.getByRole("heading")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await userEvent.click(link);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("where")).toHaveTextContent("/orders/42/lines");
+  });
+
+  it("asks before it leaves unsaved work", async () => {
+    const onSelect = vi.fn();
+    const link = renderParent(onSelect);
+    act(() => useFormGuardStore.getState().setDirtyForm("form"));
+
+    await userEvent.click(link);
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });
 

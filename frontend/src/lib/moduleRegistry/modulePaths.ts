@@ -48,6 +48,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/warehouse/putaway-rules",
       "/warehouse/location-settings",
       "/warehouse/occupancy",
+      "/warehouse/occupancy/:locationId",
       "/warehouse/settings",
       "/warehouse/profile",
       "/warehouse/periods",
