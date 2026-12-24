@@ -238,20 +238,26 @@ function DocumentButton({
   );
 }
 
-/** The confirmation, and a packing list for each shipment sent in packages. */
+/**
+ * The confirmation while the order stands, and a packing list for each shipment
+ * sent in packages, which stays after the rest of the order was cancelled.
+ */
 function Documents({ token, order }: { token: string; order: PageOrder }) {
   const { t } = useTranslation("order_link");
-  if (!CONFIRMED.includes(order.state)) return null;
+  const standing = CONFIRMED.includes(order.state);
+  if (!standing && order.packing_lists.length === 0) return null;
 
   return (
     <div className="col-span-2 flex flex-wrap gap-2 py-1 lg:col-span-1 lg:col-start-5 lg:row-start-1 lg:flex-col lg:py-0">
-      <DocumentButton
-        token={token}
-        orderId={order.id}
-        path="confirmation"
-        name={t("orders.confirmation")}
-        number={order.number}
-      />
+      {standing ? (
+        <DocumentButton
+          token={token}
+          orderId={order.id}
+          path="confirmation"
+          name={t("orders.confirmation")}
+          number={order.number}
+        />
+      ) : null}
       {order.packing_lists.map((packed) => (
         <DocumentButton
           key={packed.document_id}

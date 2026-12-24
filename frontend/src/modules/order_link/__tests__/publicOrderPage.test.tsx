@@ -2104,6 +2104,28 @@ describe("the documents of an order", () => {
     expect(screen.getAllByRole("button", { name: /PDF/ })).toHaveLength(3);
   });
 
+  it("keep the packing slips of what left before the rest was cancelled", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({ orders: [{ ...confirmed, state: "cancelled" }] }),
+        ),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByRole("button", { name: "Packing slip (PDF), WZ/1" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Packing slip (PDF), WZ/2" }),
+    ).toBeEnabled();
+    // The server refuses the confirmation of a cancelled order.
+    expect(
+      screen.queryByRole("button", { name: /^Confirmation/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("read the server's refusal under the button that was pressed", async () => {
     // jsdom's Blob cannot read itself; every browser's can.
     Blob.prototype.text = function (this: Blob) {

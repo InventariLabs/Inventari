@@ -12,21 +12,6 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
-### Added
-
-- The customer's page behind an Order link says from which day a product that
-  is not in stock can come: the first planned production run or open purchase
-  that nobody was promised yet. Without one it stays "on order". A confirmed
-  line that waits for goods says when they are due.
-- The customer downloads the order confirmation from their page once the order
-  is confirmed, and a packing slip for each shipment sent out in packages. A
-  note you wrote on the order stays off their copy of the confirmation.
-- The printed order confirmation carries the customer's Order link as a QR
-  code, so the paper leads back to their page. A packing slip never does,
-  because it travels with the parcel. Whoever holds the confirmation can order
-  in the customer's name. Another module adds its own block to the printout
-  with `sales_api.register_confirmation_print_block`.
-
 ### Fixed
 
 - A file you download stays available until you save the next one. It used to
@@ -2101,6 +2086,18 @@ says what the release does rather than what changed since them.
   off on the partner's page, and the module lists all of them. It works only
   on a server a customer can reach from the internet; DEPLOYMENT.md says what
   it exposes.
+- The customer's page behind an Order link says from which day a product that
+  is not in stock can come: the first planned production run or open purchase
+  that nobody was promised yet. Without one it stays "on order". A confirmed
+  line that waits for goods says when they are due.
+- The customer downloads the order confirmation from their page once the order
+  is confirmed, and a packing slip for each shipment sent out in packages. A
+  note you wrote on the order stays off their copy of the confirmation.
+- The printed order confirmation carries the customer's Order link as a QR
+  code, so the paper leads back to their page. A packing slip never does,
+  because it travels with the parcel. Whoever holds the confirmation can order
+  in the customer's name. Another module adds its own block to the printout
+  with `sales_api.register_confirmation_print_block`.
 - Order link: a customer withdrawing an order the seller just confirmed,
   refused or cancelled reads the refusal beside the order after the page
   refreshes its state, and the view shown right after sending follows the

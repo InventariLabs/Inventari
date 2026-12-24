@@ -53,7 +53,8 @@ def test_whats_next_drops_order_link_features_that_ship() -> None:
     assert section is not None
     text = ' '.join(section.group(1).split())
     assert 'private link' not in text
-    assert 'the day a product to order can come' in text
-    assert 'documents and the balance on the customer' in text
-    assert 'QR code' in text
+    assert 'Order link' not in text
+    assert 'the day a product to order can come' not in text
+    assert 'documents and the balance on the customer' not in text
+    assert 'QR code' not in text
     assert 'invoicing' in text

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import io
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -78,12 +79,16 @@ def _confirmed(
 
 
 def _pack(
-    client: TestClient, headers: dict[str, str], h: ModuleTestHelper, document_id: str
+    client: TestClient,
+    headers: dict[str, str],
+    h: ModuleTestHelper,
+    document_id: str,
+    quantity: str | None = None,
 ) -> None:
     line = h.db.scalars(
         select(DocumentLine).where(DocumentLine.document_id == UUID(document_id))
     ).one()
-    line.done_quantity = line.expected_quantity
+    line.done_quantity = Decimal(quantity) if quantity else line.expected_quantity
     h.db.commit()
     packed = client.post(
         f'{DOCUMENTS}/{document_id}/packages/pack-all', headers=headers
@@ -200,6 +205,34 @@ class TestThePackingList:
         assert shipment['number'] in _text(mine.content)
         assert 'Raspberry syrup' in _text(mine.content)
         assert _get(client, deli_token, path).status_code == 404
+
+    def test_it_stays_when_the_rest_of_the_order_is_cancelled(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        order = _confirmed(client, headers, token, syrup)
+        [shipment] = order['documents']
+        _pack(client, headers, h, shipment['document_id'], '1')
+        ship(client, headers, order, '1')
+        cancelled = client.post(
+            f'{SALES}/orders/{order["id"]}/cancel', headers=headers, json={}
+        )
+        assert cancelled.status_code == 200, cancelled.text
+
+        [listed] = read(client, token)['content']['orders']
+        assert listed['state'] == 'cancelled'
+        assert listed['packing_lists'] == [
+            {'document_id': shipment['document_id'], 'number': shipment['number']}
+        ]
+        slip = _get(
+            client, token, f'{order["id"]}/packing-lists/{shipment["document_id"]}'
+        )
+        assert slip.status_code == 200, slip.text
+        assert _get(client, token, f'{order["id"]}/confirmation').status_code == 404
 
     def test_an_order_shipped_without_packages_has_none(
         self,

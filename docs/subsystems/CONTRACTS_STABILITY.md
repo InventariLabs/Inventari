@@ -220,6 +220,8 @@ when one is missing.
 | `register_pre_post_check` | stable | stop a posting with your own rule — see `CROSS_MODULE_EXTENSION.md` Pattern 6; the check receives `DocumentToPostDTO` and refuses with `InterceptorError`, or answers `'hold'` to park the document for your module; `on_withdrawn` hears of a cancelled or deleted document |
 | `get_document_state_async` | experimental | where a document stands — its status, who confirmed it, which module holds it — as `DocumentStateDTO` |
 | `get_document_states_async` | experimental | `get_document_state_async` for many documents in one read, by id; an id that names no document of the organization is left out |
+| `packed_shipments_async` | experimental | of the documents you name, those completed in packages, by id with their numbers: the shipments a packing slip can be printed for |
+| `packing_slip_pdf_async` | experimental | the packing slip of a document as a PDF, one sheet per package, in the language you name |
 | `document_sign_off_async` | experimental | what the document profile says about signing a document off; read by the approvals module's gate |
 | `documents_sign_off_async` | experimental | `document_sign_off_async` for a page of documents in a fixed number of queries; read by the approvals module's list form of the rule |
 | `document_value_unknown_async` | experimental | whether a value limit is set and the document has no value to weigh, so a receipt without a price waits for sign-off; read by the receiving screens to say why |
@@ -320,6 +322,16 @@ until the seller confirms it. Every public method is listed here.
 |---|---|---|
 | `submit_order_async` | experimental | save an order a customer sent, priced as any order is, waiting for the seller; returns `SubmittedOrderDTO` |
 | `withdraw_order_async` | experimental | the customer takes an order back before the seller confirmed it; the order keeps that the customer ended it |
+| `customer_offer_async` | experimental | every product with a price for the customer, with its free stock and the first day more of it can come |
+| `price_basket_async` | experimental | the products and quantities priced as the order will be, before anything is saved |
+| `submitted_request_async` | experimental | what the customer sent with an order, as they sent it, whatever the seller changed since |
+| `partner_orders_async` | experimental | the customer's orders, newest first: what was asked beside what was confirmed, what is owed and by when, and the packing slips of what was sent |
+| `last_confirmed_lines_async` | experimental | the goods of the customer's latest confirmed order, to fill in the next one |
+| `customer_confirmation_pdf_async` | experimental | the confirmation of the customer's own order as a PDF, with the note they sent in place of the seller's own; refused while the seller has not confirmed the order, or once it is cancelled |
+| `customer_packing_list_pdf_async` | experimental | one of the packing slips `partner_orders_async` names, as a PDF; it stays available when the rest of the order is cancelled |
+| `add_order_history_async` | experimental | tell the order's history what your module did about it, such as a mail it sent |
+| `register_confirmation_block` | experimental | add your module's block at the end of the order confirmation e-mail |
+| `register_confirmation_print_block` | experimental | the same at the end of the printed confirmation; an offer, an order not confirmed yet and the packing slip never carry it |
 
 ## 5. Scope & limits
 
