@@ -236,7 +236,8 @@ async def verify_token_async(
 
     result = await db.execute(select(User).where(User.id == token_data.user_id))
     user = result.scalar_one_or_none()
-    if user is None:
+    # A session is a person's: an assistant has its keys and nothing else.
+    if user is None or user.is_assistant:
         raise credentials_exception
 
     # Check if user is blocked (admin/SaaS block — fail-fast with a reason)

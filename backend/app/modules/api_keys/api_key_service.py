@@ -355,6 +355,42 @@ async def list_api_keys(
     )
 
 
+async def list_keys_of_async(
+    db: AsyncSession, organization_id: UUID, user_ids: Collection[UUID]
+) -> list['ApiKey']:
+    """The active keys of these accounts, the newest first."""
+    if not user_ids:
+        return []
+    result = await db.scalars(
+        select(ApiKey)
+        .where(
+            ApiKey.organization_id == organization_id,
+            ApiKey.user_id.in_(user_ids),
+            ApiKey.is_active.is_(True),
+        )
+        .order_by(ApiKey.created_at.desc(), ApiKey.id)
+    )
+    return list(result.all())
+
+
+async def revoke_assistant_key_async(
+    db: AsyncSession, organization_id: UUID, assistant_id: UUID, key_id: UUID
+) -> 'ApiKey':
+    """Revoke the key a new one replaces: an active key of this assistant."""
+    owned = await db.scalar(
+        select(ApiKey.id).where(
+            ApiKey.id == key_id,
+            ApiKey.organization_id == organization_id,
+            ApiKey.user_id == assistant_id,
+            ApiKey.is_active.is_(True),
+        )
+    )
+    revoked = await revoke_api_key(db, organization_id, key_id) if owned else None
+    if revoked is None:
+        raise NotFoundException('api_key', get_current_lang())
+    return revoked
+
+
 async def revoke_api_key(
     db: AsyncSession, organization_id: UUID, key_id: UUID
 ) -> 'ApiKey | None':

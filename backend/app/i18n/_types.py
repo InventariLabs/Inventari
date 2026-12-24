@@ -593,6 +593,15 @@ class ErrorMessages(TypedDict):
     scan_carton_code: str
     scan_unrecognized: str
     member_not_found: str
+    assistant_not_found: str
+    assistant_name_required: str
+    assistant_level_refused: str
+    assistant_permissions_refused: str
+    assistant_holds_role: str
+    assistant_not_a_person: str
+    assistant_cannot_be_removed: str
+    approval_assistant_approver: str
+    approval_assistant_cannot_decide: str
     module_not_found: str
     notification_not_found: str
     partner_not_found: str

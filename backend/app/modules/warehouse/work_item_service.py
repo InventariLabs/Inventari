@@ -462,7 +462,9 @@ async def assemble_work_items_async(
 
     member_names = {
         member.id: member.full_name or member.email
-        for member in await core_api.users.list_org_members_async(db, org_id)
+        for member in await core_api.users.list_org_members_async(
+            db, org_id, include_assistants=True
+        )
     }
     for item in items:
         overlay = derived.get((item.source_kind, item.source_id))

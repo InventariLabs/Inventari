@@ -204,6 +204,9 @@ class TestBuildSnapshot:
             'API_KEY_PERMISSIONS',
             'API_KEY_PREFIX',
             'API_KEY_WITHHELD_PERMISSIONS',
+            # What an assistant account may hold: a value Core enforces.
+            'ASSISTANT_ALLOWED_PERMISSIONS',
+            'ASSISTANT_LEVELS',
             # The partner role sets are vocabulary a module compares a
             # partner against, not schema types — the same kind of export as
             # the stock-move enums, and deliberate for the same reason.

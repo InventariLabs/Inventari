@@ -10,6 +10,7 @@ from app.core.logging import get_logger
 from app.core.public_api import core_api
 
 from ._audit import as_reason, log_request_async, people_names_async
+from ._services_approver_validation import ensure_a_person_decides
 from ._services_notify import clear_settled_notices
 from ._services_skip import _auto_advance_self_only_stages
 from ._services_workflow import get_workflow_by_id
@@ -90,6 +91,7 @@ async def approve_stage(
     approver_id: UUID,
     notes: str | None = None,
 ) -> ApprovalRequest:
+    await ensure_a_person_decides(db, org_id, approver_id)
     # Lock the request row first to prevent concurrent cancel/approve races
     request = (
         (
@@ -218,6 +220,7 @@ async def reject_request(
     approver_id: UUID,
     notes: str | None = None,
 ) -> ApprovalRequest:
+    await ensure_a_person_decides(db, org_id, approver_id)
     # Lock the request row first to prevent concurrent cancel/reject races
     request = (
         (

@@ -437,6 +437,47 @@
       },
       "kind": "model"
     },
+    "AssistantDTO": {
+      "fields": {
+        "created_at": {
+          "required": true,
+          "type": "<class 'datetime.datetime'>"
+        },
+        "display_name": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "ignored_permissions": {
+          "required": false,
+          "type": "list[str]"
+        },
+        "is_active": {
+          "required": true,
+          "type": "<class 'bool'>"
+        },
+        "name": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "role": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "role_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "role_name": {
+          "required": false,
+          "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
     "AuditAction": {
       "kind": "enum",
       "members": [
@@ -524,6 +565,7 @@
         "MAKER_RECIPE",
         "MEAL_PLAN",
         "MODULE",
+        "ORDER_LINK",
         "ORGANIZATION",
         "ORG_MEMBER",
         "PARTNER",
@@ -1142,6 +1184,10 @@
           "required": false,
           "type": "str | None"
         },
+        "expiry_date": {
+          "required": false,
+          "type": "datetime.date | None"
+        },
         "item_id": {
           "required": true,
           "type": "<class 'uuid.UUID'>"
@@ -1149,6 +1195,10 @@
         "location_id": {
           "required": false,
           "type": "uuid.UUID | None"
+        },
+        "meta_data": {
+          "required": false,
+          "type": "dict[str, dict[str, typing.Any]] | None"
         },
         "name": {
           "required": true,
@@ -1186,6 +1236,27 @@
         "next_cursor": {
           "required": true,
           "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
+    "DemandDTO": {
+      "fields": {
+        "day": {
+          "required": true,
+          "type": "<class 'datetime.date'>"
+        },
+        "note": {
+          "required": false,
+          "type": "str | None"
+        },
+        "product_template_id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "quantity": {
+          "required": true,
+          "type": "<class 'decimal.Decimal'>"
         }
       },
       "kind": "model"
@@ -1262,6 +1333,23 @@
         "lots_only": {
           "required": false,
           "type": "<class 'bool'>"
+        }
+      },
+      "kind": "model"
+    },
+    "DocumentLineCostDTO": {
+      "fields": {
+        "cost_basis": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "currency": {
+          "required": true,
+          "type": "str | None"
+        },
+        "value": {
+          "required": true,
+          "type": "decimal.Decimal | None"
         }
       },
       "kind": "model"
@@ -1360,6 +1448,27 @@
         "uom_symbol": {
           "required": false,
           "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
+    "DocumentReturnedPayload": {
+      "fields": {
+        "document_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "document_type": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "organization_id": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "original_document_id": {
+          "required": true,
+          "type": "<class 'str'>"
         }
       },
       "kind": "model"
@@ -1479,6 +1588,10 @@
         "storage_location_id": {
           "required": false,
           "type": "uuid.UUID | None"
+        },
+        "undated": {
+          "required": false,
+          "type": "<class 'bool'>"
         }
       },
       "kind": "model"
@@ -1920,6 +2033,10 @@
           "required": false,
           "type": "datetime.date | None"
         },
+        "available_quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
         "barcode": {
           "required": false,
           "type": "str | None"
@@ -1960,6 +2077,10 @@
           "required": true,
           "type": "<class 'bool'>"
         },
+        "label_code": {
+          "required": false,
+          "type": "str | None"
+        },
         "location_id": {
           "required": true,
           "type": "<class 'uuid.UUID'>"
@@ -1971,6 +2092,10 @@
         "lot_id": {
           "required": false,
           "type": "uuid.UUID | None"
+        },
+        "lot_name": {
+          "required": false,
+          "type": "str | None"
         },
         "meta_data": {
           "required": false,
@@ -1993,6 +2118,10 @@
           "type": "decimal.Decimal | None"
         },
         "quantity": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "reserved_quantity": {
           "required": false,
           "type": "decimal.Decimal | None"
         },
@@ -2477,6 +2606,10 @@
           "required": false,
           "type": "str | None"
         },
+        "expiry_date": {
+          "required": false,
+          "type": "datetime.date | None"
+        },
         "item": {
           "required": false,
           "type": "dict[str, typing.Any] | None"
@@ -2488,6 +2621,14 @@
         "location": {
           "required": false,
           "type": "dict[str, typing.Any] | None"
+        },
+        "lot_name": {
+          "required": false,
+          "type": "str | None"
+        },
+        "lot_unclear": {
+          "required": false,
+          "type": "<class 'bool'>"
         },
         "message_key": {
           "required": false,
@@ -4347,6 +4488,10 @@
         "id": {
           "required": true,
           "type": "<class 'uuid.UUID'>"
+        },
+        "is_assistant": {
+          "required": false,
+          "type": "<class 'bool'>"
         }
       },
       "kind": "model"
@@ -5012,6 +5157,10 @@
           "required": true,
           "type": "<class 'decimal.Decimal'>"
         },
+        "reason": {
+          "required": false,
+          "type": "str | None"
+        },
         "reference_id": {
           "required": false,
           "type": "uuid.UUID | None"
@@ -5064,9 +5213,13 @@
       "kind": "enum",
       "members": [
         "ADJUSTMENT",
+        "CORRECTION",
         "DOCUMENT",
+        "IMPORT",
         "ITEM",
+        "ITEM_DELETION",
         "ITEM_HISTORY",
+        "ITEM_RESTORE",
         "LOCATION_RELOCATION",
         "MAKER_PRODUCTION",
         "OPENING_BALANCE",
@@ -5075,6 +5228,10 @@
     },
     "StockMoveRowDTO": {
       "fields": {
+        "api_key_name": {
+          "required": false,
+          "type": "str | None"
+        },
         "completed_at": {
           "required": false,
           "type": "datetime.datetime | None"
@@ -5115,6 +5272,10 @@
           "required": false,
           "type": "str | None"
         },
+        "note": {
+          "required": false,
+          "type": "str | None"
+        },
         "organization_id": {
           "required": true,
           "type": "<class 'uuid.UUID'>"
@@ -5122,6 +5283,14 @@
         "owner_id": {
           "required": false,
           "type": "uuid.UUID | None"
+        },
+        "piece_measure": {
+          "required": false,
+          "type": "decimal.Decimal | None"
+        },
+        "piece_measure_unit": {
+          "required": false,
+          "type": "str | None"
         },
         "product_name": {
           "required": false,
@@ -5135,9 +5304,17 @@
           "required": true,
           "type": "<class 'decimal.Decimal'>"
         },
+        "reason": {
+          "required": false,
+          "type": "str | None"
+        },
         "reference_id": {
           "required": false,
           "type": "uuid.UUID | None"
+        },
+        "reference_label": {
+          "required": false,
+          "type": "str | None"
         },
         "reference_type": {
           "required": false,
@@ -5168,6 +5345,10 @@
           "type": "str | None"
         },
         "to_location_path": {
+          "required": false,
+          "type": "str | None"
+        },
+        "uom_category_name": {
           "required": false,
           "type": "str | None"
         },
@@ -5254,6 +5435,10 @@
         "expiry_date": {
           "required": false,
           "type": "datetime.date | None"
+        },
+        "expiry_date_varies": {
+          "required": false,
+          "type": "<class 'bool'>"
         },
         "id": {
           "required": true,
@@ -5856,6 +6041,10 @@
           "type": "<class 'uuid.UUID'>"
         },
         "is_active": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
+        "is_assistant": {
           "required": false,
           "type": "<class 'bool'>"
         },

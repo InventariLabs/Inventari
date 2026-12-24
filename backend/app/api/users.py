@@ -36,13 +36,20 @@ async def list_users(
 async def list_org_members(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    include_assistants: bool = Query(False),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ORG_READ),
 ) -> Any:
-    """List members of the current user's organization."""
+    """List members of the current user's organization.
+
+    People only, unless ``include_assistants`` asks for the assistant accounts
+    too — for a picker that names whose submissions a rule holds.
+    """
     org_id = require_org(current_user)
-    members = await core_api.users.list_org_members_async(db, org_id)
+    members = await core_api.users.list_org_members_async(
+        db, org_id, include_assistants=include_assistants
+    )
     return PaginatedResponse.from_full_list(members, offset=offset, limit=limit)
 
 

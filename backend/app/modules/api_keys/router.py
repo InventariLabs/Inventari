@@ -26,7 +26,7 @@ from app.core.exceptions import map_service_errors
 from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
 from app.core.public_api import core_api
-from app.modules.api_keys import schemas
+from app.modules.api_keys import assistants_router, schemas
 from app.modules.api_keys.api_key_service import (
     create_api_key_async,
     list_api_keys,
@@ -53,6 +53,9 @@ router = APIRouter(
         require_permission(SystemPermission.ORG_SETTINGS_WRITE),
     ],
 )
+
+
+router.include_router(assistants_router.router, prefix='/assistants')
 
 
 def _row_id(value: object) -> UUID:
@@ -121,7 +124,7 @@ async def list_keys(
 ) -> PaginatedResponse[schemas.ApiKeyResponse]:
     keys, total = await list_api_keys(db, org_id, offset=offset, limit=limit)
     return PaginatedResponse.from_slice(
-        [schemas.ApiKeyResponse.from_orm_with_email(k) for k in keys],
+        await assistants_router.key_responses_async(db, org_id, keys),
         offset,
         limit,
         total,

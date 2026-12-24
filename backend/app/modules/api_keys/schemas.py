@@ -1,9 +1,12 @@
 """Pydantic schemas for the API Keys module."""
 
+from collections.abc import Mapping
 from datetime import datetime
 from uuid import UUID
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+
+from app.core.contracts import AssistantDTO
 
 
 class ApiKeyCreate(BaseModel):
@@ -48,15 +51,24 @@ class ApiKeyResponse(BaseModel):
     expires_at: datetime | None
     created_at: datetime
     created_by_email: str | None = None
+    #: Set for an assistant's key, which carries no list of its own:
+    #: ``permissions`` then says what the assistant may do now.
+    assistant_name: str | None = None
     permissions: list[str]
     #: Stored as ``scope_names`` (see the model).
     scopes: list[str] = Field(validation_alias=AliasChoices('scope_names', 'scopes'))
 
     @classmethod
-    def from_orm_with_email(cls, api_key: object) -> 'ApiKeyResponse':
+    def from_orm_with_email(
+        cls, api_key: object, assistant_permissions: Mapping[UUID, set[str]]
+    ) -> 'ApiKeyResponse':
         obj = cls.model_validate(api_key)
         user = getattr(api_key, 'user', None)
-        obj.created_by_email = getattr(user, 'email', None)
+        if user is not None and user.is_assistant:
+            obj.assistant_name = user.full_name
+            obj.permissions = sorted(assistant_permissions.get(user.id, ()))
+        else:
+            obj.created_by_email = getattr(user, 'email', None)
         return obj
 
 
@@ -121,3 +133,45 @@ class ApiKeyCapabilities(BaseModel):
     #: The scopes a key can be issued for; a scoped key reaches only the
     #: endpoints that guard their permissions.
     scopes: list[ApiKeyScope] = []
+
+
+class AssistantCreate(BaseModel):
+    """A new assistant: its name, what it may do, and its first key's life."""
+
+    model_config = ConfigDict(extra='forbid')
+
+    name: str = Field(..., min_length=1, max_length=200)
+    #: A built-in level an assistant may have; or ``role_id``, never both.
+    role: str | None = None
+    role_id: UUID | None = None
+    expires_at: datetime | None = None
+
+
+class AssistantUpdate(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    name: str | None = Field(None, min_length=1, max_length=200)
+    #: False switches the assistant off: its keys are refused at once.
+    is_active: bool | None = None
+
+
+class AssistantKeyCreate(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    #: Left out, the key is called after the assistant.
+    name: str | None = Field(None, min_length=1, max_length=255)
+    expires_at: datetime | None = None
+    #: An active key of this assistant, revoked as the new one is issued.
+    replaces: UUID | None = None
+
+
+class AssistantResponse(AssistantDTO):
+    #: Its active keys, the newest first; never a raw key.
+    keys: list[ApiKeyResponse] = []
+
+
+class AssistantCreatedResponse(BaseModel):
+    """Returned ONCE — ``key`` carries the raw key."""
+
+    assistant: AssistantResponse
+    key: ApiKeyCreatedResponse

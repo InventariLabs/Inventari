@@ -37,8 +37,16 @@ class UserService:
         offset: int = 0,
         limit: int | None = None,
         search: str | None = None,
+        include_assistants: bool = False,
     ) -> list[User]:
+        """The people of an organization; assistants only when asked for.
+
+        Who can be given a task, lend to or write to is a person, so that is
+        the default; a list that has to name who did something asks for both.
+        """
         query = select(User).where(User.organization_id == organization_id)
+        if not include_assistants:
+            query = query.where(User.is_assistant.is_(False))
         if only_active:
             query = query.where(User.is_active.is_(True))
         if search:
@@ -104,7 +112,7 @@ class UserService:
         db: AsyncSession, organization_id: UUID | None = None
     ) -> User | None:
         """Async variant for async callers."""
-        query = select(User)
+        query = select(User).where(User.is_assistant.is_(False))
         if organization_id is not None:
             query = query.where(User.organization_id == organization_id)
         result = await db.scalars(query.order_by(User.created_at.asc()))
@@ -147,7 +155,7 @@ class UserService:
 
     @staticmethod
     async def count_async(db: AsyncSession, organization_id: UUID | None = None) -> int:
-        query = select(func.count(User.id))
+        query = select(func.count(User.id)).where(User.is_assistant.is_(False))
         if organization_id is not None:
             query = query.where(User.organization_id == organization_id)
         result = await db.scalar(query)
@@ -163,6 +171,9 @@ class UserService:
         from sqlalchemy.orm import joinedload
 
         result = await db.execute(
-            select(User).options(joinedload(User.organization)).order_by(User.email)
+            select(User)
+            .options(joinedload(User.organization))
+            .where(User.is_assistant.is_(False))
+            .order_by(User.email)
         )
         return list(result.unique().scalars().all())

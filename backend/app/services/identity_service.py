@@ -246,7 +246,7 @@ async def user_from_refresh_cookie(
     # The organization is not needed to serve a file (its id is a column of
     # the user), so the eager load that comes with the model is skipped.
     user = await db.get(User, user_id, options=[lazyload(User.organization)])
-    if user is None or not user.is_active or user.is_blocked:
+    if user is None or not user.is_active or user.is_blocked or user.is_assistant:
         return None
     return user
 
@@ -268,6 +268,17 @@ async def _load_user_context(db: AsyncSession, current_user: User) -> UserContex
     organization = await _load_organization_dto(db, current_user)
 
     if key_permissions is not None:
+        # An assistant's keys carry no list of their own: each may do what the
+        # assistant may do at this moment, so narrowing it applies at once.
+        if current_user.is_assistant:
+            key_permissions = frozenset(
+                await permissions_service.resolve_permission_strings_async(
+                    db,
+                    user_id=current_user.id,
+                    organization_id=current_user.organization_id,
+                    base_role=current_user.role,
+                )
+            )
         # The key's own list, chosen from its creator's permissions when it
         # was issued — nothing of its owner's current grants.
         #

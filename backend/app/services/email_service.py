@@ -17,6 +17,7 @@ from app.i18n import (
     get_password_reset_email_content,
     get_registration_email_content,
 )
+from app.models.user import ASSISTANT_EMAIL_DOMAIN
 
 logger = get_logger(__name__)
 
@@ -167,6 +168,10 @@ def _send_message(cfg: SMTPConfig, msg: MIMEMultipart) -> None:
     encryption applies to all of them. An unreachable host gives up after
     fifteen seconds rather than holding the worker for the system TCP limit.
     """
+    # An assistant has no mailbox. It can still be the author of something a
+    # notice goes back to, so the one door every message passes drops it here.
+    if str(msg['To'] or '').endswith(f'@{ASSISTANT_EMAIL_DOMAIN}'):
+        return
     with _connect(cfg) as server:
         if cfg.encryption is SmtpEncryption.STARTTLS:
             server.starttls()
