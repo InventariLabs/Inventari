@@ -133,14 +133,17 @@ moduleRegistry.register({
       },
     ],
   },
+  readPermission: ["equipment:read"],
   routes: [
     {
       path: "/equipment",
       component: EquipmentDashboardPage,
     },
+    // The form asks for the write alone; a reader is told so by the page.
     {
       path: "/equipment/add",
       component: AddEquipmentPage,
+      readPermission: ["equipment:write", "equipment:read"],
     },
     {
       path: "/equipment/assets",
@@ -150,9 +153,11 @@ moduleRegistry.register({
       path: "/equipment/my",
       component: MyAssetsPage,
     },
+    // Core's own registers, opened by every key their endpoints accept.
     {
       path: "/equipment/categories",
       component: EquipmentCategoriesPage,
+      readPermission: ["equipment:read", "categories:read", "warehouse:read"],
     },
     {
       path: "/equipment/templates",
@@ -161,10 +166,12 @@ moduleRegistry.register({
     {
       path: "/equipment/locations",
       component: EquipmentLocationsPage,
+      readPermission: ["equipment:read", "locations:read", "warehouse:read"],
     },
     {
       path: "/equipment/locations/archived",
       component: ArchivedLocationsPage,
+      readPermission: ["locations:read"],
     },
     {
       path: "/equipment/campaigns",
@@ -177,14 +184,18 @@ moduleRegistry.register({
     {
       path: "/equipment/settings",
       component: EquipmentSettingsPage,
+      readPermission: ["admin:access"],
     },
+    // An asset is a product, read by either key.
     {
       path: "/equipment/:id",
       component: AssetDetailPage,
+      readPermission: ["equipment:read", "items:read"],
     },
     {
       path: "/equipment/:id/edit",
       component: AddEquipmentPage,
+      readPermission: ["equipment:write", "equipment:read"],
     },
   ],
   // Empty on purpose, and that is the rule, not an omission: a module may

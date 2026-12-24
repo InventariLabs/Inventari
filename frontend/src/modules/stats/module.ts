@@ -21,6 +21,7 @@ moduleRegistry.register({
       component: StatsModuleSettingsPage,
     },
   ],
+  readPermission: ["stats:read"],
   routes: [
     { path: "/inventory/stats", component: StatsPage, shell: "inventory" },
     {

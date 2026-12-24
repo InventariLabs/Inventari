@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
@@ -16,6 +16,7 @@ import { ActionFooter } from "@/modules/warehouse/components/actions/ActionFoote
 import { WorkspaceFormExtra } from "@/modules/warehouse/components/WorkspaceFormSlots";
 import { LocationField } from "@/modules/warehouse/components/LocationField";
 import { ActionLines } from "@/modules/warehouse/components/actions/ActionLines";
+import type { LineEntryHandle } from "@/modules/warehouse/components/actions/PhoneLineByLine";
 import { PostedActionResult } from "@/modules/warehouse/components/actions/PostedActionResult";
 import {
   useActionDraft,
@@ -134,6 +135,7 @@ function IssueForm({
   const { t } = useTranslation("warehouse");
   const draft = useActionDraft("OUT");
   const { workspace, errors } = draft;
+  const entry = useRef<LineEntryHandle>(null);
   const purpose = purposeOf(workspace.docType);
 
   return (
@@ -208,6 +210,7 @@ function IssueForm({
         <ActionLines
           draft={draft}
           phone={phone}
+          entry={entry}
           extendedAs="issue"
           onLocationScanned={(id, name) => {
             workspace.setSourceLocationId(id);
@@ -221,6 +224,7 @@ function IssueForm({
       </section>
 
       <ActionFooter
+        entry={phone ? entry : undefined}
         count={draft.lineCount}
         error={draft.postError}
         errorFix={draft.postErrorFix}

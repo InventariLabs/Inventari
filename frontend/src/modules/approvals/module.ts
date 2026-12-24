@@ -54,6 +54,8 @@ moduleRegistry.register({
       },
     ],
   },
+  // A member without `approvals:read` still finds their own requests here.
+  readPermission: [],
   routes: [
     { path: "/approvals", component: ApprovalsDashboard },
     { path: "/approvals/workflows", component: WorkflowSettingsPage },

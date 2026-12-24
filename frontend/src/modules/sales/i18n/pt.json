@@ -622,9 +622,7 @@
     "orders_other": "{{count}} pedidos",
     "footnote": "A margem de um cliente calcula-se sobre mercadoria de custo conhecido; os serviços não a aumentam.",
     "empty": "Nada foi expedido neste período",
-    "emptyHint": "As vendas aparecem aqui quando uma entrega de um pedido é concluída.",
-    "noAccess": "Não tem acesso à margem",
-    "noAccessHint": "Este relatório exige a permissão de ver custo e margem. Peça-a a um administrador da sua organização."
+    "emptyHint": "As vendas aparecem aqui quando uma entrega de um pedido é concluída."
   },
   "held": {
     "title": "Mercadoria no parceiro",

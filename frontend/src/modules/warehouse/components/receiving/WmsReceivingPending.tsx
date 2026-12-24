@@ -33,6 +33,8 @@ import WmsShortReceiveDialog from "./WmsShortReceiveDialog";
 import WmsCartonSheet from "./WmsCartonSheet";
 import { announceScanResult, receivingRefusal } from "./announceScanResult";
 import {
+  readCardCounts,
+  rememberOpenedCounts,
   rememberPendingCamera,
   rememberPendingFirstCount,
   rememberPendingScan,
@@ -317,6 +319,11 @@ export default function WmsReceivingPending({
       return false;
     }
     remember(documentId);
+    const counts = readCardCounts(session.id);
+    rememberOpenedCounts(
+      documentId,
+      lines.map((line) => counts[line.key] ?? null),
+    );
     if (cameraOpen.current) rememberPendingCamera(documentId, lastScan.current);
     navigate(`/warehouse/documents/${documentId}#receive`, { replace: true });
     return true;

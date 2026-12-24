@@ -182,7 +182,7 @@
       "purchasePrice": "Cena zakupu za jednostkę",
       "serialNumber": "Numer seryjny",
       "labelCode": "Kod etykiety",
-      "recordId": "Identyfikator rekordu",
+      "recordId": "Identyfikator pozycji",
       "sku": "SKU",
       "sublocation": "Miejsce podrzędne",
       "stockAlert": "Alert stanu",
@@ -215,7 +215,7 @@
     "foundedCategories_other": "Utworzono {{count}} kategorii",
     "labelMatch": {
       "label": "Wiersze o stanie, który już tu jest",
-      "hint": "Wiersz wskazuje istniejący stan identyfikatorem rekordu, kodem etykiety, SKU albo kodem kreskowym, a gdy żadnego nie ma — nazwą i marką.",
+      "hint": "Wiersz wskazuje istniejący stan identyfikatorem pozycji, kodem etykiety, SKU albo kodem kreskowym, a gdy żadnego nie ma — nazwą i marką.",
       "modes": {
         "add": "Dodaj mimo to",
         "skip": "Zostaw bez zmian",
@@ -224,9 +224,9 @@
       "notes": {
         "add": "Każdy wiersz zostaje dodany, więc istniejące stany rosną.",
         "skip": "Wiersz wskazujący istniejący stan jest pomijany. Pozostałe są dodawane, także wiersz z miejscem, w którym produktu jeszcze nie ma.",
-        "overwrite": "Wiersz wskazujący istniejący stan nadpisuje swoimi kolumnami ten zapis, a kolumną ilości ustawia jego stan ruchem korekty magazynowej."
+        "overwrite": "Wiersz wskazujący istniejący stan nadpisuje swoimi kolumnami tę pozycję, a kolumną ilości ustawia jej stan ruchem korekty magazynowej."
       },
-      "noCodesInFile": "Żaden wiersz nie ma identyfikatora rekordu, kodu etykiety, SKU ani kodu kreskowego, więc wiersze dopasują się do istniejącego stanu tylko po nazwie i marce.",
+      "noCodesInFile": "Żaden wiersz nie ma identyfikatora pozycji, kodu etykiety, SKU ani kodu kreskowego, więc wiersze dopasują się do istniejącego stanu tylko po nazwie i marce.",
       "rowsInStock_one": "Wiersz tego pliku wskazujący istniejący stan: {{count}} z {{total}}. Import w tym trybie doda ilość jeszcze raz.",
       "rowsInStock_few": "Wiersze tego pliku wskazujące istniejący stan: {{count}} z {{total}}. Import w tym trybie doda ilości jeszcze raz.",
       "rowsInStock_many": "Wiersze tego pliku wskazujące istniejący stan: {{count}} z {{total}}. Import w tym trybie doda ilości jeszcze raz.",
@@ -249,17 +249,17 @@
         "added": "Dodane, bez dopasowania do produktu, który już był"
       },
       "matchedBy": {
-        "record_id": "Dopasowany do „{{product}}” po identyfikatorze rekordu.",
+        "record_id": "Dopasowany do „{{product}}” po identyfikatorze pozycji.",
         "label_code": "Dopasowany do „{{product}}” po kodzie etykiety.",
         "sku": "Dopasowany do „{{product}}” po SKU.",
         "barcode": "Dopasowany do „{{product}}” po kodzie kreskowym.",
         "name": "Dopasowany do „{{product}}” po nazwie."
       },
-      "nameNotUsed": "Rekord nosi nazwę „{{product}}”; nazwa z wiersza nie została użyta.",
+      "nameNotUsed": "Pozycja nosi nazwę „{{product}}”; nazwa z wiersza nie została użyta.",
       "renamed": "Nazwa to teraz „{{name}}”.",
       "because": {
         "new_location": "Tego produktu nie było jeszcze w tym miejscu.",
-        "records_written": "Wcześniejsze wiersze zaktualizowały już wszystkie rekordy tego produktu, więc ten został dodany."
+        "records_written": "Wcześniejsze wiersze zaktualizowały już wszystkie pozycje tego produktu, więc ten został dodany."
       }
     },
     "grocyMove": {

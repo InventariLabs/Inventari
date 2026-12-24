@@ -3,7 +3,7 @@
   "info": {
     "title": "Inventari API",
     "description": "Home Inventory Management API",
-    "version": "0.14.0"
+    "version": "0.15.0"
   },
   "paths": {
     "/": {
@@ -8839,7 +8839,7 @@
           "Items"
         ],
         "summary": "Import Items",
-        "description": "Imports items based on mapping.\n\n``on_label_match`` says what a row does when its Record ID, Label Code,\nSKU or barcode \u2014 or, without one, its name and brand \u2014 names stock the\norganization already has: overwrite that record (the default), skip the\nrow, or add it anyway. Overwrite also sets the quantity column through a\nstock correction movement.\n\nA sheet whose mapping names no quantity column (nor a ``stock_at:<place>``\ncolumn per location) adds products without stock; ``count_as_one`` asks\nfor a record of one per row instead. ``location_slash`` says whether a\n\"/\" in a location cell divides the levels of a path or belongs to the name.\n\nA sheet of more than ``INLINE_ROW_LIMIT`` rows takes minutes, longer than\na browser or a proxy waits, so it is answered at once with ``202`` and a\njob (:class:`ItemImportJobResponse`) that is read at\n``GET /items/import/jobs/{id}``. A shorter one is imported inside the\nrequest and answered with its result.",
+        "description": "Imports items based on mapping.\n\n``on_label_match`` says what a row does when its Position ID, Label Code,\nSKU or barcode \u2014 or, without one, its name and brand \u2014 names stock the\norganization already has: overwrite that record (the default), skip the\nrow, or add it anyway. Overwrite also sets the quantity column through a\nstock correction movement.\n\nA sheet whose mapping names no quantity column (nor a ``stock_at:<place>``\ncolumn per location) adds products without stock; ``count_as_one`` asks\nfor a record of one per row instead. ``location_slash`` says whether a\n\"/\" in a location cell divides the levels of a path or belongs to the name.\n\nA sheet of more than ``INLINE_ROW_LIMIT`` rows takes minutes, longer than\na browser or a proxy waits, so it is answered at once with ``202`` and a\njob (:class:`ItemImportJobResponse`) that is read at\n``GET /items/import/jobs/{id}``. A shorter one is imported inside the\nrequest and answered with its result.",
         "operationId": "import_items_api_v1_items_import_post",
         "requestBody": {
           "content": {

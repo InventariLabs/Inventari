@@ -37,3 +37,33 @@ export function useCanWrite(moduleName: string): boolean {
 export function useCanManage(moduleName: string): boolean {
   return useHasPermission(`${moduleName}:manage`);
 }
+
+/**
+ * True when the account may add a product. A product is filed in a location,
+ * so the write alone is not enough: the form also needs one of the keys that
+ * open the list of locations (`GET /locations`).
+ */
+export function useCanAddProduct(): boolean {
+  const canWrite = useCanWrite("items");
+  const readsLocations = useHasPermission("locations:read");
+  const readsWarehouse = useHasPermission("warehouse:read");
+  const readsEquipment = useHasPermission("equipment:read");
+  return canWrite && (readsLocations || readsWarehouse || readsEquipment);
+}
+
+/**
+ * True when the account may add an asset. Its form requires a location and a
+ * category, so it also needs the keys that open both lists: the equipment or
+ * the warehouse read opens the two, the lists' own keys one each.
+ */
+export function useCanAddEquipment(): boolean {
+  const canWrite = useCanWrite("equipment");
+  const readsEquipment = useHasPermission("equipment:read");
+  const readsWarehouse = useHasPermission("warehouse:read");
+  const readsLocations = useHasPermission("locations:read");
+  const readsCategories = useHasPermission("categories:read");
+  return (
+    canWrite &&
+    (readsEquipment || readsWarehouse || (readsLocations && readsCategories))
+  );
+}

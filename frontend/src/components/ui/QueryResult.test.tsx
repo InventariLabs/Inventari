@@ -195,8 +195,15 @@ describe("QueryResult", () => {
       isAxiosError: true,
       response: { status: 403 },
     });
-    render(<QueryError error={refused} onRetry={() => {}} />);
+    render(
+      <QueryError
+        error={refused}
+        title="Could not load your equipment"
+        onRetry={() => {}}
+      />,
+    );
 
+    expect(screen.queryByText(/Could not load/)).not.toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
       "You do not have access to this",
     );

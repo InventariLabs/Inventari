@@ -81,7 +81,7 @@ class TestTheExportSaysWhatComesBack:
         # The note must not promise that nothing is refused. Measured in the
         # app, a row whose serial number matches is refused (the serial is
         # not a matching key; uniqueness refuses it), and so is a barcode
-        # worn by a live record of a different product. A Read me that
+        # worn by a live position of a different product. A Read me that
         # overclaims is the defect this sheet exists to prevent, in the
         # other direction.
         sheets = await _workbook(
@@ -93,11 +93,11 @@ class TestTheExportSaysWhatComesBack:
         # format leaves as NaN once pandas reads it back.
         note = sheets['Read me'].iloc[-1]['Note']
         assert 'nothing is refused' not in note
-        assert 'serial number is already on a record' in note
-        assert 'worn by a live record of a different product' in note
+        assert 'serial number is already on a position' in note
+        assert 'worn by a live position of a different product' in note
         # A barcode on the product itself is no refusal: the row joins it.
         assert 'names that product whatever name the row gives' in note
-        assert 'location where the product has no record yet' in note
+        assert 'location where the product has no position yet' in note
 
     async def test_the_search_narrows_the_sheet_like_the_list(
         self,

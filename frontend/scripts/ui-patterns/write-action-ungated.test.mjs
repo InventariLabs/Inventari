@@ -67,6 +67,85 @@ describe("write-action-ungated", () => {
     expect(findings).toEqual(["modules/things/pages/ThingsPage.tsx"]);
   });
 
+  const ROUTE = `{ path: "/things", component: ThingsPage }`;
+  const keyed = (keys) =>
+    `{ path: "/things", component: ThingsPage, readPermission: ${keys} }`;
+  const moduleFile = (declarations, routes = ROUTE) => ({
+    path: "modules/things/module.ts",
+    text: `const ThingsPage = lazy(() => import("./pages/ThingsPage"));
+      const OtherPage = lazy(() => import("./pages/OtherPage"));
+      moduleRegistry.register({
+        name: "things",
+        launcher: { icon: Box },
+        ${declarations}
+        routes: [${routes}, { path: "/other", component: OtherPage }],
+      });`,
+  });
+
+  it.each([
+    ["its module's write key", `readPermission: ["things:manage"],`, ROUTE],
+    [
+      "a write key of its own in a module every role may read",
+      `readPermission: ["things:read"],`,
+      keyed(`["things:write"]`),
+    ],
+  ])(
+    "leaves a page the route tree opens only with %s",
+    (_, declarations, route) => {
+      const { considered, findings } = writeActionUngated.run([
+        page(WRITES),
+        moduleFile(declarations, route),
+      ]);
+
+      expect(findings).toEqual([]);
+      expect(considered).toBe(1);
+    },
+  );
+
+  const MANAGE = `readPermission: ["things:manage"],`;
+  it.each([
+    ["the module's read key", `readPermission: ["things:read"],`, ROUTE],
+    [
+      "either of the module's keys",
+      `readPermission: ["things:manage", "things:read"],`,
+      ROUTE,
+    ],
+    ["no key", `readPermission: [],`, ROUTE],
+    ["no declaration", "", ROUTE],
+    [
+      "no declaration, beside a route that names the write key",
+      "",
+      `{ path: "/x", component: XPage, readPermission: ["things:manage"] }, ${ROUTE}`,
+    ],
+    ["a key only a comment names", `// ${MANAGE}\n`, ROUTE],
+    ["an empty list of its own", MANAGE, keyed("[]")],
+    ["a read key of its own", MANAGE, keyed(`["things:read"]`)],
+    ["a list this rule cannot read", MANAGE, keyed("KEYS")],
+    ["a constant among the keys", MANAGE, keyed(`["things:manage", READ]`)],
+    [
+      "a second route open to everybody",
+      MANAGE,
+      `${ROUTE}, { path: "/all", component: ThingsPage, readPermission: [] }`,
+    ],
+    [
+      "a slot as well",
+      `${MANAGE} slots: [{ name: "tab", component: slotComponent(ThingsPage) }],`,
+      ROUTE,
+    ],
+    [
+      "a settings section as well",
+      `${MANAGE} settingsSections: [{ path: "things", component: ThingsPage }],`,
+      ROUTE,
+    ],
+  ])("still reports a page opened by %s", (_, declarations, routes) => {
+    const { findings } = writeActionUngated.run([
+      page(WRITES),
+      moduleFile(declarations, routes),
+    ]);
+
+    expect(findings).toEqual(["modules/things/pages/ThingsPage.tsx"]);
+  });
+
   it("follows a write the page makes through its module's hook", () => {
     const files = [
       page(`import { useQuickAdd } from "@/modules/things/hooks/useQuickAdd";

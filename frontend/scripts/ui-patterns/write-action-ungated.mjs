@@ -342,6 +342,87 @@ function publicPages(files) {
 }
 
 /**
+ * The pages the route tree mounts only for an account that may write.
+ *
+ * A route that opens with write keys alone — `order_link:manage` both reads
+ * the links and issues them — has asked before the page exists, and a hook
+ * inside the page could only repeat an answer already given. The keys are the
+ * route's own, or its module's where it names none, as the route tree reads
+ * them. A page is excused only where every mention of it is such a route: a
+ * slot, a settings section or a second route with a lesser key is a door this
+ * answer does not stand in.
+ */
+function pagesBehindWriteKey(files) {
+  const pages = new Set();
+  for (const file of files) {
+    const module = file.path.match(/^(modules\/[^/]+)\/module\.ts$/)?.[1];
+    if (!module) continue;
+    const text = withoutComments(file.text);
+    const routesAt = text.search(/\broutes:\s*\[/);
+    if (routesAt === -1) continue;
+    const inherited = readKeys(ownText(text, routesAt)) ?? [];
+
+    const writersOnly = (at) => {
+      if (!/\bcomponent:\s*$/.test(text.slice(0, at))) return false;
+      const route = ownText(text, at);
+      if (!/\bpath:\s*"\//.test(route) || route.includes("...")) return false;
+      const keys = readKeys(route) ?? inherited;
+      return (
+        keys.length > 0 &&
+        keys.every((key) => /^["'][\w-]+:(?:write|manage)["']$/.test(key))
+      );
+    };
+    for (const page of text.matchAll(LAZY_PAGE)) {
+      const [declaration, name, path] = page;
+      const mentions = [...text.matchAll(new RegExp(`\\b${name}\\b`, "g"))]
+        .map((mention) => mention.index)
+        .filter(
+          (at) => at < page.index || at >= page.index + declaration.length,
+        );
+      if (mentions.length > 0 && mentions.every(writersOnly))
+        pages.add(`${module}/${path}.tsx`);
+    }
+  }
+  return pages;
+}
+
+/** `const ThingsPage = lazy(() => import("./pages/ThingsPage"))`. */
+const LAZY_PAGE =
+  /\bconst\s+(\w+)\s*=\s*lazy\(\s*\(\)\s*=>\s*import\(\s*"\.\/([^"]+)"/g;
+
+/** The object literal around `at`, without the objects nested inside it. */
+function ownText(text, at) {
+  let start = at;
+  for (let depth = 0; start > 0;) {
+    start--;
+    if (text[start] === "}") depth++;
+    else if (text[start] === "{" && depth-- === 0) break;
+  }
+  let own = "";
+  for (let i = start, depth = 0; i < text.length; i++) {
+    if (text[i] === "}" && --depth === 0) break;
+    if (depth === 1) own += text[i];
+    if (text[i] === "{") depth++;
+  }
+  return own;
+}
+
+/**
+ * The entries of an object's `readPermission`, quotes included; `null` where
+ * it has none. A value this does not read — a constant, a call — comes back
+ * as an entry that is no key, never as an absent one.
+ */
+function readKeys(object) {
+  if (!/\breadPermission\b/.test(object)) return null;
+  const list = object.match(/\breadPermission:\s*\[([^\]]*)\]/)?.[1];
+  if (list === undefined) return ["unread"];
+  return list
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+/**
  * The controls of a component that hand the click to the page above it.
  *
  * `<Button onClick={onEdit}>` carries the write in a prop: the file has no
@@ -554,6 +635,7 @@ export default {
 
   run(files) {
     const unauthenticated = publicPages(files);
+    const behindWriteKey = pagesBehindWriteKey(files);
 
     const hooks = writingHooks(files);
     const byPath = new Map(files.map((file) => [file.path, file]));
@@ -573,6 +655,7 @@ export default {
 
     const findings = considered
       .filter((file) => {
+        if (behindWriteKey.has(file.path)) return false;
         const text = withoutComments(file.text);
         // A fragment navigation is excused only by evidence that can gate a
         // control; the read-only notice beside it explains the screen.

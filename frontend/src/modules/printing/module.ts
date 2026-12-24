@@ -24,6 +24,9 @@ moduleRegistry.register({
     icon: Printer,
     hidden: true,
   },
+  // A printed label's address is answered on its own screen, refusal included,
+  // with a way back for a reader who came from a camera.
+  readPermission: [],
   routes: [{ path: "/labels/scan/:code", component: LabelScanPage }],
   slots: [
     {

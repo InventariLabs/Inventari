@@ -261,7 +261,7 @@ export default function AssetDetailPage() {
 
   return (
     <div className="space-y-6">
-      <ReadOnlyNotice module="equipment" />
+      <ReadOnlyNotice module="equipment" permission="equipment:write" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <Tabs defaultValue={initialTab}>
         <TabsList className="w-full mb-5">

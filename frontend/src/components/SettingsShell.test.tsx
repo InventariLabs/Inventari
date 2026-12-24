@@ -82,7 +82,7 @@ describe("SettingsShell access", () => {
 
       expect(screen.queryByText("audit log body")).not.toBeInTheDocument();
       expect(
-        screen.getByText("This settings screen is for administrators"),
+        screen.getByText(/needs the permission “Administration”/),
       ).toBeInTheDocument();
     },
   );
@@ -92,7 +92,7 @@ describe("SettingsShell access", () => {
 
     expect(screen.queryByText("module settings body")).not.toBeInTheDocument();
     expect(
-      screen.getByText("This settings screen is for administrators"),
+      screen.getByText(/needs the permission “Administration”/),
     ).toBeInTheDocument();
   });
 
@@ -166,13 +166,9 @@ describe("SettingsShell access", () => {
     renderAt("/settings/ai", "manager", ["admin:access"]);
 
     expect(screen.queryByText("ai connections body")).not.toBeInTheDocument();
-    // The role is an administrator's; telling it the screen is for
-    // administrators contradicts the gate. The sentence names the key.
+    // The role holds the administration key, so the sentence names the other.
     expect(
-      screen.queryByText("This settings screen is for administrators"),
-    ).toBeNull();
-    expect(
-      screen.getByText("Your role does not open this settings screen"),
+      screen.getByText("You do not have access to this"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/“Change organization settings”/),
@@ -188,7 +184,7 @@ describe("SettingsShell access", () => {
 
     expect(screen.queryByText("roles body")).not.toBeInTheDocument();
     expect(
-      screen.getByText("Your role does not open this settings screen"),
+      screen.getByText("You do not have access to this"),
     ).toBeInTheDocument();
     expect(screen.getByText(/“System configuration”/)).toBeInTheDocument();
   });

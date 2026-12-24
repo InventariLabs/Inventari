@@ -13,7 +13,7 @@
     "barcode": "Kod kreskowy",
     "serialNumber": "Numer seryjny",
     "labelCode": "Kod etykiety",
-    "recordId": "Identyfikator rekordu",
+    "recordId": "Identyfikator pozycji",
     "brand": "Marka",
     "sku": "SKU",
     "stockAlert": "Alert stanu",
@@ -38,10 +38,10 @@
     "goesInto": "trafia do pola „{column}”",
     "currencyNote": "obowiązuje waluta organizacji",
     "labelCodeNote": "przy nadpisywaniu wskazuje produkt, którego dotyczy wiersz; poza tym pomijany, a nowy produkt dostaje własny kod",
-    "recordIdNote": "wskazuje rekord stanu, którego dotyczy wiersz, także po zmianie jego nazwy, marki lub miejsca; wiersz z nieznanym identyfikatorem jest dopasowywany po pozostałych kolumnach",
+    "recordIdNote": "wskazuje pozycję, której dotyczy wiersz, także po zmianie jej nazwy, marki lub miejsca; wiersz z nieznanym identyfikatorem jest dopasowywany po pozostałych kolumnach",
     "packageSizeNote": "ile mieści jedno pełne opakowanie; napoczęte opakowanie jest zapisane w jego wadze lub objętości",
     "ignoredNote": "informacja dla czytającego; import ją pomija",
-    "overwriteNote": "Import domyślnie nadpisuje pasujące rekordy: wiersz wskazujący rekord identyfikatorem rekordu, kodem etykiety, SKU lub kodem kreskowym, a gdy nie ma żadnego z nich — produkt nazwą i marką, zapisuje swoje kolumny w tym rekordzie, a kolumnę z ilością jako ruch korygujący stan. „Zostaw bez zmian” pomija dopasowane wiersze, ale dodaje wiersz, który przez SKU, kod kreskowy lub nazwę wskazuje miejsce, gdzie produkt nie ma jeszcze rekordu; „Dodaj mimo to” dodaje każdy wiersz, a ekran ostrzega, ile wierszy dołoży stan, który już tu jest. Kod kreskowy produktu wskazuje ten produkt niezależnie od nazwy w wierszu: dodawany wiersz trafia pod ten produkt i przyjmuje jego nazwę, a wynik wymienia każdy wiersz i to, co się z nim stało. Wiersz, który do niczego nie pasuje, staje się nowym produktem, a wiersz produktu, którego wszystkie rekordy zajęły wcześniejsze wiersze — nowym rekordem tego produktu. Wiersz z numerem seryjnym, który ma już inny rekord, jest odrzucany, tak samo jak wiersz z kodem kreskowym, którego nie nosi żaden produkt, ale nosi go istniejący rekord innego produktu."
+    "overwriteNote": "Import domyślnie nadpisuje pasujące pozycje: wiersz wskazujący pozycję identyfikatorem pozycji, kodem etykiety, SKU lub kodem kreskowym, a gdy nie ma żadnego z nich — produkt nazwą i marką, zapisuje swoje kolumny w tej pozycji, a kolumnę z ilością jako ruch korygujący stan. „Zostaw bez zmian” pomija dopasowane wiersze, ale dodaje wiersz, który przez SKU, kod kreskowy lub nazwę wskazuje miejsce, gdzie produkt nie ma jeszcze pozycji; „Dodaj mimo to” dodaje każdy wiersz, a ekran ostrzega, ile wierszy dołoży stan, który już tu jest. Kod kreskowy produktu wskazuje ten produkt niezależnie od nazwy w wierszu: dodawany wiersz trafia pod ten produkt i przyjmuje jego nazwę, a wynik wymienia każdy wiersz i to, co się z nim stało. Wiersz, który do niczego nie pasuje, staje się nowym produktem, a wiersz produktu, którego wszystkie pozycje zajęły wcześniejsze wiersze — nową pozycją tego produktu. Wiersz z numerem seryjnym, który ma już inna pozycja, jest odrzucany, tak samo jak wiersz z kodem kreskowym, którego nie nosi żaden produkt, ale nosi go istniejąca pozycja innego produktu."
   },
   "categories": {
     "pork": "Wieprzowina",

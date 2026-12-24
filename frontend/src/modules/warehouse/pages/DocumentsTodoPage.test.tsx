@@ -58,6 +58,7 @@ vi.mock("@/hooks/useModulePageHeader", () => ({
 const storageTree = vi.hoisted(() => ({
   data: [] as Array<{ id: string; name: string }>,
   failed: false,
+  error: null as unknown,
   asked: [] as unknown[][],
 }));
 
@@ -67,6 +68,7 @@ vi.mock("@/hooks/queries/useStoragesTree", () => ({
     {
       data: storageTree.data,
       isError: storageTree.failed,
+      error: storageTree.error,
     }
   ),
 }));
@@ -280,6 +282,7 @@ describe("DocumentsTodoPage", () => {
     formStub.props = null;
     storageTree.data = [];
     storageTree.failed = false;
+    storageTree.error = null;
     feedAnswer();
     viewport({ phone: false });
     useAuthStore.setState({ user: { id: "user-me" } as never });
@@ -758,6 +761,52 @@ describe("DocumentsTodoPage", () => {
     render(<>{actions}</>);
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Locations could not be loaded.",
+    );
+  });
+
+  it("does not call a refused read of the locations a failure", () => {
+    answer(queue([task()]));
+    storageTree.failed = true;
+    storageTree.error = Object.assign(new Error("no"), {
+      isAxiosError: true,
+      response: { status: 403 },
+    });
+    render(<DocumentsTodoPage />);
+
+    const lastHeader = headerStub.setHeader.mock.calls.at(-1)?.[0];
+    expect(lastHeader?.actions).toBeUndefined();
+  });
+
+  it("takes the warehouse choice back when access to the locations is lost", async () => {
+    answer(queue([task()]));
+    storageTree.data = [
+      { id: "w-main", name: "Main Warehouse" },
+      { id: "w-north", name: "North Warehouse" },
+    ];
+    const { rerender } = render(<DocumentsTodoPage />);
+    const actions = headerStub.setHeader.mock.calls.at(-1)?.[0]?.actions;
+    render(<>{actions}</>);
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Location" }),
+      "w-north",
+    );
+    expect(todoHooks.useDocumentsTodo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ locationId: "w-north" }),
+    );
+
+    // The last answer stays in the cache behind a refused refetch.
+    storageTree.failed = true;
+    storageTree.error = Object.assign(new Error("no"), {
+      isAxiosError: true,
+      response: { status: 403 },
+    });
+    rerender(<DocumentsTodoPage />);
+
+    expect(
+      headerStub.setHeader.mock.calls.at(-1)?.[0]?.actions,
+    ).toBeUndefined();
+    expect(todoHooks.useDocumentsTodo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ locationId: undefined }),
     );
   });
 

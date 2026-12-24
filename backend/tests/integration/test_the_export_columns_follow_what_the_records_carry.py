@@ -38,7 +38,7 @@ ALWAYS = [
     'Barcode',
     'Serial Number',
     'Label Code',
-    'Record ID',
+    'Position ID',
     'Brand',
 ]
 

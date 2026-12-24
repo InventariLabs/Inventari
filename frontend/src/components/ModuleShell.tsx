@@ -155,6 +155,11 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
     [sortedItems, location.pathname],
   );
 
+  // What a page that never mounted is called: the tab it belongs to, which
+  // `exactItem` misses for a nested screen and for a tab the role is not shown.
+  const section =
+    sortedItems.find((item) => item.path === activeItem?.path) ?? activeItem;
+
   if (!moduleNav) {
     return <Outlet />;
   }
@@ -240,7 +245,9 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         )}
       >
         <Suspense fallback={<LoadingSpinner />}>
-          <Outlet />
+          <Outlet
+            context={section && tDyn(section.titleKey ?? section.labelKey)}
+          />
         </Suspense>
       </div>
 

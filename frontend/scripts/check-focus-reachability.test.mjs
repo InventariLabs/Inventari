@@ -15,6 +15,7 @@ import {
   diffBaseline,
   findingKey,
   matchPrefix,
+  ownerRoutesIn,
   parseCoreSectionPrefixes,
   parseStandalone,
   sliceBlock,
@@ -127,6 +128,32 @@ moduleRegistry.register({
     expect(
       parseStandalone(MODULE.replace('["items"]', "[]")).keepCoreNav,
     ).toEqual([]);
+  });
+});
+
+describe("ownerRoutesIn", () => {
+  it("reads every route after the index one, whatever comments stand between", () => {
+    const source = `moduleRegistry.register({
+  moduleNav: { basePath: "/inventory" },
+  routes: [
+    { path: "/inventory", component: Dashboard, index: true },
+    // The import opens here.
+    { path: "/inventory/items", component: ItemsPage },
+    /* Two keys open it. */
+    {
+      path: "/inventory/items/archived",
+      component: ArchivedItemsPage,
+      readPermission: ["items:read", "equipment:read"],
+    },
+    // { path: "/inventory/gone", component: GonePage },
+  ],
+});`;
+
+    expect(ownerRoutesIn(source, "inventory")).toEqual([
+      { path: "/inventory/items", owner: "inventory" },
+      { path: "/inventory/items/archived", owner: "inventory" },
+      { path: "/inventory", owner: "inventory", isBase: true },
+    ]);
   });
 });
 

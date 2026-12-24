@@ -11,7 +11,7 @@ import { signInWith } from "@/test/auth";
 // The page asks whether this account may write before it renders the
 // form at all; rendering it signed out tests the denial instead.
 beforeEach(() => {
-  signInWith(["items:write"]);
+  signInWith(["items:write", "locations:read"]);
 });
 
 /**

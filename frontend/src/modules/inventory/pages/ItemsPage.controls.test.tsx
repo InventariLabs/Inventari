@@ -74,7 +74,7 @@ function serveLongList(total = 120) {
   return asks;
 }
 
-function renderWithHeader() {
+function renderWithHeader(address?: string) {
   function Harness() {
     const [header, setHeader] = useState<PageHeaderData>({});
     return (
@@ -84,7 +84,7 @@ function renderWithHeader() {
       </PageHeaderContext.Provider>
     );
   }
-  return render(<Harness />);
+  return render(<Harness />, { address });
 }
 
 /** The list's own asks — not the one-row probes that only count. */
@@ -318,5 +318,45 @@ describe("ItemsPage — the phone's actions sheet", () => {
     );
     await waitFor(() => expect(body).toMatchObject({ quantity: 1 }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+});
+
+/** The settings lead here with `?import=1`, and the import asks to write only. */
+describe("ItemsPage — a role that adds products without reading them", () => {
+  beforeEach(() => {
+    signInWith(["items:write"]);
+    desktop(true);
+    const refuse = () => new HttpResponse(null, { status: 403 });
+    server.use(
+      http.get("/api/v1/items", refuse),
+      http.get("/api/v1/items/aggregates", refuse),
+    );
+  });
+
+  afterEach(signOut);
+
+  it("opens the import over one refusal, without the list's controls", async () => {
+    renderWithHeader("/inventory/items?import=1");
+
+    expect(
+      await screen.findByText("You do not have access to this"),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    const header = within(screen.getByTestId("page-header"));
+    expect(header.queryByText("Export")).not.toBeInTheDocument();
+    expect(header.getByText("Import")).toBeInTheDocument();
+    // The product form asks for the locations as well, and this role has none.
+    expect(header.queryByText("Add product")).not.toBeInTheDocument();
+  });
+
+  it("offers adding once the role sees the locations too", async () => {
+    signInWith(["items:write", "locations:read"]);
+    renderWithHeader("/inventory/items");
+
+    const header = within(await screen.findByTestId("page-header"));
+    expect(await header.findByText("Add product")).toBeInTheDocument();
   });
 });

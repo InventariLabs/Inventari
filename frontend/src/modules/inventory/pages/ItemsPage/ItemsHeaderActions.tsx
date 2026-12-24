@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { FileDown, FileUp, MoreVertical, Plus } from "lucide-react";
 
 import Button from "@/components/ui/Button";
+import { useCanAddProduct } from "@/hooks/useCanWrite";
 import { cn } from "@/lib/utils";
 import { useExportPreparing } from "@/modules/shared/lib/exportProgress";
 
@@ -9,10 +10,13 @@ interface ItemsHeaderActionsProps {
   selectionMode: boolean;
   /** Whether the account may change products (`items:write`). */
   canWrite: boolean;
+  canAddProduct: boolean;
   /** Export is offered over rows, so it has nothing to do over none. */
   hasRows: boolean;
   /** The list's request failed: "no rows" then means "not known", not "empty". */
   listFailed: boolean;
+  /** The account may not read the list: what works on it is not offered. */
+  refused: boolean;
   onExitSelectionMode: () => void;
   onOpenMobileActions: () => void;
   onImport: () => void;
@@ -37,8 +41,10 @@ interface ItemsHeaderActionsProps {
 export function ItemsHeaderActions({
   selectionMode,
   canWrite,
+  canAddProduct,
   hasRows,
   listFailed,
+  refused,
   onExitSelectionMode,
   onOpenMobileActions,
   onImport,
@@ -93,28 +99,30 @@ export function ItemsHeaderActions({
       )}
       {/* A disabled button takes no pointer events, so the reason rides on
           the wrapper. */}
-      <span
-        title={hasRows ? undefined : disabledReason}
-        className="hidden sm:flex"
-      >
-        <Button
-          variant="outline"
-          onClick={onExport}
-          disabled={!hasRows}
-          isLoading={exporting}
-          leftIcon={<FileDown size={16} className="text-amber-600" />}
-          aria-describedby={hasRows ? undefined : "export-disabled-reason"}
+      {!refused && (
+        <span
+          title={hasRows ? undefined : disabledReason}
+          className="hidden sm:flex"
         >
-          {t("common:actions.export")}
-        </Button>
-        {!hasRows && (
-          <span id="export-disabled-reason" className="sr-only">
-            {disabledReason}
-          </span>
-        )}
-      </span>
+          <Button
+            variant="outline"
+            onClick={onExport}
+            disabled={!hasRows}
+            isLoading={exporting}
+            leftIcon={<FileDown size={16} className="text-amber-600" />}
+            aria-describedby={hasRows ? undefined : "export-disabled-reason"}
+          >
+            {t("common:actions.export")}
+          </Button>
+          {!hasRows && (
+            <span id="export-disabled-reason" className="sr-only">
+              {disabledReason}
+            </span>
+          )}
+        </span>
+      )}
       {/* UI_GUIDELINES §11.3: never wrap the CTA in <Link>. */}
-      {canWrite && (
+      {canAddProduct && (
         <Button
           onClick={onAddProduct}
           leftIcon={<Plus size={16} />}
@@ -132,10 +140,13 @@ const nothing = () => {};
 /** The list's buttons for a page that stands where the list does and offers
  *  none of them. */
 export function HeldItemsHeaderActions({ canWrite }: { canWrite: boolean }) {
+  const canAddProduct = useCanAddProduct();
   return (
     <ItemsHeaderActions
       held
       canWrite={canWrite}
+      canAddProduct={canAddProduct}
+      refused={false}
       hasRows
       listFailed={false}
       selectionMode={false}

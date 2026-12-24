@@ -30,6 +30,8 @@ interface ItemsEmptyStateProps {
   hiddenCount?: number;
   /** Whether to offer the first product — the form asks for `items:write`. */
   canWrite?: boolean;
+  /** Adding also needs the locations read, so it can be missing beside a write. */
+  canAddProduct?: boolean;
 }
 
 /** How long typing must rest before the lookup runs — the list's own wait. */
@@ -62,10 +64,12 @@ function SearchEmptyState({
   searchTerm,
   onClearSearch,
   canWrite,
+  canAddProduct,
 }: {
   searchTerm: string;
   onClearSearch: () => void;
   canWrite: boolean;
+  canAddProduct: boolean;
 }) {
   const { t } = useTranslation("items");
   // The catalogue knowing a name does not mean the product has never been in
@@ -107,12 +111,12 @@ function SearchEmptyState({
           icon={Package}
           title={t("empty.definedMatchTitle", { name: definedMatch.name })}
           description={
-            canWrite
+            canAddProduct
               ? t("empty.definedMatchDescription")
               : t("empty.definedMatchDescriptionReadOnly")
           }
           primaryAction={
-            canWrite ? (
+            canAddProduct ? (
               <Link
                 to={`/inventory/items/add?name=${encodeURIComponent(definedMatch.name)}`}
               >
@@ -156,14 +160,14 @@ function SearchEmptyState({
 function emptyListText(
   t: TFunction<"items">,
   definedOnly: boolean,
-  canWrite: boolean,
+  canAddProduct: boolean,
 ): string {
   if (definedOnly) {
-    return canWrite
+    return canAddProduct
       ? t("empty.definedWithoutStock")
       : t("empty.definedWithoutStockReadOnly");
   }
-  return canWrite ? t("empty.addFirst") : t("empty.addFirstReadOnly");
+  return canAddProduct ? t("empty.addFirst") : t("empty.addFirstReadOnly");
 }
 
 /**
@@ -180,6 +184,7 @@ export default function ItemsEmptyState({
   onClearFilters,
   hiddenCount = 0,
   canWrite = true,
+  canAddProduct = canWrite,
 }: ItemsEmptyStateProps) {
   const { t } = useTranslation("items");
   const navigate = useNavigate();
@@ -225,6 +230,7 @@ export default function ItemsEmptyState({
         searchTerm={searchTerm}
         onClearSearch={onClearSearch}
         canWrite={canWrite}
+        canAddProduct={canAddProduct}
       />
     );
   }
@@ -242,7 +248,11 @@ export default function ItemsEmptyState({
       description={
         isFiltered
           ? t("empty.tryFilters")
-          : emptyListText(t, !countFailed && (definedCount ?? 0) > 0, canWrite)
+          : emptyListText(
+              t,
+              !countFailed && (definedCount ?? 0) > 0,
+              canAddProduct,
+            )
       }
       primaryAction={
         isFiltered ? (
@@ -255,7 +265,7 @@ export default function ItemsEmptyState({
               leftIcon={X}
             />
           ) : undefined
-        ) : canWrite ? (
+        ) : canAddProduct ? (
           <Link to="/inventory/items/add">
             <Button size="lg" leftIcon={<Plus size={20} />}>
               {t("addProduct")}

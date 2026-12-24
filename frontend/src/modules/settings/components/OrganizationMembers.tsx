@@ -11,7 +11,7 @@ import Pagination from "@/components/ui/Pagination";
 import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { extractApiError } from "@/lib/errors";
+import { extractApiError, isForbiddenError } from "@/lib/errors";
 import {
   useChangeMemberRole,
   useOrganizationMembers,
@@ -114,19 +114,21 @@ export default function OrganizationMembers() {
               </Link>
             )}
           </div>
-          <Input
-            aria-label={t("settings.organization.searchMembers", {
-              defaultValue: "Search members...",
-            })}
-            placeholder={t("settings.organization.searchMembers", {
-              defaultValue: "Search members...",
-            })}
-            value={memberSearch}
-            maxLength={100}
-            onChange={(e) => setMemberSearch(e.target.value)}
-            leftIcon={<Search size={16} />}
-            wrapperClassName="flex-1 max-w-xs"
-          />
+          {!isForbiddenError(membersError) && (
+            <Input
+              aria-label={t("settings.organization.searchMembers", {
+                defaultValue: "Search members...",
+              })}
+              placeholder={t("settings.organization.searchMembers", {
+                defaultValue: "Search members...",
+              })}
+              value={memberSearch}
+              maxLength={100}
+              onChange={(e) => setMemberSearch(e.target.value)}
+              leftIcon={<Search size={16} />}
+              wrapperClassName="flex-1 max-w-xs"
+            />
+          )}
         </div>
         {isLoadingMembers ? (
           <div className="py-4 flex justify-center">

@@ -1462,6 +1462,8 @@
       "restTitle": "¿Terminar sin el resto?",
       "restMessage_one": "1 artículo no está confirmado. Lo que se escaneó de él se recibe; el resto sigue pendiente en el pedido.",
       "restMessage_other": "{{count}} artículos no están confirmados. Lo que se escaneó de ellos se recibe; el resto sigue pendiente en el pedido.",
+      "restKept_one": "1 artículo con una cantidad sin confirmar queda abierto para confirmarlo.",
+      "restKept_other": "{{count}} artículos con cantidades sin confirmar quedan abiertos para confirmarlos.",
       "restConfirm": "Terminar la recepción",
       "restKeep": "Seguir recibiendo",
       "allCounted": "Todos los artículos están contados.",

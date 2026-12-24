@@ -132,8 +132,8 @@ IMAGE_COMPONENTS: tuple[Dependency, ...] = (
         note='offsite copy of the encrypted backups, opt-in `offsite` profile',
     ),
     Dependency(
-        name='axllent/mailpit:v1.34.0',
-        version='1.34.0',
+        name='axllent/mailpit:v1.34.1',
+        version='1.34.1',
         licence='MIT',
         verdict='allowed',
         ecosystem='image',

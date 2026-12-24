@@ -30,6 +30,7 @@ vi.mock("@/hooks/useModulePageHeader", () => ({
 const rights = vi.hoisted(() => ({ write: true }));
 vi.mock("@/hooks/useCanWrite", () => ({
   useCanWrite: () => rights.write,
+  useCanAddProduct: () => rights.write,
   useCanManage: () => rights.write,
 }));
 

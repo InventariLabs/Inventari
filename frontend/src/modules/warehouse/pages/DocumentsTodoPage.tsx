@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ComponentProps,
-} from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -31,6 +25,7 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useStoragesTree } from "@/hooks/queries/useStoragesTree";
+import { isForbiddenError } from "@/lib/errors";
 import { useModules } from "@/contexts/ModulesContext";
 import { useAuthStore } from "@/store/authStore";
 import { ApprovalsQueueBadge } from "@/modules/warehouse/components/ApprovalsQueueBadge";
@@ -162,22 +157,6 @@ function PickSelectionBar({
       </div>
     </div>
   );
-}
-
-/** The warehouse to show, or that the list of them could not be read. */
-function WarehouseChoice({
-  failed,
-  ...select
-}: ComponentProps<typeof WarehouseSelect> & { failed: boolean }) {
-  const { t } = useTranslation("warehouse");
-  if (failed) {
-    return (
-      <span role="alert" className="text-sm text-on-warning">
-        {t("start.warehouse.failed")}
-      </span>
-    );
-  }
-  return select.warehouses.length > 1 ? <WarehouseSelect {...select} /> : null;
 }
 
 /** Whether there is an action tile to press: the same two keys the tiles ask. */
@@ -349,17 +328,34 @@ function RelatedScreens({
   );
 }
 
-/** The warehouses alone: no branch below them and no number beside them. */
+/**
+ * The warehouses alone, no branch below them and no number beside them, and
+ * the one the list is narrowed to.
+ */
 function useWarehouses() {
   // Never a place another module owns (a server rack, a workshop bench): the
   // stock screens leave them out, and a filter by one would show nothing.
-  const { data, isError } = useStoragesTree(undefined, {
+  const { data, isError, error } = useStoragesTree(undefined, {
     excludeModuleContexts: true,
     depth: 1,
     counts: false,
   });
-  const warehouses = useMemo(() => data ?? [], [data]);
-  return { warehouses, storageTreeFailed: isError };
+  // A role that may not read locations has no warehouse to choose, one read
+  // before the access was taken away included: that is an answer, not a failed
+  // load.
+  const refused = isForbiddenError(error);
+  const warehouses = useMemo(
+    () => (refused ? [] : (data ?? [])),
+    [data, refused],
+  );
+  const [chosenId, setWarehouseId] = useState<string | null>(null);
+  return {
+    warehouses,
+    // Without the selector nothing on screen could widen the list again.
+    warehouseId: refused ? null : chosenId,
+    setWarehouseId,
+    storageTreeFailed: isError && !refused,
+  };
 }
 
 /**
@@ -515,8 +511,8 @@ export default function DocumentsTodoPage() {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [filterChoice, setFilterChoice] = useState<Filter | null>(null);
   const filter = shownFilter(filterChoice);
-  const { warehouses, storageTreeFailed } = useWarehouses();
-  const [warehouseId, setWarehouseId] = useState<string | null>(null);
+  const { warehouses, warehouseId, setWarehouseId, storageTreeFailed } =
+    useWarehouses();
   const { data, isLoading, isError, error, refetch } = useDocumentsTodo({
     limit,
     view: filter,
@@ -552,18 +548,24 @@ export default function DocumentsTodoPage() {
   // to an account that may approve: no link leads to a page that says
   // "Approving is not something your account can do".
   const approvalsEnabled = useOffersApprovalsQueue();
-  const warehouse = useMemo(
-    () => (
-      <WarehouseChoice
-        failed={storageTreeFailed}
+  const warehouse = useMemo(() => {
+    if (storageTreeFailed)
+      return (
+        <span role="alert" className="text-sm text-on-warning">
+          {t("start.warehouse.failed")}
+        </span>
+      );
+    return warehouses.length > 1 ? (
+      <WarehouseSelect
         warehouses={warehouses}
         value={warehouseId}
         onChange={setWarehouseId}
       />
-    ),
-    [storageTreeFailed, warehouses, warehouseId],
-  );
+    ) : null;
+  }, [storageTreeFailed, warehouses, warehouseId, setWarehouseId, t]);
   const headerActions = useMemo(() => {
+    const choice = isPhone ? null : warehouse;
+    if (!approvalsEnabled && !choice) return undefined;
     const approvals: PageAction = {
       id: "approvals",
       label: t("navigation.approvalsQueue"),
@@ -575,7 +577,7 @@ export default function DocumentsTodoPage() {
     return (
       <>
         <PageActions actions={approvalsEnabled ? [approvals] : []} />
-        {!isPhone && warehouse}
+        {choice}
       </>
     );
   }, [approvalsEnabled, isPhone, warehouse, t]);

@@ -285,7 +285,7 @@ export default function CategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <ReadOnlyNotice module="categories" />
+      <ReadOnlyNotice module="categories" permission="categories:write" />
       <ListControlBar
         search={{
           value: search,

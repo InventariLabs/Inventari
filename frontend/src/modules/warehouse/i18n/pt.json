@@ -1462,6 +1462,8 @@
       "restTitle": "Concluir sem o restante?",
       "restMessage_one": "1 linha não está confirmada. O que foi escaneado dela é recebido; o restante continua esperado no pedido.",
       "restMessage_other": "{{count}} linhas não estão confirmadas. O que foi escaneado delas é recebido; o restante continua esperado no pedido.",
+      "restKept_one": "1 linha com quantidade não confirmada fica aberta para ser confirmada.",
+      "restKept_other": "{{count}} linhas com quantidade não confirmada ficam abertas para serem confirmadas.",
       "restConfirm": "Concluir recebimento",
       "restKeep": "Continuar recebendo",
       "allCounted": "Todas as linhas foram contadas.",

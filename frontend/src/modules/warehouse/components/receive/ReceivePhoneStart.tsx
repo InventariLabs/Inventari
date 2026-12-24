@@ -10,9 +10,9 @@ import {
   SheetFooter,
   SheetHeader,
 } from "@/components/ui/Sheet";
-import { cn } from "@/lib/utils";
 import { useScannerInput } from "@/hooks/useScannerInput";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { cn } from "@/lib/utils";
 import { formatDateNumeric, formatQuantityValue } from "@/utils/formatters";
 import { ReceiveCamera } from "./ReceiveCamera";
 import { ReceiveScanField } from "./ReceiveScanField";

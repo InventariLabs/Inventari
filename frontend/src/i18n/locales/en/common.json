@@ -12,7 +12,8 @@
     "purgeOff": "Permanent deletion is switched off for this organization.",
     "purgeOffLink": "Turn it on in Settings",
     "denied": "You do not have access to this",
-    "deniedHint": "Your account cannot read this data. Ask an administrator of your organization for access."
+    "deniedHint": "Your account cannot read this data. Ask an administrator of your organization for access.",
+    "needsPermission": "This screen needs the permission “{{permission}}”, which your role does not include. Ask whoever manages roles in your organization to add it."
   },
   "actions": {
     "add": "Add",
@@ -1120,11 +1121,7 @@
     "theme_dark": "Dark",
     "theme_system": "Follow system",
     "access": {
-      "denied": "This settings screen is for administrators",
-      "deniedHint": "Your account can use the workspace, but not change how it is configured. Ask an administrator of your organization.",
-      "adminOnlyHint": "Only an administrator can change this.",
-      "deniedKey": "Your role does not open this settings screen",
-      "deniedKeyHint": "This screen needs the permission “{{permission}}”, which your role does not include. Ask whoever manages roles in your organization to add it."
+      "adminOnlyHint": "Only an administrator can change this."
     },
     "failedEmails": {
       "title": "Mail that never arrived",

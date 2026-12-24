@@ -1,6 +1,8 @@
+import type { RefObject } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ActionBar } from "@/module-sdk";
+import type { LineEntryHandle } from "./PhoneLineByLine";
 
 interface ActionFooterProps {
   /** Lines on the list. */
@@ -13,12 +15,18 @@ interface ActionFooterProps {
   /** The one verb of the screen: "Issue", "Move". */
   label: string;
   onPost: () => void;
+  /**
+   * A phone's way into the goods, held by the bar where the thumb is. Left out
+   * on a wider screen, whose line editor carries its own.
+   */
+  entry?: RefObject<LineEntryHandle>;
 }
 
 /**
  * The bottom of a one-screen action: how many lines once there are any, why
  * posting stopped, and the one button that posts. Pinned to the bottom, so on
- * a phone the button stays in reach under a long list.
+ * a phone the button stays in reach under a long list. There the camera
+ * shares the bar, and until a line is listed it stands where posting will.
  */
 export function ActionFooter({
   count,
@@ -27,16 +35,29 @@ export function ActionFooter({
   pending,
   label,
   onPost,
+  entry,
 }: ActionFooterProps) {
   const { t } = useTranslation("warehouse");
 
+  const post = { label, disabled: pending, onClick: onPost };
+  const scan = {
+    // The camera gives the focus back to it, wherever in the bar it is by then.
+    id: "scan",
+    label: t("scan.open"),
+    onClick: () => entry?.current?.scan(),
+  };
+  const typeName = {
+    label: t("receive.phone.typeName"),
+    onClick: () => entry?.current?.typeName(),
+  };
+  const buttons = !entry
+    ? { next: post }
+    : count > 0
+      ? { second: scan, next: post }
+      : { second: typeName, next: scan };
+
   return (
-    // An empty list has nothing to post yet: pinning the bar on a phone
-    // would cover the search field a fresh form opens on.
-    <ActionBar
-      pinnedOnPhone={count > 0}
-      next={{ label, disabled: pending, onClick: onPost }}
-    >
+    <ActionBar {...buttons}>
       {(count > 0 || error) && (
         <div className="min-w-0 space-y-1">
           {/* Nothing entered has no count: the desktop's opening blank row

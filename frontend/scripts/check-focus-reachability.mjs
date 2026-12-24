@@ -61,6 +61,8 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { blankComments } from "./source-text.mjs";
+
 const ROOT = resolve(import.meta.dirname, ".."); // frontend/
 const SRC = resolve(ROOT, "src");
 const APP_TSX = resolve(SRC, "App.tsx");
@@ -240,9 +242,16 @@ function readOwnerRoutes(name) {
   const file = ["module.ts", "module.tsx"]
     .map((f) => join(SRC, "modules", name, f))
     .find((f) => existsSync(f));
-  if (!file) return [];
-  const text = readFileSync(file, "utf8");
+  return file ? ownerRoutesIn(readFileSync(file, "utf8"), name) : [];
+}
 
+/**
+ * The same, from a module file's source. Comments are blanked first: one
+ * standing between two route entries would join them into one, and an index
+ * entry would take its neighbours out of scope with it.
+ */
+export function ownerRoutesIn(source, name) {
+  const text = blankComments(source);
   const navBlock = sliceBlock(text, "moduleNav");
   const basePath = navBlock
     ? (navBlock.match(/\bbasePath:\s*"([^"]*)"/)?.[1] ?? "").replace(/\/$/, "")

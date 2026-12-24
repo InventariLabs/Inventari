@@ -269,7 +269,7 @@ export default function ArchivedItemsPage() {
 
   return (
     <div className="space-y-6">
-      <ReadOnlyNotice module="items" />
+      <ReadOnlyNotice module="items" permission="items:write" />
       {/* The search stays while the archive loads and over an empty one, and
           the active list's filter and sort keep their room unseen: the tabs
           stand in the same place on both pages, whatever the lists hold. */}

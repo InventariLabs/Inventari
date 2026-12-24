@@ -14,6 +14,8 @@ moduleRegistry.register({
     icon: Database,
     hidden: true,
   },
+  // The tree and the archive answer to the register's own key alone.
+  readPermission: ["locations:read"],
   routes: [
     {
       path: "/inventory/locations",
