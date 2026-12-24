@@ -32,6 +32,7 @@ moduleRegistry.register({
       permission: "order_link:manage",
     })),
   },
+  readPermission: ["order_link:manage"],
   routes: [
     { path: "/order-link", component: LinksPage },
     { path: "/order-link/settings", component: SettingsPage },

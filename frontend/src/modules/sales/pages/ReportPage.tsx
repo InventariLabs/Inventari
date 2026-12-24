@@ -15,7 +15,6 @@ import {
   downloadBlob,
   formatQuantityLocale,
   formatQuantityLocalized,
-  useHasPermission,
   useModulePageHeader,
 } from "@/module-sdk";
 
@@ -34,12 +33,11 @@ const percent = (value: string) => `${formatQuantityLocale(value, 1)}%`;
 export default function ReportPage() {
   const { t, i18n } = useTranslation("sales");
   const { setHeader } = useModulePageHeader();
-  const withMargin = useHasPermission("sales:margin");
   const [today] = useState(() => new Date());
   const months = useMemo(() => recentMonths(today), [today]);
   const [choice, setChoice] = useState(months[0].value);
   const period = useMemo(() => periodOf(choice, today), [choice, today]);
-  const report = useReport(period, withMargin);
+  const report = useReport(period);
 
   useEffect(() => {
     const monthName = new Intl.DateTimeFormat(i18n.language, {
@@ -49,7 +47,7 @@ export default function ReportPage() {
     setHeader({
       title: t("report.title"),
       subtitle: t("report.subtitle"),
-      actions: withMargin ? (
+      actions: (
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           <NativeSelect
             aria-label={t("report.period")}
@@ -77,9 +75,9 @@ export default function ReportPage() {
             {t("report.csv")}
           </Button>
         </div>
-      ) : null,
+      ),
     });
-  }, [setHeader, t, i18n.language, withMargin, choice, months, period]);
+  }, [setHeader, t, i18n.language, choice, months, period]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -87,16 +85,9 @@ export default function ReportPage() {
       <p className="m-0 text-sm text-on-muted sm:hidden">
         {t("report.subtitle")}
       </p>
-      {withMargin ? (
-        <QueryResult query={report}>
-          {(data) => <Report data={data} />}
-        </QueryResult>
-      ) : (
-        <EmptyState
-          title={t("report.noAccess")}
-          description={t("report.noAccessHint")}
-        />
-      )}
+      <QueryResult query={report}>
+        {(data) => <Report data={data} />}
+      </QueryResult>
     </div>
   );
 }

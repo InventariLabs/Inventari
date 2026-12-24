@@ -8,6 +8,7 @@ const WidgetsPage = lazy(() => import("./pages/WidgetsPage"));
 
 moduleRegistry.register({
   name: "example_widgets",
+  readPermission: ["example_widgets:read"],
   routes: [{ path: "/widgets", component: WidgetsPage }],
   // The launcher lists only modules that declare a tile; a module copied from
   // this one without it is switched on and then reachable only by its address.

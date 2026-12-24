@@ -15,8 +15,12 @@ import { ManualTab } from "../components/quick-add/ManualTab";
 import { UnitChoiceDialog } from "../components/UnitChoiceDialog";
 import CategoryCreateModal from "../components/CategoryCreateModal";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { MissingFieldsNote, useBackToScreen } from "@/module-sdk";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import {
+  AccessRefused,
+  MissingFieldsNote,
+  useBackToScreen,
+} from "@/module-sdk";
+import { useCanAddProduct, useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 
 export default function AddItemPage() {
@@ -25,6 +29,7 @@ export default function AddItemPage() {
   const [searchParams] = useSearchParams();
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("items");
+  const canAddProduct = useCanAddProduct();
   const backToList = useBackToScreen("/inventory/items");
 
   const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
@@ -132,6 +137,10 @@ export default function AddItemPage() {
       </div>
     );
   }
+
+  // Every product stands in a location, so without the list of them the form
+  // could not be saved.
+  if (!canAddProduct) return <AccessRefused permission="locations:read" />;
 
   // The page flows and scrolls with the shell, and the footer sticks to the
   // bottom of the viewport. A fixed height written as "viewport minus some

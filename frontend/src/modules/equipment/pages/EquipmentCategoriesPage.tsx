@@ -137,7 +137,7 @@ export default function EquipmentCategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <ReadOnlyNotice module="categories" />
+      <ReadOnlyNotice module="categories" permission="categories:write" />
       {/* List */}
       {isError ? (
         <QueryError error={error} onRetry={() => refetch()} />

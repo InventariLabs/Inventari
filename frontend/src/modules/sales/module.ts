@@ -37,14 +37,24 @@ moduleRegistry.register({
       permission: "permission" in view ? view.permission : undefined,
     })),
   },
+  readPermission: ["sales:read"],
   routes: [
     { path: "/sales", component: StartPage },
     { path: "/sales/orders", component: OrdersPage },
     { path: "/sales/orders/new", component: NewOrderPage },
     { path: "/sales/orders/:id", component: OrderDetailPage },
     { path: "/sales/prices", component: PricesPage },
-    { path: "/sales/report", component: ReportPage },
-    { path: "/sales/import", component: ImportPage },
+    {
+      path: "/sales/report",
+      component: ReportPage,
+      readPermission: ["sales:margin"],
+    },
+    // The import asks for the write alone; a reader is told so by the page.
+    {
+      path: "/sales/import",
+      component: ImportPage,
+      readPermission: ["sales:write", "sales:read"],
+    },
     { path: "/sales/guide", component: GuidePage },
   ],
   slots: [

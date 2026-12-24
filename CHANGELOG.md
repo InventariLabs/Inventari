@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The settings no longer offer *Export* to a role that may not read products,
+  nor a search over a member list the role may not see.
+- A role that may add products but not see locations is no longer offered *Add
+  product*, whose form it could not save. Opened by its address, or from a
+  scanned code, the form names the missing permission. The same goes for adding
+  equipment and for receiving, issuing and moving goods. A new recipe asks for
+  the rights to write and manage recipes; a role that may not read them returns
+  to the screen it came from after saving.
 - A print template whose document type the module does not know no longer
   shows the stored code, such as "DEFAULT", under its name. It reads "Unknown
   document type", the editor offers it under those words, and renaming such an
@@ -2358,6 +2366,11 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- A role that may not open a screen gets one answer in its place, in the same
+  words in every module and in the settings, naming the permission the role
+  lacks. Search, filters and buttons that could only be refused are gone from
+  there, and so are the messages that called the refusal a failed load. A
+  module from outside gets the same by declaring `readPermission`.
 - On a phone every camera that scans into a screen now fills the screen, as the
   scanner of *Inventory* does, and closes back onto that screen with everything
   typed still there: receiving, picking, counting, stock takes, equipment and

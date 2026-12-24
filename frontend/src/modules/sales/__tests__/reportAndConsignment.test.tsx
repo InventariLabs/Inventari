@@ -188,7 +188,12 @@ function renderWithin(element: React.ReactElement) {
 }
 
 beforeEach(() => {
-  signInWith(["sales:read", "sales:margin", "warehouse:write"]);
+  signInWith([
+    "sales:read",
+    "sales:margin",
+    "warehouse:read",
+    "warehouse:write",
+  ]);
   withModules("sales", "warehouse", "partners");
 });
 
@@ -271,16 +276,6 @@ describe("the sales and margin report", () => {
     expect(within(kawiarnia).queryByText("not known")).not.toBeInTheDocument();
   });
 
-  it("is refused in words to a reader without the margin permission", async () => {
-    signInWith(["sales:read"]);
-    renderWithin(<ReportPage />);
-
-    expect(
-      await screen.findByText("You don't have access to margin"),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-  });
-
   it("names its figure net sales rather than sharing the word with the partner tab", async () => {
     renderWithin(<ReportPage />);
 
@@ -349,6 +344,23 @@ describe("the goods at a partner", () => {
       expect((await screen.findAllByText("10 szt.")).length).toBeGreaterThan(0);
       expect(screen.queryByText(/10 pcs/)).not.toBeInTheDocument();
     });
+  });
+
+  it("offers no move to who may write in the warehouse but not read it", async () => {
+    signInWith(["sales:read", "warehouse:write"]);
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json(held(null)),
+      ),
+    );
+    renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+
+    expect(
+      await screen.findByRole("button", { name: "Settle what sold" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Bring goods" }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers no settling to who may not write in the warehouse", async () => {

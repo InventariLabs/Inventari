@@ -11,6 +11,7 @@
     "purgeOffLink": "Ativar nas Configurações",
     "denied": "Você não tem acesso a isto",
     "deniedHint": "Sua conta não pode ler estes dados. Peça acesso a um administrador da sua organização.",
+    "needsPermission": "Esta tela exige a permissão “{{permission}}”, que sua função não inclui. Peça a quem gerencia as funções na sua organização para adicioná-la.",
     "manageOnly": "Você pode usar isto, mas não reconfigurá-lo",
     "manageOnlyHint": "Sua conta pode usar este módulo, mas não alterar como ele se comporta. Peça a alguém que possa gerenciá-lo na sua organização."
   },
@@ -1120,11 +1121,7 @@
     "theme_dark": "Escuro",
     "theme_system": "Seguir o sistema",
     "access": {
-      "denied": "Esta tela de configurações é para administradores",
-      "deniedHint": "Sua conta pode usar o espaço de trabalho, mas não alterar como ele é configurado. Fale com um administrador da sua organização.",
-      "adminOnlyHint": "Só um administrador pode alterar isto.",
-      "deniedKey": "Sua função não abre esta tela de configurações",
-      "deniedKeyHint": "Esta tela exige a permissão “{{permission}}”, que sua função não inclui. Peça a quem gerencia as funções na sua organização para adicioná-la."
+      "adminOnlyHint": "Só um administrador pode alterar isto."
     },
     "failedEmails": {
       "title": "E-mails que não chegaram",

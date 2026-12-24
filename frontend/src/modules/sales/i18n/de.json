@@ -620,9 +620,7 @@
     "orders_other": "{{count}} Aufträge",
     "footnote": "Die Marge eines Kunden wird aus Waren mit bekannten Kosten berechnet; Leistungen erhöhen sie nicht.",
     "empty": "In diesem Zeitraum wurde nichts versandt",
-    "emptyHint": "Umsätze erscheinen hier, sobald eine Auslieferung eines Auftrags abgeschlossen ist.",
-    "noAccess": "Kein Zugriff auf die Marge",
-    "noAccessHint": "Dieser Bericht braucht das Recht, Kosten und Marge zu sehen. Bitten Sie die Administration Ihrer Organisation darum."
+    "emptyHint": "Umsätze erscheinen hier, sobald eine Auslieferung eines Auftrags abgeschlossen ist."
   },
   "held": {
     "title": "Ware beim Partner",

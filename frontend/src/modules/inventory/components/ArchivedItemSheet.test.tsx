@@ -190,6 +190,24 @@ describe("ArchivedItemSheet", () => {
     });
   });
 
+  it("does not offer to reuse the label when adding a product is not offered", () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ArchivedItemSheet
+          item={mockItem}
+          labelCode="STM-0001"
+          canAddProduct={false}
+          onClose={() => {}}
+          onReuse={() => {}}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /Reuse label/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("names the label when freeing it fails without a reason", async () => {
     server.use(
       http.post("/api/v1/labels/pool/STM-0001/unassign", () =>

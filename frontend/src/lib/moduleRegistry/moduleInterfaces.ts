@@ -17,6 +17,12 @@ export interface ModuleRoute {
    */
   requiresModules?: string[];
   /**
+   * The read this one screen asks for, when it differs from the module's
+   * {@link FrontendModule.readPermission}; any one key is enough, and `[]`
+   * opens the screen to every role.
+   */
+  readPermission?: string[];
+  /**
    * The module whose shell (its `moduleNav` frame) this route renders in,
    * when that is not the module declaring it. The declaring module keeps the
    * screen to itself and the host links to the address from its nav: the
@@ -537,6 +543,13 @@ export type SearchProvider = (query: string) => Promise<SearchResult[]>;
 export interface FrontendModule {
   name: string;
   routes: ModuleRoute[];
+  /**
+   * The permission keys that open the module's screens (`["equipment:read"]`);
+   * any one is enough. A role holding none of them gets one refusal naming the
+   * first key instead of the page. Omitted, every page answers for itself. A
+   * route may name its own ({@link ModuleRoute.readPermission}).
+   */
+  readPermission?: string[];
   slots?: SlotContribution[];
   /** Bulk actions contributed to the Items list selection bar. */
   bulkActions?: Omit<BulkAction, "moduleName">[];

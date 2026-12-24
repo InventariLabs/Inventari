@@ -6,6 +6,7 @@ import {
   Route,
   Navigate,
   useLocation,
+  useOutletContext,
   type RouteObject,
 } from "react-router-dom";
 import {
@@ -21,6 +22,9 @@ import { useDocumentLanguage } from "./hooks/useDocumentLanguage";
 import { useNativeValidationMessages } from "./hooks/useNativeValidationMessages";
 import { useAuthStore } from "./store/authStore";
 import { useModules } from "./contexts/ModulesContext";
+import { holdsPermission } from "./hooks/useHasPermission";
+import { useModulePageHeader } from "./hooks/useModulePageHeader";
+import { AccessRefused } from "./components/ui/AccessRefused";
 import { loadModuleCatalogs } from "./i18n/config";
 import { FocusLockGate } from "./components/FocusLockGate";
 import {
@@ -455,7 +459,7 @@ export function appRouteTree(
                 const rel = relPath(route.path, base);
                 const element = (
                   <RouteFreshAtPath keepMounted={keepMounted(route.component)}>
-                    <RouteGate requiresModules={route.requiresModules}>
+                    <RouteGate route={route}>
                       <route.component />
                     </RouteGate>
                   </RouteFreshAtPath>
@@ -481,7 +485,9 @@ export function appRouteTree(
             }
             element={
               <RouteFreshAtPath keepMounted={keepMounted(route.component)}>
-                <route.component />
+                <RouteGate route={route}>
+                  <route.component />
+                </RouteGate>
               </RouteFreshAtPath>
             }
           />
@@ -564,22 +570,46 @@ export function createAppRoutes(
   ).map((route) => ({ ...route, errorElement: <ErrorPage /> }));
 }
 
-/** Renders a route only while one of the modules it needs is enabled; else the 404. */
+/**
+ * Renders a route only while one of the modules it needs is enabled, else the
+ * 404, and only to a role that may read it, else the refusal. The page is not
+ * mounted behind the refusal: its controls and requests would all be refused.
+ */
 function RouteGate({
-  requiresModules,
+  route: { requiresModules, readPermission },
   children,
 }: {
-  requiresModules?: string[];
+  route: ModuleRoute;
   children: ReactNode;
 }) {
   const { enabledModules } = useModules();
+  const user = useAuthStore((s) => s.user);
   if (
     requiresModules &&
     !requiresModules.some((name) => enabledModules.includes(name))
   ) {
     return <NotFoundPage />;
   }
+  // Without the permission list there is nothing to say a key is missing from.
+  if (
+    readPermission?.length &&
+    user?.permissions &&
+    !readPermission.some((key) => holdsPermission(user, key))
+  ) {
+    return <RefusedRoute permission={readPermission[0]} />;
+  }
   return <>{children}</>;
+}
+
+/** The refusal in place of a page, under the title of the section it sits in. */
+function RefusedRoute({ permission }: { permission: string }) {
+  // Handed over by ModuleShell; a flat route has no shell and no header.
+  const sectionTitle = useOutletContext<string | undefined>();
+  const { setHeader } = useModulePageHeader();
+  useEffect(() => {
+    if (sectionTitle) setHeader({ title: sectionTitle });
+  }, [sectionTitle, setHeader]);
+  return <AccessRefused permission={permission} />;
 }
 
 export default App;

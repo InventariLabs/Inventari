@@ -363,7 +363,7 @@ export default function EquipmentLocationsPage() {
 
   return (
     <div className="space-y-6">
-      <ReadOnlyNotice module="locations" />
+      <ReadOnlyNotice module="locations" permission="locations:write" />
       {/* Add form */}
       {showAddForm && canWrite && (
         <div className="mb-4">

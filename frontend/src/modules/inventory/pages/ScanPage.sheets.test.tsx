@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
+import { buildItem } from "@/test/factories/item";
 import { labelsApi } from "@/lib/api/labels";
 import { useScanStore } from "@/store/scanStore";
 import type { LabelScanView } from "@/types";
@@ -162,16 +163,24 @@ vi.mock("../components/ItemEditModal", () => ({
 }));
 
 vi.mock("../components/ArchivedItemSheet", () => ({
-  default: (props: { onClose: () => void; onReuse: () => void }) => (
+  default: (props: {
+    canAddProduct?: boolean;
+    onClose: () => void;
+    onReuse: () => void;
+  }) => (
     <div role="dialog" aria-label="archived">
       <button onClick={props.onClose}>close archived</button>
-      <button onClick={props.onReuse}>reuse label</button>
+      {(props.canAddProduct ?? true) && (
+        <button onClick={props.onReuse}>reuse label</button>
+      )}
     </div>
   ),
 }));
 
 vi.mock("../components/StockActionSheet", () => ({
   default: (props: {
+    canWrite?: boolean;
+    canAddProduct?: boolean;
     onClose: () => void;
     onAdd: () => void;
     onAddOne: (id: string) => void;
@@ -180,9 +189,13 @@ vi.mock("../components/StockActionSheet", () => ({
   }) => (
     <div role="dialog" aria-label="stock">
       <button onClick={props.onClose}>close stock</button>
-      <button onClick={props.onAdd}>add more</button>
+      {(props.canAddProduct ?? props.canWrite) && (
+        <button onClick={props.onAdd}>add more</button>
+      )}
       <button onClick={() => props.onAddOne("missing")}>add one missing</button>
-      <button onClick={() => props.onConsume("item-1")}>consume one</button>
+      {props.canWrite && (
+        <button onClick={() => props.onConsume("item-1")}>consume one</button>
+      )}
       {props.onAddToShoppingList && (
         <button onClick={props.onAddToShoppingList}>to shopping list</button>
       )}
@@ -251,7 +264,12 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     mocks.enabledModules = ["shopping_lists"];
     mocks.camera.scannerError = null;
     mocks.camera.isCameraActive = true;
-    signInWith(["items:read", "items:write", "shopping_lists:write"]);
+    signInWith([
+      "items:read",
+      "items:write",
+      "locations:read",
+      "shopping_lists:write",
+    ]);
     useScanStore.getState().setStorageContext(null);
   });
 
@@ -390,6 +408,20 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     expect(
       screen.getByRole("button", { name: "search code" }),
     ).toBeInTheDocument();
+  });
+
+  it("offers no add to a writer who may not see locations", async () => {
+    signInWith(["items:read", "items:write"]);
+    scanRefusesUnrecognized("5901234567890");
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+
+    expect(
+      await screen.findByRole("button", { name: "search code" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "add product" })).toBeNull();
   });
 
   it("opens the form on the code the server says a product can save", async () => {
@@ -549,6 +581,34 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     expect(
       screen.getByRole("dialog", { name: "quick add" }),
     ).toBeInTheDocument();
+  });
+
+  it("offers a role that reads no locations the stock, not a new record", async () => {
+    signInWith(["items:read", "items:write"]);
+    scanAnswers(stockView);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+
+    expect(
+      await screen.findByRole("button", { name: "consume one" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "add more" })).toBeNull();
+  });
+
+  it("does not offer such a role an archived label for a new product", async () => {
+    signInWith(["items:read", "items:write"]);
+    scanAnswers({ action: "show_archived_info", item: buildItem() });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+
+    expect(
+      await screen.findByRole("dialog", { name: "archived" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "reuse label" })).toBeNull();
   });
 
   it("puts the scanned product on the shopping list and leaves the sheet", async () => {

@@ -98,7 +98,7 @@ export default function ItemDetailContent({ item }: { item: Item }) {
 
   return (
     <div className="space-y-6">
-      <ReadOnlyNotice module="items" />
+      <ReadOnlyNotice module="items" permission="items:write" />
       <Tabs
         defaultValue="overview"
         value={tab}

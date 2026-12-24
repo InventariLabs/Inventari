@@ -88,6 +88,7 @@ moduleRegistry.register({
       },
     ],
   },
+  readPermission: ["purchase_orders:read"],
   routes: [
     {
       path: "/purchase-orders",

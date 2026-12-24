@@ -39,7 +39,8 @@ import ItemsContent from "./ItemsPage/ItemsContent";
 import ItemsModalsContainer from "./ItemsPage/ItemsModalsContainer";
 import { ItemsHeaderActions } from "./ItemsPage/ItemsHeaderActions";
 import { ItemsMobileActionsSheet } from "./ItemsPage/ItemsMobileActionsSheet";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import { useCanAddProduct, useCanWrite } from "@/hooks/useCanWrite";
+import { isForbiddenError } from "@/lib/errors";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 
 /**
@@ -199,6 +200,7 @@ export default function ItemsPage() {
   const { t } = useTranslation(["items", "categories", "common", "labels"]);
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("items");
+  const canAddProduct = useCanAddProduct();
   const { enabledModules } = useModules();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -304,6 +306,9 @@ export default function ItemsPage() {
   const matchesNothing = moduleFilters.templateIds?.length === 0;
   const listQuery = useItems(listParams, true, { enabled: !matchesNothing });
   const { isLoading, isError, error, refetch } = listQuery;
+  // A role may add and import products without reading them: the refusal
+  // stands for the list, and nothing that works on a list stands beside it.
+  const refused = isForbiddenError(error);
   const itemsResponse = matchesNothing ? undefined : listQuery.data;
   const isPlaceholderData = listQuery.isPlaceholderData && !matchesNothing;
   const aggregatesQuery = useItemAggregates(aggregateParams, {
@@ -425,8 +430,10 @@ export default function ItemsPage() {
         <ItemsHeaderActions
           selectionMode={selectionMode}
           canWrite={canWrite}
+          canAddProduct={canAddProduct}
           hasRows={total > 0}
           listFailed={isError}
+          refused={refused}
           onExitSelectionMode={exitSelectionMode}
           onOpenMobileActions={() => setShowMobileActions(true)}
           onImport={() => setShowImportModal(true)}
@@ -443,7 +450,9 @@ export default function ItemsPage() {
     exitSelectionMode,
     total,
     isError,
+    refused,
     canWrite,
+    canAddProduct,
   ]);
 
   const itemsFilters = useMemo(
@@ -481,65 +490,67 @@ export default function ItemsPage() {
         onConsumeCancel={() => setConsumeDialogItem(null)}
       />
 
-      <ListControlBar
-        primaryTabs={archiveTabs}
-        search={{
-          value: filters.searchInput,
-          onChange: filters.setSearchInput,
-          placeholder: t("searchPlaceholder"),
-        }}
-        filterButton={{
-          activeCount:
-            (filters.storageFilter ? 1 : 0) +
-            (filters.categoryFilter ? 1 : 0) +
-            (filters.usedUpFilter ? 1 : 0),
-          onClick: () => filters.setShowFilters(!filters.showFilters),
-          held: !showControls,
-        }}
-        secondaryFilters={
-          showControls
-            ? withDateChips([
-                attentionChip(filters, t("needsAttention")),
-                {
-                  key: "low_stock",
-                  label: t("onlyLowStock"),
-                  active: filters.lowStockFilter,
-                  onToggle: () =>
-                    filters.setLowStockFilter(!filters.lowStockFilter),
-                },
-                usedUpChip,
-                {
-                  key: "group_by_category",
-                  label: t("groupByCategory"),
-                  active: groupByCategory,
-                  onToggle: () => setGroupByCategory((prev) => !prev),
-                },
-                ...moduleFilters.chips,
-              ])
-            : // An empty default view is exactly the state a consumed record
-              // leaves behind: the one chip that asks whether something is
-              // hiding stays, so the way back does not depend on other rows
-              // existing.
-              [usedUpChip]
-        }
-        resultCount={isError || !showControls ? undefined : exactTotal}
-        // One row per record of stock, not per product: the count says so,
-        // and names the products too, the unit a shortage is counted in and
-        // a category card says: "6 positions · 3 different products".
-        resultCountLabel={recordsLabel(t, exactTotal ?? 0, aggregates)}
-        primaryAction={
-          <ItemsSortSelect
-            held={!showControls}
-            value={`${filters.sortBy}_${filters.sortOrder}`}
-            onChange={(value) => {
-              const parts = value.split("_");
-              const order = parts.pop() as "asc" | "desc";
-              const by = parts.join("_") as typeof filters.sortBy;
-              filters.setSort(by, order);
-            }}
-          />
-        }
-      />
+      {refused ? null : (
+        <ListControlBar
+          primaryTabs={archiveTabs}
+          search={{
+            value: filters.searchInput,
+            onChange: filters.setSearchInput,
+            placeholder: t("searchPlaceholder"),
+          }}
+          filterButton={{
+            activeCount:
+              (filters.storageFilter ? 1 : 0) +
+              (filters.categoryFilter ? 1 : 0) +
+              (filters.usedUpFilter ? 1 : 0),
+            onClick: () => filters.setShowFilters(!filters.showFilters),
+            held: !showControls,
+          }}
+          secondaryFilters={
+            showControls
+              ? withDateChips([
+                  attentionChip(filters, t("needsAttention")),
+                  {
+                    key: "low_stock",
+                    label: t("onlyLowStock"),
+                    active: filters.lowStockFilter,
+                    onToggle: () =>
+                      filters.setLowStockFilter(!filters.lowStockFilter),
+                  },
+                  usedUpChip,
+                  {
+                    key: "group_by_category",
+                    label: t("groupByCategory"),
+                    active: groupByCategory,
+                    onToggle: () => setGroupByCategory((prev) => !prev),
+                  },
+                  ...moduleFilters.chips,
+                ])
+              : // An empty default view is exactly the state a consumed record
+                // leaves behind: the one chip that asks whether something is
+                // hiding stays, so the way back does not depend on other rows
+                // existing.
+                [usedUpChip]
+          }
+          resultCount={isError || !showControls ? undefined : exactTotal}
+          // One row per record of stock, not per product: the count says so,
+          // and names the products too, the unit a shortage is counted in and
+          // a category card says: "6 positions · 3 different products".
+          resultCountLabel={recordsLabel(t, exactTotal ?? 0, aggregates)}
+          primaryAction={
+            <ItemsSortSelect
+              held={!showControls}
+              value={`${filters.sortBy}_${filters.sortOrder}`}
+              onChange={(value) => {
+                const parts = value.split("_");
+                const order = parts.pop() as "asc" | "desc";
+                const by = parts.join("_") as typeof filters.sortBy;
+                filters.setSort(by, order);
+              }}
+            />
+          }
+        />
+      )}
 
       {filters.showFilters && (
         <div
@@ -573,6 +584,7 @@ export default function ItemsPage() {
 
       <ItemsContent
         canWrite={canWrite}
+        canAddProduct={canAddProduct}
         failure={isError ? { error } : undefined}
         isLoading={isLoading}
         itemsResponse={itemsResponse}
@@ -655,6 +667,7 @@ export default function ItemsPage() {
         canWrite={canWrite}
         hasRows={total > 0}
         listFailed={isError}
+        refused={refused}
         onClose={() => setShowMobileActions(false)}
         onImport={() => setShowImportModal(true)}
         onExport={handleExport}

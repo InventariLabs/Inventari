@@ -66,6 +66,22 @@ describe("OrganizationMembers", () => {
     ).toBeInTheDocument();
   });
 
+  it("offers no search over a list the role may not read", async () => {
+    server.use(
+      http.get(
+        "*/organizations/my/members",
+        () => new HttpResponse(null, { status: 403 }),
+      ),
+    );
+    signInWith([]);
+    renderSettings();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You do not have access to this",
+    );
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
   it("says a search found nobody instead of leaving the list blank", async () => {
     server.use(
       http.get("*/organizations/my/members", () =>

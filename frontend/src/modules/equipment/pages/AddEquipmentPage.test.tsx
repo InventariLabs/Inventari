@@ -279,9 +279,9 @@ describe("AddEquipmentPage — the form around the record", () => {
   });
 });
 
-describe("AddEquipmentPage — a read-only account", () => {
-  function renderAt(path: string) {
-    signInWith(["equipment:read"]);
+describe("AddEquipmentPage — an account short of a permission", () => {
+  function renderAt(path: string, permissions = ["equipment:read"]) {
+    signInWith(permissions);
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -304,6 +304,34 @@ describe("AddEquipmentPage — a read-only account", () => {
     );
     return userEvent.setup();
   }
+
+  it.each([
+    [["equipment:write"]],
+    [["equipment:write", "locations:read"]],
+    [["equipment:write", "categories:read"]],
+  ])(
+    "is told what it lacks when %j cannot open the lists the form requires",
+    (permissions) => {
+      renderAt("/equipment/add", permissions);
+
+      expect(
+        screen.getByText(/needs the permission “View equipment”/),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    [["equipment:write", "equipment:read"]],
+    [["equipment:write", "warehouse:read"]],
+    [["equipment:write", "locations:read", "categories:read"]],
+  ])("gets the form when %j opens both lists", async (permissions) => {
+    renderAt("/equipment/add", permissions);
+
+    expect(
+      await screen.findByRole("textbox", { name: /^name/i }),
+    ).toBeInTheDocument();
+  });
 
   it("is taken from the edit form to the asset it may look at", async () => {
     const user = renderAt("/equipment/eq-1/edit");

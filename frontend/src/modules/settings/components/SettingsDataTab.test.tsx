@@ -12,7 +12,10 @@ vi.mock("sonner", () => ({
 
 // One knob, flipped per test: the tab reads `items:write` to decide whether
 // the bulk import tile exists at all.
-const rights = vi.hoisted(() => ({ itemsWrite: true }));
+const rights = vi.hoisted(() => ({ itemsWrite: true, itemsRead: true }));
+vi.mock("@/hooks/useHasPermission", () => ({
+  useHasPermission: () => rights.itemsRead,
+}));
 vi.mock("@/hooks/useCanWrite", () => ({
   useCanWrite: (moduleName: string) =>
     moduleName === "items" ? rights.itemsWrite : true,
@@ -32,6 +35,7 @@ function renderTab() {
 describe("SettingsDataTab", () => {
   afterEach(() => {
     rights.itemsWrite = true;
+    rights.itemsRead = true;
   });
 
   it("hides the import tile from a role that cannot add products", () => {
@@ -43,6 +47,14 @@ describe("SettingsDataTab", () => {
     expect(screen.queryByText("Import")).not.toBeInTheDocument();
     // The export is a read — it stays.
     expect(screen.getByText("Export")).toBeInTheDocument();
+  });
+
+  it("is absent for a role that may neither read nor add products", () => {
+    rights.itemsWrite = false;
+    rights.itemsRead = false;
+    const { container } = renderTab();
+
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("offers the import tile to a role that may write products", () => {

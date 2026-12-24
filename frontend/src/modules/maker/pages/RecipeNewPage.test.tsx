@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import {
   AxiosError,
@@ -40,15 +40,18 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
 }));
 
 vi.mock("@/modules/maker/hooks/useBom", () => ({
-  useTemplateIdsWithBom: () =>
-    withRecipe.failed
-      ? {
-          data: undefined,
-          isError: true,
-          error: withRecipe.error ?? new Error("boom"),
-          refetch: withRecipe.refetch,
-        }
-      : { data: withRecipe.ids, refetch: withRecipe.refetch },
+  // Off, the query asks nothing, so it neither answers nor fails.
+  useTemplateIdsWithBom: (enabled = true) =>
+    !enabled
+      ? { data: undefined, isError: false, refetch: withRecipe.refetch }
+      : withRecipe.failed
+        ? {
+            data: undefined,
+            isError: true,
+            error: withRecipe.error ?? new Error("boom"),
+            refetch: withRecipe.refetch,
+          }
+        : { data: withRecipe.ids, refetch: withRecipe.refetch },
 }));
 
 vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
@@ -141,18 +144,24 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
   ),
 }));
 
-function renderPage(state?: unknown) {
+/** `before` is the screen the reader came from, when there is one. */
+function renderPage(state?: unknown, before: string[] = []) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
       <QueryClientProvider client={qc}>
         <MemoryRouter
-          initialEntries={[{ pathname: "/maker/recipes/new", state }]}
+          initialEntries={[
+            ...before,
+            { pathname: "/maker/recipes/new", state },
+          ]}
         >
           <Routes>
             <Route path="/maker/recipes/new" element={<RecipeNewPage />} />
             <Route path="/maker/recipes/:id" element={<p>recipe page</p>} />
             <Route path="/maker" element={<p>catalog</p>} />
+            <Route path="/inventory/items/:id" element={<p>product page</p>} />
+            <Route path="/" element={<p>start</p>} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
@@ -711,6 +720,64 @@ describe("RecipeNewPage", () => {
     );
     expect(
       screen.queryByTestId("maker-new-recipe-product"),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("RecipeNewPage — a role that writes recipes without reading them", () => {
+  beforeEach(() => {
+    signInWith(["maker:write", "maker:manage", "items:read"]);
+    create.mockReset();
+    // The server refuses such a role the list of products with a recipe.
+    withRecipe.failed = true;
+  });
+  afterEach(() => {
+    withRecipe.failed = false;
+  });
+
+  it("saves the recipe and returns to the product it came from", async () => {
+    renderPage({ createRecipeFor: bacon }, ["/inventory/items/item-1"]);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    pickIn("maker-new-recipe-ingredient-search", "Pork belly");
+    fireEvent.change(screen.getByTestId("maker-new-recipe-qty-0"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText("unit"), { target: { value: KG } });
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+
+    expect(create.mock.calls[0][0]).toMatchObject({
+      output_template_id: "tpl-bacon",
+      name: "Smoked bacon",
+    });
+    act(() => create.mock.calls[0][1].onSuccess({ id: "recipe-1" }));
+    expect(await screen.findByText("product page")).toBeInTheDocument();
+  });
+
+  it("asks for another name when the server says it is taken", () => {
+    renderPage({ createRecipeFor: bacon });
+    fireEvent.click(screen.getByTestId("maker-new-recipe-save"));
+    act(() => create.mock.calls[0][1].onError(nameTaken()));
+
+    expect(screen.getByTestId("maker-new-recipe-name")).toBeInTheDocument();
+  });
+
+  it("cancels to the start when no screen was open before", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByText("start")).toBeInTheDocument();
+  });
+
+  it("names the right to write when the role lacks it", () => {
+    signInWith(["maker:manage", "items:read"]);
+    renderPage({ createRecipeFor: bacon });
+
+    expect(screen.getByTestId("empty-state")).toHaveTextContent(
+      "You do not have access to this",
+    );
+    expect(
+      screen.queryByTestId("maker-new-recipe-save"),
     ).not.toBeInTheDocument();
   });
 });

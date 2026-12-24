@@ -1,16 +1,11 @@
 import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
-import { useHasPermission } from "@/module-sdk";
-
 import { VIEWS } from "../lib/views";
 
 /** The two views as a row of links, where the shell draws no module bar. */
 export function OrderLinkTabs() {
   const { t } = useTranslation("order_link");
-  // Both views ask for the one key: without it neither link leads anywhere.
-  const canManage = useHasPermission("order_link:manage");
-  if (!canManage) return null;
   return (
     <nav aria-label={t("navigation.views")} className="md:hidden">
       <ul className="m-0 flex list-none flex-wrap gap-1 border-b border-border p-0">
