@@ -313,6 +313,16 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       currency = "PLN";
       await page.setViewportSize({ width: 320, height: 800 });
       await page.reload();
+      // The reload drops the search: without it the first row is the account's
+      // newest document, and a transfer shows no amount.
+      await page
+        .getByPlaceholder(/number/i)
+        .first()
+        .fill(tag);
+      await expect(
+        page.getByTestId("document-row").filter({ hasText: tag }),
+      ).toHaveCount(7, { timeout: 15000 });
+      await expect(page.getByTestId("document-row")).toHaveCount(7);
       await page
         .getByRole("button", { name: "More actions", exact: true })
         .click();
