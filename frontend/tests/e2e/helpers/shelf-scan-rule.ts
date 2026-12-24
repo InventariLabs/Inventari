@@ -6,10 +6,11 @@ import { ApiHelper } from "./api";
  * Sets whether receiving, picking and put-away sessions ask for the shelf's
  * label before they move on, and returns what it was. The rule belongs to the
  * whole organisation, so a spec that needs it in one state runs in the
- * one-worker project and puts it back when it is done.
+ * one-worker project and puts it back when it is done. Global setup turns it
+ * off, so a run that was cut short does not leave it on for the next one.
  */
 export async function setShelfScanRule(
-  playwright: PlaywrightWorkerArgs["playwright"],
+  playwright: Pick<PlaywrightWorkerArgs["playwright"], "request">,
   baseURL: string | undefined,
   on: boolean,
 ): Promise<boolean> {

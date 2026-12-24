@@ -1,6 +1,7 @@
 import { request } from "@playwright/test";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
+import { setShelfScanRule } from "./helpers/shelf-scan-rule";
 
 /**
  * Global setup runs once before all tests.
@@ -46,6 +47,10 @@ async function globalSetup() {
     await api.updateOrganizationSettings(token, {
       allow_permanent_delete: true,
     });
+
+    // 2d. The receiving, picking and put-away specs count without scanning the
+    // shelf's label first. With the rule on, their count is never booked.
+    await setShelfScanRule({ request }, baseURL, false);
 
     // 3. Clean up any leftover E2E data from previous runs (idempotent setup)
     console.log("Cleaning up leftover E2E data...");
