@@ -292,8 +292,11 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
           .getByPlaceholder(/search|number/i)
           .first()
           .fill(tag);
-        const rows = page.getByTestId(testId).filter({ hasText: tag });
+        // Every row on the page: before the search lands, the seven stand
+        // among whatever else the account holds.
+        const rows = page.getByTestId(testId);
         await expect(rows).toHaveCount(7, { timeout: 15000 });
+        await expect(rows.filter({ hasText: tag })).toHaveCount(7);
         const fold = (await page
           .getByRole("navigation")
           .filter({ visible: true })
