@@ -64,10 +64,12 @@ says what the release does rather than what changed since them.
 - A file you download stays available until you save the next one. It used to
   be withdrawn right after the press, too early for a phone browser that asks
   first, such as Safari on an iPhone.
-- An id of another organization's place, unit, product or print template is
-  refused as an unknown one is. Sales settings and orders took such a dispatch
-  place, products, records and recipes such a unit, and a production order, a
-  document line, a document type's defaults and a label batch such a place.
+- An id of another organization's place, unit, product, category, print template
+  or AI connection is refused as an unknown one is. Sales settings and orders
+  took such a dispatch place, products, records and recipes such a unit, and a
+  production order, a document line, a document type's defaults and a label batch
+  such a place. An equipment model took such a category, and an attestation
+  either.
 
 ## v0.15.0 - 2026-12-24
 
