@@ -87,9 +87,10 @@ def register_pricelist_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> PartnerPricelistSchema:
-        # Presence decides: a named key reaches the service even as None (clear),
-        # an absent one stays UNSET. unit_price, currency and valid_from are NOT
-        # NULL, so a named null is refused (§2b) instead of silently no-op'ing.
+        # Presence decides: a named key reaches the service even as None (clear
+        # the column), an absent one stays UNSET (leave it). unit_price, currency
+        # and valid_from are NOT NULL, so a named null is refused (§2b) instead
+        # of silently no-op'ing.
         refuse_named_nulls(data, {'unit_price', 'currency', 'valid_from'})
         # Read the entry as it is before the service writes to the same row.
         existing = await pricelist_service.get_async(db, org_id, entry_id)

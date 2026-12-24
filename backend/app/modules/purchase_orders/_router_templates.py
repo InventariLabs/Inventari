@@ -85,7 +85,8 @@ def _built_ins_under_every_name() -> list[tuple[str, str, str]]:
     """The built-ins under each name they could have been seeded with.
 
     A copy is matched to its built-in by name, which is in the seeding
-    language: a copy made in Polish and read in English must still match.
+    language: a copy made in Polish and read in English must still match. The
+    body is the same under every name, so the checksum compared is the right one.
     """
     return [entry for lang in SUPPORTED_LANGUAGES for entry in _built_ins(lang)]
 

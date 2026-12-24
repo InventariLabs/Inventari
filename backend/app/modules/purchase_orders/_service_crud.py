@@ -296,7 +296,8 @@ async def order_line_tallies_async(
         .order_by(line.purchase_order_id, func.min(line.line_number))
     )
     rows = rows.all()
-    # A line with no unit counts in its product's, or kilograms add to litres.
+    # A line with no unit counts in its product's unit: summed as unitless,
+    # such lines would add kilograms to litres.
     products = await core_api.product_templates.get_many_async(
         db,
         org_id,
@@ -344,7 +345,8 @@ async def update_purchase_order(
 
     before = await edit_state(db, org_id, po)
 
-    # §2b: a named null detaches the supplier; a value must be the org's own.
+    # §2b: presence decides. A named null detaches the supplier, a value must be
+    # the org's own, an absent key leaves it.
     if 'partner_id' in data.model_fields_set:
         if data.partner_id is not None:
             partner = await core_api.partners.get_async(db, org_id, data.partner_id)
@@ -366,11 +368,12 @@ async def update_purchase_order(
             po.scheduled_date,
             highest_in_use=lambda prefix: _highest_po_number_async(db, org_id, prefix),
         )
-    # A named null clears the note: the screen sends null for an emptied field.
+    # A named null clears the note (the screen sends null for an emptied field);
+    # an absent key leaves it.
     if 'notes' in data.model_fields_set:
         po.notes = data.notes
-    # §2b: a named null clears the currency; the screen leaves the key out when
-    # it has nothing to say.
+    # §2b: a named null clears the currency, an absent key leaves it; the screen
+    # omits the key when it has nothing to say.
     if 'currency' in data.model_fields_set:
         po.currency = data.currency
 

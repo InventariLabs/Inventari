@@ -1,7 +1,7 @@
 """PDF/HTML render-context builder for Purchase Orders.
 
-The HTML preview and ``generate_po_pdf`` share this one builder, so a
-placeholder that works in one works in both. PDF helpers go through
+The HTML preview and ``generate_po_pdf`` render the same template with this one
+context, so a placeholder that works in one works in both. PDF helpers go through
 ``core_api.pdf``: module code imports no ``app.services``.
 """
 
@@ -91,7 +91,8 @@ def _totals(rows: list[dict[str, Any]], labels: dict[str, str]) -> dict[str, Any
             'tax_by_rate': [],
         }
     return {
-        # Sums of the rounded line amounts, so the printed lines add up to them.
+        # Sums of the rounded line amounts, so the printed lines add up to them;
+        # a custom layout prints {{ total_net }} as the order's amount.
         'total_net': quantise(sum((row['net'] for row in rows), ZERO)),
         'total_tax': quantise(sum((row['tax'] for row in rows), ZERO)),
         'total_gross': quantise(sum((row['gross'] for row in rows), ZERO)),
@@ -233,7 +234,8 @@ _EXAMPLE_WORDS_PT = (
 def example_order(lang: str) -> SimpleNamespace:
     """A representative order for the template editor's preview.
 
-    In-memory, shaped like what ``build_po_context`` reads.
+    In-memory, shaped like what ``build_po_context`` reads, so a layout
+    previews on the same keys it prints with.
     """
     company, street, city, supplier, side_street, side_city, item = pick_by_lang(
         lang,

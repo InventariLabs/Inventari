@@ -30,9 +30,10 @@ async def recalculate_po_quantities(
 ) -> None:
     """Recalculate ``quantity_received`` on PO lines from completed receipts.
 
-    Called when a linked receipt is completed or cancelled. Quantities arrive
-    in each order line's own unit. Moves CONFIRMED to COMPLETED when fully
-    received, and back when quantities drop below ordered.
+    Called when a linked receipt is completed or cancelled. Only COMPLETED
+    receipts count, in each order line's own unit, the unit of
+    ``quantity_ordered``. Moves CONFIRMED to COMPLETED when fully received, and
+    back when quantities drop below ordered.
 
     An order line carries no organization and the ids come from a document
     payload, so only lines of *org_id*'s orders are read and written.

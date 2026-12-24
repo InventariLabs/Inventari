@@ -6741,9 +6741,10 @@ export interface paths {
          * Get Pending Quantities
          * @description Return ``{po_line_id: pending_qty}`` reserved on this PO's open receipts.
          *
-         *     Open means DRAFT or CONFIRMED; the Create Receipt panel shows these so
-         *     nobody over-receives before the first receipt completes. Quantities are
-         *     strings, to keep decimal precision.
+         *     Open means neither completed nor cancelled; the Create Receipt panel
+         *     shows these so nobody over-receives before the first receipt completes.
+         *     Quantities are in each order line's own unit, as strings to keep decimal
+         *     precision.
          */
         get: operations["get_pending_quantities_api_v1_purchase_orders__po_id__pending_quantities_get"];
         put?: never;
@@ -28869,6 +28870,7 @@ export interface components {
          * PurchaseOrderApprovalRequirement
          * @description What confirming this order would do, for the person asking.
          *
+         *     ``approval_required`` says whether confirming goes to approval.
          *     ``approval_solvable`` is ``False`` where a request raised now, by confirming
          *     or directly, would wait at a stage nobody could decide for them, required
          *     by the rules or not. ``undecidable_reason`` (a stable code of the approvals
@@ -31550,11 +31552,13 @@ export interface components {
          * ReplenishmentDraftSkipped
          * @description A requested rule that did not become a PO line, with the reason.
          *
-         *     ``reason`` is a stable code: ``not_found`` (not in this organization),
-         *     ``not_alerting`` (stock is not short now), ``covered_by_reserve`` (an
-         *     internal move covers the shortage), ``already_on_order`` (open orders cover
-         *     the rest), ``no_supplier`` (neither rule nor price list names one),
-         *     ``made_here`` (it has a recipe, so it is produced).
+         *     ``reason`` is a stable code the UI translates: ``not_found`` (not in this
+         *     organization), ``not_alerting`` (stock is not short now),
+         *     ``covered_by_reserve`` (the proposed internal move covers the whole
+         *     shortage, so there is nothing to buy), ``already_on_order`` (open orders
+         *     cover what reserve does not), ``no_supplier`` (neither rule nor price list
+         *     names one; reported, never turned into an empty order), ``made_here`` (it
+         *     has a recipe, so it is produced).
          */
         ReplenishmentDraftSkipped: {
             /**

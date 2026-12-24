@@ -164,8 +164,9 @@ async def update_async(
 ) -> ReorderRule | None:
     """Patch a rule.
 
-    For the nullable ``preferred_partner_id`` and ``notes``: UNSET leaves,
-    ``None`` clears, a value sets.
+    For the nullable ``preferred_partner_id`` and ``notes``: UNSET (key not
+    named) leaves the column, ``None`` clears it, a value sets it. For the NOT
+    NULL thresholds ``None`` leaves them.
     """
     rule = await get_async(db, organization_id, rule_id)
     if rule is None:

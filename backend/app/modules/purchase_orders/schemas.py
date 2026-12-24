@@ -329,6 +329,7 @@ class PurchaseOrderListRowSchema(PurchaseOrderSchema):
 class PurchaseOrderApprovalRequirement(BaseModel):
     """What confirming this order would do, for the person asking.
 
+    ``approval_required`` says whether confirming goes to approval.
     ``approval_solvable`` is ``False`` where a request raised now, by confirming
     or directly, would wait at a stage nobody could decide for them, required
     by the rules or not. ``undecidable_reason`` (a stable code of the approvals
@@ -597,11 +598,13 @@ class ReplenishmentDraftPosCreate(BaseModel):
 class ReplenishmentDraftSkipped(BaseModel):
     """A requested rule that did not become a PO line, with the reason.
 
-    ``reason`` is a stable code: ``not_found`` (not in this organization),
-    ``not_alerting`` (stock is not short now), ``covered_by_reserve`` (an
-    internal move covers the shortage), ``already_on_order`` (open orders cover
-    the rest), ``no_supplier`` (neither rule nor price list names one),
-    ``made_here`` (it has a recipe, so it is produced).
+    ``reason`` is a stable code the UI translates: ``not_found`` (not in this
+    organization), ``not_alerting`` (stock is not short now),
+    ``covered_by_reserve`` (the proposed internal move covers the whole
+    shortage, so there is nothing to buy), ``already_on_order`` (open orders
+    cover what reserve does not), ``no_supplier`` (neither rule nor price list
+    names one; reported, never turned into an empty order), ``made_here`` (it
+    has a recipe, so it is produced).
     """
 
     reorder_rule_id: UUID

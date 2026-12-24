@@ -23799,7 +23799,7 @@
           "Purchase Orders"
         ],
         "summary": "Get Pending Quantities",
-        "description": "Return ``{po_line_id: pending_qty}`` reserved on this PO's open receipts.\n\nOpen means DRAFT or CONFIRMED; the Create Receipt panel shows these so\nnobody over-receives before the first receipt completes. Quantities are\nstrings, to keep decimal precision.",
+        "description": "Return ``{po_line_id: pending_qty}`` reserved on this PO's open receipts.\n\nOpen means neither completed nor cancelled; the Create Receipt panel\nshows these so nobody over-receives before the first receipt completes.\nQuantities are in each order line's own unit, as strings to keep decimal\nprecision.",
         "operationId": "get_pending_quantities_api_v1_purchase_orders__po_id__pending_quantities_get",
         "security": [
           {
@@ -94145,7 +94145,7 @@
           "approval_required"
         ],
         "title": "PurchaseOrderApprovalRequirement",
-        "description": "What confirming this order would do, for the person asking.\n\n``approval_solvable`` is ``False`` where a request raised now, by confirming\nor directly, would wait at a stage nobody could decide for them, required\nby the rules or not. ``undecidable_reason`` (a stable code of the approvals\nmodule) and ``undecidable_stage`` say why and where."
+        "description": "What confirming this order would do, for the person asking.\n\n``approval_required`` says whether confirming goes to approval.\n``approval_solvable`` is ``False`` where a request raised now, by confirming\nor directly, would wait at a stage nobody could decide for them, required\nby the rules or not. ``undecidable_reason`` (a stable code of the approvals\nmodule) and ``undecidable_stage`` say why and where."
       },
       "PurchaseOrderCreate": {
         "properties": {
@@ -101791,7 +101791,7 @@
           "reason"
         ],
         "title": "ReplenishmentDraftSkipped",
-        "description": "A requested rule that did not become a PO line, with the reason.\n\n``reason`` is a stable code: ``not_found`` (not in this organization),\n``not_alerting`` (stock is not short now), ``covered_by_reserve`` (an\ninternal move covers the shortage), ``already_on_order`` (open orders cover\nthe rest), ``no_supplier`` (neither rule nor price list names one),\n``made_here`` (it has a recipe, so it is produced)."
+        "description": "A requested rule that did not become a PO line, with the reason.\n\n``reason`` is a stable code the UI translates: ``not_found`` (not in this\norganization), ``not_alerting`` (stock is not short now),\n``covered_by_reserve`` (the proposed internal move covers the whole\nshortage, so there is nothing to buy), ``already_on_order`` (open orders\ncover what reserve does not), ``no_supplier`` (neither rule nor price list\nnames one; reported, never turned into an empty order), ``made_here`` (it\nhas a recipe, so it is produced)."
       },
       "ReplenishmentMoveLineDTO": {
         "properties": {

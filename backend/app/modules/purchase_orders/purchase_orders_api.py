@@ -81,9 +81,10 @@ def best_offer(
     No rate is held, so one currency is taken whole: the organization's, else
     the alphabetically first. A volume price the shortage does not reach is
     taken only if the order it forces costs less in total than the best reached
-    offer, or if none is reached. The quantity is in the offer's unit, rounded
-    up to its step and to the supplier's minimum. An offer in a unit with no
-    bridge to the stock unit is passed over.
+    offer; if no offer is reached, the cheapest order in total wins. The
+    quantity is in the offer's unit, rounded up to its step and to the
+    supplier's minimum. An offer in a unit with no bridge to the stock unit is
+    passed over.
     """
     stock_uom = uoms.get(template.uom_id) if template.uom_id else None
     offers: list[SupplierOffer] = []
@@ -525,7 +526,8 @@ class PurchaseOrdersAPI:
         A line has no organization of its own, and ``source_po_line_id`` comes
         from the request body, so the write door asks before storing it.
         Another organization's id is refused as ``po_line_not_found``, like an
-        unknown one.
+        unknown one: the refusal names the id sent and says nothing about
+        whether it exists elsewhere.
         """
 
         await ensure_org_visible_ids_async(
@@ -592,7 +594,8 @@ class PurchaseOrdersAPI:
     ) -> dict[UUID, Decimal]:
         """``{po_line_id: quantity ordered}`` in the order line's own unit.
 
-        For a receipt to print beside what arrived, under one unit symbol.
+        For a receipt to print beside what arrived: a receipt line copies the
+        order line's unit, so both print under one symbol, unconverted.
         Unlocked: a printout must not hold a line against a confirmation. For a
         ceiling use :meth:`get_ordered_quantities_async`.
         """

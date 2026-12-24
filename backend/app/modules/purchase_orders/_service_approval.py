@@ -50,8 +50,9 @@ async def _journal_approval_act(
 ) -> None:
     """One entry per approval act on the order, whether or not it moved it.
 
-    The approvals module journals only its request row, which does not name the
-    order.
+    The approvals module's entry for the request does not name the order, and a
+    stage approved while later ones are open leaves the order where it was:
+    that decision is still recorded.
     """
     await journal_order_act(
         db,

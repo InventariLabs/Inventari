@@ -194,7 +194,8 @@ async def generate_po_pdf(
     db: AsyncSession | None = None,
     org_id: uuid.UUID | None = None,
 ) -> bytes:
-    # Imported here: _po_render_context imports get_po_labels from this module.
+    # Imported here to avoid a cycle: _po_render_context imports get_po_labels
+    # from this module.
     from ._po_render_context import build_po_context
 
     # The same issuer identity a warehouse document prints.

@@ -278,9 +278,10 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
     ) -> dict[str, str]:
         """Return ``{po_line_id: pending_qty}`` reserved on this PO's open receipts.
 
-        Open means DRAFT or CONFIRMED; the Create Receipt panel shows these so
-        nobody over-receives before the first receipt completes. Quantities are
-        strings, to keep decimal precision.
+        Open means neither completed nor cancelled; the Create Receipt panel
+        shows these so nobody over-receives before the first receipt completes.
+        Quantities are in each order line's own unit, as strings to keep decimal
+        precision.
         """
         po = await _get_po(db, org_id, po_id)
         if not po:

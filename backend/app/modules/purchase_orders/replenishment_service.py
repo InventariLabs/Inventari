@@ -74,8 +74,9 @@ class _Layout:
     def counts_towards(self, place_id: UUID, location_id: UUID | None) -> bool:
         """Whether stock on *location_id* counts as standing at *place_id*.
 
-        The place and every shelf below it count, except reserve shelves below:
-        their stock is offered as a move.
+        The place and every shelf below it count, so goods already in the
+        building are not bought again; reserve shelves below do not, as their
+        stock is offered as a move.
         """
         if location_id is None:
             return False
@@ -463,8 +464,9 @@ async def _compute_alerts_for_rules(
             Decimal('0'),
         )
 
-    # A rule with no preferred supplier gets the cheapest current offer, chosen
-    # for what it will really order, so a volume price counts only if reached.
+    # A rule's own preferred supplier always wins. Without one it gets the
+    # cheapest current offer, chosen for what it will really order, so a volume
+    # price counts only if reached.
     wanted = {
         (s.rule.product_template_id, remaining_of(s))
         for s in shortages
@@ -645,8 +647,9 @@ async def _lines_from_shelf_async(
 ) -> list[ReplenishmentMoveLineDTO]:
     """Carry *quantity* off one reserve shelf, oldest batch first.
 
-    The draw planner picks the records in the FEFO order a take off that shelf
-    would use, reservations already off and inactive batches left out.
+    The draw planner picks, so the sheet asks for exactly the stock a take off
+    that shelf would: FEFO, oldest date across records and batches together,
+    reservations already off, inactive batches left out.
     """
     draws = await core_api.stock.plan_draw_async(
         db,
@@ -742,8 +745,10 @@ async def create_draft_pos_from_alerts_async(
     """Turn the current alerts of *rule_ids* into draft purchase orders.
 
     Alerts are re-derived from live stock; a client's figures are not trusted.
-    Each supplier and currency gets one DRAFT order for what reserve and what is
-    on its way do not cover. A rule left out is reported with its reason.
+    Each supplier gets one DRAFT order per currency of its chosen offers, for
+    what reserve and what is on its way do not cover, each line carrying
+    ``source_reorder_rule_id`` back to its rule. A rule left out is reported
+    with its reason; one with no supplier never makes an empty order.
 
     Returns ``(created_pos, skipped)``; does NOT commit, the caller does.
     """
@@ -757,7 +762,8 @@ async def create_draft_pos_from_alerts_async(
     rules = [rules_by_id[rule_id] for rule_id in rule_ids if rule_id in rules_by_id]
 
     # Rules outside this batch compete for the same reserve, so every rule of
-    # each product is computed; else two batches would count the same shelf.
+    # each product is computed; else two batches would count the same shelf and
+    # buy nothing for it.
     pool_rules: list[ReorderRule] = []
     for product_id in sorted({rule.product_template_id for rule in rules}, key=str):
         pool_rules.extend(
@@ -826,8 +832,9 @@ async def create_draft_pos_from_alerts_async(
         for entry in offers:
             offers_by_template.setdefault(entry.product_template_id, []).append(entry)
 
-        # An order carries one currency, so a supplier priced in two gets two
-        # orders, the house currency first. Unpriced lines ride on the first.
+        # An order carries one currency, so a supplier whose chosen offers are
+        # in two gets two orders, the house currency first. Unpriced lines ride
+        # on the first.
         by_currency: dict[str | None, list[PurchaseOrderLineCreate]] = {}
         unpriced: list[PurchaseOrderLineCreate] = []
         for rule, alert in members:
@@ -848,7 +855,7 @@ async def create_draft_pos_from_alerts_async(
             uom_id = rule.uom_id
             if offer is not None:
                 # Kept at four places, as document lines and cost layers are;
-                # only the totals round.
+                # the totals round to groszy (two places).
                 unit_price = offer.unit_price
                 uom_id = offer.uom_id or uom_id
             line = PurchaseOrderLineCreate(

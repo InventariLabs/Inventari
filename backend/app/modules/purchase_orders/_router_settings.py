@@ -1,9 +1,10 @@
 """PO settings REST endpoints (approval config).
 
 Registered before ``register_po_routes``, or ``GET /{po_id}`` captures
-``/settings``. Writing needs ``purchase_orders:manage`` on top of the router's
-``:write``: otherwise a buyer could lower the control meant to stop their own
-orders.
+``/settings``. Reading needs only ``purchase_orders:read``: whoever works with
+orders sees the threshold in the confirm dialog. Writing needs
+``purchase_orders:manage`` on top of the router's ``:write``: otherwise a buyer
+could lower the control meant to stop their own orders.
 """
 
 from __future__ import annotations

@@ -153,9 +153,10 @@ class PurchaseOrderLine(Base):
 class ReorderRule(Base):
     """Per-location reorder thresholds.
 
-    Below ``min_quantity``, replenish up to ``max_quantity``; ``safety_stock``
-    is the PO generator's hard floor. Unlike the org-global
-    ``ProductTemplate.min_quantity``, a rule is per location.
+    An alert fires when available stock is below ``min_quantity`` or
+    ``safety_stock``, whichever is higher, and replenishment aims at
+    ``max_quantity``. Unlike the org-global ``ProductTemplate.min_quantity``, a
+    rule is per location.
     """
 
     __tablename__ = 'po_reorder_rules'
@@ -231,12 +232,18 @@ class ReorderRule(Base):
 
     @property
     def preferred_partner_name(self) -> str | None:
-        """The preferred supplier's name, ``None`` when the rule names none."""
+        """The preferred supplier's name, ``None`` when the rule names none.
+
+        The relationship is selectin-loaded: no read per supplier.
+        """
         return self.preferred_partner.name if self.preferred_partner else None
 
     @property
     def uom_id(self) -> uuid.UUID | None:
-        """Unit of the product, so edit mode can show it on the thresholds."""
+        """Unit of the product, so edit mode can show it on the thresholds.
+
+        A plain column of the selectin-loaded template: no extra query.
+        """
         return self.product_template.uom_id if self.product_template else None
 
     @property

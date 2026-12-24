@@ -36,7 +36,8 @@ async def get_or_create_po_settings(
     """Return the org's PO settings, creating a defaults row if absent.
 
     Two first reads can both reach the insert; ``ON CONFLICT DO NOTHING`` waits
-    for the other's row instead of failing on ``uq_po_settings_org``.
+    for the other's row instead of failing on ``uq_po_settings_org``, and the
+    read after it returns whichever row stands.
     """
     settings = await get_po_settings(db, org_id)
     if settings is None:

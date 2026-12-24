@@ -33,9 +33,10 @@ def _plain(value: Decimal) -> str:
 def _line_state(line: Any, rule_shelves: dict[UUID, str | None]) -> dict[str, Any]:
     """One line with everything an edit can set on it, as data.
 
-    Parts, not a sentence, so the reader words it in their own language; a
-    change to any one field must print differently. References are written by
-    name (product, unit symbol, the reorder rule's shelf), never by id.
+    Parts, not a sentence, so the reader words it in their own language: name
+    and quantity always, the rest only when the line has it, so a change to any
+    one field prints differently. References are written by name (product, unit
+    symbol, the reorder rule's shelf), never by id.
     """
     state: dict[str, Any] = {
         'name': line.name,
@@ -79,7 +80,11 @@ async def _rule_shelves(
 
 
 def not_delivered_state(po: PurchaseOrder) -> list[dict[str, str]]:
-    """What each line still owes when an order is closed, as data."""
+    """What each line still owes when an order is closed, as data.
+
+    Lines received in full are left out; an entry names the line's order unit
+    when it has one.
+    """
     missing: list[dict[str, str]] = []
     for line in po.lines:
         remaining = line.quantity_ordered - (line.quantity_received or Decimal('0'))
@@ -100,8 +105,8 @@ async def edit_state(
 ) -> dict[str, Any]:
     """What an edit can move, as the journal will print it.
 
-    The supplier's name is stored, so renaming the partner later does not
-    rewrite the entry.
+    The supplier's name is read in this transaction and stored, so renaming
+    the partner later does not rewrite the entry.
     """
     partner = (
         await core_api.partners.get_async(db, org_id, po.partner_id)
