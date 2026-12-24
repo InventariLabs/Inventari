@@ -77,6 +77,8 @@ async function setUp(seed: ReceivingSeed): Promise<void> {
         value_tracking_enabled: true,
         tax_handling: "PER_LINE_RATE",
         default_tax_rate: "20",
+        // Without it a receipt takes the currency the stack was founded in.
+        default_currency: "EUR",
         // No entry of its own: the country answers.
         require_partner_tax_id: null,
       },
@@ -95,6 +97,7 @@ async function putBack(seed: ReceivingSeed): Promise<void> {
       value_tracking_enabled: profile.value_tracking_enabled,
       tax_handling: profile.tax_handling,
       default_tax_rate: profile.default_tax_rate ?? null,
+      default_currency: profile.default_currency ?? null,
       require_partner_tax_id: profile.require_partner_tax_id ?? null,
     },
   });
@@ -239,7 +242,7 @@ test("reduced rates run from Settings to the per-rate totals of a receipt", asyn
   );
   expect(receipt).toBeTruthy();
   await page.goto(`/warehouse/documents/${receipt.id}`);
-  await expect(page.getByText("$31.31")).toBeVisible();
+  await expect(page.getByText("€31.31")).toBeVisible();
   const byRate = page.getByRole("table", { name: "Tax by rate" });
   await expect(byRate).toBeVisible();
   // Each rate under its own digits. Fails with the labels the screen used
