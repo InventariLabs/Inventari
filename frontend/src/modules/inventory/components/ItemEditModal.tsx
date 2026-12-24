@@ -388,7 +388,7 @@ export default function ItemEditModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-modal-title"
-        className="flex max-h-[95vh] w-full max-w-md sm:max-w-xl lg:max-w-2xl xl:max-w-3xl flex-col overflow-hidden bg-surface-card shadow-lg animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-300 rounded-t-3xl sm:rounded-2xl sm:max-h-[90vh]"
+        className="flex max-h-[95dvh] w-full max-w-md sm:max-w-xl lg:max-w-2xl xl:max-w-3xl flex-col overflow-hidden bg-surface-card shadow-lg animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-300 rounded-t-3xl sm:rounded-2xl sm:max-h-[90dvh]"
       >
         <ItemSheetHeader
           name={item.name}

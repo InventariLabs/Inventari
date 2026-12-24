@@ -358,7 +358,7 @@ export default function AppShell() {
   // that box instead of the window — the module nav and the footer of a
   // full-page form scrolled away with the page.
   return (
-    <div className="min-h-screen bg-surface overflow-x-clip">
+    <div className="min-h-dvh bg-surface overflow-x-clip">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[var(--z-notification)] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary-700 dark:focus:bg-primary-800 focus:text-white focus:shadow-lg"

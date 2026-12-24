@@ -190,7 +190,7 @@ export default function NotificationTray() {
                             >
                               {n.title}
                             </p>
-                            <div className="flex shrink-0 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                            <div className="flex shrink-0 transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                               {!n.is_read && (
                                 <Button
                                   onClick={() => markReadMutation.mutate(n.id)}

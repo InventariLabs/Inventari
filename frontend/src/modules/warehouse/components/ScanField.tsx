@@ -81,6 +81,10 @@ export default function ScanField({
           onChange={(event) => setCode(event.target.value)}
           leftIcon={<ScanLine size={16} />}
           autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="go"
           disabled={disabled}
           data-scanner-input=""
           data-scanner-whole=""

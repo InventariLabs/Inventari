@@ -376,7 +376,7 @@ describe("DocumentFormModal", () => {
     });
 
     // The Sheet panel carries the width. The shell inside it must not repeat
-    // the height cap — two nested 90vh boxes made the form scroll on content
+    // the height cap — two nested 90dvh boxes made the form scroll on content
     // that fits, the parent's border having already spent 2px of the cap.
     expect(screen.getByRole("dialog")).toHaveClass(
       "sm:max-w-4xl",

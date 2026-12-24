@@ -535,7 +535,7 @@ describe("PutawayRuleEditorDialog on a short screen", () => {
     const dialog = screen.getByRole("dialog");
     // The cap is a height criterion, not a width one — the report measured
     // 33 sibling dialogs at the same width and found no other hit.
-    expect(dialog).toHaveClass("max-h-[90vh]");
+    expect(dialog).toHaveClass("max-h-[90dvh]");
     expect(dialog).toHaveClass("overflow-hidden");
 
     expect(scrollBodyOf(dialog)).not.toBeNull();

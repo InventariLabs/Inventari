@@ -9,7 +9,8 @@ import {
 /**
  * The screen layout check itself, on pages written by hand: it must go red on
  * a field shifted out of its row, a label on a second line, a control or a
- * text cut at the edge of its box, and a phone header whose actions wrap, and stay quiet on a layout that is meant to
+ * text cut at the edge of its box, a phone header whose actions wrap, and a
+ * phone field an iPhone zooms on, and stay quiet on a layout that is meant to
  * differ.
  */
 
@@ -205,6 +206,37 @@ test.describe("the screen layout check", () => {
 
     await page.setViewportSize({ width: 768, height: 900 });
     expect(await faultsOf(page, header("Edit", "Print", "Cancel"))).toEqual([]);
+  });
+
+  test("reports a field under 16 px on a phone only", async ({ page }) => {
+    const fields = [
+      field("amount", "font-size: 14px"),
+      `<select name="unit" style="font-size: 15px"><option>kg</option></select>`,
+      `<textarea name="note" style="font-size: 12px"></textarea>`,
+      field("price", "font-size: 16px"),
+      `<input type="checkbox" name="all" style="font-size: 12px" />`,
+    ].join("<br>");
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await faultsOf(page, fields)).toEqual([
+      {
+        kind: "zoom",
+        elements: ['input "amount"'],
+        detail: "its text is 14 px, under 16 px",
+      },
+      {
+        kind: "zoom",
+        elements: ['select "unit"'],
+        detail: "its text is 15 px, under 16 px",
+      },
+      {
+        kind: "zoom",
+        elements: ['textarea "note"'],
+        detail: "its text is 12 px, under 16 px",
+      },
+    ]);
+
+    await page.setViewportSize({ width: 768, height: 900 });
+    expect(await faultsOf(page, fields)).toEqual([]);
   });
 
   test("measures the open dialog and not the page behind it", async ({

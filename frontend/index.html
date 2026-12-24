@@ -22,7 +22,10 @@
          page then reaches the screen's edges, and each fixed bar and full
          screen keeps its own content clear of them. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#14b8a6" />
+    <!-- The top bar's colour (`--surface-card`), which the phone's status bar
+         continues. A theme chosen in the application overwrites both. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#27272a" />
     <meta name="description" content="Inventari — you know what you have, and where. Self-hosted, modular inventory management." />
     <title>Inventari</title>
     <!-- The first open waits for the bundle, seconds on a phone network, and

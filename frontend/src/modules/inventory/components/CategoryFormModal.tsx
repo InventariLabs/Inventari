@@ -157,6 +157,11 @@ function CategoryForm({
   const fieldBuilder = useFieldBuilderCommit(formData.field_definitions);
   const nameTaken = useCategoryNameTaken(formData.name, editingCategory);
 
+  const fieldsHelp = t("modal.fieldsHelp", {
+    defaultValue:
+      "Define additional fields (e.g. 'Size', 'Capacity') that will appear in the add product form only after selecting this category.",
+  });
+
   const handleSave = () => {
     if (nameTaken) return;
     // A field typed into the builder and not confirmed with "Add field" is
@@ -326,21 +331,22 @@ function CategoryForm({
 
         <div className="border-t pt-5">
           {!contextTag && (
-            <div className="flex items-center gap-2 mb-4">
+            <div className="mb-4 flex flex-wrap items-center gap-2">
               <h3 className="text-xs font-medium uppercase tracking-wide text-on-secondary">
                 {t("modal.fieldsTitle", {
                   defaultValue: "Fields for products in this category",
                 })}
               </h3>
-              <div className="group relative">
+              <div className="group relative hidden hoverable:block">
                 <Info size={14} className="text-on-muted cursor-help" />
                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2 bg-gray-900 text-[10px] text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-md">
-                  {t("modal.fieldsHelp", {
-                    defaultValue:
-                      "Define additional fields (e.g. 'Size', 'Capacity') that will appear in the add product form only after selecting this category.",
-                  })}
+                  {fieldsHelp}
                 </div>
               </div>
+              {/* A finger opens no tooltip, so there the sentence is written out. */}
+              <p className="w-full text-xs text-on-secondary hoverable:hidden">
+                {fieldsHelp}
+              </p>
             </div>
           )}
           <FieldBuilder

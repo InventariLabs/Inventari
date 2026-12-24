@@ -12,17 +12,18 @@ const HOVER_REVEAL =
  * The two things that make the pattern safe, either of which is enough:
  *
  * - a focus reveal, so a keyboard reaches what a mouse uncovers;
- * - and a breakpoint on the hiding itself (`md:opacity-0`), so below it —
- *   which is to say on a touch screen, where hover never happens — the
- *   control is simply visible.
+ * - and `hoverable:` on the hiding itself (`hoverable:md:opacity-0`), so on
+ *   a touch screen, where hover never happens, the control is simply visible.
+ *   A breakpoint alone does not do it: a tablet is as wide as a laptop.
  *
  * Both are wanted, and the rule asks for both: a focus reveal alone still
- * leaves a finger with nothing to tap, and a breakpoint alone still hides the
+ * leaves a finger with nothing to tap, and `hoverable:` alone still hides the
  * control from the keyboard on a laptop.
  */
 const FOCUS_REVEAL =
   /(?:^|[\s"'`])(?:[a-z]+:)*(?:group-)?focus(?:-within)?(?:\/[a-z-]+)?:opacity-(?!0\b)/;
-const RESPONSIVE_HIDE = /(?:^|[\s"'`])[a-z]+:opacity-0(?:$|[\s"'`])/;
+const HIDDEN_WHERE_HOVERED =
+  /(?:^|[\s"'`])hoverable:(?:[a-z]+:)*opacity-0(?:$|[\s"'`])/;
 
 /** A tooltip is not a control: nothing focuses it and nothing taps it. */
 const NOT_A_CONTROL = /pointer-events-none/;
@@ -31,14 +32,14 @@ export default {
   name: "hover-only-reveal",
   says:
     "A control revealed by `opacity-0` + a hover class is invisible to a " +
-    "keyboard and, below the hover breakpoint, to a finger — the first " +
+    "keyboard and, on a touch screen, to a finger — the first " +
     "signal that it exists arrives after the tap (UI_GUIDELINES §2.13c). " +
     "Three rows hid a destructive action this way: remove a member, delete " +
     "a notification, delete a file from object storage.",
   advice:
     "Pair the hiding with both guards, the way `RecipeCard` already does:\n" +
-    "`md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100`\n" +
-    "— visible below the breakpoint, and back on focus above it.",
+    "`hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100`\n" +
+    "— visible on a phone and a tablet, and back on focus with a mouse.",
 
   run(files) {
     const considered = files.filter((f) => /opacity-0/.test(f.text));
@@ -57,7 +58,10 @@ export default {
         if (!className) continue;
         if (!HIDDEN.test(className) || !HOVER_REVEAL.test(className)) continue;
         if (NOT_A_CONTROL.test(className)) continue;
-        if (FOCUS_REVEAL.test(className) && RESPONSIVE_HIDE.test(className))
+        if (
+          FOCUS_REVEAL.test(className) &&
+          HIDDEN_WHERE_HOVERED.test(className)
+        )
           continue;
         findings.push(`${file.path}:${lineAt(text, m.index)}`);
       }

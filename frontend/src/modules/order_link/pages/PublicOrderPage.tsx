@@ -61,7 +61,7 @@ export default function PublicOrderPage() {
     // Only "not found" is a verdict on the link; anything else may pass.
     if (apiErrorStatus(page.error) === 404) return <UnknownLink />;
     return (
-      <div className="flex min-h-screen items-center justify-center bg-surface p-4">
+      <div className="flex min-h-dvh items-center justify-center bg-surface p-4">
         <Card className="flex w-full max-w-md flex-col items-center gap-3 p-6 text-center">
           <p role="alert" className="m-0 text-sm text-on-secondary">
             {refusal(page.error)}

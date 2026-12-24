@@ -49,6 +49,21 @@ says what the release does rather than what changed since them.
 - On an iPhone the top bar, the bar at the bottom, sheets and full screens
   such as the camera and cooking mode keep clear of the status bar, the notch
   and the home indicator, also when the phone is held sideways.
+- On an iPhone or an iPad, touching a field no longer zooms the page in and
+  leaves it there: the text you type is a little larger on a phone and on a
+  touch screen, while the hint in an empty field keeps its size. You can still
+  zoom with two fingers.
+- A row, a card or a button no longer stays highlighted after a tap on a phone
+  or a tablet. The buttons that a mouse uncovers, such as the one that removes
+  a line, a member or a notification, are always visible on a touch screen.
+- Full screens and tall forms on a phone take the height the browser leaves
+  free, so its address bar no longer covers a form's buttons. Pulling down in
+  an open sheet does not move the page behind it or reload it. The phone's
+  status bar has the colour of the top bar, in the dark theme too, and the
+  keyboard for an amount shows digits. For a module: its fields and its
+  `hover:` classes follow without a change. A control that a hover brings back
+  is hidden with `hoverable:md:opacity-0` instead of `md:opacity-0`, or a
+  tablet never shows it.
 
 ### Fixed
 

@@ -215,7 +215,7 @@ export function AssetAttachmentsSection({
                     )}
                   </p>
                 </div>
-                <div className="flex items-center gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                <div className="flex items-center gap-1 transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                   {attachmentHrefOrNull(att.url) && (
                     <a
                       href={attachmentHrefOrNull(att.url)!}

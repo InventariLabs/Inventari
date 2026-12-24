@@ -28,12 +28,22 @@ function resolveMode(mode: ThemeMode): ResolvedTheme {
   return darkMediaQuery()?.matches ? "dark" : "light";
 }
 
+/** `--surface-card` of each theme: the top bar the status bar stands on. */
+const STATUS_BAR: Record<ResolvedTheme, string> = {
+  light: "#ffffff",
+  dark: "#27272a",
+};
+
 function applyThemeToDOM(resolved: ResolvedTheme): void {
   if (resolved === "dark") {
     document.documentElement.classList.add("dark");
   } else {
     document.documentElement.classList.remove("dark");
   }
+  // Both tags of index.html, so a theme chosen here wins over the system's.
+  document
+    .querySelectorAll('meta[name="theme-color"]')
+    .forEach((meta) => meta.setAttribute("content", STATUS_BAR[resolved]));
 }
 
 interface ThemeState {

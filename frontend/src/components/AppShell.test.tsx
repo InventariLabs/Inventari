@@ -506,7 +506,7 @@ describe("AppShell — the root clips the side without becoming a scroll contain
     modulesState.enabledModules = [];
     const { container } = renderShell();
 
-    const root = container.querySelector("div.min-h-screen");
+    const root = container.querySelector("div.min-h-dvh");
     expect(root?.className).toContain("overflow-x-clip");
     expect(root?.className).not.toContain("overflow-x-hidden");
   });

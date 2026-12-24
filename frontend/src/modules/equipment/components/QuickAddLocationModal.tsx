@@ -84,7 +84,7 @@ export default function QuickAddLocationModal({
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        className="w-full max-w-md gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden mx-0 sm:mx-4"
+        className="w-full max-w-md gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90dvh] flex flex-col overflow-hidden mx-0 sm:mx-4"
         data-testid="quick-location-modal-card"
       >
         <DialogHeader className="flex flex-row items-center gap-2 border-b border-border p-4">

@@ -101,7 +101,7 @@ export function LabelPreviewModal({
       onClose={onClose}
       backdropOpacity={80}
       maxWidth="6xl"
-      className="sm:max-w-4xl xl:max-w-6xl 3xl:max-w-7xl h-full max-h-[100dvh] sm:h-auto sm:max-h-[90vh] rounded-none sm:rounded-2xl bg-surface-raised"
+      className="sm:max-w-4xl xl:max-w-6xl 3xl:max-w-7xl h-full max-h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-2xl bg-surface-raised"
       aria-label={t("previewModal.title", { count: totalCount })}
     >
       <div className="p-4 sm:p-6 bg-surface-card border-b border-border flex items-center justify-between shrink-0">

@@ -171,6 +171,10 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
         <Input
           ref={ref}
           type="text"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="search"
           disabled={disabled}
           value={query}
           leftIcon={<Search size={16} />}

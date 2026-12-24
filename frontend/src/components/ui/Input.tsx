@@ -23,6 +23,18 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   required?: boolean;
 }
 
+/**
+ * The keyboard a phone brings up. An iPhone's keypad with digits and a
+ * separator has no minus, so a number that may go below zero keeps the full one.
+ */
+const keyboardFor = (
+  type: string | undefined,
+  min: InputProps["min"],
+): Pick<InputProps, "inputMode" | "enterKeyHint"> => {
+  if (type === "number" && Number(min) >= 0) return { inputMode: "decimal" };
+  return type === "search" ? { enterKeyHint: "search" } : {};
+};
+
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   (
     {
@@ -118,6 +130,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <input
             id={inputId}
             type={type}
+            {...keyboardFor(type, props.min)}
             required={required}
             aria-required={requiredMark || undefined}
             aria-invalid={error ? true : ariaInvalid}

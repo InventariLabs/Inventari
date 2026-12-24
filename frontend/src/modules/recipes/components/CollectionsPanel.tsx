@@ -517,7 +517,7 @@ function CollectionNode({
             {collection.recipe_count}
           </span>
         )}
-        <span className="flex items-center gap-0.5 shrink-0 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+        <span className="flex items-center gap-0.5 shrink-0 transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
           {onRename && (
             <Button
               type="button"

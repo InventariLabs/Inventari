@@ -445,7 +445,7 @@ export function CheckoutModal({
   return (
     <Dialog open onOpenChange={(o) => !o && discard.requestClose()}>
       <DialogContent
-        className="w-full max-w-md sm:max-w-lg lg:max-w-xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden"
+        className="w-full max-w-md sm:max-w-lg lg:max-w-xl gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90dvh] flex flex-col overflow-hidden"
         data-testid="checkout-modal-card"
       >
         <DialogHeader className="flex flex-row items-center gap-3 border-b border-border px-5 py-4">

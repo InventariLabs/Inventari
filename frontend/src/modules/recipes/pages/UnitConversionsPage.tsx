@@ -292,6 +292,7 @@ export default function UnitConversionsPage() {
                                 <Input
                                   wrapperClassName="w-[4.125rem] sm:w-20"
                                   type="number"
+                                  inputMode="decimal"
                                   aria-label={t("unit_conversions.col_metric")}
                                   value={editDraft?.metric_quantity || ""}
                                   onChange={(e) =>

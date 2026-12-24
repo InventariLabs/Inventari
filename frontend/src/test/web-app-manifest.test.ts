@@ -221,11 +221,11 @@ describe("the web app manifest and the document that points at it", () => {
       scope: "/",
       display: "standalone",
     });
-    expect(manifest.theme_color).toBe("#14b8a6");
+    expect(manifest.theme_color).toBe("#ffffff");
     expect(manifest.background_color).toBe("#ffffff");
     expect(
       document
-        .querySelector('meta[name="theme-color"]')
+        .querySelector('meta[name="theme-color"][media*="light"]')
         ?.getAttribute("content"),
     ).toBe(manifest.theme_color);
   });

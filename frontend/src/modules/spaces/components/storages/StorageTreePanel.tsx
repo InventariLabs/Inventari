@@ -104,7 +104,7 @@ export function StorageTreePanel({
           <LocationSearchFailed error={tree.error} onRetry={tree.retry} />
         </p>
       )}
-      <div className="max-h-[calc(100vh-22rem)] overflow-y-auto pr-1">
+      <div className="max-h-[calc(100dvh-22rem)] overflow-y-auto pr-1">
         {typed && found.isError ? (
           <p className="px-2 py-3 text-sm text-on-muted">
             <LocationSearchFailed

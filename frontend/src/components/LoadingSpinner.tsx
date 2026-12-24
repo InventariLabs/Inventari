@@ -16,7 +16,7 @@ export default function LoadingSpinner({
         role="status"
         aria-live="polite"
         aria-label={t("a11y.loading")}
-        className="flex items-center justify-center p-8 h-screen w-screen fixed top-0 left-0 bg-surface-card z-[var(--z-notification)]"
+        className="flex items-center justify-center p-8 h-dvh w-screen fixed top-0 left-0 bg-surface-card z-[var(--z-notification)]"
       >
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-8 h-8 animate-spin text-accent-600" />

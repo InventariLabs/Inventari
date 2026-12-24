@@ -215,11 +215,18 @@ test.describe("text in a narrow column", () => {
     await expect(field).toHaveAttribute("placeholder", orderSearch("pl"));
     for (const language of ["en", "pl", "de", "fr", "es", "pt"]) {
       // A placeholder reports no overflow of its own; the same words as the
-      // field's value do, in the same font.
+      // field's value do, drawn at the placeholder's size.
       const cut = await field.evaluate((input: HTMLInputElement, text) => {
+        // The field animates a change of style; the width is read at once.
+        input.style.transition = "none";
+        input.style.fontSize = getComputedStyle(
+          input,
+          "::placeholder",
+        ).fontSize;
         input.value = text;
         const over = input.scrollWidth - input.clientWidth;
         input.value = "";
+        input.removeAttribute("style");
         return over;
       }, orderSearch(language));
       expect(cut, language).toBe(0);

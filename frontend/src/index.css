@@ -560,6 +560,68 @@ textarea,
   font-size-adjust: inherit;
 }
 
+/* An iPhone or iPad zooms the page when a field under 16px takes the focus,
+   and does not zoom back. Every field gets the size here, whatever `text-*`
+   class it or its caller carries, and so does the button of a list or a date,
+   which stands between fields. The second query is a touch screen wider than
+   `md`: a tablet, or a phone held sideways. A field drawn larger on purpose
+   keeps its size. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  :root
+    :is(input, textarea, select, button[role="combobox"]):not(
+      .text-lg,
+      .text-xl,
+      .text-2xl,
+      .text-3xl
+    ) {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  /* The zoom follows the field's size, not its hint's, and a hint is written
+     to fit the field at 14px. */
+  :root
+    :is(input, textarea):not(
+      .text-lg,
+      .text-xl,
+      .text-2xl,
+      .text-3xl
+    )::placeholder {
+    font-size: 0.875rem;
+  }
+
+  :root :is(input, textarea).text-xs::placeholder {
+    font-size: 0.75rem;
+  }
+}
+
+/* An element that answers a press itself does not need the browser's grey
+   flash over it. A plain link or row keeps the flash: it has nothing else. */
+[class*="active:"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A long press on a control is a press, not the start of a text selection. */
+@media (hover: none) {
+  button,
+  summary,
+  [role="button"],
+  [role="tab"] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* A drag that reaches the end of a sheet stops there: it neither moves the
+   page behind nor pulls it to refresh, which would lose what was typed. */
+@media (hover: none) {
+  html:has([aria-modal="true"], [role="alertdialog"]),
+  html:has([aria-modal="true"], [role="alertdialog"]) body,
+  [role="dialog"] :is([class*="overflow-y-auto"], [class*="overflow-auto"]) {
+    overscroll-behavior-y: contain;
+  }
+}
+
 /* Capitals have no ascenders or descenders to carry the eye across a gap, so
    the -0.025em / -0.05em tracking of `tracking-tight` / `tracking-tighter`
    closes a word space on uppercase text: "AISLE A" read "AISLEA" and
@@ -840,11 +902,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   top: 10px;
 }
 
-[data-sonner-toaster]
-  [data-sonner-toast][data-styled="true"]
-  [data-close-button][data-close-button]:hover::before {
-  background: var(--normal-bg-hover, var(--gray2));
-  border-color: var(--normal-border-hover, var(--gray5));
+@media (hover: hover) and (pointer: fine) {
+  [data-sonner-toaster]
+    [data-sonner-toast][data-styled="true"]
+    [data-close-button][data-close-button]:hover::before {
+    background: var(--normal-bg-hover, var(--gray2));
+    border-color: var(--normal-border-hover, var(--gray5));
+  }
 }
 
 /* A dialog keeps its close button in its top-right corner, which is where a

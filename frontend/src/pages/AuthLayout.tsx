@@ -36,7 +36,7 @@ export function AuthLayout({
   useDocumentTitle(title);
 
   return (
-    <div className="min-h-screen flex bg-surface">
+    <div className="min-h-dvh flex bg-surface">
       {/* Left panel — branding (hidden on mobile). accent-800, not -600/-700:
           both are unusable in dark — index.css remaps accent-700 to bright
           emerald-500 there (2.54:1 under the white h1) and leaves accent-600

@@ -2,7 +2,7 @@
  * The rules of the screen layout check: what a browser reads off a screen that
  * is drawn, and which findings an exception lets through.
  *
- * Five faults are read from the element boxes:
+ * Six faults are read from the elements:
  *
  *   row     — two controls of one visual row differ in top or height by more
  *             than 2 px;
@@ -12,7 +12,9 @@
  *             no ellipsis to say so, or is squeezed into a column a few
  *             letters wide;
  *   header  — below 768 px, the actions beside a page's title take more than
- *             one row (UI_GUIDELINES §11.4).
+ *             one row (UI_GUIDELINES §11.4);
+ *   zoom    — below 768 px, the text of a field is under 16 px, on which an
+ *             iPhone zooms the page and leaves it zoomed (UI_GUIDELINES §2.10).
  *
  * Every rule prefers silence to a doubtful report. For a row, a control
  * without a box of its own (a text button, a bare icon) has no edge the eye
@@ -138,12 +140,15 @@ export function measureLayout(attribute) {
   const root = dialog ?? document.body;
   const all = (selector) => [...root.querySelectorAll(selector)].filter(shown);
 
-  const CONTROLS = [
+  const FIELDS = [
     `input${["hidden", "checkbox", "radio", "range", "color", "file"]
       .map((type) => `:not([type="${type}"])`)
       .join("")}`,
     "select",
     "textarea",
+  ].join(", ");
+  const CONTROLS = [
+    FIELDS,
     "button",
     "a[href]",
     '[role="combobox"]',
@@ -277,6 +282,15 @@ export function measureLayout(attribute) {
           [rows[1].first],
           `the page's actions take ${rows.length} rows`,
         );
+    }
+  }
+
+  // ── A field an iPhone zooms on ───────────────────────────────────────────
+  if (viewportWidth < 768) {
+    for (const el of all(FIELDS)) {
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      if (size < 16)
+        report("zoom", [el], `its text is ${px(size)} px, under 16 px`);
     }
   }
 
