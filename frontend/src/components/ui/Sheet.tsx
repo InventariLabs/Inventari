@@ -114,6 +114,11 @@ const maxWidthSmClasses: Record<NonNullable<SheetProps["maxWidth"]>, string> = {
   "6xl": "sm:max-w-6xl",
 };
 
+// The panel stays off the status bar and the notch, also on a phone held
+// sideways, where it is centred with room around it.
+const EDGE_INSETS =
+  "pt-[env(safe-area-inset-top,0px)] sm:pt-[max(1rem,env(safe-area-inset-top,0px))] sm:pl-[max(1rem,env(safe-area-inset-left,0px))] sm:pr-[max(1rem,env(safe-area-inset-right,0px))]";
+
 const backdropOpacityClasses: Record<
   NonNullable<SheetProps["backdropOpacity"]>,
   string
@@ -262,14 +267,16 @@ export function Sheet({
         // clickable behind the modal. It is not portaled, so the margin goes.
         "fixed inset-0 !m-0 justify-center animate-in fade-in duration-200",
         fullBleed
-          ? "flex flex-col bg-surface-card"
+          ? "flex flex-col bg-surface-card pt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
           : fullBleedOnMobile
             ? [
                 "flex flex-col bg-surface-card sm:items-center sm:justify-center sm:p-4",
+                EDGE_INSETS,
                 backdropOpacitySmClasses[backdropOpacity],
               ]
             : [
                 "flex items-end sm:items-center p-0 sm:p-4",
+                EDGE_INSETS,
                 backdropOpacityClasses[backdropOpacity],
               ],
       )}
@@ -291,8 +298,11 @@ export function Sheet({
           // gives it back and the element it came from is gone; a ring around
           // a whole screen would say nothing.
           "w-full flex flex-col outline-none",
+          // The home indicator, below `sm` where the panel ends at the screen's
+          // edge. A `SheetFooter` and the camera screen clear it themselves.
+          "max-sm:pb-[env(safe-area-inset-bottom,0px)] has-[[data-sheet-footer],[data-scanner-screen]]:pb-0",
           fullBleed
-            ? "h-full bg-surface-card overflow-hidden"
+            ? "h-full bg-surface-card overflow-hidden pb-[env(safe-area-inset-bottom,0px)]"
             : fullBleedOnMobile
               ? [
                   "sm:bg-surface-card sm:border sm:border-border sm:rounded-2xl sm:shadow-xl",
@@ -383,6 +393,7 @@ export function SheetFooter({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      data-sheet-footer=""
       className={cn(
         "shrink-0 border-t border-border bg-surface-card",
         "px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]",

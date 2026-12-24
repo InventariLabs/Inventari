@@ -221,7 +221,6 @@
     "duplicateSuccess": "Documento duplicado como {{number}}",
     "duplicateError": "Falha ao duplicar o documento",
     "applyCorrection": "Aplicar correção",
-    "moreActions": "Mais ações",
     "moreActionsFor": "Mais ações para {{number}}",
     "execute": "Executar",
     "executeReceive": "Receber estoque",
@@ -248,7 +247,7 @@
     "correct": "Corrigir",
     "viewReversal": "Ver estorno",
     "undoScrap": "Desfazer baixa",
-    "postNowRecordOnly": "Registrar — o estoque já foi alterado",
+    "postNowRecordOnly": "Registrar (estoque já alterado)",
     "scanSessionActiveHint": "Há uma sessão de digitalização em andamento neste documento — continue-a ou descarte as digitalizações antes de usar o formulário manual."
   },
   "confirmDialog": {
@@ -689,7 +688,11 @@
     "corrected": "Corrigido",
     "correctedChange": "Alteração: {{change}}",
     "changeProductsCount_one": "{{count}} produto",
-    "changeProductsCount_other": "{{count}} produtos"
+    "changeProductsCount_other": "{{count}} produtos",
+    "linesPicked_one": "{{count}} de {{total}} separada",
+    "linesPicked_other": "{{count}} de {{total}} separadas",
+    "linesReceived_one": "{{count}} de {{total}} recebida",
+    "linesReceived_other": "{{count}} de {{total}} recebidas"
   },
   "value": {
     "unpricedLines": "As linhas sem preço não têm valor e esse estoque não tem custo registrado.",
@@ -1630,7 +1633,8 @@
     "receivingOpen": "O recebimento deste documento está em andamento, linhas recebidas: {{done}}/{{total}}. O que foi lido é mantido — continue o recebimento.",
     "pickingOpen": "A separação deste documento está em andamento, linhas separadas: {{done}}/{{total}}. O que foi lido é mantido — continue a separação.",
     "shortageTitle": "Concluir com falta?",
-    "shortageMessage": "Nem tudo foi contado. Ao concluir, o que foi contado é lançado e o restante vira falta. {{lines}}"
+    "shortageMessage": "Nem tudo foi contado. Ao concluir, o que foi contado é lançado e o restante vira falta. {{lines}}",
+    "pickedInStock": "A mercadoria está separada. Ela sairá do estoque quando você concluir a saída."
   },
   "newDocument": "Novo documento",
   "permissions": {
@@ -1796,7 +1800,9 @@
       "labelFailed": "Não foi possível baixar a etiqueta"
     },
     "qtyOver_one": "Só resta {{amount}} para embalar",
-    "qtyOver_other": "Só restam {{amount}} para embalar"
+    "qtyOver_other": "Só restam {{amount}} para embalar",
+    "start": "Embalar",
+    "completeIssue": "Concluir a saída"
   },
   "statusBadge": {
     "todo": "a fazer hoje"

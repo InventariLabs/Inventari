@@ -45,7 +45,7 @@ interface DocumentDetailLineCardsProps {
  * The table this replaces below `sm` needed more width than a 390px screen has:
  * it scrolled sideways, and the column it cut first was the line status — the
  * one thing a warehouse worker opens the document to check. A card per
- * line puts the status next to the item name and stacks the rest underneath.
+ * line puts the quantity next to the item name and stacks the rest underneath.
  *
  * A separate render branch for phones is the sanctioned pattern
  * (UI_GUIDELINES §14.1); the desktop list stays a real `<table>`.
@@ -58,6 +58,13 @@ export function DocumentDetailLineCards({
 }: DocumentDetailLineCardsProps) {
   const currency = useDocumentCurrency(document.currency);
   const placeOf = useAdjustmentLinePlaces(document);
+  const showsStatus =
+    documentShowsLineStatus(document) &&
+    document.lines.some(
+      (line) =>
+        getDocumentLineStatus(line, document.status) !== "DONE" ||
+        lineCorrectionDelta(line) !== 0,
+    );
 
   return (
     <ul className="divide-y divide-border">
@@ -67,6 +74,7 @@ export function DocumentDetailLineCards({
           document={document}
           line={line}
           place={placeOf(line)}
+          showsStatus={showsStatus}
           formatQuantity={formatQuantity}
           currency={currency}
           targetChangePending={targetChangePending}
@@ -82,6 +90,8 @@ interface LineCardProps {
   line: WarehouseDocument["lines"][number];
   /** The shelf an adjustment's line corrects. */
   place: string | null;
+  /** Some line of the document has a status worth telling from the others. */
+  showsStatus: boolean;
   formatQuantity: (value: number) => string;
   currency: string | undefined;
   targetChangePending?: boolean;
@@ -92,6 +102,7 @@ function LineCard({
   document,
   line,
   place,
+  showsStatus,
   formatQuantity,
   currency,
   targetChangePending,
@@ -167,12 +178,26 @@ function LineCard({
     formatQuantity,
   );
 
+  // A document whose every line is done says so once, over the lines.
+  const statusBadge = showsStatus && (
+    <Badge
+      variant={
+        correctionDelta !== 0
+          ? "info"
+          : getDocumentLineStatusVariant(lineStatus)
+      }
+    >
+      {correctionDelta !== 0
+        ? t("detail.corrected")
+        : t(`detail.lineStatuses.${lineStatus}`)}
+    </Badge>
+  );
+
   return (
     <li className="px-4 py-3 space-y-1.5">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-xs text-on-muted">{line.line_number}</span>
-          <span className="ml-2 font-medium text-on break-words">
+          <span className="font-medium text-on break-words">
             <LineProductName
               name={line.name}
               templateId={line.product_template_id}
@@ -180,50 +205,38 @@ function LineCard({
           </span>
           <ProductCode code={line.product_code} />
         </div>
-        {documentShowsLineStatus(document) &&
-          (correctionDelta !== 0 ? (
-            <Badge variant="info" className="shrink-0">
-              {t("detail.corrected")}
-            </Badge>
+        <div className="flex shrink-0 items-baseline gap-1.5 text-sm tabular-nums">
+          {isCorrection ? (
+            <CorrectionQuantity
+              document={document}
+              difference={expectedQuantity}
+              formatQuantity={formatQuantity}
+            />
           ) : (
-            <Badge
-              variant={getDocumentLineStatusVariant(lineStatus)}
-              className="shrink-0"
-            >
-              {t(`detail.lineStatuses.${lineStatus}`)}
-            </Badge>
-          ))}
+            <span className="font-semibold text-on">
+              {formatQuantity(
+                owesExecutionSummary || raisedTypedCount
+                  ? doneQuantity
+                  : expectedQuantity,
+              )}
+            </span>
+          )}
+          {unit && <span className="text-on-secondary">{unit}</span>}
+        </div>
       </div>
 
-      <div className="flex items-baseline gap-2 font-mono text-sm">
-        {isCorrection ? (
-          <CorrectionQuantity
-            document={document}
-            difference={expectedQuantity}
-            formatQuantity={formatQuantity}
-          />
-        ) : (
-          <span className="font-semibold text-on">
-            {formatQuantity(
-              owesExecutionSummary || raisedTypedCount
-                ? doneQuantity
-                : expectedQuantity,
-            )}
-          </span>
-        )}
-        {unit && <span className="text-on-secondary">{unit}</span>}
-        {isCorrection && (
-          <CorrectionDirection
-            document={document}
-            difference={expectedQuantity}
-          />
-        )}
-        {owesExecutionSummary && (
-          <span className="font-sans text-xs text-on-secondary">
-            {executionSummary}
-          </span>
-        )}
-      </div>
+      {(statusBadge || owesExecutionSummary || isCorrection) && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-on-secondary">
+          {statusBadge}
+          {isCorrection && (
+            <CorrectionDirection
+              document={document}
+              difference={expectedQuantity}
+            />
+          )}
+          {owesExecutionSummary && <span>{executionSummary}</span>}
+        </div>
+      )}
 
       {correctionDelta !== 0 && (
         <OriginalLineChange

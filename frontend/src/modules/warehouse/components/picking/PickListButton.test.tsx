@@ -49,7 +49,6 @@ describe("PickListButton", () => {
         documentId="doc-1"
         sessionId="session-1"
         number="OUT/2026/001"
-        iconOnly
       />,
     );
 

@@ -172,7 +172,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         <nav
           aria-label={t("navigation.moduleNavigation")}
           onClickCapture={guardClick}
-          className="hidden md:block px-3 lg:px-4 2xl:px-6 3xl:px-8 -mx-3 lg:-mx-4 2xl:-mx-6 3xl:-mx-8 -mt-3 lg:-mt-4 2xl:-mt-6 3xl:-mt-8 mb-4 md:mb-6 border-t border-b border-border bg-surface-card sticky top-[calc(3.5rem+var(--app-notice-height,0px))] z-[var(--z-module-nav)] h-11"
+          className="hidden md:block px-3 lg:px-4 2xl:px-6 3xl:px-8 -mx-3 lg:-mx-4 2xl:-mx-6 3xl:-mx-8 -mt-3 lg:-mt-4 2xl:-mt-6 3xl:-mt-8 mb-4 md:mb-6 border-t border-b border-border bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] h-11"
         >
           {/* The scroller is the inner row, not the bar: the bar's own borders
               run the full width of the page and a mask would fade them at the
@@ -219,13 +219,9 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         subtitle={headerData.subtitle || tDyn(exactItem?.subtitleKey ?? "")}
         actions={
           effectiveModuleName === focusModule ? (
-            <>
-              <FocusBackgroundFeatures
-                key={focusModule}
-                moduleName={focusModule}
-              />
+            <FocusBackgroundFeatures key={focusModule} moduleName={focusModule}>
               {headerData.actions}
-            </>
+            </FocusBackgroundFeatures>
           ) : (
             headerData.actions
           )

@@ -2,7 +2,12 @@ import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Z_TIER_TO_VAR, type SheetZTier } from "@/components/ui/Sheet";
+import {
+  Sheet,
+  SheetBody,
+  Z_TIER_TO_VAR,
+  type SheetZTier,
+} from "@/components/ui/Sheet";
 import { setSheetFocusReturn } from "@/components/ui/overlayStack";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +48,8 @@ export interface ActionMenuAction {
    */
   description?: string;
   icon?: React.ReactNode;
+  /** A count after the label. */
+  badge?: React.ReactNode;
   onSelect: () => void;
   disabled?: boolean;
   /** Danger colour, and placed after the separator regardless of input order. */
@@ -74,9 +81,131 @@ export interface ActionMenuProps {
   layer?: ActionMenuLayer;
   triggerClassName?: string;
   contentClassName?: string;
+  /**
+   * `sheet` opens the rows from the bottom of the screen, each a full thumb
+   * high: the page header's menu on a phone. A row's own menu stays a popover.
+   */
+  presentation?: "popover" | "sheet";
 }
 
-export function ActionMenu({
+/** Non-destructive actions first, then the separator and the rest. */
+function orderActions(actions: ActionMenuAction[]) {
+  const ordered = [
+    ...actions.filter((action) => !action.destructive),
+    ...actions.filter((action) => action.destructive),
+  ];
+  const separatorBefore = ordered.some((action) => !action.destructive)
+    ? ordered.find((action) => action.destructive)?.id
+    : undefined;
+  return { ordered, separatorBefore };
+}
+
+function MenuRows({
+  actions,
+  onClose,
+  rowClassName,
+}: {
+  actions: ActionMenuAction[];
+  onClose: () => void;
+  rowClassName?: string;
+}) {
+  const { ordered, separatorBefore } = orderActions(actions);
+  return ordered.map((action) => (
+    <React.Fragment key={action.id}>
+      {separatorBefore === action.id && (
+        <div role="separator" className="my-1 h-px bg-border" />
+      )}
+      <div className="flex flex-col">
+        <Button
+          variant="ghost"
+          disabled={action.disabled}
+          onClick={() => {
+            onClose();
+            action.onSelect();
+          }}
+          className={cn(
+            "w-full justify-start gap-2 text-left",
+            action.destructive
+              ? "text-on-danger hover:text-on-danger hover:bg-red-100"
+              : "text-on-secondary hover:text-on",
+            rowClassName,
+            action.className,
+          )}
+        >
+          {action.icon}
+          {action.label}
+          {action.badge}
+        </Button>
+        {/* Outside the disabled button: `disabled:opacity-50` would
+            wash the one sentence that explains the state. */}
+        {action.description && (
+          <p className="px-3 pb-0.5 text-xs text-on-muted">
+            {action.description}
+          </p>
+        )}
+      </div>
+    </React.Fragment>
+  ));
+}
+
+/** The menu's trigger; what it opens is the caller's. */
+const MenuTrigger = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }
+>(function MenuTrigger({ label, className, ...props }, ref) {
+  return (
+    <Button
+      ref={ref}
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+      className={cn("text-on-muted hover:text-on", className)}
+      {...props}
+    >
+      <MoreHorizontal size={18} />
+    </Button>
+  );
+});
+
+export function ActionMenu(props: ActionMenuProps) {
+  return props.presentation === "sheet" ? (
+    <SheetMenu {...props} />
+  ) : (
+    <PopoverMenu {...props} />
+  );
+}
+
+function SheetMenu({ actions, label, triggerClassName }: ActionMenuProps) {
+  const [open, setOpen] = React.useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <MenuTrigger
+        label={label}
+        className={triggerClassName}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      />
+      <Sheet open={open} onClose={close} aria-label={label}>
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border"
+        />
+        <SheetBody className="flex flex-col p-2">
+          <MenuRows
+            actions={actions}
+            onClose={close}
+            rowClassName="h-auto min-h-12 gap-3 px-3 py-2 text-base font-normal [&>svg]:size-5 [&>svg]:shrink-0"
+          />
+        </SheetBody>
+      </Sheet>
+    </>
+  );
+}
+
+function PopoverMenu({
   actions,
   label,
   align = "end",
@@ -105,27 +234,10 @@ export function ActionMenu({
     return () => document.removeEventListener("keydown", handleEscape, true);
   }, [open]);
 
-  const ordered = [
-    ...actions.filter((action) => !action.destructive),
-    ...actions.filter((action) => action.destructive),
-  ];
-  const separatorBefore = ordered.some((action) => !action.destructive)
-    ? ordered.find((action) => action.destructive)?.id
-    : undefined;
-
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
       <PopoverPrimitive.Trigger asChild>
-        <Button
-          ref={trigger}
-          variant="ghost"
-          size="icon"
-          aria-label={label}
-          title={label}
-          className={cn("text-on-muted hover:text-on", triggerClassName)}
-        >
-          <MoreHorizontal size={18} />
-        </Button>
+        <MenuTrigger ref={trigger} label={label} className={triggerClassName} />
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
@@ -158,40 +270,7 @@ export function ActionMenu({
             contentClassName,
           )}
         >
-          {ordered.map((action) => (
-            <React.Fragment key={action.id}>
-              {separatorBefore === action.id && (
-                <div role="separator" className="my-1 h-px bg-border" />
-              )}
-              <div className="flex flex-col">
-                <Button
-                  variant="ghost"
-                  disabled={action.disabled}
-                  onClick={() => {
-                    close();
-                    action.onSelect();
-                  }}
-                  className={cn(
-                    "w-full justify-start gap-2 text-left",
-                    action.destructive
-                      ? "text-on-danger hover:text-on-danger hover:bg-red-100"
-                      : "text-on-secondary hover:text-on",
-                    action.className,
-                  )}
-                >
-                  {action.icon}
-                  {action.label}
-                </Button>
-                {/* Outside the disabled button: `disabled:opacity-50` would
-                    wash the one sentence that explains the state. */}
-                {action.description && (
-                  <p className="px-3 pb-0.5 text-xs text-on-muted">
-                    {action.description}
-                  </p>
-                )}
-              </div>
-            </React.Fragment>
-          ))}
+          <MenuRows actions={actions} onClose={close} />
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>

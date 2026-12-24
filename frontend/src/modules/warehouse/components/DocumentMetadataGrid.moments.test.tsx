@@ -57,9 +57,6 @@ function renderGrid() {
         doc={doc}
         isDraft={false}
         partners={[]}
-        notesEditValue={null}
-        onNotesChange={() => {}}
-        onNotesBlur={() => {}}
         onPartnerChange={() => {}}
         formatDate={(d) => d ?? "—"}
         formatDateTime={(d) => d ?? "—"}

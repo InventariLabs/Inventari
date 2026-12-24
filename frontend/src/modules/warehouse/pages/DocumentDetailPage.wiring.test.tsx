@@ -5,7 +5,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import type { PageHeaderData } from "@/hooks/useModulePageHeader";
 import * as documentHooks from "@/modules/warehouse/hooks/useDocuments";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
@@ -117,12 +125,16 @@ vi.mock("@/modules/warehouse/hooks/useDocumentPlaces", () => ({
 vi.mock("@/components/Slot", () => ({ TypedSlot: seen.stub("slot") }));
 vi.mock("@/modules/warehouse/components/DocumentMetadataGrid", () => ({
   DocumentMetadataGrid: seen.stub("grid"),
+  DocumentNotes: seen.stub("notes"),
 }));
 vi.mock("@/modules/warehouse/components/DocumentDetailModals", () => ({
   default: seen.stub("modals"),
 }));
 vi.mock("@/modules/warehouse/components/DocumentDetailLinesCard", () => ({
-  DocumentDetailLinesCard: seen.stub("lines"),
+  DocumentDetailLinesCard: (props: Record<string, unknown>) => {
+    seen.props.lines = props;
+    return <section aria-label="Lines" />;
+  },
 }));
 vi.mock("@/modules/warehouse/components/DocumentCorrectionsSection", () => ({
   DocumentCorrectionsSection: seen.stub("corrections"),
@@ -134,7 +146,10 @@ vi.mock("@/modules/warehouse/components/DocumentExecutionPanel", () => ({
   DocumentExecutionPanel: seen.stub("execution"),
 }));
 vi.mock("@/modules/warehouse/components/packing/DocumentPackingStep", () => ({
-  DocumentPackingStep: seen.stub("packing"),
+  DocumentPackingStep: (props: Record<string, unknown>) => {
+    seen.props.packing = props;
+    return <input aria-label="Typed at packing" />;
+  },
   usePackingStepShown: () => packing.applies,
 }));
 vi.mock("@/modules/warehouse/components/DocumentExecutionSection", () => ({
@@ -239,6 +254,46 @@ function renderPage() {
     </QueryClientProvider>,
   );
 }
+
+describe("DocumentDetailPage — order on a phone", () => {
+  it("puts the lines before the packing, and a turned phone keeps what was typed", async () => {
+    let listeners: (() => void)[] = [];
+    const media = { matches: true };
+    const before = vi.mocked(window.matchMedia).getMockImplementation();
+    onTestFinished(() => {
+      if (before) vi.mocked(window.matchMedia).mockImplementation(before);
+    });
+    vi.mocked(window.matchMedia).mockImplementation(() =>
+      Object.assign(Object.create(media) as MediaQueryList, {
+        addEventListener: (_: string, listener: () => void) =>
+          listeners.push(listener),
+        removeEventListener: (_: string, listener: () => void) => {
+          listeners = listeners.filter((one) => one !== listener);
+        },
+      }),
+    );
+    givenDocument({ type: "OUT", status: "CONFIRMED" });
+    renderPage();
+    const field = () => screen.getByLabelText("Typed at packing");
+    const lines = () => screen.getByRole("region", { name: "Lines" });
+    const typedIn = field();
+    await userEvent.type(typedIn, "InPost");
+    expect(lines().compareDocumentPosition(field())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+    act(() => {
+      media.matches = false;
+      listeners.forEach((listener) => listener());
+    });
+
+    expect(lines().compareDocumentPosition(field())).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+    expect(field()).toBe(typedIn);
+    expect(field()).toHaveValue("InPost");
+  });
+});
 
 /**
  * The detail page is a hub of callbacks: the header's buttons, the metadata
@@ -520,8 +575,8 @@ describe("DocumentDetailPage — edits write once, through the document", () => 
   it("saves trimmed notes on blur and says it saved", () => {
     givenDocument();
     renderPage();
-    press("grid", "onNotesChange", "  Ring twice  ");
-    press("grid", "onNotesBlur");
+    press("notes", "onChange", "  Ring twice  ");
+    press("notes", "onBlur");
     expect(m.update).toHaveBeenCalledWith(
       { id: "doc-1", data: { notes: "Ring twice" } },
       expect.any(Object),
@@ -529,24 +584,24 @@ describe("DocumentDetailPage — edits write once, through the document", () => 
     const opts = m.update.mock.calls[0][1] as { onSuccess: () => void };
     act(() => opts.onSuccess());
     expect(toast.success).toHaveBeenCalled();
-    expect(seen.props.grid.notesEditValue).toBeNull();
+    expect(seen.props.notes.editValue).toBeNull();
   });
 
   it("writes nothing when the notes did not change, or were never touched", () => {
     givenDocument();
     renderPage();
-    press("grid", "onNotesBlur");
-    press("grid", "onNotesChange", "Leave at the back door ");
-    press("grid", "onNotesBlur");
+    press("notes", "onBlur");
+    press("notes", "onChange", "Leave at the back door ");
+    press("notes", "onBlur");
     expect(m.update).not.toHaveBeenCalled();
-    expect(seen.props.grid.notesEditValue).toBeNull();
+    expect(seen.props.notes.editValue).toBeNull();
   });
 
   it("sends emptied notes as null and speaks the refusal", () => {
     givenDocument();
     renderPage();
-    press("grid", "onNotesChange", "   ");
-    press("grid", "onNotesBlur");
+    press("notes", "onChange", "   ");
+    press("notes", "onBlur");
     expect(m.update).toHaveBeenCalledWith(
       { id: "doc-1", data: { notes: null } },
       expect.any(Object),

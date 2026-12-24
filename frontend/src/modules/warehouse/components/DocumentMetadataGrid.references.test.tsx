@@ -62,9 +62,6 @@ function renderGrid(doc: WarehouseDocument) {
         doc={doc}
         isDraft={false}
         partners={[]}
-        notesEditValue={null}
-        onNotesChange={() => {}}
-        onNotesBlur={() => {}}
         onPartnerChange={() => {}}
         formatDate={() => "2026-11-19"}
         formatDateTime={() => "2026-11-19 09:00"}
@@ -123,9 +120,6 @@ describe("DocumentMetadataGrid references", () => {
           })}
           isDraft={false}
           partners={[]}
-          notesEditValue={null}
-          onNotesChange={() => {}}
-          onNotesBlur={() => {}}
           onPartnerChange={() => {}}
           formatDate={() => "2026-11-19"}
           formatDateTime={() => "2026-11-19 09:00"}

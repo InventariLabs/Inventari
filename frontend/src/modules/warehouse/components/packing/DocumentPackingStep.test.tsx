@@ -17,6 +17,7 @@ import { signInWith, signOut } from "@/test/auth";
 import * as scanSessionHooks from "@/modules/warehouse/hooks/useDocumentScanSession";
 import { DocumentPackingStep } from "./DocumentPackingStep";
 import { onePage } from "@/test/mocks/page";
+import { mockPhoneViewport } from "@/test/viewport";
 
 const downloadBlob = vi.hoisted(() => vi.fn());
 vi.mock("@/utils/helpers", async (importOriginal) => ({
@@ -36,6 +37,15 @@ vi.mock("react-router-dom", async (importOriginal) => ({
 vi.mock("@/modules/warehouse/hooks/useDocumentScanSession", () => ({
   useDocumentScanSession: vi.fn(),
 }));
+
+/** The step reads only these fields of the picking session's query. */
+function mockSession(data: object | null | undefined, isError = false) {
+  vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
+    data,
+    isPending: false,
+    isError,
+  } as unknown as ReturnType<typeof scanSessionHooks.useDocumentScanSession>);
+}
 
 const BASE = "/api/v1/warehouse/documents/doc-1";
 
@@ -281,10 +291,7 @@ describe("DocumentPackingStep", () => {
 
   beforeEach(() => {
     downloadBlob.mockClear();
-    vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
-      data: null,
-      isPending: false,
-    } as unknown as ReturnType<typeof scanSessionHooks.useDocumentScanSession>);
+    mockSession(null);
   });
 
   describe("is offered only between picking and completion", () => {
@@ -313,12 +320,7 @@ describe("DocumentPackingStep", () => {
     it("not while a picking session is still open over it", () => {
       packingServer();
       const getPacking = vi.spyOn(packingApi, "get");
-      vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
-        data: { kind: "picking", id: "s1", status: "active" },
-        isPending: false,
-      } as unknown as ReturnType<
-        typeof scanSessionHooks.useDocumentScanSession
-      >);
+      mockSession({ kind: "picking", id: "s1", status: "active" });
       renderStep();
       expect(screen.queryByText("Packing")).not.toBeInTheDocument();
       // Not the absence of a query still in flight: the packing view is
@@ -330,12 +332,7 @@ describe("DocumentPackingStep", () => {
 
     it("once the picking session over it has finished", async () => {
       packingServer();
-      vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
-        data: { kind: "picking", id: "s1", status: "finished" },
-        isPending: false,
-      } as unknown as ReturnType<
-        typeof scanSessionHooks.useDocumentScanSession
-      >);
+      mockSession({ kind: "picking", id: "s1", status: "finished" });
       renderStep();
       expect(await screen.findByText("Packing")).toBeInTheDocument();
     });
@@ -687,6 +684,54 @@ describe("DocumentPackingStep", () => {
     ).toBeInTheDocument();
     expect(onComplete).not.toHaveBeenCalled();
   });
+
+  it("ends a dispatch from the bar on a phone, and shows the field that is missing", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    packingServer();
+    renderStep(pickedDispatch(), { onComplete });
+
+    await user.type(await screen.findByLabelText("Tracking number"), "X1");
+    const bar = screen.getByRole("region", { name: "Actions" });
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Pack", "Complete the issue"]);
+    await user.click(
+      within(bar).getByRole("button", { name: "Complete the issue" }),
+    );
+
+    // The bar is far from the field, so the reader is taken to it.
+    await waitFor(() => expect(screen.getByLabelText("Carrier")).toHaveFocus());
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the picking session could not be read", undefined, true],
+    [
+      "a skipped line still waits for its answer",
+      { kind: "picking", id: "s1", status: "finished", skippedLines: 1 },
+      false,
+    ],
+  ])(
+    "keeps completing out of a phone's bar while %s",
+    async (_, data, isError) => {
+      mockPhoneViewport();
+      mockSession(data, isError);
+      packingServer();
+      renderStep();
+
+      // At the end of the step, where it is offered and not announced as due.
+      expect(
+        await screen.findByRole("button", { name: "Complete the issue" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("region", { name: "Actions" }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("keeps the slips and labels of a completed dispatch, and nothing to change", async () => {
     const user = userEvent.setup();

@@ -2,8 +2,8 @@ import { useState, type ComponentProps } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/Button";
-import { PickListButton } from "@/modules/warehouse/components/picking/PickListButton";
+import type { PageAction } from "@/module-sdk";
+import { usePickListAction } from "@/modules/warehouse/components/picking/PickListButton";
 import { DocumentActionButtons } from "@/modules/warehouse/components/DocumentActionButtons";
 import { workingStatus } from "@/modules/warehouse/components/documentApprovalGate";
 import { queryKeys } from "@/hooks/queries/keys";
@@ -14,6 +14,10 @@ import {
   toDocumentView,
   useDocumentContributions,
 } from "@/modules/warehouse/hooks/useDocumentContributions";
+import {
+  useScanSession,
+  type ScanSessionDoors,
+} from "@/modules/warehouse/components/DocumentScanSessionNotice";
 import { useDocumentScanSession } from "@/modules/warehouse/hooks/useDocumentScanSession";
 import { usePackingStepShown } from "@/modules/warehouse/components/packing/DocumentPackingStep";
 import {
@@ -23,60 +27,50 @@ import {
 } from "@/modules/warehouse/types";
 
 /**
- * The buttons enabled modules add to a document's action row.
+ * What enabled modules add to a document's actions.
  *
- * Offered to a reader who may write documents, like the row's own actions.
+ * Offered to a reader who may write documents, like the page's own actions.
  * One press at a time; when it resolves the document is read again, so what
  * the module changed — a field it filled, a hold it lifted — shows at once.
  * The module's own sentence says how it went, a refusal's included.
  */
-export function ModuleDocumentActions({ doc }: { doc: WarehouseDocument }) {
+function useModuleActions(doc: WarehouseDocument): PageAction[] {
   const { t } = useTranslation();
   const canWrite = useCanWrite("warehouse");
   const { actions } = useDocumentContributions();
   const queryClient = useQueryClient();
   const [running, setRunning] = useState<string | null>(null);
 
-  if (!canWrite) return null;
+  if (!canWrite) return [];
   const view = toDocumentView(doc);
-  const offered = actions.filter(
-    (action) => !action.isAvailable || action.isAvailable(view),
-  );
-
-  return (
-    <>
-      {offered.map((action) => {
-        const id = `${action.moduleName}:${action.key}`;
-        const Icon = action.icon;
-        const press = async () => {
-          setRunning(id);
-          try {
-            const outcome = await action.run(view);
-            if (outcome) toast.success(t(outcome));
-            await queryClient.invalidateQueries({
-              queryKey: queryKeys.documents.detail(doc.id),
-            });
-          } catch (error: unknown) {
-            toast.error(extractApiError(error, t("common:errors.generic")));
-          } finally {
-            setRunning(null);
-          }
-        };
-        return (
-          <Button
-            key={id}
-            variant="outline"
-            size="sm"
-            leftIcon={Icon ? <Icon size={14} /> : undefined}
-            onClick={() => void press()}
-            disabled={running !== null}
-          >
-            {t(action.label)}
-          </Button>
-        );
-      })}
-    </>
-  );
+  return actions
+    .filter((action) => !action.isAvailable || action.isAvailable(view))
+    .map((action) => {
+      const id = `${action.moduleName}:${action.key}`;
+      const Icon = action.icon;
+      const press = async () => {
+        setRunning(id);
+        try {
+          const outcome = await action.run(view);
+          if (outcome) toast.success(t(outcome));
+          await queryClient.invalidateQueries({
+            queryKey: queryKeys.documents.detail(doc.id),
+          });
+        } catch (error: unknown) {
+          toast.error(extractApiError(error, t("common:errors.generic")));
+        } finally {
+          setRunning(null);
+        }
+      };
+      return {
+        id,
+        label: t(action.label),
+        icon: Icon ? <Icon size={14} /> : undefined,
+        variant: "outline",
+        disabled: running !== null,
+        onSelect: () => void press(),
+      };
+    });
 }
 
 type HeaderActionsProps = Omit<
@@ -87,7 +81,12 @@ type HeaderActionsProps = Omit<
   | "docType"
   | "canStartPicking"
   | "canStartReceiving"
-> & { doc: WarehouseDocument };
+  | "others"
+> & {
+  doc: WarehouseDocument;
+  /** Completes the document with what its scan session counted. */
+  onSessionComplete: ScanSessionDoors["onComplete"];
+};
 
 /**
  * Whether the picking scan of a dispatch has ended and its Pack step stands on
@@ -116,19 +115,41 @@ function useOpenScanSession(doc: WarehouseDocument, enabled: boolean): boolean {
 }
 
 /**
- * A document page's action row: the warehouse's own actions, read off the
- * document's state, then what enabled modules add after them. The state is
+ * A document page's actions: the warehouse's own, read off the document's
+ * state, then what enabled modules add after them. The state is
  * the one the document is worked in (`workingStatus`): one parked for a
  * module switched off since is worked as confirmed.
  */
-export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
+export function DocumentHeaderActions({
+  doc,
+  onSessionComplete,
+  ...actions
+}: HeaderActionsProps) {
   const isConfirmed = workingStatus(doc) === "CONFIRMED";
   const canStartPicking = isConfirmed && isPickedBeforePosting(doc.type);
   const picked = usePickedAndAtPacking(doc);
   const userId = useAuthStore((state) => state.user?.id);
   const scanSessionOpen = useOpenScanSession(doc, isConfirmed);
+  const pickList = usePickListAction({
+    documentId: doc.id,
+    number: doc.number,
+  });
+  const fromModules = useModuleActions(doc);
+  // From `md` up the session's notice holds its own buttons.
+  const session = useScanSession({
+    document: doc,
+    onResumeReceiving: () => actions.onStartReceiving?.(),
+    onResumePicking: () => actions.onStartPicking?.(),
+    onComplete: onSessionComplete,
+    isCompletePending: actions.isCompletePending,
+  });
+  const fromSession =
+    session?.actions.map((action): PageAction => ({
+      ...action,
+      only: "phone",
+    })) ?? [];
   return (
-    <div className="flex gap-2 flex-wrap">
+    <>
       <DocumentActionButtons
         isDraft={doc.status === "DRAFT"}
         isConfirmed={isConfirmed}
@@ -148,11 +169,13 @@ export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
           isConfirmed && ["IN", "INTERNAL_IN"].includes(doc.type)
         }
         {...actions}
+        others={[
+          ...fromSession,
+          ...(canStartPicking ? [pickList] : []),
+          ...fromModules,
+        ]}
       />
-      {canStartPicking && (
-        <PickListButton documentId={doc.id} number={doc.number} />
-      )}
-      <ModuleDocumentActions doc={doc} />
-    </div>
+      {session?.dialogs}
+    </>
   );
 }

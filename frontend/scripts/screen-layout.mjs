@@ -2,7 +2,7 @@
  * The rules of the screen layout check: what a browser reads off a screen that
  * is drawn, and which findings an exception lets through.
  *
- * Four faults are read from the element boxes:
+ * Five faults are read from the element boxes:
  *
  *   row     — two controls of one visual row differ in top or height by more
  *             than 2 px;
@@ -10,7 +10,9 @@
  *   clipped — a control or a table cell is cut at the edge of its container;
  *   text    — a name, a number or a sentence runs out of its box, is cut with
  *             no ellipsis to say so, or is squeezed into a column a few
- *             letters wide.
+ *             letters wide;
+ *   header  — below 768 px, the actions beside a page's title take more than
+ *             one row (UI_GUIDELINES §11.4).
  *
  * Every rule prefers silence to a doubtful report. For a row, a control
  * without a box of its own (a text button, a bare icon) has no edge the eye
@@ -247,6 +249,34 @@ export function measureLayout(attribute) {
         one.left <= two.left ? [a, b] : [b, a],
         `tops differ by ${px(tops)} px, heights ${px(one.height)} and ${px(two.height)} px`,
       );
+    }
+  }
+
+  // ── Header actions on a second row ───────────────────────────────────────
+  if (viewportWidth < 768) {
+    for (const header of all("[data-page-header-actions]")) {
+      const actions = [
+        ...header.querySelectorAll(`${CONTROLS}, input[type="checkbox"]`),
+      ]
+        .filter(shown)
+        .sort(
+          (a, b) =>
+            a.getBoundingClientRect().top - b.getBoundingClientRect().top,
+        );
+      const rows = [];
+      for (const el of actions) {
+        const { top, bottom } = el.getBoundingClientRect();
+        const row = rows.at(-1);
+        if (row && top < row.bottom - TOLERANCE)
+          row.bottom = Math.max(row.bottom, bottom);
+        else rows.push({ first: el, bottom });
+      }
+      if (rows.length > 1)
+        report(
+          "header",
+          [rows[1].first],
+          `the page's actions take ${rows.length} rows`,
+        );
     }
   }
 

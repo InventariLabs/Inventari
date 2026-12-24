@@ -1,16 +1,8 @@
 import type { RefObject } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
-import {
-  PHONE_BAR_BUTTON,
-  PhoneBarRow,
-  PhoneScanButton,
-  TypeNameButton,
-} from "./PhoneBar";
+import { ActionBar } from "@/module-sdk";
 import type { LineEntryHandle } from "./PhoneLineByLine";
-import { StickyActionBar } from "./StickyActionBar";
 
 interface ActionFooterProps {
   /** Lines on the list. */
@@ -47,77 +39,51 @@ export function ActionFooter({
 }: ActionFooterProps) {
   const { t } = useTranslation("warehouse");
 
-  const summary = (count > 0 || error) && (
-    <div className={cn("min-w-0 space-y-1", entry && "w-full px-2 pt-1")}>
-      {/* Nothing entered has no count: the desktop's opening blank row
-          stands above, and "0 lines" would read as a count of it. */}
-      {count > 0 && (
-        <p className="text-sm text-on-secondary">
-          {/* Lines, the word the posted answer uses for the same count
-              ("Issued 2 lines") and the receive footer beside it. */}
-          {t("receive.footerLines", { count })}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-on-danger">
-          {error}
-          {errorFix && (
-            <>
-              {" "}
-              <Link to={errorFix.to} className="font-medium underline">
-                {errorFix.label}
-              </Link>
-            </>
-          )}
-        </p>
-      )}
-    </div>
-  );
-
-  if (entry) {
-    return (
-      <StickyActionBar className="gap-2 p-2">
-        {summary}
-        <PhoneBarRow listed={count > 0}>
-          {count === 0 && (
-            <TypeNameButton
-              key="name"
-              variant="outline"
-              onClick={() => entry.current?.typeName()}
-            />
-          )}
-          <PhoneScanButton
-            // The same button in both bars: the camera gives the focus back.
-            key="scan"
-            variant={count > 0 ? "outline" : "default"}
-            onClick={() => entry.current?.scan()}
-          />
-          {count > 0 && (
-            <Button
-              key="post"
-              size="lg"
-              className={PHONE_BAR_BUTTON}
-              disabled={pending}
-              onClick={onPost}
-            >
-              {label}
-            </Button>
-          )}
-        </PhoneBarRow>
-      </StickyActionBar>
-    );
-  }
+  const post = { label, disabled: pending, onClick: onPost };
+  const scan = {
+    // The camera gives the focus back to it, wherever in the bar it is by then.
+    id: "scan",
+    label: t("scan.open"),
+    onClick: () => entry?.current?.scan(),
+  };
+  const typeName = {
+    label: t("receive.phone.typeName"),
+    onClick: () => entry?.current?.typeName(),
+  };
+  const buttons = !entry
+    ? { next: post }
+    : count > 0
+      ? { second: scan, next: post }
+      : { second: typeName, next: scan };
 
   return (
-    <StickyActionBar>
-      {summary}
-      <Button
-        className="w-full sm:ml-auto sm:w-auto"
-        disabled={pending}
-        onClick={onPost}
-      >
-        {label}
-      </Button>
-    </StickyActionBar>
+    <ActionBar {...buttons}>
+      {(count > 0 || error) && (
+        <div className="min-w-0 space-y-1">
+          {/* Nothing entered has no count: the desktop's opening blank row
+              stands above, and "0 lines" would read as a count of it. */}
+          {count > 0 && (
+            <p className="text-sm text-on-secondary">
+              {/* Lines, the word the posted answer uses for the same count
+                  ("Issued 2 lines") and the receive footer beside it. */}
+              {t("receive.footerLines", { count })}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-on-danger">
+              {error}
+              {errorFix && (
+                <>
+                  {" "}
+                  <Link to={errorFix.to} className="font-medium underline">
+                    {errorFix.label}
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      )}
+    </ActionBar>
   );
 }

@@ -32,6 +32,23 @@ says what the release does rather than what changed since them.
 - A file you download stays available until you save the next one. It used to
   be withdrawn right after the press, too early for a phone browser that asks
   first, such as Safari on an iPhone.
+### Changed
+
+- The buttons of the warehouse's screens have one order on a phone. A
+  document's header is one row: its number, its status and a three-dots menu.
+  The step that is due stands in a bar at the bottom of the screen, such as
+  **Complete the issue** beside **Pack** once everything is picked, and it
+  changes as the document moves on; a finished document has no bar, and the
+  module's navigation stays there. The other actions are in the menu, and
+  cancelling or deleting is last, in red. The lines come right after the
+  details, and packing, notes and the status history after them. On the
+  document list, the templates and the put-away rules the button that adds one
+  stays beside the title. Wider screens keep their buttons. For a module:
+  `PageActions` and `ActionBar` in `@/module-sdk` give its screens the same
+  header and bar, and `actions` still takes any element.
+- On an iPhone the top bar, the bar at the bottom, sheets and full screens
+  such as the camera and cooking mode keep clear of the status bar, the notch
+  and the home indicator, also when the phone is held sideways.
 
 ## v0.15.0 - 2026-12-24
 

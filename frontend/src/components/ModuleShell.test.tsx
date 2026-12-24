@@ -56,7 +56,7 @@ describe("ModuleShell — the module tabs", () => {
 
     const tabs = screen.getByRole("navigation", { name: /module/i });
     expect(tabs.className).toContain(
-      "top-[calc(3.5rem+var(--app-notice-height,0px))]",
+      "top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))]",
     );
     expect(tabs.className).toContain("z-[var(--z-module-nav)]");
     expect(tabs.className).not.toMatch(/\bz-\d+\b/);

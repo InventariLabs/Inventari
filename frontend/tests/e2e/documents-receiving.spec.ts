@@ -92,7 +92,7 @@ test.describe("Documents — receiving reaches the stock ledger", () => {
     await quantityField.fill(String(RECEIVED));
 
     await page
-      .getByTestId("document-execution-actions")
+      .getByTestId("action-bar")
       .getByRole("button", { name: "Receive stock" })
       .click();
     await expect(
@@ -145,7 +145,7 @@ test.describe("Documents — receiving reaches the stock ledger", () => {
       .selectOption({ label: "Shortage" });
 
     await page
-      .getByTestId("document-execution-actions")
+      .getByTestId("action-bar")
       .getByRole("button", { name: "Receive stock" })
       .click();
     await expect(page.getByText("Document completed")).toBeVisible({

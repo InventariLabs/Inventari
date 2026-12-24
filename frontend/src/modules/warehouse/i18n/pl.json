@@ -253,7 +253,6 @@
     "duplicateSuccess": "Dokument zduplikowany jako {{number}}",
     "duplicateError": "Nie udało się zduplikować dokumentu",
     "applyCorrection": "Zastosuj korektę",
-    "moreActions": "Więcej akcji",
     "moreActionsFor": "Więcej akcji dla {{number}}",
     "execute": "Realizuj",
     "executeReceive": "Przyjmij na stan",
@@ -771,7 +770,15 @@
     "changeProductsCount_one": "{{count}} produkt",
     "changeProductsCount_few": "{{count}} produkty",
     "changeProductsCount_many": "{{count}} produktów",
-    "changeProductsCount_other": "{{count}} produktu"
+    "changeProductsCount_other": "{{count}} produktu",
+    "linesPicked_one": "{{count}} z {{total}} zebrana",
+    "linesPicked_few": "{{count}} z {{total}} zebrane",
+    "linesPicked_many": "{{count}} z {{total}} zebranych",
+    "linesPicked_other": "{{count}} z {{total}} zebrane",
+    "linesReceived_one": "{{count}} z {{total}} przyjęta",
+    "linesReceived_few": "{{count}} z {{total}} przyjęte",
+    "linesReceived_many": "{{count}} z {{total}} przyjętych",
+    "linesReceived_other": "{{count}} z {{total}} przyjęte"
   },
   "value": {
     "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",
@@ -1764,7 +1771,8 @@
     "receivingOpen": "Przyjęcie tego dokumentu jest w toku, przyjęte pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj przyjęcie.",
     "pickingOpen": "Kompletacja tego dokumentu jest w toku, zebrane pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj kompletację.",
     "shortageTitle": "Zakończyć z brakami?",
-    "shortageMessage": "Nie wszystko zostało policzone. Zakończenie zaksięguje to, co policzono, a resztę zapisze jako brak. {{lines}}"
+    "shortageMessage": "Nie wszystko zostało policzone. Zakończenie zaksięguje to, co policzono, a resztę zapisze jako brak. {{lines}}",
+    "pickedInStock": "Towar jest skompletowany. Zejdzie ze stanu, gdy zrealizujesz wydanie."
   },
   "newDocument": "Nowy dokument",
   "permissions": {
@@ -1936,7 +1944,9 @@
     "qtyOver_one": "Do zapakowania zostało tylko {{amount}}",
     "qtyOver_few": "Do zapakowania zostało tylko {{amount}}",
     "qtyOver_many": "Do zapakowania zostało tylko {{amount}}",
-    "qtyOver_other": "Do zapakowania zostało tylko {{amount}}"
+    "qtyOver_other": "Do zapakowania zostało tylko {{amount}}",
+    "start": "Pakuj",
+    "completeIssue": "Zrealizuj wydanie"
   },
   "statusBadge": {
     "todo": "do zrobienia dziś"

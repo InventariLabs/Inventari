@@ -65,9 +65,13 @@ export function PageHeader({
           the title into a column of words. Let the row wrap instead: the title
           asks for the width it takes on one line, and at least 20rem, and the
           actions drop to a line of their own when they no longer fit beside
-          it. */}
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="flex items-center gap-2 min-w-0 sm:flex-1 sm:basis-auto sm:min-w-80">
+          it. On a phone a page that lists its actions (`PageActions`) has
+          one row whatever it offers. */}
+      <div
+        data-page-header
+        className="group/header flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 sm:gap-4 max-md:has-[[data-page-actions=row]]:flex-row max-md:has-[[data-page-actions=row]]:flex-nowrap max-md:has-[[data-page-actions=row]]:items-center max-md:has-[[data-page-actions=row]]:gap-2"
+      >
+        <div className="flex items-center gap-2 min-w-0 sm:flex-1 sm:basis-auto sm:min-w-80 max-md:group-has-[[data-page-actions=row]]/header:min-w-0 max-md:group-has-[[data-page-actions=row]]/header:grow">
           {backTo && (
             <button
               type="button"
@@ -82,7 +86,9 @@ export function PageHeader({
             </button>
           )}
           <div className="min-w-0 grow">
-            <div className="flex items-center gap-2">
+            {/* In sentence case a status leaves a document number the room it
+                needs beside it on a 320px screen. */}
+            <div className="flex items-center gap-2 max-md:[&_[data-slot=badge]]:normal-case max-md:[&_[data-slot=badge]]:tracking-normal">
               {title && (
                 // A name with no space in it (a recipe or a product takes
                 // 200 characters) has nowhere to wrap: the heading and the
@@ -116,7 +122,10 @@ export function PageHeader({
           // direct child shrink and wrap, so a group that does not fit folds
           // its buttons instead of leaving the screen — the same class fix
           // the ListControlBar row got.
-          <div className="flex items-center gap-2 shrink-0 max-w-full w-full sm:w-auto flex-wrap [&>*]:shrink [&>*]:flex-wrap">
+          <div
+            data-page-header-actions
+            className="flex items-center gap-2 shrink-0 max-w-full w-full sm:w-auto flex-wrap [&>*]:shrink [&>*]:flex-wrap max-md:has-[[data-page-actions=row]]:w-auto"
+          >
             {actions}
           </div>
         )}

@@ -18,8 +18,7 @@ import {
   executionBlocked,
   executionHintKey,
 } from "@/modules/warehouse/components/documentApprovalGate";
-import { ActionMenu } from "@/components/ui/ActionMenu";
-import { Button } from "@/components/ui/Button";
+import { PageActions, type PageAction } from "@/module-sdk";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import {
@@ -77,44 +76,44 @@ function postNowLabelKeyFor(docType: string, stockAlreadyApplied = false) {
 // the supplier as a delivery, a delivery comes back as a receipt.
 const RETURNABLE_TYPES = new Set(["IN", "OUT", "INT"]);
 
-interface PlanMenuProps {
-  canWrite: boolean;
-  isDraft: boolean;
-  isCorrection: boolean;
-  isPlanned: boolean;
-  approvalUnknown?: boolean;
-  onConfirm: () => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+/** A document's own actions carry the same three icons in every state. */
+function applyCorrectionAction(
+  t: Translate,
+  disabled: boolean,
+  onSelect: () => void,
+): PageAction {
+  return {
+    id: "apply-correction",
+    label: t("warehouse:actions.applyCorrection"),
+    icon: <Check size={14} />,
+    role: "next",
+    disabled,
+    onSelect,
+  };
 }
 
-/**
- * The menu holding the plan step of a draft. It closes the action row: between
- * two buttons it read as belonging to the one before it.
- */
-function PlanMenu({
-  canWrite,
-  isDraft,
-  isCorrection,
-  isPlanned,
-  approvalUnknown,
-  onConfirm,
-  t,
-}: PlanMenuProps) {
-  if (!canWrite || !isDraft || isCorrection || !isPlanned || approvalUnknown)
-    return null;
-  return (
-    <ActionMenu
-      label={t("warehouse:actions.moreActions")}
-      actions={[
-        {
-          id: "plan",
-          label: t("warehouse:actions.plan"),
-          icon: <CalendarClock size={15} />,
-          onSelect: onConfirm,
-        },
-      ]}
-    />
-  );
+function cancelAction(label: string, onSelect: () => void): PageAction {
+  return {
+    id: "cancel",
+    label,
+    icon: <XCircle size={14} />,
+    variant: "outline",
+    destructive: true,
+    onSelect,
+  };
+}
+
+function deleteAction(t: Translate, onSelect: () => void): PageAction {
+  return {
+    id: "delete",
+    label: t("warehouse:actions.delete"),
+    icon: <Trash2 size={14} />,
+    variant: "ghostDanger",
+    destructive: true,
+    onSelect,
+  };
 }
 
 interface DraftActionsProps {
@@ -134,16 +133,16 @@ interface DraftActionsProps {
   onPostNow: () => void;
   onCancel: () => void;
   onDelete: () => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  t: Translate;
 }
 
 /**
- * What a draft offers. The one-step verb is the primary action; the old
- * confirm step survives as "Confirm" (`warehouse:actions.plan`) in the menu
- * that closes the row, for a future-dated document, where a plan is the
- * point, and for an issue to be picked first.
+ * What a draft offers. The one-step verb is the step that is due; the old
+ * confirm step survives as "Confirm" (`warehouse:actions.plan`) in the menu,
+ * for a future-dated document, where a plan is the point, and for an issue to
+ * be picked first.
  */
-function DraftActions({
+function draftActions({
   isCorrection,
   isNumbered,
   canManage,
@@ -161,87 +160,47 @@ function DraftActions({
   onCancel,
   onDelete,
   t,
-}: DraftActionsProps) {
+}: DraftActionsProps): PageAction[] {
+  const cancel =
+    canManage && (!isCorrection || isNumbered)
+      ? [cancelAction(t("warehouse:actions.cancelDocument"), onCancel)]
+      : [];
+  const remove = canDeleteDraft ? [deleteAction(t, onDelete)] : [];
   if (isCorrection) {
-    return (
-      <>
-        <Button
-          size="sm"
-          leftIcon={<Check size={14} />}
-          onClick={onApplyCorrection}
-          disabled={isApplyCorrectionPending || isCompletePending}
-        >
-          {t("warehouse:actions.applyCorrection")}
-        </Button>
-        {canManage && isNumbered && (
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<XCircle size={14} />}
-            onClick={onCancel}
-          >
-            {t("warehouse:actions.cancelDocument")}
-          </Button>
-        )}
-        {canDeleteDraft && (
-          <Button
-            variant="ghostDanger"
-            size="sm"
-            leftIcon={<Trash2 size={14} />}
-            onClick={onDelete}
-          >
-            {t("warehouse:actions.delete")}
-          </Button>
-        )}
-      </>
-    );
+    return [
+      applyCorrectionAction(
+        t,
+        isApplyCorrectionPending || isCompletePending,
+        onApplyCorrection,
+      ),
+      ...cancel,
+      ...remove,
+    ];
   }
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="sm"
-        leftIcon={<Pencil size={14} />}
-        onClick={onEdit}
-      >
-        {t("warehouse:actions.edit")}
-      </Button>
-      <Button
-        size="sm"
-        leftIcon={
-          approvalRequired ? <Send size={14} /> : <PackageCheck size={14} />
-        }
-        onClick={onPostNow}
-        // Whether this press posts or only asks for approval is not known,
-        // so it cannot be offered as either.
-        disabled={approvalUnknown || isPostNowPending || isCompletePending}
-      >
-        {approvalRequired
-          ? t("warehouse:actions.sendForApproval")
-          : t(postNowLabelKeyFor(docType, stockAlreadyApplied))}
-      </Button>
-      {canManage && (
-        <Button
-          variant="outline"
-          size="sm"
-          leftIcon={<XCircle size={14} />}
-          onClick={onCancel}
-        >
-          {t("warehouse:actions.cancelDocument")}
-        </Button>
-      )}
-      {canDeleteDraft && (
-        <Button
-          variant="ghostDanger"
-          size="sm"
-          leftIcon={<Trash2 size={14} />}
-          onClick={onDelete}
-        >
-          {t("warehouse:actions.delete")}
-        </Button>
-      )}
-    </>
-  );
+  return [
+    {
+      id: "edit",
+      label: t("warehouse:actions.edit"),
+      icon: <Pencil size={14} />,
+      role: "second",
+      variant: "ghost",
+      onSelect: onEdit,
+    },
+    {
+      id: "post-now",
+      label: approvalRequired
+        ? t("warehouse:actions.sendForApproval")
+        : t(postNowLabelKeyFor(docType, stockAlreadyApplied)),
+      icon: approvalRequired ? <Send size={14} /> : <PackageCheck size={14} />,
+      // Whether this press posts or only asks for approval is not known, so
+      // it cannot be offered as either, nor as the step that is due.
+      role: approvalUnknown ? undefined : "next",
+      disabled: approvalUnknown || isPostNowPending || isCompletePending,
+      onSelect: onPostNow,
+    },
+    ...cancel,
+    ...remove,
+  ];
 }
 
 interface ConfirmedActionsProps {
@@ -256,15 +215,16 @@ interface ConfirmedActionsProps {
   onStartReceiving?: () => void;
   onStartPicking?: () => void;
   onExecute: () => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  t: Translate;
 }
 
 /**
  * The ways to carry out a confirmed document: the walk that scans and the
  * typed panel. The walk leads at every width — it is how the warehouse does
- * the work — and the typed panel stands beside it.
+ * the work — and the typed panel stands beside it. What waits for an approval
+ * is not due, so it has no place in the bar.
  */
-function ConfirmedActions({
+function confirmedActions({
   docType,
   blocked,
   executionHint,
@@ -276,60 +236,56 @@ function ConfirmedActions({
   onStartPicking,
   onExecute,
   t,
-}: ConfirmedActionsProps) {
-  if (pickingDone) return null;
-  const scanLeads =
-    (canStartPicking && !!onStartPicking) ||
-    (canStartReceiving && !!onStartReceiving);
-  const scanVariant = "primary";
+}: ConfirmedActionsProps): PageAction[] {
+  if (pickingDone) return [];
+  // The page says how an open session goes on; on a phone a second door to
+  // the same walk would only repeat it.
+  const walk = {
+    role: blocked ? undefined : ("next" as const),
+    only: scanSessionOpen ? ("wide" as const) : undefined,
+    disabled: blocked,
+    description: executionHint,
+  };
+  const walks: PageAction[] = [];
+  if (canStartReceiving && onStartReceiving) {
+    walks.push({
+      ...walk,
+      id: "start-receiving",
+      label: t("warehouse:receiving.start_receiving"),
+      icon: <ArrowDownToLine size={14} />,
+      onSelect: onStartReceiving,
+    });
+  }
+  if (canStartPicking && onStartPicking) {
+    walks.push({
+      ...walk,
+      id: "start-picking",
+      label: t("warehouse:picking.start_picking"),
+      icon: <PackageSearch size={14} />,
+      onSelect: onStartPicking,
+    });
+  }
+  const scanLeads = walks.length > 0;
   // A scan session owns the document until it is continued, completed or
   // discarded; the manual form beside it would book over the same lines.
   const manualBlocked = blocked || Boolean(scanSessionOpen);
-  const manualHint =
-    blocked || !scanSessionOpen
-      ? executionHint
-      : t("warehouse:actions.scanSessionActiveHint");
-  return (
-    <>
-      {canStartReceiving && onStartReceiving && (
-        <span title={executionHint}>
-          <Button
-            variant={scanVariant}
-            size="sm"
-            leftIcon={<ArrowDownToLine size={14} />}
-            onClick={onStartReceiving}
-            disabled={blocked}
-          >
-            {t("warehouse:receiving.start_receiving")}
-          </Button>
-        </span>
-      )}
-      {canStartPicking && onStartPicking && (
-        <span title={executionHint}>
-          <Button
-            variant={scanVariant}
-            size="sm"
-            leftIcon={<PackageSearch size={14} />}
-            onClick={onStartPicking}
-            disabled={blocked}
-          >
-            {t("warehouse:picking.start_picking")}
-          </Button>
-        </span>
-      )}
-      <span title={manualHint}>
-        <Button
-          variant={scanLeads ? "outline" : "primary"}
-          size="sm"
-          leftIcon={<Check size={14} />}
-          onClick={onExecute}
-          disabled={manualBlocked}
-        >
-          {t(executeLabelKeyFor(docType))}
-        </Button>
-      </span>
-    </>
-  );
+  const dueAs = scanLeads ? "second" : "next";
+  return [
+    ...walks,
+    {
+      id: "execute",
+      label: t(executeLabelKeyFor(docType)),
+      icon: <Check size={14} />,
+      variant: scanLeads ? "outline" : "primary",
+      role: manualBlocked ? undefined : dueAs,
+      disabled: manualBlocked,
+      description:
+        blocked || !scanSessionOpen
+          ? executionHint
+          : t("warehouse:actions.scanSessionActiveHint"),
+      onSelect: onExecute,
+    },
+  ];
 }
 
 /** Whether the row offers Undo: a posted receipt, issue or move, when the
@@ -346,45 +302,6 @@ function offersUndo(
     !!canUndo &&
     UNDOABLE_DOCUMENT_TYPES.has(docType) &&
     !!onUndo
-  );
-}
-
-/** The way to fix a completed document's quantity, kept out of the row's own
- * render so the frozen complexity baseline does not grow. */
-function NewCorrectionButton({
-  canWrite,
-  docStatus,
-  docType,
-  stockAlreadyApplied,
-  onNewCorrection,
-  t,
-}: {
-  canWrite: boolean;
-  docStatus: string;
-  docType: string;
-  stockAlreadyApplied?: boolean;
-  onNewCorrection?: () => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
-}) {
-  if (!canWrite || !onNewCorrection) return null;
-  if (
-    !canCorrectDocument({
-      status: docStatus,
-      type: docType,
-      stock_already_applied: stockAlreadyApplied,
-    })
-  ) {
-    return null;
-  }
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      leftIcon={<RotateCcw size={14} />}
-      onClick={onNewCorrection}
-    >
-      {t("warehouse:corrections.new")}
-    </Button>
   );
 }
 
@@ -451,7 +368,7 @@ interface CancelInPlaceProps {
   isOwnEmptyReceipt?: boolean;
   managerOnlyHint: string;
   onCancel: () => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  t: Translate;
 }
 
 /**
@@ -460,41 +377,136 @@ interface CancelInPlaceProps {
  * holds neither stock nor work: the member who started it may discard it. The
  * API applies the same rule.
  */
-function CancelInPlace({
+function cancelInPlace({
   canManage,
   canWrite,
   isOwnEmptyReceipt,
   managerOnlyHint,
   onCancel,
   t,
-}: CancelInPlaceProps) {
-  if (canManage || (canWrite && isOwnEmptyReceipt)) {
-    return (
-      <Button
-        variant="outline"
-        size="sm"
-        leftIcon={<XCircle size={14} />}
-        onClick={onCancel}
-      >
-        {t("warehouse:actions.cancelDocument")}
-      </Button>
-    );
-  }
-  if (!canWrite) return null;
+}: CancelInPlaceProps): PageAction[] {
+  const cancel = cancelAction(t("warehouse:actions.cancelDocument"), onCancel);
+  if (canManage || (canWrite && isOwnEmptyReceipt)) return [cancel];
+  if (!canWrite) return [];
   // Not a right this role holds, and saying so beats saying nothing: the
-  // person reading this is the one holding the stuck document.
-  return (
-    <span title={managerOnlyHint}>
-      <Button
-        variant="outline"
-        size="sm"
-        leftIcon={<XCircle size={14} />}
-        disabled
-      >
-        {t("warehouse:actions.cancelDocument")}
-      </Button>
-    </span>
-  );
+  // person reading this is the one holding the stuck document. A phone's
+  // menu leaves it out; the page says it in words there.
+  return [
+    { ...cancel, disabled: true, description: managerOnlyHint, only: "wide" },
+  ];
+}
+
+interface CompletedActionsProps {
+  docType: string;
+  docStatus: string;
+  stockAlreadyApplied?: boolean;
+  isReversed?: boolean;
+  canUndo?: boolean;
+  isUndoPending?: boolean;
+  onUndo?: () => void;
+  onNewCorrection?: () => void;
+  onReturn: () => void;
+  t: Translate;
+}
+
+/** The ways back from a posted document: undo it, correct it, return it. */
+function completedActions({
+  docType,
+  docStatus,
+  stockAlreadyApplied,
+  isReversed,
+  canUndo,
+  isUndoPending,
+  onUndo,
+  onNewCorrection,
+  onReturn,
+  t,
+}: CompletedActionsProps): PageAction[] {
+  const actions: PageAction[] = [];
+  if (offersUndo(docType, docStatus, canUndo, onUndo)) {
+    actions.push({
+      id: "undo",
+      label: t(undoLabelKey(docType)),
+      icon: <Undo2 size={14} />,
+      variant: "outline",
+      disabled: isUndoPending,
+      onSelect: onUndo,
+    });
+  }
+  if (
+    onNewCorrection &&
+    canCorrectDocument({
+      status: docStatus,
+      type: docType,
+      stock_already_applied: stockAlreadyApplied,
+    })
+  ) {
+    actions.push({
+      id: "correct",
+      label: t("warehouse:corrections.new"),
+      icon: <RotateCcw size={14} />,
+      variant: "outline",
+      onSelect: onNewCorrection,
+    });
+  }
+  if (
+    docStatus === "COMPLETED" &&
+    offersReturn(docType, isReversed, stockAlreadyApplied)
+  ) {
+    actions.push({
+      id: "return",
+      label: t("warehouse:returns.new"),
+      icon: <CornerDownLeft size={14} />,
+      variant: "outline",
+      onSelect: onReturn,
+    });
+  }
+  return actions;
+}
+
+interface CopyActionsProps {
+  /** A draft and a cancelled document have no PDF. */
+  isPrintable: boolean;
+  isPdfDownloading: boolean;
+  isDuplicatePending: boolean;
+  onDownloadPdf: () => void;
+  onDuplicate?: () => void;
+  t: Translate;
+}
+
+/** The document as a file, and as the start of another one. */
+function copyActions({
+  isPrintable,
+  isPdfDownloading,
+  isDuplicatePending,
+  onDownloadPdf,
+  onDuplicate,
+  t,
+}: CopyActionsProps): PageAction[] {
+  const actions: PageAction[] = [];
+  if (isPrintable) {
+    actions.push({
+      id: "pdf",
+      label: isPdfDownloading
+        ? t("warehouse:actions.generatingPdf")
+        : t("warehouse:actions.downloadPdf"),
+      icon: <Download size={14} />,
+      variant: "outline",
+      disabled: isPdfDownloading,
+      onSelect: onDownloadPdf,
+    });
+  }
+  if (onDuplicate) {
+    actions.push({
+      id: "duplicate",
+      label: t("warehouse:actions.duplicate"),
+      icon: <Copy size={14} />,
+      variant: "ghost",
+      disabled: isDuplicatePending,
+      onSelect: onDuplicate,
+    });
+  }
+  return actions;
 }
 
 interface DocumentActionButtonsProps {
@@ -568,7 +580,11 @@ interface DocumentActionButtonsProps {
   onStartPicking?: () => void;
   onStartReceiving?: () => void;
   onDuplicate?: () => void;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  /** What stands beside the document's own actions: the scan session's, the
+   * pick list, an enabled module's. A session's step comes before the
+   * document's own. */
+  others?: PageAction[];
+  t: Translate;
 }
 
 export function DocumentActionButtons({
@@ -614,10 +630,10 @@ export function DocumentActionButtons({
   onStartPicking,
   onStartReceiving,
   onDuplicate,
+  others = [],
   t,
 }: DocumentActionButtonsProps) {
   const isCorrection = docType === "CORRECTION";
-  const isCompleted = docStatus === "COMPLETED";
   // Execution the server would refuse says why instead of failing at the
   // last click.
   const canConfigureApprovals = useHasPermission("approvals:configure");
@@ -630,7 +646,6 @@ export function DocumentActionButtons({
   const blocked = executionBlocked(gate);
   const hintKey = executionHintKey(gate);
   const executionHint = hintKey ? t(hintKey) : undefined;
-  const canReturn = offersReturn(docType, isReversed, stockAlreadyApplied);
   // a correction whose first completion failed stays CONFIRMED —
   // keep the apply button available so the user can retry completion.
   const showCorrectionApply =
@@ -663,141 +678,112 @@ export function DocumentActionButtons({
     docStatus,
   );
 
-  return (
-    <div className="flex gap-2 flex-wrap">
-      {canWrite && showCorrectionApply && !isDraft && (
-        <>
-          <Button
-            size="sm"
-            leftIcon={<Check size={14} />}
-            onClick={onApplyCorrection}
-            disabled={isApplyCorrectionPending || isCompletePending}
-          >
-            {t("warehouse:actions.applyCorrection")}
-          </Button>
-          {/* a stuck CONFIRMED correction (item removed from the
-              catalog) can be cancelled — the backend allows cancelling
-              CONFIRMED documents, so expose the escape hatch in the UI. */}
-          {canManage && (
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<XCircle size={14} />}
-              onClick={onCancel}
-            >
-              {t("warehouse:actions.cancel")}
-            </Button>
-          )}
-        </>
-      )}
-      {canWrite && isDraft && (
-        <DraftActions
-          isCorrection={isCorrection}
-          isNumbered={isNumbered}
-          canManage={canManage}
-          canDeleteDraft={canDeleteDraft}
-          docType={docType}
-          stockAlreadyApplied={stockAlreadyApplied}
-          approvalRequired={approvalRequired}
-          approvalUnknown={approvalUnknown}
-          isPostNowPending={isPostNowPending}
-          isCompletePending={isCompletePending}
-          isApplyCorrectionPending={isApplyCorrectionPending}
-          onApplyCorrection={onApplyCorrection}
-          onEdit={onEdit}
-          onPostNow={onPostNow}
-          onCancel={onCancel}
-          onDelete={onDelete}
-          t={t}
-        />
-      )}
-      {canWrite && isConfirmed && docType !== "CORRECTION" && (
-        <ConfirmedActions
-          pickingDone={pickingDone}
-          scanSessionOpen={scanSessionOpen}
-          docType={docType}
-          blocked={blocked}
-          executionHint={executionHint}
-          canStartReceiving={canStartReceiving}
-          canStartPicking={canStartPicking}
-          onStartReceiving={onStartReceiving}
-          onStartPicking={onStartPicking}
-          onExecute={onExecute}
-          t={t}
-        />
-      )}
-      {canCancelInPlace && (
-        <CancelInPlace
-          canManage={canManage}
-          canWrite={canWrite}
-          isOwnEmptyReceipt={isOwnEmptyReceipt}
-          managerOnlyHint={t(cancelNeedsManagerKey(docType, docStatus))}
-          onCancel={onCancel}
-          t={t}
-        />
-      )}
-      {canWrite && offersUndo(docType, docStatus, canUndo, onUndo) && (
-        <Button
-          variant="outline"
-          size="sm"
-          leftIcon={<Undo2 size={14} />}
-          onClick={onUndo}
-          disabled={isUndoPending}
-        >
-          {t(undoLabelKey(docType))}
-        </Button>
-      )}
-      <NewCorrectionButton
-        canWrite={canWrite}
-        docStatus={docStatus}
-        docType={docType}
-        stockAlreadyApplied={stockAlreadyApplied}
-        onNewCorrection={onNewCorrection}
-        t={t}
-      />
-      {canWrite && isCompleted && canReturn && (
-        <Button
-          variant="outline"
-          size="sm"
-          leftIcon={<CornerDownLeft size={14} />}
-          onClick={onReturn}
-        >
-          {t("warehouse:returns.new")}
-        </Button>
-      )}
-      {(isConfirmed || isCompleted) && (
-        <Button
-          variant="outline"
-          size="sm"
-          leftIcon={<Download size={14} />}
-          onClick={onDownloadPdf}
-          disabled={isPdfDownloading}
-        >
-          {isPdfDownloading
-            ? t("warehouse:actions.generatingPdf")
-            : t("warehouse:actions.downloadPdf")}
-        </Button>
-      )}
-      {canWrite && onDuplicate && !isCorrection && (
-        <Button
-          variant="ghost"
-          size="sm"
-          leftIcon={<Copy size={14} />}
-          onClick={onDuplicate}
-          disabled={isDuplicatePending}
-        >
-          {t("warehouse:actions.duplicate")}
-        </Button>
-      )}
-      <PlanMenu
-        canWrite={canWrite}
-        isDraft={isDraft}
-        isCorrection={isCorrection}
-        isPlanned={isPlanned}
-        approvalUnknown={approvalUnknown}
-        onConfirm={onConfirm}
-        t={t}
-      />
-    </div>
+  const actions: PageAction[] = [];
+  if (canWrite && showCorrectionApply && !isDraft) {
+    actions.push(
+      applyCorrectionAction(
+        t,
+        isApplyCorrectionPending || isCompletePending,
+        onApplyCorrection,
+      ),
+    );
+    // a stuck CONFIRMED correction (item removed from the catalog) can be
+    // cancelled — the backend allows cancelling CONFIRMED documents, so
+    // expose the escape hatch in the UI.
+    if (canManage) {
+      actions.push(cancelAction(t("warehouse:actions.cancel"), onCancel));
+    }
+  }
+  if (canWrite && isDraft) {
+    actions.push(
+      ...draftActions({
+        isCorrection,
+        isNumbered,
+        canManage,
+        canDeleteDraft,
+        docType,
+        stockAlreadyApplied,
+        approvalRequired,
+        approvalUnknown,
+        isPostNowPending,
+        isCompletePending,
+        isApplyCorrectionPending,
+        onApplyCorrection,
+        onEdit,
+        onPostNow,
+        onCancel,
+        onDelete,
+        t,
+      }),
+    );
+  }
+  if (canWrite && isConfirmed && !isCorrection) {
+    actions.push(
+      ...confirmedActions({
+        pickingDone,
+        scanSessionOpen,
+        docType,
+        blocked,
+        executionHint,
+        canStartReceiving,
+        canStartPicking,
+        onStartReceiving,
+        onStartPicking,
+        onExecute,
+        t,
+      }),
+    );
+  }
+  if (canCancelInPlace) {
+    actions.push(
+      ...cancelInPlace({
+        canManage,
+        canWrite,
+        isOwnEmptyReceipt,
+        managerOnlyHint: t(cancelNeedsManagerKey(docType, docStatus)),
+        onCancel,
+        t,
+      }),
+    );
+  }
+  if (canWrite) {
+    actions.push(
+      ...completedActions({
+        docType,
+        docStatus,
+        stockAlreadyApplied,
+        isReversed,
+        canUndo,
+        isUndoPending,
+        onUndo,
+        onNewCorrection,
+        onReturn,
+        t,
+      }),
+    );
+  }
+  actions.push(
+    ...copyActions({
+      isPrintable: isConfirmed || docStatus === "COMPLETED",
+      isPdfDownloading,
+      isDuplicatePending,
+      onDownloadPdf,
+      onDuplicate: canWrite && !isCorrection ? onDuplicate : undefined,
+      t,
+    }),
   );
+  if (canWrite && isDraft && !isCorrection && isPlanned && !approvalUnknown) {
+    actions.push({
+      id: "plan",
+      label: t("warehouse:actions.plan"),
+      icon: <CalendarClock size={15} />,
+      folded: true,
+      onSelect: onConfirm,
+    });
+  }
+  // One step is due at a time, and the scan session's goes first.
+  const own = others.some((action) => action.role)
+    ? actions.map((action) => ({ ...action, role: undefined }))
+    : actions;
+  return <PageActions actions={[...own, ...others]} />;
 }

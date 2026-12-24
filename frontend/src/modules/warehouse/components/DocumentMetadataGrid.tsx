@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowUpRight } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { Textarea } from "@/components/ui/Textarea";
@@ -20,9 +21,6 @@ interface DocumentMetadataGridProps {
   partners: PartnerOption[];
   onPartnerSearch?: (query: string) => void;
   partnersLoading?: boolean;
-  notesEditValue: string | null;
-  onNotesChange: (v: string) => void;
-  onNotesBlur: (v: string) => void;
   onPartnerChange: (partnerId: string) => void;
   /** Calendar days — `scheduled_date` is a DATE column, not an instant. */
   formatDate: (dateStr: string | null) => string;
@@ -300,9 +298,6 @@ export function DocumentMetadataGrid({
   partners,
   onPartnerSearch,
   partnersLoading,
-  notesEditValue,
-  onNotesChange,
-  onNotesBlur,
   onPartnerChange,
   formatDate,
   formatDateTime,
@@ -336,179 +331,194 @@ export function DocumentMetadataGrid({
   })();
 
   return (
-    <>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-        <div>
-          <p className="text-xs text-on-muted mb-0.5">
-            {t("warehouse:fields.createdAt")}
-          </p>
-          <p className="text-on">{formatDateTime(doc.created_at)}</p>
-        </div>
-        {/* Who wrote the document down. The record carries the name and the
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+      <div>
+        <p className="text-xs text-on-muted mb-0.5">
+          {t("warehouse:fields.createdAt")}
+        </p>
+        <p className="text-on">{formatDateTime(doc.created_at)}</p>
+      </div>
+      {/* Who wrote the document down. The record carries the name and the
             page showed only the date, so three months later nobody could say
             whose document it was. */}
+      <div>
+        <p className="text-xs text-on-muted mb-0.5">
+          {t("warehouse:fields.createdBy")}
+        </p>
+        <p className="text-on text-sm">{creatorName(doc)}</p>
+      </div>
+      {doc.scheduled_date && (
         <div>
           <p className="text-xs text-on-muted mb-0.5">
-            {t("warehouse:fields.createdBy")}
+            {dateLabel(doc.status, t)}
           </p>
-          <p className="text-on text-sm">{creatorName(doc)}</p>
-        </div>
-        {doc.scheduled_date && (
-          <div>
-            <p className="text-xs text-on-muted mb-0.5">
-              {dateLabel(doc.status, t)}
-            </p>
-            {/* A day, not an instant: `scheduled_date` printed through the
+          {/* A day, not an instant: `scheduled_date` printed through the
                 timestamp formatter read "01/01/2026, 12:00 AM" — midnight,
                 an hour nobody schedules. */}
-            <p className="text-on">{formatDate(doc.scheduled_date)}</p>
-          </div>
-        )}
-        {(partnerName || (editable && doc.type !== "CORRECTION")) && (
-          // The picker takes the row below `sm:`; squeezed into half of a
-          // phone grid its placeholder had no room to read.
-          <div
-            className={pickingPartner ? "col-span-2 sm:col-span-1" : undefined}
-          >
-            {pickingPartner ? (
-              <SearchableCombobox
-                label={t("warehouse:fields.partner")}
-                options={partners}
-                onSearchChange={onPartnerSearch}
-                loading={partnersLoading}
-                value={doc.partner_id ?? ""}
-                onChange={onPartnerChange}
-                placeholder={t("warehouse:form.selectPartner")}
-                searchPlaceholder={t("warehouse:form.searchPartner")}
-                emptyMessage={t("warehouse:form.noPartnersFound")}
-                title={t("warehouse:fields.partner") as string}
-              />
-            ) : (
-              <>
-                <p className="text-xs text-on-muted mb-0.5">
-                  {t("warehouse:fields.partner")}
-                </p>
-                <p className="text-on">{partnerName}</p>
-              </>
-            )}
-          </div>
-        )}
-        {doc.source_location_name && (
-          <div>
-            <p className="text-xs text-on-muted mb-0.5">
-              {t("warehouse:fields.sourceLocation")}
-            </p>
-            <p className="text-on break-words">{doc.source_location_name}</p>
-          </div>
-        )}
-        {target && (
-          <div>
-            <p className="text-xs text-on-muted mb-0.5">
-              {targetLabel(doc, t)}
-            </p>
-            <p className="text-on break-words">{target}</p>
-          </div>
-        )}
-        {workflowMoments(doc, t).map((moment) => (
-          <Fragment key={moment.stampLabel}>
-            {moment.at && (
-              <div>
-                <p className="text-xs text-on-muted mb-0.5">
-                  {moment.stampLabel}
-                </p>
-                <p className="text-on">{formatDateTime(moment.at)}</p>
-              </div>
-            )}
-            {moment.by && (
-              <div>
-                <p className="text-xs text-on-muted mb-0.5">
-                  {moment.actorLabel}
-                </p>
-                <p className="text-on text-sm">{moment.byName ?? moment.by}</p>
-              </div>
-            )}
-          </Fragment>
-        ))}
-        {doc.type === "CORRECTION" && doc.corrects_document_id && (
-          <div>
-            <p className="text-xs text-on-muted mb-0.5">
-              {t("warehouse:fields.externalReference")}
-            </p>
-            <Link
-              to={`/warehouse/documents/${doc.corrects_document_id}`}
-              className="inline-flex min-h-6 items-center gap-1 text-sm text-on-primary hover:underline"
-            >
-              {doc.external_reference ?? doc.corrects_document_id}
-              <ArrowUpRight size={13} />
-            </Link>
-          </div>
-        )}
-        <SourceOrderReference doc={doc} t={t} />
-        <ExternalReference doc={doc} t={t} />
-        {doc.backorder_id && (
-          <div>
-            <p className="text-xs text-on-muted mb-0.5">
-              {t("warehouse:backorder.isBackorderOf")}
-            </p>
-            <Link
-              to={`/warehouse/documents/${doc.backorder_id}`}
-              className="inline-flex min-h-6 items-center gap-1 text-sm text-on-primary hover:underline"
-            >
-              {t("warehouse:backorder.viewOriginal")}
-              <ArrowUpRight size={13} />
-            </Link>
-          </div>
-        )}
-        {doc.generated_backorder_id && (
-          <div>
-            <p className="text-xs text-on-muted mb-0.5">
-              {t("warehouse:backorder.createdBanner", {
-                number: documentTitle(t, {
-                  number: doc.generated_backorder_number ?? "",
-                  type: doc.type,
-                }),
-              })}
-            </p>
-            <Link
-              to={`/warehouse/documents/${doc.generated_backorder_id}`}
-              className="inline-flex min-h-6 items-center gap-1 text-sm text-on-primary hover:underline"
-            >
-              {t("warehouse:backorder.viewBackorder")}
-              <ArrowUpRight size={13} />
-            </Link>
-          </div>
-        )}
-        <ReturnOfReference doc={doc} t={t} />
-        <ReturnsReference doc={doc} t={t} />
-        <ReversedByReference doc={doc} t={t} />
-        {reason && (
-          <div>
-            <p className="text-xs text-on-muted mb-0.5">{reason.label}</p>
-            <p className="text-on">{reason.value}</p>
-          </div>
-        )}
-      </div>
-
-      {(doc.notes || (editable && doc.type === "CORRECTION")) && (
-        <div className="pt-2 border-t border-border">
-          <p className="text-xs text-on-muted mb-0.5">
-            {t("warehouse:fields.notes")}
-          </p>
-          {editable && doc.type === "CORRECTION" ? (
-            <Textarea
-              aria-label={t("warehouse:fields.notes")}
-              className="w-full text-sm text-on bg-surface border border-border rounded-md p-2 resize-none focus:outline-none focus:border-primary-500 transition-colors"
-              rows={3}
-              value={notesEditValue ?? doc.notes ?? ""}
-              placeholder={t("warehouse:form.notesPlaceholder")}
-              onChange={(e) => onNotesChange(e.target.value)}
-              onBlur={() => onNotesBlur(notesEditValue ?? "")}
+          <p className="text-on">{formatDate(doc.scheduled_date)}</p>
+        </div>
+      )}
+      {(partnerName || (editable && doc.type !== "CORRECTION")) && (
+        // The picker takes the row below `sm:`; squeezed into half of a
+        // phone grid its placeholder had no room to read.
+        <div
+          className={pickingPartner ? "col-span-2 sm:col-span-1" : undefined}
+        >
+          {pickingPartner ? (
+            <SearchableCombobox
+              label={t("warehouse:fields.partner")}
+              options={partners}
+              onSearchChange={onPartnerSearch}
+              loading={partnersLoading}
+              value={doc.partner_id ?? ""}
+              onChange={onPartnerChange}
+              placeholder={t("warehouse:form.selectPartner")}
+              searchPlaceholder={t("warehouse:form.searchPartner")}
+              emptyMessage={t("warehouse:form.noPartnersFound")}
+              title={t("warehouse:fields.partner") as string}
             />
           ) : (
-            <p className="text-sm text-on whitespace-pre-wrap">{doc.notes}</p>
+            <>
+              <p className="text-xs text-on-muted mb-0.5">
+                {t("warehouse:fields.partner")}
+              </p>
+              <p className="text-on">{partnerName}</p>
+            </>
           )}
         </div>
       )}
-    </>
+      {doc.source_location_name && (
+        <div>
+          <p className="text-xs text-on-muted mb-0.5">
+            {t("warehouse:fields.sourceLocation")}
+          </p>
+          <p className="text-on break-words">{doc.source_location_name}</p>
+        </div>
+      )}
+      {target && (
+        <div>
+          <p className="text-xs text-on-muted mb-0.5">{targetLabel(doc, t)}</p>
+          <p className="text-on break-words">{target}</p>
+        </div>
+      )}
+      {workflowMoments(doc, t).map((moment) => (
+        <Fragment key={moment.stampLabel}>
+          {moment.at && (
+            <div>
+              <p className="text-xs text-on-muted mb-0.5">
+                {moment.stampLabel}
+              </p>
+              <p className="text-on">{formatDateTime(moment.at)}</p>
+            </div>
+          )}
+          {moment.by && (
+            <div>
+              <p className="text-xs text-on-muted mb-0.5">
+                {moment.actorLabel}
+              </p>
+              <p className="text-on text-sm">{moment.byName ?? moment.by}</p>
+            </div>
+          )}
+        </Fragment>
+      ))}
+      {doc.type === "CORRECTION" && doc.corrects_document_id && (
+        <div>
+          <p className="text-xs text-on-muted mb-0.5">
+            {t("warehouse:fields.externalReference")}
+          </p>
+          <Link
+            to={`/warehouse/documents/${doc.corrects_document_id}`}
+            className="inline-flex min-h-6 items-center gap-1 text-sm text-on-primary hover:underline"
+          >
+            {doc.external_reference ?? doc.corrects_document_id}
+            <ArrowUpRight size={13} />
+          </Link>
+        </div>
+      )}
+      <SourceOrderReference doc={doc} t={t} />
+      <ExternalReference doc={doc} t={t} />
+      {doc.backorder_id && (
+        <div>
+          <p className="text-xs text-on-muted mb-0.5">
+            {t("warehouse:backorder.isBackorderOf")}
+          </p>
+          <Link
+            to={`/warehouse/documents/${doc.backorder_id}`}
+            className="inline-flex min-h-6 items-center gap-1 text-sm text-on-primary hover:underline"
+          >
+            {t("warehouse:backorder.viewOriginal")}
+            <ArrowUpRight size={13} />
+          </Link>
+        </div>
+      )}
+      {doc.generated_backorder_id && (
+        <div>
+          <p className="text-xs text-on-muted mb-0.5">
+            {t("warehouse:backorder.createdBanner", {
+              number: documentTitle(t, {
+                number: doc.generated_backorder_number ?? "",
+                type: doc.type,
+              }),
+            })}
+          </p>
+          <Link
+            to={`/warehouse/documents/${doc.generated_backorder_id}`}
+            className="inline-flex min-h-6 items-center gap-1 text-sm text-on-primary hover:underline"
+          >
+            {t("warehouse:backorder.viewBackorder")}
+            <ArrowUpRight size={13} />
+          </Link>
+        </div>
+      )}
+      <ReturnOfReference doc={doc} t={t} />
+      <ReturnsReference doc={doc} t={t} />
+      <ReversedByReference doc={doc} t={t} />
+      {reason && (
+        <div>
+          <p className="text-xs text-on-muted mb-0.5">{reason.label}</p>
+          <p className="text-on">{reason.value}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface DocumentNotesProps {
+  doc: WarehouseDocument;
+  isDraft: boolean;
+  /** The words being typed, or null while nobody edits them. */
+  editValue: string | null;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+}
+
+/** The document's notes, typed in place on a draft correction. */
+export function DocumentNotes({
+  doc,
+  isDraft,
+  editValue,
+  onChange,
+  onBlur,
+}: DocumentNotesProps) {
+  const { t } = useTranslation("warehouse");
+  const typed = useEditableDraft(isDraft) && doc.type === "CORRECTION";
+  if (!doc.notes && !typed) return null;
+  return (
+    <div className="border-t border-border pt-2 first:border-t-0 first:pt-0">
+      <p className="text-xs text-on-muted mb-0.5">{t("fields.notes")}</p>
+      {typed ? (
+        <Textarea
+          aria-label={t("fields.notes")}
+          className="w-full text-sm text-on bg-surface border border-border rounded-md p-2 resize-none focus:outline-none focus:border-primary-500 transition-colors"
+          rows={3}
+          value={editValue ?? doc.notes ?? ""}
+          placeholder={t("form.notesPlaceholder")}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={onBlur}
+        />
+      ) : (
+        <p className="text-sm text-on whitespace-pre-wrap">{doc.notes}</p>
+      )}
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import type {
   DocumentLine,
   DocumentLineStatus,
+  WarehouseDocument,
 } from "@/modules/warehouse/types";
 import type { TranslateFn } from "@/types/i18n";
 
@@ -105,6 +106,33 @@ export function documentShowsLineStatus(document: {
  */
 export function isHandledLineStatus(status: DocumentLineStatus): boolean {
   return status === "DONE" || status === "EXCEPTION";
+}
+
+/**
+ * "3 of 3 picked", once any line of a receipt, a dispatch or a move was
+ * worked on. Null before that, and for a type nobody picks or receives.
+ */
+export function linesProgress(
+  t: TranslateFn,
+  document: Pick<WarehouseDocument, "type" | "status" | "lines">,
+): string | null {
+  const isReceipt = ["IN", "INTERNAL_IN"].includes(document.type);
+  const isPicked = ["OUT", "INTERNAL_OUT", "INT"].includes(document.type);
+  if (!(isReceipt || isPicked) || !documentHasExecution(document)) return null;
+  const total = document.lines.length;
+  const statuses = document.lines.map((line) =>
+    getDocumentLineStatus(line, document.status),
+  );
+  const count = statuses.filter(isHandledLineStatus).length;
+  const exceptions = statuses.filter((status) => status === "EXCEPTION").length;
+  // A line closed with a discrepancy was handled, but nobody can say its
+  // goods were received or picked.
+  if (exceptions > 0) {
+    return handledLinesSummary(t, count, total, exceptions);
+  }
+  return isReceipt
+    ? t("warehouse:detail.linesReceived", { count, total })
+    : t("warehouse:detail.linesPicked", { count, total });
 }
 
 /**

@@ -30,6 +30,18 @@ describe("SelectionToolbar", () => {
     expect(screen.getByText("12 selected")).toBeInTheDocument();
   });
 
+  it("stands clear of a notch beside a phone held sideways", () => {
+    render(
+      <SelectionToolbar count={3} onClear={vi.fn()}>
+        <button>Edit</button>
+      </SelectionToolbar>,
+    );
+
+    const fixed = screen.getByRole("toolbar").parentElement as HTMLElement;
+    expect(fixed.className).toContain("env(safe-area-inset-left,0px)");
+    expect(fixed.className).toContain("env(safe-area-inset-right,0px)");
+  });
+
   it("says plainly how many when nobody said what the result holds", () => {
     render(
       <SelectionToolbar count={3} onClear={vi.fn()}>
