@@ -1,11 +1,7 @@
-"""BOM (Bill of Materials) service — CRUD + multi-level expand + cycle detection.
+"""BOM (Bill of Materials) service: queries, multi-level explosion, cycle checks.
 
-All functions are async and operate on an ``AsyncSession``. Cross-location
-consumption of ingredients is handled by ``stock_consumption.py``.
-
-Since the recipe model, BOM lines belong to ``maker_recipes``.
-The legacy ``parent_template_id`` column is kept as a denormalised copy of
-``recipe.output_template_id`` for backward-compatible API endpoints.
+A line belongs to a recipe. Its ``parent_template_id`` is a denormalised copy of
+``recipe.output_template_id`` kept for the endpoints addressed by product.
 """
 
 from __future__ import annotations
@@ -45,19 +41,16 @@ def unit_reads_as_stock(
 ) -> bool:
     """Whether a line's number can be read as its ingredient's stock unit.
 
-    The one answer the save guard, the availability check and the composition
-    tab ask. A line naming a unit is read in it when it converts to the stock
-    unit, directly or through what one stock unit of *product* weighs or holds
-    (*uoms* holding the units those are stated in); a line naming none is a bare number counted in the stock unit — the
-    reading every record predating units has. Text that names no unit the
-    catalogue knows is neither: its number means nothing the shelf can take,
-    so it is refused instead of being taken for the stock unit.
+    The save guard, the availability check and the composition tab all ask this.
+    A line naming a unit reads when it converts to the stock unit, directly or
+    through what one stock unit of *product* weighs or holds (*uoms* holds the
+    units those are stated in). A line naming none is a bare number counted in
+    the stock unit. Text that names no unit the catalogue knows is refused, not
+    taken for the stock unit.
 
-    *line_uom_id* is the line's own id; *line_uom* its catalogue row, loaded by
-    the caller that already holds the catalogue (``None`` with an id means the
-    catalogue does not know it). *line_text* is the free text the line was
-    written with. With no stock unit nothing says what the shelves hold, and
-    the documented legacy silence answers yes.
+    *line_uom* is the catalogue row of *line_uom_id*; ``None`` with an id means
+    the catalogue does not know it. With no stock unit there is nothing to
+    compare with, and the answer is yes.
     """
     if stock_uom is None:
         return True
@@ -80,11 +73,9 @@ async def line_unit_id(
 ) -> UUID | None:
     """The catalogue unit a line is written in.
 
-    Its own ``uom_id`` when it names one; otherwise the unit its free text
-    names, resolved through the catalogue so a line saved before units (by
-    the maker bridge, or by a client that sent only the symbol) keeps its
-    meaning. ``None`` when it names neither: a bare number counts in the
-    ingredient's stock unit.
+    Its own ``uom_id``, else the unit its free text names, so a line that
+    carries only the symbol keeps its meaning. ``None`` when it names neither: a
+    bare number counts in the ingredient's stock unit.
     """
     if uom_id is not None:
         return uom_id
@@ -99,12 +90,10 @@ async def line_unit_id(
 def first_default_lock_key(organization_id: UUID, output_template_id: UUID) -> str:
     """The advisory lock under which "first recipe → default" is decided.
 
-    Every path that inserts a maker recipe whose default-ness depends on
-    what already exists holds this lock per (org, template): inside it the
-    count-then-insert is serial, so two concurrent first-recipes cannot
-    both claim default (the partial unique index would reject one with a
-    500, not a clean answer) and a default-less template cannot stay
-    default-less behind the caller's back.
+    Every path that inserts a recipe whose default-ness depends on what already
+    exists holds this lock per (org, template). Otherwise two concurrent first
+    recipes could both claim default, and the partial unique index would answer
+    with a 500.
     """
     return f'maker-recipe:{organization_id}:{output_template_id}'
 
@@ -130,12 +119,9 @@ async def _find_default_recipes_batch(
     organization_id: UUID,
     output_template_ids: Iterable[UUID],
 ) -> dict[UUID, MakerRecipe]:
-    """Return ``{output_template_id: default recipe}`` in one query.
+    """Return ``{output_template_id: default recipe}``, lines loaded, in one round.
 
-    Explosion walks a whole level at a time; asking for each child's
-    default recipe one by one turns every sibling line into its own
-    round-trip (plus a lazy ``lines`` load per hit). ``selectinload``
-    hydrates the ``lines`` collections in the same round-trip batch.
+    So an explosion pays per level, not per sibling line.
     """
     ids = list(dict.fromkeys(output_template_ids))
     if not ids:
@@ -160,27 +146,14 @@ async def get_or_create_default_recipe(
 ) -> MakerRecipe:
     """Return the default recipe for a template, auto-creating if absent.
 
-    Used by the legacy ``/bom/*`` adapter endpoints (compatibility).
-    The auto-created recipe has ``batch_yield_qty = 1`` (legacy semantics)
-    and is the default — the function's name is its contract.
+    The new recipe yields 1 per batch and is the default even when the product
+    has other recipes and none is default.
 
-    The find-then-insert runs under the same advisory lock POST /recipes
-    holds (``maker-recipe:{org}:{template}``), so a concurrent create
-    cannot slip a default in between the lookup and the insert — without
-    the lock two such inserts died on ``uq_recipe_org_template_name``
-    (both rows carry the template's name, so the (org, template, name)
-    unique constraint fires; the partial default index could not reject
-    them while no default existed). The row is
-    built directly, not through ``RecipeCreate``, because nothing in it is
-    user input to validate: the name is the template's, the quantity is
-    legacy-fixed at 1, and ``is_default=True`` is this function's contract.
-    A template name may run to 255 characters and a recipe name holds 200,
-    so the template's name is cut to fit: the recipe is a default label the
-    reader can rename, and refusing a move over it would be the wrong
-    trade. When recipes exist
-    but none is default (a state the app cannot reach on its own), the
-    insert becomes the default the template was missing — that is the
-    guarantee, not a side effect.
+    The find and the insert run under the lock ``POST /recipes`` holds
+    (:func:`first_default_lock_key`): two concurrent inserts would carry the
+    same name and die on ``uq_recipe_org_template_name``. The template's name is
+    cut to what a recipe name holds, since the reader can rename it and refusing
+    over it would be worse.
     """
     from app.core.db_utils import acquire_advisory_lock
 
@@ -223,12 +196,9 @@ async def list_lines(
 ) -> list[BoMLine]:
     """The BOM lines of one recipe of *parent_template_id*, organization-scoped.
 
-    *recipe_id* names the recipe; without it, the product's default recipe —
-    the one the explosion walks for a sub-assembly. A product with variants
-    has a recipe for each, and keyed by the product alone the answer was all
-    of them in one list: the tree on one variant's page showed the other
-    variants' ingredients as its own. A *recipe_id* of another product
-    answers nothing.
+    Without *recipe_id*, the product's default recipe, which the explosion walks
+    for a sub-assembly: a product may have several, and their lines must not
+    mix. A *recipe_id* of another product answers nothing.
     """
     stmt = select(BoMLine).where(
         BoMLine.organization_id == organization_id,
@@ -249,11 +219,7 @@ async def summarize_lines(
     organization_id: UUID,
     parent_template_ids: list[UUID],
 ) -> dict[UUID, int]:
-    """Return {parent_template_id: line_count} for templates that have a BOM.
-
-    Templates with no lines are omitted. Used by the batched /bom/summary
-    endpoint for product-list badges (no N+1 queries).
-    """
+    """Return {parent_template_id: line_count}, omitting templates with no lines."""
     if not parent_template_ids:
         return {}
     stmt = (
@@ -272,11 +238,7 @@ async def list_parents(
     db: AsyncSession,
     organization_id: UUID,
 ) -> list[tuple[UUID, int]]:
-    """List recipes: (parent_template_id, line_count) per parent with a BOM.
-
-    Names are resolved by the caller via CoreAPI (services must not import
-    Core models).
-    """
+    """List (parent_template_id, line_count) per product that has a BOM."""
     stmt = (
         select(BoMLine.parent_template_id, func.count(BoMLine.id))
         .where(BoMLine.organization_id == organization_id)
@@ -291,14 +253,10 @@ async def list_where_used(
     organization_id: UUID,
     child_template_id: UUID,
 ) -> list[tuple[UUID, str, UUID, Decimal, str]]:
-    """Return recipes that consume ``child_template_id``.
+    """The recipes that use ``child_template_id`` directly, sorted by name.
 
-    Reverse BOM edge via ``maker_bom_lines.child_template_id`` JOIN
-    ``maker_recipes`` — direct usage only, no recursion (a cycle in the BOM
-    graph therefore cannot confuse the result; each edge is reported once).
     Returns ``(recipe_id, recipe_name, output_template_id, qty_per_batch,
-    unit)`` sorted by recipe name. Names of the outputs are resolved by the
-    caller via CoreAPI (services must not import Core models).
+    unit)``, one row per line.
     """
     stmt = (
         select(
@@ -326,17 +284,10 @@ async def list_where_used(
 def _validate_line_parent(recipe: MakerRecipe, parent_template_id: UUID) -> None:
     """Enforce the line-parent invariant: a line's parent is its recipe's output.
 
-    ``parent_template_id`` is a denormalised copy of
-    ``recipe.output_template_id`` kept for legacy API compatibility. A
-    divergence would silently corrupt the legacy ``/bom`` endpoints and the
-    multi-level explode, so every line write validates the pair before
-    flush.
-
-    Defensive, not a refusal: its only caller (``bom_tree.move_line``) passes
-    the recipe ``get_or_create_default_recipe`` just resolved *for* that
-    parent, so the pair matches by construction and a reader cannot reach
-    this raise. It therefore keeps a plain ``ValueError`` and speaks in the
-    module's identifiers rather than in a reader's language.
+    The endpoints addressed by product and the explosion trust the denormalised
+    ``parent_template_id``, so a line write validates the pair before flush.
+    Defensive: ``bom_tree.move_line`` passes the recipe just resolved for that
+    parent, so no reader reaches this.
     """
     if recipe.output_template_id != parent_template_id:
         raise ServiceRejectionError('bom_line_parent_mismatch')
@@ -353,10 +304,9 @@ async def ensure_no_cycle(
     parent_id: UUID,
     child_id: UUID,
 ) -> None:
-    """Walk the descendant graph from ``child_id``; raise if ``parent_id`` is reachable.
+    """Raise if ``parent_id`` is reachable from ``child_id``.
 
-    Descendants are resolved via default recipes (template-walk). Adding an
-    edge parent → child must not make ``parent`` its own descendant.
+    Descendants are resolved through default recipes.
     """
     visited: set[UUID] = set()
     stack: list[UUID] = [child_id]
@@ -365,10 +315,6 @@ async def ensure_no_cycle(
         if cur in visited:
             continue
         if cur == parent_id:
-            # This refusal surfaces under the composition form's error slot,
-            # like its self-reference sibling in the recipe service — the
-            # keyed rejection carries the glossary's spelling of the module
-            # noun (BOM, per docs/MODULE_NAMES.md) into every language.
             raise ServiceRejectionError('bom_line_cycle')
         visited.add(cur)
         recipe = await find_default_recipe(db, organization_id, cur)
@@ -385,9 +331,9 @@ async def ensure_no_cycle(
 class _ExplosionUnits(UomResolverAsync):
     """The units one explosion reads, loaded once however many recipes it walks.
 
-    A line naming a sub-assembly is written in its own unit, and the child
-    recipe counts what it yields in another: 2 kg of a starter whose batch is
-    1000 g is two batches, not a five-hundredth of one.
+    A line naming a sub-assembly has its own unit, and the child recipe counts
+    its yield in another: 2 kg of a starter whose batch is 1000 g is two
+    batches.
     """
 
     def __init__(self, db: AsyncSession, organization_id: UUID) -> None:
@@ -402,7 +348,7 @@ class _ExplosionUnits(UomResolverAsync):
         organization_id: UUID,
         child_cache: Mapping[UUID, MakerRecipe | None],
     ) -> _ExplosionUnits:
-        """The units of a walk over a warmed cache: every sub-assembly at once."""
+        """The units of a walk over a warmed cache, every sub-assembly read at once."""
         units = cls(db, organization_id)
         await units.load(tid for tid, recipe in child_cache.items() if recipe)
         return units
@@ -423,8 +369,8 @@ class _ExplosionUnits(UomResolverAsync):
     ) -> Decimal:
         """*qty* of a line, restated in the unit *child* counts its yield in.
 
-        A line naming no unit is counted in the ingredient's stock unit, and so
-        is a yield that names none. A pair with no bridge passes as written.
+        A line naming no unit counts in the ingredient's stock unit, and so does
+        a yield that names none. A pair with no bridge passes as written.
         """
         if line_uom_id is None and child.batch_yield_uom_id is None:
             return qty
@@ -462,14 +408,12 @@ async def explode(
 ) -> list[tuple[UUID, Decimal, str]]:
     """Resolve a multi-level BOM into a flat list of (child, qty, unit).
 
-    Uses the default recipe for *template_id*. Cycles raise ``ValueError``.
-    Depth is bounded to ``_MAX_DEPTH`` levels.
+    Uses the default recipe for *template_id*. A cycle, or more than
+    ``_MAX_DEPTH`` levels, is refused.
 
-    Batch math: per-line
-    ``effective_qty = qty * qty_per_batch * (1 + yield_loss_pct/100) / recipe.batch_yield_qty``,
+    Per line
+    ``qty * qty_per_batch * (1 + yield_loss_pct/100) / recipe.batch_yield_qty``,
     the division last so a need that is exact stays exact.
-    For migrated recipes (yield=1) the result is identical to the legacy
-    per-unit formula.
     """
     detailed = await explode_with_uom(db, organization_id, template_id, qty)
     return [(child_id, child_qty, unit) for child_id, child_qty, unit, _ in detailed]
@@ -485,11 +429,8 @@ async def explode_with_uom(
 ) -> list[tuple[UUID, Decimal, str, UUID | None]]:
     """Like :func:`explode` but keeps each leaf's line ``uom_id``.
 
-    The unit a line is written in is not decoration: a line saying 500 g
-    against stock kept in kilograms is 0.5 of the stock's unit, and consuming
-    the bare 500 takes half a tonne. Availability already reads it (through
-    ``explode_by_recipe_with_uom``); consumption has to read it too, and only
-    the by-recipe path offered it.
+    A caller that sets a line against stock needs it: 500 g against stock kept
+    in kilograms is 0.5, and consuming the bare 500 would take half a tonne.
     """
     recipe = await find_default_recipe(db, organization_id, template_id)
     if recipe is None:
@@ -512,10 +453,8 @@ async def resolve_recipe(
 ) -> MakerRecipe:
     """Resolve a recipe id the caller named, or refuse in the reader's language.
 
-    The cost-breakdown endpoint takes ``recipe_id`` straight from the query
-    string, so an id this organization does not have is a refusal a reader
-    reaches by editing a URL — it answers with the module's own sentence for
-    a missing recipe, the same one ``create_order`` uses.
+    The cost-breakdown endpoint takes the id straight from the query string, so
+    a reader can reach the refusal by editing a URL.
     """
     result = await db.execute(
         select(MakerRecipe).where(
@@ -538,12 +477,10 @@ async def explode_by_recipe_with_uom(
     pool: StockPool | None = None,
     formula: MakerRecipe | None = None,
 ) -> list[tuple[UUID, Decimal, str, UUID | None]]:
-    """Like ``explode_by_recipe`` but keeps each leaf's line ``uom_id``.
+    """Explode the recipe named, keeping each leaf's line ``uom_id``.
 
-    Availability checks need the structural UoM of the line that produced a
-    leaf — including leaves reached through nested sub-assemblies — to convert
-    stock units correctly. *formula* is exploded in the recipe's place: what a
-    run from ingredients takes (``ingredient_run.entered_formula``).
+    *formula* is exploded in the recipe's place: what a run from ingredients
+    takes (``ingredient_run.entered_formula``).
     """
     recipe = formula or await resolve_recipe(db, organization_id, recipe_id)
     return await _explode_recipe(
@@ -564,9 +501,8 @@ async def exploder_for(
 ]:
     """An explosion of one recipe that can be asked again without the database.
 
-    The child recipes are resolved once, so a caller that asks for many
-    quantities — the search for how many batches the shelf supports — pays
-    for the walk only, not for a round of lookups per question.
+    The child recipes are resolved once, for a caller that asks for many
+    quantities, such as the search for how many batches the shelf supports.
     """
     child_cache = await _warm_child_cache(db, organization_id, [recipe])
     units = await _ExplosionUnits.over(db, organization_id, child_cache)
@@ -601,22 +537,16 @@ async def explode_by_recipes_with_uom(
 ]:
     """Explode many ``(recipe, output quantity)`` plans in one round of queries.
 
-    The per-recipe exploder pays a recipe read, a lines load and a
-    child-recipe lookup per call — the price of one order's check, but a
-    page of drafts with a recipe each turned it into a round-trip per row.
-    Here the page's recipes arrive in one select and the shared child
-    cache is warmed a level at a time for the whole set, so the cost grows
-    with the page's depth, not its row count. Each plan is exploded at its
-    own quantity, as ``explode_by_recipe_with_uom`` would: a sub-assembly's
-    per-batch need is not exact when its yield does not divide it, so a
-    need scaled from a one-batch explosion would carry that noise. A plan
-    whose recipe this organization does not have gets no entry.
+    The recipes arrive in one select and their children a level at a time, so
+    the cost grows with the depth, not the number of plans. Each plan is
+    exploded at its own quantity: a sub-assembly's per-batch need is not exact
+    when its yield does not divide it, and scaling would carry that noise. A
+    plan whose recipe this organization does not have gets no entry.
 
-    A plan is ``(recipe, output quantity, stock scope)``; *pools* maps a scope
-    to the stock an intermediate is taken from, and each plan spends its own
-    fork of it — the plans of a page are independent questions, not one run.
-    *formulas* are plans that name no stored recipe, by the id the plan names
-    them by (``ingredient_run.entered_formula``).
+    A plan is ``(recipe, output quantity, stock scope)``. *pools* maps a scope to
+    the stock an intermediate is taken from, and each plan spends its own fork,
+    since the plans are independent questions. *formulas* are plans that name no
+    stored recipe, by the id the plan uses (``ingredient_run.entered_formula``).
     """
     wanted = list(dict.fromkeys(plans))
     if not wanted:
@@ -628,8 +558,6 @@ async def explode_by_recipes_with_uom(
     tops = {recipe.id: recipe for recipe in (await db.scalars(stmt)).all()}
     tops.update(formulas or {})
 
-    # A child resolved for one recipe serves every recipe that names it,
-    # and a resolved absence is remembered too.
     child_cache = await _warm_child_cache(db, organization_id, tops.values())
     units = await _ExplosionUnits.over(db, organization_id, child_cache)
 
@@ -654,8 +582,8 @@ async def explode_by_recipes_with_uom(
 class DirectNeed:
     """One formula line scaled to a plan: what the run asks of an ingredient.
 
-    ``has_recipe`` says the ingredient is itself made by a recipe — a
-    sub-assembly the run takes from the shelf, or from a run of its own.
+    ``has_recipe`` says the ingredient is itself made by a recipe, so the run
+    takes it from the shelf or from a run of its own.
     """
 
     child_template_id: UUID
@@ -674,17 +602,13 @@ async def plan_needs(
 ) -> list[list[DirectNeed] | None]:
     """What each ``(recipe, output quantity)`` plan asks for, as a planner reads it.
 
-    Where an explosion walks a sub-assembly down to its raw materials, this
-    stops at it: a planner asking what a week of runs needs wants "dough",
-    and the dough's flour is the question of the run that makes the dough,
-    planned or still to plan. A line marked make-fresh is the exception: the
-    run makes that sub-assembly itself and never takes it from the shelf (as
-    the explosion does), so its own ingredients stand in its place, by the
-    same rule one level down. The scaling is the explosion's (yield loss and
-    batch yield included). The recipes and the children's default recipes are
-    read once for the whole list; a plan whose recipe the organization does
-    not have answers ``None`` in its place. *formulas* are plans that name no
-    stored recipe, by the id the plan names them by.
+    Unlike an explosion this stops at a sub-assembly: a planner wants "dough",
+    and its flour is a question for the run that makes the dough. A line marked
+    make-fresh is the exception. The run makes it itself and never takes it from
+    the shelf, so its own ingredients stand in its place, by the same rule one
+    level down. The scaling is the explosion's. A plan whose recipe the
+    organization does not have answers ``None`` in its place. *formulas* are
+    plans that name no stored recipe, by the id the plan uses.
     """
     if not plans:
         return []
@@ -798,38 +722,27 @@ async def _explode_recipe(
 ) -> list[tuple[UUID, Decimal, str, UUID | None]]:
     """Flatten one recipe at *qty* of its output.
 
-    With a *pool*, an ingredient that has a recipe of its own is taken from
-    its stock first: what the shelf covers is a leaf at that ingredient, and
-    only the rest is exploded through its recipe. A line marked ``make_fresh``
-    never asks the pool. Without a pool every sub-assembly is exploded whole,
-    as the catalogue's formula cost reads it.
+    With a *pool*, an ingredient that has a recipe of its own is taken from its
+    stock first: what the shelf covers is a leaf, and only the rest is exploded.
+    A line marked ``make_fresh`` never asks the pool. Without a pool every
+    sub-assembly is exploded whole, as the catalogue's formula cost reads it.
 
-    Each leaf carries the unit its line is written in — the line's own id, or
-    the unit its free text names (``line_unit_id``) — so a shelf and a run
-    read the same unit the check did.
+    Each leaf carries the unit its line is written in (``line_unit_id``).
     """
-    # Depth is reachable: nothing bounds nesting on the write side (unlike
-    # cycles, which ``ensure_no_cycle`` refuses at every door), so a chain
-    # built past the limit refuses in the reader's language here and in
-    # ``bom_tree.get_tree``.
+    # A reader can reach this: nothing bounds nesting on the write side.
     if depth > _MAX_DEPTH:
         raise ServiceRejectionError('bom_depth_exceeded', max_depth=_MAX_DEPTH)
     units = _units if _units is not None else _ExplosionUnits(db, organization_id)
     seen = _seen if _seen is not None else set()
     if recipe.output_template_id in seen:
-        # Defensive: a persisted cycle (which no write path can create)
-        # would land here, and no reader should ever see it — the literal
-        # names the input data, not a person's action.
+        # Defensive: no write path can create a cycle.
         raise ServiceRejectionError(
             'bom_cycle_detected', template_id=recipe.output_template_id
         )
     seen_with_self = seen | {recipe.output_template_id}
 
-    # Fetch every child's default recipe for this level in one query —
-    # a query per sibling line made explosion cost grow with the number
-    # of lines instead of the number of levels. A batch caller passes a
-    # shared cache instead, so the page resolves a child once for all
-    # recipes that name it.
+    # One query per level, not per sibling line. A batch caller's shared cache
+    # resolves a child once for all recipes that name it.
     child_recipes: dict[UUID, MakerRecipe | None]
     if _child_cache is not None:
         child_recipes = await _child_recipes_through_cache(
@@ -858,10 +771,9 @@ async def _explode_recipe(
 
     flat: list[tuple[UUID, Decimal, str, UUID | None]] = []
     for line in recipe.lines:
-        # The division by the batch yield comes last: planned 5 of a recipe
-        # yielding 3 at 3 per batch is 5 * 3 / 3 = 5, where 5 / 3 * 3 is
-        # 5.000000000000000000000000001 and reads as a shortage against
-        # exactly five on the shelf.
+        # The division comes last: 5 * 3 / 3 is 5, where 5 / 3 * 3 is
+        # 5.000000000000000000000000001 and reads as a shortage against exactly
+        # five on the shelf.
         effective_qty = (
             qty
             * line.qty_per_batch
@@ -892,7 +804,7 @@ async def _explode_recipe(
             if sub:
                 flat.extend(sub)
             else:
-                # Sub-assembly with no ingredients — treat as leaf.
+                # A sub-assembly with no ingredients is a leaf.
                 flat.append(
                     (line.child_template_id, effective_qty, line.unit, line_uom_id)
                 )
@@ -908,18 +820,14 @@ async def _in_stock_units(
 ) -> list[tuple[UUID, Decimal, str]]:
     """Re-express each exploded line in the ingredient's own stock unit.
 
-    A line is read in the unit ``_explode_recipe`` named for it: its own id,
-    or the unit its free text names. A line with no unit id and no text is a
-    bare number counted in its ingredient's unit — how every product predating
-    units is written — and a product whose card names no unit passes through
-    as it stands.
+    A line with no unit id and no text is a bare number counted in its
+    ingredient's unit, and a product whose card names no unit passes through as
+    it stands.
 
     A pair that cannot be converted (grams against pieces, with nothing saying
-    what a piece weighs) passes through, because the availability check
-    reaches that conclusion first and refuses the run; ``unit_reads_as_stock``
-    and the save guard give the same answer. Text naming no unit at all is left
-    with the number it was written beside, so no reader shows it as the stock
-    unit; the run refuses it too. Converting here would be inventing a ratio.
+    what a piece weighs) passes through too, since converting would invent a
+    ratio: the availability check and the save guard refuse it. Text naming no
+    known unit stays with its number, so no reader shows it as the stock unit.
     """
     uoms = {
         uom.id: uom
@@ -942,20 +850,17 @@ def whole_pieces(
     """*flat* with the lines written in pieces taken as whole pieces.
 
     A run that scales to a part of a piece takes the piece. The step is the
-    ingredient's stock unit's and it is asked of everything the run takes of
-    that ingredient in pieces, so two halves reached by two lines are one;
-    what is added goes on the last of them, in the unit that one is written
-    in.
+    ingredient's stock unit's, asked of everything the run takes of it in
+    pieces, so two halves on two lines are one; what is added goes on the last
+    of them, in that line's unit.
 
-    A line written in a measure — grams, millilitres — is a share of the
-    pack, read through what the product says one pack weighs or holds; the
-    recipe divides that pack, so its share is taken and not a whole one. An
-    ingredient with a line that cannot be read in its stock unit is left as
-    written: the availability check refuses it. *uoms* must hold the stock
-    units and the lines' own.
+    A line written in a measure (grams, millilitres) is a share of the pack and
+    is not rounded. An ingredient with a line that cannot be read in its stock
+    unit is left as written: the availability check refuses it. *uoms* must hold
+    the stock units and the lines' own.
 
-    This is what a run takes. The catalogue's cost of a formula is not
-    rounded: a unit's share of a sachet is a share of its price.
+    This is what a run takes. The catalogue's cost of a formula is not rounded:
+    a unit's share of a sachet is a share of its price.
     """
     totals: dict[UUID, Decimal] = {}
     last: dict[UUID, int] = {}
@@ -968,8 +873,7 @@ def whole_pieces(
             continue
         line = uoms.get(line_uom_id) if line_uom_id is not None else None
         if line is not None and line.category_id != stock.category_id:
-            # The line crosses the measure into the pack: it is a share, not
-            # a piece, and takes no rounding.
+            # A share of the pack, not a piece.
             continue
         in_stock, readable = qty, True
         if line_uom_id is None:
@@ -1022,25 +926,19 @@ def _convert_flat_to_stock_units(
     uoms: dict[UUID, Any],
     templates: dict[UUID, Any],
 ) -> list[tuple[UUID, Decimal, str]]:
-    """The unit conversion ``_in_stock_units`` performs, over shared caches.
-
-    Split out so a batch of recipes can load the unit catalogue and the
-    ingredient templates once instead of once per recipe.
-    """
+    """The unit conversion ``_in_stock_units`` performs, over loaded catalogues."""
     converted: list[tuple[UUID, Decimal, str]] = []
     for child_id, qty, unit, line_uom_id in flat:
         template = templates.get(child_id)
         stock_uom_id = template.uom_id if template else None
         if line_uom_id is None and stock_uom_id is not None:
             if (unit or '').strip():
-                # Text naming a unit the catalogue does not hold: the number
-                # means nothing the shelf can take, so it keeps the label it
-                # was written with (the availability check refuses the run).
+                # Text naming no known unit: the number keeps its label, and the
+                # availability check refuses the run.
                 converted.append((child_id, qty, unit))
                 continue
-            # A bare number is counted in its ingredient's unit: that is the
-            # number its stock move takes off the shelf, so that is the unit
-            # it is labelled with.
+            # A bare number is taken off the shelf in the ingredient's unit, so
+            # it is labelled with that unit.
             stock_uom = uoms.get(stock_uom_id)
             converted.append((child_id, qty, stock_uom.symbol if stock_uom else unit))
             continue
@@ -1051,8 +949,7 @@ def _convert_flat_to_stock_units(
         qty_in_stock, ok = core_api.uoms.convert_for_product(
             qty, uoms.get(line_uom_id), stock_uom, template, uoms
         )
-        # The unit travels with the number: an order line saying "0.5" under a
-        # heading of "g" would be the same lie in a smaller font.
+        # The unit travels with the number: 0.5 must not stand under "g".
         converted.append(
             (
                 child_id,
@@ -1070,10 +967,8 @@ async def explode_recipes_in_stock_units(
 ) -> dict[UUID, list[tuple[UUID, Decimal, str]]]:
     """Explode many recipes in one pass, sharing every cache across the batch.
 
-    A catalogue page of never-run recipes shares its lookups: the child-recipe map
-    is warmed a level at a time for the whole page, and the unit and template
-    catalogues load once for the union of the batch's leaves, so the page's query
-    count does not grow with its size.
+    The child recipes load a level at a time and the unit and template
+    catalogues once, so a page's query count does not grow with its size.
     """
     child_cache = await _warm_child_cache(
         db, organization_id, (recipe for recipe, _qty in requests)
@@ -1117,17 +1012,11 @@ async def _warm_child_cache(
 ) -> dict[UUID, MakerRecipe | None]:
     """Resolve every sub-recipe under *recipes*, one query per BoM level.
 
-    Warming only the page's own lines left each deeper level to the walk,
-    which met it one recipe at a time: a page of three-level formulas with
-    different intermediates paid a query per recipe per level. Walking the
-    whole page breadth-first asks once per level for every child not yet
-    resolved, so the walk that follows never reaches the database. A
-    resolved absence is recorded too, so a leaf is not asked about again.
-    Already-resolved children are skipped, so a persisted cycle ends the
-    loop here and is refused by the walk with its own message. The levels
-    stop where the walk refuses, one past ``_MAX_DEPTH``: a chain built
-    deeper than that would otherwise be fetched to its end before the walk
-    turned it away.
+    The walk that follows then never reaches the database. A resolved absence is
+    recorded too, so a leaf is not asked about again. Resolved children are
+    skipped, so a persisted cycle ends the loop here and is refused by the walk.
+    The levels stop where the walk refuses, one past ``_MAX_DEPTH``, so a deeper
+    chain is not fetched to its end.
     """
     cache: dict[UUID, MakerRecipe | None] = {}
     frontier = list(recipes)
@@ -1157,9 +1046,7 @@ async def _child_recipes_through_cache(
 ) -> dict[UUID, MakerRecipe | None]:
     """Resolve the lines' default recipes through a batch-wide cache.
 
-    First time a child template is met its lookup runs (one query for every
-    still-unresolved sibling); from then on the cached answer — a recipe or
-    a resolved ``None`` — serves the whole batch.
+    A cached ``None`` is an answer: that child has no recipe.
     """
     missing = [
         line.child_template_id for line in lines if line.child_template_id not in cache
@@ -1184,15 +1071,11 @@ async def explode_in_stock_units(
 ) -> list[tuple[UUID, Decimal, str]]:
     """Explode a bill of materials and answer in each ingredient's stock unit.
 
-    The conversion happens inside the explosion, so no caller has to remember it.
-    The cost preview, the per-ingredient breakdown and consumption all read the
-    same stock unit, so they agree about the same run.
+    Every reader of a run (the cost preview, the breakdown, consumption) goes
+    through this, so they agree on the unit of a number.
 
     *whole* answers for a run: an ingredient counted in whole pieces is taken
     whole (:func:`whole_pieces`).
-
-    One entry point, so the question "in what unit is this number" has one
-    answer for everything downstream of a formula.
     """
     named = formula.id if formula is not None else recipe_id
     flat = (

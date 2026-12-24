@@ -1,13 +1,10 @@
 """The label rules a trade module registers for the products it makes.
 
-Production composes a made product's label from its recipe the way the food
-regulation asks. A trade has rules of its own — a cured meat lists its
-ingredients by weight and adds the nitrite statement, a jam says how much
-fruit went into 100 g, a soap lists INCI names and leaves its lye and its
-packaging off the list — and a module states them here instead of composing
-the label again beside production. The composing stays production's: the
-module answers a :class:`~app.core.contracts.LabelRulesDTO` and production
-applies it (``labelling.compose_async``).
+Production composes a made product's label the way the food regulation asks.
+A trade has rules of its own (a jam states its fruit per 100 g, a soap lists
+INCI names and leaves out its lye), so its module answers a
+:class:`~app.core.contracts.LabelRulesDTO` and ``labelling.compose_async``
+applies it; the module never composes a label itself.
 """
 
 from __future__ import annotations
@@ -32,7 +29,7 @@ def register_label_rules(module: str, provider: LabelRulesProvider) -> None:
     """Register *module*'s label rules; registering again replaces them.
 
     The provider receives the session, the organization and the made
-    product's template id. It is asked only while its module is enabled for
+    product's template id, and is asked only while its module is enabled for
     the organization.
     """
     _providers[module] = provider
@@ -43,9 +40,8 @@ async def rules_for_async(
 ) -> LabelRulesDTO:
     """What the registered modules say about the label of *template_id*.
 
-    Providers are asked in the order of their module names. The first one
-    that states an order decides it; the exclusions of every provider add up
-    and so do their statements, in that order.
+    Providers are asked in the order of their module names. The first that
+    states an order decides it; exclusions and statements add up.
     """
     merged = LabelRulesDTO()
     for module in sorted(_providers):

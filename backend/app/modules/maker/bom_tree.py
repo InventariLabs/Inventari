@@ -1,12 +1,4 @@
-"""BOM tree + move operations for the multi-level editor.
-
-- ``get_tree`` resolves the hierarchical BOM under a parent.
-- ``move_line`` reparents an existing line under a new parent; validates
-  ``unique(parent, child)``, ``parent ≠ child``, and cycles before write.
-
-Cycle check mirrors ``bom_service.ensure_no_cycle`` but is run against the
-persisted graph.
-"""
+"""BOM tree + move operations for the multi-level editor."""
 
 from __future__ import annotations
 
@@ -38,12 +30,8 @@ async def get_tree(
 
     The root is *recipe_id* (the default recipe without it); every
     sub-assembly below it is its default recipe, as the explosion walks it.
-
-    Each level is bounded by ``bom_service._MAX_DEPTH``; a graph deeper than
-    the resolver's limit refuses through the error catalog. A cycle in the
-    persisted graph — which ``ensure_no_cycle`` never lets a write create —
-    raises a plain ``ValueError``. The function never traverses a
-    template_id twice per branch (DFS path-based ``_visited``).
+    A graph deeper than ``bom_service._MAX_DEPTH`` or with a cycle is refused.
+    ``_visited`` is per branch, so a template may stand on two branches.
     """
     visited = _visited if _visited is not None else set()
     if _depth > bom_service._MAX_DEPTH:
@@ -80,10 +68,9 @@ async def amounts_taken(
 ) -> dict[UUID, Decimal]:
     """Each line's quantity as one batch at the root takes it, by line id.
 
-    A root line takes what it says. Below a sub-assembly, its recipe is scaled
-    to what the line above takes of it (yield loss included), read in the unit
-    that recipe counts its yield in — as the explosion scales it. Each quantity
-    stays in its own line's unit.
+    A sub-assembly's lines are scaled to what the line above takes of it
+    (yield loss included, in the sub-recipe's yield unit), as the explosion
+    scales them. Each quantity stays in its own line's unit.
     """
     sub_ids: set[UUID] = set()
     stack = list(tree['children'])
@@ -129,22 +116,12 @@ async def move_line(
     new_parent_template_id: UUID,
     user: Any | None = None,
 ) -> BoMLine:
-    """Reparent an existing BOM line under a new parent.
+    """Reparent an existing BOM line under a new parent's default recipe.
 
-    Validates (in order):
-    1. Line exists in the org (else ``bom_line_not_found``).
-    2. New parent and child are distinct (CHECK ``ck_bom_no_self``).
-    3. Moving the line would NOT make ``new_parent`` a descendant of the
-       line's current child (cycle).
-    4. The new parent's default recipe has no line for the child yet
-       (UNIQUE ``(recipe_id, child_template_id)``); the default recipe is
-       auto-created (yield=1) when the parent has none (legacy adapter
-       semantics).
-
-    On success the line's ``recipe_id`` is re-pointed to the new parent's
-    default recipe together with ``parent_template_id``, so the moved line
-    explodes under the NEW parent (line-parent invariant:
-    ``parent_template_id == recipe.output_template_id``).
+    Refuses a line onto its own ingredient, a move that closes a cycle, and an
+    ingredient the target recipe already lists. A parent without a recipe gets
+    one (yield=1). ``recipe_id`` and ``parent_template_id`` change together, to
+    hold ``parent_template_id == recipe.output_template_id``.
     """
     line = (
         await db.execute(
@@ -160,9 +137,7 @@ async def move_line(
     source_recipe_id = line.recipe_id
 
     if new_parent_template_id == line.child_template_id:
-        # The reader can drag a line onto its own ingredient in the tree
-        # editor, so this refusal reaches a screen — the same sentence as
-        # its recipe-service sibling, which refuses the identical shape.
+        # Reachable from the screen: a line can be dragged onto its own ingredient.
         raise ServiceRejectionError('bom_line_self_reference')
 
     await bom_service.ensure_no_cycle(
@@ -174,20 +149,14 @@ async def move_line(
 
     await db.flush()
 
-    # Resolve the recipe the line will belong to after the move: the new
-    # parent's default recipe. Auto-creating here (like ``add_line``) keeps
-    # the legacy template-keyed API consistent for parents without a recipe.
     target_recipe = await bom_service.get_or_create_default_recipe(
         db, organization_id, new_parent_template_id
     )
     bom_service._validate_line_parent(target_recipe, new_parent_template_id)
 
-    # Pre-check UNIQUE(recipe_id, child_template_id) BEFORE mutating the
-    # line so the autoflush preceding our SELECT does not race with an
-    # update that already collides. asyncpg surfaces unique violations as
-    # raw asyncpg.UniqueViolationError that SQLAlchemy does not always wrap
-    # into sqlalchemy.exc.IntegrityError — validating up-front avoids the
-    # cross-driver catch mismatch and is cheap (indexed lookup).
+    # Check UNIQUE(recipe_id, child_template_id) before mutating the line: the
+    # autoflush before a later SELECT would hit the collision, and asyncpg's
+    # UniqueViolationError is not always wrapped into IntegrityError.
     existing = (
         await db.execute(
             select(BoMLine.id)
@@ -201,21 +170,15 @@ async def move_line(
         )
     ).scalar_one_or_none()
     if existing is not None:
-        # The reader dragged this line here, so they know both products: the
-        # sentence says what happened, where the literal printed the two
-        # template ids it was comparing.
         raise ServiceRejectionError('bom_line_already_exists')
 
-    # Re-point BOTH the recipe and the denormalised parent — otherwise the
-    # line would keep exploding under the OLD recipe.
+    # Both, or the line would keep exploding under the old recipe.
     line.recipe_id = target_recipe.id
     line.parent_template_id = new_parent_template_id
     db.add(line)
     await db.flush()
 
-    # One ingredient leaving one formula and joining another is two changes of
-    # what a run will consume, so both recipes get an entry rather than the
-    # destination alone.
+    # Both formulas change what a run consumes, so both recipes get an entry.
     from . import recipe_service
 
     ingredient = await recipe_service.ingredient_name(

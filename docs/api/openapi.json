@@ -13756,7 +13756,7 @@
           "maker"
         ],
         "summary": "Get Bom Summary",
-        "description": "Batched BOM existence + line count for a list of templates.\n\nReturns one entry per template that has >=1 BOM line. Templates with no\nBOM are omitted. Product lists render their 'has BOM' badges from this, without\nN+1 queries.",
+        "description": "Which of the listed templates have a formula, and its line count.\n\nOne entry per template with at least one BOM line; the others are omitted.",
         "operationId": "get_bom_summary_api_v1_maker_bom_summary_get",
         "security": [
           {
@@ -13811,7 +13811,7 @@
           "maker"
         ],
         "summary": "Get Template Ids With Bom",
-        "description": "Every product template in the organization that has a formula.\n\nFeeds the \"has a formula\" filter on the product list: the table is\nvirtualised, so it cannot decide row by row from data it has not fetched.",
+        "description": "Every product template in the organization that has a formula.\n\nFor the product list's \"has a formula\" filter, whose rows are fetched as\nthe reader scrolls.",
         "operationId": "get_template_ids_with_bom_api_v1_maker_bom_template_ids_get",
         "responses": {
           "200": {
@@ -13842,7 +13842,7 @@
           "maker"
         ],
         "summary": "Get Bom Tree",
-        "description": "Full recursive BOM tree under one recipe of a product (for BomTreeEditor).\n\nThe root is *recipe_id*, else the default recipe; a sub-assembly below\nis its own default recipe, as a production run explodes it.",
+        "description": "The full BOM tree under one recipe of a product.\n\nThe root is ``recipe_id``, else the default recipe. A sub-assembly below is\nits own default recipe, as a production run explodes it.",
         "operationId": "get_bom_tree_api_v1_maker_bom_tree__template_id__get",
         "security": [
           {
@@ -13914,7 +13914,7 @@
           "maker"
         ],
         "summary": "Get Where Used",
-        "description": "Reverse BOM edge: which recipes consume ``template_id``.\n\nDirect usage only (a single JOIN over ``maker_bom_lines`` \u00d7\n``maker_recipes``, no recursion \u2014 sub-assemblies are listed when the\ntemplate is their direct ingredient, not transitively). Empty ``items``\nwhen the template is not used anywhere. Org-scoped.",
+        "description": "Which recipes use ``template_id`` as a direct ingredient.\n\nNot transitive: a use inside a sub-assembly lists the sub-assembly's recipe\nonly. ``items`` is empty when nothing uses it.",
         "operationId": "get_where_used_api_v1_maker_bom_where_used_get",
         "security": [
           {
@@ -14195,7 +14195,7 @@
           "maker"
         ],
         "summary": "Get Bom Cost Estimate",
-        "description": "Per-ingredient cost estimate (layer-average rates).\n\nDefault answers one unit by the template's default formula. A caller\nthat shows a specific recipe asks with ``recipe_id`` \u2014 and for a batch\nfigure passes ``qty`` explicitly rather than dividing a per-unit\nanswer a second time.",
+        "description": "Per-ingredient cost estimate for ``qty`` units, one by default.\n\nWithout ``recipe_id`` the product's default formula answers. For a batch\nfigure pass ``qty`` instead of multiplying a per-unit answer.",
         "operationId": "get_bom_cost_estimate_api_v1_maker_bom__template_id__cost_estimate_get",
         "security": [
           {
@@ -14445,7 +14445,7 @@
           "maker"
         ],
         "summary": "Set Label Facts",
-        "description": "Keep the product's label name, allergens and may-contain list.\n\nA fact about the product, so it lands in the organization journal with\nboth sides, as its shelf life does.",
+        "description": "Set the product's label name, allergens and may-contain list.\n\nA change is recorded in the organization's journal.",
         "operationId": "set_label_facts_api_v1_maker_labelling_products__template_id__put",
         "security": [
           {
@@ -14508,7 +14508,7 @@
           "maker"
         ],
         "summary": "Get Recipe Label",
-        "description": "The ingredient list, allergens and nutrition this recipe makes.\n\nComputed on every read from the recipe and its ingredients' cards; the\nproducer checks it before it goes on a label.",
+        "description": "The ingredient list, allergens and nutrition this recipe makes.\n\nComputed on every read from the recipe and its ingredients' cards. The\nproducer must check it before it goes on a label.",
         "operationId": "get_recipe_label_api_v1_maker_labelling_recipes__recipe_id__get",
         "security": [
           {
@@ -14726,7 +14726,7 @@
           "maker"
         ],
         "summary": "Plan Ingredient Batches",
-        "description": "Which batches each ingredient of a run would be taken from, read-only.\n\nThe run as its form or its draft names it: the product, the recipe\n(its default when left out), the quantity and where the output goes.\nAnswers the draw the run makes when nobody chooses, and every batch the\nperson may choose instead \u2014 at the scope the run draws under.",
+        "description": "Which batches each ingredient of a run would be taken from, read-only.\n\nPer ingredient: the draw the run makes when nobody chooses, and every\nbatch a person may choose instead, within the locations the run draws\nfrom. Without ``recipe_id`` the product's default recipe answers.",
         "operationId": "plan_ingredient_batches_api_v1_maker_production_ingredient_batches_get",
         "security": [
           {
@@ -14842,7 +14842,7 @@
           "maker"
         ],
         "summary": "Get Monthly Result",
-        "description": "Monthly financial result from order snapshots.\n\nAggregates ``result_per_unit \u00d7 actual_qty`` over COMPLETED orders with a\nresult snapshot, one entry per calendar month (zero months included,\noldest \u2192 newest).",
+        "description": "Monthly financial result of completed runs.\n\nSums ``result_per_unit \u00d7 actual_qty`` over the runs that have a result, one\nentry per calendar month, oldest first, months without runs included.",
         "operationId": "get_monthly_result_api_v1_maker_production_monthly_result_get",
         "security": [
           {
@@ -14901,7 +14901,7 @@
           "maker"
         ],
         "summary": "Get Combined Needs",
-        "description": "What the planned runs of a period (or one run) need, in one list.\n\nPer ingredient: what is needed, what is in stock once the runs planned\nbefore the period have taken theirs, what open purchase orders still\nexpect (with their dates) and what is still missing. ``on_order`` is null\nwhile purchasing is off.",
+        "description": "What the planned runs of a period (or one run) need, in one list.\n\n``in_stock`` is what is left after the runs planned before the period.\n``on_order`` is what open purchase orders still expect, null while\npurchasing is off.",
         "operationId": "get_combined_needs_api_v1_maker_production_needs_get",
         "security": [
           {
@@ -15050,7 +15050,7 @@
           "maker"
         ],
         "summary": "Order Missing",
-        "description": "Order what is missing: a draft purchase order per supplier.\n\nEach ingredient goes to the supplier with the lowest price, in that\nsupplier's unit. Ingredients nobody offers go to the shopping list;\ningredients with a recipe of their own come back as ``to_make`` \u2014 they are\nplanned as runs, not bought.",
+        "description": "Order what is missing: a draft purchase order per supplier.\n\nEach ingredient goes to the supplier with the lowest price, in that\nsupplier's unit; one nobody offers goes to the shopping list. An\ningredient with a recipe of its own comes back in ``to_make`` instead.",
         "operationId": "order_missing_api_v1_maker_production_needs_order_post",
         "requestBody": {
           "content": {
@@ -15328,7 +15328,7 @@
           "maker"
         ],
         "summary": "Create Production Order",
-        "description": "Create a DRAFT production order.\n\nrespects ``create_on_shortage_strategy`` \u2014\n- ALLOW: always creates.\n- WARN (the default): returns 422 with shortage list unless\n  ``confirm_shortage=true``.\n- BLOCK: returns 422 with shortage list, DRAFT never created \u2014\n  ``confirm_shortage`` does not lift it.",
+        "description": "Create a DRAFT production order.\n\n``create_on_shortage_strategy`` decides what a shortage does:\n- ALLOW: the order is created.\n- WARN (the default): 422 with the shortage list unless\n  ``confirm_shortage=true``.\n- BLOCK: 422 with the shortage list, whatever ``confirm_shortage`` says.",
         "operationId": "create_production_order_api_v1_maker_production_orders_post",
         "security": [
           {
@@ -15379,7 +15379,7 @@
           "maker"
         ],
         "summary": "Estimate Run",
-        "description": "What the ingredients put in would give, and how that was reached.\n\nRead-only. Without ``ingredients`` it answers for one batch of the recipe,\nwhich is where the form starts. An estimate that cannot be given is not\nrefused here: ``problem`` and the ingredients named with it say why.",
+        "description": "What the ingredients put in would give, and how that was reached.\n\nRead-only. Without ``ingredients`` it answers for one batch of the recipe.\nAn estimate that cannot be given is not refused: ``problem`` and the\ningredients named with it say why.",
         "operationId": "estimate_run_api_v1_maker_production_orders_estimate_post",
         "requestBody": {
           "content": {
@@ -15430,7 +15430,7 @@
           "maker"
         ],
         "summary": "Record Made Production",
-        "description": "Record a run that already happened: created and completed in one step.\n\n``planned_qty`` is what came out, in the product's unit. An ingredient\nthe records hold too little of does not refuse the run: what they hold\nis consumed, the rest is the line's ``shortfall_qty``, and the\ningredient is put up for a count in To do. Returns 422\n``insufficient_stock`` only for a line whose measure cannot be compared\nwith its stock, and ``empty_bom`` for a recipe with no ingredients.",
+        "description": "Record a run that already happened: created and completed in one step.\n\n``planned_qty`` is what came out, in the product's unit. An ingredient the\nrecords hold too little of does not refuse the run: what they hold is\nconsumed, the rest is the line's ``shortfall_qty``, and the ingredient is\nput up for a count in To do. 422 ``insufficient_stock`` only for a line\nwhose unit cannot be converted to its stock's, and ``empty_bom`` for a\nrecipe with no ingredients.",
         "operationId": "record_made_production_api_v1_maker_production_orders_made_post",
         "requestBody": {
           "content": {
@@ -15481,7 +15481,7 @@
           "maker"
         ],
         "summary": "Preview Production",
-        "description": "Dry-run: cost breakdown, shortages and cost per unit, touching no stock.\n\nNo consume, no output item, no stock movement \u2014 what the person sees\nbefore saving a run as made or as planned.",
+        "description": "Dry-run: cost breakdown, shortages and cost per unit, touching no stock.",
         "operationId": "preview_production_api_v1_maker_production_orders_preview_post",
         "requestBody": {
           "content": {
@@ -15951,7 +15951,7 @@
           "maker"
         ],
         "summary": "Complete Production Order",
-        "description": "Complete a DRAFT order: consume inputs, produce output, record costs.\n\nOptional body ``{actual_qty}``: real output quantity.\nDefaults to ``planned_qty`` when omitted.\n\nreturns 422 with an actionable shortage list when ingredients\nare insufficient (instead of a bare 500).\n\nReturns 422 ``empty_bom`` when the recipe lists no ingredients \u2014 such a run\nwould produce the output against zero consumption.",
+        "description": "Complete a DRAFT order: consume inputs, produce output, record costs.\n\n``actual_qty`` is the real output, ``planned_qty`` when omitted. Returns 422\nwith the shortage list when ingredients are insufficient, and 422\n``empty_bom`` when the recipe lists none: such a run would produce the\noutput against zero consumption.",
         "operationId": "complete_production_order_api_v1_maker_production_orders__order_id__complete_post",
         "security": [
           {
@@ -16071,7 +16071,7 @@
           "maker"
         ],
         "summary": "Finish Production Order",
-        "description": "Finish an in-progress order: the rest of its output, its final cost.\n\n``actual_qty`` is what the whole run made, portions included. ``used``\nsays what ingredients really used where it differs from what the start\ntook; 422 ``insufficient_stock`` when the records lack the extra.",
+        "description": "Finish an in-progress order: the rest of its output, its final cost.\n\n``actual_qty`` is what the whole run made, portions included. ``used`` is\nwhat ingredients really used where it differs from what the start took; 422\n``insufficient_stock`` when the records lack the extra.",
         "operationId": "finish_production_order_api_v1_maker_production_orders__order_id__finish_post",
         "security": [
           {
@@ -16369,7 +16369,7 @@
           "maker"
         ],
         "summary": "Reverse Production Order",
-        "description": "Take a completed run back: ingredients return, the output leaves.\n\nThe run stays as it was, marked REVERSED; the movements of the way back\nname it, beside the ones of the way in. Refused (400) for a run that is\nnot completed and for one whose output has been used or taken off stock;\nmoving it to another location does not refuse the undo.",
+        "description": "Take a completed run back: ingredients return, the output leaves.\n\nThe run stays as it was, marked REVERSED, and the movements of the way back\nname it too. Refused (400) for a run that is not completed and for one whose\noutput has been used or taken off stock; output moved to another location\ncan still be undone.",
         "operationId": "reverse_production_order_api_v1_maker_production_orders__order_id__reverse_post",
         "security": [
           {
@@ -16422,7 +16422,7 @@
           "maker"
         ],
         "summary": "Start Production Order",
-        "description": "Start a DRAFT order: take its ingredients now, finish it later.\n\nThe run reads ``IN_PROGRESS`` until it is finished, in portions or at\nonce. Refuses like completion does \u2014 422 with the shortage list when\nthe ingredients are not there, ``empty_bom`` for a recipe with no lines.",
+        "description": "Start a DRAFT order: take its ingredients now, finish it later.\n\nThe run reads ``IN_PROGRESS`` until it is finished, in portions or at once.\nRefuses as completion does: 422 with the shortage list when the ingredients\nare not there, ``empty_bom`` for a recipe with no lines.",
         "operationId": "start_production_order_api_v1_maker_production_orders__order_id__start_post",
         "security": [
           {
@@ -16559,7 +16559,7 @@
           "maker"
         ],
         "summary": "Get Production Stock Moves",
-        "description": "Return the stock moves attributed to this production order.\n\nIncludes both ingredient consumption moves (from_location \u2192 None) and\nthe output receipt move (None \u2192 output_location), with the lot for\ntraceability. Products, lots and locations come back named, since a truncated\nUUID identifies nothing to the person reading the table.",
+        "description": "The stock moves of this production order, with names for their identifiers.\n\nIngredients go from a location to null, the output from null to its\nlocation, each with its lot.",
         "operationId": "get_production_stock_moves_api_v1_maker_production_orders__order_id__stock_moves_get",
         "security": [
           {
@@ -16635,7 +16635,7 @@
           "maker"
         ],
         "summary": "List Recipes",
-        "description": "List all recipes in the org as catalog cards.\n\n``output_template_id`` narrows the catalog to one product's formulas \u2014\na product can carry several, and a caller holding only the product has\nno other way to reach them.",
+        "description": "List all recipes in the org as catalog cards.\n\n``output_template_id`` narrows the catalog to one product's formulas; a\nproduct can have several.",
         "operationId": "list_recipes_api_v1_maker_recipes_get",
         "security": [
           {
@@ -16795,7 +16795,7 @@
           "maker"
         ],
         "summary": "Create Recipe From Culinary",
-        "description": "Create a maker recipe as a frozen snapshot of a culinary recipe.\n\nThe culinary recipe is resolved through the recipes module's public API\n(``recipes_api``); when the recipe does not exist in this organization \u2014\nincluding when the recipes module is disabled \u2014 the endpoint returns\n404, so the bridge degrades gracefully instead of 500-ing.",
+        "description": "Create a maker recipe as a frozen snapshot of a culinary recipe.\n\n404 when the culinary recipe does not exist in this organization, or the\nrecipes module is disabled.",
         "operationId": "create_recipe_from_culinary_api_v1_maker_recipes_from_recipe_post",
         "requestBody": {
           "content": {
@@ -16846,7 +16846,7 @@
           "maker"
         ],
         "summary": "Set Ingredient Price",
-        "description": "Type the price of an ingredient the records do not price.\n\nThe price belongs to the product, not to one formula: two formulas that\nshare an ingredient share what it costs. The shared estimate asks it\nlast \u2014 a cost layer is what the stock actually cost, a supplier's quote\nis a live offer, and a typed price is the organization's own answer for\na product it has never bought.",
+        "description": "Type the price of an ingredient the records do not price.\n\nThe price belongs to the product, not to one formula. The estimate asks it\nlast, after the cost layers (what the stock actually cost) and a supplier's\nquote.",
         "operationId": "set_ingredient_price_api_v1_maker_recipes_ingredient_prices__template_id__put",
         "security": [
           {
@@ -17064,7 +17064,7 @@
           "maker"
         ],
         "summary": "Get Recipe Availability",
-        "description": "Check ingredient availability for producing ``batches`` of a recipe.\n\nReturns per-ingredient ``{needed, available, shortage, uom, convertible}``\nplus ``max_batches`` (the bottleneck ingredient limits how many full\nbatches can be produced from current stock).\n\n``location_id`` overrides the org-level ``availability_check_scope``\n(GLOBAL vs PER_LOCATION). When omitted, the scope setting applies;\nPER_LOCATION without a location context falls back to GLOBAL.",
+        "description": "Check ingredient availability for producing ``batches`` of a recipe.\n\n``max_batches`` is how many full batches the current stock allows, limited\nby the scarcest ingredient.\n\n``location_id`` overrides the org-level ``availability_check_scope``\n(GLOBAL or PER_LOCATION). When omitted, the setting applies; PER_LOCATION\nwithout a location falls back to GLOBAL.",
         "operationId": "get_recipe_availability_api_v1_maker_recipes__recipe_id__availability_get",
         "security": [
           {
@@ -17528,7 +17528,7 @@
           "maker"
         ],
         "summary": "Order Recipe Shortages",
-        "description": "Raise a draft purchase order for one batch's missing ingredients.\n\nThe recipe page offers this beside the notice that its ingredients are\nnot on the shelf; the order is the answer when the user does not have\nthe goods to enter instead. Purchasing must be on and the account able\nto write orders.",
+        "description": "Raise a draft purchase order for one batch's missing ingredients.\n\nPurchasing must be on and the account able to write orders. No order is\ncreated when nothing is short or an open order already expects it.",
         "operationId": "order_recipe_shortages_api_v1_maker_recipes__recipe_id__shortages_purchase_order_post",
         "security": [
           {
@@ -54441,7 +54441,7 @@
           "unit"
         ],
         "title": "BoMLineCreateForRecipe",
-        "description": "Input for POST /recipes/{id}/bom-lines \u2014 add an ingredient.\n\nThe parent comes from the recipe in the path, so this schema carries no\n``parent_template_id``: a product with several formulas cannot land a\nline in the wrong one. (The removed ``POST /maker/bom`` took the product\ninstead and always wrote to its default formula.)"
+        "description": "Input for POST /recipes/{id}/bom-lines: add an ingredient."
       },
       "BoMLineRead": {
         "properties": {
@@ -58930,7 +58930,7 @@
           "recipe_percent"
         ],
         "title": "ClassShare",
-        "description": "One class of a recipe: its share of the classes' weight in the recipe\nand in what went in, in percent, and the product that filled it."
+        "description": "One class's share of the classes' weight, in percent, in the recipe and\nin what went in, and the product that filled it."
       },
       "ClosedLocation": {
         "properties": {
@@ -59791,7 +59791,7 @@
           "quantity"
         ],
         "title": "CostBreakdownPlannedDraw",
-        "description": "One shelf a planned draw would take from, and how much of it.\n\nThe same plan completion draws by, read before anything leaves stock \u2014\nso the reader learns which shelf the run will empty while closing it\nis still reversible (it stops being so the moment it happens)."
+        "description": "One shelf a planned draw would take from, and how much of it.\n\nThe same plan completion draws by, shown while the run can still be changed."
       },
       "CostBreakdownResponse": {
         "properties": {
@@ -66275,7 +66275,7 @@
           "batch_qty"
         ],
         "title": "EstimateIngredientRead",
-        "description": "One ingredient of the recipe: what one batch takes of it.\n\n``batch_qty`` includes the line's yield loss and sits on the unit's step:\nit is what the form starts from."
+        "description": "One ingredient of the recipe: what one batch takes of it.\n\n``batch_qty`` includes the line's yield loss and is rounded to the unit's step."
       },
       "EstimateRead": {
         "properties": {
@@ -66452,7 +66452,7 @@
           "batch_yield_qty"
         ],
         "title": "EstimateRead",
-        "description": "The estimated output of a run and how it was reached.\n\n``planned_qty`` (on the output unit's step) and ``batches`` are null when\n``problem`` says why no estimate can be given; ``unweighed``,\n``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on\nthe weight method, ``limiting_*`` on the other. ``skipped`` names the\ningredients put in as 0, which the limiting method leaves out of count.\n``put_in_qty`` is what the stated ingredients weigh in the output's own\nunit \u2014 the most the run can give."
+        "description": "The estimated output of a run and how it was reached.\n\n``planned_qty`` (on the output unit's step) and ``batches`` are null when\n``problem`` says why no estimate can be given; ``unweighed``,\n``mismatched`` and ``fractional`` name the ingredients behind it.\n``weight_in_g`` and ``batch_weight_g`` are set on the weight method,\n``limiting_*`` on the other. ``skipped`` names the ingredients put in as\n0, which the limiting method ignores."
       },
       "EstimateRequest": {
         "properties": {
@@ -66509,7 +66509,7 @@
           "output_template_id"
         ],
         "title": "EstimateRequest",
-        "description": "Input for POST /production/orders/estimate.\n\nWithout ``ingredients`` the answer is for one batch of the recipe, which\nis where the form starts; without ``method`` it is the recipe's own."
+        "description": "Input for POST /production/orders/estimate.\n\nWithout ``ingredients`` the answer is for one batch of the recipe; without\n``method`` it uses the recipe's own."
       },
       "ExpectedDeliveryRead": {
         "properties": {
@@ -68563,7 +68563,7 @@
           "removal_strategy"
         ],
         "title": "IngredientBatchPlan",
-        "description": "Which batches an ingredient of the run will be taken from.\n\n``plan`` is the draw the run makes when nobody chooses \u2014 the product's\nremoval order, earliest best-before first under FEFO \u2014 and ``batches``\nevery batch the person may choose instead. Held, recalled and expired\nbatches are in neither. Quantities are in the ingredient's stock unit."
+        "description": "Which batches an ingredient of the run will be taken from.\n\n``plan`` is the draw the run makes when nobody chooses, in the product's\nremoval order; ``batches`` is every batch a person may choose instead.\nHeld, recalled and expired batches are in neither. Quantities are in the\ningredient's stock unit."
       },
       "IngredientBatchPlanResponse": {
         "properties": {
@@ -69078,7 +69078,7 @@
           "qty"
         ],
         "title": "IngredientInput",
-        "description": "How much of one ingredient of the recipe went in; 0 says none did.\n\nA line that stands for a class (\"Meat class I\") may be filled with another\nproduct than its own: ``template_id`` is then the product that went in, and\n``fills`` the line's own product, which names the line. One product may\nfill several lines: a cut trimmed into two classes is stated once for each."
+        "description": "How much of one ingredient of the recipe went in; 0 says none did.\n\nOn a line that stands for a class (\"Meat class I\"), ``template_id`` is the\nproduct that went in and ``fills`` the line's own product, which names the\nline. One product may fill several lines, stated once for each."
       },
       "IngredientLotChoice": {
         "properties": {
@@ -69112,7 +69112,7 @@
           "quantity"
         ],
         "title": "IngredientLotChoice",
-        "description": "One batch an ingredient is taken from, and how much of it.\n\nThe quantity is in the ingredient's stock unit, the unit the batch plan\nanswers in. The choices of one ingredient add up to what the run takes\nof it."
+        "description": "One batch an ingredient is taken from, in the ingredient's stock unit.\n\nThe choices of one ingredient add up to what the run takes of it."
       },
       "IngredientMatchProposal": {
         "properties": {
@@ -69253,7 +69253,7 @@
         },
         "type": "object",
         "title": "IngredientPriceUpdate",
-        "description": "Input for PUT /recipes/ingredient-prices/{template_id}.\n\nThe price is per stock unit in the organization's money. ``None`` clears\nit: an estimate that then finds nothing says so again, rather than\nreading a stale number somebody meant to remove."
+        "description": "Input for PUT /recipes/ingredient-prices/{template_id}.\n\nThe price is per stock unit in the organization's money. ``null`` clears it."
       },
       "IngredientRunInput": {
         "properties": {
@@ -69367,7 +69367,7 @@
           "recipe_yield_qty"
         ],
         "title": "IngredientRunRead",
-        "description": "The ingredient side of a run started from what went in.\n\n``recipe_yield_qty`` is what one batch of the recipe gave on the day the\nrun was estimated. Once the run is closed ``batch_yield_qty`` is what a\nbatch's worth of these ingredients actually gave, and ``loss_percent`` and\n``loss_cost`` what fell short of ``batches`` times ``recipe_yield_qty``, in\npercent and in money. That figure is not rounded to the output's step as the\norder's ``planned_qty`` is. Both are negative when more came out;\n``loss_cost`` is null when the run carries no cost."
+        "description": "The ingredient side of a run started from what went in.\n\n``recipe_yield_qty`` is what one batch of the recipe gave when the run was\nestimated. Once the run is closed, ``batch_yield_qty`` is what a batch's\nworth of these ingredients gave, and ``loss_percent`` and ``loss_cost``\nare what fell short of ``batches`` times ``recipe_yield_qty`` (unrounded,\nunlike the order's ``planned_qty``). Both are negative when more came out;\n``loss_cost`` is null when the run carries no cost."
       },
       "IngredientTemplateLink": {
         "properties": {
@@ -73020,7 +73020,7 @@
           "declared_on_product"
         ],
         "title": "LabelAllergen",
-        "description": "One allergen of a made product: the ingredients that bring it, and\nwhether the product's own card declares it."
+        "description": "One allergen of a made product, and the ingredients that bring it."
       },
       "LabelAssignRequest": {
         "properties": {
@@ -73416,7 +73416,7 @@
           "suggested_allergens"
         ],
         "title": "LabelFactsRead",
-        "description": "What a product's card says for its label, and what its recipe adds.\n\n``suggested_allergens`` is what the product's name suggests, for a person\nto confirm. ``derived_*`` come from the product's default recipe when it\nis made (``recipe_id``, named ``recipe_name``: a product may have several,\nand a batch made by another is labelled from that one), each with the\ningredients that bring it."
+        "description": "What a product's card says for its label, and what its recipe adds.\n\n``suggested_allergens`` is what the product's name suggests, for a person\nto confirm. ``derived_*`` come from the product's default recipe; a batch\nmade by another recipe is labelled from that one."
       },
       "LabelFactsUpdate": {
         "properties": {
@@ -73490,7 +73490,7 @@
         },
         "type": "object",
         "title": "LabelFactsUpdate",
-        "description": "Input for PUT /labelling/products/{template_id}.\n\n``allergens`` set to ``null`` says nobody has checked them; an empty list\nsays the product contains none. Leaving everything empty clears the card."
+        "description": "Input for PUT /labelling/products/{template_id}.\n\n``allergens: null`` means nobody has checked them; an empty list means the\nproduct contains none. Leaving everything empty clears the card."
       },
       "LabelFromCodesRequest": {
         "properties": {
@@ -73569,7 +73569,7 @@
           "emphasised"
         ],
         "title": "LabelIngredient",
-        "description": "One entry of an ingredient list, heaviest first.\n\n``weight_g`` is what the parent's batch uses, its loss included; null when\nnothing says what the ingredient weighs. ``emphasised``: its card names an\nallergen. ``children``: a made ingredient's own list, in brackets."
+        "description": "One entry of an ingredient list, heaviest first.\n\n``weight_g`` is what the parent's batch uses, loss included; null when the\nweight is unknown. ``emphasised``: its card names an allergen.\n``children``: a made ingredient's own list, printed in brackets."
       },
       "LabelIngredientRef": {
         "properties": {
@@ -73730,7 +73730,7 @@
           "missing"
         ],
         "title": "LabelNutrition",
-        "description": "The nutrition declaration per 100 g of the made product.\n\nA figure is null when an ingredient lacks it (named in ``missing``), when\nan ingredient cannot be weighed, or when the batch's weight is not known."
+        "description": "The nutrition declaration per 100 g of the made product.\n\nA figure is null when an ingredient lacks it (named in ``missing``) or\ncannot be weighed, or when the batch's weight is not known."
       },
       "LabelPoolCreateDTO": {
         "properties": {
@@ -76534,7 +76534,7 @@
           "is_default"
         ],
         "title": "MarginResponse",
-        "description": "Read default margin for a template.\n\n``is_default`` is ``True`` when the value comes from the system default,\nnot from a user-set ``meta_data['maker']['target_margin_pct']``."
+        "description": "A template's target margin; ``is_default`` when nobody set one for it."
       },
       "MarginUpdate": {
         "properties": {
@@ -81056,7 +81056,7 @@
           "reason"
         ],
         "title": "OutputBatchHold",
-        "description": "Input for POST /production/orders/{id}/hold: why the batch is held.\n\nA reason of spaces says nothing; the batch's history keeps it trimmed."
+        "description": "Input for POST /production/orders/{id}/hold: why the batch is held."
       },
       "OutputBatchRead": {
         "properties": {
@@ -81088,7 +81088,7 @@
           "status"
         ],
         "title": "OutputBatchRead",
-        "description": "The run's output batch as it stands after a hold or a release.\n\n``lot_id``, ``lot_name`` and ``status`` are the run's own batch, the first\nits output went into; a run filled in portions has more, all of them in\n``batches``, which a hold and a release act on together."
+        "description": "The run's output batch as it stands after a hold or a release.\n\n``lot_id``, ``lot_name`` and ``status`` are the first batch the output\nwent into. A run filled in portions has more: ``batches`` lists them all,\nand a hold or a release acts on them together."
       },
       "OverdueAssignmentItem": {
         "properties": {
@@ -89454,7 +89454,7 @@
           "target_margin_pct"
         ],
         "title": "PricingRequest",
-        "description": "Compute sale price from cost + target margin for one template.\n\nA run sized by its ingredients names them in ``from_ingredients``; the\nprice then rests on those quantities, not on the formula scaled to\n``produced_qty``. ``recipe_id`` picks the formula the run takes, and\n``output_location_id`` is where it would draw its sub-assemblies."
+        "description": "Compute sale price from cost + target margin for one template.\n\n``from_ingredients`` prices those quantities instead of the formula scaled\nto ``produced_qty``. ``output_location_id`` is where the run would draw\nits sub-assemblies."
       },
       "PricingResponse": {
         "properties": {
@@ -90023,7 +90023,7 @@
           "text"
         ],
         "title": "ProcessStep",
-        "description": "One step of a formula's process, and how long it takes.\n\nA step is a sentence and two optional durations, in minutes: the work it\ntakes (``minutes``) and the waiting after it (``wait_minutes`` \u2014 ten days\nof curing, a night of proofing). Only the work is labour: the formula's\nlabour is costed from ``minutes`` alone, and a step nobody timed still\nreads and costs none."
+        "description": "One step of a formula's process, with optional durations in minutes.\n\n``minutes`` is the work it takes, ``wait_minutes`` the waiting after it\n(curing, proofing). Labour is costed from ``minutes`` alone; an untimed\nstep costs none."
       },
       "ProcessStep-Output": {
         "properties": {
@@ -90061,7 +90061,7 @@
           "text"
         ],
         "title": "ProcessStep",
-        "description": "One step of a formula's process, and how long it takes.\n\nA step is a sentence and two optional durations, in minutes: the work it\ntakes (``minutes``) and the waiting after it (``wait_minutes`` \u2014 ten days\nof curing, a night of proofing). Only the work is labour: the formula's\nlabour is costed from ``minutes`` alone, and a step nobody timed still\nreads and costs none."
+        "description": "One step of a formula's process, with optional durations in minutes.\n\n``minutes`` is the work it takes, ``wait_minutes`` the waiting after it\n(curing, proofing). Labour is costed from ``minutes`` alone; an untimed\nstep costs none."
       },
       "ProcessingLossRead": {
         "properties": {
@@ -90106,7 +90106,7 @@
           "percent"
         ],
         "title": "ProcessingLossRead",
-        "description": "What a closed run lost by weight between going in and coming out.\n\n``lost_g`` and ``percent`` are of the weight put in, negative when the\noutput came out heavier. ``expected_percent`` is the loss the recipe\nexpected when the run closed (null when its batch could not be weighed),\nand ``expected`` is false only for a loss above it by more than the\ntolerance a batch is allowed (``processing_loss.TOLERANCE_POINTS``)."
+        "description": "What a closed run lost by weight between going in and coming out.\n\n``lost_g`` and ``percent`` are of the weight put in, negative when the\noutput came out heavier. ``expected_percent`` is the loss the recipe\nexpected when the run closed (null when its batch could not be weighed).\n``expected`` is false only for a loss above it by more than the tolerance\n(``processing_loss.TOLERANCE_POINTS``)."
       },
       "ProductLabelExport": {
         "properties": {
@@ -91836,7 +91836,7 @@
           "output_location_id"
         ],
         "title": "ProductionMadeCreate",
-        "description": "Input for POST /production/orders/made \u2014 a run that already happened.\n\nBesides the run, what closing it decides: the output batch's\nbest-before (the run's day plus the product's shelf life when left\nout), per ingredient, the batches it was taken from (the removal\norder when left out), and what it really used where that differs from\nwhat the run takes."
+        "description": "Input for POST /production/orders/made: a run that already happened.\n\nLeft out, ``best_before`` is the run's day plus the product's shelf life,\n``ingredient_lots`` follows the removal order, and ``used`` is what the run\ntakes."
       },
       "ProductionOrderCancel": {
         "properties": {
@@ -91855,7 +91855,7 @@
         },
         "type": "object",
         "title": "ProductionOrderCancel",
-        "description": "Optional request body for POST /orders/{id}/cancel.\n\n``reason`` is stored on the order row and mirrored to the audit log."
+        "description": "Optional request body for POST /orders/{id}/cancel."
       },
       "ProductionOrderComplete": {
         "properties": {
@@ -91934,7 +91934,7 @@
         },
         "type": "object",
         "title": "ProductionOrderComplete",
-        "description": "Optional request body for POST /orders/{id}/complete.\n\n``actual_qty`` is the real output quantity. When omitted, defaults to\n``planned_qty`` (backward compatible). Must be > 0. When\n``actual_qty > planned_qty``, the org's ``allow_overproduction`` setting\ngates acceptance. ``used`` is what ingredients really used where it\ndiffers from what the run takes; the chosen batches add up to it."
+        "description": "Optional request body for POST /orders/{id}/complete.\n\n``actual_qty`` is the real output, ``planned_qty`` when omitted. Zero is\nrefused, and more than planned is accepted only with the organization's\n``allow_overproduction``. ``used`` is what ingredients really used where it\ndiffers from what the run takes; the chosen batches add up to it."
       },
       "ProductionOrderCreate": {
         "properties": {
@@ -92033,7 +92033,7 @@
           "output_location_id"
         ],
         "title": "ProductionOrderCreate",
-        "description": "Input for POST /production/orders \u2014 DRAFT order to fulfil later.\n\nNote: there is no ``input_storage_location_id`` \u2014 ingredients can be\ndrawn from multiple locations. Resolution happens at completion time\nvia ``stock_consumption.consume_across_locations``."
+        "description": "Input for POST /production/orders: a DRAFT order to fulfil later.\n\nThere is no input location: completion draws ingredients from several\n(``stock_consumption.consume_across_locations``)."
       },
       "ProductionOrderFinish": {
         "properties": {
@@ -92104,7 +92104,7 @@
         },
         "type": "object",
         "title": "ProductionOrderFinish",
-        "description": "Optional request body for POST /orders/{id}/finish.\n\n``actual_qty`` is what the whole run made, portions already put on the\nshelf included; the rest of it is put on the shelf now. Left out, it is\nwhat the portions add up to, or the plan for a run with no portion.\n``finished_on``\nis the day it closed and ``output_lot_name`` the batch of that closing\nquantity. ``used`` is what ingredients really used where it differs from\nwhat the start took: the extra is taken now, the rest goes back."
+        "description": "Optional request body for POST /orders/{id}/finish.\n\n``actual_qty`` is what the whole run made, portions already on the shelf\nincluded; the rest goes on the shelf now. Left out, it is what the portions\nadd up to, or the plan for a run with none. ``finished_on`` is the day it\nclosed and ``output_lot_name`` the batch of the closing quantity. ``used``\nis what ingredients really used where it differs from what the start took:\nthe extra is taken now, the rest goes back."
       },
       "ProductionOrderLineRead": {
         "properties": {
@@ -92945,7 +92945,7 @@
         },
         "type": "object",
         "title": "ProductionOrderUpdate",
-        "description": "Request body for PATCH /orders/{id} \u2014 all fields optional.\n\nOnly DRAFT orders can be updated; ``status``, ``output_template_id``\nand ``output_storage_location_id`` are immutable after creation."
+        "description": "Request body for PATCH /orders/{id}, all fields optional.\n\n``planned_qty`` and ``production_date`` change on a DRAFT only, ``notes`` at\nany stage. The status, the product and the output location cannot change."
       },
       "ProductionPortionCreate": {
         "properties": {
@@ -93003,7 +93003,7 @@
           "qty"
         ],
         "title": "ProductionPortionCreate",
-        "description": "Request body for POST /orders/{id}/portions \u2014 output before the run closes."
+        "description": "Request body for POST /orders/{id}/portions: output before the run closes."
       },
       "ProductionPortionRead": {
         "properties": {
@@ -93377,7 +93377,7 @@
           "recipe_state"
         ],
         "title": "ProductionPreviewResponse",
-        "description": "Output for POST /production/orders/preview \u2014 what a run would take and cost.\n\nThe breakdown, plus what the person deciding needs before saving: each\ningredient's need against what the records hold where the run would draw\n(``ingredients``, judged like completion judges), the recipe's batch size,\nand the cost per unit with the recipe's fixed costs and the result against\nits reference price."
+        "description": "Output for POST /production/orders/preview: what a run would take and cost.\n\nThe cost breakdown, plus each ingredient's need against what the records\nhold where the run would draw (``ingredients``, judged as completion\njudges), and the result against the recipe's reference price."
       },
       "ProductionStepRead": {
         "properties": {
@@ -93448,7 +93448,7 @@
         },
         "type": "object",
         "title": "ProductionStepTick",
-        "description": "Request body for PUT /orders/{id}/steps/{index} \u2014 a step done on a day.\n\n``done_on`` null clears the tick."
+        "description": "Request body for PUT /orders/{id}/steps/{index}: a step done on a day.\n\n``done_on`` null clears the tick."
       },
       "ProductionStockMoveRead": {
         "properties": {
@@ -93599,7 +93599,7 @@
           "quantity"
         ],
         "title": "ProductionStockMoveRead",
-        "description": "One stock move of a production run, named for display.\n\nA module-local view over ``StockMoveDTO``: the core contract carries\nidentifiers, and resolving them to names is presentation, which belongs\nto the module that presents them."
+        "description": "One stock move of a production run, with its identifiers named."
       },
       "ProfileStorageLocation": {
         "properties": {
@@ -97995,7 +97995,7 @@
           "created"
         ],
         "title": "RecipeBridgeRead",
-        "description": "A snapshot from the culinary bridge, and who made it.\n\nThe bridge is idempotent: asking twice for the same output \u00d7 source\npair hands back the first answer. A caller that abandons the second\nhalf of the bridge needs to tell the two apart before cleaning up,\nor it deletes a record somebody else was using."
+        "description": "A snapshot from the culinary bridge, and whether this call made it.\n\nAsking twice for the same output and source answers the first snapshot\nwith ``created`` false: a caller that cleans up after itself must not\ndelete that one."
       },
       "RecipeBulkDeleteRequest": {
         "properties": {
@@ -98919,7 +98919,7 @@
           "output_template_id"
         ],
         "title": "RecipeFromCulinaryCreate",
-        "description": "Input for POST /recipes/from-recipe \u2014 maker snapshot of a culinary recipe.\n\nThe culinary recipe (``source_recipe_id``, plain UUID without FK \u2014 the\nrecipes module may be disabled) is snapshotted into a new maker recipe\nwith BOM lines derived from its template-linked ingredients. The maker\nrecipe is frozen: later edits of the culinary recipe never propagate\n(one-way snapshot)."
+        "description": "Input for POST /recipes/from-recipe: maker snapshot of a culinary recipe.\n\nThe new recipe's BOM lines come from the culinary recipe's template-linked\ningredients. Later edits of the culinary recipe never reach it.\n``source_recipe_id`` has no foreign key: the recipes module may be disabled."
       },
       "RecipeImageResponse": {
         "properties": {
@@ -99462,7 +99462,7 @@
           "nutrition"
         ],
         "title": "RecipeLabelRead",
-        "description": "A made product's label, computed from one recipe.\n\n``text`` is the list and the allergens as a label prints them (allergens\nin capitals). ``yield_weight_g`` is what the batch weighs when it comes\nout; null when neither the recipe's yield nor the product's card says.\n``nutrition`` is null when no ingredient carries a figure."
+        "description": "A made product's label, computed from one recipe.\n\n``text`` is the list as a label prints it, allergens in capitals.\n``yield_weight_g`` is the finished batch's weight; null when neither the\nrecipe's yield nor the product's card says. ``nutrition`` is null when no\ningredient carries a figure."
       },
       "RecipeList": {
         "properties": {
@@ -100178,7 +100178,7 @@
           "batch_yield_qty"
         ],
         "title": "RecipeYields",
-        "description": "The yields of a recipe's recent runs from ingredients, with their average.\n\n``average_yield_qty`` is the mean of the listed runs' yields, to the\nprecision the recipe's own yield keeps; null when no run is listed."
+        "description": "The yields of a recipe's recent runs from ingredients, with their average.\n\n``average_yield_qty`` is the mean of the listed runs' yields, to the\nprecision of the recipe's own yield; null when no run is listed."
       },
       "ReconciliationResponse": {
         "properties": {
@@ -102936,7 +102936,7 @@
           "qty"
         ],
         "title": "RunIngredientRead",
-        "description": "What went into a run, one ingredient, as the person wrote it.\n\nOn a line that stands for a class, ``group_name`` names the class and\n``fills`` the line's own product when another product filled it.\n``put_in_qty`` is what this line's quantity weighs in the run's output\nunit \u2014 the most that line can give. Null when it cannot be weighed."
+        "description": "What went into a run, one ingredient, as the person wrote it.\n\nOn a line that stands for a class, ``group_name`` names the class and\n``fills`` the line's own product when another product filled it.\n``put_in_qty`` is the line's weight in the run's output unit; null when\nit cannot be weighed."
       },
       "SalesProductHit": {
         "properties": {
@@ -104786,7 +104786,7 @@
           "uom_symbol"
         ],
         "title": "ShortageItemRead",
-        "description": "One blocked ingredient \u2014 the refusal's own row.\n\nMirrors ``availability_service.ShortageItem`` so the order page can\nread the exact list completion refuses with, instead of recomputing a\nforecast that could disagree with it. ``shortage`` is null when the\nline's measure and the stock's have no bridge: the ingredient still\nblocks the run, but as \"nobody can tell\", not as a quantity."
+        "description": "One ingredient that blocks the run, as completion refuses with it.\n\n``shortage`` is null when the line's unit cannot be converted to the\nstock's: the ingredient still blocks the run, but by an unknown quantity."
       },
       "ShortagePurchaseOrderResponse": {
         "properties": {
@@ -104826,7 +104826,7 @@
         },
         "type": "object",
         "title": "ShortagePurchaseOrderResponse",
-        "description": "Output for POST /recipes/{id}/shortages/purchase-order.\n\nNone when the batch is covered, or when an open order already expects\nwhat is short: nothing is ordered then, and no empty or duplicate\ndocument is left behind for somebody to cancel."
+        "description": "Output for POST /recipes/{id}/shortages/purchase-order.\n\nNull when the batch is covered or an open order already expects what is\nshort: no empty or duplicate order is created."
       },
       "ShortageShoppingListResponse": {
         "properties": {
@@ -104866,7 +104866,7 @@
         },
         "type": "object",
         "title": "ShortageShoppingListResponse",
-        "description": "Output for POST /production/orders/shortages/shopping-list.\n\nThe result of an action, not a collection: it names the list that was\ntouched and counts the lines added and raised, and carries no rows to page."
+        "description": "Output for POST /production/orders/shortages/shopping-list."
       },
       "ShortageStockReading": {
         "properties": {
@@ -111632,7 +111632,7 @@
           "symbol"
         ],
         "title": "UnitOption",
-        "description": "A unit an ingredient's quantity may be written in.\n\n``factor`` is how much of the line's own unit one of this unit is, so a\nform scales a quantity written in it without asking."
+        "description": "A unit an ingredient's quantity may be written in.\n\nOne of this unit is ``factor`` of the line's own unit."
       },
       "UnitQuantity": {
         "properties": {
@@ -112092,7 +112092,7 @@
           "qty"
         ],
         "title": "UsedIngredient",
-        "description": "What one ingredient really used, in its stock unit.\n\nThe unit the batch plan and the run's lines answer in; ``0`` says none\nof it was used."
+        "description": "What one ingredient really used, in its stock unit; ``0`` says none."
       },
       "User": {
         "properties": {

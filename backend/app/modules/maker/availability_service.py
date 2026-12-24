@@ -1,24 +1,12 @@
-"""Availability check service — computes ingredient availability for production.
+"""What a recipe's ingredients need against what the stock holds.
 
-before clicking "produce", the user knows whether they can afford
-the batch. This service:
+Available stock is ``quantity - reserved_quantity``, at one location or across
+all. It is restated in the recipe line's unit where the two convert.
+``max_batches`` is the number of complete batches the stock supports.
 
-1. Explodes a recipe into its flat leaf requirements (reusing
-   ``explode_by_recipe_with_uom``)
-   for **1 batch** — this gives per-batch needs regardless of the requested
-   ``batches`` parameter.
-2. Queries available stock (``available_quantity = quantity - reserved_quantity``)
-   per leaf template, optionally scoped to a single location.
-3. Attempts UoM conversion when the recipe line and the stock use different
-   units in the same dimension (e.g. recipe in kg, stock in g).
-4. Computes ``max_batches`` — the largest number of complete batches the
-   current stock can support (bottleneck ingredient) — and a per-ingredient
-   shortage list.
-
-Returned data shapes are consumed by:
-- ``GET /maker/recipes/{id}/availability`` endpoint (catalog badge + detail tab)
-- ``create_order`` shortage strategy enforcement (ALLOW/WARN/BLOCK)
-- ``complete_production`` actionable 422 shortage list
+Read by ``GET /maker/recipes/{id}/availability``, by ``create_order`` for its
+shortage strategy (ALLOW/WARN/BLOCK) and by ``complete_production``, which
+refuses with the shortage list.
 """
 
 from __future__ import annotations
@@ -48,11 +36,10 @@ if TYPE_CHECKING:
 class IngredientAvailability:
     """Per-ingredient availability result.
 
-    ``needed`` is stated in the recipe's unit (``uom_symbol``). ``available``
-    is stated in the recipe's unit too — except when the two measures have no
-    bridge, and then it is the raw stock in its own unit
-    (``available_uom_symbol``) and ``shortage`` is ``None``: with nothing
-    saying how litres relate to kilograms, no verdict exists to report.
+    ``needed`` and ``available`` are in the recipe's unit (``uom_symbol``),
+    except when the two measures have no bridge: then ``available`` is the raw
+    stock in its own unit (``available_uom_symbol``) and ``shortage`` is
+    ``None``, since nothing can be compared.
     """
 
     child_template_id: UUID
@@ -63,10 +50,9 @@ class IngredientAvailability:
     uom_symbol: str | None
     convertible: bool
     available_uom_symbol: str | None = None
-    # What buying the shortfall asks for: the shortage put on the
-    # ingredient's own stock unit's step, up, and stated in that unit — the
-    # quantity a shopping list line will carry. None when nothing is short,
-    # or when the measures have no bridge and so have no quantity to buy.
+    # The shortage in the ingredient's stock unit, rounded up to its step: what
+    # a shopping list line will carry. None when nothing is short or the
+    # measures have no bridge.
     to_buy: Decimal | None = None
     to_buy_uom_symbol: str | None = None
 
@@ -76,8 +62,7 @@ class AvailabilityResult:
     """Aggregated availability check for a recipe.
 
     ``max_batches`` is ``None`` when at least one ingredient cannot be
-    compared — a bottleneck that cannot be measured does not produce a
-    number of batches.
+    compared with its stock.
     """
 
     max_batches: Decimal | None
@@ -98,12 +83,12 @@ class StockReading:
 
 @dataclass(frozen=True)
 class ShortageItem:
-    """One ingredient in a shortage list (used by create/complete flows).
+    """One ingredient in a shortage list.
 
-    ``shortage`` is ``None`` when the measures cannot meet: the ingredient
-    still stops the order, but as "nobody can tell", not as a quantity.
-    ``in_stock_unit`` repeats the figures in the stock unit — the one a run
-    lists its ingredients in — where the line is written in another.
+    ``shortage`` is ``None`` when the measures cannot meet: the ingredient still
+    stops the order, but as unknown. ``in_stock_unit`` repeats the figures in
+    the stock unit, in which a run lists its ingredients, where the line is
+    written in another.
     """
 
     child_template_id: UUID
@@ -131,12 +116,9 @@ async def _get_available_stock_batch(
     *,
     location_id: UUID | None = None,
 ) -> dict[UUID, Decimal]:
-    """Sum ``available_quantity`` per template in one query.
+    """Sum ``quantity - reserved_quantity`` per template in one query.
 
-    Batch twin of the former per-template ``get_available_stock``:
-    ``available = quantity - reserved_quantity`` per quant of the records'
-    view (``core_api.stock.list_quants_async``).
-    When ``location_id`` is None, sums across all locations (GLOBAL scope).
+    Without *location_id*, across all locations.
     """
     if not template_ids:
         return {}
@@ -176,9 +158,8 @@ def _used_in_line_unit(
 ) -> Decimal | None:
     """What was used, stated in the unit the line prints; None with no bridge.
 
-    ``used`` arrives in the ingredient's stock unit, the unit the batch plan
-    and the run's lines answer in. A line that names no unit is printed in
-    the stock unit, so its figure stands as typed.
+    ``used`` arrives in the ingredient's stock unit. A line that names no unit
+    is printed in the stock unit, so its figure stands.
     """
     if line_uom is None:
         return qty
@@ -199,11 +180,10 @@ def _line_unit_symbol(
 ) -> str | None:
     """The unit a line's needed quantity is counted in.
 
-    The line's own unit when it names one — its id, or the unit its free text
-    resolved to. Text the catalogue could not resolve stays as written, so a
-    reader sees "1 cup" and not "1 pcs" beside a number nobody can convert. A
-    line that names no unit at all is counted in its ingredient's stock unit,
-    the unit its stock move uses.
+    The line's own unit when it names one, by id or by free text. Text the
+    catalogue could not resolve stays as written, so a reader sees "1 cup" and
+    not "1 pcs" beside a number nobody can convert. A line that names no unit is
+    counted in its ingredient's stock unit.
     """
     if recipe_uom is not None:
         return recipe_uom.symbol
@@ -235,14 +215,11 @@ async def _measure_stock_against_recipe(
 ) -> _MeasuredStock:
     """Convert each leaf's stock into the recipe's unit and find the bottleneck.
 
-    An ingredient whose measures have no bridge contributes no batch count:
-    dividing a litre count by a kilogram requirement is how "0.002 batches"
-    was born. It is reported as unknown instead — and so is a line whose free
-    text names no unit the catalogue knows, because nothing says what its
-    number means.
+    An ingredient whose measures have no bridge gives no batch count and is
+    reported as unknown; so is a line whose free text names no unit the
+    catalogue knows, because nothing says what its number means.
 
-    ``raw_stocks`` maps each leaf template to its total available stock
-    (pre-fetched in one query by the caller).
+    ``raw_stocks`` maps each leaf template to its total available stock.
     """
     converted_stocks: dict[UUID, Decimal] = {}
     convertibles: dict[UUID, bool] = {}
@@ -284,16 +261,12 @@ async def _measure_stock_against_recipe(
 
         if not convertible:
             continue
-        # A batch is a thing you either make or do not, so this is floored
-        # rather than quantised, so a tray bake is never counted in fractions of a
-        # batch. Never below zero — stock reserved past what is on
-        # hand is "none", not a negative number of batches. Quantised, because
-        # a division keeps the exponent it landed on and ten batches went out
-        # on the wire as "1E+1".
+        # Whole batches only, and never below zero: stock reserved past what is
+        # on hand is "none". Quantised, because a division keeps its exponent
+        # and ten batches would go out as "1E+1".
         quotient = converted / per_batch
-        # A nested recipe's per-batch need is a rounded third, and stock that
-        # holds exactly three batches divides to 2.999…9 — the batch the
-        # stock covers must not be dropped for the last place of a quotient.
+        # A nested recipe's per-batch need is rounded, so stock that holds
+        # exactly three batches may divide to 2.999…9: snap to the whole batch.
         nearest = quotient.quantize(Decimal('1'), rounding=ROUND_HALF_UP)
         if abs(quotient - nearest) <= _BATCH_NOISE:
             quotient = nearest
@@ -336,11 +309,10 @@ async def _max_batches_taking_stock_first(
     """The most whole batches the shelf supports once an intermediate is taken first.
 
     With no intermediate on the shelf the leaves' bottleneck (*leaf_batches*)
-    is the answer and nothing is searched. Otherwise the need is not
-    proportional to the batches — the shelf's dough covers the first ones and
-    the flour the rest — so the largest feasible count is searched for,
-    asking the same explosion a run completes with. A need nobody can measure
-    against its stock does not bound the count, as in the bottleneck.
+    is the answer. Otherwise the need is not proportional to the batches (the
+    shelf's dough covers the first ones, flour the rest), so the largest
+    feasible count is searched for with the explosion a run completes with. A
+    need nobody can measure against its stock does not bound the count.
     """
     explode = await bom_service.exploder_for(db, organization_id, recipe)
     probe = pool.fork()
@@ -418,10 +390,9 @@ def _quantity_to_buy(
 ) -> Decimal | None:
     """What a shortage comes to when bought, in the ingredient's stock unit.
 
-    The shopping list is shopped in the ingredient's stock unit, and a
-    requirement is put on the next step at or above it — needing part of
-    a piece is needing the piece. The same rule the list's own write
-    takes, so the button that fills the list states what it will hold.
+    Rounded up to the unit's step, since needing part of a piece is needing the
+    piece. The shopping list's own write applies the same rule, so the button
+    that fills the list states what it will hold.
     """
     if shortage is None or shortage <= 0:
         return None
@@ -479,36 +450,27 @@ async def compute_availability(
     Parameters
     ----------
     batches
-        Number of batches to check, taken as ``batches`` times the batch
-        yield and exploded at that quantity. If None, computes ``max_batches``
-        only (each ingredient shows stock as ``available``, ``needed=0``).
+        Number of batches to check. With neither this nor ``planned_qty``, only
+        ``max_batches`` and the stock are answered (``needed=0``).
     planned_qty
-        The output quantity to check, instead of ``batches``. The recipe is
-        exploded at this quantity, so 5 planned against a yield of 3 is
-        exactly 5 pieces of a 3-piece line at any depth, where 5 / 3 batches
-        times 3 is a trillionth over.
+        The output quantity to check, instead of ``batches``. Exploded as it is:
+        converting 5 of a yield of 3 to 5 / 3 batches first would ask a
+        trillionth more than 5.
     location_id
-        If set, check stock only at this location. Otherwise check globally.
+        If set, check stock only at this location, otherwise everywhere.
     formula
         What a run from ingredients takes (``ingredient_run.entered_formula``);
         the plan is exploded from it instead of from the recipe's lines.
     used
-        What each ingredient really used, in its stock unit. An ingredient
-        named here is measured at that quantity, the way closing the run
-        measures it, instead of at what the recipe takes.
-
-    Returns
-    -------
-    AvailabilityResult with per-ingredient detail and ``max_batches``.
+        What each ingredient really used, in its stock unit. It replaces what
+        the recipe takes, as it does when the run closes.
     """
     recipe = await recipe_service.get_recipe(db, organization_id, recipe_id)
     if recipe is None:
         raise EntityNotFoundError('maker_recipe', f'Recipe {recipe_id} not found')
 
-    # Explode for 1 batch to get per-batch needs (works regardless of
-    # the requested batch count). The detailed explode keeps each leaf's
-    # line ``uom_id`` — including leaves reached through nested
-    # sub-assemblies — so UoM conversion works at any depth.
+    # One batch gives the per-batch needs, whatever count was asked for. Each
+    # leaf keeps its line's ``uom_id``, so units convert at any depth.
     one_batch_flat = await bom_service.explode_by_recipe_with_uom(
         db, organization_id, recipe_id, recipe.batch_yield_qty
     )
@@ -521,12 +483,10 @@ async def compute_availability(
         )
 
     # A plan is exploded at its own quantity: a sub-assembly whose yield does
-    # not divide the plan has a per-batch need that is already rounded, and
-    # scaling it back is a trillionth over exactly what the stock holds. A
-    # batch count is the same plan, batches times the yield. The one-batch
-    # explosion above stays for ``max_batches`` alone. The plan takes an
-    # intermediate from its own stock first, so what it needs is read through
-    # the pool — the same split completion makes.
+    # not divide the plan has a rounded per-batch need, and scaling it back is a
+    # trillionth over what the stock holds. The one-batch explosion above is for
+    # ``max_batches`` alone. The plan takes an intermediate from its own stock
+    # first, through the pool, the same split completion makes.
     if planned_qty is None and batches is not None:
         planned_qty = batches * recipe.batch_yield_qty
     pool = StockPool(db, organization_id, location_id)
@@ -544,7 +504,7 @@ async def compute_availability(
             db, organization_id, planned_flat
         )
     # Both explosions are measured against one stock figure per ingredient, so
-    # they state each ingredient in one unit, the plan's where it names it.
+    # they state it in one unit, the plan's where the plan names it.
     planned_flat, one_batch_flat = await _one_unit_per_ingredient(
         db, organization_id, planned_flat, one_batch_flat
     )
@@ -554,14 +514,12 @@ async def compute_availability(
     if planned_qty is not None:
         planned_needs, planned_uom_ids, planned_units = _aggregate_needs(planned_flat)
 
-    # Aggregate per-batch needs per template (explode can produce duplicates
-    # via different sub-assembly paths). Keep the line UoM + legacy unit
-    # string per leaf for conversion and display.
+    # One ingredient may be reached through several sub-assemblies.
     per_batch_needs, line_uom_ids, legacy_units = _aggregate_needs(one_batch_flat)
     line_uom_ids.update(planned_uom_ids)
     legacy_units.update(planned_units)
-    # An intermediate the plan takes from its stock is an ingredient of the
-    # plan too, though the leaf-level explosion above never names it.
+    # An intermediate the plan takes from stock is an ingredient of the plan
+    # too, though the leaf-level explosion never names it.
     measured_needs = dict(per_batch_needs)
     for child_id, needed in (planned_needs or {}).items():
         if child_id not in measured_needs:
@@ -569,7 +527,6 @@ async def compute_availability(
             line_uom_ids[child_id] = planned_uom_ids.get(child_id)
             legacy_units[child_id] = planned_units.get(child_id)
 
-    # Batch-load UoM objects and templates for conversion.
     uom_cache: dict[UUID, UomDTO | None] = {}
 
     async def _get_uom(uom_id: UUID | None) -> UomDTO | None:
@@ -581,8 +538,6 @@ async def compute_availability(
             )
         return uom_cache[uom_id]
 
-    # Fetch templates and stock in batch — a query per ingredient made the
-    # check cost grow with the size of the recipe.
     template_cache: dict[UUID, ProductTemplateDTO | None] = dict(
         await core_api.product_templates.get_many_async(
             db, organization_id, list(measured_needs)
@@ -607,9 +562,8 @@ async def compute_availability(
     max_batches = stock.max_batches
     has_unknown = stock.has_unknown
     if max_batches is not None or has_unknown:
-        # The bottleneck above reads the leaves of the whole formula. With an
-        # intermediate on the shelf the shelf supports more batches than that,
-        # and the answer is not a division.
+        # With an intermediate on the shelf the stock supports more batches than
+        # the leaves' bottleneck above.
         max_batches = await _max_batches_taking_stock_first(
             db,
             organization_id,
@@ -621,7 +575,6 @@ async def compute_availability(
             location_id=location_id,
         )
 
-    # Build ingredient list.
     ingredients: list[IngredientAvailability] = []
     for child_id in measured_needs:
         # No plan and no batch count: stock only, nothing is needed.
@@ -694,11 +647,9 @@ async def compute_shortage_list(
     location_id: UUID | None = None,
     formula: MakerRecipe | None = None,
 ) -> list[ShortageItem]:
-    """Return only ingredients that are short for a given planned output qty.
+    """The ingredients that are short for a planned output quantity.
 
-    Used by create_on_shortage_strategy (WARN/BLOCK) and complete_production
-    (422 actionable list). *formula* is what a run from ingredients takes, in
-    the recipe's place.
+    *formula* is what a run from ingredients takes, in the recipe's place.
     """
     recipe = await recipe_service.get_recipe(db, organization_id, recipe_id)
     if recipe is None:
@@ -741,9 +692,8 @@ async def shortages_in_stock_units(
 ) -> list[ShortageItem]:
     """The shortages of *needs* already stated in each ingredient's stock unit.
 
-    What a person says a run really used is no formula line to explode: it is
-    a quantity of the product as its stock counts it, judged by the same
-    verdict as completion's own list.
+    For what a person says a run really used, which has no formula line to
+    explode; the verdict is completion's own.
     """
     if not needs:
         return []
@@ -789,13 +739,13 @@ def _restate_in_one_unit(
 ) -> list[list[Leaf]]:
     """*flats* with every ingredient's leaves in one unit, so they can be added.
 
-    An ingredient written one way keeps that unit. One written in several — the
-    flour a bread takes in kilograms and its starter in grams — is restated in
-    its stock unit (a product with no stock unit: in its first line's), read
-    from the first of *flats* that names it. Where a line has no bridge to the
-    stock unit, the ingredient is stated in that line's unit and only what
-    converts to it is kept: the verdict is then "units cannot be compared", and
-    no number mixes the two.
+    An ingredient written one way keeps that unit. One written in several (a
+    bread's flour in kilograms, its starter's in grams) is restated in its stock
+    unit; a product with no stock unit, in its first line's, read from the first
+    of *flats* that names it. Where a line has no bridge to the stock unit, the
+    ingredient is stated in that line's unit and only what converts to it is
+    kept: the verdict is then "units cannot be compared", and no number mixes
+    the two.
     """
     mixed = _written_in_two_units(flats)
     if not mixed:
@@ -890,13 +840,10 @@ async def _one_unit_per_ingredient(
 def _aggregate_needs(
     flat: list[Leaf],
 ) -> tuple[dict[UUID, Decimal], dict[UUID, UUID | None], dict[UUID, str | None]]:
-    """Aggregate exploded leaves into per-template requirements.
+    """Aggregate one explosion's leaves into per-template requirements.
 
-    Kept from :func:`compute_shortage_list` when the listing's batched
-    count needed the same aggregation: the needs of one explosion (a
-    plan at its own quantity), answering with the same needs maps the
-    per-order path builds. The leaves of one ingredient are already in one
-    unit (:func:`_restate_in_one_unit`).
+    The leaves of one ingredient must already be in one unit
+    (:func:`_restate_in_one_unit`).
     """
     needs: dict[UUID, Decimal] = {}
     line_uom_ids: dict[UUID, UUID | None] = {}
@@ -922,10 +869,9 @@ async def _shortages_from_needs(
 ) -> list[ShortageItem]:
     """The shortage verdict for aggregated needs against a stock reading.
 
-    The one implementation of "what counts as short" — completion's 422
-    list and the order listing's count both read it, so a draft the card
-    calls blocked is a draft completion refuses. Callers that process many
-    orders share the template map and the unit cache across the batch.
+    The one implementation of "what counts as short": completion's refusal and
+    the order listing's count both read it, so they agree. Callers that process
+    many orders share the template map and the unit cache.
     """
     if templates is None:
         templates = await core_api.product_templates.get_many_async(
@@ -971,8 +917,7 @@ async def _shortages_from_needs(
                 raw_stock, stock_uom, recipe_uom, template, units
             )
 
-        # An ingredient nobody can measure against the requirement still
-        # stops the order — but as "unknown", not as an invented quantity.
+        # An ingredient nobody can measure still stops the order, as "unknown".
         shortage = (needed - converted) if convertible else None
         if shortage is None or shortage > 0:
             shortages.append(
@@ -1007,23 +952,15 @@ async def shortage_signals_for_orders(
     organization_id: UUID,
     orders: list[ProductionOrder],
 ) -> dict[UUID, list[ShortageItem]]:
-    """Each draft order's shortage list, completion's way, for a page.
+    """Each draft order's shortage list, for a page, with completion's verdict.
 
-    Completion refuses a run on :func:`compute_shortage_list` at the
-    order's own output location, and an ingredient nobody can measure
-    counts as blocked too. A listing that recomputed that per order paid
-    the whole explosion and stock read per row — a page of drafts meant
-    hundreds of queries. This batches it without changing the verdict:
-    one recipe round for the whole page (``explode_by_recipes_with_uom``),
-    one stock read per distinct location scope, one template read and one
-    unit cache for the page, and the same ``_shortages_from_needs``
-    deciding what a shortage is. The listing reads the count of each list,
-    the order page reads the list itself — both the refusal's own answer.
+    As :func:`compute_shortage_list` at the order's own output location, but
+    batched, so the number of queries does not grow with the rows: one recipe
+    round, one template and unit read, and one stock read per location scope.
 
-    Orders past the draft get no entry — their consumption already
-    happened, and a forecast about it is noise. A draft without a recipe
-    has nothing to explode and gets no entry either; its ``shortage_count``
-    reads as null, not as a clean zero.
+    Orders past the draft get no entry, since their consumption already
+    happened. Nor does a draft without a recipe: its ``shortage_count`` reads as
+    null, not as a clean zero.
     """
     drafts = [o for o in orders if o.status == 'DRAFT' and o.recipe_id is not None]
     if not drafts:
@@ -1036,8 +973,8 @@ async def shortage_signals_for_orders(
         )
     )
     yields: dict[UUID, Decimal] = {row[0]: row[1] for row in recipe_rows.all()}
-    # A run from ingredients takes what it states: it is exploded from its own
-    # formula, named by the order's id.
+    # A run from ingredients is exploded from its own formula, named by the
+    # order's id.
     formulas = {
         o.id: formula
         for o in drafts
@@ -1049,9 +986,7 @@ async def shortage_signals_for_orders(
         assert order.recipe_id is not None  # drafts is filtered on recipe_id
         return order.id if order.id in formulas else order.recipe_id
 
-    # The scope rule completion applies, decided through the same function
-    # the single-order check reads — the setting is organisation-level, the
-    # context location is each order's own.
+    # The scope setting is the organization's, the context location each order's.
     settings = await recipe_service.get_settings(db, organization_id, for_update=False)
 
     def _scope(order: ProductionOrder) -> UUID | None:
@@ -1059,11 +994,10 @@ async def shortage_signals_for_orders(
             settings.availability_check_scope, None, order.output_storage_location_id
         )
 
-    # One recipe round for the page, each order exploded at its own plan:
-    # a need scaled from a one-batch explosion carries the rounded per-batch
-    # figure of any sub-assembly the yield does not divide, and a run with
-    # exactly enough stock would read as a trillionth short. A recipe whose
-    # yield cannot scale a plan has no explosion to give (as before).
+    # Each order is exploded at its own plan, not scaled from one batch: the
+    # rounded per-batch need of a sub-assembly would make a run with exactly
+    # enough stock a trillionth short. A recipe with no positive yield has no
+    # explosion.
     plans = {
         (_exploded_by(o), o.planned_qty, _scope(o))
         for o in drafts
@@ -1076,7 +1010,6 @@ async def shortage_signals_for_orders(
     flats = await bom_service.explode_by_recipes_with_uom(
         db, organization_id, plans, pools=pools, formulas=formulas
     )
-    # One template read and one unit read for the page, whatever it holds.
     templates: dict[UUID, ProductTemplateDTO] = {}
     if all_children := sorted({leaf[0] for flat in flats.values() for leaf in flat}):
         templates = await core_api.product_templates.get_many_async(
@@ -1137,14 +1070,11 @@ def _resolve_scope(
     """The check-scope rule, decided on an already-read setting.
 
     - an explicit ``requested_location_id`` (query param) always wins;
-    - ``PER_LOCATION`` narrows the check to the context location (e.g. the
-      production order's output location); without a context location the
-      check falls back to GLOBAL;
-    - ``GLOBAL`` (default) always sums stock across locations.
+    - ``PER_LOCATION`` checks the context location (e.g. the order's output
+      location), or everywhere when there is none;
+    - ``GLOBAL`` (default) sums stock across locations.
 
-    Every reader of the availability scope goes through this one function —
-    the single-order check and the page batch decide alike, so PER_LOCATION
-    cannot come to mean two things.
+    The single-order check and the page batch both decide through this.
     """
     if requested_location_id is not None:
         return requested_location_id
@@ -1160,11 +1090,10 @@ async def resolve_check_location(
     requested_location_id: UUID | None = None,
     context_location_id: UUID | None = None,
 ) -> UUID | None:
-    """Resolve the effective location scope for an availability check.
+    """The location an availability check reads, or None for all of them.
 
-    Reads the organisation's ``availability_check_scope`` without
-    the write lock and hands the decision to ``_resolve_scope`` — the same
-    rule the page batch applies.
+    Reads the organization's ``availability_check_scope`` without the write
+    lock; the rule is :func:`_resolve_scope`.
     """
     settings = await recipe_service.get_settings(db, organization_id, for_update=False)
     return _resolve_scope(

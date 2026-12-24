@@ -1,20 +1,13 @@
-"""Production order service — consumes ingredients, produces output, audits.
+"""Production orders: planning, taking ingredients, putting output on the shelf.
 
-Atomic transaction pattern (canonical receipt, derived from
-``warehouse/_stock_executor_receipt.py:159-201``):
-  1. Resolve multi-level BOM to a flat list of (child, qty, unit).
-  2. Consume, then compute total input cost from what the layers gave up.
-  3. Cross-location consume: ingredients may be in different locations.
-     ``stock_consumption.consume_across_locations`` honours per-template
-     FIFO/FEFO and hard-fails on deficit (no partial consume on rollback).
-  4. Create the output Item (1 per order = a single production batch).
-  5. Post the output's movement at the output location.
-  6. Record the valuation receipt for the output (unit_cost = cost / qty).
-  7. Persist a ``ProductionOrderLine`` snapshot per consumed ingredient.
-  8. Stamp the order COMPLETED.
-
-Hard-fail contract preserved throughout: the Core API never commits, so
-any raise rolls back the entire production.
+Closing a run is one atomic transaction. Neither this service nor the Core API
+commits, so any raise rolls back the whole run:
+  1. Resolve the multi-level BOM to a flat list of (child, qty, unit).
+  2. Consume, by each product's FIFO/FEFO and possibly from several locations;
+     a deficit is refused, never consumed in part.
+  3. Cost the run from what the consumed layers gave up, not before.
+  4. Create the output record, post its movement and its valuation receipt.
+  5. Keep a ``ProductionOrderLine`` per ingredient and stamp the order COMPLETED.
 """
 
 from __future__ import annotations
@@ -135,9 +128,8 @@ def line_material_cost(
 ) -> Decimal | None:
     """One ingredient line's money, charged in whole grosze.
 
-    The line's quantity is the four places the column keeps and its rate the
-    six the layers keep; the product is rounded once, where the reader adds
-    it. ``None`` is a draw nobody priced, not a zero.
+    The quantity has the four places the column keeps, the rate the layers' six;
+    the product is rounded once. ``None`` is a draw nobody priced, not a zero.
     """
     if unit_cost is None:
         return None
@@ -147,9 +139,8 @@ def line_material_cost(
 def material_cost_of_lines(lines: list[ProductionOrderLine]) -> Decimal:
     """What a run's ingredient lines add up to, each line charged in grosze.
 
-    The record lists those lines under their total, so the total is their
-    sum: a batch whose parts read 40.23 cannot state 40.22 above them, and a
-    line at 0.00699 a gram stays 6.99 rather than a rounded 7.00.
+    The record lists those lines under their total, so the total must be the sum
+    of the rounded lines, not a rounded sum.
     """
     return sum(
         (
@@ -177,12 +168,10 @@ async def list_orders(
 ) -> tuple[list[ProductionOrder], int]:
     """List production orders with optional filters, sorting, and pagination.
 
-    Returns ``(items, total)`` so the router can build a paginated envelope.
-    ``sort`` is one of: newest, oldest, cost_desc. Date range applies to
-    ``created_at``: whole days on the organization's clock, inclusive on both
-    ends. ``planned_from`` / ``planned_to`` bound the planned
-    ``production_date`` instead, so a run with no planned day is in no such
-    period.
+    ``sort`` is one of: newest, oldest, cost_desc. ``date_from`` / ``date_to``
+    apply to ``created_at``: whole days on the organization's clock, inclusive.
+    ``planned_from`` / ``planned_to`` bound ``production_date``, so a run with no
+    planned day is in no such period.
     """
     base_where = [ProductionOrder.organization_id == organization_id]
     if output_template_id is not None:
@@ -191,8 +180,8 @@ async def list_orders(
         base_where.append(ProductionOrder.status == status)
     if date_from is not None or date_to is not None:
         tz = await core_api.organizations.timezone_async(db, organization_id)
-        # The calendar's own ends leave nothing out, and an instant beyond them
-        # cannot be stated, so they set no bound.
+        # The calendar's own ends set no bound: an instant beyond them cannot be
+        # stated.
         if date_from is not None and date_from > date.min:
             start = datetime.combine(date_from, time.min, tzinfo=tz)
             base_where.append(ProductionOrder.created_at >= start)
@@ -231,19 +220,12 @@ async def monthly_result(
     organization_id: UUID,
     months: int = 6,
 ) -> list[dict[str, str | Decimal | int | list[str]]]:
-    """Aggregate the monthly financial result from order snapshots.
+    """The financial result per calendar month, oldest to newest.
 
-    For every COMPLETED order with a result snapshot, the month outcome is
-    ``result_per_unit × actual_qty`` (fallback to ``planned_qty``). Returns
-    one entry per calendar month, oldest → newest, including zero months for
-    chart continuity:
-
-        [{'month': '2026-08', 'result': Decimal('123.45'), 'orders': 2}, ...]
+    A month sums ``result_per_unit × actual_qty`` (else ``planned_qty``) of the
+    COMPLETED orders with a result snapshot. Months without any are included.
     """
-    # Which month a run belongs to is a question about the organization's
-    # calendar, not the server's: a run completed at one in the morning on the
-    # local first of the month fell into the previous month for every
-    # organization east of the server, and the window itself opened a day off.
+    # Months follow the organization's calendar, not the server's.
     tz = await core_api.organizations.timezone_async(db, organization_id)
     today = await core_api.organizations.today_async(db, organization_id)
     first_day = today.replace(day=1)
@@ -272,7 +254,6 @@ async def monthly_result(
     )
     rows = result.all()
 
-    # Month bucket labels for the whole window (including empty months).
     buckets: dict[str, _MonthBucket] = {}
     cur_year, cur_month = year, month
     for _ in range(months):
@@ -323,9 +304,9 @@ async def _bucket_unpriced_runs(
     """File into *buckets* the runs a missing price keeps out of the result.
 
     A run priced for sale states no result when an ingredient it took had no
-    cost; the month says how many such runs there were and what they lacked,
-    instead of reading as a month with nothing made. Returns the names of the
-    ingredients concerned.
+    cost. The month says how many such runs there were and what they lacked,
+    or it would read as a month with nothing made. Returns the ingredients'
+    names.
     """
     rows = await db.execute(
         select(
@@ -367,21 +348,17 @@ async def _bucket_unpriced_runs(
 
 
 PR_DOC_TYPE = 'PR'
-#: The width already printed on production runs, and the only part of the
-#: number this module still states. The register's own default is three
-#: digits, and "PR/2026/0007" beside "PR/2026/008" is the kind of history a
-#: register should not carry. The rest of the shape is the organization's and
-#: travels with its profile the way an order's does.
+#: Digits of the sequence on a run's number. The document register's default is
+#: three, and runs already printed have four. The rest of the number's shape is
+#: the organization's.
 PR_NUMBER_WIDTH = 4
 
 
 async def _highest_pr_number_async(db: AsyncSession, org_id: UUID, prefix: str) -> int:
     """The largest sequence already printed on a run under *prefix*.
 
-    Runs are not documents, so the numbering engine cannot find its own floor
-    for them — it counts the ``documents`` table. Without this, an organization
-    a year into its register would be offered number one again and the unique
-    index would refuse the order.
+    Runs are not documents, so the numbering engine, which counts ``documents``,
+    cannot find the highest one itself and would offer a number already used.
     """
     from app.modules.warehouse.warehouse_api import warehouse_api
 
@@ -391,8 +368,7 @@ async def _highest_pr_number_async(db: AsyncSession, org_id: UUID, prefix: str) 
             ProductionOrder.number.like(f'{prefix}%'),
         )
     )
-    # Legacy rows carry NULL, and the type says so even though a NULL never
-    # matches the prefix — the sequence counts only what is actually printed.
+    # Legacy rows carry NULL. It never matches the prefix, but the type allows it.
     printed = [number for number in numbers.all() if number is not None]
     return warehouse_api.highest_sequence(printed, prefix)
 
@@ -400,16 +376,9 @@ async def _highest_pr_number_async(db: AsyncSession, org_id: UUID, prefix: str) 
 async def _next_order_number(db: AsyncSession, organization_id: UUID) -> str:
     """Next run number from the organization's document register.
 
-    Through the document numbering engine: it holds the advisory lock, the
-    persistent counter and the year rule — the same one every document gets.
-    A run has no document date, so its year is the organization's today, the
-    day its period guard and its monthly result read: a run started an hour
-    after midnight on the local first of January is numbered into the new
-    year.
-
-    The number comes from the warehouse's document numbering, so an organization
-    that changes how its documents are numbered sees the change on its runs too.
-    The number stays one a person can say out loud.
+    The numbering engine holds the advisory lock, the counter and the year rule,
+    so runs follow the organization's own document numbering. A run has no
+    document date, so its year is that of the organization's today.
     """
     from app.modules.warehouse.warehouse_api import warehouse_api
 
@@ -442,8 +411,7 @@ def _refuse_by_the_strategy(
         raise ShortageWarningError(shortages)
 
 
-#: The refusal each reason is answered with, named in full so the catalogue
-#: of refusal codes can read them.
+#: Named in full so the catalogue of refusal codes can read them.
 _HELD_BACK_OUTPUT_REFUSALS = {
     'receiving': 'production_output_receiving',
     'quarantine': 'production_output_quarantine',
@@ -455,11 +423,8 @@ async def _refuse_a_held_back_output(
 ) -> None:
     """Refuse an output location goods are not kept in.
 
-    A receiving area is where goods wait and a quarantine location is where
-    they are held back; stock a run made there would sit where picking does
-    not look. Core names such places (``core_api.locations.held_back_async``)
-    and the module that sets them apart says why — the reasons are the home
-    shelf's.
+    Stock made in a receiving area or a quarantine would sit where picking does
+    not look. Core names such places, the module that sets them apart says why.
     """
     reason = (await core_api.locations.held_back_async(db, organization_id)).get(
         location_id
@@ -478,26 +443,20 @@ async def create_order(
 ) -> ProductionOrder:
     """Persist a new DRAFT order. ``complete_production`` fulfils it later.
 
-    Resolves the recipe: uses ``data.recipe_id`` if provided, otherwise
-    looks up the default recipe for ``output_template_id``.  If no recipe exists,
-    raises ``ServiceRejectionError`` (translated by the 400 handler, with the
-    reader's language claimed honestly).
+    Without ``data.recipe_id`` the product's default recipe is used; a product
+    with none is refused.
 
-    respects ``create_on_shortage_strategy`` — ALLOW creates
-    always; WARN raises ``ShortageWarning`` (caller returns warning info)
-    unless ``confirm_shortage`` answers it; BLOCK raises ``ShortageBlocked``
-    (422 before DRAFT is created), whatever the request confirms — a
-    confirmation answers a warning, and a block is not a question.
+    ``create_on_shortage_strategy`` applies: ALLOW always creates; WARN raises
+    ``ShortageWarningError`` unless ``confirm_shortage`` answers it; BLOCK
+    raises ``ShortageBlockedError`` whatever the request confirms.
     *ask_the_strategy* is ``False`` only for :func:`record_made`: a run that
-    already happened is not a plan the strategy has a say over.
+    already happened is not a plan to refuse.
     """
     await _refuse_a_held_back_output(db, organization_id, data.output_location_id)
-    # Resolve recipe.
     if data.recipe_id is not None:
-        # Validate the provided recipe_id belongs to this org + template.
-        # Locked: the recipe is checked and then an order is created from it in
-        # the same transaction, and nothing serialises order creation any more —
-        # the numbering engine holds its own lock on the counter, not on this.
+        # Locked: the recipe is checked and an order created from it in one
+        # transaction, and nothing else serialises that. The numbering engine
+        # locks its counter only.
         result = await db.execute(
             select(MakerRecipe)
             .where(
@@ -520,11 +479,9 @@ async def create_order(
             raise ServiceRejectionError('production_no_recipe')
         resolved_recipe_id = recipe.id
 
-    # check shortage strategy at create-time. The shortage is
-    # computed once regardless of the strategy — Warn uses it to warn,
-    # Block to refuse, and Allow still records the fact on the order, so
-    # the refusal dialog later can tell "never satisfiable" from "ran out
-    # since the draft was created" instead of guessing history.
+    # Computed whatever the strategy: ALLOW records it on the order too, so a
+    # refusal at completion can tell "never satisfiable" from "ran out since the
+    # draft was created".
     settings = await recipe_service.get_settings(db, organization_id, for_update=True)
     from .availability_service import compute_shortage_list, resolve_check_location
 
@@ -642,10 +599,8 @@ async def _journal_opened(
     user: UserContextDTO,
     copied_from: str | None = None,
 ) -> None:
-    """Opening an order is an event of its own — the same record the cancel
-    entry points back at. A draft that was never fulfilled should be
-    readable in the log as "planned, then dropped", not as silence; a copy
-    names the order it was copied from."""
+    """Journal the opening, so a draft never fulfilled reads as "planned, then
+    dropped". A copy names the order it was copied from."""
     output = await core_api.product_templates.get_async(
         db, order.organization_id, order.output_template_id
     )
@@ -745,10 +700,8 @@ async def _lock_order(
 ) -> ProductionOrder:
     """Load the order FOR UPDATE and refuse anything that is not *expected*.
 
-    The status guard is a read-modify-write transition, so concurrent
-    completes must serialize (TOCTOU guard). *expected* is ``DRAFT`` for the
-    transitions that begin a run and ``IN_PROGRESS`` for the ones that
-    continue it; *refusal* is the sentence for the other statuses.
+    The status guard is a read-modify-write, so concurrent completes must
+    serialize. *refusal* is the sentence for the other statuses.
     """
     result = await db.execute(
         select(ProductionOrder)
@@ -764,9 +717,8 @@ async def _lock_order(
             'production_order', f'Production order {order_id} not found'
         )
     if order.status != expected:
-        # A double-tap on "complete" is an ordinary day, not a programming
-        # mistake: the status the order actually carries explains the
-        # refusal, and it answers in the reader's language.
+        # A double-tap on "complete" gets here, so the refusal names the status
+        # in the reader's language.
         raise RunStatusRejectionError(refusal, status=order.status)
     return order
 
@@ -774,8 +726,8 @@ async def _lock_order(
 def _against_the_plan(order: ProductionOrder, made: Decimal) -> tuple[bool, Decimal]:
     """Whether *made* overshoots the plan, and what fell short of it.
 
-    The plan of a run from ingredients is an estimate: coming out above it is
-    no overproduction, and only a shortfall is scrap.
+    A run from ingredients has only an estimate for a plan: coming out above it
+    is no overproduction, and only a shortfall is scrap.
     """
     short = order.planned_qty - made
     if order.batches_put_in is None:
@@ -793,8 +745,7 @@ async def _resolve_actual_qty(
     if actual_qty is None:
         actual_qty = order.planned_qty
 
-    # actual_qty must be > 0. The request schema allows 0 (`ge=0`), so this
-    # refusal is reachable.
+    # Reachable: the request schema allows 0 (`ge=0`).
     if actual_qty <= 0:
         raise ServiceRejectionError('production_actual_qty_must_be_positive')
 
@@ -807,8 +758,8 @@ async def _refuse_overproduction(
 ) -> None:
     """Refuse more than the plan where the organization does not allow it.
 
-    The plan of a run from ingredients is an estimate of what they give, not a
-    target: coming out above it is the measurement, never refused.
+    The plan of a run from ingredients is an estimate, so coming out above it is
+    never refused.
     """
     settings = await recipe_service.get_settings(db, organization_id, for_update=True)
     if (
@@ -827,29 +778,19 @@ async def _explode_planned_consumption(
 ) -> list[tuple[UUID, Decimal, str]]:
     """Explode what the run consumes: full planned consumption.
 
-    **A run consumes by a fresh expansion, not by frozen lines.** This is
-    called from ``complete_production``, at the moment the order closes, and
-    it reads the recipe as it stands then; the ``ProductionOrderLine`` rows
-    are written afterwards by ``_write_order_lines``, as a record of what
-    happened rather than a plan the run follows. So editing a BOM line while
-    an order is open changes what that order will take off the shelf — which
-    is why every recipe and BOM-line write leaves a journal entry
-    (``recipe_service.log_recipe_change``): without one, the formula could
-    move under an open order and nothing would say so.
+    **A run consumes by a fresh expansion, not by frozen lines.** The recipe is
+    read as it stands when the ingredients are taken; the
+    ``ProductionOrderLine`` rows record what happened, they are not a plan the
+    run follows. Editing a BOM line while an order is a draft therefore changes
+    what that order will take, which is why every such write is journalled
+    (``recipe_service.log_recipe_change``).
 
-    Recipe-aware top-level explosion: when the order references an explicit
-    recipe, consumption uses THAT recipe's lines, the same recipe the fixed costs
-    read from order.recipe_id. Nested sub-assemblies keep the default-recipe lookup
-    (documented design), and an intermediate on the shelf is taken from the
-    *pool* first: only the part its stock does not cover is exploded through
-    its recipe.
+    The order's own recipe is exploded, and nested sub-assemblies use their
+    default recipe. An intermediate on the shelf is taken from the *pool* first.
 
-    Quantities come back **in each ingredient's stock unit**, converted here so
-    that consumption, cost and the order lines cannot disagree about what the
-    number means. The ledger knows nothing about units, so a figure in the recipe
-    line's unit would be taken as it stands: a line reading 500 g against stock
-    kept in kilograms would pass the availability check, which converts, and then
-    take 500 kg off the shelf.
+    Quantities come back **in each ingredient's stock unit**: the ledger knows
+    nothing about units, so 500 g against stock kept in kilograms would take
+    500 kg off the shelf.
     """
     flat = await bom_service.explode_in_stock_units(
         db,
@@ -861,10 +802,8 @@ async def _explode_planned_consumption(
         whole=True,
     )
 
-    # A run that explodes to nothing would still create the output item and
-    # put it on the shelf — goods produced out of thin air against zero
-    # consumption. Refuse before anything is touched; the recipe has to list
-    # what the run consumes first.
+    # A run that explodes to nothing would put goods on the shelf against zero
+    # consumption, so it is refused before anything is touched.
     if not flat:
         from .exceptions import EmptyBillOfMaterialsError
 
@@ -884,18 +823,14 @@ async def _assert_stock_is_available(
     record_shortfall: bool = False,
     used: dict[UUID, Decimal] | None = None,
 ) -> None:
-    """pre-check for shortages BEFORE consuming anything.
+    """Refuse a short run before consuming anything, naming every shortage.
 
-    *check_location_id* arrives resolved — the same value the draw below
-    consumes under, decided once by the caller so the two doors cannot
-    disagree. If any ingredient is short, raise 422 with the actionable
-    shortage list instead of letting consume_across_locations fail
-    mid-transaction. Legacy orders without a recipe snapshot (recipe_id=None,
-    pre-0a) skip the pre-check and keep the historical behaviour.
+    *check_location_id* must be the scope the draw consumes under, resolved once
+    by the caller so the two cannot disagree. Legacy orders with no recipe skip
+    the check.
 
     *used* holds the ingredients a person said were used in another quantity
-    than the run takes, in their stock units: each is judged on that quantity
-    instead of on the formula's.
+    than the run takes, in their stock units: each is judged on that quantity.
     """
     if order.recipe_id is None:
         return
@@ -920,10 +855,9 @@ async def _assert_stock_is_available(
             db, organization_id, used, location_id=check_location_id
         )
     if record_shortfall:
-        # A run that already happened used the goods, so a shortage is the
-        # records being wrong, not a reason to refuse. A line nobody can
-        # measure against its stock is still refused: what to take off the
-        # shelf for it cannot be told.
+        # The run already happened, so a shortage means the records are wrong.
+        # A line nobody can measure against its stock is still refused: what to
+        # take off the shelf for it cannot be told.
         shortages = [item for item in shortages if item.shortage is None]
     if shortages:
         raise InsufficientStockError(shortages, short_at_create=order.short_at_create)
@@ -947,15 +881,11 @@ async def _recipe_for_order(
 async def _batch_overheads_and_recipe(
     db: AsyncSession, organization_id: UUID, order: ProductionOrder
 ) -> tuple[Decimal, Decimal, MakerRecipe | None]:
-    """What the batch costs besides its ingredients — fixed lines and labour.
+    """What the batch costs besides its ingredients: fixed lines and labour.
 
-    Fixed cost lines are Σ amount × batches. Labour is the formula's timed
-    steps at the organization's hourly rate, the same figure the formula
-    page and the preview show, so a run recorded after the fact carries the
-    cost the plan promised it would.
-
-    The recipe row travels back with the totals — the result snapshot
-    needs it, and so does the estimate kept beside the actual.
+    Labour is the formula's timed steps at the organization's hourly rate, the
+    figure the formula page and the preview show. The recipe row is returned
+    for the caller's result snapshot.
     """
     recipe = await _recipe_for_order(db, organization_id, order)
     if recipe is None:
@@ -987,13 +917,10 @@ async def _refuse_a_unit_cost_a_record_cannot_keep_async(
 ) -> None:
     """Refuse a run whose cost per output unit no record or snapshot can keep.
 
-    The output's record states the run's cost as its purchase price, and the
-    order keeps the same figure in its unit-cost snapshot; both columns stop at
-    ``PRICE_MAX``. Past it the driver answered with a server error after the
-    ingredients had been drawn, so the run is refused here, with its own
-    figures, before anything is written. The snapshot keeps four places, so
-    the cost is measured as it will be stored there: a figure a hair under the
-    record's six-place ceiling can still round past the snapshot's.
+    The output's record and the order's snapshot both stop at ``PRICE_MAX``, and
+    past it the driver answers with a server error, so the run is refused before
+    its output is written. The cost is measured as stored: a figure a hair under
+    the ceiling can still round past it.
     """
     if quantise(unit_cost, PRICE_SCALE) <= PRICE_MAX:
         return
@@ -1015,15 +942,13 @@ def _snapshot_financial_result(
     *,
     uncosted: bool = False,
 ) -> None:
-    """financial result snapshot (reference_price − unit_cost).
+    """Keep the run's result (reference_price − unit_cost) on the order.
 
-    Stored per order so the catalog, order list, dashboard widget and cost
-    history stay consistent even when the recipe changes later.
+    A snapshot, so every screen agrees even when the recipe changes later.
 
-    A run that consumed an ingredient the ledger could not price states no
-    result: its cost left that ingredient out, so the margin against it would
-    be overstated by exactly what was left out - the recipe card withholds the
-    same figure for the same reason. The cost itself is still kept.
+    *uncosted*: the run consumed an ingredient the ledger could not price. It
+    then states no result, since the margin would be overstated by exactly what
+    was left out; the cost itself is still kept.
     """
     if recipe is None:
         return
@@ -1031,8 +956,7 @@ def _snapshot_financial_result(
     order.reference_price_snapshot = recipe.reference_price
     if recipe.reference_price is not None and not uncosted:
         result = recipe.reference_price - unit_cost
-        # The per-unit result keeps four places like the cost it subtracts;
-        # the batch's total is that shown rate multiplied out, in grosze.
+        # The batch's total is the shown per-unit rate multiplied out.
         order.result_per_unit = quantise(result, 4)
         order.result_per_batch = quantise(
             order.result_per_unit * recipe.batch_yield_qty
@@ -1043,12 +967,11 @@ def _snapshot_financial_result(
 class Consumption:
     """What a run took: the movements, what it cost, and the cost per unit.
 
-    ``cost`` is what the cost ledger actually gave up — the run's material
-    cost. ``unit_costs`` divides it per ingredient for the line snapshots;
-    the total is kept whole so lines and order agree even when a cost does
-    not divide evenly. An ingredient the ledger cannot price appears in
-    neither, exactly as a missing rate did. ``shortfalls`` holds what a run
-    recorded after the fact used beyond what the records held.
+    ``cost`` is what the cost ledger gave up, kept whole so lines and order
+    agree even when a cost does not divide evenly; ``unit_costs`` divides it per
+    ingredient. An ingredient the ledger cannot price appears in neither.
+    ``shortfalls`` holds what a run recorded after the fact used beyond what the
+    records held.
     """
 
     records: dict[UUID, list[stock_consumption.ConsumptionRecord]] = field(
@@ -1070,10 +993,9 @@ async def _takeable(
     """How much the draw could take of each ingredient and batch, at most its need.
 
     Keyed by (ingredient, batch): ``None`` for an ingredient nobody chose a
-    batch for, whose need goes to the removal order. The plan the taking
-    call itself follows (``plan_draw_async``), asked under the locks the run
-    already holds, so what it names is what the draw can take: a short plan
-    names what there is.
+    batch for, whose need goes to the removal order. Asked under the locks the
+    run already holds, by the plan the draw itself follows
+    (``plan_draw_async``), so what it names can be taken.
     """
     needs: dict[tuple[UUID, UUID | None], Decimal] = {}
     for child_id, child_qty, _unit in flat:
@@ -1114,32 +1036,27 @@ async def _consume_ingredients(
 ) -> Consumption:
     """Take every exploded ingredient out of stock and off the books.
 
-    *flat* arrives in stock units — see ``_explode_planned_consumption``.
-    *location_id* is the scope the availability check judged the run under:
-    the draw takes from that same set — the run's own shelf under
-    PER_LOCATION, the whole organisation under GLOBAL.
+    *flat* arrives in stock units. *location_id* is the scope the availability
+    check judged the run under, and the draw takes from that same set.
 
     *record_shortfall* is a run that already happened: each ingredient takes
-    what the records can give, at most its need, and the rest is the line's
-    shortfall. The shortfall is valued at the ingredient's estimated cost —
-    the goods were used, and a run of goods the records never held would
-    otherwise cost nothing.
+    what the records can give and the rest is the line's shortfall, valued at
+    the ingredient's estimated cost, or a run of goods the records never held
+    would cost nothing.
 
-    *chosen* holds the batches the person chose, checked already
-    (``ingredient_batches.resolve_choices``): an ingredient in it is taken
-    from those batches and no other; the rest go by the removal order.
+    *chosen* holds batches already checked by
+    ``ingredient_batches.resolve_choices``: an ingredient in it is taken from
+    those and no other, the rest go by the removal order.
     """
     chosen = chosen or {}
     outcome = Consumption()
     consumed_per_child = outcome.records
     cost_sums: dict[UUID, Decimal] = {}
     qty_sums: dict[UUID, Decimal] = {}
-    # From the top: every card the run touches — each ingredient and
-    # the card its output is posted to — sorted, before the first draw is
-    # planned. Locking each card when its own draw got there is the discipline
-    # that ended in a few hundred deadlocks under concurrent runs. The output card is in
-    # the set on purpose: a run that eats A to make B and one that eats B to
-    # make A are exactly the shape that deadlocks without it.
+    # Every card the run touches is locked here, sorted, before the first draw
+    # is planned: locking each at its own draw deadlocks concurrent runs. The
+    # output card is in the set for a run that eats A to make B beside one that
+    # eats B to make A.
     history_changes = {
         'reason': 'production_run',
         'production_order_id': str(order.id),
@@ -1210,12 +1127,9 @@ async def _consume_ingredients(
                 lot_id=lot_id,
             )
             consumed_per_child[child_template_id].extend(records)
-            # And off the cost ledger. The draw above does not touch
-            # valuation, and the record write it does is a bare quantity
-            # change — so a run would raise a layer for what it made and
-            # lower none for what it ate, counting the same stock twice. The
-            # picking path in recipes has always posted its own; this is the
-            # same call.
+            # And off the cost ledger: the draw above does not touch valuation,
+            # and without this the run would raise a layer for what it made and
+            # lower none for what it ate, counting the same stock twice.
             consumed_qty = sum((rec.consumed_qty for rec in records), Decimal('0'))
             cost = await core_api.valuation.record_delivery_async(
                 db,
@@ -1232,9 +1146,7 @@ async def _consume_ingredients(
                 qty_sums[child_template_id] = (
                     qty_sums.get(child_template_id, Decimal('0')) + consumed_qty
                 )
-    # Per unit, for the line snapshots. The total above is kept exact: an
-    # ingredient whose cost does not divide evenly by its quantity would
-    # otherwise make the lines and the order total disagree by the remainder.
+    # Rounded per unit, for the line snapshots only; the total stays exact.
     outcome.unit_costs = {
         child_id: quantise(cost_sums[child_id] / qty_sums[child_id], PRICE_SCALE)
         for child_id in cost_sums
@@ -1259,17 +1171,17 @@ async def _receive_output(
 ) -> tuple[UUID, UUID | None]:
     """Put the produced goods on the shelf (output = actual), in their batch.
 
-    *lot_name* names the batch of a portion of a run that is filled in parts;
-    without it the run's own batch applies. *run_day* is the day the goods
-    came out. Answers the record the goods were put on and the cost layer
-    they opened. *cost_comes_at_the_finish* is for a portion: when nothing it
-    was made of carried a price, its layer is posted as not yet known instead
-    of at the rate of the product's older stock, and the finish states it.
-    *a_zero_cost_is_stated* is for goods whose cost is known to be nothing:
-    a run every consumed ingredient of which carried a price (one that used
-    none of them included), or a share of a run whose portions already carry
-    all of its cost. The layer is posted at a stated zero, not as "nobody
-    named a price", which Core would answer with the rate of the older stock.
+    *lot_name* names a portion's batch; without it the run's own applies.
+    *run_day* is the day the goods came out. Returns the record the goods were
+    put on and the cost layer they opened.
+
+    *cost_comes_at_the_finish* is for a portion: when nothing it was made of
+    carried a price, its layer is posted as not yet known instead of at the rate
+    of the product's older stock, and the finish states it.
+    *a_zero_cost_is_stated* is for goods known to cost nothing: every consumed
+    ingredient carried a price, or the run's portions already carry all of its
+    cost. The layer is then posted at a stated zero; "nobody named a price" would
+    make Core answer with the rate of the older stock.
     """
     await _refuse_a_held_back_output(
         db, organization_id, order.output_storage_location_id
@@ -1280,42 +1192,31 @@ async def _receive_output(
     await _refuse_a_unit_cost_a_record_cannot_keep_async(
         db, organization_id, order, unit_cost
     )
-    # The card's "purchase price per unit" and the fallback value for an
-    # organization without cost layers — the same field the receipt path
-    # fills when it opens a record. The layer posted below stays what the
-    # stock is worth; this is what the run cost, kept where a person will
-    # look for it. A zero leaves the record silent: the run either named no
-    # price at all or came to cost nothing, and the layer posted below says
-    # which (*a_zero_cost_is_stated*). No currency question here: the cost
-    # is what the organization's own cost ledger gave up for the run, so it
-    # is already in the organization's money.
+    # The record's purchase price is what the run cost, in the organization's
+    # own money, kept where a person looks for it; the layer posted below is
+    # what the stock is worth. A zero leaves the record silent, and the layer
+    # says whether it means free or unknown (*a_zero_cost_is_stated*).
     #
-    # The output's own anchor, named as a shelf: the run already holds the
-    # card from the top with the ingredients (``_consume_ingredients``), and
-    # this is the write AC names the lock for — the record is opened under it.
+    # The output's shelf is locked before its record is opened. The run already
+    # holds the card (``_consume_ingredients``).
     await core_api.stock.lock_async(
         db,
         organization_id,
         keys=[(order.output_template_id, order.output_storage_location_id)],
     )
-    # The output is filed where the product already lives — the category its
-    # records carry — the same one answer the receipt follows. The run names
-    # no source record, so the product answers; a product with no records
-    # yet has nothing to inherit and stays unfiled.
+    # Filed in the category the product's records carry, as a receipt does. A
+    # product with no records yet stays unfiled.
     inherited_category_id = await core_api.items.inherited_category_async(
         db, organization_id, template_id=order.output_template_id
     )
-    # The batch the person named for the output, opened on first use: two
-    # runs naming the same batch fill one batch, the way two receipts do. A
-    # portion nobody named a batch for goes into the run's own, and a run
-    # nobody named one for makes one up, under the card's lock the run took
-    # from the top — every run's output is a batch a recall can follow. The
-    # batch is dated with the day the goods came out and its best-before; a
-    # batch that already exists keeps the dates it was opened with.
+    # Two runs naming the same batch fill one batch, as two receipts do, and a
+    # batch that already exists keeps the dates it was opened with. A name nobody
+    # gave is made up under the card's lock, so every run's output is a batch a
+    # recall can follow.
     #
-    # The run's own batch is the first one its output went into, named as that
-    # batch is: a run filled in portions under names of its own never carries
-    # a made-up one that no batch answers to.
+    # The run's own batch is the first one its output went into: a run filled in
+    # portions under names of their own never carries a made-up one that no batch
+    # answers to.
     batch_name = lot_name or order.output_lot_name
     if not batch_name:
         batch_name = await output_batch.next_batch_name(
@@ -1345,13 +1246,11 @@ async def _receive_output(
             description=template.description if template else None,
             purchase_price=unit_cost if unit_cost > 0 else None,
             lot_id=output_lot_id,
-            # The record's date is the batch's, as a receipt writes it: FEFO,
-            # the expiry views and To do read made goods like received ones.
+            # As a receipt writes it: FEFO, the expiry views and To do read it.
             expiry_date=best_before,
         ),
         user=user,
-        # The record's birth says a run made it: a report of what was bought
-        # reads the records created in a window and leaves these out.
+        # Says a run made the record: a report of what was bought leaves it out.
         history_changes={
             'reason': 'production_run',
             'production_order_id': str(order.id),
@@ -1373,13 +1272,10 @@ async def _receive_output(
         created_by=user.id,
     )
 
-    # A run whose inputs carry no price still puts goods on the shelf, so it
-    # still posts a layer -- `unit_cost=None` is how the core says "nobody
-    # named a price", and it answers with this organization's own rate or,
-    # failing that, a layer marked `unknown`. Skipping the call left the
-    # quantity real and the value absent, which breaks the equality between
-    # the shelf and the sum of the layers: the same hole the receipt path
-    # closed, still open on the way out of production.
+    # Posted even when the inputs carry no price: goods on the shelf without a
+    # layer would break the equality between the shelf and the sum of the layers.
+    # ``unit_cost=None`` tells Core that nobody named a price, and it answers
+    # with the organization's own rate or a layer marked ``unknown``.
     layer_id = await core_api.valuation.record_receipt_async(
         db,
         organization_id=organization_id,
@@ -1401,18 +1297,15 @@ async def _estimated_material_at_completion(
 ) -> tuple[Decimal, list[tuple[Decimal | None, Decimal]]]:
     """What the formula said the run's ingredients should cost.
 
-    The estimate is asked at closing, not frozen when the order was
-    created: the formula may have changed while the order was open, and the
-    comparison the page makes is between what this run was expected to cost
-    and what it did cost.
+    Asked when the ingredients are taken, not frozen when the order was created,
+    since the formula may change while the order is open.
 
-    *standards* is, line by line of *flat*, the formula's standard quantity
-    for the planned run, so a difference in what was drawn reads as a
-    quantity difference against the plan, not as a price difference.
+    *standards* is, line by line of *flat*, the formula's quantity for the
+    planned run, so a difference in what was drawn reads as a quantity
+    difference, not a price difference.
 
-    Returns the material total and, per line of *flat*, the estimated rate
-    and the standard quantity, in the same order the order lines are
-    written.
+    Returns the material total and, per line of *flat*, the estimated rate and
+    the standard quantity.
     """
     estimates = await fetch_estimates_batch(db, organization_id, flat)
     total = Decimal('0')
@@ -1421,8 +1314,7 @@ async def _estimated_material_at_completion(
         rate = estimates.get(child_id, UnitCostEstimate()).unit_cost
         stored_rate = quantise(rate, PRICE_SCALE) if rate is not None else None
         if stored_rate is not None:
-            # The estimate each line's row shows: its rate and standard
-            # quantity multiplied and rounded to grosze, then added up.
+            # Rounded per line, as each line's row shows it, then added up.
             total += quantise(stored_rate * standard_qty)
         per_line.append((stored_rate, standard_qty))
     return total, per_line
@@ -1437,8 +1329,8 @@ def _write_order_lines(
 ) -> list[ProductionOrderLine]:
     """One line per ingredient, at what that ingredient actually cost.
 
-    The snapshot is the real cost of the layers the run consumed, the same figure
-    the order total is built from, so the lines add up to the order they belong to.
+    The snapshot is the real cost of the layers the run consumed, the figure the
+    order total is built from, so the lines add up to it.
     """
     lines: list[ProductionOrderLine] = []
     for index, (child_template_id, child_qty, unit) in enumerate(flat):
@@ -1491,18 +1383,13 @@ async def _take_for_run(
 ) -> _Taken:
     """Take a run's ingredients off the records and write its lines.
 
-    The one place a run's consumption is decided, for a run completed in one
-    step and for one that is started now and finished later. The formula's
-    standard beside each line is the plan the run was opened at, whatever
-    quantity actually came out.
+    The one place a run's consumption is decided, whether it is completed in one
+    step or started now and finished later. The standard beside each line is the
+    plan the run was opened at, whatever quantity came out.
 
-    One answer for the two doors: the availability check and the draw read
-    the same resolved scope, so a run is judged on the stock it may
-    actually take — PER_LOCATION checks and eats the run's own output
-    shelf, GLOBAL checks and eats the whole organisation. Two sets here
-    meant a run passing on its shelf while eating the far corner. The same
-    pool answers how much of an intermediate the shelf covers, so the plan
-    the check judged is the plan the draw takes.
+    The availability check, the draw and the stock-first split all read one
+    resolved scope, so a run is judged on the stock it may actually take:
+    PER_LOCATION its own output shelf, GLOBAL the whole organization.
     """
     from .availability_service import resolve_check_location
 
@@ -1541,9 +1428,8 @@ async def _take_for_run(
             db, organization_id, flat, standards, found
         )
     standards = [quantise(qty, 4) for qty in standards]
-    # The formula's answer is read before anything leaves the shelf: it is
-    # the promise this run is measured against, and the rates behind it do
-    # not move because the run consumed the layers they described.
+    # The estimate is read before anything leaves the shelf, or the draw would
+    # change the layers its rates come from.
     estimated_material_cost, line_estimates = await _estimated_material_at_completion(
         db, organization_id, flat, standards
     )
@@ -1564,14 +1450,9 @@ async def _take_for_run(
         record_shortfall=record_shortfall,
     )
 
-    # Consume first, then cost. The material cost is what the cost ledger
-    # actually gave up for these ingredients, which is only known once the
-    # layers have been drained — and it is not the average of the layers
-    # standing beforehand, which is not what is charged. A manufacturing
-    # order in Odoo and ERPNext values its output at the real cost of the
-    # components it consumed, and after the outgoing layer is posted at its
-    # FIFO cost the two figures stop agreeing. An ingredient the ledger
-    # cannot price contributes nothing, exactly as a missing rate did.
+    # Consume first, then cost: what the ledger gives up is known only once the
+    # layers are drained, and it is not the average of the layers standing
+    # beforehand. An ingredient the ledger cannot price contributes nothing.
     consumption = await _consume_ingredients(
         db,
         organization_id,
@@ -1596,13 +1477,8 @@ async def _take_for_run(
 async def _run_day(db: AsyncSession, organization_id: UUID, day: date | None) -> date:
     """The day a step of a run is booked on, and the period guard's verdict.
 
-    The one named, else the organization's today — where it is, not where the
-    server is, as every other stock-writing path reads it. The period guard
-    every stock-writing path asks: the run already could not slip through —
-    the item bridge under the pipeline trips the same guard mid-flight — but
-    a refusal after the explosion and the availability question is the guard
-    answering late: asked here, first, the closed month answers before any
-    work, like a document.
+    The day named, else the organization's today, not the server's. Asked first,
+    so a closed month refuses before any work is done.
     """
     run_day = day or await core_api.organizations.today_async(db, organization_id)
     await core_api.periods.check_not_closed_async(db, organization_id, run_day)
@@ -1625,33 +1501,28 @@ async def complete_production(
 ) -> ProductionOrder:
     """Execute the full atomic production pipeline (see module docstring).
 
-    Semantics: full planned consumption, output = ``actual_qty``.
+    Consumption is the full planned one, the output is ``actual_qty``.
 
-    - ``actual_qty`` defaults to ``planned_qty`` when omitted (backward compat).
-    - ``actual_qty`` must be > 0; zero outputs = cancel + write-off.
-    - ``actual > planned`` gated by ``settings.allow_overproduction``.
-    - Fixed cost lines and the formula's labour are included in
-      ``total_cost``.
-    - ``unit_cost = total_cost / actual_qty``.
-    - The formula's own estimate is kept beside the actual cost, with each
-      line's planned standard quantity and rate, so the page can say whether
-      a difference came from a price or from a quantity.
-    - ``record_shortfall``: the run already happened, so an ingredient the
-      records hold too little of is taken as far as they go and the rest is
-      recorded on its line (``record_made``) instead of refusing the run.
-    - ``made_on``: the day the goods were made, else the organization's
-      today. Never the planned day: the plan says when the run was meant to
-      happen, and a run planned for a later day is not made on a day that has
-      not come.
+    - ``actual_qty`` defaults to ``planned_qty`` and must be > 0; a run that gave
+      nothing is cancelled and its ingredients written off. More than planned is
+      gated by ``settings.allow_overproduction``.
+    - ``total_cost`` includes fixed cost lines and the formula's labour;
+      ``unit_cost = total_cost / actual_qty``. The formula's own estimate is kept
+      beside it, with each line's standard quantity and rate, so the page can
+      tell a price difference from a quantity one.
+    - ``record_shortfall``: the run already happened, so an ingredient is taken
+      as far as the records go and the rest is recorded on its line.
+    - ``made_on``: else the organization's today, never the planned day, which
+      may not have come yet.
     - ``best_before``: the output batch's date, else the run's day plus the
-      product's shelf life (``output_batch.best_before_for_run``).
-    - ``ingredient_lots``: the batches the person chose for ingredients;
-      the run takes exactly those (``ingredient_batches.resolve_choices``).
-    - ``used``: what ingredients really used, where it differs from what the
-      run takes; the run takes that instead, under the recipe's rule
-      (``used_ingredients``), and the batches chosen add up to it.
-    - ``lot_name``: the batch the output goes into, else the one the run was
-      planned with, else a name of the run's day.
+      product's shelf life.
+    - ``ingredient_lots``: the batches the person chose; the run takes exactly
+      those.
+    - ``used``: what ingredients really used, where it differs from what the run
+      takes. The run takes that instead, under the recipe's rule, and the
+      batches chosen must add up to it.
+    - ``lot_name``: the output's batch, else the one the run was planned with,
+      else a name of the run's day.
     """
     order = await _lock_order(db, organization_id, order_id)
     run_day = await _run_day(db, organization_id, made_on)
@@ -1681,9 +1552,8 @@ async def complete_production(
     order.estimated_total_cost = quantise(
         taken.estimated_material_cost + total_fixed_cost + total_labour_cost, 2
     )
-    # The output's layer is worth what the batch's lines and overheads add
-    # up to; dividing that total keeps the shelf's value and the batch's own
-    # total the same figure, so a stock report cannot state a grosz less.
+    # Dividing the rounded total keeps the output layer's value equal to the
+    # batch's own total, so a stock report cannot state a grosz less.
     unit_cost = (
         total_cost / actual_qty if actual_qty > 0 and total_cost > 0 else Decimal('0')
     )
@@ -1709,8 +1579,8 @@ async def complete_production(
         lot_name=lot_name,
         a_zero_cost_is_stated=not uncosted,
     )
-    # The layer this run put on the shelf, kept so undoing the run takes its
-    # output off at what the run put in rather than at the product's oldest.
+    # Kept so undoing the run takes its output off at what the run put in, not
+    # at the product's oldest layer.
     order.output_layer_id = output_layer_id
 
     order.status = 'COMPLETED'
@@ -1721,10 +1591,8 @@ async def complete_production(
     await processing_loss.record_closing_weights(db, organization_id, order, recipe)
     order.completed_at = datetime.now(tz=UTC)
     order.completed_by = user.id
-    # The planned day gives way to the day the run was made: the stamp the
-    # batch record and the statements read. The day the guard asked about,
-    # not the UTC date of ``completed_at``. The plan's day stays on the run
-    # when it differs.
+    # The day the run was made, not the UTC date of ``completed_at``. The
+    # planned day stays in ``planned_for`` when it differs.
     if order.production_date != run_day:
         order.planned_for = order.production_date
     order.production_date = run_day
@@ -1753,11 +1621,8 @@ async def _journal_closed(
     actual_qty: Decimal,
     total_cost: Decimal,
 ) -> None:
-    """The run is the event; the QUANTITY_CHANGE rows the item bridge writes
-    are its consequences. Without this entry the organization log held a
-    closed run that never appeared to have happened — and the answer to "why
-    did the wax go down" lived only inside the module, on the order screen
-    you had to know to open."""
+    """Journal the run itself; the QUANTITY_CHANGE rows the item bridge writes
+    are its consequences and do not say why the stock moved."""
     output = await core_api.product_templates.get_async(
         db, organization_id, order.output_template_id
     )
@@ -1793,17 +1658,14 @@ async def start_production(
 ) -> ProductionOrder:
     """Begin a run that will be finished later: take the ingredients now.
 
-    Wine, cheese, beer and ferments are made over days or weeks, so a run is
-    not always "planned, then done in one moment". Starting it takes the
-    ingredients off the records at once — the same draw, the same lines and
-    the same stock-first split as a completion — and leaves the run
-    ``IN_PROGRESS`` with what they cost kept as its work in progress. The
-    process steps of the formula are copied onto the run to be ticked off with
-    the day each was done. The output comes later, in portions or all at once
+    The ingredients leave the records at once, by the same draw, lines and
+    stock-first split as a completion, and what they cost is kept as work in
+    progress. The formula's process steps are copied onto the run, to be ticked
+    off. The output comes later, in portions or all at once
     (:func:`record_portion`, :func:`finish_production`).
 
-    ``ingredient_lots`` are the batches the person chose for ingredients, as
-    when a run is completed in one step: the run takes exactly those.
+    ``ingredient_lots`` are the batches the person chose; the run takes exactly
+    those.
     """
     order = await _lock_order(
         db,
@@ -1889,13 +1751,12 @@ async def record_portion(
 ) -> ProductionPortion:
     """Put one portion of an in-progress run's output on the shelf.
 
-    Bottling part of a vat is output: it is on the shelf from that day, with
-    its own batch, while the run stays open. A portion is booked at what the
-    ingredients cost per unit planned; the run's overheads and the rest of its
-    cost arrive with the closing quantity (:func:`finish_production`). A
+    The portion is on the shelf from its day, in its own batch, while the run
+    stays open. It is booked at what the ingredients cost per unit planned;
+    overheads and the rest of the cost arrive with :func:`finish_production`. A
     portion of ingredients nobody priced reads as not yet known until then,
-    never at the rate of the older stock of the same product: the finish puts
-    the run's cost on it, and a borrowed rate would sit under that cost.
+    never at the rate of older stock: the finish puts the run's cost on it, and a
+    borrowed rate would sit under that cost.
     """
     order = await _lock_order(
         db,
@@ -1909,12 +1770,11 @@ async def record_portion(
         raise ServiceRejectionError('production_actual_qty_must_be_positive')
     portions = await list_portions(db, organization_id, order_id)
     already = sum((portion.qty for portion in portions), Decimal('0'))
-    # A portion is booked at what the ingredients cost per unit planned, so the
-    # portions can never hold more value than the start took. Output above the
-    # plan comes out with the closing quantity, which carries the rest of the
-    # cost and answers to the overproduction setting.
-    # A run from ingredients has no target to stay under, so its portions may
-    # pass the estimate; each takes no more of the cost than is left.
+    # Booked per unit planned, so within the plan the portions never hold more
+    # value than the start took. Output above the plan comes out at the finish,
+    # which carries the rest of the cost and asks the overproduction setting.
+    # A run from ingredients has no target, so its portions may pass the
+    # estimate; each takes no more of the cost than is left.
     from_ingredients = order.batches_put_in is not None
     if already + qty > order.planned_qty and not from_ingredients:
         raise ServiceRejectionError(
@@ -1923,8 +1783,8 @@ async def record_portion(
                 db, organization_id, order, order.planned_qty
             ),
         )
-    # The rate the portion is stored at is the rate its layer is posted at, so
-    # the finish adds up the same figure the shelf holds.
+    # The portion is stored at the rate its layer is posted at, so the finish
+    # adds up what the shelf holds.
     material_cost = order.material_cost or Decimal('0')
     rate = material_cost / order.planned_qty if order.planned_qty > 0 else Decimal('0')
     if from_ingredients:
@@ -1976,17 +1836,15 @@ async def _place_the_rest_of_the_cost(
 ) -> Decimal:
     """Put the part of the run's cost the portions did not carry on their layers.
 
-    The rest is spread over the portions by quantity, and each share goes on
-    the layer its portion opened, for the units of it still on the shelf.
-    A negative rest — the run came to cost less than the portions were booked
-    at — is spread by what each portion was booked at instead, so no layer
-    gives up more than it holds. Shares are whole cents and add up to the
-    rest: each portion takes its part of what is left, so the cent a division
-    leaves over lands on the last portion, the one most likely to still be on
-    the shelf. Answers what could not be placed — only what belongs to units
-    sold or used before the run closed, which left at the cost they had then.
-    Nothing here refuses the finish, whatever else is in the product's cost
-    history.
+    Spread by quantity, each share going on the layer its portion opened, for the
+    units still on the shelf. A negative rest (the run cost less than the
+    portions were booked at) is spread by what each was booked at instead, so no
+    layer gives up more than it holds. Shares are whole cents and add up to the
+    rest: the cent a division leaves over lands on the last portion, the one most
+    likely to still be on the shelf.
+
+    Returns what could not be placed: the part of units sold or used before the
+    run closed, which left at the cost they had then. Never refuses the finish.
     """
     rest = quantise(rest)
     weights = [
@@ -2017,13 +1875,11 @@ async def _take_what_was_used(
 ) -> None:
     """Bring what a started run took to what its ingredients really used.
 
-    The start took what the run takes; at the finish the person says what
-    went in. An ingredient used beyond that is taken off the records now,
-    from the same scope the start drew on; one used less goes back to the
-    records the run took it from, the latest draw first, at what it cost the
-    run. The ingredient's lines stay as many as the start wrote, at the
-    shares of what it really used, its standards kept, and the run's
-    material cost follows.
+    An ingredient used beyond what the start took is taken off the records now,
+    from the scope the start drew on; one used less goes back to the records it
+    came from, the latest draw first, at what it cost the run. The ingredient
+    keeps its lines and their standards, at the shares of what it really used,
+    and the run's material cost follows.
     """
     from .availability_service import resolve_check_location, shortages_in_stock_units
     from .exceptions import InsufficientStockError
@@ -2139,11 +1995,10 @@ async def _lines_at_what_was_used(
 ) -> None:
     """The ingredient's lines at what it used, split as they were taken.
 
-    Each line keeps its place, its standard and its shelf; the amount used is
-    shared between the changed ingredient's lines as the start took it. Every
-    line of one ingredient carries the rate it comes to: the old lines' value
-    plus what the correction moved, over what it used. An ingredient any part
-    of which nobody priced stays unpriced.
+    Each line keeps its place, its standard and its shelf. Every line of one
+    ingredient carries the same rate: the old lines' value plus what the
+    correction moved, over what it used. An ingredient any part of which nobody
+    priced stays unpriced.
     """
     flat = [(line.child_template_id, line.consumed_qty, line.unit) for line in lines]
     standards = [
@@ -2204,16 +2059,15 @@ async def finish_production(
 ) -> ProductionOrder:
     """Close an in-progress run: the output and the cost it ended up with.
 
-    *actual_qty* is what the whole run made, portions included; what is still
-    to come out of it is the difference, put on the shelf now. Omitted, it is
-    what the portions add up to — nothing more comes out than was bottled —
-    and, for a run that put no portion on the shelf, what was planned.
-    The run's cost is what the start took plus its fixed costs and labour,
-    and its unit cost divides that by everything that came out. The closing
-    quantity carries the part of the cost the portions did not.
-    ``best_before`` dates that closing quantity (the shelf life answers when
-    it is left out), as it dates a portion. ``used`` brings what the start
-    took to what the ingredients really used (:func:`_take_what_was_used`).
+    *actual_qty* is what the whole run made, portions included; the difference is
+    put on the shelf now and carries the part of the cost the portions did not.
+    Omitted, it is what the portions add up to or, with no portion, what was
+    planned. The run's cost is what the start took plus its fixed costs and
+    labour, divided by everything that came out.
+
+    ``best_before`` dates the closing quantity, else the shelf life does.
+    ``used`` brings what the start took to what the ingredients really used
+    (:func:`_take_what_was_used`).
     """
     order = await _lock_order(
         db,
@@ -2248,8 +2102,7 @@ async def finish_production(
     fixed_cost = quantise(fixed_cost)
     labour_cost = quantise(labour_cost)
     total_cost = material_cost + fixed_cost + labour_cost
-    # The planned values keep the size the run was planned at; what came out
-    # is the actual output, not a new plan for the ingredients.
+    # The estimate keeps the size the run was planned at, whatever came out.
     estimated_material = Decimal('0')
     for line in lines:
         if (
@@ -2278,13 +2131,12 @@ async def finish_production(
     )
     rest = total_cost - booked
     if (closing_qty <= 0 and rest >= Decimal('0.01')) or rest <= Decimal('-0.01'):
-        # The portions already hold everything that came out, yet they were
-        # booked at what the ingredients cost per unit planned: a yield
-        # shortfall, fixed costs, labour or a rounding cent are still to be
-        # put on the shelf, on the layers the portions opened. A run that
-        # came to cost less than the portions hold — the finish said much
-        # less went in — takes the difference off those layers, and the
-        # closing quantity comes out at a stated zero.
+        # The portions are booked at what the ingredients cost per unit planned.
+        # With no closing quantity to carry it, what is left (a yield shortfall,
+        # fixed costs, labour, a rounding cent) goes on the layers the portions
+        # opened. A run that cost less than the portions hold takes the
+        # difference off those layers, and the closing quantity comes out at a
+        # stated zero.
         await core_api.stock.lock_async(
             db,
             organization_id,
@@ -2355,8 +2207,7 @@ async def tick_step(
 ) -> ProductionOrder:
     """Mark one process step of an in-progress run done on a day, or undone.
 
-    A run that takes weeks is followed by its steps: racked on this day,
-    filtered on that. *done_on* ``None`` clears the tick.
+    *done_on* ``None`` clears the tick.
     """
     order = await _lock_order(
         db,
@@ -2397,12 +2248,10 @@ async def record_made(
 ) -> ProductionOrder:
     """Record a run that has already happened: one step, create and complete.
 
-    "I made 20 kg" is one step: the order is opened and closed in the same
-    transaction, so goods already made are not refused for ingredients the records
-    do not hold. The shortage strategy is not asked: it decides
-    whether to plan a run over stock, and this one is not a plan. An
-    ingredient short in the records is taken as far as they go and the rest
-    is recorded on its line, which puts the ingredient up for a count.
+    The order is opened and closed in one transaction, so goods already made are
+    not refused for ingredients the records do not hold: the shortage strategy is
+    not asked, and what the records lack is recorded on the ingredient's line,
+    which puts it up for a count.
     """
     order = await create_order(db, organization_id, data, user, ask_the_strategy=False)
     return await complete_production(
@@ -2424,13 +2273,10 @@ async def preview_production(
     organization_id: UUID,
     data: ProductionPreviewRequest,
 ) -> ProductionPreviewResponse:
-    """What a run would take, what is short and what it would cost — read-only.
+    """What a run would take, what is short and what it would cost; read-only.
 
-    The shortages are judged where completion judges them: the scope the
-    run's own output location resolves to. The breakdown's total adds the
-    recipe's fixed costs and its labour the way completion does
-    (``_batch_overheads_and_recipe``), so the figure the person saves on is
-    the figure the run records.
+    Shortages and overheads are read as completion reads them, so the figure the
+    person saves on is the figure the run records.
     """
     from . import cost_breakdown
     from .availability_service import compute_availability, resolve_check_location
@@ -2499,8 +2345,7 @@ async def preview_production(
             location_id=check_location_id,
             formula=formula,
         )
-    # The quantity the cost is read against: what came out, where the form
-    # says so — as ``planned_qty`` itself says it for a run sized by output.
+    # The cost is read against what came out, where the form says so.
     costed_qty = planned_qty
     if data.actual_qty is not None:
         costed_qty = preview.planned_qty = data.actual_qty
@@ -2537,10 +2382,10 @@ async def recipe_of(
 async def estimate_run(
     db: AsyncSession, organization_id: UUID, data: EstimateRequest
 ) -> EstimateRead:
-    """What the ingredients a form states would give — read-only.
+    """What the ingredients a form states would give; read-only.
 
-    The method is the one asked for, else the one the recipe was last run
-    with, else by weight.
+    By the method asked for, else the one the recipe was last run with, else by
+    weight.
     """
     recipe = await recipe_of(
         db, organization_id, data.output_template_id, data.recipe_id
@@ -2563,19 +2408,14 @@ async def create_shortage_purchase_order(
 ) -> ShortagePurchaseOrderResponse:
     """Order what one batch of a formula's ingredients the records lack.
 
-    The recipe page answers "what is missing for a batch" with the same
-    availability verdict completion refuses on, and offers the next click:
-    a draft purchase order, one line per short ingredient, as much as is
-    missing rounded up to the ingredient's own buying step. The price is
-    the one typed on the product where somebody typed one; a line without
-    a price is still an order line, and the buyer fills it in.
+    A draft purchase order with one line per ingredient short by completion's own
+    verdict, for what is missing rounded up to the ingredient's stock unit step.
+    The price is the one typed on the product, or left for the buyer to fill in.
 
-    What an open order already expects is not bought again: the pages
-    behind this click do not move stock, so a second click would otherwise
-    raise a second identical order for the same shortage. Only the
-    remainder is ordered, and when an open order covers everything the
-    response says how many ingredients it holds instead of leaving an
-    empty draft nobody asked for.
+    What an open order already expects is not bought again, or a second click
+    would raise an identical order: ordering moves no stock. When open orders
+    cover everything, no draft is created and the response counts those
+    ingredients.
     """
     from app.core.contracts import PurchaseOrderCreateInput, PurchaseOrderLineInput
     from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
@@ -2681,12 +2521,10 @@ async def add_shortages_to_shopping_list(
 ) -> ShortageShoppingListResponse:
     """Put what a planned run lacks on the shopping list being filled.
 
-    Short by the same verdict completion refuses with, and as much as is
-    missing, in each ingredient's stock unit — the unit it is bought and
-    received in. An ingredient already on that list is topped up to what the
-    run needs (never lowered), and one whose measure cannot be compared with
-    its stock has no quantity to buy and is left out. Nothing short, nothing
-    touched.
+    Short by the verdict completion refuses with, for as much as is missing in
+    each ingredient's stock unit. An ingredient already on the list is topped up
+    to what the run needs, never lowered. One whose measure cannot be compared
+    with its stock has no quantity to buy and is left out.
     """
     from .availability_service import (
         _get_available_stock_batch,
@@ -2756,10 +2594,8 @@ async def put_missing_on_shopping_list(
 ) -> ShortageShoppingListResponse:
     """Write what is missing, per ingredient in its stock unit, on the list being filled.
 
-    The one door a shortage reaches the shopping list through — a planned run's
-    own shortage and an order that found no supplier to buy from both come here.
-    An ingredient already on that list is topped up to what is missing (never
-    lowered); nothing missing, nothing touched.
+    Every shortage reaches the shopping list through here. An ingredient already
+    on that list is topped up to what is missing, never lowered.
     """
     from app.modules.shopping_lists.shopping_lists_api import shopping_lists_api
 
@@ -2791,10 +2627,8 @@ async def put_missing_on_shopping_list(
             continue
         need = ShoppingListItemCreateDTO(
             name=template.name,
-            # Up, not to the nearest: buying a gram less than the run
-            # needs leaves it short. The step is the ingredient's own —
-            # the list is shopped in its stock unit, so part of a piece
-            # is a piece, as the recipes module rounds a requirement.
+            # Up, not to the nearest: a gram less than the run needs leaves it
+            # short, and part of a piece is a piece.
             quantity=core_api.uoms.round_up(
                 missing,
                 uoms.get(template.uom_id) if template.uom_id is not None else None,
@@ -2806,10 +2640,8 @@ async def put_missing_on_shopping_list(
         lines = lines_by_template.get(child_id)
         if not lines:
             to_buy.append(need)
-        # A product the list already carries asks for the sum of its lines,
-        # bought ones included, in the stock unit (a line in grams counts
-        # converted); a run that now needs more tops the shortfall up
-        # instead of leaving the old quantity.
+        # What the list already asks for is the sum of the product's lines,
+        # bought ones included, in the stock unit. Only the shortfall is added.
         elif (
             await shopping_lists_api.top_up_async(
                 db, shopping_list.id, need, lines, organization_id
@@ -2842,24 +2674,21 @@ async def cancel_order(
 ) -> ProductionOrder:
     """Cancel a DRAFT order or one that is in progress. COMPLETED orders are immutable.
 
-    A run in progress has already taken its ingredients: cancelling it puts
-    them back, on the records and in the batches they came from, through the
-    same way back a completed run is undone by
-    (:func:`production_reversal.put_ingredients_back`). A run that has already
-    put portions on the shelf is closed instead — what it made would have to
-    be taken off first.
+    Cancelling a run in progress puts its ingredients back on the records and in
+    the batches they came from
+    (:func:`production_reversal.put_ingredients_back`). A run that has already put
+    portions on the shelf is refused: what it made would have to be taken off
+    first.
 
-    The optional ``reason`` is stored inline (``cancel_reason``) and mirrored
-    to the global audit log so the trail survives even if the order row is
-    later deleted.
+    ``reason`` is mirrored to the audit log, so it survives the order row.
     """
     order = await get_order(db, organization_id, order_id)
     if order is None:
         raise EntityNotFoundError(
             'production_order', f'Production order {order_id} not found'
         )
-    # Re-read under the row lock a completion takes, so a cancel that arrives
-    # mid-completion waits for it and sees the run past its draft state.
+    # The row lock a completion takes, so a cancel arriving mid-completion waits
+    # and sees the run past its draft.
     await db.refresh(order, with_for_update=True)
     if order.status not in ('DRAFT', 'IN_PROGRESS'):
         raise RunStatusRejectionError(
@@ -2904,22 +2733,18 @@ async def update_order(
 ) -> ProductionOrder:
     """Update editable fields of an order.
 
-    ``planned_qty`` and ``production_date`` move a DRAFT's plan only. The
-    ``notes`` stay writable while the run is in progress and after it closed
-    — the work is when there is something to note — and moving them moves no
-    stock; every change is journalled with both sides. ``good_batch`` marks a
-    closed run as one to make again, and is refused before the run closed:
-    nobody knows yet how it turned out.
+    ``planned_qty`` and ``production_date`` change a DRAFT only. ``notes`` stay
+    writable in every status. ``good_batch`` marks a closed run as one to make
+    again and is refused before that: nobody knows yet how it turned out. Every
+    change is journalled with both sides.
     """
     order = await get_order(db, organization_id, order_id)
     if order is None:
         raise EntityNotFoundError(
             'production_order', f'Production order {order_id} not found'
         )
-    # The DRAFT check is a read-modify-write: a completion in flight holds
-    # this row, so read it again under the lock before trusting the status.
-    # An edit arriving while another is saved waits the same way, and
-    # journals what it changes from what that one left.
+    # Read again under the row lock a completion takes before trusting the
+    # status. A second edit waits too, and journals from what the first left.
     await db.refresh(order, with_for_update=True)
     # A date sent as null clears it, so naming the field is what moves the plan.
     moves_the_plan = (
@@ -2951,8 +2776,8 @@ async def update_order(
         if order.status != 'COMPLETED':
             raise ServiceRejectionError('production_good_batch_not_closed')
         order.good_batch = data.good_batch
-    # The flag answers "was this run ever satisfiable?" — a changed planned
-    # quantity changes the answer, so it is recomputed with the new one.
+    # The flag answers "was this run ever satisfiable?", which a changed planned
+    # quantity changes.
     if planned_qty_changed and order.recipe_id is not None:
         from .availability_service import compute_shortage_list, resolve_check_location
 
@@ -2970,8 +2795,7 @@ async def update_order(
         )
         order.short_at_create = bool(shortages)
     await db.flush()
-    # A planned run that changed size is the question asked of the log when
-    # the shelf does not hold what the plan said; a resave writes nothing.
+    # Journalled only when something moved; a resave writes nothing.
     after = _plan_shape(order)
     moved = [key for key in before if before[key] != after[key]]
     if {'planned_qty', 'production_date'} & set(moved) and order.status == 'DRAFT':
@@ -3008,15 +2832,12 @@ async def duplicate_order(
 ) -> ProductionOrder:
     """Create a fresh DRAFT order seeded from an existing one.
 
-    Copies the immutable planning fields (template, recipe, qty, storage,
-    date, notes). The duplicate is always DRAFT — no lines, no produced
-    item, no cost snapshot (those are completion-time artefacts). ``notes``
-    is prefixed with ``[duplicate]`` to make the copy traceable.
+    Copies the plan, not the completion's artefacts: no lines, no produced item,
+    no cost snapshot. ``notes`` is prefixed with ``[duplicate]``.
 
-    A copy is a new plan, so ``create_on_shortage_strategy`` is asked as at
-    creation: BLOCK refuses a copy the stock cannot cover. WARN lets it
-    through — the copy opens on its own page, which names the shortage, and
-    a copy is a plan nobody typed the quantities of.
+    ``create_on_shortage_strategy`` is asked as at creation: BLOCK refuses a copy
+    the stock cannot cover. WARN lets it through, since the copy opens on its own
+    page, which names the shortage.
     """
     source = await get_order(db, organization_id, order_id)
     if source is None:
@@ -3025,8 +2846,7 @@ async def duplicate_order(
         )
 
     dup_notes = f'[duplicate] {source.notes}' if source.notes else '[duplicate]'
-    # The duplicate is measured on its own against today's stock — the fact
-    # travels with the order it belongs to, not with its source.
+    # Measured against today's stock, not copied from the source.
     short_at_create = False
     if source.recipe_id is not None:
         from .availability_service import compute_shortage_list, resolve_check_location

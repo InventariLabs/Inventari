@@ -31,9 +31,9 @@ def _get_interceptors() -> list[Any]:
 def _register_work_item_provider() -> None:
     """Put the production runs planned for the day into To do.
 
-    Registered at import, like the other cross-module providers, so the list
-    does not depend on which organisation started first; the warehouse module
-    only calls it while this module is enabled for the organisation asking.
+    Registered at import so the list does not depend on which organization
+    started first; the warehouse module calls it only while this module is
+    enabled for the organization asking.
     """
     from app.modules.maker.maker_api import maker_api
     from app.modules.warehouse.warehouse_api import warehouse_api
@@ -47,10 +47,8 @@ _register_work_item_provider()
 def _register_typed_prices() -> None:
     """Let Core's estimate policy ask the prices typed on a product.
 
-    The table is this module's; the order of the answers — layers, then a
-    supplier's quote, then a typed price — is Core's. A feature that wants
-    its own source plugs in the same way, which is why the port lives in
-    Core beside the supplier one.
+    The table is this module's; the order of the answers (layers, a
+    supplier's quote, a typed price) is Core's.
     """
     from app.core.cost_estimates import register_typed_price_provider
 
@@ -63,11 +61,7 @@ _register_typed_prices()
 
 
 def _register_lot_trace_source() -> None:
-    """Make a production run a hop in a batch's recall trace.
-
-    At import, like the provider above; Core's trace calls it for the runs
-    it finds in the ledger.
-    """
+    """Make a production run a hop in a batch's recall trace."""
     from app.core.module_sdk import register_lot_trace_source
     from app.modules.maker.lot_trace_source import ProductionLotTraceSource
 

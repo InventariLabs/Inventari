@@ -1,22 +1,19 @@
 """The processing loss: the weight a batch loses between going in and coming out.
 
-Smoking takes a fifth of a ham's weight, a loaf loses water in the oven, a
-sausage dries for weeks. The trade measures it against what went in: five
-kilograms of meat that come out of the smokehouse as four lost 20%.
+Measured against what went in, as the trade does: five kilograms of meat that
+come out of the smokehouse as four lost 20%.
 
-A recipe may state the loss it expects (``MakerRecipe.expected_loss_pct``).
-While it does, its yield follows from it — what one batch weighs going in,
-less that share, in the output's unit — so every reader of the yield (the
-batch count, the estimate per unit, the label's nutrition) counts the loss
-without knowing of it. A recipe that states none states its yield, and the
-loss it implies is read off the two weights; one whose yield nobody gave
-either (``MakerRecipe.yield_stated``) makes what its batch weighs, and
-follows its ingredients as they change.
+A recipe that states an expected loss (``MakerRecipe.expected_loss_pct``) gets
+its yield from it: what one batch weighs going in, less that share, in the
+output's unit. Every reader of the yield (batch count, estimate per unit,
+nutrition) thus counts the loss without knowing of it. A recipe that states
+none states its yield, and the loss is implied by the two weights. One whose
+yield nobody gave either (``MakerRecipe.yield_stated``) makes what its batch
+weighs and follows its ingredients.
 
-A closed run keeps what its ingredients weighed and what its output weighed
-(``ProductionOrder.weight_in_g`` / ``weight_out_g``) beside the loss its recipe
-expected, so the run reports the loss it had against the one it was planned
-with, whatever the recipe says later.
+A closed run keeps its own weights (``ProductionOrder.weight_in_g`` /
+``weight_out_g``) and the loss its recipe expected, so its report does not
+change with the recipe.
 """
 
 from __future__ import annotations
@@ -48,9 +45,8 @@ TOLERANCE_POINTS = Decimal('5')
 class BatchWeight:
     """What one batch of a recipe weighs going in, and what its output weighs.
 
-    A line nothing weighs — a casing by the metre, a jar by the piece — is no
-    mass the batch loses: it is left out of ``in_g`` and named in
-    ``unweighed``. ``in_g`` is None when no line can be weighed;
+    A line nothing weighs (a casing by the metre) is left out of ``in_g`` and
+    named in ``unweighed``. ``in_g`` is None when no line can be weighed;
     ``per_output_unit_g`` is None when the output cannot be weighed.
     """
 
@@ -79,13 +75,12 @@ async def batch_weight(
     recipe: MakerRecipe,
     units: labelling.Units | None = None,
 ) -> BatchWeight:
-    """What one batch of *recipe* weighs going in, line by line, yield loss included.
+    """What one batch of *recipe* weighs going in, yield loss included.
 
     A line is read in its own unit, or the one its free text names, as the
     label reads it; a line that names neither counts in its product's stock
-    unit. A line that names its unit only as text must be weighed in it:
-    the product may have no stock unit, and leaving its quantity out makes
-    every run planned from the batch short.
+    unit. Text must not be skipped: the product may have no stock unit, and a
+    quantity left out makes every run planned from the batch short.
     """
     units = units or await labelling.units_async(db, organization_id)
     resolver = UomResolverAsync(db, organization_id)
@@ -123,13 +118,12 @@ def _per_unit_g(
 
 
 def planned_batch_yield(recipe: MakerRecipe) -> Decimal:
-    """One batch's yield on the quantity column's step — what a run plans at.
+    """One batch's yield on the quantity column's step: what a run plans at.
 
-    A recipe keeps its yield to four places, while a run's ``planned_qty``
-    keeps three. The cost per unit is what one batch costs over the amount a
-    run of it plans to make, so the figure the screens quote and the divisor
-    behind that cost are this one. A yield too small for three places keeps
-    its own digits: zero would say the batch makes nothing.
+    A recipe keeps its yield to four places, a run's ``planned_qty`` three, and
+    the cost per unit divides by the amount a run plans to make. A yield too
+    small for three places keeps its own digits: zero would say the batch makes
+    nothing.
     """
     planned = quantise(recipe.batch_yield_qty, 3)
     return planned if planned > 0 else recipe.batch_yield_qty
@@ -147,22 +141,18 @@ async def follow_expected_loss(
     *,
     keep_yield: bool = False,
 ) -> None:
-    """Bring the yield of a recipe that states its loss in step with its batch.
+    """Bring *recipe*'s yield in step with its batch after a loss or line changed.
 
-    Called after the loss or a line changed. A recipe that states neither
-    its loss nor its yield follows its batch at no loss: an ingredient added
-    later moves what it makes, not a loss nobody expects. A recipe that
-    states its yield, or whose batch has no ingredients yet, keeps the yield
-    it has; one whose batch cannot be weighed any more keeps the last yield
-    the loss gave.
+    A recipe that states neither loss nor yield follows its batch at no loss.
+    One that states its yield keeps it, and so does one whose batch has no
+    ingredients or cannot be weighed any more.
 
-    A recipe whose yield nobody stated is refused a line nothing weighs when
-    the other lines can be weighed: the figure would then be the batch
-    without that ingredient, and a run planned by it would carry the wrong
-    weight. A counted output keeps the yield it has, since no weight of its
-    ingredients says how many pieces a batch makes. ``keep_yield`` leaves the
-    last figure standing instead — for taking a line or a loss away, which
-    must not be trapped by the batch that is left.
+    When nobody stated the yield, a line nothing weighs is refused if the other
+    lines can be weighed: the figure would leave that ingredient out, and a run
+    planned by it would carry the wrong weight. A counted output keeps its
+    yield, since no weight says how many pieces a batch makes. ``keep_yield``
+    leaves the last figure standing instead of refusing, for taking a line or a
+    loss away, which must not be trapped by the batch that is left.
     """
     if recipe.expected_loss_pct is None and not _makes_what_goes_in(recipe):
         return
@@ -192,12 +182,12 @@ async def state_expected_loss(
 ) -> None:
     """State the loss *recipe* expects, or take it back (None).
 
-    A loss needs a batch to weigh: a batch none of whose ingredients can be
-    weighed is refused, naming them, and so is an output that cannot be
-    weighed. A recipe with no ingredients yet keeps the loss for the yield its
-    first ingredients will give. Taken back, the loss leaves a yield somebody
-    gave as it stands; a recipe whose yield nobody gave makes what goes in,
-    or keeps the figure it had when a line cannot be weighed.
+    A batch none of whose ingredients can be weighed is refused, naming them,
+    and so is an output that cannot be weighed. A recipe with no ingredients
+    yet keeps the loss for the yield its first ingredients will give. Taken
+    back, the loss leaves a yield somebody gave as it stands; a recipe whose
+    yield nobody gave makes what goes in, or keeps its figure when a line
+    cannot be weighed.
     """
     recipe.expected_loss_pct = loss_pct
     if loss_pct is None:
@@ -220,12 +210,10 @@ async def yield_what_goes_in(
 ) -> None:
     """Give a recipe that states neither its yield nor its loss what its batch weighs.
 
-    Nobody said how much a batch loses, so none is assumed: five kilograms of
-    meat and ninety grams of salt make 5.09 kg until a loss or a yield is
-    stated. A recipe with no ingredients, or whose output is counted rather
-    than weighed, keeps the yield it has; a batch with an ingredient nothing
-    weighs is refused, naming it, since a figure counted from the others
-    would leave that ingredient out of what a run plans.
+    No loss is assumed: five kilograms of meat and ninety grams of salt make
+    5.09 kg. A recipe with no ingredients, or whose output is counted, keeps
+    the yield it has. An ingredient nothing weighs is refused by name, since the
+    figure would leave it out of what a run plans.
     """
     if not recipe.lines:
         return
@@ -245,11 +233,9 @@ async def expected_loss_of(
 ) -> Decimal | None:
     """The loss a batch of *recipe* is expected to have, in percent, or None.
 
-    The loss the recipe states; otherwise the one its yield implies against
-    what its batch weighs (:func:`implied_loss`, which reads a yield implying
-    none as saying nothing: a run read against 0% would be told every gram it
-    lost was more than expected). A recipe that states neither its loss nor
-    its yield expects none either.
+    The loss the recipe states, else the one its yield implies. A yield that
+    implies none, like a recipe that states neither, expects nothing: read
+    against 0%, every gram lost would be more than expected.
     """
     if recipe.expected_loss_pct is not None:
         return Decimal(recipe.expected_loss_pct)
@@ -266,9 +252,9 @@ async def follow_stated_yield(
 ) -> None:
     """Read the loss off a yield stated outright, on a recipe that states one.
 
-    A yield typed or taken from the average of past runs is the newer word:
-    the loss becomes what it implies. A yield above what the batch weighs is
-    no loss at all, and the recipe goes back to stating its yield.
+    The yield is the newer word, so the loss becomes what it implies. A yield
+    above what the batch weighs is no loss: the recipe goes back to stating its
+    yield.
     """
     if recipe.expected_loss_pct is None:
         return
@@ -287,8 +273,8 @@ async def implied_loss(
     """What one batch weighs going in, the loss its yield implies, in percent,
     and the ingredients that weight leaves out.
 
-    A yield that is what the batch weighs implies no loss and says nothing of
-    one: it is what a recipe makes when nobody stated a loss, so it is None.
+    A yield equal to what the batch weighs answers None, not 0: it is what a
+    recipe makes when nobody stated a loss.
     """
     weight = await batch_weight(db, organization_id, recipe)
     loss = weight.loss_of(recipe.batch_yield_qty)
@@ -302,10 +288,9 @@ async def implied_loss(
 
 @dataclass(frozen=True)
 class RunUnitWeights:
-    """What one unit of each line of a run weighs, in grams, and of its output.
+    """What one unit of each line of a run, and of its output, weighs in grams.
 
-    None for a line or an output nothing weighs — a casing by the piece whose
-    card states no weight.
+    None for a line or an output nothing weighs.
     """
 
     per_line_g: list[Decimal | None]
@@ -318,11 +303,10 @@ async def run_unit_weights(
     lines: list[tuple[UUID, str | None]],
     output_template_id: UUID,
 ) -> RunUnitWeights:
-    """What a unit of each of a run's lines (product, unit symbol) and of its output weighs.
+    """The unit weights of a run's lines (product, unit symbol) and its output.
 
-    A run's closing is weighed from these, and the closing form counts what
-    the reader types with the same figures, so the loss it shows before the
-    run closes is the one the closed run keeps.
+    The closing and the closing form both count from these, so the loss shown
+    before the run closes is the one it keeps.
     """
     units = await labelling.units_async(db, organization_id)
     templates = await core_api.product_templates.get_many_async(
@@ -359,10 +343,9 @@ async def record_closing_weights(
 ) -> None:
     """Keep what a closing run took and made by weight, and the loss expected.
 
-    Read from the run's own lines — what it really took, in each line's stock
-    unit — and its actual output. A line nothing weighs is left out, as from
-    the recipe's batch; a run none of whose lines can be weighed, or whose
-    output cannot, has no weights rather than a weight of nothing.
+    Read from what the run's lines really took, each in its stock unit, and
+    the actual output. A line nothing weighs is left out; a run none of whose
+    lines can be weighed, or whose output cannot, keeps None, not zero.
     """
     lines = list(
         (

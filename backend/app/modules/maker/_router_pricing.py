@@ -101,8 +101,8 @@ async def get_margin_endpoint(
 async def set_margin_endpoint(
     template_id: UUID,
     data: MarginUpdate,
-    # The margin lands in the product template's own metadata — writing a
-    # template is items work, whatever door it came in through.
+    # The margin lands in the product template's metadata, and writing a
+    # template is items work.
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),

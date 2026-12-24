@@ -1,25 +1,20 @@
 """Planned runs measured against one shelf, one after another.
 
 A draft's own availability check reads the shelf as if it were the only run
-there. Two drafts that each need six of ten flour then both read as covered,
-while together they need twelve. Planning reads the drafts as a queue: by
-planned day, then by creation, each run counts only what the runs before it
-left. A run with no planned day waits behind every dated one.
+there, so two drafts that need six of ten flour each both read as covered.
+Planning reads the drafts as a queue instead: each run counts only what the
+runs before it left.
 
-The queue is walked once (:func:`walk_plan`) and both of its readers read
-that walk — the coverage of each run here and the combined list of needs in
-``planning_needs`` — so the plan cannot call a run covered while the list
-under it says its dough is missing. A run asks for what its formula names one
-level deep (``bom_service.plan_needs``): a sub-assembly is taken from the
-shelf, or from what draft runs of it make on the run's planned day or before
-it. What neither covers is a sub-assembly to plan a run of, not raw materials
-the run would quietly take: the flour belongs to the dough run.
+The queue is walked once (:func:`walk_plan`), for the coverage here and for the
+list of needs in ``planning_needs``, so the two cannot disagree. A run asks for
+what its formula names one level deep (``bom_service.plan_needs``): a
+sub-assembly comes from the shelf or from draft runs of it planned no later
+than the run. What neither covers is a sub-assembly to plan a run of, not raw
+materials: the flour belongs to the dough run.
 
 This is a planning view, not completion's verdict. Completion judges the shelf
-as it is when the run is closed (``availability_service``) and still makes a
-missing sub-assembly inside the run from what the shelf holds; a draft that is
-behind another in the queue is still completable while the shelf holds enough
-for it alone.
+as it is at closing (``availability_service``) and still makes a missing
+sub-assembly inside the run, so a draft that is short here can be completable.
 """
 
 from __future__ import annotations
@@ -55,8 +50,8 @@ CoverageStatus = Literal['covered', 'partial', 'short']
 class PlanCoverage:
     """How far the shelf and the runs planned in time cover a run, after those before it.
 
-    ``items`` are the ingredients that fall short, stated against what was
-    left for this run — the same row shape the shortage list carries.
+    ``items`` are the ingredients that fall short, against what was left for
+    this run, in the shortage list's row shape.
     """
 
     status: CoverageStatus
@@ -67,9 +62,9 @@ class PlanCoverage:
 class Claim:
     """What a run asks of one ingredient, and where it comes from.
 
-    All in the ingredient's stock unit. ``needed`` is ``None`` when a line's
-    unit has no bridge to the stock's: nothing is claimed then, and the
-    readers name the ingredient instead of inventing a quantity.
+    All in the ingredient's stock unit. ``needed`` is ``None`` when the line's
+    unit cannot be converted to it: nothing is claimed, and readers name the
+    ingredient instead of a quantity.
     """
 
     template_id: UUID
@@ -134,8 +129,8 @@ def _status(
 ) -> CoverageStatus:
     """Covered, partly covered, or short, from the ingredients that fall short.
 
-    Partly covered means some of what the run needs is there — an ingredient
-    that is fully met, or short but not at nothing. Short means none of it is.
+    Partial means some of what the run needs is there: an ingredient fully
+    met, or one short but not at nothing.
     """
     if not shortages:
         return 'covered'
@@ -177,8 +172,8 @@ async def queued_drafts(
 def planned_day(order: ProductionOrder) -> tuple[bool, date]:
     """Where a run stands on the calendar; a run with no planned day is last.
 
-    What a run makes is there for the runs planned on its day or after it —
-    the same day included, whatever order they were created in.
+    What a run makes serves the runs of its own day too, whatever order they
+    were created in.
     """
     day = order.production_date
     return (day is None, day or date.min)
@@ -225,12 +220,11 @@ async def walk_plan(db: AsyncSession, organization_id: UUID) -> PlanWalk:
     """Walk the draft runs one planned day at a time, each claiming what it asks.
 
     Each availability scope (the whole organization, or a run's own output
-    shelf under PER_LOCATION) has its own shelf. When the walk reaches a day,
-    what that day's runs make goes on the scope of the run that makes it, so
-    it serves the runs of that day — whatever order they were created in —
-    and of the days after it, never the runs before it. A run then takes each
-    ingredient from the shelf first and from what planned runs made after
-    that. Drafts whose recipe yields nothing to scale a plan by are left out.
+    shelf under PER_LOCATION) has its own shelf. What a day's runs make goes on
+    the scope of the run that makes it when the walk reaches the day, so it
+    serves the runs of that day and later, never earlier ones. A run takes from
+    the shelf first, then from what planned runs made. Drafts whose recipe
+    yields nothing to scale a plan by are left out.
     """
     drafts = await queued_drafts(db, organization_id)
     if not drafts:
@@ -276,8 +270,8 @@ async def walk_plan(db: AsyncSession, organization_id: UUID) -> PlanWalk:
         )
     ]
 
-    # One stock read per scope and one template read for the whole queue, so
-    # the cost grows with the number of scopes, not with the number of runs.
+    # One stock read per scope and one template read for the whole queue: the
+    # cost grows with the number of scopes, not of runs.
     children_by_scope: dict[UUID | None, set[UUID]] = {scope: set() for scope in scopes}
     for scope, needs in zip(scopes, run_needs, strict=True):
         children_by_scope[scope].update(n.child_template_id for n in needs)
@@ -335,9 +329,8 @@ async def coverage_for_drafts(
 ) -> dict[UUID, PlanCoverage]:
     """The coverage of every draft run that has a recipe to measure.
 
-    Read off the one walk of the queue (:func:`walk_plan`). Drafts without a
-    recipe, with an empty formula or with a yield that cannot scale a plan
-    have nothing to forecast and get no entry.
+    Drafts without a recipe, with an empty formula or with a yield that cannot
+    scale a plan have nothing to forecast and get no entry.
     """
     walk = await walk_plan(db, organization_id)
     uom_cache: dict[UUID, UomDTO | None] = dict(walk.uoms)
@@ -354,8 +347,8 @@ async def coverage_for_drafts(
         short = {
             c.template_id: c for c in run.claims if c.needed is None or c.unmet > 0
         }
-        # What the run got (or, unmeasured, what the shelf held), against what
-        # it asks: the shortage rows of the shortage list, from the same rule.
+        # The shortage list's own rule, with what the run got (or, unmeasured,
+        # what the shelf held) in the place of the stock.
         shortages = await _shortages_from_needs(
             db,
             organization_id,

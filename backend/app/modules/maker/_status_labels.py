@@ -1,9 +1,4 @@
-"""The names the batch screens give a run's stored status, for sentences the backend writes.
-
-A refusal that interpolates ``IN_PROGRESS`` shows the reader the stored word;
-the screens say "In progress". The table carries the batch list's own words,
-one entry per language.
-"""
+"""The batch list's own words for a run's stored status, for refusal sentences."""
 
 from __future__ import annotations
 

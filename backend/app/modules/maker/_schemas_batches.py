@@ -10,11 +10,9 @@ from pydantic import BaseModel, Field
 
 
 class IngredientLotChoice(BaseModel):
-    """One batch an ingredient is taken from, and how much of it.
+    """One batch an ingredient is taken from, in the ingredient's stock unit.
 
-    The quantity is in the ingredient's stock unit, the unit the batch plan
-    answers in. The choices of one ingredient add up to what the run takes
-    of it.
+    The choices of one ingredient add up to what the run takes of it.
     """
 
     template_id: UUID
@@ -23,10 +21,7 @@ class IngredientLotChoice(BaseModel):
 
 
 class OutputBatchHold(BaseModel):
-    """Input for POST /production/orders/{id}/hold: why the batch is held.
-
-    A reason of spaces says nothing; the batch's history keeps it trimmed.
-    """
+    """Input for POST /production/orders/{id}/hold: why the batch is held."""
 
     reason: str = Field(min_length=1, max_length=500, pattern=r'\S')
 
@@ -40,17 +35,16 @@ class RunBatchRead(BaseModel):
     #: Why the batch is on hold, while it is.
     status_reason: str | None = None
     best_before: date | None = None
-    #: How much of the output the run filed under this batch; set on the
-    #: batch record only.
+    #: How much of the output went into this batch; only on the batch record.
     quantity: Decimal | None = None
 
 
 class OutputBatchRead(BaseModel):
     """The run's output batch as it stands after a hold or a release.
 
-    ``lot_id``, ``lot_name`` and ``status`` are the run's own batch, the first
-    its output went into; a run filled in portions has more, all of them in
-    ``batches``, which a hold and a release act on together.
+    ``lot_id``, ``lot_name`` and ``status`` are the first batch the output
+    went into. A run filled in portions has more: ``batches`` lists them all,
+    and a hold or a release acts on them together.
     """
 
     lot_id: UUID
@@ -81,18 +75,17 @@ class IngredientBatchOption(BaseModel):
 class IngredientBatchPlan(BaseModel):
     """Which batches an ingredient of the run will be taken from.
 
-    ``plan`` is the draw the run makes when nobody chooses — the product's
-    removal order, earliest best-before first under FEFO — and ``batches``
-    every batch the person may choose instead. Held, recalled and expired
-    batches are in neither. Quantities are in the ingredient's stock unit.
+    ``plan`` is the draw the run makes when nobody chooses, in the product's
+    removal order; ``batches`` is every batch a person may choose instead.
+    Held, recalled and expired batches are in neither. Quantities are in the
+    ingredient's stock unit.
     """
 
     template_id: UUID
     template_name: str | None = None
     uom_symbol: str | None = None
     needed: Decimal
-    #: The order the ingredient's stock leaves in, as its product card sets
-    #: it — FIFO or FEFO. ``plan`` is drawn in this order.
+    #: FIFO or FEFO, as the product card sets it.
     removal_strategy: str
     plan: list[IngredientBatchDraw] = Field(default_factory=list)
     batches: list[IngredientBatchOption] = Field(default_factory=list)
@@ -122,9 +115,8 @@ class BatchRecordIngredient(BaseModel):
     consumed_qty: Decimal
     shortfall_qty: Decimal | None = None
     unit_cost: Decimal | None = None
-    #: The rate the formula's estimate gave this ingredient when the run
-    #: closed. It stands on its own: a draw with no recorded cost can still
-    #: have been estimated, and an unpriced estimate can sit beside a cost.
+    #: The rate the formula's estimate gave when the run closed. Independent
+    #: of ``unit_cost``: either can be null without the other.
     estimated_unit_cost_snapshot: Decimal | None = None
     cost: Decimal | None = None
     batches: list[BatchRecordBatch] = Field(default_factory=list)

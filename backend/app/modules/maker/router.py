@@ -1,9 +1,4 @@
-"""Maker module router aggregator.
-
-Sub-routers: BOM (lines), production orders, cost breakdown, pricing.
-The module gate (require_module('maker')) is applied here so all
-sub-routers are protected uniformly.
-"""
+"""Maker module router: every sub-router behind the one module gate."""
 
 from fastapi import APIRouter, Depends
 

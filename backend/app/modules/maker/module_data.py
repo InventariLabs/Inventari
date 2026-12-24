@@ -1,10 +1,8 @@
 """The fields other modules keep on a recipe, a recipe line and a run.
 
-A trade add-on has data of its own — the curing salt a recipe was worked out
-with, the temperatures a smoking run logged. It lives in the record's
-``meta_data`` under the add-on's name, like a module's fields on a warehouse
-document, so production gains no table for each add-on and the module's data
-travels with the record it describes.
+A trade add-on's data (the temperatures a smoking run logged, say) lives in the
+record's ``meta_data`` under the add-on's name, so production needs no table per
+add-on and the data travels with the record it describes.
 """
 
 from __future__ import annotations

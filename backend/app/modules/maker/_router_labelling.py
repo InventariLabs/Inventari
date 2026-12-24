@@ -135,10 +135,9 @@ async def set_label_facts(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> LabelFactsRead:
-    """Keep the product's label name, allergens and may-contain list.
+    """Set the product's label name, allergens and may-contain list.
 
-    A fact about the product, so it lands in the organization journal with
-    both sides, as its shelf life does.
+    A change is recorded in the organization's journal.
     """
     before = (await labelling.facts_async(db, org_id, [template_id])).get(
         template_id, labelling.LabelFacts()
@@ -193,8 +192,8 @@ async def get_recipe_label(
 ) -> RecipeLabelRead:
     """The ingredient list, allergens and nutrition this recipe makes.
 
-    Computed on every read from the recipe and its ingredients' cards; the
-    producer checks it before it goes on a label.
+    Computed on every read from the recipe and its ingredients' cards. The
+    producer must check it before it goes on a label.
     """
     recipe = await bom_service.resolve_recipe(db, org_id, recipe_id)
     composition = await labelling.compose_async(db, org_id, recipe)

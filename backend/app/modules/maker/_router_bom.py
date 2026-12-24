@@ -1,8 +1,7 @@
-"""BOM (Bill of Materials) endpoints — read, tree, move and line delete.
+"""BOM (Bill of Materials) endpoints: read, tree, move and line delete.
 
-Composing a formula happens under ``/maker/recipes/{id}/bom-lines``, which
-addresses the recipe itself, so a product with a second formula is edited like
-any other.
+A formula is composed under ``/maker/recipes/{id}/bom-lines``, which addresses
+the recipe itself, so a product may have several.
 """
 
 from __future__ import annotations
@@ -54,7 +53,7 @@ router = APIRouter(prefix='/bom', tags=['maker'])
 
 
 class _HasChildTemplateId(Protocol):
-    """Structural type for ORM rows carrying a child_template_id (BoMLine, ProductionOrderLine)."""
+    """An ORM row with a child_template_id (BoMLine, ProductionOrderLine)."""
 
     child_template_id: UUID
 
@@ -72,11 +71,9 @@ async def _attach_child_names(
     names = {t.id: t.name for t in templates}
     images = {t.id: t.image_url for t in templates}
     for line in lines:
-        # ``child_template_name``/``child_template_image_url`` are transient,
-        # non-persisted attributes that ``BoMLineRead.model_validate()``
-        # picks up for display. ``setattr`` keeps them off the SQLAlchemy
-        # model (unmapped annotations are rejected by Annotated Declarative
-        # Table form).
+        # Transient attributes ``BoMLineRead.model_validate()`` picks up.
+        # ``setattr``, because Annotated Declarative Table form rejects
+        # unmapped annotations on the model.
         setattr(line, 'child_template_name', names.get(line.child_template_id))  # noqa: B010
         setattr(line, 'child_template_image_url', images.get(line.child_template_id))  # noqa: B010
 
@@ -84,23 +81,17 @@ async def _attach_child_names(
 async def _attach_unit_mismatch(
     db: AsyncSession, org_id: UUID, lines: Sequence[BoMLine]
 ) -> dict[UUID, UUID | None]:
-    """Set the transient ``unit_mismatch`` a line read carries to its page.
+    """Set the transient ``unit_mismatch`` on each line.
 
-    A line's unit has to be readable as its ingredient's stock unit, or a run
-    cannot say what its number means and refuses it. The composition tab shows
-    such a line as needing a unit before the next run, so a mismatch stored
-    before the save guard existed is fixed where it is read, not discovered by
-    a run that will not complete.
+    A line whose unit cannot be read as its ingredient's stock unit is refused
+    by a run, so the composition tab shows it as needing a unit. The reading is
+    the run's and the save guard's (``bom_service.unit_reads_as_stock``): a
+    line naming no unit counts in the stock unit, text the catalogue cannot
+    resolve is a mismatch, and a product with no stock unit has nothing to
+    compare.
 
-    The reading is the one the run and the save guard take
-    (``bom_service.unit_reads_as_stock``): a line naming a unit is read in it
-    when it converts to the stock unit, a line naming none is a bare number
-    counted in the stock unit, and text the catalogue cannot resolve is a
-    mismatch. A product whose card names no stock unit has nothing to compare
-    and is left alone, as it is everywhere else.
-
-    Returns each ingredient's stock unit, read here anyway, for a caller that
-    shows a price typed per that unit.
+    Returns each ingredient's stock unit, for a caller that shows a price per
+    that unit.
     """
     if not lines:
         return {}
@@ -113,9 +104,7 @@ async def _attach_unit_mismatch(
         template = templates.get(line.child_template_id)
         stock_uom = uoms.get(template.uom_id) if template and template.uom_id else None
         line_uom_id = await bom_service.line_unit_id(line.uom_id, line.unit, resolver)
-        # ``unit_mismatch`` is a transient, non-persisted attribute that
-        # ``BoMLineRead.model_validate()`` picks up, exactly like the display
-        # names above; ``setattr`` keeps it off the mapped model.
+        # Transient, like the display names above.
         setattr(  # noqa: B010
             line,
             'unit_mismatch',
@@ -167,8 +156,8 @@ async def get_template_ids_with_bom(
 ) -> BoMTemplateIdsResponse:
     """Every product template in the organization that has a formula.
 
-    Feeds the "has a formula" filter on the product list: the table is
-    virtualised, so it cannot decide row by row from data it has not fetched.
+    For the product list's "has a formula" filter, whose rows are fetched as
+    the reader scrolls.
     """
     return BoMTemplateIdsResponse(
         template_ids=await maker_api.list_template_ids_with_bom_async(db, org_id)
@@ -185,11 +174,9 @@ async def get_bom_summary(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> BoMSummaryResponse:
-    """Batched BOM existence + line count for a list of templates.
+    """Which of the listed templates have a formula, and its line count.
 
-    Returns one entry per template that has >=1 BOM line. Templates with no
-    BOM are omitted. Product lists render their 'has BOM' badges from this, without
-    N+1 queries.
+    One entry per template with at least one BOM line; the others are omitted.
     """
     raw = [tid.strip() for tid in template_ids.split(',') if tid.strip()]
     if not raw:
@@ -197,7 +184,7 @@ async def get_bom_summary(
     ids = [UUID(tid) for tid in raw]
     counts = await summarize_lines(db, org_id, ids)
 
-    # Batch-resolve default recipe ids for link targets (no N+1).
+    # Batch-resolved default recipe ids for link targets.
     default_recipe_ids: dict[UUID, UUID | None] = {}
     if ids:
         result = await db.execute(
@@ -221,9 +208,8 @@ async def get_bom_summary(
     )
 
 
-# NOTE: this static route MUST stay registered before ``/{template_id}`` —
-# FastAPI matches routes in order and would otherwise 422 "where-used" as
-# an invalid UUID path parameter.
+# Must stay registered before ``/{template_id}``: routes match in order, and
+# "where-used" would answer 422 as an invalid UUID.
 @router.get(
     '/where-used',
     response_model=PaginatedResponse[WhereUsedItem],
@@ -236,12 +222,10 @@ async def get_where_used(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> PaginatedResponse[WhereUsedItem]:
-    """Reverse BOM edge: which recipes consume ``template_id``.
+    """Which recipes use ``template_id`` as a direct ingredient.
 
-    Direct usage only (a single JOIN over ``maker_bom_lines`` ×
-    ``maker_recipes``, no recursion — sub-assemblies are listed when the
-    template is their direct ingredient, not transitively). Empty ``items``
-    when the template is not used anywhere. Org-scoped.
+    Not transitive: a use inside a sub-assembly lists the sub-assembly's recipe
+    only. ``items`` is empty when nothing uses it.
     """
     rows = await list_where_used(db, org_id, template_id)
     if not rows:
@@ -318,12 +302,10 @@ async def get_bom_cost_estimate(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> CostBreakdownResponse:
-    """Per-ingredient cost estimate (layer-average rates).
+    """Per-ingredient cost estimate for ``qty`` units, one by default.
 
-    Default answers one unit by the template's default formula. A caller
-    that shows a specific recipe asks with ``recipe_id`` — and for a batch
-    figure passes ``qty`` explicitly rather than dividing a per-unit
-    answer a second time.
+    Without ``recipe_id`` the product's default formula answers. For a batch
+    figure pass ``qty`` instead of multiplying a per-unit answer.
     """
     exists = await core_api.product_templates.exists_for_org_async(
         db, org_id, template_id
@@ -349,10 +331,10 @@ async def get_bom_tree(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> BomTreeResponse:
-    """Full recursive BOM tree under one recipe of a product (for BomTreeEditor).
+    """The full BOM tree under one recipe of a product.
 
-    The root is *recipe_id*, else the default recipe; a sub-assembly below
-    is its own default recipe, as a production run explodes it.
+    The root is ``recipe_id``, else the default recipe. A sub-assembly below is
+    its own default recipe, as a production run explodes it.
     """
     tree = await bom_tree.get_tree(db, org_id, template_id, recipe_id=recipe_id)
     tree_lines: list[BoMLine] = []
@@ -361,8 +343,8 @@ async def get_bom_tree(
     await _attach_unit_mismatch(db, org_id, tree_lines)
     root_node = BomTreeNode.model_validate(tree)
     _state_amounts_taken(root_node, await bom_tree.amounts_taken(db, org_id, tree))
-    # What the shelf holds of each intermediate: a run takes that first and
-    # makes only the rest through the recipe the tree shows below it.
+    # A run takes an intermediate from stock first and makes only the rest
+    # through the recipe below it.
     sub_assemblies: list[BomTreeNode] = []
     _sub_assembly_nodes(root_node, sub_assemblies)
     if sub_assemblies:
@@ -417,7 +399,7 @@ async def remove_bom_line(
     org_id: UUID = Depends(require_org),
 ) -> None:
     # The tree view names a line without its recipe; the recipe-scoped delete
-    # is the one path that validates and journals the removal.
+    # is the one that validates and journals the removal.
     recipe_id = await db.scalar(
         select(BoMLine.recipe_id).where(
             BoMLine.id == line_id, BoMLine.organization_id == org_id

@@ -1,13 +1,8 @@
 """Photos and files filed under a production run.
 
-A batch is documented with what was seen while it was made — a photo of the
-filled jars, a thermometer reading, a supplier's certificate for an
-ingredient. They are filed under the run, not under the record its output
-went into: a record is consumed, split and moved, a run stays.
-
-The limits are the ones an attachment on a product has (ten megabytes, the
-attachment types, the bytes checked against the declared type), and each
-file filed or removed is an entry in the run's journal, as on a product.
+Files are filed under the run, not under its output record: a record is
+consumed, split and moved, a run stays. The limits are those of a product's
+attachment, and each file filed or removed is an entry in the run's journal.
 """
 
 from __future__ import annotations
@@ -38,7 +33,7 @@ logger = get_logger(__name__)
 #: The folder under the organization's storage the files go to.
 STORAGE_FOLDER = 'maker'
 
-#: What a product's attachment may be, and as large.
+#: The same limits as a product's attachment.
 ATTACHMENT_POLICY = UploadPolicy(
     max_bytes=10 * 1024 * 1024,
     content_types=ATTACHMENT_CONTENT_TYPES,

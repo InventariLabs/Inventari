@@ -1,19 +1,15 @@
 """Taking a completed production run back.
 
-A completed run stays as it was — its lines, its cost and its number are the
-record of what happened — and the way back from a mistake is the entry beside
-it that undoes the stock, the same way a receipt or an issue is undone by the
-correction the warehouse writes for it. A run typed as 20 instead of 2 took
-ten times its ingredients out of stock; by hand, putting them back is one
-correction per ingredient and shelf by someone who knows where each came from.
+A completed run stays as the record of what happened; the way back from a
+mistake is an entry beside it that undoes the stock, as a warehouse correction
+undoes a receipt.
 
-What the run took is read back from the movements it wrote: one per shelf,
-batch, owner and date it drew on, so each ingredient returns to the record it
-left, with its batch and its expiry. The output comes off the record the run
-opened for it, at the value that run put into it — the layer the run or its
-portion opened, never the product's oldest layer, which may hold the cost of
-an earlier run. Every movement of the reversal names the run, so the run's own
-moves list and the moves register show the way out and the way back together.
+What the run took is read back from the movements it wrote (one per shelf,
+batch, owner and date), so each ingredient returns to the record it left. The
+output comes off the record the run opened for it, at the value the run put
+into it: the layer the run or its portion opened, never the product's oldest,
+which may hold the cost of an earlier run. Every movement of the reversal names
+the run.
 """
 
 from __future__ import annotations
@@ -51,14 +47,12 @@ async def reverse_production(
 ) -> ProductionOrder:
     """Put back what a completed run consumed and take off what it made.
 
-    Refused for a run that is not completed, and for a run whose output has
-    been used or taken off stock: less than the run made stands to take back,
-    and taking other stock in its place would hide the use. Moving the output
-    between places is not a use — the reversal takes it off the shelf it stands
-    on.
+    Refused for a run that is not completed, and for one whose output has been
+    used or taken off stock: taking other stock in its place would hide the
+    use. Moving the output between places is not a use.
 
-    Nothing commits here; the request owns the transaction, so a refusal
-    halfway leaves the run and the stock as they were.
+    Does not commit; the request owns the transaction, so a refusal halfway
+    leaves the run and the stock as they were.
     """
     order = (
         await db.execute(
@@ -79,8 +73,7 @@ async def reverse_production(
             'production_reverse_not_completed',
             status=order.status,
         )
-    # The reversal posts today, so today's period is the one that has to be
-    # open — the same guard every stock-writing path asks first.
+    # The reversal posts today, so today's period has to be open.
     await core_api.periods.check_not_closed_async(
         db,
         organization_id,
@@ -114,8 +107,8 @@ async def _lock_the_run_cards(
 ) -> list[StockMoveDTO]:
     """The run's movements, with every card they touch locked, sorted.
 
-    The discipline the run itself follows on the way in: every card the
-    reversal writes is locked before its first write.
+    Every card the reversal writes is locked before its first write, as the run
+    locks them on the way in.
     """
     moves = await core_api.stock_moves.list_by_reference_async(
         db, organization_id, _REFERENCE_TYPE, order.id, limit=10_000
@@ -141,8 +134,7 @@ async def put_ingredients_back(
 ) -> None:
     """Return every draw of the run to the shelf, batch and date it came from.
 
-    Read back from the movements the run wrote. Used by the way back from a
-    completed run and by cancelling a run that never finished.
+    For taking back a completed run and for cancelling one that never finished.
     """
     if moves is None:
         moves = await _lock_the_run_cards(db, organization_id, order)
@@ -159,10 +151,9 @@ def still_out(
 ) -> list[StockMoveDTO]:
     """The run's draws of its ingredients, less what it has put back since.
 
-    A run in progress that used less than it took gives the rest back when it
-    finishes (:func:`give_back`): that return is a move onto the shelf it came
-    from, and the draw it answers is out only for what is left of it. Matched
-    by product, shelf, batch and owner.
+    A run that used less than it took gives the rest back when it finishes
+    (:func:`give_back`), a move onto the shelf it came from. A draw is out only
+    for what is left of it, matched by product, shelf, batch and owner.
     """
     back: dict[tuple[UUID, UUID | None, UUID | None, UUID | None], Decimal] = {}
     for move in moves:
@@ -206,9 +197,9 @@ async def give_back(
 ) -> Decimal:
     """Return *qty* of an ingredient the run took to the records it came from.
 
-    The latest draw first, each part to the shelf, batch and date it left,
-    at what it cost the run. The caller holds the locks. Answers the value
-    that went back to the books.
+    The latest draw first, each part to the shelf, batch and date it left, at
+    what it cost the run. The caller holds the locks. Answers the value that
+    went back to the books.
     """
     moves = await core_api.stock_moves.list_by_reference_async(
         db, organization_id, _REFERENCE_TYPE, order.id, limit=10_000
@@ -245,12 +236,9 @@ async def _take_the_outputs_off(
 ) -> None:
     """Take everything the run put on the shelf off again.
 
-    A run filled in portions opened a record per portion; each comes off its
-    own. A run completed in one step has the one record it opened.
-
-    Every record is checked before any comes off: portions share the batch
-    they were filed under, and taking the first one off is a departure from
-    that batch that the next one must not read as stock having left it.
+    A run filled in portions opened a record per portion. Every record is
+    checked before any comes off: portions may share a batch, and taking the
+    first off is a departure the next must not read as stock having left it.
     """
     history = _history(order)
     portions = (
@@ -313,9 +301,8 @@ async def _check_the_output_is_there(
 ) -> None:
     """Refuse the reversal when the run's output has been used or is gone.
 
-    The record may stand on another shelf than the one the run put it on:
-    moving it is not a use. A movement off the shelves since it was made — a
-    draw, an issue, a stock take taking it down — refuses the reversal even
+    Moving the record to another shelf is not a use. Any other movement off the
+    shelves since it was made (a draw, an issue, a stock take) refuses, even
     when later stock replenished the record.
     """
     produced = (
@@ -351,14 +338,11 @@ async def _take_the_output_off(
 ) -> None:
     """Take a quantity of the run's output off the record the run opened for it.
 
-    The output leaves the shelf the record stands on now: moving the record
-    between places carries the goods with it, and the reversal takes them off
-    where they are.
+    It leaves the shelf the record stands on now, not the one the run used.
 
-    *layer_id* is the cost layer that record's goods came in on — the run's
-    own, or the portion's — so the books give up what the run put in and not
-    the product's oldest layer, which may belong to an earlier, differently
-    priced run.
+    *layer_id* is the cost layer the goods came in on, the run's or the
+    portion's, so the books give up what the run put in and not the product's
+    oldest layer.
     """
     produced = (
         await core_api.items.get_for_update_async(db, organization_id, item_id)
@@ -373,8 +357,6 @@ async def _take_the_output_off(
         order.output_template_id,
         made,
         from_location_id=produced.location_id,
-        # The batch the run put the output into: the movement says the same
-        # batch the record it takes from is in.
         lot_id=produced.lot_id,
         require_active_lot=False,
         reference_type=_REFERENCE_TYPE,
@@ -458,12 +440,10 @@ async def _put_the_ingredient_back(
 ) -> None:
     """Return one draw of the run to the shelf, batch and date it came from.
 
-    The record it left is still there, at what the run left of it — on the
-    shelf, or in the Consumed place when the run used it up, from where
-    the goods return it to the shelf — unless somebody removed it since;
-    then the goods come back as a record of their own with the same batch
-    and date. A batch the run took from may
-    have been put on hold since — the goods still go back into it, held.
+    The record it left is on the shelf, or in the Consumed place when the run
+    used it up; if somebody removed it since, the goods come back as a new
+    record with the same batch and date. A batch put on hold since still takes
+    its goods back.
     """
     shelf = move.from_location_id
     if shelf is None:
@@ -520,8 +500,7 @@ async def _put_the_ingredient_back(
         created_by=user.id,
         records=posts,
     )
-    # Back at what it cost the run when it left, not at whatever the newest
-    # layer of the product says today.
+    # At what it cost the run when it left, not at the newest layer's rate.
     await core_api.valuation.record_receipt_async(
         db,
         organization_id,

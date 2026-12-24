@@ -1,21 +1,19 @@
 """A production run that starts from the ingredients put in.
 
-A cook buys, cooks and only then sees how much came out: the recipe's yield is
-a guess, what went into the pot is not. Such a run states the quantity of
-every ingredient of its recipe, and its output (``planned_qty``) is the
-estimate of what they give, worked out one of two ways:
+A cook buys, cooks and only then sees how much came out. Such a run states the
+quantity of every ingredient of its recipe, and its output (``planned_qty``) is
+an estimate, worked out one of two ways:
 
-- ``WEIGHT`` — the weight put in over the weight one batch takes, times the
+- ``WEIGHT``: the weight put in over the weight one batch takes, times the
   batch's yield;
-- ``LIMITING`` — the ingredient with the fewest batches' worth, times the
+- ``LIMITING``: the ingredient with the fewest batches' worth, times the
   batch's yield.
 
 What went in is kept on the order (:class:`StatedIngredient`) and is what the
-run consumes. Every reader of a run's needs — the shortage check, the plan,
-the batch choice, the cost preview — reads it as a *formula* of its own
-(:func:`entered_formula`): a recipe whose lines are the stated quantities and
-whose yield is the estimate, so exploding it at the planned quantity gives
-exactly what was stated.
+run consumes. Every reader of a run's needs reads it as a *formula* of its own
+(:func:`entered_formula`): lines at the stated quantities and a yield equal to
+the estimate, so exploding it at the planned quantity gives exactly what was
+stated.
 """
 
 from __future__ import annotations
@@ -70,12 +68,11 @@ YIELD_RUNS = 10
 class StatedIngredient:
     """One ingredient of a run as stated, kept on the order.
 
-    ``qty`` in ``uom_id`` is what the person wrote; ``line_qty`` is the same
-    in the recipe line's unit (``line_uom_id``, ``unit``), which is what the
-    run consumes. ``batch_qty`` is what one batch of the recipe took of it,
-    yield loss included, and ``make_fresh`` the line's own flag. On a line that
-    stands for a class, ``group`` names the class and ``fills`` the line's own
-    product when another product (``template_id``) filled it.
+    ``qty`` in ``uom_id`` is what the person wrote; ``line_qty`` is the same in
+    the recipe line's unit (``line_uom_id``, ``unit``), which the run consumes.
+    ``batch_qty`` is what one batch of the recipe took, yield loss included. On
+    a line that stands for a class, ``group`` names the class and ``fills`` the
+    line's own product when another (``template_id``) filled it.
     """
 
     template_id: str
@@ -95,7 +92,7 @@ class StatedIngredient:
 
     @property
     def line_product(self) -> UUID:
-        """The recipe line's own product, which names the line."""
+        """The recipe line's own product, which identifies the line."""
         return UUID(self.fills) if self.fills else self.template
 
 
@@ -166,8 +163,8 @@ def entered_formula(order: ProductionOrder) -> MakerRecipe | None:
     """What a run from ingredients takes, as a formula; None for any other run.
 
     Its yield is the run's planned quantity, so an explosion at that quantity
-    takes the stated quantities and nothing scaled from the recipe. The
-    formula carries the order's id, so a page of runs can explode many at once.
+    takes exactly what was stated. The formula carries the order's id, so a page
+    of runs can explode many at once.
     """
     if not order.ingredient_inputs:
         return None
@@ -191,7 +188,7 @@ class _Converter:
     ) -> Decimal | None:
         """*qty* in unit *to_id*, or None when nothing converts it.
 
-        Units of one category convert directly; others through what the
+        Units of one category convert directly, others through what the
         product's card says one stock unit weighs or holds.
         """
         if from_id == to_id:
@@ -234,7 +231,7 @@ async def _recipe_lines(
 
 
 def _on_unit_step(qty: Decimal, uom: UomDTO | None) -> Decimal:
-    """*qty* rounded up to *uom*'s step: what one batch is taken as."""
+    """*qty* rounded up to *uom*'s step."""
     return quantise(qty, 4) if uom is None else core_api.uoms.round_up(qty, uom)
 
 
@@ -247,7 +244,7 @@ def _finer_than_stock(
     """The ingredients stated in a quantity their stock unit cannot take.
 
     Half an onion cannot leave a stock counted in whole ones: the run would be
-    saved and then refused when it takes its ingredients.
+    saved and then refused at completion.
     """
     put_in = {each.line_product: Decimal(each.line_qty) for each in stated}
     finer: list[str] = []
@@ -305,10 +302,10 @@ async def _given_per_line(
 ) -> tuple[dict[UUID, IngredientInput], dict[UUID, ProductTemplateDTO]]:
     """What each line was given, by the line's own product, and who stood in.
 
-    Inputs name every line exactly once: a quantity for something the recipe
-    does not take, or a line nothing is said about, is refused rather than
-    read as zero. A product may stand in only for a line that is a class; it
-    may stand in for several, and be another line's own product too.
+    Inputs name every line exactly once: a product the recipe does not take, or
+    a line left out, is refused, not read as zero. A product may stand in only
+    for a line that is a class, for several of them, and may be another line's
+    own product too.
     """
     given: dict[UUID, IngredientInput] = {}
     standing: dict[UUID, ProductTemplateDTO] = {}
@@ -365,9 +362,8 @@ async def _stated_in_line_units(
     """Each line's stated quantity in its own unit, the lines left unread, and
     the products that stood in for a class.
 
-    Without *inputs* every line takes one batch of its own product. A product
-    that stands in must be taken in the line's unit, or the run could not
-    take it off its shelf.
+    Without *inputs* every line takes one batch of its own product. A stand-in
+    must convert to the line's unit, or the run could not take it off its shelf.
     """
     given, standing = await _given_per_line(
         db, organization_id, output_template_id, lines, inputs
@@ -420,8 +416,8 @@ def class_split(
     """Each class's share of the classes' weight, in the recipe and put in.
 
     *rows* are (class, product, grams one batch of the recipe takes, grams
-    put in). A class nothing weighs leaves no split to read: the shares of the
-    others would add up to a whole they are not.
+    put in). If any class cannot be weighed there is no split: the shares of the
+    others would add up to a false whole.
     """
     rows = list(rows)
     if not rows or any(recipe_g is None for _c, _p, recipe_g, _g in rows):
@@ -459,8 +455,8 @@ def _weights_in_output_unit(
 ) -> list[Decimal] | None:
     """Each line's quantity in the output's own unit, in order.
 
-    Null when the output or any line put in has no weight — a recipe counted
-    in pieces gives no such bound. A line put in as 0 weighs nothing.
+    None when the output or any line put in has no weight. A line put in as 0
+    weighs nothing.
     """
     per_output = units.grams(Decimal('1'), output.uom_id if output else None, output)
     if per_output is None or per_output <= 0:
@@ -485,8 +481,7 @@ def _put_in_in_output_unit(
     """The most a run can give from *lines*, in the output's own unit.
 
     *lines* are each ingredient's quantity, its unit, and the product it is
-    counted in. Null when the output or a line put in has no weight — a
-    recipe counted in pieces gives no such bound.
+    counted in. None when the output or a line put in has no weight.
     """
     weights = _weights_in_output_unit(units, output, lines)
     return quantise(sum(weights, Decimal('0')), 4) if weights is not None else None
@@ -638,8 +633,8 @@ async def estimate(
     exact = recipe.batch_yield_qty * batches
     if exact > _QTY_MAX:
         raise ServiceRejectionError('production_estimate_too_large')
-    # On the output's step, since that is what can be put on the shelf: the
-    # nearest one, and one step rather than nothing for a small batch.
+    # On the output's step, since that is what can be shelved: the nearest one,
+    # and one step rather than nothing for a small batch.
     planned = core_api.uoms.quantize(exact, output_uom) or core_api.uoms.round_up(
         exact, output_uom
     )
@@ -684,11 +679,8 @@ async def stated_from_base(
 ) -> IngredientRunInput:
     """Every ingredient of *recipe*, scaled so *template_id* is *qty* of it.
 
-    A trade's calculator knows one quantity — the kilograms of meat, the flour
-    in the bowl — and the recipe says the rest. The run that follows is sized
-    by its ingredients (``LIMITING``: the base is the line that sets the size,
-    the others follow it), so it is refused on the same grounds as a run
-    stated by hand.
+    The run that follows is sized by its ingredients (``LIMITING``: the base
+    sets the size), so it is refused on the same grounds as a run stated by hand.
     """
     lines = await _recipe_lines(db, organization_id, recipe)
     base = next(
@@ -775,20 +767,19 @@ async def consumption(
 ) -> tuple[list[tuple[UUID, Decimal, str]], list[Decimal]]:
     """What a run from ingredients takes, and the standard beside each line.
 
-    The first list is the flat list the draw follows: the stated quantities,
-    a made ingredient taken from its stock first and the rest made through its
-    recipe, as for any run. The second is, line by line, what the recipe would
-    have taken for *output_qty* of output: each ingredient's batch quantity
-    times that output's batches, split as the stated one was. An ingredient
-    put in as 0 is a line that consumes nothing beside its standard.
+    The first list is what the draw follows: the stated quantities, a made
+    ingredient taken from its stock first and the rest made through its recipe.
+    The second is, line by line, what the recipe would have taken for
+    *output_qty* of output, split as the stated quantity was. An ingredient put
+    in as 0 is a line that consumes nothing beside its standard.
     """
     assert order.estimate_yield_qty is not None
     batches = output_qty / order.estimate_yield_qty
     flat: list[tuple[UUID, Decimal, str]] = []
     standards: list[Decimal] = []
     stated = stated_of(order)
-    # What went in first, so the shelf an intermediate is split over is spent
-    # on it and not on a standard nothing is drawn for.
+    # What went in comes first, so the shelf is not spent on a standard nothing
+    # is drawn for.
     for each in sorted(stated, key=lambda row: Decimal(row.line_qty) <= 0):
         put_in = Decimal(each.line_qty)
         standard = Decimal(each.batch_qty) * batches
@@ -825,10 +816,10 @@ def _moved_per_line(
     """How far each line of *stated* moves, in its own unit; None for a line
     that stays as the person wrote it.
 
-    A closing states once what a product used, so a product that filled
-    several lines shares the difference between them as it was put into them —
-    or, with none put in, as the recipe takes it. Each share but the last is on
-    the stock unit's step, and the last is what is left.
+    A closing states once what a product used, so a product that filled several
+    lines shares the difference between them as it was put into them, or, with
+    none put in, as the recipe takes it. Each share but the last is on the stock
+    unit's step; the last is what is left.
     """
     moved: list[Decimal | None] = [None] * len(stated)
     for product, (taken, used) in changed.items():
@@ -869,14 +860,12 @@ async def restate(
 ) -> None:
     """Keep what went into a run from ingredients in step with what it used.
 
-    *changed* maps an ingredient to what the run took of it and what it
-    really used, in its stock unit. The stated lines of such an ingredient
-    move by the difference between them (:func:`_moved_per_line`), each in its
-    own unit, and the batches put in are estimated again by the run's method, so the yield and the loss the
-    closed run reads are measured against what really went in. The planned
-    quantity stays the estimate the run was planned with. A run planned by
-    its output, or a statement nothing can estimate any more, is left as it
-    is.
+    *changed* maps an ingredient to what the run took of it and what it really
+    used, in its stock unit. Its stated lines move by the difference
+    (:func:`_moved_per_line`) and the batches put in are estimated again, so the
+    closed run's yield and loss are measured against what really went in.
+    ``planned_qty`` stays the estimate the run was planned with. A run planned
+    by its output, or a statement nothing can estimate any more, is left as is.
     """
     stated = stated_of(order)
     if (
@@ -1001,9 +990,8 @@ async def run_read(
     ingredients = (
         await _ingredient_reads(db, organization_id, [order], only_put_in=False)
     )[order.id]
-    # What each line gave, in the output's own unit, so a closing that states
-    # less of an ingredient than the run took measures the output against what
-    # really went in rather than against the run's first figure.
+    # What each line gave, in the output's unit, so a closing that states less
+    # of an ingredient measures the output against what really went in.
     units = await labelling.units_async(db, organization_id)
     templates = await core_api.product_templates.get_many_async(
         db,
@@ -1037,8 +1025,8 @@ async def run_read(
     if order.actual_qty is None:
         return read
     # Against what these ingredients give at the recipe's yield. ``planned_qty``
-    # is that figure on the output's step, so measured against it a counted
-    # output would hide up to a piece of loss in the rounding.
+    # is that figure rounded to the output's step, which on a counted output
+    # would hide up to a piece of loss.
     given = batches * order.estimate_yield_qty
     lost = (given - order.actual_qty) / given
     return read.model_copy(
@@ -1059,7 +1047,7 @@ async def recipe_yields(
 
     Only runs started from what went in are measurements: a run planned by its
     output consumes the formula's own quantities, so its yield would hand the
-    recipe its guess back. Reversed and cancelled runs are not counted.
+    recipe its guess back.
     """
     recipe = await recipe_service.get_recipe(db, organization_id, recipe_id)
     if recipe is None:

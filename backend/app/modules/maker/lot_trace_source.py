@@ -1,10 +1,9 @@
 """Name a production run in a batch's trace, and let the trace follow it.
 
-A run posts the ingredients it consumed and the batch it made under
-``reference_type='maker_production'`` and the order's id. For a recall the run
-is a hop: the flour that went into it is now in the bread it made, and the
-bread's customers are the flour's customers too. So the source says it
-``transforms``, and Core's trace follows each batch that came in under the run.
+A run posts what it consumed and the batch it made under
+``reference_type='maker_production'`` and the order's id. For a recall the
+flour's customers include the bread's, so the source says it ``transforms``
+and Core's trace follows each batch the run made.
 """
 
 from __future__ import annotations
@@ -41,8 +40,7 @@ class ProductionLotTraceSource(LotTraceSource):
                 )
             )
         ).all()
-        # A run from before runs were numbered has no number to print; the
-        # trace still lists it, as a production run on its date.
+        # A run without a number is still listed, as a production run on its date.
         return {
             order_id: LotTraceReferenceDTO(label=number) for order_id, number in rows
         }

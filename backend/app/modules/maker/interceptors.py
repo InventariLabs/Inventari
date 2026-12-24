@@ -12,11 +12,9 @@ from app.i18n.service import get_current_lang, get_error_message
 class ProductionOrderStorageGuard(StorageInterceptor):
     """Veto deletion of storage locations used by production orders.
 
-       ``ProductionOrder.output_storage_location_id`` and
-       ``ProductionOrderLine.source_storage_location_id`` are RESTRICT FKs,
-       so deleting such a location fails at the database level with a raw
-       constraint violation. Guard it here so the API answers with a domain
-    error instead of a misleading "stock movements" message.
+    The location columns on orders and order lines are RESTRICT FKs, so the
+    database would refuse the deletion with a raw constraint violation; this
+    answers with a domain error instead.
     """
 
     priority = 40

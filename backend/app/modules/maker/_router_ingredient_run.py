@@ -27,9 +27,9 @@ async def estimate_run(
 ) -> EstimateRead:
     """What the ingredients put in would give, and how that was reached.
 
-    Read-only. Without ``ingredients`` it answers for one batch of the recipe,
-    which is where the form starts. An estimate that cannot be given is not
-    refused here: ``problem`` and the ingredients named with it say why.
+    Read-only. Without ``ingredients`` it answers for one batch of the recipe.
+    An estimate that cannot be given is not refused: ``problem`` and the
+    ingredients named with it say why.
     """
     return await production_service.estimate_run(db, org_id, data)
 

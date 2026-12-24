@@ -1,4 +1,4 @@
-"""Maker module — Recipes, Bill of Materials, Production Orders and Order Lines."""
+"""Maker module: recipes, bills of materials, production orders and their lines."""
 
 from __future__ import annotations
 
@@ -31,12 +31,10 @@ if TYPE_CHECKING:
 
 
 class MakerRecipe(Base):
-    """A production recipe describing how to manufacture a product.
+    """How to make a product.
 
-    A template may have multiple recipes (variants), but at most one
-    ``is_default`` (enforced by a partial unique index).  The default recipe
-    is used by ``explode`` and ``POST /production/orders`` when no explicit
-    recipe is specified.
+    A template may have several recipes (variants), at most one of them
+    ``is_default``: the one used where no recipe is named.
     """
 
     __tablename__ = 'maker_recipes'
@@ -48,7 +46,6 @@ class MakerRecipe(Base):
             name='uq_recipe_org_template_name',
         ),
         Index('ix_recipe_org_template', 'organization_id', 'output_template_id'),
-        # Partial unique index: at most one default recipe per (org, template).
         Index(
             'uq_recipe_default_per_template',
             'organization_id',
@@ -91,8 +88,8 @@ class MakerRecipe(Base):
         ForeignKey('uoms.id'),
         nullable=True,
     )
-    #: One object per step (``{text, minutes}``). A bare sentence saved
-    #: before steps carried durations was normalised to ``minutes: null``.
+    #: One object per step (``{text, minutes}``); ``minutes`` null when the step
+    #: carries no duration.
     process_steps: Mapped[list[dict[str, Any]] | None] = mapped_column(
         JSONB, nullable=True
     )
@@ -105,33 +102,31 @@ class MakerRecipe(Base):
         nullable=False,
         default=False,
     )
-    #: How a run started from its ingredients estimates its output unless the
-    #: person picks the other way: ``WEIGHT`` or ``LIMITING``. NULL until a
-    #: run of this recipe was started that way.
+    #: How a run started from its ingredients estimates its output by default:
+    #: ``WEIGHT`` or ``LIMITING``. NULL until a run of this recipe was started
+    #: that way.
     estimate_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    #: What a run closed with another quantity of an ingredient than the
+    #: What closing a run with another quantity of an ingredient than the
     #: formula's does: ``ALLOW`` takes it, ``WARN`` takes it after the person
     #: confirmed the differences named, ``BLOCK`` refuses it.
     consumption_rule: Mapped[str] = mapped_column(
         String(8), nullable=False, default='WARN', server_default='WARN'
     )
-    #: The processing loss a batch is expected to have, in percent of the
-    #: weight put in: what smoking, drying or baking takes away. While it is
-    #: stated, ``batch_yield_qty`` follows from it — the batch's weight less
-    #: this share, in the output's unit (``processing_loss``). NULL: the
-    #: recipe states its yield instead, or makes what goes in.
+    #: The processing loss a batch is expected to have, in percent of the weight
+    #: put in. While it is stated, ``batch_yield_qty`` follows from it
+    #: (``processing_loss``). NULL: the recipe states its yield, or makes what
+    #: goes in.
     expected_loss_pct: Mapped[Decimal | None] = mapped_column(
         Numeric(5, 2), nullable=True
     )
-    #: Whether somebody gave ``batch_yield_qty``: typed it, or took it from a
-    #: kitchen recipe's servings or the runs' average. A recipe saved without
-    #: one makes what its batch weighs, and follows its ingredients until a
-    #: yield is given or a loss stated (``processing_loss``).
+    #: Whether somebody gave ``batch_yield_qty`` (typed it, or took it from a
+    #: kitchen recipe's servings or the runs' average). A recipe without one
+    #: makes what its batch weighs and follows its ingredients.
     yield_stated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default='true'
     )
-    # Plain UUID — NOT a FK. The culinary recipe may be disabled or absent
-    # (module boundary).  This is a soft, audit-only reference.
+    # Not a foreign key: the recipes module may be disabled or absent. Kept for
+    # audit only.
     source_recipe_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     source_snapshot_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
@@ -192,13 +187,10 @@ class MakerRecipeCostLine(Base):
 class BoMLine(Base):
     """One ingredient in a recipe's Bill of Materials.
 
-    ``recipe_id`` links the line to its :class:`MakerRecipe`.
     ``parent_template_id`` is a denormalised copy of
-    ``recipe.output_template_id``. The
-    invariant ``parent_template_id == recipe.output_template_id`` is
-    enforced at the application level (``bom_service._validate_line_parent``
-    in every line write path — ``add_line`` and ``bom_tree.move_line``;
-    covered by the 0a integration tests).
+    ``recipe.output_template_id``. The database does not enforce that they are
+    equal: a line write takes the parent from its recipe or checks the pair with
+    ``bom_service._validate_line_parent``.
     """
 
     __tablename__ = 'maker_bom_lines'
@@ -256,20 +248,19 @@ class BoMLine(Base):
         nullable=False,
         default=Decimal('0'),
     )
-    #: An ingredient that has a recipe of its own is taken from its own stock
-    #: first and made only for what the stock does not cover. A line marked
-    #: fresh is always made through its recipe and never taken from stock —
-    #: the dough that must be mixed on the day. Meaningless on a line whose
-    #: ingredient has no recipe.
+    #: An ingredient with a recipe of its own is taken from its stock first and
+    #: made only for what the stock does not cover. A line marked fresh is
+    #: always made and never taken from stock (dough mixed on the day).
+    #: Meaningless when the ingredient has no recipe.
     make_fresh: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
         default=False,
         server_default='false',
     )
-    #: The class the line stands for ("Meat class I"): its product is the
-    #: usual one, and a run started from its ingredients may fill the line
-    #: with any other product. NULL: the line takes its own product.
+    #: The class the line stands for ("Meat class I"): a run started from its
+    #: ingredients may fill the line with any other product than its usual one.
+    #: NULL: the line takes its own product.
     group_name: Mapped[str | None] = mapped_column(String(60), nullable=True)
     notes: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(
@@ -318,11 +309,8 @@ class ProductionOrder(Base):
         ForeignKey('organizations.id', ondelete='CASCADE'),
         nullable=False,
     )
-    # Human-facing run number ("PR/2026/0001"), unique per organization.
-    # A run identified by eight UUID characters told two runs on the same
-    # product apart the way a machine reads, not a person. Assigned at
-    # creation; legacy rows keep NULL (the interface falls back to the old
-    # short-UUID display for them).
+    # Human-facing run number ("PR/2026/0001"), assigned at creation. NULL on
+    # legacy rows, which the interface shows by their short UUID.
     number: Mapped[str | None] = mapped_column(String(32), nullable=True)
     output_template_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('product_templates.id'),
@@ -345,8 +333,7 @@ class ProductionOrder(Base):
         ForeignKey('storage_locations.id'),
         nullable=False,
     )
-    #: The name the API and the contract DTOs give this column: a client
-    #: meets a location, the table keeps its storage_location spelling.
+    #: The name the API and the contract DTOs give this column.
     output_location_id: Mapped[uuid.UUID] = synonym('output_storage_location_id')
     status: Mapped[str] = mapped_column(
         String(16),
@@ -354,36 +341,31 @@ class ProductionOrder(Base):
         default='DRAFT',
     )
     total_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
-    #: What the formula predicted this run would cost, read when it closed —
-    #: the figure the actual cost is measured against. NULL on runs that
-    #: closed before the estimate was kept.
+    #: What the formula predicted this run would cost, read when it closed. NULL
+    #: on runs closed before the estimate was kept.
     estimated_total_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
-    # financial result snapshot at completion — self-contained per
-    # order (survives recipe edits/deletes). Legacy orders (recipe_id=None)
-    # keep NULL values; the FE renders "—". Six places, like the cost layers
-    # it divides: a gram's fraction of a grosz is a real rate.
+    # The financial result as of completion, kept so that it survives recipe
+    # edits and deletes. NULL without a recipe. Six places, like the cost layers
+    # it divides.
     unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(
         Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
     )
-    #: The recipe's sale price at completion. Four places, like the unit cost
-    #: it is subtracted from: a product kept in grams earns a fraction of a
-    #: grosz a gram, so two places stored 0.001 as 0.00.
+    #: The recipe's sale price at completion. Four places: a product kept in
+    #: grams may sell at 0.001 a gram.
     reference_price_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
-    # reference_price − unit_cost (per unit of output) — NULL when the recipe
-    # had no reference price at completion. Four places, like the cost it is
-    # measured against: a gram of output can earn a fraction of a grosz.
+    # reference_price − unit_cost per unit of output; NULL when the recipe had no
+    # reference price. Four places, for the same reason.
     result_per_unit: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
-    # result_per_unit × recipe.batch_yield_qty (per produced batch).
+    # result_per_unit × recipe.batch_yield_qty.
     result_per_batch: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     production_date: Mapped[date | None] = mapped_column(Date())
     notes: Mapped[str | None] = mapped_column(String(500))
-    # The batch the run's output goes into, as the person named it. NULL
-    # puts the output on the shelf without a batch, as runs always did. A
-    # named batch is what lets a recall of an ingredient follow the run to
-    # the goods it made and on to their customers.
+    # The output's batch as the person named it, else the name the run made up.
+    # Every run's output is a batch, so that a recall of an ingredient can
+    # follow the run to the goods it made.
     output_lot_name: Mapped[str | None] = mapped_column(String(100))
-    #: The batch the output went into, set when the run completes: the one
-    #: named above, or the one the run named for itself when nobody did.
+    #: The batch the output went into, the first one for a run filled in
+    #: portions.
     output_lot_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('stock_lots.id', ondelete='SET NULL'),
         nullable=True,
@@ -407,21 +389,18 @@ class ProductionOrder(Base):
         ForeignKey('items.id', ondelete='SET NULL'),
         nullable=True,
     )
-    #: The cost layer the run's output opened, when it was completed in one
-    #: step: what the goods put on the shelf are worth. Undoing the run takes
-    #: them off at that layer, not at whichever layer of the product is
-    #: oldest — those differ as soon as the product was made more than once
-    #: at different costs. NULL on a run filled in portions (each portion
-    #: keeps its own layer) and on runs that closed before it was kept.
+    #: The cost layer the run's output opened, when it was completed in one step.
+    #: Undoing the run takes the goods off at this layer, not at the product's
+    #: oldest: the two differ once the product was made at different costs. NULL
+    #: on a run filled in portions (each portion keeps its own layer) and on runs
+    #: closed before it was kept.
     output_layer_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('stock_valuation_layers.id', ondelete='SET NULL'),
         nullable=True,
     )
-    # Whether the planned consumption already exceeded stock at creation —
-    # recomputed when a draft's planned_qty changes. The refusal dialog used
-    # to invent history ("ran out since the draft was created") for an order
-    # that was never satisfiable; with the fact recorded at birth the
-    # sentence tells that case from a real shortage.
+    # Whether the planned consumption already exceeded stock at creation,
+    # recomputed when a draft's planned_qty changes. The refusal tells such a
+    # run from one whose stock ran out since.
     short_at_create: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
@@ -430,69 +409,60 @@ class ProductionOrder(Base):
     )
 
     #: The four columns of a run started from its ingredients, NULL on a run
-    #: planned by its output. How its output was estimated (``WEIGHT`` or
-    #: ``LIMITING``); how many batches' worth went in; what one batch of the
-    #: formula gave when it was estimated, so that ``planned_qty`` is that
-    #: many batches of it, on the output unit's step; and what went in, one
-    #: object per formula line (``ingredient_run.StatedIngredient``) — what
-    #: the run consumes.
+    #: planned by its output: how the output was estimated (``WEIGHT`` or
+    #: ``LIMITING``); how many batches' worth went in; what one batch gave when it
+    #: was estimated, so that ``planned_qty`` is that many batches of it on the
+    #: output unit's step; and what went in, which is what the run consumes, one
+    #: object per formula line (``ingredient_run.StatedIngredient``).
     estimate_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
     batches_put_in: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     estimate_yield_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
     ingredient_inputs: Mapped[list[dict[str, Any]] | None] = mapped_column(
         JSONB, nullable=True
     )
-    #: The day the run was started, when it was started before it was
-    #: finished: its ingredients left the records that day. NULL on a run
-    #: that was completed in one step.
+    #: The day the run was started and its ingredients left the records. NULL on
+    #: a run completed in one step.
     started_on: Mapped[date | None] = mapped_column(Date())
-    #: The day a draft was planned for, kept when the run closes on another
-    #: day (``production_date`` then holds the day it was made). NULL when the
-    #: run was made on its planned day, or never had one.
+    #: The day a draft was planned for, kept when the run closes on another day
+    #: (``production_date`` then holds the day it was made). NULL otherwise.
     planned_for: Mapped[date | None] = mapped_column(Date())
-    #: The moment the run was started, for the as-of valuation: the work in
-    #: progress is held from this instant until the run closes.
+    #: For the as-of valuation: work in progress is held from this instant until
+    #: the run closes.
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    #: What the ingredients taken at the start cost, in the organisation's
-    #: money — the work in progress the run holds until it finishes. Set
-    #: when the run starts and kept after, so the finish divides it by what
-    #: came out. NULL on a run completed in one step.
+    #: What the ingredients taken at the start cost, in the organization's money:
+    #: the run's work in progress until it finishes. Kept after, because the
+    #: finish divides it by what came out. NULL on a run completed in one step.
     material_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
-    #: The part of a closed run's cost that could not go on the shelf: the
-    #: run's output was sold or used before the run closed, and its cost left
-    #: with it. NULL on a run that was not filled in portions.
+    #: The part of a closed run's cost that could not go on the shelf, because
+    #: its output was sold or used before the run closed. NULL on a run not
+    #: filled in portions.
     unshelved_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     #: The formula's process steps as the run began, one object per step
-    #: (``{text, minutes, done_on}``). The steps are ticked on the run with
-    #: the day each was done; a copy, so a later edit of the formula does
-    #: not move a run that is under way.
+    #: (``{text, minutes, done_on}``). A copy, so that a later edit of the
+    #: formula does not move a run under way.
     steps: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
-    #: What the ingredients a closed run took weighed, and what its output
-    #: weighed, in grams; the processing loss is the difference. NULL when
-    #: something the run took or made has no weight, and on runs closed
-    #: before the weights were kept.
+    #: What a closed run's ingredients and its output weighed, in grams. NULL when
+    #: something it took or made has no weight, and on runs closed before the
+    #: weights were kept.
     weight_in_g: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     weight_out_g: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
-    #: The processing loss the recipe expected when the run closed, in
-    #: percent of the weight put in — the one the measured loss is read
-    #: beside. NULL when the recipe's batch could not be weighed.
+    #: The processing loss the recipe expected when the run closed, in percent of
+    #: the weight put in. NULL when its batch could not be weighed.
     expected_loss_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
-    #: The person marked the run as an especially good batch, one to make
-    #: again the same way.
+    #: Marked as an especially good batch, one to make again the same way.
     good_batch: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default='false'
     )
 
-    # ORM relationship (no schema column — FK is output_template_id).
-    # lazy='selectin' batches the load so list/detail avoid N+1.
+    # selectin batches the load, so that lists avoid N+1.
     output_template: Mapped[ProductTemplate] = relationship(lazy='selectin')
 
 
 class ProductionPortion(Base):
     """One portion of a run's output, put on the shelf before the run closes.
 
-    A vat bottled over three days is three portions of one run. Each has its
-    own day and batch; the run's actual quantity is their sum once it closes.
+    A vat bottled over three days is three portions of one run, each with its
+    own day and batch. The run's actual quantity is their sum once it closes.
     """
 
     __tablename__ = 'maker_production_portions'
@@ -508,7 +478,6 @@ class ProductionPortion(Base):
         nullable=False,
     )
     qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
-    #: The day the portion came out.
     made_on: Mapped[date] = mapped_column(Date(), nullable=False)
     lot_name: Mapped[str | None] = mapped_column(String(100))
     #: The record the portion opened on the shelf.
@@ -516,14 +485,13 @@ class ProductionPortion(Base):
         ForeignKey('items.id', ondelete='SET NULL'),
         nullable=True,
     )
-    #: What the portion was booked at per unit, so the closing portion can
-    #: carry the rest of the run's cost. Six places, like the layer it opens:
-    #: a portion's share of a kilogram priced in grams keeps its grosz.
+    #: What the portion was booked at per unit, so that the closing portion can
+    #: carry the rest of the run's cost. Six places, like the layer it opens.
     unit_cost: Mapped[Decimal | None] = mapped_column(
         Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
     )
-    #: The cost layer the portion opened: where the rest of the run's cost is
-    #: placed when the run closes with its whole output already on the shelf.
+    #: The cost layer the portion opened. The rest of the run's cost goes there
+    #: when the run closes with its whole output already on the shelf.
     layer_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('stock_valuation_layers.id', ondelete='SET NULL'),
         nullable=True,
@@ -540,11 +508,10 @@ class ProductionPortion(Base):
 
 
 class ProductionOrderLine(Base):
-    """Audit snapshot of consumption per child template at completion.
+    """What a run consumed of one ingredient, snapshotted at completion.
 
-    ``source_storage_location_id`` records the dominant source location
-    (where most of the quantity was consumed) — full cross-location
-    breakdown lives on ``stock_moves`` (reference_type='maker_production').
+    ``source_storage_location_id`` is where most of the quantity came from; the
+    full breakdown is in ``stock_moves`` (reference_type='maker_production').
     """
 
     __tablename__ = 'maker_production_order_lines'
@@ -565,40 +532,33 @@ class ProductionOrderLine(Base):
         ForeignKey('storage_locations.id'),
         nullable=True,
     )
-    #: The name the API and the contract DTOs give this column: a client
-    #: meets a location, the table keeps its storage_location spelling.
+    #: The name the API and the contract DTOs give this column.
     source_location_id: Mapped[uuid.UUID | None] = synonym('source_storage_location_id')
     unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(
         Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
     )
     cost_source: Mapped[str | None] = mapped_column(String(16))
-    #: The formula's standard quantity for this ingredient on the planned
-    #: run, and the estimated rate it was priced at when the run closed.
-    #: The plan the actual beside it is measured against.
+    #: The formula's standard quantity for this ingredient on the planned run,
+    #: and the estimated rate it was priced at when the run closed.
     estimated_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
     estimated_unit_cost_snapshot: Mapped[Decimal | None] = mapped_column(
         Numeric(PRICE_MAX_DIGITS, PRICE_SCALE)
     )
-    # The part of ``consumed_qty`` the records did not hold, in the same unit,
-    # on a run recorded after the fact: the goods were used, so the records
-    # were wrong, and the ingredient is due a count. NULL on a run that drew
-    # everything it consumed.
+    # The part of ``consumed_qty`` the records did not hold, in the same unit, on
+    # a run recorded after the fact: the ingredient is due a count. NULL when the
+    # run drew everything it consumed.
     shortfall_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
 
 
 class MakerIngredientPrice(Base):
     """A price typed once for an ingredient the records do not price.
 
-    A product made an hour ago has no cost layer and no supplier quote, so
-    every estimate that asks what the formula costs answers zero — a number
-    nobody can plan from. The price typed on the product is that
-    organisation's own fallback, one per product and never per formula: two
-    formulas that share an ingredient share what it costs.
+    The organization's own fallback for a product with no cost layer and no
+    supplier quote; the estimate asks it last. One per product, never per
+    formula: two formulas that share an ingredient share its price.
 
-    It is the last answer the estimate policy asks, after the layers (what
-    the stock actually cost) and a supplier's quote (a live offer). A
-    product can be a global catalogue row shared by every organisation, so
-    the price lives here rather than on ``product_templates``.
+    It is not on ``product_templates`` because a product can be a global
+    catalogue row shared by every organization.
     """
 
     __tablename__ = 'maker_ingredient_prices'
@@ -620,8 +580,8 @@ class MakerIngredientPrice(Base):
         ForeignKey('product_templates.id', ondelete='CASCADE'),
         nullable=False,
     )
-    #: Per stock unit, in the organization's money — the same unit the
-    #: layers and the supplier prices are held in.
+    #: Per stock unit, in the organization's money, like the layers and the
+    #: supplier prices.
     unit_price: Mapped[Decimal] = mapped_column(
         Numeric(PRICE_MAX_DIGITS, PRICE_SCALE), nullable=False
     )
@@ -641,12 +601,10 @@ class MakerIngredientPrice(Base):
 class MakerLabelFacts(Base):
     """What a product's label says of it, in one organization.
 
-    The name it goes under in an ingredient list (a legal food name, an INCI
-    name), the allergens it contains and the ones it may contain. A made
-    product's list and allergens are computed from its recipe out of these
-    facts on each ingredient (``labelling.py``). One row per product and
-    organization, for the reason the shelf lives are kept here: a product can
-    be a catalogue row shared by every organization.
+    A made product's ingredient list and allergens are computed from its recipe
+    out of these facts on each ingredient (``labelling.py``). One row per
+    product and organization, because a product can be a catalogue row shared by
+    every organization.
     """
 
     __tablename__ = 'maker_label_facts'
@@ -667,11 +625,11 @@ class MakerLabelFacts(Base):
         ForeignKey('product_templates.id', ondelete='CASCADE'),
         nullable=False,
     )
-    #: The name the product goes under in an ingredient list; None reads the
-    #: product's own name.
+    #: The product's name in an ingredient list (a legal food name, an INCI
+    #: name); None reads the product's own name.
     label_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    #: The allergen keys a person confirmed. None: nobody has checked yet,
-    #: which is not the same answer as an empty list (checked, none).
+    #: The allergen keys a person confirmed. None: nobody has checked, which is
+    #: not an empty list (checked, none).
     allergens: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     #: Allergens the product may carry by cross-contact ("may contain").
     may_contain: Mapped[list[str]] = mapped_column(
@@ -728,11 +686,7 @@ class ProductionAttachment(Base):
 
 
 class MakerModuleSettings(Base):
-    """Per-org behavioral settings for the maker module.
-
-    Establishes the ``<name>_module_settings`` pattern: org_id PK, typed
-    columns for known knobs.
-    """
+    """Per-organization settings of the maker module, one row each."""
 
     __tablename__ = 'maker_module_settings'
 
@@ -740,8 +694,8 @@ class MakerModuleSettings(Base):
         ForeignKey('organizations.id', ondelete='CASCADE'),
         primary_key=True,
     )
-    # A new organization reads production's result as a margin (sale price
-    # minus the cost to make); savings against a shop price is opted into.
+    # MARGIN is the sale price minus the cost to make; the other reading, savings
+    # against a shop price, is opted into.
     reference_direction: Mapped[str] = mapped_column(
         String(10),
         nullable=False,
@@ -766,10 +720,8 @@ class MakerModuleSettings(Base):
         default='WARN',
         server_default='WARN',
     )
-    #: What an hour of the organization's own work costs. A craft producer
-    #: prices a batch from the time the steps take, not from a lump sum
-    #: typed per batch, so a formula's labour is its steps' minutes at this
-    #: rate. Zero means nobody has named a rate, and labour costs nothing.
+    #: What an hour of the organization's own work costs. A formula's labour is
+    #: its steps' minutes at this rate. Zero means nobody has named a rate.
     labor_hourly_rate: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
         nullable=False,

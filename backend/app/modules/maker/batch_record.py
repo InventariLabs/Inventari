@@ -1,11 +1,8 @@
 """The batch record of a completed run: what was made, of what, by whom.
 
-One page a producer keeps or hands an inspector: the formula and its
-variant, the planned and the actual quantity, each ingredient with the
-batches and quantities taken, the costs, who planned and who closed the run
-and when, its notes and its files. The batches come from the movements the
-run wrote — each names the batch it took — so the record says what the
-shelves gave, not what the formula asked.
+The page a producer keeps or hands an inspector. The batches come from the
+movements the run wrote, so the record says what the shelves gave, not what
+the formula asked.
 """
 
 from __future__ import annotations
@@ -64,10 +61,9 @@ def _taken_by_batch(
 ) -> dict[UUID, dict[tuple[UUID | None, date | None], Decimal]]:
     """Ingredient -> (batch, date of the goods) -> quantity the run took.
 
-    The way in only: a move off a shelf into the run. A run taken back
-    writes the way back too, and those return to a shelf. Stock kept
-    without a batch is grouped by its own date, which the move records:
-    a record with an expiry and no batch name still has that expiry.
+    Only moves off a shelf into the run count; a run taken back also wrote the
+    way back. Stock without a batch is grouped by its own expiry date, which
+    the move records.
     """
     taken: dict[UUID, dict[tuple[UUID | None, date | None], Decimal]] = {}
     for move in moves:
@@ -115,8 +111,7 @@ async def build_batch_record(
     if order.completed_at is None:
         raise ServiceRejectionError('production_record_not_completed')
 
-    # A line that consumed nothing keeps a standard beside it, for the cost
-    # comparison; the record names what went in.
+    # A line that consumed nothing is there for the cost comparison only.
     lines = [
         line
         for line in await production_service.list_lines(db, organization_id, order_id)
@@ -127,16 +122,16 @@ async def build_batch_record(
         db, organization_id, [*template_ids, order.output_template_id]
     )
     moves = await _all_moves(db, organization_id, order_id)
-    # What a run that stands kept: its draws less what its finish gave back.
-    # A run taken back reads its draws as they were made.
+    # A standing run kept its draws less what its finish gave back; a run taken
+    # back reads its draws as they were made.
     taken = _taken_by_batch(
         production_reversal.still_out(moves, order.output_template_id)
         if order.status == 'COMPLETED'
         else moves,
         order.output_template_id,
     )
-    # The batches the draws named, not every batch of every ingredient: the
-    # histories grow with the producer and the record names a handful.
+    # Only the batches the draws named: an ingredient's whole batch history
+    # grows without bound.
     lots = {
         lot.id: lot
         for lot in await core_api.stock.get_lots_by_ids_async(
@@ -151,11 +146,9 @@ async def build_batch_record(
         )
     }
 
-    # A recipe may reach one product on more than one line — directly and
-    # through a sub-recipe, say — and the movements name the product, not the
-    # line that asked for it. The record keeps one line per product, its
-    # quantities and costs added up, so every batch the run drew stands
-    # beside the line that accounts for it.
+    # A recipe may reach one product on several lines, and the movements name
+    # the product, not the line. One line per product, added up, keeps every
+    # batch beside the line that accounts for it.
     lines_per_product: dict[UUID, list[ProductionOrderLine]] = {}
     for line in lines:
         lines_per_product.setdefault(line.child_template_id, []).append(line)
@@ -210,8 +203,7 @@ async def build_batch_record(
             )
         )
 
-    # Every batch the output was filed under, the run's own first: the record
-    # names all of them, and speaks of the first where it has room for one.
+    # The run's own batch comes first; single-value fields speak of it.
     output_lots = await output_batch.lots_of_run_async(db, organization_id, order)
     output_lot = output_lots[0] if output_lots else None
     recipe_name = (
@@ -240,7 +232,6 @@ async def build_batch_record(
         _, ancestors = await core_api.locations.subtree_and_ancestors_async(
             db, organization_id, location.id
         )
-        # The whole way there, as the batch's own page names it.
         location_path = join_location_path(
             [*(node.name for node in reversed(ancestors)), location.name]
         )

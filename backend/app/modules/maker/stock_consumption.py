@@ -1,10 +1,8 @@
 """Cross-location stock consumption for the maker module.
 
-A production run asks for an ingredient, not for an ingredient on a
-particular shelf, so it draws on every location the organization has.
-That draw lives in Core — ``core_api.stock.take_from_the_records_async``
-with no shelf named — beside the single-shelf one it shares its removal
-order with.
+A run asks for an ingredient, not for a shelf, so the draw spans every location
+the organization has. Core plans and posts it
+(``core_api.stock.take_from_the_records_async``).
 """
 
 from __future__ import annotations
@@ -45,36 +43,22 @@ async def consume_across_locations(
 ) -> list[ConsumptionRecord]:
     """Consume ``quantity`` of a template from available stock.
 
-    ``location_id`` is the set the caller's availability check judged the
-    draw under: None draws on every location the organization has (the
-    GLOBAL scope — the behaviour this function was born with), a location
-    narrows the draw to that shelf, so the run eats exactly the stock it
-    was checked against and not a batch the check never saw. ``lot_id``
-    takes that batch and no other — the batch the person chose for it.
+    ``location_id`` must be the scope the caller's availability check judged:
+    None draws on every location (GLOBAL), a location narrows the draw to
+    that shelf. ``lot_id`` takes that batch and no other.
 
     Order and refusal are Core's: FEFO by earliest expiry or use-by date,
     FIFO by age otherwise, and a ``ValueError`` before anything is
-    decremented when the whole request cannot be met — a run that failed on
-    its fourth ingredient would otherwise have taken three off the books.
+    decremented when the whole request cannot be met.
 
-    Consignment stock counts. A run consumes what is physically on the
-    shelf, and whose goods they are is a question for the settlement, not
-    for the mixer.
+    Consignment stock counts: the run consumes what is on the shelf, and
+    whose goods they are is for the settlement.
 
-    The draw is planned from the records and names them, and Core writes
-    the records it named down — *history_changes* and *user_id* go with that
-    write, so the item's history says which run ate the stock instead of
-    reading a bare quantity change — and the movements off each shelf, one
-    per shelf and batch, naming the run (*reference_id*). Naming the record
-    is what let the mirror go: it summed the draw per shelf and reached for
-    the shelf's records, so two records of one batch left the run wrong
-    about which of them it ate.
+    Core writes the item's history (*history_changes*, *user_id*) and one
+    movement per shelf and batch, naming the run (*reference_id*).
     """
-    # The carrier in hand is usually a DTO that does not carry the strategy;
-    # asking Core to resolve it here would send the default down as an
-    # override and beat the template's own FEFO. Name a strategy only when
-    # the carrier actually has one — with none named, Core reads the
-    # template itself.
+    # The carrier is usually a DTO without the strategy. Pass one only when it
+    # is there: a default sent as an override would beat the template's own FEFO.
     return [
         ConsumptionRecord(
             storage_location_id=cast(UUID, taken.location_id),
@@ -95,8 +79,8 @@ async def consume_across_locations(
             user_id=user_id,
             reference_type='maker_production',
             reference_id=reference_id,
-            # A run uses its ingredient up: the last unit leaves the record
-            # in Consumed, off the products list, as a record used up by hand.
+            # The last unit leaves the record in Consumed, off the products
+            # list, as a record used up by hand does.
             file_when_emptied=True,
         )
     ]
@@ -109,13 +93,7 @@ async def get_stock_totals(
     organization_id: UUID,
     template_ids: list[UUID],
 ) -> dict[UUID, Decimal]:
-    """Total on-hand quantity per product template, batched (no N+1).
-
-    The total is what the records say, summed by the
-    ``stock_quants_from_records`` view. Returns only templates with a
-    positive stock total, mirroring the previous per-template
-    ``core_api.stock.list_quants_async`` loop.
-    """
+    """Total on-hand quantity per product template; only positive totals."""
     from app.models.stock_quants_from_records import stock_quants_from_records
 
     view = stock_quants_from_records

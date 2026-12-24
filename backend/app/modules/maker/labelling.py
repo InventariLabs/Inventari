@@ -1,38 +1,31 @@
 """What a made product's label says, computed from its recipe.
 
-A product carries its label facts in this module (``maker_label_facts``): the
-name it goes under in an ingredient list, the allergens a person confirmed it
-contains and the ones it may contain. A made product's label is computed from
-its recipe out of those facts on every ingredient, the way EU Regulation
-1169/2011 asks a food producer to write it:
+A product carries its label facts in this module (``maker_label_facts``). A made
+product's label is computed from its recipe out of those facts on every
+ingredient, as EU Regulation 1169/2011 asks:
 
 * the ingredients in descending order of weight as recorded at their use
-  (Art. 18) — the line's quantity with its loss, because that is what goes
-  into the bowl; equal weights are ordered by name, so the list does not move
+  (Art. 18): the line's quantity with its loss, because that is what goes into
+  the bowl. Equal weights are ordered by name, so that the list does not move
   between two reads;
-* an ingredient that is itself made, a compound ingredient, followed by its
-  own ingredients in brackets (Annex VII, part E), each level ordered by its
-  own weights;
-* an ingredient whose card names an allergen emphasised (Art. 21), and every
-  allergen of every level collected on the made product with the ingredients
-  that bring it — an allergen declared on the made product itself is kept;
-* the nutrition declaration per 100 g of the made product (Art. 30–33), from
-  the ingredients' own figures: what the ingredients put in, divided by what
-  the batch weighs when it comes out, so the water a bake loses concentrates
-  the figures as it does in the product. An ingredient without a figure is
-  named and the figure is not given, never counted as zero.
+* an ingredient that is itself made is followed by its own ingredients in
+  brackets (Annex VII, part E), each level ordered by its own weights;
+* an ingredient whose card names an allergen is emphasised (Art. 21), and every
+  level's allergens are collected on the made product with the ingredients that
+  bring them. One declared on the made product itself is kept;
+* the nutrition declaration per 100 g (Art. 30–33) is what the ingredients put
+  in divided by what the batch weighs when it comes out, so the water a bake
+  loses concentrates the figures. An ingredient without a figure is named and
+  the figure is not given, never counted as zero.
 
-What cannot be weighed — a line in pieces of a product whose card says
-nothing of what a piece weighs — is named and listed last: an order by weight
-cannot place it. The result is the producer's to check; every screen says so.
+What cannot be weighed (a line in pieces of a product whose card does not say
+what a piece weighs) is named and listed last. The result is the producer's to
+check; every screen says so.
 
-Where another rule set plugs in: the label name is free text, so a cosmetics
-maker writes an INCI name in it and the order by weight is INCI's own above
-1 %. The allergens are the 14 of the food regulation, and the composing is the
-food regulation's. A trade module with rules of its own registers them through
-``maker_api.register_label_rules`` (``label_rules``): how the list is ordered,
-which recipe lines are no ingredient of the label, and the statements added
-after it. Production applies them; the module composes nothing.
+The allergens are the 14 of the food regulation. The label name is free text, so
+a cosmetics maker can write an INCI name in it. A trade module with rules of its
+own (order, lines left off, added statements) registers them through
+``maker_api.register_label_rules`` (``label_rules``).
 """
 
 from __future__ import annotations
@@ -83,8 +76,8 @@ NUTRIENTS: tuple[tuple[str, str], ...] = (
 #: Annex XIV: one kilocalorie is 4.184 kilojoules.
 _KJ_PER_KCAL = Decimal('4.184')
 
-#: How each declared figure is rounded: energy to a whole number, salt to a
-#: hundredth (it is read in small amounts), the rest to a tenth of a gram.
+#: How each declared figure is rounded; what is not named here goes to a tenth
+#: of a gram.
 _PLACES = {
     'energy_kj': Decimal('1'),
     'energy_kcal': Decimal('1'),
@@ -141,11 +134,7 @@ async def facts_async(
 async def set_facts_async(
     db: AsyncSession, organization_id: UUID, template_id: UUID, facts: LabelFacts
 ) -> LabelFacts:
-    """Keep what the product's card says for its label; nothing said clears it.
-
-    The product must be one the organization can see; the row is the
-    organization's own either way.
-    """
+    """Keep what the product's card says for its label; nothing said clears it."""
     template = await core_api.product_templates.get_async(
         db, organization_id, template_id
     )
@@ -158,7 +147,8 @@ async def set_facts_async(
         else ordered_allergens(facts.allergens),
         may_contain=ordered_allergens(facts.may_contain),
     )
-    # Two people saving the card at once is a lost update, not a second row.
+    # Without a row yet there is nothing to lock: two people saving the card at
+    # once queue here.
     await acquire_advisory_lock(
         db, f'maker_label_facts:{organization_id}:{template_id}'
     )
@@ -204,9 +194,9 @@ class Units:
     ) -> Decimal | None:
         """*qty* of *template* in *uom_id* as grams, or None when nothing says.
 
-        A line that names no unit counts in its product's own. A weight
-        converts directly; anything else goes through what one unit of the
-        product weighs, as its card states it — three 250 g loaves are 750 g.
+        A line that names no unit counts in its product's own. What is not a
+        weight goes through what one unit of the product weighs, as its card
+        states it: three 250 g loaves are 750 g.
         """
         if self.gram is None:
             return None
@@ -280,8 +270,8 @@ class _Tree:
     facts: dict[UUID, LabelFacts]
     units: Units
     recipes: dict[UUID, MakerRecipe | None]
-    #: The unit each recipe line is written in, by line id: its own unit, else
-    #: the one its free text names (``bom_service.line_unit_id``), as a run reads it.
+    #: The unit each recipe line is read in, by line id, as a run reads it
+    #: (``bom_service.line_unit_id``).
     line_units: dict[UUID, UUID | None]
     #: What a trade module says about this product's label (``label_rules``).
     rules: LabelRulesDTO = field(default_factory=LabelRulesDTO)
@@ -521,8 +511,8 @@ async def compose_async(
 ) -> Composition:
     """The label of *recipe*'s product, computed from that recipe.
 
-    The recipe itself is the top level; an ingredient that is made is
-    expanded through its default recipe, as a run explodes it.
+    An ingredient that is made is expanded through its default recipe, as a run
+    explodes it.
     """
     recipes = await bom_service._warm_child_cache(db, organization_id, [recipe])
     ids = {recipe.output_template_id} | {
@@ -586,13 +576,11 @@ async def compose_for_label_async(
 ) -> Composition | None:
     """The label of *template_id*, or of its batch *lot_id*; None when not made.
 
-    A product may have several formulas, and a run records the one it used:
-    a batch is labelled from the formula of the runs that filed their output
-    under it. A batch no run filled — goods received, a batch opened by
-    hand, or a product label with no batch — is labelled from the default
-    formula, the one the product's card speaks of. A batch runs of two
-    formulas filled holds what both put in and no single list is its own: it
-    gets none, and its label carries no list rather than a wrong one.
+    A batch is labelled from the formula of the runs that filed their output
+    under it, since a product may have several. A batch no run filled, or a
+    label with no batch, takes the default formula. A batch that runs of two
+    formulas filled gets None: no single list is its own, and no list is better
+    than a wrong one.
     """
     used = await _formulas_of_batch_async(db, organization_id, template_id, lot_id)
     if len(used) > 1:
@@ -616,9 +604,9 @@ async def _formulas_of_batch_async(
 ) -> set[UUID]:
     """The formulas of the runs whose output is in the batch *lot_id*.
 
-    A run's output is in its own batch and, when it was filled in portions,
-    in each batch a portion named. A run undone took its output back off the
-    shelf; a run from before runs kept their formula names none.
+    A run filled in portions has output in each batch a portion named. A run
+    undone took its output back off the shelf; one from before runs kept their
+    formula names none.
     """
     if lot_id is None:
         return set()
@@ -804,11 +792,10 @@ def listed(ingredient: Ingredient) -> str:
 def label_text(composition: Composition, lang: str) -> str | None:
     """The ingredient list and the allergens as a label prints them.
 
-    Allergens are emphasised in capitals, which a one-colour label can carry
-    where bold may not survive a small print. An allergen declared on the
-    product and brought by no ingredient has no name in the list to emphasise,
-    so it gets a "contains" sentence of its own; the cross-contact ones close
-    the text.
+    Allergens are emphasised in capitals, since bold may not survive a small
+    one-colour print. An allergen declared on the product and brought by no
+    ingredient has no name in the list to emphasise, so it gets a "contains"
+    sentence of its own.
     """
     product = composition.product
     if not product.children:

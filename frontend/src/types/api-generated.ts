@@ -3855,11 +3855,9 @@ export interface paths {
         };
         /**
          * Get Bom Summary
-         * @description Batched BOM existence + line count for a list of templates.
+         * @description Which of the listed templates have a formula, and its line count.
          *
-         *     Returns one entry per template that has >=1 BOM line. Templates with no
-         *     BOM are omitted. Product lists render their 'has BOM' badges from this, without
-         *     N+1 queries.
+         *     One entry per template with at least one BOM line; the others are omitted.
          */
         get: operations["get_bom_summary_api_v1_maker_bom_summary_get"];
         put?: never;
@@ -3881,8 +3879,8 @@ export interface paths {
          * Get Template Ids With Bom
          * @description Every product template in the organization that has a formula.
          *
-         *     Feeds the "has a formula" filter on the product list: the table is
-         *     virtualised, so it cannot decide row by row from data it has not fetched.
+         *     For the product list's "has a formula" filter, whose rows are fetched as
+         *     the reader scrolls.
          */
         get: operations["get_template_ids_with_bom_api_v1_maker_bom_template_ids_get"];
         put?: never;
@@ -3902,10 +3900,10 @@ export interface paths {
         };
         /**
          * Get Bom Tree
-         * @description Full recursive BOM tree under one recipe of a product (for BomTreeEditor).
+         * @description The full BOM tree under one recipe of a product.
          *
-         *     The root is *recipe_id*, else the default recipe; a sub-assembly below
-         *     is its own default recipe, as a production run explodes it.
+         *     The root is ``recipe_id``, else the default recipe. A sub-assembly below is
+         *     its own default recipe, as a production run explodes it.
          */
         get: operations["get_bom_tree_api_v1_maker_bom_tree__template_id__get"];
         put?: never;
@@ -3925,12 +3923,10 @@ export interface paths {
         };
         /**
          * Get Where Used
-         * @description Reverse BOM edge: which recipes consume ``template_id``.
+         * @description Which recipes use ``template_id`` as a direct ingredient.
          *
-         *     Direct usage only (a single JOIN over ``maker_bom_lines`` ×
-         *     ``maker_recipes``, no recursion — sub-assemblies are listed when the
-         *     template is their direct ingredient, not transitively). Empty ``items``
-         *     when the template is not used anywhere. Org-scoped.
+         *     Not transitive: a use inside a sub-assembly lists the sub-assembly's recipe
+         *     only. ``items`` is empty when nothing uses it.
          */
         get: operations["get_where_used_api_v1_maker_bom_where_used_get"];
         put?: never;
@@ -4007,12 +4003,10 @@ export interface paths {
         };
         /**
          * Get Bom Cost Estimate
-         * @description Per-ingredient cost estimate (layer-average rates).
+         * @description Per-ingredient cost estimate for ``qty`` units, one by default.
          *
-         *     Default answers one unit by the template's default formula. A caller
-         *     that shows a specific recipe asks with ``recipe_id`` — and for a batch
-         *     figure passes ``qty`` explicitly rather than dividing a per-unit
-         *     answer a second time.
+         *     Without ``recipe_id`` the product's default formula answers. For a batch
+         *     figure pass ``qty`` instead of multiplying a per-unit answer.
          */
         get: operations["get_bom_cost_estimate_api_v1_maker_bom__template_id__cost_estimate_get"];
         put?: never;
@@ -4054,10 +4048,9 @@ export interface paths {
         get: operations["get_label_facts_api_v1_maker_labelling_products__template_id__get"];
         /**
          * Set Label Facts
-         * @description Keep the product's label name, allergens and may-contain list.
+         * @description Set the product's label name, allergens and may-contain list.
          *
-         *     A fact about the product, so it lands in the organization journal with
-         *     both sides, as its shelf life does.
+         *     A change is recorded in the organization's journal.
          */
         put: operations["set_label_facts_api_v1_maker_labelling_products__template_id__put"];
         post?: never;
@@ -4078,8 +4071,8 @@ export interface paths {
          * Get Recipe Label
          * @description The ingredient list, allergens and nutrition this recipe makes.
          *
-         *     Computed on every read from the recipe and its ingredients' cards; the
-         *     producer checks it before it goes on a label.
+         *     Computed on every read from the recipe and its ingredients' cards. The
+         *     producer must check it before it goes on a label.
          */
         get: operations["get_recipe_label_api_v1_maker_labelling_recipes__recipe_id__get"];
         put?: never;
@@ -4145,10 +4138,9 @@ export interface paths {
          * Plan Ingredient Batches
          * @description Which batches each ingredient of a run would be taken from, read-only.
          *
-         *     The run as its form or its draft names it: the product, the recipe
-         *     (its default when left out), the quantity and where the output goes.
-         *     Answers the draw the run makes when nobody chooses, and every batch the
-         *     person may choose instead — at the scope the run draws under.
+         *     Per ingredient: the draw the run makes when nobody chooses, and every
+         *     batch a person may choose instead, within the locations the run draws
+         *     from. Without ``recipe_id`` the product's default recipe answers.
          */
         get: operations["plan_ingredient_batches_api_v1_maker_production_ingredient_batches_get"];
         put?: never;
@@ -4168,11 +4160,10 @@ export interface paths {
         };
         /**
          * Get Monthly Result
-         * @description Monthly financial result from order snapshots.
+         * @description Monthly financial result of completed runs.
          *
-         *     Aggregates ``result_per_unit × actual_qty`` over COMPLETED orders with a
-         *     result snapshot, one entry per calendar month (zero months included,
-         *     oldest → newest).
+         *     Sums ``result_per_unit × actual_qty`` over the runs that have a result, one
+         *     entry per calendar month, oldest first, months without runs included.
          */
         get: operations["get_monthly_result_api_v1_maker_production_monthly_result_get"];
         put?: never;
@@ -4194,10 +4185,9 @@ export interface paths {
          * Get Combined Needs
          * @description What the planned runs of a period (or one run) need, in one list.
          *
-         *     Per ingredient: what is needed, what is in stock once the runs planned
-         *     before the period have taken theirs, what open purchase orders still
-         *     expect (with their dates) and what is still missing. ``on_order`` is null
-         *     while purchasing is off.
+         *     ``in_stock`` is what is left after the runs planned before the period.
+         *     ``on_order`` is what open purchase orders still expect, null while
+         *     purchasing is off.
          */
         get: operations["get_combined_needs_api_v1_maker_production_needs_get"];
         put?: never;
@@ -4242,9 +4232,8 @@ export interface paths {
          * @description Order what is missing: a draft purchase order per supplier.
          *
          *     Each ingredient goes to the supplier with the lowest price, in that
-         *     supplier's unit. Ingredients nobody offers go to the shopping list;
-         *     ingredients with a recipe of their own come back as ``to_make`` — they are
-         *     planned as runs, not bought.
+         *     supplier's unit; one nobody offers goes to the shopping list. An
+         *     ingredient with a recipe of its own comes back in ``to_make`` instead.
          */
         post: operations["order_missing_api_v1_maker_production_needs_order_post"];
         delete?: never;
@@ -4287,12 +4276,11 @@ export interface paths {
          * Create Production Order
          * @description Create a DRAFT production order.
          *
-         *     respects ``create_on_shortage_strategy`` —
-         *     - ALLOW: always creates.
-         *     - WARN (the default): returns 422 with shortage list unless
+         *     ``create_on_shortage_strategy`` decides what a shortage does:
+         *     - ALLOW: the order is created.
+         *     - WARN (the default): 422 with the shortage list unless
          *       ``confirm_shortage=true``.
-         *     - BLOCK: returns 422 with shortage list, DRAFT never created —
-         *       ``confirm_shortage`` does not lift it.
+         *     - BLOCK: 422 with the shortage list, whatever ``confirm_shortage`` says.
          */
         post: operations["create_production_order_api_v1_maker_production_orders_post"];
         delete?: never;
@@ -4314,9 +4302,9 @@ export interface paths {
          * Estimate Run
          * @description What the ingredients put in would give, and how that was reached.
          *
-         *     Read-only. Without ``ingredients`` it answers for one batch of the recipe,
-         *     which is where the form starts. An estimate that cannot be given is not
-         *     refused here: ``problem`` and the ingredients named with it say why.
+         *     Read-only. Without ``ingredients`` it answers for one batch of the recipe.
+         *     An estimate that cannot be given is not refused: ``problem`` and the
+         *     ingredients named with it say why.
          */
         post: operations["estimate_run_api_v1_maker_production_orders_estimate_post"];
         delete?: never;
@@ -4338,12 +4326,12 @@ export interface paths {
          * Record Made Production
          * @description Record a run that already happened: created and completed in one step.
          *
-         *     ``planned_qty`` is what came out, in the product's unit. An ingredient
-         *     the records hold too little of does not refuse the run: what they hold
-         *     is consumed, the rest is the line's ``shortfall_qty``, and the
-         *     ingredient is put up for a count in To do. Returns 422
-         *     ``insufficient_stock`` only for a line whose measure cannot be compared
-         *     with its stock, and ``empty_bom`` for a recipe with no ingredients.
+         *     ``planned_qty`` is what came out, in the product's unit. An ingredient the
+         *     records hold too little of does not refuse the run: what they hold is
+         *     consumed, the rest is the line's ``shortfall_qty``, and the ingredient is
+         *     put up for a count in To do. 422 ``insufficient_stock`` only for a line
+         *     whose unit cannot be converted to its stock's, and ``empty_bom`` for a
+         *     recipe with no ingredients.
          */
         post: operations["record_made_production_api_v1_maker_production_orders_made_post"];
         delete?: never;
@@ -4364,9 +4352,6 @@ export interface paths {
         /**
          * Preview Production
          * @description Dry-run: cost breakdown, shortages and cost per unit, touching no stock.
-         *
-         *     No consume, no output item, no stock movement — what the person sees
-         *     before saving a run as made or as planned.
          */
         post: operations["preview_production_api_v1_maker_production_orders_preview_post"];
         delete?: never;
@@ -4492,14 +4477,10 @@ export interface paths {
          * Complete Production Order
          * @description Complete a DRAFT order: consume inputs, produce output, record costs.
          *
-         *     Optional body ``{actual_qty}``: real output quantity.
-         *     Defaults to ``planned_qty`` when omitted.
-         *
-         *     returns 422 with an actionable shortage list when ingredients
-         *     are insufficient (instead of a bare 500).
-         *
-         *     Returns 422 ``empty_bom`` when the recipe lists no ingredients — such a run
-         *     would produce the output against zero consumption.
+         *     ``actual_qty`` is the real output, ``planned_qty`` when omitted. Returns 422
+         *     with the shortage list when ingredients are insufficient, and 422
+         *     ``empty_bom`` when the recipe lists none: such a run would produce the
+         *     output against zero consumption.
          */
         post: operations["complete_production_order_api_v1_maker_production_orders__order_id__complete_post"];
         delete?: never;
@@ -4544,9 +4525,9 @@ export interface paths {
          * Finish Production Order
          * @description Finish an in-progress order: the rest of its output, its final cost.
          *
-         *     ``actual_qty`` is what the whole run made, portions included. ``used``
-         *     says what ingredients really used where it differs from what the start
-         *     took; 422 ``insufficient_stock`` when the records lack the extra.
+         *     ``actual_qty`` is what the whole run made, portions included. ``used`` is
+         *     what ingredients really used where it differs from what the start took; 422
+         *     ``insufficient_stock`` when the records lack the extra.
          */
         post: operations["finish_production_order_api_v1_maker_production_orders__order_id__finish_post"];
         delete?: never;
@@ -4648,10 +4629,10 @@ export interface paths {
          * Reverse Production Order
          * @description Take a completed run back: ingredients return, the output leaves.
          *
-         *     The run stays as it was, marked REVERSED; the movements of the way back
-         *     name it, beside the ones of the way in. Refused (400) for a run that is
-         *     not completed and for one whose output has been used or taken off stock;
-         *     moving it to another location does not refuse the undo.
+         *     The run stays as it was, marked REVERSED, and the movements of the way back
+         *     name it too. Refused (400) for a run that is not completed and for one whose
+         *     output has been used or taken off stock; output moved to another location
+         *     can still be undone.
          */
         post: operations["reverse_production_order_api_v1_maker_production_orders__order_id__reverse_post"];
         delete?: never;
@@ -4673,9 +4654,9 @@ export interface paths {
          * Start Production Order
          * @description Start a DRAFT order: take its ingredients now, finish it later.
          *
-         *     The run reads ``IN_PROGRESS`` until it is finished, in portions or at
-         *     once. Refuses like completion does — 422 with the shortage list when
-         *     the ingredients are not there, ``empty_bom`` for a recipe with no lines.
+         *     The run reads ``IN_PROGRESS`` until it is finished, in portions or at once.
+         *     Refuses as completion does: 422 with the shortage list when the ingredients
+         *     are not there, ``empty_bom`` for a recipe with no lines.
          */
         post: operations["start_production_order_api_v1_maker_production_orders__order_id__start_post"];
         delete?: never;
@@ -4713,12 +4694,10 @@ export interface paths {
         };
         /**
          * Get Production Stock Moves
-         * @description Return the stock moves attributed to this production order.
+         * @description The stock moves of this production order, with names for their identifiers.
          *
-         *     Includes both ingredient consumption moves (from_location → None) and
-         *     the output receipt move (None → output_location), with the lot for
-         *     traceability. Products, lots and locations come back named, since a truncated
-         *     UUID identifies nothing to the person reading the table.
+         *     Ingredients go from a location to null, the output from null to its
+         *     location, each with its lot.
          */
         get: operations["get_production_stock_moves_api_v1_maker_production_orders__order_id__stock_moves_get"];
         put?: never;
@@ -4740,9 +4719,8 @@ export interface paths {
          * List Recipes
          * @description List all recipes in the org as catalog cards.
          *
-         *     ``output_template_id`` narrows the catalog to one product's formulas —
-         *     a product can carry several, and a caller holding only the product has
-         *     no other way to reach them.
+         *     ``output_template_id`` narrows the catalog to one product's formulas; a
+         *     product can have several.
          */
         get: operations["list_recipes_api_v1_maker_recipes_get"];
         put?: never;
@@ -4767,10 +4745,8 @@ export interface paths {
          * Create Recipe From Culinary
          * @description Create a maker recipe as a frozen snapshot of a culinary recipe.
          *
-         *     The culinary recipe is resolved through the recipes module's public API
-         *     (``recipes_api``); when the recipe does not exist in this organization —
-         *     including when the recipes module is disabled — the endpoint returns
-         *     404, so the bridge degrades gracefully instead of 500-ing.
+         *     404 when the culinary recipe does not exist in this organization, or the
+         *     recipes module is disabled.
          */
         post: operations["create_recipe_from_culinary_api_v1_maker_recipes_from_recipe_post"];
         delete?: never;
@@ -4791,11 +4767,9 @@ export interface paths {
          * Set Ingredient Price
          * @description Type the price of an ingredient the records do not price.
          *
-         *     The price belongs to the product, not to one formula: two formulas that
-         *     share an ingredient share what it costs. The shared estimate asks it
-         *     last — a cost layer is what the stock actually cost, a supplier's quote
-         *     is a live offer, and a typed price is the organization's own answer for
-         *     a product it has never bought.
+         *     The price belongs to the product, not to one formula. The estimate asks it
+         *     last, after the cost layers (what the stock actually cost) and a supplier's
+         *     quote.
          */
         put: operations["set_ingredient_price_api_v1_maker_recipes_ingredient_prices__template_id__put"];
         post?: never;
@@ -4835,13 +4809,12 @@ export interface paths {
          * Get Recipe Availability
          * @description Check ingredient availability for producing ``batches`` of a recipe.
          *
-         *     Returns per-ingredient ``{needed, available, shortage, uom, convertible}``
-         *     plus ``max_batches`` (the bottleneck ingredient limits how many full
-         *     batches can be produced from current stock).
+         *     ``max_batches`` is how many full batches the current stock allows, limited
+         *     by the scarcest ingredient.
          *
          *     ``location_id`` overrides the org-level ``availability_check_scope``
-         *     (GLOBAL vs PER_LOCATION). When omitted, the scope setting applies;
-         *     PER_LOCATION without a location context falls back to GLOBAL.
+         *     (GLOBAL or PER_LOCATION). When omitted, the setting applies; PER_LOCATION
+         *     without a location falls back to GLOBAL.
          */
         get: operations["get_recipe_availability_api_v1_maker_recipes__recipe_id__availability_get"];
         put?: never;
@@ -4935,10 +4908,8 @@ export interface paths {
          * Order Recipe Shortages
          * @description Raise a draft purchase order for one batch's missing ingredients.
          *
-         *     The recipe page offers this beside the notice that its ingredients are
-         *     not on the shelf; the order is the answer when the user does not have
-         *     the goods to enter instead. Purchasing must be on and the account able
-         *     to write orders.
+         *     Purchasing must be on and the account able to write orders. No order is
+         *     created when nothing is short or an open order already expects it.
          */
         post: operations["order_recipe_shortages_api_v1_maker_recipes__recipe_id__shortages_purchase_order_post"];
         delete?: never;
@@ -14985,12 +14956,7 @@ export interface components {
         };
         /**
          * BoMLineCreateForRecipe
-         * @description Input for POST /recipes/{id}/bom-lines — add an ingredient.
-         *
-         *     The parent comes from the recipe in the path, so this schema carries no
-         *     ``parent_template_id``: a product with several formulas cannot land a
-         *     line in the wrong one. (The removed ``POST /maker/bom`` took the product
-         *     instead and always wrote to its default formula.)
+         * @description Input for POST /recipes/{id}/bom-lines: add an ingredient.
          */
         BoMLineCreateForRecipe: {
             /**
@@ -16671,8 +16637,8 @@ export interface components {
         };
         /**
          * ClassShare
-         * @description One class of a recipe: its share of the classes' weight in the recipe
-         *     and in what went in, in percent, and the product that filled it.
+         * @description One class's share of the classes' weight, in percent, in the recipe and
+         *     in what went in, and the product that filled it.
          */
         ClassShare: {
             /** Group Name */
@@ -16982,9 +16948,7 @@ export interface components {
          * CostBreakdownPlannedDraw
          * @description One shelf a planned draw would take from, and how much of it.
          *
-         *     The same plan completion draws by, read before anything leaves stock —
-         *     so the reader learns which shelf the run will empty while closing it
-         *     is still reversible (it stops being so the moment it happens).
+         *     The same plan completion draws by, shown while the run can still be changed.
          */
         CostBreakdownPlannedDraw: {
             /**
@@ -18916,8 +18880,7 @@ export interface components {
          * EstimateIngredientRead
          * @description One ingredient of the recipe: what one batch takes of it.
          *
-         *     ``batch_qty`` includes the line's yield loss and sits on the unit's step:
-         *     it is what the form starts from.
+         *     ``batch_qty`` includes the line's yield loss and is rounded to the unit's step.
          */
         EstimateIngredientRead: {
             /**
@@ -18948,11 +18911,10 @@ export interface components {
          *
          *     ``planned_qty`` (on the output unit's step) and ``batches`` are null when
          *     ``problem`` says why no estimate can be given; ``unweighed``,
-         *     ``mismatched`` and ``fractional`` name the ingredients behind it. ``weight_in_g`` and ``batch_weight_g`` are set on
-         *     the weight method, ``limiting_*`` on the other. ``skipped`` names the
-         *     ingredients put in as 0, which the limiting method leaves out of count.
-         *     ``put_in_qty`` is what the stated ingredients weigh in the output's own
-         *     unit — the most the run can give.
+         *     ``mismatched`` and ``fractional`` name the ingredients behind it.
+         *     ``weight_in_g`` and ``batch_weight_g`` are set on the weight method,
+         *     ``limiting_*`` on the other. ``skipped`` names the ingredients put in as
+         *     0, which the limiting method ignores.
          */
         EstimateRead: {
             /**
@@ -19002,8 +18964,8 @@ export interface components {
          * EstimateRequest
          * @description Input for POST /production/orders/estimate.
          *
-         *     Without ``ingredients`` the answer is for one batch of the recipe, which
-         *     is where the form starts; without ``method`` it is the recipe's own.
+         *     Without ``ingredients`` the answer is for one batch of the recipe; without
+         *     ``method`` it uses the recipe's own.
          */
         EstimateRequest: {
             /**
@@ -19864,10 +19826,10 @@ export interface components {
          * IngredientBatchPlan
          * @description Which batches an ingredient of the run will be taken from.
          *
-         *     ``plan`` is the draw the run makes when nobody chooses — the product's
-         *     removal order, earliest best-before first under FEFO — and ``batches``
-         *     every batch the person may choose instead. Held, recalled and expired
-         *     batches are in neither. Quantities are in the ingredient's stock unit.
+         *     ``plan`` is the draw the run makes when nobody chooses, in the product's
+         *     removal order; ``batches`` is every batch a person may choose instead.
+         *     Held, recalled and expired batches are in neither. Quantities are in the
+         *     ingredient's stock unit.
          */
         IngredientBatchPlan: {
             /**
@@ -20026,10 +19988,9 @@ export interface components {
          * IngredientInput
          * @description How much of one ingredient of the recipe went in; 0 says none did.
          *
-         *     A line that stands for a class ("Meat class I") may be filled with another
-         *     product than its own: ``template_id`` is then the product that went in, and
-         *     ``fills`` the line's own product, which names the line. One product may
-         *     fill several lines: a cut trimmed into two classes is stated once for each.
+         *     On a line that stands for a class ("Meat class I"), ``template_id`` is the
+         *     product that went in and ``fills`` the line's own product, which names the
+         *     line. One product may fill several lines, stated once for each.
          */
         IngredientInput: {
             /**
@@ -20046,11 +20007,9 @@ export interface components {
         };
         /**
          * IngredientLotChoice
-         * @description One batch an ingredient is taken from, and how much of it.
+         * @description One batch an ingredient is taken from, in the ingredient's stock unit.
          *
-         *     The quantity is in the ingredient's stock unit, the unit the batch plan
-         *     answers in. The choices of one ingredient add up to what the run takes
-         *     of it.
+         *     The choices of one ingredient add up to what the run takes of it.
          */
         IngredientLotChoice: {
             /**
@@ -20117,9 +20076,7 @@ export interface components {
          * IngredientPriceUpdate
          * @description Input for PUT /recipes/ingredient-prices/{template_id}.
          *
-         *     The price is per stock unit in the organization's money. ``None`` clears
-         *     it: an estimate that then finds nothing says so again, rather than
-         *     reading a stale number somebody meant to remove.
+         *     The price is per stock unit in the organization's money. ``null`` clears it.
          */
         IngredientPriceUpdate: {
             /** Unit Price */
@@ -20142,12 +20099,11 @@ export interface components {
          * IngredientRunRead
          * @description The ingredient side of a run started from what went in.
          *
-         *     ``recipe_yield_qty`` is what one batch of the recipe gave on the day the
-         *     run was estimated. Once the run is closed ``batch_yield_qty`` is what a
-         *     batch's worth of these ingredients actually gave, and ``loss_percent`` and
-         *     ``loss_cost`` what fell short of ``batches`` times ``recipe_yield_qty``, in
-         *     percent and in money. That figure is not rounded to the output's step as the
-         *     order's ``planned_qty`` is. Both are negative when more came out;
+         *     ``recipe_yield_qty`` is what one batch of the recipe gave when the run was
+         *     estimated. Once the run is closed, ``batch_yield_qty`` is what a batch's
+         *     worth of these ingredients gave, and ``loss_percent`` and ``loss_cost``
+         *     are what fell short of ``batches`` times ``recipe_yield_qty`` (unrounded,
+         *     unlike the order's ``planned_qty``). Both are negative when more came out;
          *     ``loss_cost`` is null when the run carries no cost.
          */
         IngredientRunRead: {
@@ -21430,8 +21386,7 @@ export interface components {
         };
         /**
          * LabelAllergen
-         * @description One allergen of a made product: the ingredients that bring it, and
-         *     whether the product's own card declares it.
+         * @description One allergen of a made product, and the ingredients that bring it.
          */
         LabelAllergen: {
             /**
@@ -21512,10 +21467,8 @@ export interface components {
          * @description What a product's card says for its label, and what its recipe adds.
          *
          *     ``suggested_allergens`` is what the product's name suggests, for a person
-         *     to confirm. ``derived_*`` come from the product's default recipe when it
-         *     is made (``recipe_id``, named ``recipe_name``: a product may have several,
-         *     and a batch made by another is labelled from that one), each with the
-         *     ingredients that bring it.
+         *     to confirm. ``derived_*`` come from the product's default recipe; a batch
+         *     made by another recipe is labelled from that one.
          */
         LabelFactsRead: {
             /**
@@ -21544,8 +21497,8 @@ export interface components {
          * LabelFactsUpdate
          * @description Input for PUT /labelling/products/{template_id}.
          *
-         *     ``allergens`` set to ``null`` says nobody has checked them; an empty list
-         *     says the product contains none. Leaving everything empty clears the card.
+         *     ``allergens: null`` means nobody has checked them; an empty list means the
+         *     product contains none. Leaving everything empty clears the card.
          */
         LabelFactsUpdate: {
             /** Label Name */
@@ -21574,9 +21527,9 @@ export interface components {
          * LabelIngredient
          * @description One entry of an ingredient list, heaviest first.
          *
-         *     ``weight_g`` is what the parent's batch uses, its loss included; null when
-         *     nothing says what the ingredient weighs. ``emphasised``: its card names an
-         *     allergen. ``children``: a made ingredient's own list, in brackets.
+         *     ``weight_g`` is what the parent's batch uses, loss included; null when the
+         *     weight is unknown. ``emphasised``: its card names an allergen.
+         *     ``children``: a made ingredient's own list, printed in brackets.
          */
         LabelIngredient: {
             /**
@@ -21625,8 +21578,8 @@ export interface components {
          * LabelNutrition
          * @description The nutrition declaration per 100 g of the made product.
          *
-         *     A figure is null when an ingredient lacks it (named in ``missing``), when
-         *     an ingredient cannot be weighed, or when the batch's weight is not known.
+         *     A figure is null when an ingredient lacks it (named in ``missing``) or
+         *     cannot be weighed, or when the batch's weight is not known.
          */
         LabelNutrition: {
             /** Energy Kj */
@@ -22642,10 +22595,7 @@ export interface components {
         };
         /**
          * MarginResponse
-         * @description Read default margin for a template.
-         *
-         *     ``is_default`` is ``True`` when the value comes from the system default,
-         *     not from a user-set ``meta_data['maker']['target_margin_pct']``.
+         * @description A template's target margin; ``is_default`` when nobody set one for it.
          */
         MarginResponse: {
             /**
@@ -24133,8 +24083,6 @@ export interface components {
         /**
          * OutputBatchHold
          * @description Input for POST /production/orders/{id}/hold: why the batch is held.
-         *
-         *     A reason of spaces says nothing; the batch's history keeps it trimmed.
          */
         OutputBatchHold: {
             /** Reason */
@@ -24144,9 +24092,9 @@ export interface components {
          * OutputBatchRead
          * @description The run's output batch as it stands after a hold or a release.
          *
-         *     ``lot_id``, ``lot_name`` and ``status`` are the run's own batch, the first
-         *     its output went into; a run filled in portions has more, all of them in
-         *     ``batches``, which a hold and a release act on together.
+         *     ``lot_id``, ``lot_name`` and ``status`` are the first batch the output
+         *     went into. A run filled in portions has more: ``batches`` lists them all,
+         *     and a hold or a release acts on them together.
          */
         OutputBatchRead: {
             /**
@@ -27330,10 +27278,9 @@ export interface components {
          * PricingRequest
          * @description Compute sale price from cost + target margin for one template.
          *
-         *     A run sized by its ingredients names them in ``from_ingredients``; the
-         *     price then rests on those quantities, not on the formula scaled to
-         *     ``produced_qty``. ``recipe_id`` picks the formula the run takes, and
-         *     ``output_location_id`` is where it would draw its sub-assemblies.
+         *     ``from_ingredients`` prices those quantities instead of the formula scaled
+         *     to ``produced_qty``. ``output_location_id`` is where the run would draw
+         *     its sub-assemblies.
          */
         PricingRequest: {
             /**
@@ -27573,13 +27520,11 @@ export interface components {
         };
         /**
          * ProcessStep
-         * @description One step of a formula's process, and how long it takes.
+         * @description One step of a formula's process, with optional durations in minutes.
          *
-         *     A step is a sentence and two optional durations, in minutes: the work it
-         *     takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
-         *     of curing, a night of proofing). Only the work is labour: the formula's
-         *     labour is costed from ``minutes`` alone, and a step nobody timed still
-         *     reads and costs none.
+         *     ``minutes`` is the work it takes, ``wait_minutes`` the waiting after it
+         *     (curing, proofing). Labour is costed from ``minutes`` alone; an untimed
+         *     step costs none.
          */
         "ProcessStep-Input": {
             /** Text */
@@ -27591,13 +27536,11 @@ export interface components {
         };
         /**
          * ProcessStep
-         * @description One step of a formula's process, and how long it takes.
+         * @description One step of a formula's process, with optional durations in minutes.
          *
-         *     A step is a sentence and two optional durations, in minutes: the work it
-         *     takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
-         *     of curing, a night of proofing). Only the work is labour: the formula's
-         *     labour is costed from ``minutes`` alone, and a step nobody timed still
-         *     reads and costs none.
+         *     ``minutes`` is the work it takes, ``wait_minutes`` the waiting after it
+         *     (curing, proofing). Labour is costed from ``minutes`` alone; an untimed
+         *     step costs none.
          */
         "ProcessStep-Output": {
             /** Text */
@@ -27613,9 +27556,9 @@ export interface components {
          *
          *     ``lost_g`` and ``percent`` are of the weight put in, negative when the
          *     output came out heavier. ``expected_percent`` is the loss the recipe
-         *     expected when the run closed (null when its batch could not be weighed),
-         *     and ``expected`` is false only for a loss above it by more than the
-         *     tolerance a batch is allowed (``processing_loss.TOLERANCE_POINTS``).
+         *     expected when the run closed (null when its batch could not be weighed).
+         *     ``expected`` is false only for a loss above it by more than the tolerance
+         *     (``processing_loss.TOLERANCE_POINTS``).
          */
         ProcessingLossRead: {
             /** Weight In G */
@@ -28100,13 +28043,11 @@ export interface components {
         };
         /**
          * ProductionMadeCreate
-         * @description Input for POST /production/orders/made — a run that already happened.
+         * @description Input for POST /production/orders/made: a run that already happened.
          *
-         *     Besides the run, what closing it decides: the output batch's
-         *     best-before (the run's day plus the product's shelf life when left
-         *     out), per ingredient, the batches it was taken from (the removal
-         *     order when left out), and what it really used where that differs from
-         *     what the run takes.
+         *     Left out, ``best_before`` is the run's day plus the product's shelf life,
+         *     ``ingredient_lots`` follows the removal order, and ``used`` is what the run
+         *     takes.
          */
         ProductionMadeCreate: {
             /** Used */
@@ -28146,8 +28087,6 @@ export interface components {
         /**
          * ProductionOrderCancel
          * @description Optional request body for POST /orders/{id}/cancel.
-         *
-         *     ``reason`` is stored on the order row and mirrored to the audit log.
          */
         ProductionOrderCancel: {
             /** Reason */
@@ -28157,10 +28096,9 @@ export interface components {
          * ProductionOrderComplete
          * @description Optional request body for POST /orders/{id}/complete.
          *
-         *     ``actual_qty`` is the real output quantity. When omitted, defaults to
-         *     ``planned_qty`` (backward compatible). Must be > 0. When
-         *     ``actual_qty > planned_qty``, the org's ``allow_overproduction`` setting
-         *     gates acceptance. ``used`` is what ingredients really used where it
+         *     ``actual_qty`` is the real output, ``planned_qty`` when omitted. Zero is
+         *     refused, and more than planned is accepted only with the organization's
+         *     ``allow_overproduction``. ``used`` is what ingredients really used where it
          *     differs from what the run takes; the chosen batches add up to it.
          */
         ProductionOrderComplete: {
@@ -28181,11 +28119,10 @@ export interface components {
         };
         /**
          * ProductionOrderCreate
-         * @description Input for POST /production/orders — DRAFT order to fulfil later.
+         * @description Input for POST /production/orders: a DRAFT order to fulfil later.
          *
-         *     Note: there is no ``input_storage_location_id`` — ingredients can be
-         *     drawn from multiple locations. Resolution happens at completion time
-         *     via ``stock_consumption.consume_across_locations``.
+         *     There is no input location: completion draws ingredients from several
+         *     (``stock_consumption.consume_across_locations``).
          */
         ProductionOrderCreate: {
             /**
@@ -28216,13 +28153,12 @@ export interface components {
          * ProductionOrderFinish
          * @description Optional request body for POST /orders/{id}/finish.
          *
-         *     ``actual_qty`` is what the whole run made, portions already put on the
-         *     shelf included; the rest of it is put on the shelf now. Left out, it is
-         *     what the portions add up to, or the plan for a run with no portion.
-         *     ``finished_on``
-         *     is the day it closed and ``output_lot_name`` the batch of that closing
-         *     quantity. ``used`` is what ingredients really used where it differs from
-         *     what the start took: the extra is taken now, the rest goes back.
+         *     ``actual_qty`` is what the whole run made, portions already on the shelf
+         *     included; the rest goes on the shelf now. Left out, it is what the portions
+         *     add up to, or the plan for a run with none. ``finished_on`` is the day it
+         *     closed and ``output_lot_name`` the batch of the closing quantity. ``used``
+         *     is what ingredients really used where it differs from what the start took:
+         *     the extra is taken now, the rest goes back.
          */
         ProductionOrderFinish: {
             /** Used */
@@ -28464,10 +28400,10 @@ export interface components {
         };
         /**
          * ProductionOrderUpdate
-         * @description Request body for PATCH /orders/{id} — all fields optional.
+         * @description Request body for PATCH /orders/{id}, all fields optional.
          *
-         *     Only DRAFT orders can be updated; ``status``, ``output_template_id``
-         *     and ``output_storage_location_id`` are immutable after creation.
+         *     ``planned_qty`` and ``production_date`` change on a DRAFT only, ``notes`` at
+         *     any stage. The status, the product and the output location cannot change.
          */
         ProductionOrderUpdate: {
             /** Planned Qty */
@@ -28481,7 +28417,7 @@ export interface components {
         };
         /**
          * ProductionPortionCreate
-         * @description Request body for POST /orders/{id}/portions — output before the run closes.
+         * @description Request body for POST /orders/{id}/portions: output before the run closes.
          */
         ProductionPortionCreate: {
             /** Qty */
@@ -28557,13 +28493,11 @@ export interface components {
         };
         /**
          * ProductionPreviewResponse
-         * @description Output for POST /production/orders/preview — what a run would take and cost.
+         * @description Output for POST /production/orders/preview: what a run would take and cost.
          *
-         *     The breakdown, plus what the person deciding needs before saving: each
-         *     ingredient's need against what the records hold where the run would draw
-         *     (``ingredients``, judged like completion judges), the recipe's batch size,
-         *     and the cost per unit with the recipe's fixed costs and the result against
-         *     its reference price.
+         *     The cost breakdown, plus each ingredient's need against what the records
+         *     hold where the run would draw (``ingredients``, judged as completion
+         *     judges), and the result against the recipe's reference price.
          */
         ProductionPreviewResponse: {
             /**
@@ -28642,7 +28576,7 @@ export interface components {
         };
         /**
          * ProductionStepTick
-         * @description Request body for PUT /orders/{id}/steps/{index} — a step done on a day.
+         * @description Request body for PUT /orders/{id}/steps/{index}: a step done on a day.
          *
          *     ``done_on`` null clears the tick.
          */
@@ -28652,11 +28586,7 @@ export interface components {
         };
         /**
          * ProductionStockMoveRead
-         * @description One stock move of a production run, named for display.
-         *
-         *     A module-local view over ``StockMoveDTO``: the core contract carries
-         *     identifiers, and resolving them to names is presentation, which belongs
-         *     to the module that presents them.
+         * @description One stock move of a production run, with its identifiers named.
          */
         ProductionStockMoveRead: {
             /**
@@ -30100,12 +30030,11 @@ export interface components {
         };
         /**
          * RecipeBridgeRead
-         * @description A snapshot from the culinary bridge, and who made it.
+         * @description A snapshot from the culinary bridge, and whether this call made it.
          *
-         *     The bridge is idempotent: asking twice for the same output × source
-         *     pair hands back the first answer. A caller that abandons the second
-         *     half of the bridge needs to tell the two apart before cleaning up,
-         *     or it deletes a record somebody else was using.
+         *     Asking twice for the same output and source answers the first snapshot
+         *     with ``created`` false: a caller that cleans up after itself must not
+         *     delete that one.
          */
         RecipeBridgeRead: {
             /**
@@ -30507,13 +30436,11 @@ export interface components {
         };
         /**
          * RecipeFromCulinaryCreate
-         * @description Input for POST /recipes/from-recipe — maker snapshot of a culinary recipe.
+         * @description Input for POST /recipes/from-recipe: maker snapshot of a culinary recipe.
          *
-         *     The culinary recipe (``source_recipe_id``, plain UUID without FK — the
-         *     recipes module may be disabled) is snapshotted into a new maker recipe
-         *     with BOM lines derived from its template-linked ingredients. The maker
-         *     recipe is frozen: later edits of the culinary recipe never propagate
-         *     (one-way snapshot).
+         *     The new recipe's BOM lines come from the culinary recipe's template-linked
+         *     ingredients. Later edits of the culinary recipe never reach it.
+         *     ``source_recipe_id`` has no foreign key: the recipes module may be disabled.
          */
         RecipeFromCulinaryCreate: {
             /**
@@ -30655,10 +30582,10 @@ export interface components {
          * RecipeLabelRead
          * @description A made product's label, computed from one recipe.
          *
-         *     ``text`` is the list and the allergens as a label prints them (allergens
-         *     in capitals). ``yield_weight_g`` is what the batch weighs when it comes
-         *     out; null when neither the recipe's yield nor the product's card says.
-         *     ``nutrition`` is null when no ingredient carries a figure.
+         *     ``text`` is the list as a label prints it, allergens in capitals.
+         *     ``yield_weight_g`` is the finished batch's weight; null when neither the
+         *     recipe's yield nor the product's card says. ``nutrition`` is null when no
+         *     ingredient carries a figure.
          */
         RecipeLabelRead: {
             /**
@@ -30949,7 +30876,7 @@ export interface components {
          * @description The yields of a recipe's recent runs from ingredients, with their average.
          *
          *     ``average_yield_qty`` is the mean of the listed runs' yields, to the
-         *     precision the recipe's own yield keeps; null when no run is listed.
+         *     precision of the recipe's own yield; null when no run is listed.
          */
         RecipeYields: {
             /**
@@ -32010,8 +31937,8 @@ export interface components {
          *
          *     On a line that stands for a class, ``group_name`` names the class and
          *     ``fills`` the line's own product when another product filled it.
-         *     ``put_in_qty`` is what this line's quantity weighs in the run's output
-         *     unit — the most that line can give. Null when it cannot be weighed.
+         *     ``put_in_qty`` is the line's weight in the run's output unit; null when
+         *     it cannot be weighed.
          */
         RunIngredientRead: {
             /**
@@ -32694,13 +32621,10 @@ export interface components {
         };
         /**
          * ShortageItemRead
-         * @description One blocked ingredient — the refusal's own row.
+         * @description One ingredient that blocks the run, as completion refuses with it.
          *
-         *     Mirrors ``availability_service.ShortageItem`` so the order page can
-         *     read the exact list completion refuses with, instead of recomputing a
-         *     forecast that could disagree with it. ``shortage`` is null when the
-         *     line's measure and the stock's have no bridge: the ingredient still
-         *     blocks the run, but as "nobody can tell", not as a quantity.
+         *     ``shortage`` is null when the line's unit cannot be converted to the
+         *     stock's: the ingredient still blocks the run, but by an unknown quantity.
          */
         ShortageItemRead: {
             /**
@@ -32731,9 +32655,8 @@ export interface components {
          * ShortagePurchaseOrderResponse
          * @description Output for POST /recipes/{id}/shortages/purchase-order.
          *
-         *     None when the batch is covered, or when an open order already expects
-         *     what is short: nothing is ordered then, and no empty or duplicate
-         *     document is left behind for somebody to cancel.
+         *     Null when the batch is covered or an open order already expects what is
+         *     short: no empty or duplicate order is created.
          */
         ShortagePurchaseOrderResponse: {
             /** Purchase Order Id */
@@ -32754,9 +32677,6 @@ export interface components {
         /**
          * ShortageShoppingListResponse
          * @description Output for POST /production/orders/shortages/shopping-list.
-         *
-         *     The result of an action, not a collection: it names the list that was
-         *     touched and counts the lines added and raised, and carries no rows to page.
          */
         ShortageShoppingListResponse: {
             /** Shopping List Id */
@@ -35293,8 +35213,7 @@ export interface components {
          * UnitOption
          * @description A unit an ingredient's quantity may be written in.
          *
-         *     ``factor`` is how much of the line's own unit one of this unit is, so a
-         *     form scales a quantity written in it without asking.
+         *     One of this unit is ``factor`` of the line's own unit.
          */
         UnitOption: {
             /**
@@ -35536,10 +35455,7 @@ export interface components {
         };
         /**
          * UsedIngredient
-         * @description What one ingredient really used, in its stock unit.
-         *
-         *     The unit the batch plan and the run's lines answer in; ``0`` says none
-         *     of it was used.
+         * @description What one ingredient really used, in its stock unit; ``0`` says none.
          */
         UsedIngredient: {
             /**

@@ -8,19 +8,15 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-#: What the answer knows about the formula it costed. A product with no
-#: formula and a formula with no lines are two different truths — the reader
-#: is sent to create the first and to fill the second, so the answer has to
-#: say which one it is and name the formula it is about.
+#: A product with no formula and a formula with no lines are different
+#: answers: the reader is sent to create the first and to fill the second.
 RecipeState = Literal['no_recipe', 'empty', 'has_lines']
 
 
 class CostBreakdownPlannedDraw(BaseModel):
     """One shelf a planned draw would take from, and how much of it.
 
-    The same plan completion draws by, read before anything leaves stock —
-    so the reader learns which shelf the run will empty while closing it
-    is still reversible (it stops being so the moment it happens).
+    The same plan completion draws by, shown while the run can still be changed.
     """
 
     location_id: UUID
@@ -37,26 +33,20 @@ class CostBreakdownEntry(BaseModel):
     child_template_id: UUID
     consumed_qty: Decimal
     unit: str
-    # The layer-average rate per unit and the line's share of it. Both travel
-    # so the draft's table can carry the same two named columns as the closed
-    # run's, with the line amount and the rate each under its own header.
-    # (Stock value is FIFO; the rate is the
-    # average of the layers still on hand — 'avco' is the historical label.)
+    # The average rate of the layers still on hand. The stock value itself is
+    # FIFO; ``cost_source`` calls the rate 'avco'.
     unit_cost: Decimal | None = None
     cost: Decimal | None
-    # ``cost`` as a percentage of the response's ``total_cost`` — fixed costs
-    # and labour included, so the ingredients' shares add up to less than 100
-    # when the formula has either.
+    # Percentage of the response's ``total_cost``, which includes fixed costs
+    # and labour, so the ingredients' shares can add up to less than 100.
     percentage_of_total: Decimal | None
     # 'avco' | 'supplier' | 'last_purchase' | 'typed' (estimates) | 'fifo'
     # (actual) | 'none'
     cost_source: str
     # Denormalised display name (None when the template was deleted).
     child_template_name: str | None = None
-    # Where the ingredient would come from, shelf by shelf, in the order the
-    # run would draw it. Empty when no shelf holds any. A shelf short of the
-    # whole need still names what it would give — the shortage columns say
-    # the rest.
+    # Shelf by shelf, in the order the run would draw. Empty when no shelf
+    # holds any; a shelf short of the whole need still names what it would give.
     planned_draws: list[CostBreakdownPlannedDraw] = Field(default_factory=list)
 
 
