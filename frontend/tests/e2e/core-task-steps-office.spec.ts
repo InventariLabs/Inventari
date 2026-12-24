@@ -53,8 +53,14 @@ defineStepTask({
     // its page, where Undo is: a button on a desktop, a row of the page's
     // menu on a phone.
     await page.getByRole("link", { name: seed.number, exact: true }).click();
-    if (viewport === "phone")
+    if (viewport === "phone") {
+      // The Start screen has a menu of the same name, and stands until the
+      // receipt's page takes its place.
+      await expect(
+        page.getByRole("heading", { level: 1, name: seed.number }),
+      ).toBeVisible({ timeout: 15000 });
       await page.getByRole("button", { name: "More actions" }).click();
+    }
     await page.getByRole("button", { name: "Undo receipt" }).click();
     await page
       .getByRole("alertdialog", { name: "Undo this document?" })

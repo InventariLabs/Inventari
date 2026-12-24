@@ -19,8 +19,15 @@ describe("AppShell — the shell root pads scrolls past the fixed bars", () => {
     )?.[1] ?? "";
 
   it("keeps the top padding for the fixed app bar", () => {
-    expect(shellBlock).toMatch(/scroll-padding-top\s*:[^;]*3\.5rem/);
-    expect(desktopBlock).toMatch(/scroll-padding-top\s*:[^;]*6\.25rem/);
+    expect(css).toMatch(
+      /--app-bar-height\s*:\s*calc\(3\.5rem \+ env\(safe-area-inset-top/,
+    );
+    expect(shellBlock).toMatch(
+      /scroll-padding-top\s*:[^;]*var\(--app-bar-height\)/,
+    );
+    expect(desktopBlock).toMatch(
+      /scroll-padding-top\s*:[^;]*var\(--app-bar-height\) \+ 2\.75rem/,
+    );
   });
 
   it("clears the fixed phone module navigation and a pinned action bar at the bottom", () => {

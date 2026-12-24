@@ -584,7 +584,7 @@ describe("DocumentApprovalsPage — approving in bulk", () => {
       .getByRole("button", { name: /approve 1 document/i })
       .closest(".sticky");
     expect(bar?.className).not.toContain("--z-app-bar");
-    expect(bar?.className).toMatch(/top-\[calc\(3\.5rem\+/);
+    expect(bar?.className).toContain("top-[calc(var(--app-bar-height)+");
   });
 
   it("asks before approving, and does nothing until confirmed", async () => {
