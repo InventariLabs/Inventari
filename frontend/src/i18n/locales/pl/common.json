@@ -1867,5 +1867,10 @@
     "done": "Wykonano: {{moment}}",
     "created": "Utworzono: {{moment}}",
     "documentDate": "Data dokumentu: {{date}}"
+  },
+  "phoneList": {
+    "filters": "Filtry i kolejność",
+    "show": "Pokaż",
+    "order": "Kolejność"
   }
 }

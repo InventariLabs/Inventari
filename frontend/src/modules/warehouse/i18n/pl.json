@@ -45,6 +45,7 @@
     "ADJUSTMENT": "ADJ"
   },
   "draftTitle": "{{type}} – szkic {{suffix}}",
+  "draftShort": "Szkic {{suffix}}",
   "status": {
     "DRAFT": "Szkic",
     "PENDING_APPROVAL": "Oczekuje na akceptację",
@@ -233,7 +234,8 @@
     "pickSelected_one": "Kompletuj zaznaczone ({{count}})",
     "pickSelected_few": "Kompletuj zaznaczone ({{count}})",
     "pickSelected_many": "Kompletuj zaznaczone ({{count}})",
-    "pickSelected_other": "Kompletuj zaznaczone ({{count}})"
+    "pickSelected_other": "Kompletuj zaznaczone ({{count}})",
+    "select": "Zaznacz"
   },
   "actions": {
     "confirm": "Potwierdź",
@@ -2839,5 +2841,6 @@
     "submit": "Zaksięguj sprzedaż",
     "settled": "Sprzedaż zaksięgowana jako {{number}}",
     "failed": "Nie udało się zaksięgować rozliczenia"
-  }
+  },
+  "newShort": "Nowy"
 }

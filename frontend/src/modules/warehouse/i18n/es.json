@@ -45,6 +45,7 @@
     "ADJUSTMENT": "Ajuste"
   },
   "draftTitle": "{{type}} – borrador {{suffix}}",
+  "draftShort": "Borrador {{suffix}}",
   "status": {
     "DRAFT": "Borrador",
     "PENDING_APPROVAL": "Aprobación pendiente",
@@ -201,7 +202,8 @@
     "exportSuccess_one": "1 documento exportado",
     "exportSuccess_other": "{{count}} documentos exportados",
     "pickSelected_one": "Preparar selección ({{count}})",
-    "pickSelected_other": "Preparar selección ({{count}})"
+    "pickSelected_other": "Preparar selección ({{count}})",
+    "select": "Seleccionar"
   },
   "actions": {
     "confirm": "Confirmar",
@@ -2631,5 +2633,6 @@
     "submit": "Registrar la venta",
     "settled": "Venta registrada como {{number}}",
     "failed": "No se pudo registrar la liquidación"
-  }
+  },
+  "newShort": "Nuevo"
 }

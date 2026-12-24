@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { scanWithHardwareScanner } from "@/test/scanner";
+import { mockPhoneViewport } from "@/test/viewport";
 import { DocumentsFilters } from "./DocumentsFilters";
 
 const LABELS: Record<string, string> = {
@@ -31,6 +32,7 @@ function renderFilters(setSearch = vi.fn()) {
       sortOrder="desc"
       setSortBy={vi.fn()}
       setSortOrder={vi.fn()}
+      clearSheetFilters={vi.fn()}
       t={(key: string) => LABELS[key] ?? key}
     />,
   );
@@ -50,13 +52,18 @@ describe("DocumentsFilters", () => {
     expect(setSearch).toHaveBeenCalledWith("OUT/2026/014");
   });
 
-  it("names the phone-only type select", () => {
+  it("names each of the phone sheet's selects", () => {
+    mockPhoneViewport();
     renderFilters();
-    // It had no label and no aria-label, so assistive technology fell back to
-    // concatenating the options ("AllReceiptDeliveryTransfer…").
-    // moved it behind the phone "Filters" toggle, so open that first.
-    fireEvent.click(screen.getByRole("button", { name: /filters\.title/i }));
+    // Without a name, assistive technology falls back to concatenating the
+    // options ("AllReceiptDeliveryTransfer…").
+    fireEvent.click(
+      screen.getByRole("button", { name: "Filters and sorting" }),
+    );
     expect(screen.getByRole("combobox", { name: "Type" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Status" }),
+    ).toBeInTheDocument();
   });
 
   it("says which row filters by type and which by status", () => {

@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { CircleMinus, Move, Package, RotateCcw, Trash2 } from "lucide-react";
+import { Minus, Move, Package, RotateCcw, Trash2 } from "lucide-react";
 import { useCanReadLocations, useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useStockExit } from "./useStockExit";
@@ -142,7 +142,7 @@ export function useItemQuickActions(
           !isEquipmentItem && {
             id: "consume",
             label: t("items:quickActions.consume", { amount: oneUnit }),
-            icon: CircleMinus,
+            icon: Minus,
             color: "text-accent-600",
             accentBorder: "border-l-accent-500",
             onClick: consume,

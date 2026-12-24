@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { FileDown, FileUp, MoreVertical, Plus } from "lucide-react";
+import { CheckSquare, FileDown, FileUp, Plus, Tag } from "lucide-react";
 
+import { PHONE_QUERY, PageActions, type PageAction } from "@/module-sdk";
 import Button from "@/components/ui/Button";
 import { useCanAddProduct } from "@/hooks/useCanWrite";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { useExportPreparing } from "@/modules/shared/lib/exportProgress";
 
@@ -18,7 +20,8 @@ interface ItemsHeaderActionsProps {
   /** The account may not read the list: what works on it is not offered. */
   refused: boolean;
   onExitSelectionMode: () => void;
-  onOpenMobileActions: () => void;
+  /** Starts choosing rows for the bulk actions; offered on a phone alone. */
+  onSelectItems: () => void;
   onImport: () => void;
   onExport: () => void;
   onAddProduct: () => void;
@@ -35,8 +38,13 @@ interface ItemsHeaderActionsProps {
  * to the buttons they decide about.
  *
  * Import and Add change the catalogue and need `items:write`. Export reads
- * it, so a read-only account keeps it. Categories is a link and lives in the
- * mobile sheet only, because the module nav already carries it on this screen.
+ * it, so a read-only account keeps it.
+ *
+ * On a phone the row is Add beside the menu. Categories is in that menu alone:
+ * the module nav hides it on small screens (`showOnMobile: false`), and from
+ * `md` up carries it itself. Selection mode is the phone's only door to the
+ * bulk actions, and those all write, so it goes with Import when the account
+ * may not.
  */
 export function ItemsHeaderActions({
   selectionMode,
@@ -46,7 +54,7 @@ export function ItemsHeaderActions({
   listFailed,
   refused,
   onExitSelectionMode,
-  onOpenMobileActions,
+  onSelectItems,
   onImport,
   onExport,
   onAddProduct,
@@ -57,14 +65,63 @@ export function ItemsHeaderActions({
     listFailed ? "items:exportListFailed" : "items:exportNeedsProducts",
   );
   const exporting = useExportPreparing("items-export");
+  const isPhone = useMediaQuery(PHONE_QUERY);
 
   if (selectionMode) {
     // In selection mode the header's only job is to offer the way out.
     return (
-      <div className="flex w-full sm:w-auto items-center justify-end gap-2">
+      <div
+        data-page-actions="row"
+        className="flex w-full sm:w-auto items-center justify-end gap-2"
+      >
         <Button variant="outline" onClick={onExitSelectionMode}>
           {t("common:actions.cancel")}
         </Button>
+      </div>
+    );
+  }
+
+  if (isPhone) {
+    const actions: (PageAction | false)[] = [
+      canWrite && {
+        id: "import",
+        label: t("common:actions.import"),
+        icon: <FileUp size={16} />,
+        onSelect: onImport,
+      },
+      !refused && {
+        id: "export",
+        label: t("common:actions.export"),
+        icon: <FileDown size={16} className="text-amber-600" />,
+        onSelect: onExport,
+        disabled: !hasRows,
+        description: hasRows ? undefined : disabledReason,
+        isLoading: exporting,
+      },
+      {
+        id: "categories",
+        label: t("common:navigation.categories"),
+        icon: <Tag size={16} />,
+        to: "/inventory/categories",
+      },
+      canWrite &&
+        !refused && {
+          id: "select",
+          label: t("items:actions.selectItems"),
+          icon: <CheckSquare size={16} />,
+          onSelect: onSelectItems,
+        },
+      canAddProduct && {
+        id: "add",
+        role: "create",
+        label: t("common:actions.add"),
+        icon: <Plus size={16} />,
+        onSelect: onAddProduct,
+      },
+    ];
+    return (
+      <div aria-hidden={held || undefined} className={cn(held && "invisible")}>
+        <PageActions actions={actions.filter((action) => action !== false)} />
       </div>
     );
   }
@@ -77,22 +134,11 @@ export function ItemsHeaderActions({
         held && "invisible",
       )}
     >
-      {/* Mobile: overflow menu for secondary actions */}
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={onOpenMobileActions}
-        className="sm:hidden"
-        aria-label={t("common:actions.more", { defaultValue: "More" })}
-      >
-        <MoreVertical size={16} />
-      </Button>
       {canWrite && (
         <Button
           variant="outline"
           onClick={onImport}
           leftIcon={<FileUp size={16} />}
-          className="hidden sm:flex"
         >
           {t("common:actions.import")}
         </Button>
@@ -100,10 +146,7 @@ export function ItemsHeaderActions({
       {/* A disabled button takes no pointer events, so the reason rides on
           the wrapper. */}
       {!refused && (
-        <span
-          title={hasRows ? undefined : disabledReason}
-          className="hidden sm:flex"
-        >
+        <span title={hasRows ? undefined : disabledReason} className="flex">
           <Button
             variant="outline"
             onClick={onExport}
@@ -151,7 +194,7 @@ export function HeldItemsHeaderActions({ canWrite }: { canWrite: boolean }) {
       listFailed={false}
       selectionMode={false}
       onExitSelectionMode={nothing}
-      onOpenMobileActions={nothing}
+      onSelectItems={nothing}
       onImport={nothing}
       onExport={nothing}
       onAddProduct={nothing}

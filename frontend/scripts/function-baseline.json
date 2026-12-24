@@ -62,11 +62,6 @@
         28
       ]
     },
-    "src/modules/warehouse/components/DocumentListItem.tsx": {
-      "DocumentListItem": [
-        30
-      ]
-    },
     "src/modules/warehouse/hooks/useDocumentWorkspaceState.ts": {
       "useDocumentWorkspaceState": [
         27

@@ -45,6 +45,7 @@
     "ADJUSTMENT": "Adjustment"
   },
   "draftTitle": "{{type}} – draft {{suffix}}",
+  "draftShort": "Draft {{suffix}}",
   "status": {
     "DRAFT": "Draft",
     "PENDING_APPROVAL": "Waiting for approval",
@@ -201,7 +202,8 @@
     "exportSuccess_one": "Exported 1 document",
     "exportSuccess_other": "Exported {{count}} documents",
     "pickSelected_one": "Pick {{count}} selected",
-    "pickSelected_other": "Pick {{count}} selected"
+    "pickSelected_other": "Pick {{count}} selected",
+    "select": "Select"
   },
   "actions": {
     "confirm": "Confirm",
@@ -2631,5 +2633,6 @@
     "submit": "Book the sale",
     "settled": "Sale booked as {{number}}",
     "failed": "The settlement could not be booked"
-  }
+  },
+  "newShort": "New"
 }

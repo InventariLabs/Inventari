@@ -103,7 +103,7 @@ The list this rule was written for showed six rows out of 584 records, because i
 cell around a 48px thumbnail. Six rows is a viewer, not a list: the reader scrolls past a hundred
 screens to reach the end of a warehouse.
 
-## §14.1b The phone card's content target
+## §14.1b The card's content target
 
 `ItemMobileCard`'s row button — the thing that opens the product — is left under the 44px floor on
 purpose. Measured at 390px it is **228 × 38**: five times the floor on the axis a thumb travels along,

@@ -118,7 +118,9 @@
     "description": "Products that belong to a module stay out of this list while \"Module data in general lists\" is off. Turn it on in Settings to see everything in one list.",
     "openSettings": "Open settings",
     "inlineCount_one": "{{count}} position that belongs to a module is hidden, because showing it here is turned off.",
-    "inlineCount_other": "{{count}} positions that belong to modules are hidden, because showing them here is turned off."
+    "inlineCount_other": "{{count}} positions that belong to modules are hidden, because showing them here is turned off.",
+    "countShort_one": "{{count}} hidden",
+    "countShort_other": "{{count}} hidden"
   },
   "actions": {
     "edit": "Edit",
@@ -717,5 +719,6 @@
     "message": "Lot {{lot}} of {{product}} is already known with the expiry date {{known}}. The new goods say {{stated}}. The lot will carry the date you choose.",
     "keep": "Keep {{date}}",
     "change": "Change to {{date}}"
-  }
+  },
+  "chipAll": "All"
 }

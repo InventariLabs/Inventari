@@ -1,6 +1,8 @@
 import { render, screen } from "@/test/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
+import userEvent from "@testing-library/user-event";
 import { ItemDetailActions } from "./ItemDetailActions";
 import { buildItem } from "@/test/factories/item";
 
@@ -39,6 +41,18 @@ describe("ItemDetailActions", () => {
     expect(
       screen.getAllByRole("button").map((b) => b.textContent?.trim()),
     ).toEqual(["Remove 1", "Add 1", "Move", "Edit", "Delete"]);
+  });
+
+  it("sets the stock alert from the page on a phone", async () => {
+    mockPhoneViewport();
+    signInWith(["items:read", "items:write"]);
+    renderActions();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Set stock alert" }),
+    );
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("stands the actions in two even columns on a phone", () => {

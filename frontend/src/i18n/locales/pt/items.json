@@ -118,7 +118,9 @@
     "description": "Os produtos que pertencem a um módulo ficam fora desta lista enquanto \"Dados de módulos nas listas gerais\" estiver desativado. Ative em Configurações para ver tudo em uma só lista.",
     "openSettings": "Abrir configurações",
     "inlineCount_one": "{{count}} posição de um módulo está oculta porque sua exibição aqui está desativada.",
-    "inlineCount_other": "{{count}} posições de módulos estão ocultas porque sua exibição aqui está desativada."
+    "inlineCount_other": "{{count}} posições de módulos estão ocultas porque sua exibição aqui está desativada.",
+    "countShort_one": "{{count}} oculta",
+    "countShort_other": "{{count}} ocultas"
   },
   "actions": {
     "edit": "Editar",
@@ -718,5 +720,6 @@
     "message": "O lote {{lot}} de {{product}} já está registrado com a validade {{known}}. A nova mercadoria informa {{stated}}. O lote ficará com a data que você escolher.",
     "keep": "Manter {{date}}",
     "change": "Mudar para {{date}}"
-  }
+  },
+  "chipAll": "Todos"
 }

@@ -1,6 +1,7 @@
 import {
   documentTitle,
   isNumberedDocument,
+  isTemporaryNumber,
 } from "@/modules/warehouse/lib/documentTitle";
 import { memo } from "react";
 import {
@@ -27,6 +28,8 @@ import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { PhoneListRow } from "@/module-sdk";
+import { splitLocationPath } from "@/utils/helpers";
 import { useCanManage } from "@/hooks/useCanWrite";
 import type { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { formatMoney, formatQuantityValue } from "@/utils/formatters";
@@ -426,11 +429,9 @@ function draftManageActions(
   return doc.type === "CORRECTION" ? [remove] : [cancel, remove];
 }
 
-const DocumentListItem = memo(function DocumentListItem({
+/** What the card and the phone row both say about a document, and offer on it. */
+function useDocumentRow({
   doc,
-  placeName,
-  columns,
-  formattedDate,
   onOpenDetails,
   onEdit,
   onRequestAction,
@@ -438,9 +439,6 @@ const DocumentListItem = memo(function DocumentListItem({
   isDuplicatePending = false,
   onResumePicking,
   canWrite = true,
-  isSelected = false,
-  selectionActive,
-  onToggleSelect,
 }: DocumentListItemProps) {
   const { t, i18n } = useTranslation("warehouse");
   const lang = i18n.language?.substring(0, 2) ?? "en";
@@ -508,6 +506,33 @@ const DocumentListItem = memo(function DocumentListItem({
       onClick: () => onOpenDetails(doc.id),
     });
   }
+
+  return {
+    lang,
+    partnerName,
+    hasValue,
+    linesCount,
+    execution,
+    actions,
+  };
+}
+
+const DocumentListItem = memo(function DocumentListItem(
+  props: DocumentListItemProps,
+) {
+  const {
+    doc,
+    placeName,
+    columns,
+    formattedDate,
+    onOpenDetails,
+    isSelected = false,
+    selectionActive,
+    onToggleSelect,
+  } = props;
+  const { t } = useTranslation("warehouse");
+  const { lang, partnerName, hasValue, linesCount, execution, actions } =
+    useDocumentRow(props);
 
   // The whole card answers a tap through the number button, stretched over
   // it (UI_GUIDELINES §2.3a): it opens the document, or toggles it when a
@@ -653,4 +678,127 @@ function RowActionsMenu({
   );
 }
 
-export { DocumentListItem };
+interface DocumentPhoneRowProps extends DocumentListItemProps {
+  /** The type's name, which a document with no number yet is read by. */
+  typeName: string;
+}
+
+/**
+ * The same document below `md`, as a row of the phone's list: the number and
+ * its status, the partner, the day and the place, then the amount over the
+ * line count. The rows are offered by the same rules as the card's.
+ */
+function DocumentPhoneRow(props: DocumentPhoneRowProps) {
+  const {
+    doc,
+    placeName,
+    columns,
+    formattedDate,
+    onOpenDetails,
+    isSelected = false,
+    selectionActive,
+    onToggleSelect,
+    typeName,
+  } = props;
+  const { t } = useTranslation("warehouse");
+  const { lang, partnerName, hasValue, linesCount, execution, actions } =
+    useDocumentRow(props);
+  const title = documentTitle(t, doc);
+  // A row names a draft by its tail alone and gives its type the line a
+  // partner takes, so that the name stays on one line.
+  const rowTitle = isTemporaryNumber(doc.number)
+    ? t("draftShort", { suffix: doc.number.slice(-4) })
+    : title;
+  const party = [isNumberedDocument(doc) ? null : typeName, partnerName]
+    .filter(Boolean)
+    .join(" · ");
+  // The end of each path: the whole of it takes the row's second half, and the
+  // document's page says it in full.
+  const leaf = (path: string | null) => path && splitLocationPath(path).leaf;
+  const source = leaf(
+    placeName(doc.source_location_id, doc.source_location_name),
+  );
+  const target = leaf(
+    placeName(doc.target_location_id, doc.target_location_name),
+  );
+
+  return (
+    <PhoneListRow
+      data-testid="document-row"
+      title={rowTitle}
+      onOpen={() =>
+        selectionActive ? onToggleSelect?.(doc.id) : onOpenDetails(doc.id)
+      }
+      selection={
+        selectionActive && onToggleSelect
+          ? {
+              checked: isSelected,
+              onChange: () => onToggleSelect(doc.id),
+              label: t("bulk.selectAriaLabel", { number: title }),
+            }
+          : undefined
+      }
+      badges={
+        <>
+          <DocumentStatusBadge status={doc.status} />
+          <OpenSessionBadge doc={doc} />
+          {doc.is_opening && (
+            <Badge variant="outline">{t("openingStock.badge")}</Badge>
+          )}
+        </>
+      }
+      value={
+        hasValue ? formatMoney(doc.total_gross, doc.currency, lang) : undefined
+      }
+      subValue={t("fields.linesCount", { count: linesCount })}
+      action={
+        actions.length > 0 ? (
+          <RowActionsMenu actions={actions} number={title} />
+        ) : undefined
+      }
+    >
+      {party && (
+        <p className="mt-0.5 break-words text-sm text-on-secondary">{party}</p>
+      )}
+      <p className="break-words text-xs text-on-muted">
+        <span title={t("fields.documentDate")}>{formattedDate}</span>
+        {(source || target) && (
+          <>
+            {" · "}
+            {source}
+            {source && target && (
+              <ArrowRight size={11} className="mx-0.5 inline" />
+            )}
+            {target}
+          </>
+        )}
+        {doc.external_reference && (
+          <>
+            {" · "}
+            <ReferenceText reference={doc.external_reference} />
+          </>
+        )}
+      </p>
+      {doc.notes && (
+        <p className="truncate text-xs text-on-muted">{doc.notes}</p>
+      )}
+      <div className="flex flex-wrap gap-x-3 text-xs text-on-muted empty:hidden">
+        <ModuleValues doc={doc} columns={columns} />
+      </div>
+      {/* Under the row's words: in the value's column it would narrow the
+          name and the partner. */}
+      {execution && (
+        <div className="text-xs text-on-muted">
+          <ExecutionProgress
+            groups={execution}
+            lineCount={linesCount}
+            doneLineCount={doc.done_line_count}
+            handledLineCount={doc.handled_line_count}
+          />
+        </div>
+      )}
+    </PhoneListRow>
+  );
+}
+
+export { DocumentListItem, DocumentPhoneRow };

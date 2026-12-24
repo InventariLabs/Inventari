@@ -9,7 +9,7 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * passes on a bar whose last action starts beyond the screen edge. At 390 px
  * every action of the selection bar, and the archive's way back, must lie
  * inside the viewport without a sideways swipe; the quick actions on a
- * product card keep their 44 px boxes with nothing laid over their centres.
+ * product row keeps its 44 px box with nothing laid over its centre.
  */
 const WIDTH = 390;
 
@@ -142,7 +142,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
-  test("the product cards' quick actions keep 44 px boxes that nothing overlaps", async ({
+  test("the product rows' minus keeps a 44 px box that nothing overlaps", async ({
     page,
   }) => {
     const names = [1, 2, 3].map((n) => `${runTag} card ${n}`);
@@ -167,16 +167,13 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       const consume = page.getByRole("button", { name: "Remove 1" });
       await expect(consume).toHaveCount(names.length, { timeout: 15000 });
 
-      // Both quick actions of every adjacent card: the boxes, their pairwise
-      // overlap, and what the browser finds at each centre. Each button is
-      // scrolled into view first -- the last card sits under the phone's
-      // bottom bar -- and its box is kept in page coordinates.
-      const buttons = page
-        .getByRole("button", {
-          name: /^(Remove 1\b.*|Product actions(: .+)?)$/,
-        })
-        .filter({ visible: true });
-      await expect(buttons).toHaveCount(names.length * 2);
+      // The minus of every adjacent row: the boxes, their pairwise overlap,
+      // and what the browser finds at each centre, where the row's own tap
+      // target lies underneath. Each button is scrolled into view first -- the
+      // last row sits under the phone's bottom bar -- and its box is kept in
+      // page coordinates.
+      const buttons = consume.filter({ visible: true });
+      await expect(buttons).toHaveCount(names.length);
       const targets: {
         label: string | null;
         x: number;
@@ -207,7 +204,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
           }),
         );
       }
-      expect(targets).toHaveLength(names.length * 2);
+      expect(targets).toHaveLength(names.length);
       for (const target of targets) {
         expect(target.w, `${target.label} width`).toBeGreaterThanOrEqual(44);
         expect(target.h, `${target.label} height`).toBeGreaterThanOrEqual(44);

@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { PHONE_QUERY, PhoneList, TableOrCards } from "@/module-sdk";
 import { Card } from "@/components/ui/Card";
-import { TableOrCards } from "@/module-sdk";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import ItemTable from "@/modules/inventory/components/items/ItemTable";
 import ItemMobileCard from "@/modules/inventory/components/items/ItemMobileCard";
+import ItemPhoneRow from "@/modules/inventory/components/items/ItemPhoneRow";
 import type { SwipeExit } from "@/modules/inventory/components/items/useSwipeExit";
 import ItemActionsSheet from "@/modules/inventory/components/items/ItemActionsSheet";
 import { groupItemsByCategory } from "@/modules/inventory/components/items/groupItemsByCategory";
@@ -131,6 +133,9 @@ export default function ItemsContent({
   const [actionsItem, setActionsItem] = useState<Item | null>(null);
   const [movingItem, setMovingItem] = useState<Item | null>(null);
   const canReadLocations = useCanReadLocations();
+  // Below `md` the records are the shared phone rows; from there to the width
+  // the table needs they stay cards.
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const mobileGroups = useMemo(
     () =>
       groupByCategory
@@ -179,14 +184,42 @@ export default function ItemsContent({
     );
   }
 
+  const Rows = isPhone ? PhoneList : CardStack;
+  const renderRow = (item: Item, swipeHint: boolean) => {
+    const row = {
+      canWrite,
+      item,
+      storages,
+      onItemClick,
+      onConsume,
+      onSwipeExit,
+      consumingId,
+      isSelected: selectedItemIds.includes(item.id),
+      onToggleSelect,
+      selectionMode,
+      swipeHint,
+    };
+    return isPhone ? (
+      <ItemPhoneRow key={item.id} {...row} />
+    ) : (
+      <ItemMobileCard
+        key={item.id}
+        {...row}
+        categories={categories}
+        onOpenActions={setActionsItem}
+      />
+    );
+  };
+
   return (
     <div
       className={`transition-opacity duration-200 ${isPlaceholderData ? "opacity-50 pointer-events-none" : "opacity-100"}`}
     >
       {/* The hidden counter belongs to the list, not to its empty state: a
           row in view does not silence it, and one hidden record behind three
-          visible ones is exactly the case nobody spots alone. */}
-      {items.length > 0 && (hiddenCount ?? 0) > 0 && (
+          visible ones is exactly the case nobody spots alone. A phone says
+          it in the list's count line instead. */}
+      {!isPhone && (hiddenCount ?? 0) > 0 && (
         <div className="mb-3">
           <HiddenRecordsNotice
             message={t("hidden.inlineCount", { count: hiddenCount })}
@@ -242,53 +275,19 @@ export default function ItemsContent({
                         {t("totals.positions", { count: group.items.length })}
                       </span>
                     </div>
-                    {group.items.map((item) => {
-                      const isFirstCard = cardIndex === 0;
-                      cardIndex += 1;
-                      return (
-                        <ItemMobileCard
-                          key={item.id}
-                          canWrite={canWrite}
-                          item={item}
-                          storages={storages}
-                          categories={categories}
-                          onItemClick={onItemClick}
-                          onConsume={onConsume}
-                          onSwipeExit={onSwipeExit}
-                          onOpenActions={setActionsItem}
-                          consumingId={consumingId}
-                          isSelected={selectedItemIds.includes(item.id)}
-                          onToggleSelect={onToggleSelect}
-                          selectionMode={selectionMode}
-                          swipeHint={isFirstCard}
-                        />
-                      );
-                    })}
+                    <Rows>
+                      {group.items.map((item) =>
+                        renderRow(item, cardIndex++ === 0),
+                      )}
+                    </Rows>
                   </div>
                 ));
               })()}
             </div>
           ) : (
-            <div className="space-y-2">
-              {items.map((item, index) => (
-                <ItemMobileCard
-                  key={item.id}
-                  canWrite={canWrite}
-                  item={item}
-                  storages={storages}
-                  categories={categories}
-                  onItemClick={onItemClick}
-                  onConsume={onConsume}
-                  onSwipeExit={onSwipeExit}
-                  onOpenActions={setActionsItem}
-                  consumingId={consumingId}
-                  isSelected={selectedItemIds.includes(item.id)}
-                  onToggleSelect={onToggleSelect}
-                  selectionMode={selectionMode}
-                  swipeHint={index === 0}
-                />
-              ))}
-            </div>
+            <Rows>
+              {items.map((item, index) => renderRow(item, index === 0))}
+            </Rows>
           )
         }
       />
@@ -338,4 +337,8 @@ export default function ItemsContent({
       />
     </div>
   );
+}
+
+function CardStack({ children }: { children: ReactNode }) {
+  return <div className="space-y-2">{children}</div>;
 }

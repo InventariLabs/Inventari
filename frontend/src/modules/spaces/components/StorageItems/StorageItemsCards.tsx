@@ -4,7 +4,7 @@ import {
   Calendar,
   AlertTriangle,
   ThermometerSnowflake,
-  CircleMinus,
+  Minus,
   RefreshCw,
 } from "lucide-react";
 import type { Item } from "@/types";
@@ -89,7 +89,7 @@ export function StorageItemsCards({
                       {isConsumePending && consumePendingId === item.id ? (
                         <RefreshCw size={14} className="animate-spin" />
                       ) : (
-                        <CircleMinus size={14} />
+                        <Minus size={14} />
                       )}
                     </Button>
                   )}

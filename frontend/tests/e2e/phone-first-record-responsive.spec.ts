@@ -48,14 +48,6 @@ const css =
   (selector: string): RecordOf =>
   (page) =>
     page.locator(selector).first();
-/**
- * The register's first document, numbered or a draft that has no number yet:
- * each one's tick box is named after it ("Select INT/2026/004",
- * "Select Transfer – draft 112E"). A draft dated ahead sorts above them all.
- */
-const firstDocument: RecordOf = (page) =>
-  page.getByRole("checkbox", { name: /^Select (?!all$)/ }).first();
-
 // Every list of the main navigation and of the overview cards. The
 // approvals screens need a workflow that holds every document of the
 // organization while it exists, so they run in their own project
@@ -131,7 +123,7 @@ const ROUTES: ListRoute[] = [
   {
     name: "warehouse document list",
     path: "/warehouse/all",
-    record: firstDocument,
+    record: testid("document-row"),
   },
   {
     name: "warehouse codes and labels",

@@ -1,6 +1,21 @@
 import { useTranslation } from "react-i18next";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { cn } from "@/lib/utils";
+import type { TranslateFn } from "@/types/i18n";
+
+/** The orders the product list offers, as a desktop and a phone name them. */
+export function itemSortOptions(t: TranslateFn) {
+  return [
+    { value: "created_at_desc", label: t("items:sort.newest") },
+    { value: "created_at_asc", label: t("items:sort.oldest") },
+    { value: "name_asc", label: t("items:sort.nameAsc") },
+    { value: "name_desc", label: t("items:sort.nameDesc") },
+    { value: "quantity_asc", label: t("items:sort.quantityAsc") },
+    { value: "quantity_desc", label: t("items:sort.quantityDesc") },
+    { value: "expiry_date_asc", label: t("items:sort.expiryAsc") },
+    { value: "expiry_date_desc", label: t("items:sort.expiryDesc") },
+  ];
+}
 
 /**
  * The product list's sort control. Held, it does not apply to the view on
@@ -33,14 +48,11 @@ export function ItemsSortSelect({
       value={value}
       onChange={(e) => onChange?.(e.target.value)}
     >
-      <option value="created_at_desc">{t("sort.newest")}</option>
-      <option value="created_at_asc">{t("sort.oldest")}</option>
-      <option value="name_asc">{t("sort.nameAsc")}</option>
-      <option value="name_desc">{t("sort.nameDesc")}</option>
-      <option value="quantity_asc">{t("sort.quantityAsc")}</option>
-      <option value="quantity_desc">{t("sort.quantityDesc")}</option>
-      <option value="expiry_date_asc">{t("sort.expiryAsc")}</option>
-      <option value="expiry_date_desc">{t("sort.expiryDesc")}</option>
+      {itemSortOptions(t).map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
     </NativeSelect>
   );
 }

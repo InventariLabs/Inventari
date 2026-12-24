@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Loader2 } from "lucide-react";
 import {
   PHONE_QUERY,
   PhoneActionBar,
@@ -112,7 +113,13 @@ function PhoneActions({ actions }: { actions: PageAction[] }) {
             id: action.id,
             label: action.label,
             description: action.description,
-            icon: action.icon,
+            // A menu row has no spinner of its own: a working action shows
+            // it in place of its icon.
+            icon: action.isLoading ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              action.icon
+            ),
             badge: action.badge,
             destructive: action.destructive,
             disabled: action.disabled || action.isLoading,

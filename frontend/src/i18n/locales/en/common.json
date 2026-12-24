@@ -1765,5 +1765,10 @@
     "done": "Done: {{moment}}",
     "created": "Created: {{moment}}",
     "documentDate": "Document date: {{date}}"
+  },
+  "phoneList": {
+    "filters": "Filters and sorting",
+    "show": "Show",
+    "order": "Order"
   }
 }
