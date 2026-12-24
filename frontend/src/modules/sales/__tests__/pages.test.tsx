@@ -2708,7 +2708,7 @@ describe("the phone's sales navigation and tools", () => {
 describe("the list searches", () => {
   it.each([
     ["price list", <PricesPage />, "Search products"],
-    ["order list", <OrdersPage />, /Search by number, customer/],
+    ["order list", <OrdersPage />, /Number, customer/],
   ])(
     "holds the %s search to the length the server accepts",
     async (_name, page, label) => {
@@ -2722,6 +2722,15 @@ describe("the list searches", () => {
 });
 
 describe("the order list and import", () => {
+  it("draws the search and the status in the bar every list has", async () => {
+    renderPage(<OrdersPage />, "/sales/orders");
+
+    expect(await screen.findByPlaceholderText(/Number, customer/)).toBe(
+      screen.getByTestId("list-search-input"),
+    );
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveValue("");
+  });
+
   it("opens the order list on the status named in the address", async () => {
     let askedStatus: string | null = "not asked";
     server.use(

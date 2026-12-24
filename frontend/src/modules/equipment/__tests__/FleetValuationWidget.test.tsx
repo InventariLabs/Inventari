@@ -317,9 +317,8 @@ describe("FleetValuationWidget", () => {
       render(<FleetValuationWidget />, { wrapper: createWrapper() });
 
       const value = await screen.findByText(/514/);
-      // The digit-group separator stays non-breaking; the space before the
-      // currency is a break opportunity, so break-words moves "USD" whole.
-      expect(value.textContent).toBe("514\u00a0800,00 USD");
+      // No break opportunity anywhere: "USD" never drops to a line of its own.
+      expect(value.textContent).toBe("514\u00a0800,00\u00a0USD");
     });
   });
 

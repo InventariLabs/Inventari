@@ -23,6 +23,8 @@ interface Props {
   /** Full weight when linking is the only thing the row can offer, quiet
    *  weight when the row already says something useful on its own. */
   primary?: boolean;
+  /** The words at every width, where the button has a line of its own. */
+  labelled?: boolean;
   /** Fired after the link lands — the picking sheet re-reads its session. */
   onLinked?: () => void;
 }
@@ -49,6 +51,7 @@ export default function IngredientLinkButton({
   ingredientName,
   uomSymbol,
   primary = false,
+  labelled = false,
   onLinked,
 }: Props) {
   const { t } = useTranslation("recipes");
@@ -90,7 +93,7 @@ export default function IngredientLinkButton({
         >
           <Link2 size={16} />
           {/* Icon-only below sm so the ingredient name keeps its width */}
-          <span className="hidden sm:inline">
+          <span className={labelled ? undefined : "hidden sm:inline"}>
             {t("availability.link_to_product")}
           </span>
         </Button>

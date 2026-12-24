@@ -50,7 +50,7 @@ describe("formatUnitPrice — the price of one unit, below a grosz or cent", () 
   });
 
   it("marks a price whose currency is unknown, as formatMoney does", () => {
-    expect(formatUnitPrice("0.125", undefined, "en-US")).toBe("0.125 ?");
+    expect(formatUnitPrice("0.125", undefined, "en-US")).toBe("0.125\u00a0?");
   });
 
   it("returns em-dash for a missing amount", () => {
@@ -94,6 +94,10 @@ describe("formatUnitCost — money at the currency's places, rates below a grosz
 });
 
 describe("formatMoney — locale-aware currency", () => {
+  it("keeps the mark of an unknown currency on the amount's line", () => {
+    expect(formatMoney(1200, undefined, "en-US")).toBe("1,200.00\u00a0?");
+  });
+
   it("returns em-dash for null/empty/non-finite amounts", () => {
     expect(formatMoney(null)).toBe("\u2014");
     expect(formatMoney(undefined)).toBe("\u2014");

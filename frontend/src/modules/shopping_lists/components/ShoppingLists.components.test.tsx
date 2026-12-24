@@ -89,6 +89,15 @@ describe("ShoppingListCard", () => {
     expect(screen.getByText("Weekly Shopping")).toBeInTheDocument();
   });
 
+  it("wraps a long name beside the menu instead of running past the card", () => {
+    renderCard({ list: makeList({ name: "X".repeat(255) }) });
+
+    expect(screen.getByRole("heading").parentElement).toHaveClass("row-name");
+    expect(
+      screen.getByRole("button", { name: /^Actions for/ }).parentElement,
+    ).toHaveClass("shrink-0");
+  });
+
   it("draws the card's edge and a readable Open action", () => {
     renderCard();
 

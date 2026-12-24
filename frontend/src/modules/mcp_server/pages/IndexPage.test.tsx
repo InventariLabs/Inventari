@@ -35,7 +35,18 @@ describe("MCP Server page", () => {
     // A client is configured with a whole address; a bare path cannot be
     // pasted into the command the reader runs.
     const endpoint = `${window.location.origin}/api/v1/mcp-server/mcp`;
-    expect(screen.getByText(endpoint)).toBeInTheDocument();
+    const shown = screen.getByText(
+      (_, element) =>
+        element?.tagName === "CODE" && element.textContent === endpoint,
+    );
+    // It may break after a slash and nowhere else, so no word is cut.
+    expect(Array.from(shown.children, (part) => part.textContent)).toEqual([
+      `${window.location.origin}/`,
+      "api/",
+      "v1/",
+      "mcp-server/",
+      "mcp",
+    ]);
     expect(endpoint.startsWith("http")).toBe(true);
     expect(
       screen.getByText(/Send the key in the X-API-Key header/),

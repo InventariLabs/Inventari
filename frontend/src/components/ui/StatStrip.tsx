@@ -28,24 +28,27 @@ export interface StatItem {
   href?: string;
 }
 
-// Literal class names, one row per cell count, so every row of the grid is
-// full at every width and the hairlines never show an empty cell.
-function columnsFor(count: number): string {
+const HALF = "basis-[calc(50%-1px)]";
+
+// The share of the row a cell starts from, by cell count. Cells grow to fill
+// their row, so the hairlines never show an empty cell, and none gets narrower
+// than its longest unbreakable run: an amount with its currency wider than its
+// share sends a cell to the next row instead of breaking inside itself.
+function basisFor(count: number): string {
   switch (count) {
     case 1:
-      return "grid-cols-1";
+      return "basis-full";
     case 2:
-      return "grid-cols-2";
+      return HALF;
     case 3:
-      return "grid-cols-1 sm:grid-cols-3";
+      return "basis-full sm:basis-0";
     case 4:
-      return "grid-cols-2 sm:grid-cols-4";
     case 5:
-      return "grid-cols-2 sm:grid-cols-5";
+      return `${HALF} sm:basis-0`;
     case 6:
-      return "grid-cols-2 md:grid-cols-3 lg:grid-cols-6";
+      return `${HALF} md:basis-[calc(33.333%-1px)] lg:basis-0`;
     default:
-      return "grid-cols-2 sm:grid-cols-4";
+      return `${HALF} sm:basis-[calc(25%-1px)]`;
   }
 }
 
@@ -103,20 +106,15 @@ export function StatStrip({
   return (
     <div
       className={cn(
-        "grid gap-px overflow-hidden rounded-xl border border-border bg-border",
-        columnsFor(items.length),
+        "flex flex-wrap gap-px overflow-hidden rounded-xl border border-border bg-border",
         className,
       )}
     >
-      {items.map((item, index) => (
+      {items.map((item) => (
         <div
           key={item.key}
-          className={cn(
-            "min-w-0",
-            // An odd count leaves a lone cell on the last phone row; it takes
-            // the whole row rather than leave a hole in the hairline grid.
-            items.length === 5 && index === 4 && "col-span-2 sm:col-span-1",
-          )}
+          // `max-w-full` is what lets a run longer than the whole strip break.
+          className={cn("max-w-full shrink grow", basisFor(items.length))}
         >
           <Cell item={item} />
         </div>

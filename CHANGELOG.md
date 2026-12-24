@@ -35,6 +35,22 @@ says what the release does rather than what changed since them.
   reload.
 - The stock take in the demo data no longer counts fewer than nothing: a shelf
   holding one of a product could be shown as counted at -1.
+- Long names, amounts and labels stay whole on narrow screens. The value tiles
+  on Equipment and in the sales report move to the next row before an amount
+  loses its currency, *Safety stock* in the reorder rules and the MCP Server
+  address no longer break inside a word, and a production ingredient that is
+  short says so across the card. A long shopping list or place name wraps
+  inside its card or window, and a place's name stops at 100 characters while
+  you type it. The roles list shows every area a role works with.
+- On a phone, a place opens on its contents. *Add location inside* stays a
+  button, and adding a product, the label and moving the place are in the menu
+  beside it. Ingredients without a product are a list of cards, each with the
+  recipe's name and a **Link to product** button in words.
+- The sales order list has the search field and status filter of the other
+  lists, and the privacy notice reads in a wide column of its own instead of a
+  narrow one beside a picture.
+- For a module: `@/module-sdk` exports `ListControlBar`, the bar with a list's
+  search and filters.
 - Statistics no longer says the stock looks good while a product is running
   low. With no other alert, *Analytics* names how many products are low on
   stock and links to them.
