@@ -26,6 +26,11 @@ says what the release does rather than what changed since them.
   because it travels with the parcel. Whoever holds the confirmation can order
   in the customer's name. Another module adds its own block to the printout
   with `sales_api.register_confirmation_print_block`.
+- The first setup of **Equipment & Warehouse** offers Sales and Order link. A
+  module ticked there brings what it needs, and its row says so before you
+  tick it: Order link also turns on Sales. A module that a ticked one needs
+  stays on and names the one that needs it, so a new organization no longer
+  starts with Purchase Orders on and Warehouse off.
 
 ### Changed
 
@@ -79,6 +84,8 @@ says what the release does rather than what changed since them.
 - A file you download stays available until you save the next one. It used to
   be withdrawn right after the press, too early for a phone browser that asks
   first, such as Safari on an iPhone.
+- For a module: one that `requires` a module marked `not_released` is kept off
+  a production instance together with it.
 
 ## v0.15.0 - 2026-12-24
 

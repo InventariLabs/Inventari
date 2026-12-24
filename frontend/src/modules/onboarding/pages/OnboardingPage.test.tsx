@@ -764,6 +764,146 @@ describe("OnboardingPage — the second step decides what the mode starts with",
 });
 
 /**
+ * Modules stand on one another: Order link on Sales, Sales on Warehouse and
+ * Partners, Purchase Orders on Warehouse. The reader sees all of it on this
+ * step, and the request never names a module without what it requires.
+ */
+describe("OnboardingPage — a ticked module comes with what it requires", () => {
+  const info = (name: string, requires: string[] = []) => ({
+    name,
+    display_name: name,
+    description: "d",
+    icon: "Box",
+    is_always_on: false,
+    requires,
+  });
+
+  async function openTheStep(enabledModules: string[] = ["items"]) {
+    const sent: { modules?: string[] } = {};
+    server.use(
+      http.get("*/api/v1/profiles", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "equipment_wms",
+              name: "Equipment & Warehouse",
+              description: "d",
+              default_modules: [
+                "items",
+                "equipment",
+                "warehouse",
+                "partners",
+                "purchase_orders",
+              ],
+              suggested_modules: ["sales", "order_link"],
+            },
+          ]),
+        ),
+      ),
+      http.get("*/api/v1/modules/available", () =>
+        HttpResponse.json(
+          onePage([
+            info("equipment"),
+            info("rentals", ["equipment"]),
+            info("warehouse", ["items", "locations"]),
+            info("partners"),
+            info("purchase_orders", ["items", "locations", "warehouse"]),
+            info("sales", ["items", "locations", "warehouse", "partners"]),
+            info("order_link", ["sales"]),
+          ]),
+        ),
+      ),
+      http.get("*/api/v1/organizations/my", () =>
+        HttpResponse.json({ id: "org-1", onboarding_completed: false }),
+      ),
+      http.get("*/api/v1/modules/my", () => HttpResponse.json(enabledModules)),
+      http.post("*/api/v1/onboarding/setup", async ({ request }) => {
+        Object.assign(sent, await request.json());
+        return HttpResponse.json({ id: "org-1", onboarding_completed: true });
+      }),
+    );
+    renderAt("/onboarding");
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Equipment & Warehouse/i }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /continue/i }));
+    await screen.findByRole("checkbox", { name: /^Sales/ });
+    return sent;
+  }
+
+  const row = (name: RegExp) => screen.getByRole("checkbox", { name });
+
+  it("ticks the whole chain with the one module, after saying so", async () => {
+    const sent = await openTheStep();
+    expect(row(/^Sales/)).not.toBeChecked();
+    expect(row(/^Order link/)).not.toBeChecked();
+    for (const name of [
+      /^Equipment/,
+      /^Purchase Orders/,
+      /^Warehouse/,
+      /^Partners/,
+    ]) {
+      await userEvent.click(row(name));
+    }
+
+    expect(row(/^Order link/)).toHaveAccessibleName(
+      /Also turns on: Warehouse, Partners, Sales\./,
+    );
+    await userEvent.click(row(/^Order link/));
+
+    for (const name of [/^Sales/, /^Warehouse/, /^Partners/, /^Order link/]) {
+      expect(row(name)).toBeChecked();
+    }
+    expect(row(/^Purchase Orders/)).not.toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: /get started/i }));
+    await waitFor(() =>
+      expect([...(sent.modules ?? [])].sort()).toEqual([
+        "items",
+        "order_link",
+        "partners",
+        "sales",
+        "warehouse",
+      ]),
+    );
+  });
+
+  it("sends the mode's own list when nothing is touched", async () => {
+    const sent = await openTheStep();
+    await userEvent.click(screen.getByRole("button", { name: /get started/i }));
+    await waitFor(() =>
+      expect(sent.modules).toEqual([
+        "items",
+        "equipment",
+        "warehouse",
+        "partners",
+        "purchase_orders",
+      ]),
+    );
+  });
+
+  it("holds a required module on and names what needs it, until that is unticked", async () => {
+    await openTheStep();
+    expect(row(/^Warehouse/)).toBeDisabled();
+    expect(row(/^Warehouse/)).toHaveAccessibleName(
+      /Needed by: Purchase Orders\./,
+    );
+    expect(row(/^Partners/)).toBeEnabled();
+
+    await userEvent.click(row(/^Purchase Orders/));
+
+    expect(row(/^Warehouse/)).toBeEnabled();
+    await userEvent.click(row(/^Warehouse/));
+    expect(row(/^Warehouse/)).not.toBeChecked();
+  });
+
+  it("holds what a module outside the offer, switched on before, stands on", async () => {
+    await openTheStep(["items", "equipment", "rentals"]);
+    expect(row(/^Equipment/)).toBeDisabled();
+    expect(row(/^Equipment/)).toHaveAccessibleName(/Needed by: Rentals\./);
+  });
+});
+
+/**
  * The same leak the profile cards had, one screen later: the wizard
  * translated its own headings and rendered the module rows — the only
  * content this decision rests on — straight from the English manifest.

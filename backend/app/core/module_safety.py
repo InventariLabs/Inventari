@@ -121,15 +121,28 @@ def is_withheld(module_name: str) -> bool:
     """Whether *module_name* is a module this instance keeps off.
 
     A module whose manifest says ``not_released`` is withheld unless the
-    instance sets ``ALLOW_UNRELEASED_MODULES``. A withheld module is hidden
-    from the module list, refused by every path that switches a module on,
-    and off wherever enablement is read, whatever an organization stored.
-    Its data stays where it is.
+    instance sets ``ALLOW_UNRELEASED_MODULES``, and so is every module that
+    requires it, through any chain: it cannot run without what is kept off.
+    A withheld module is hidden from the module list, refused by every path
+    that switches a module on, and off wherever enablement is read, whatever
+    an organization stored. Its data stays where it is.
     """
     if settings.ALLOW_UNRELEASED_MODULES:
         return False
-    registered = _registered_module(module_name)
-    return registered is not None and registered.metadata.not_released
+    seen: set[str] = set()
+    pending = [module_name]
+    while pending:
+        name = pending.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        registered = _registered_module(name)
+        if registered is None:
+            continue
+        if registered.metadata.not_released:
+            return True
+        pending.extend(registered.metadata.requires)
+    return False
 
 
 def is_always_on(module_name: str) -> bool:

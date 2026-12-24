@@ -13,7 +13,7 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Input } from "@/components/ui/Input";
-import { AccessRefused } from "@/module-sdk";
+import { AccessRefused, missingRequirements } from "@/module-sdk";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { QueryFailure } from "@/components/ui/QueryResult";
@@ -247,24 +247,6 @@ export default function AppStore() {
           other.is_always_on !== true,
       );
 
-  /**
-   * Everything that has to be switched on before *names*, deepest first. It
-   * looks past modules that are on, as the server does: one of them may still
-   * miss something of its own.
-   */
-  const missingChain = (
-    names: string[] | undefined,
-    seen = new Set<string>(),
-  ): ModuleInfo[] =>
-    (names ?? []).flatMap((name) => {
-      if (seen.has(name)) return [];
-      seen.add(name);
-      return [
-        ...missingChain(modulesByName.get(name)?.requires, seen),
-        ...notSwitchedOn([name]),
-      ];
-    });
-
   // One request per module, each valid by itself: a refusal half-way leaves
   // what is already on, and the card then names what is still missing. The
   // module itself goes the usual way, with its own questions and answers.
@@ -425,8 +407,11 @@ export default function AppStore() {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {filteredModules.map((mod) => {
                 const isEnabled = isModuleEnabled(mod.name);
-                const required = missingChain(mod.requires);
-                const missingRequirements = moduleNames(required);
+                const required = missingRequirements(
+                  mod.requires,
+                  modulesByName,
+                  isModuleEnabled,
+                );
                 return (
                   <ModuleStoreCard
                     key={mod.name}
@@ -436,7 +421,7 @@ export default function AppStore() {
                       toggleMutation.isPending &&
                       toggleMutation.variables?.moduleName === mod.name
                     }
-                    missingRequirementNames={missingRequirements}
+                    missingRequirementNames={moduleNames(required)}
                     missingCompanionNames={moduleNames(
                       notSwitchedOn(mod.optional_requires),
                     )}

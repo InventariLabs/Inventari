@@ -37,6 +37,11 @@ from app.services.module_lifecycle_service import (
 from app.services.profile_module_config_service import (
     apply_profile_module_config_async,
 )
+from app.services.profile_switch_planner import (
+    dependency_closure,
+    module_requires_map,
+    topological_order,
+)
 
 logger = get_logger(__name__)
 
@@ -165,9 +170,12 @@ async def apply_onboarding_profile_async(
     # Virtual toggleable modules (no ``BaseModule``) are enabled by appending
     # the literal name to ``enabled_modules`` — there are no hooks to run.
     virtual_to_enable = []
-    for name in kept:
-        if name in current_modules:
-            continue
+    # A module's enable hook may lean on what it requires, so the requirement
+    # goes first whatever order the client listed them in.
+    for name in topological_order(
+        set(kept) - set(current_modules),
+        module_requires_map(module_registry.get_all()),
+    ):
         module = module_registry.get(name)
         if module is not None:
             new_modules.append(module)
@@ -282,6 +290,9 @@ async def _settle_the_module_set_async(
     set switched a module off without its disable hook and told nobody. The
     record is consumed here; onboarding runs once, so it never serves again.
 
+    Whatever those modules require is part of the answer too, by the rule a
+    profile switch follows.
+
     Anything the organization holds beyond profile-plus-manual is logged
     rather than silently dropped: onboarding runs once, on an organization
     that has answered nothing, so the remainder should be empty — and a
@@ -289,7 +300,7 @@ async def _settle_the_module_set_async(
     """
     chosen = _chosen_modules(profile, modules)
     manual = await _manual_toggle_record_async(db, org)
-    kept = chosen + [name for name in manual if name not in chosen]
+    kept = _with_requirements(chosen + [name for name in manual if name not in chosen])
     org.pre_onboarding_manual_modules = None
 
     current_modules = list(org.enabled_modules or [])
@@ -320,6 +331,21 @@ async def _manual_toggle_record_async(db: AsyncSession, org: Organization) -> li
     if 'pre_onboarding_manual_modules' in sa_inspect(org).unloaded:
         await db.refresh(org, ['pre_onboarding_manual_modules'])
     return list(org.pre_onboarding_manual_modules or [])
+
+
+def _with_requirements(names: list[str]) -> list[str]:
+    """*names* followed by every module they require that is not among them.
+
+    A module this instance keeps off stays as it was recorded and asks for
+    nothing: it does not run here. The always-on names are the ground the
+    rest stands on; most have no manifest to be found by.
+    """
+    running = {name for name in names if not is_withheld(name)}
+    closed = dependency_closure(
+        running | ALWAYS_ON_MODULES,
+        module_requires_map(module_registry.get_all()),
+    )
+    return names + sorted(closed - ALWAYS_ON_MODULES - set(names))
 
 
 def _chosen_modules(profile: ProductProfile, selection: list[str] | None) -> list[str]:

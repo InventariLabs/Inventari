@@ -21,6 +21,8 @@
   "moduleChoiceTitle": "Od czego zacząć?",
   "moduleChoiceSubtitle": "Odznacz, czego nie potrzebujesz, zaznacz, czego chcesz. Nic tu nie jest na zawsze.",
   "moduleChoiceFooter": "Inwentarz, miejsca, kategorie, statystyki i druk etykiet są włączone zawsze. Resztę zmienisz później w Ustawieniach → Moduły.",
+  "moduleChoiceBrings": "Włączy też: {{names}}.",
+  "moduleChoiceNeededBy": "Wymagany przez: {{names}}.",
   "continue": "Dalej",
   "back": "Wstecz",
   "singleModuleName": "Tylko jeden moduł",

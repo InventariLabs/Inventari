@@ -96,8 +96,10 @@ Under the choices, name the organization and pick its **Currency** and **Country
 is prefilled from the browser's language where it suggests one, and sets the
 standard tax rate and partner rules of the organization's documents. **Equipment & Warehouse**
 and **Custom** then show a second step, **What should it start with?**, where
-you tick modules on or off — for example Production, Warehouse, photo
-recognition, API keys or webhooks. **Get started** applies everything.
+you tick modules on or off — for example Sales, Order link, Production,
+Warehouse, photo recognition, API keys or webhooks. Ticking a module also ticks
+what it needs, and a module that another ticked one needs stays on until you
+untick that one. **Get started** applies everything.
 
 Nothing here is final. Modules can be switched at any time (**Settings →
 Modules**), and the whole choice can be changed later in **Settings →

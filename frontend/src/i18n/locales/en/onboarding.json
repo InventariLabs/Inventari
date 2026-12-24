@@ -21,6 +21,8 @@
   "moduleChoiceTitle": "What should it start with?",
   "moduleChoiceSubtitle": "Untick what you do not need, tick what you do. Nothing here is permanent.",
   "moduleChoiceFooter": "Inventory, locations, categories, statistics and label printing are always on. Everything else can be changed later in Settings → Modules.",
+  "moduleChoiceBrings": "Also turns on: {{names}}.",
+  "moduleChoiceNeededBy": "Needed by: {{names}}.",
   "continue": "Continue",
   "back": "Back",
   "singleModuleName": "Just one module",

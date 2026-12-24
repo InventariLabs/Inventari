@@ -118,11 +118,7 @@ def build_profile_switch_plan(
     current_set = set(current_modules) - withheld
     always_on_set = set(always_on)
     registered = {m.metadata.name for m in modules} - withheld
-    # A virtual module can be required and requires nothing.
-    requires_map: dict[str, list[str]] = {
-        **{name: [] for name in VIRTUAL_TOGGLEABLE_MODULES},
-        **{m.metadata.name: list(m.metadata.requires) for m in modules},
-    }
+    requires_map = module_requires_map(modules)
 
     target_base = set(profile.default_modules) - withheld
 
@@ -133,7 +129,7 @@ def build_profile_switch_plan(
         allowed_modules=allowed_modules,
     )
 
-    target = _dependency_closure(target_base | always_on_set, requires_map)
+    target = dependency_closure(target_base | always_on_set, requires_map)
 
     source_defaults = set(source_profile.default_modules) if source_profile else set()
     direct_disable, cascade, cascade_reasons = _compute_disable(
@@ -147,7 +143,7 @@ def build_profile_switch_plan(
     all_disable = direct_disable | cascade
 
     enable = target - current_set - always_on_set
-    enable_ordered = _topological_order(enable, requires_map)
+    enable_ordered = topological_order(enable, requires_map)
 
     direct_disable_ordered = _reverse_topological_order(direct_disable, requires_map)
     cascade_ordered = _reverse_topological_order(cascade, requires_map)
@@ -221,7 +217,16 @@ def _validate_profile_modules(
             )
 
 
-def _dependency_closure(
+def module_requires_map(modules: Sequence[BaseModule]) -> dict[str, list[str]]:
+    """What each module requires, as the two functions below read it."""
+    return {
+        # A virtual module can be required and requires nothing.
+        **{name: [] for name in VIRTUAL_TOGGLEABLE_MODULES},
+        **{m.metadata.name: list(m.metadata.requires) for m in modules},
+    }
+
+
+def dependency_closure(
     target: set[str], requires_map: dict[str, list[str]]
 ) -> set[str]:
     """Expand ``target`` with all required dependencies (transitively).
@@ -300,7 +305,7 @@ def _compute_disable(
     return direct, cascade, reasons
 
 
-def _topological_order(
+def topological_order(
     modules: set[str], requires_map: dict[str, list[str]]
 ) -> list[str]:
     """Return ``modules`` sorted so dependencies come before dependents.
@@ -348,5 +353,5 @@ def _reverse_topological_order(
 
     Computed by topological order over the same set, then reversed.
     """
-    topological = _topological_order(modules, requires_map)
+    topological = topological_order(modules, requires_map)
     return list(reversed(topological))
