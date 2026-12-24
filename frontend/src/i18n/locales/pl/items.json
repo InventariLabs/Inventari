@@ -619,6 +619,7 @@
     "openedLeft": "Zostało {{amount}}",
     "openedNothingLeft": "Nic nie zostało"
   },
+  "stockAlert": "Alert stanu",
   "setStockAlert": "Ustaw alert stanu",
   "setStockAlertForItem": "Ustaw alert stanu dla „{{name}}”",
   "itemNotFound": "Produkt nie został znaleziony",

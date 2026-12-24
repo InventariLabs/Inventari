@@ -569,6 +569,7 @@
     "openedLeft": "{{amount}} übrig",
     "openedNothingLeft": "Nichts mehr übrig"
   },
+  "stockAlert": "Bestandsalarm",
   "setStockAlert": "Bestandsalarm festlegen",
   "setStockAlertForItem": "Bestandsalarm für „{{name}}“ festlegen",
   "itemNotFound": "Produkt nicht gefunden",

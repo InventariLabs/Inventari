@@ -569,6 +569,7 @@
     "openedLeft": "{{amount}} left",
     "openedNothingLeft": "Nothing left"
   },
+  "stockAlert": "Stock alert",
   "setStockAlert": "Set stock alert",
   "setStockAlertForItem": "Set stock alert for {{name}}",
   "itemNotFound": "Product not found",

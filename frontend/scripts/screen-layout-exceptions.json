@@ -73,8 +73,12 @@
       "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
     },
     {
-      "match": "@320: wrapped: button \"draftTitle\"",
-      "reason": "The title of a draft document is its name in the list, not a label: it is read in full on two lines rather than cut."
+      "match": "/inventory/items @320: wrapped: button \"Bio-Roggenvollkornmehl",
+      "reason": "The button is the product's name in the phone list, not a label: a long name takes two lines and then an ellipsis, and the product's page says it in full."
+    },
+    {
+      "match": "/inventory/items @390: wrapped: button \"Bio-Roggenvollkornmehl",
+      "reason": "The button is the product's name in the phone list, not a label: a long name takes two lines and then an ellipsis, and the product's page says it in full."
     },
     {
       "match": "/inventory/locations/:location @320: wrapped: span \"Getreideerzeugnisse und Backzutaten\"",

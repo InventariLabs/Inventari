@@ -393,7 +393,9 @@ function ReferenceText({ reference }: { reference: string }) {
   const { t } = useTranslation();
   const read = useDocumentReference()(reference);
   return (
-    <span className="truncate">
+    // A block of its own inside a line of text too: an inline box has no width
+    // to be cut at, and a long reference ran out of the row.
+    <span className="inline-block max-w-full truncate align-bottom">
       {read.labelKey ? t(read.labelKey) : read.text}
     </span>
   );

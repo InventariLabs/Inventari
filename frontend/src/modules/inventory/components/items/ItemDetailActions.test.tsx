@@ -48,9 +48,7 @@ describe("ItemDetailActions", () => {
     signInWith(["items:read", "items:write"]);
     renderActions();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Set stock alert" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Stock alert" }));
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });

@@ -570,6 +570,7 @@
     "openedLeft": "Quedan {{amount}}",
     "openedNothingLeft": "No queda nada"
   },
+  "stockAlert": "Alerta de stock",
   "setStockAlert": "Establecer alerta de stock",
   "setStockAlertForItem": "Establecer alerta de stock para «{{name}}»",
   "itemNotFound": "Producto no encontrado",

@@ -22,7 +22,7 @@ interface ItemDetailActionsProps {
 }
 
 /** A label that does not fit half a phone takes a second line in its button. */
-const PHONE_CELL = "max-sm:h-auto max-sm:min-h-11 max-sm:px-3 max-sm:py-2";
+const PHONE_CELL = "max-sm:h-auto max-sm:min-h-11 max-sm:px-1.5 max-sm:py-2";
 
 /**
  * The product page's actions, in the page header: the stock actions the sheet
@@ -72,7 +72,7 @@ export function ItemDetailActions({
           key={action.id}
           className={PHONE_CELL}
           variant="outline"
-          leftIcon={<action.icon size={16} />}
+          leftIcon={<action.icon size={16} className="shrink-0" />}
           onClick={action.onClick}
           isLoading={action.isLoading}
           disabled={action.disabled}
@@ -84,10 +84,10 @@ export function ItemDetailActions({
         <Button
           className={PHONE_CELL}
           variant="outline"
-          leftIcon={<Bell size={16} />}
+          leftIcon={<Bell size={16} className="shrink-0" />}
           onClick={() => setAlerting(true)}
         >
-          {t("items:setStockAlert")}
+          {t("items:stockAlert")}
         </Button>
       )}
       <Button

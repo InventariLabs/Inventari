@@ -570,6 +570,7 @@
       "unit": "Informado em {{chosen_unit}} — o produto é mantido em {{template_unit}}"
     }
   },
+  "stockAlert": "Alerta de estoque",
   "setStockAlert": "Definir alerta de estoque",
   "setStockAlertForItem": "Definir alerta de estoque para {{name}}",
   "itemNotFound": "Produto não encontrado",
