@@ -90,16 +90,14 @@ interface Props {
  */
 export function DocumentPackingStep(props: Props) {
   const working = usePackingStepShown(props.document);
-  const { data: session } = useDocumentScanSession(props.document.id, {
+  const { data: session, isError } = useDocumentScanSession(props.document.id, {
     enabled: working,
   });
+  // A session that could not be read may hold a skipped line, so completing
+  // is not announced as the step that is due.
+  const answersLeft = session ? session.skippedLines > 0 : isError;
   if (!working && !isShippedDispatch(props.document)) return null;
-  return (
-    <PackingStepBody
-      {...props}
-      answersLeft={(session?.skippedLines ?? 0) > 0}
-    />
-  );
+  return <PackingStepBody {...props} answersLeft={answersLeft} />;
 }
 
 /**

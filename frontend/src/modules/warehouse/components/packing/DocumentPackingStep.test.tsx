@@ -712,6 +712,37 @@ describe("DocumentPackingStep", () => {
     expect(onComplete).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["the picking session could not be read", undefined, true],
+    [
+      "a skipped line still waits for its answer",
+      { kind: "picking", id: "s1", status: "finished", skippedLines: 1 },
+      false,
+    ],
+  ])(
+    "keeps completing out of a phone's bar while %s",
+    async (_, data, isError) => {
+      mockPhoneViewport();
+      vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
+        data,
+        isPending: false,
+        isError,
+      } as unknown as ReturnType<
+        typeof scanSessionHooks.useDocumentScanSession
+      >);
+      packingServer();
+      renderStep();
+
+      // At the end of the step, where it is offered and not announced as due.
+      expect(
+        await screen.findByRole("button", { name: "Complete the issue" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("region", { name: "Actions" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it("keeps the slips and labels of a completed dispatch, and nothing to change", async () => {
     const user = userEvent.setup();
     const { complete } = packingServer();
