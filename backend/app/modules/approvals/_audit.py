@@ -18,8 +18,8 @@ from app.core.public_api import core_api
 from .models import ApprovalRequest
 from .target_summaries import get_target_summary_provider
 
-#: The size of the reason column. A longer note must not fail the decision it
-#: explains.
+#: The reason column holds 500 characters and a note is unbounded, so a longer
+#: one is cut to 499 and an ellipsis rather than fail the decision it explains.
 _REASON_LIMIT = 500
 
 
@@ -34,8 +34,9 @@ async def people_names_async(
 ) -> dict[str, str]:
     """The names the log writes for people, keyed by the id as a string.
 
-    A log reader cannot look an id up. The result leaves out ids nobody in the
-    organization carries any more.
+    A log reader cannot look an id up. The entry keeps the name as it was when
+    written, through a later rename or departure. An id nobody in the
+    organization carries at that moment is left out.
     """
     if not user_ids:
         return {}

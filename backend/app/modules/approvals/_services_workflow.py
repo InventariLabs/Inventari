@@ -238,9 +238,10 @@ async def create_workflow(
 
     # An advisory lock per (org, target type), held until the transaction ends,
     # makes the existence check and the write below atomic; the unique index
-    # ``uq_workflow_org_target`` is the backstop. ``delete_workflow`` takes the
-    # same key before it archives. An archived workflow does not count as
-    # existing: its requests still read its stages, so the new one is a new row.
+    # ``uq_workflow_org_target`` is the backstop. Unlike a row FOR UPDATE, it
+    # blocks no reads, only others taking the same key, as ``delete_workflow``
+    # does before it archives. An archived workflow does not count as existing:
+    # its requests still read its stages, so the new one is a new row.
     await acquire_advisory_lock(db, f'approval_workflow:{org_id}:{target_type}')
     existing = await db.execute(
         select(ApprovalWorkflow).where(

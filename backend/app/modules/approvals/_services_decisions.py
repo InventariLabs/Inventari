@@ -30,7 +30,7 @@ async def _log_decision(
     outcome: str,
     notes: str | None,
 ) -> None:
-    """Journal who decided, on which stage, and why (the approver's note)."""
+    """Journal who decided (by their name then), on which stage and why (the note)."""
     # The journal shows the first fields and folds the rest, so the decision and
     # who took it come first.
     names = await people_names_async(db, request.organization_id, [approver_id])

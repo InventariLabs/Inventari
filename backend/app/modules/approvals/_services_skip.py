@@ -1,7 +1,8 @@
 """Auto-approval of stages where the requester is the sole approver.
 
 Nobody else can decide such a stage, and the requester normally may not decide
-their own request, so in a solo organization it would wait forever.
+their own request, so in a solo organization it would wait forever. Each one is
+approved on their behalf, with an audit entry.
 """
 
 from datetime import UTC, datetime
@@ -26,7 +27,9 @@ async def _auto_advance_self_only_stages(
     """Approve, one after another, the stages that name only the requester.
 
     ``approver_user_ids`` must be exactly ``[request.created_by]``: an empty list
-    means "anyone" and is not skipped. Does not commit.
+    means "anyone" and is not skipped. Each approval is journalled as
+    ``auto_skipped`` with reason ``sole_approver``. Does not commit; the caller
+    owns the transaction boundary.
     """
     ordered = sorted(stages, key=lambda s: s.get('order', 0))
     stage_by_order = {s.get('order'): s for s in ordered}

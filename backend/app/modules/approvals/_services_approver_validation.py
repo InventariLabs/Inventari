@@ -20,11 +20,11 @@ async def validate_approvers_in_org(
     org_id: UUID,
     approver_ids: Iterable[UUID | str],
 ) -> set[UUID]:
-    """Return the subset of ``approver_ids`` that do NOT belong to ``org_id``.
+    """Return the ``approver_ids`` that name no user of ``org_id``, unknown ids too.
 
     ``stage.approver_user_ids`` has no foreign key, so without this check a
-    workflow could pin approvals to people of another organisation. Takes UUIDs,
-    or strings the schema has already validated.
+    workflow could pin approvals to people of another organisation, or to ids
+    that do not exist. Takes UUIDs, or strings the schema has already validated.
     """
     parsed: set[UUID] = {
         uid if isinstance(uid, UUID) else UUID(str(uid)) for uid in approver_ids if uid
@@ -45,7 +45,7 @@ async def ensure_approvers_in_org(
     org_id: UUID,
     approver_ids: Iterable[UUID | str],
 ) -> None:
-    """Raise ``ApprovalError`` when any of ``approver_ids`` is outside org_id."""
+    """Raise ``ApprovalError`` when any of ``approver_ids`` is no user of org_id."""
     invalid = await validate_approvers_in_org(db, org_id, approver_ids)
     if invalid:
         # Logged, not shown: UUIDs tell the reader nothing they can act on.
