@@ -358,10 +358,19 @@ test.describe("text in a narrow column", () => {
 
     await page.setViewportSize(PHONE);
     await page.goto(`/warehouse/documents/${receipt.id}`);
-    await page
+    // A button of the page, or a row of the header's three-dots menu.
+    const createReturn = page
       .getByRole("button", { name: "Utwórz zwrot" })
-      .first()
-      .click({ timeout: 15000 });
+      .first();
+    const menu = page.getByRole("button", {
+      name: "Więcej akcji",
+      exact: true,
+    });
+    await expect(createReturn.or(menu).first()).toBeVisible({
+      timeout: 15000,
+    });
+    if (await menu.isVisible()) await menu.click();
+    await createReturn.click();
     const form = page.getByRole("dialog");
     await form.getByRole("spinbutton").first().fill("999");
     const refusal = form.getByText("Nie można zwrócić więcej niż 50");
