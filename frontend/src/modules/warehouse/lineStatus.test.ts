@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { DocumentLineStatus } from "@/modules/warehouse/types";
+import { documentLine, warehouseDocument } from "@/test/factories/documents";
+import type { TranslateFn } from "@/types/i18n";
 import { getDocumentLineStatus, linesProgress } from "./lineStatus";
 
 describe("getDocumentLineStatus", () => {
@@ -27,16 +30,13 @@ describe("getDocumentLineStatus", () => {
 });
 
 describe("linesProgress", () => {
-  const t = ((key: string, options?: Record<string, unknown>) =>
-    `${key} ${JSON.stringify(options)}`) as unknown as Parameters<
-    typeof linesProgress
-  >[0];
-  const receipt = (...statuses: string[]) =>
-    ({
+  const t: TranslateFn = (key, options) => `${key} ${JSON.stringify(options)}`;
+  const receipt = (...statuses: DocumentLineStatus[]) =>
+    warehouseDocument({
       type: "IN",
       status: "COMPLETED",
-      lines: statuses.map((line_status) => ({ line_status, quantity: "1" })),
-    }) as unknown as Parameters<typeof linesProgress>[1];
+      lines: statuses.map((line_status) => documentLine({ line_status })),
+    });
 
   it("counts what was received while nothing has a discrepancy", () => {
     expect(linesProgress(t, receipt("DONE", "PENDING"))).toBe(
