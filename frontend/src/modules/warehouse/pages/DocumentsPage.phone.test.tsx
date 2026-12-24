@@ -11,7 +11,7 @@ import {
 import DocumentsPage from "@/modules/warehouse/pages/DocumentsPage";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { signInWith, signOut } from "@/test/auth";
-import { documentRow } from "@/test/factories/documents";
+import { documentRow, warehouseDocument } from "@/test/factories/documents";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
 import { renderRouted } from "@/test/utils";
@@ -35,25 +35,18 @@ vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
 
 /** Below `md` the list is the shared phone one: rows, one sheet, one menu. */
 
-const document = (over: Record<string, unknown>) =>
-  documentRow({
-    organization_id: "org-1",
-    type: "IN",
-    status: "COMPLETED",
-    partner_id: "p-1",
-    partner_snapshot: { name: "Nowak" },
-    corrects_document_id: null,
-    source_location_id: null,
-    target_location_id: "loc-1",
-    target_location_name: "Shelf",
-    scheduled_date: null,
-    notes: null,
-    external_reference: null,
-    lines: [],
-    created_at: "2026-03-04T09:00:00Z",
-    updated_at: "2026-03-04T09:00:00Z",
-    ...over,
-  } as unknown as WarehouseDocument);
+const document = (over: Partial<WarehouseDocument>) =>
+  documentRow(
+    warehouseDocument({
+      status: "COMPLETED",
+      partner_id: "p-1",
+      partner_snapshot: { name: "Nowak" },
+      target_location_id: "loc-1",
+      target_location_name: "Shelf",
+      created_at: "2026-03-04T09:00:00Z",
+      ...over,
+    }),
+  );
 
 let asks: URLSearchParams[] = [];
 

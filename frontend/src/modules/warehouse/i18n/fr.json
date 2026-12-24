@@ -11,7 +11,6 @@
     "allDiscrepancyCodes": "Tous les codes d'écart",
     "type": "Type",
     "status": "Statut",
-    "title": "Filtres",
     "partnerFilter": "Documents de {{name}}",
     "dateFrom": "Du",
     "dateTo": "Au"

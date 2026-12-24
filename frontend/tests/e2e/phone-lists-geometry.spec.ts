@@ -8,8 +8,9 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * Unit tests cannot pin this: JSDOM has no layout, so a class-name assertion
  * passes on a bar whose last action starts beyond the screen edge. At 390 px
  * every action of the selection bar, and the archive's way back, must lie
- * inside the viewport without a sideways swipe; the quick actions on a
- * product row keeps its 44 px box with nothing laid over its centre.
+ * inside the viewport without a sideways swipe; the minus on a product row
+ * keeps its 44 px box with nothing laid over its centre; and six records of
+ * the product and the document list are whole on the screen.
  */
 const WIDTH = 390;
 
@@ -224,6 +225,115 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       }
     } finally {
       for (const id of ids) await api.deleteItem(token, id).catch(() => {});
+    }
+  });
+
+  test("six products and six documents with ordinary names are whole on the screen", async ({
+    page,
+  }) => {
+    const itemIds: string[] = [];
+    const documentIds: string[] = [];
+    // Ordinary words, told apart by a short tag the search can find.
+    const tag = Math.random().toString(36).slice(2, 7);
+    const place = await api.createStorage(token, { name: `Shelf ${tag}` });
+    const partner = await api.createPartner(token, {
+      name: `Shop ${tag}`,
+      type: "SUPPLIER",
+    });
+    try {
+      for (let n = 1; n <= 7; n++) {
+        const item = await api.createItem(token, {
+          name: `Flour ${tag} ${n}`,
+          quantity: 5,
+          location_id: place.id,
+        });
+        itemIds.push(item.id);
+        const document = await api.createDocument(token, {
+          type: "IN",
+          partner_id: partner.id,
+          target_location_id: place.id,
+          lines: [{ name: `Flour ${tag} ${n}`, expected_quantity: 1 }],
+        });
+        documentIds.push(document.id);
+      }
+      // The seeded documents alone, each worth an amount: whether the account
+      // tracks value is not what is measured.
+      await page.route("**/api/v1/warehouse/profile*", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), value_tracking_enabled: true },
+        });
+      });
+      let currency = "USD";
+      await page.route("**/api/v1/warehouse/documents?*", async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        await route.fulfill({
+          response,
+          json: {
+            ...body,
+            items: body.items.map((row: object) => ({
+              ...row,
+              total_gross: "1280.00",
+              currency,
+            })),
+          },
+        });
+      });
+
+      await page.setViewportSize({ width: WIDTH, height: 800 });
+      for (const [path, testId] of [
+        ["/inventory/items", "item-row"],
+        ["/warehouse/all", "document-row"],
+      ]) {
+        await page.goto(path);
+        await page
+          .getByPlaceholder(/search|number/i)
+          .first()
+          .fill(tag);
+        const rows = page.getByTestId(testId).filter({ hasText: tag });
+        await expect(rows).toHaveCount(7, { timeout: 15000 });
+        const fold = (await page
+          .getByRole("navigation")
+          .filter({ visible: true })
+          .last()
+          .boundingBox())!.y;
+        const sixth = (await rows.nth(5).boundingBox())!;
+        expect(
+          sixth.y + sixth.height,
+          `${path}: sixth row`,
+        ).toBeLessThanOrEqual(fold);
+      }
+
+      // The narrowest a row gets: 320 px, less the checkbox.
+      currency = "PLN";
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.reload();
+      await page
+        .getByRole("button", { name: "More actions", exact: true })
+        .click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Select" })
+        .click();
+      const amount = page
+        .getByTestId("document-row")
+        .first()
+        .getByText(/1,280\.00/);
+      await expect(amount).toBeVisible();
+      const lines = await amount.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set([...range.getClientRects()].map((r) => r.top)).size;
+      });
+      expect(lines, "the amount stays on one line").toBe(1);
+    } finally {
+      for (const id of documentIds)
+        await api.deleteDocument(token, id).catch(() => {});
+      for (const id of itemIds) await api.deleteItem(token, id).catch(() => {});
+      await api.deletePartner(token, partner.id).catch(() => {});
+      await api.deleteStorage(token, place.id).catch(() => {});
     }
   });
 });

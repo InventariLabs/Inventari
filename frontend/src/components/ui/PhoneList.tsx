@@ -263,15 +263,27 @@ export function PhoneListRow({
             {badges}
           </div>
           {badges ? (
-            <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1">{children}</div>
-              <RowAmount value={value} subValue={subValue} />
+            // An amount that leaves the quiet lines too little room goes under
+            // them, rather than breaking inside its currency.
+            <div className="flex flex-wrap items-start justify-end gap-x-2">
+              <div className="min-w-20 flex-1">{children}</div>
+              <RowAmount
+                value={value}
+                subValue={subValue}
+                className="max-w-full"
+              />
             </div>
           ) : (
             children
           )}
         </div>
-        {!badges && <RowAmount value={value} subValue={subValue} />}
+        {!badges && (
+          <RowAmount
+            value={value}
+            subValue={subValue}
+            className="max-w-[45%]"
+          />
+        )}
         {action && (
           <div className="relative z-10 shrink-0 self-center">{action}</div>
         )}
@@ -283,10 +295,11 @@ export function PhoneListRow({
 function RowAmount({
   value,
   subValue,
-}: Pick<PhoneListRowProps, "value" | "subValue">) {
+  className,
+}: Pick<PhoneListRowProps, "value" | "subValue" | "className">) {
   if (!value && !subValue) return null;
   return (
-    <div className="max-w-[45%] shrink-0 self-center text-right">
+    <div className={cn("shrink-0 self-center text-right", className)}>
       {value && (
         <div className="break-words text-base font-medium tabular-nums text-on">
           {value}

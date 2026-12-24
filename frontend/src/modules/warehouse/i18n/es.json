@@ -11,7 +11,6 @@
     "allDiscrepancyCodes": "Todos los códigos de discrepancia",
     "type": "Tipo",
     "status": "Estado",
-    "title": "Filtros",
     "partnerFilter": "Documentos de {{name}}",
     "dateFrom": "Desde",
     "dateTo": "Hasta"
