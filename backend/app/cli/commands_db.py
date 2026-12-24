@@ -532,9 +532,12 @@ _RETYPED_AFTER_BASELINE_COLUMNS = {
     ('stock_valuation_layers', 'unit_cost'),
 }
 
+#: The columns those revisions let take NULL, as ``(table, column)`` pairs.
+_RELAXED_AFTER_BASELINE_COLUMNS = {('users', 'preferred_language')}
+
 
 def _added_after_baseline(gap) -> bool:
-    """Whether one ``compare_metadata`` entry is what a later revision adds or retypes."""
+    """Whether one ``compare_metadata`` entry is what a later revision adds or changes."""
     entries = gap if isinstance(gap, list) else [gap]
     return all(
         (entry[0] == 'add_index' and entry[1].name in _ADDED_AFTER_BASELINE_INDEXES)
@@ -548,6 +551,10 @@ def _added_after_baseline(gap) -> bool:
         or (
             entry[0] == 'modify_type'
             and (entry[2], entry[3]) in _RETYPED_AFTER_BASELINE_COLUMNS
+        )
+        or (
+            entry[0] == 'modify_nullable'
+            and (entry[2], entry[3]) in _RELAXED_AFTER_BASELINE_COLUMNS
         )
         for entry in entries
     )
