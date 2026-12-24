@@ -32,13 +32,16 @@ async function enterSession(accessToken: string): Promise<User> {
 
   // A language picked on the sign-in screen wins over the account's stored
   // preference and is saved to the account — otherwise signing in threw the
-  // choice away and switched the interface back.
+  // choice away and switched the interface back. An account nobody has chosen
+  // a language for takes the one this browser already shows.
   // Awaited, both times: catalogs load per language, so the switch is not
   // finished when the call returns. Whatever the caller says next — the
   // sign-in success toast, first of all — would otherwise be composed in the
   // language being left behind, and land next to a screen already in the new
   // one.
-  const chosen = takeLanguageChoice();
+  const chosen =
+    takeLanguageChoice() ??
+    (user.preferred_language ? null : currentLanguage());
   if (chosen && chosen !== user.preferred_language) {
     await i18n.changeLanguage(chosen);
     authApi.updateLanguage(chosen).catch((error) => {

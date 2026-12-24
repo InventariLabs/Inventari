@@ -40,8 +40,9 @@ class User(Base):
         onupdate=lambda: datetime.now(UTC),
     )
 
-    # Language preference
-    preferred_language: Mapped[str] = mapped_column(
+    # Language preference; NULL until somebody chooses one, and then the first
+    # sign-in stores the browser's.
+    preferred_language: Mapped[str | None] = mapped_column(
         String(10),
         default=get_default_language,
         server_default=get_default_language(),

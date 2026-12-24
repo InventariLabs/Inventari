@@ -79,15 +79,17 @@ https_wait=300
 tailscale_wait=900
 
 # The language of the person installing, read before the line below hides
-# it: the first organization is named in it. One the app does not speak is
-# English.
+# it: the first account and its organization start in it. A terminal that
+# names none (C.UTF-8, as on most servers), or one not listed here, leaves it
+# empty: the account then takes the browser's at the first sign-in.
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
     pl*) admin_language=pl ;;
     de*) admin_language=de ;;
     fr*) admin_language=fr ;;
     es*) admin_language=es ;;
     pt*) admin_language=pt ;;
-    *) admin_language=en ;;
+    en*) admin_language=en ;;
+    *) admin_language="" ;;
 esac
 
 # ASCII ranges in the patterns, whatever the terminal's language: the
@@ -214,9 +216,9 @@ ask_secret() {
     have_tty || fail "There is no terminal to ask for the password on." \
         "Pass it in the INVENTARI_ADMIN_PASSWORD environment variable instead."
     printf '%s' "$1" >/dev/tty
-    stty -echo </dev/tty 2>/dev/null || true
+    { stty -echo </dev/tty; } 2>/dev/null || true
     IFS= read -r answer </dev/tty || answer=""
-    stty echo </dev/tty 2>/dev/null || true
+    { stty echo </dev/tty; } 2>/dev/null || true
     printf '\n' >/dev/tty
     printf '%s' "$answer"
 }
@@ -267,9 +269,12 @@ ask_cert_email() {
     done
 }
 
+# The one name mDNS announces for this computer: its host name's first word.
+own_local_name() { say "$(uname -n | sed 's/\..*//' | tr '[:upper:]' '[:lower:]').local"; }
+
 ask_local_name() {
     if [ -z "$local_name" ]; then
-        suggested="$(uname -n | tr '[:upper:]' '[:lower:]').local"
+        suggested="$(own_local_name)"
         tell "The name the household's devices will open: one the home router's DNS answers"
         tell "(inventari.home.arpa), or this computer's own .local name, which Android may"
         tell "not find. docs/HOME_INSTALL.md, \"Without Tailscale\", says how to set up either."
@@ -389,6 +394,49 @@ need_git() {
     else
         false
     fi || fail "git could not be installed." "Install it with this system's package manager."
+}
+
+# ── A .local name ──────────────────────────────────────────────────────────
+
+# mdns_runs — whether a service here answers mDNS (Avahi, or systemd-resolved
+# with it switched on): one listens on every address, while a browser that only
+# looks for devices holds the multicast address alone.
+mdns_runs() {
+    command -v ss >/dev/null 2>&1 || return 0
+    ss -Hlun 'sport = :5353' 2>/dev/null | grep -qE '(0\.0\.0\.0|\*|\[::\]):5353'
+}
+
+# local_name_gap -> why no other device will find a .local name, and what to do
+# about it; nothing when it is announced, or when the name is not .local.
+local_name_gap() {
+    case "$domain" in *.local) ;; *) return 0 ;; esac
+    if [ "$(say "$domain" | tr '[:upper:]' '[:lower:]')" != "$(own_local_name)" ]; then
+        say "This computer goes by $(own_local_name) on the home network: $domain leads"
+        say "to it only if the router's DNS, or an mDNS alias you set up, says so."
+    elif ! mdns_runs; then
+        say "Nothing on this computer announces $domain to the home network (mDNS), so"
+        say "no phone or other computer finds it. Avahi does that. Install it with"
+        if command -v apt-get >/dev/null 2>&1; then
+            say "    sudo apt-get install avahi-daemon"
+        else
+            say "this system's package manager, and start its avahi-daemon service."
+        fi
+    fi
+}
+
+offer_mdns() {
+    gap=$(local_name_gap)
+    [ -n "$gap" ] || return 0
+    tell ""
+    tell "$gap"
+    case "$gap" in *"sudo apt-get"*) ;; *) return 0 ;; esac
+    have_tty || return 0
+    answer=$(ask "Install it now? [Y/n]: ") || exit 1
+    case "$answer" in [Nn]*) return 0 ;; esac
+    step "Installing Avahi"
+    { as_root apt-get update -qq && as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq avahi-daemon; } \
+        || fail "Avahi could not be installed (the reason is above)." \
+            "Answer n to that question to go on without it, or choose a name the router's DNS answers."
 }
 
 # ── Tailscale ──────────────────────────────────────────────────────────────
@@ -553,7 +601,7 @@ create_admin() {
     # logs the commands it runs, arguments included, and a command line is
     # readable by every user of the machine while it runs.
     printf '%s\n' "$admin_password" | dc exec -T backend sh -c \
-        'IFS= read -r password && exec python manage.py user create-admin --lang "$1" --email "$2" --password "$password"' \
+        'IFS= read -r password && exec python manage.py user create-admin ${1:+--lang "$1"} --email "$2" --password "$password"' \
         create-admin "$admin_language" "$admin_email" \
         || fail "The administrator could not be created (the reason is above)."
 }
@@ -801,7 +849,9 @@ closing() {
             say "lead to this computer (the router's DNS, or mDNS for a .local name), and"
             say "the device must trust $dir/inventari-root.crt, the certificate"
             say "of Caddy's authority. Both are in $guide_home"
-            say "under \"Without Tailscale\". Then sign in as $who." ;;
+            say "under \"Without Tailscale\". Then sign in as $who."
+            gap=$(local_name_gap)
+            [ -z "$gap" ] || printf '\n%s\n' "$gap" ;;
     esac
     say ""
     say "Keep a copy of $dir/.env off this machine, in your password manager:"
@@ -817,6 +867,7 @@ report_installed() {
     if https_answers; then
         say "Inventari $installed is installed in $dir and answers at https://$domain."
         say "Nothing was changed."
+        local_name_gap
         if [ -n "$version" ] && [ "$version" != "$installed" ] \
             && version_at_least "$version" "$installed"; then
             say "This installer is for $version. To update, run its line ending in"
@@ -851,7 +902,9 @@ main() {
     repo="${INVENTARI_REPO:-$repo_default}"
     version="${INVENTARI_VERSION:-$published_release}"
     tmp=$(mktemp -d)
-    trap 'stty echo </dev/tty 2>/dev/null || true; rm -rf "$tmp"' EXIT
+    # The braces: a shell without a terminal reports the redirect it could
+    # not open before a 2>/dev/null after it applies.
+    trap '{ stty echo </dev/tty; } 2>/dev/null || true; rm -rf "$tmp"' EXIT
     trap 'exit 130' INT TERM
 
     if [ "$mode" = update ]; then
@@ -890,6 +943,7 @@ main() {
         [ -n "$cert_email" ] || cert_email="$admin_email"
     fi
 
+    offer_mdns
     need_docker
     need_git
     if [ "$route" = tailscale ] && [ ! -f "$dir/.env" ]; then

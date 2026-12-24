@@ -196,10 +196,11 @@ point `SOURCE_CODE_URL` at your own source: AGPL-3.0 §13 requires it, and the
 About screen links it.
 
 `DEFAULT_LANGUAGE` (`en` unless set; `pl`, `de`, `fr`, `es` or `pt`) is the
-language an account created without one starts in — the administrator of Step 6 too,
-unless `--lang` names another — and the one the server answers a request in
-when the request names no language it speaks. Every user changes their own in
-Settings.
+language an account created without one starts in, and the one the server
+answers a request in when the request names no language it speaks. The
+administrator of Step 6 starts in it too, unless `--lang` names another; left
+at `en`, it is the browser's language at their first sign-in that counts
+(`--lang en` keeps English). Every user changes their own in Settings.
 
 ### security.txt
 
