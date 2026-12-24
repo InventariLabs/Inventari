@@ -157,7 +157,7 @@ and the static assets the frontend serves.
 | `yarl` | 1.25.1 | Apache-2.0 |  |
 | `zopfli` | 0.4.3 | Apache-2.0 |  |
 
-## Frontend production bundle (302 packages)
+## Frontend production bundle (298 packages)
 
 | Package | Version | Licence | Note |
 |---|---|---|---|
@@ -178,44 +178,41 @@ and the static assets the frontend serves.
 | `@nodelib/fs.scandir` | 2.1.5 | MIT |  |
 | `@nodelib/fs.stat` | 2.0.5 | MIT |  |
 | `@nodelib/fs.walk` | 1.2.8 | MIT |  |
-| `@radix-ui/number` | 1.1.3 | MIT |  |
-| `@radix-ui/primitive` | 1.2.0 | MIT |  |
-| `@radix-ui/react-alert-dialog` | 1.2.1 | MIT |  |
-| `@radix-ui/react-arrow` | 1.1.17 | MIT |  |
-| `@radix-ui/react-collection` | 1.2.0 | MIT |  |
-| `@radix-ui/react-compose-refs` | 1.1.5 | MIT |  |
-| `@radix-ui/react-context` | 1.3.0 | MIT |  |
-| `@radix-ui/react-dialog` | 1.3.1 | MIT |  |
-| `@radix-ui/react-direction` | 1.2.0 | MIT |  |
-| `@radix-ui/react-dismissable-layer` | 1.2.1 | MIT |  |
-| `@radix-ui/react-focus-guards` | 1.2.0 | MIT |  |
-| `@radix-ui/react-focus-scope` | 1.3.1 | MIT |  |
-| `@radix-ui/react-id` | 1.1.4 | MIT |  |
-| `@radix-ui/react-popover` | 1.3.1 | MIT |  |
-| `@radix-ui/react-popper` | 1.4.0 | MIT |  |
-| `@radix-ui/react-portal` | 1.2.0 | MIT |  |
-| `@radix-ui/react-presence` | 1.1.11 | MIT |  |
-| `@radix-ui/react-primitive` | 2.2.0 | MIT |  |
-| `@radix-ui/react-roving-focus` | 1.2.1 | MIT |  |
-| `@radix-ui/react-select` | 2.4.1 | MIT |  |
-| `@radix-ui/react-slot` | 1.5.0 | MIT |  |
-| `@radix-ui/react-tabs` | 1.2.1 | MIT |  |
-| `@radix-ui/react-use-callback-ref` | 1.1.5 | MIT |  |
-| `@radix-ui/react-use-controllable-state` | 1.3.0 | MIT |  |
-| `@radix-ui/react-use-effect-event` | 0.0.5 | MIT |  |
-| `@radix-ui/react-use-is-hydrated` | 0.1.3 | MIT |  |
-| `@radix-ui/react-use-layout-effect` | 1.1.4 | MIT |  |
-| `@radix-ui/react-use-rect` | 1.1.4 | MIT |  |
-| `@radix-ui/react-use-size` | 1.1.5 | MIT |  |
-| `@radix-ui/react-visually-hidden` | 1.2.13 | MIT |  |
-| `@radix-ui/rect` | 1.1.3 | MIT |  |
+| `@radix-ui/react-alert-dialog` | 1.2.5 | MIT |  |
+| `@radix-ui/react-arrow` | 1.1.20 | MIT |  |
+| `@radix-ui/react-collection` | 1.2.3 | MIT |  |
+| `@radix-ui/react-compose-refs` | 1.1.7 | MIT |  |
+| `@radix-ui/react-context` | 1.3.2 | MIT |  |
+| `@radix-ui/react-dialog` | 1.3.5 | MIT |  |
+| `@radix-ui/react-direction` | 1.2.2 | MIT |  |
+| `@radix-ui/react-dismissable-layer` | 1.2.4 | MIT |  |
+| `@radix-ui/react-focus-guards` | 1.2.2 | MIT |  |
+| `@radix-ui/react-focus-scope` | 1.3.4 | MIT |  |
+| `@radix-ui/react-id` | 1.1.7 | MIT |  |
+| `@radix-ui/react-popover` | 1.4.0 | MIT |  |
+| `@radix-ui/react-popper` | 1.5.0 | MIT |  |
+| `@radix-ui/react-portal` | 1.3.0 | MIT |  |
+| `@radix-ui/react-presence` | 1.1.14 | MIT |  |
+| `@radix-ui/react-primitive` | 2.2.3 | MIT |  |
+| `@radix-ui/react-roving-focus` | 1.2.5 | MIT |  |
+| `@radix-ui/react-select` | 2.5.0 | MIT |  |
+| `@radix-ui/react-slot` | 1.5.3 | MIT |  |
+| `@radix-ui/react-tabs` | 1.2.5 | MIT |  |
+| `@radix-ui/react-use-callback-ref` | 1.1.7 | MIT |  |
+| `@radix-ui/react-use-controllable-state` | 1.3.3 | MIT |  |
+| `@radix-ui/react-use-effect-event` | 0.0.7 | MIT |  |
+| `@radix-ui/react-use-is-hydrated` | 0.1.5 | MIT |  |
+| `@radix-ui/react-use-layout-effect` | 1.1.6 | MIT |  |
+| `@radix-ui/react-use-size` | 1.1.8 | MIT |  |
+| `@radix-ui/react-visually-hidden` | 1.2.16 | MIT |  |
+| `@radix-ui/utils` | 0.0.5 | MIT |  |
 | `@reduxjs/toolkit` | 2.12.0 | MIT |  |
 | `@standard-schema/spec` | 1.1.0 | MIT |  |
 | `@standard-schema/utils` | 0.3.0 | MIT |  |
-| `@tanstack/query-core` | 5.108.4 | MIT |  |
-| `@tanstack/react-query` | 5.108.4 | MIT |  |
-| `@tanstack/react-virtual` | 3.14.28 | MIT |  |
-| `@tanstack/virtual-core` | 3.19.13 | MIT |  |
+| `@tanstack/query-core` | 5.108.7 | MIT |  |
+| `@tanstack/react-query` | 5.108.7 | MIT |  |
+| `@tanstack/react-virtual` | 3.15.2 | MIT |  |
+| `@tanstack/virtual-core` | 3.22.0 | MIT |  |
 | `@types/d3-array` | 3.2.2 | MIT |  |
 | `@types/d3-color` | 3.1.3 | MIT |  |
 | `@types/d3-ease` | 3.0.2 | MIT |  |
@@ -243,7 +240,6 @@ and the static assets the frontend serves.
 | `any-promise` | 1.3.0 | MIT |  |
 | `anymatch` | 3.1.3 | ISC |  |
 | `arg` | 5.0.2 | MIT |  |
-| `aria-hidden` | 1.2.6 | MIT |  |
 | `asynckit` | 0.4.0 | MIT |  |
 | `axios` | 1.22.0 | MIT |  |
 | `bail` | 2.0.2 | MIT |  |
@@ -266,17 +262,17 @@ and the static assets the frontend serves.
 | `commander` | 4.1.1 | MIT |  |
 | `cookie` | 1.1.1 | MIT |  |
 | `csstype` | 3.2.3 | MIT |  |
-| `d3-array` | 3.2.4 | ISC |  |
-| `d3-color` | 3.1.0 | ISC |  |
-| `d3-ease` | 3.0.1 | BSD-3-Clause |  |
-| `d3-format` | 3.1.2 | ISC |  |
-| `d3-interpolate` | 3.0.1 | ISC |  |
-| `d3-path` | 3.1.0 | ISC |  |
-| `d3-scale` | 4.0.2 | ISC |  |
-| `d3-shape` | 3.2.0 | ISC |  |
-| `d3-time` | 3.1.0 | ISC |  |
-| `d3-time-format` | 4.1.0 | ISC |  |
-| `d3-timer` | 3.0.1 | ISC |  |
+| `d3-array` | 3.2.5 | ISC |  |
+| `d3-color` | 3.1.1 | ISC |  |
+| `d3-ease` | 3.0.2 | BSD-3-Clause |  |
+| `d3-format` | 3.1.3 | ISC |  |
+| `d3-interpolate` | 3.0.2 | ISC |  |
+| `d3-path` | 3.1.1 | ISC |  |
+| `d3-scale` | 4.0.3 | ISC |  |
+| `d3-shape` | 3.2.1 | ISC |  |
+| `d3-time` | 3.1.1 | ISC |  |
+| `d3-time-format` | 4.1.1 | ISC |  |
+| `d3-timer` | 3.0.2 | ISC |  |
 | `date-fns` | 4.4.0 | MIT |  |
 | `debug` | 4.4.3 | MIT |  |
 | `decimal.js-light` | 2.5.1 | MIT |  |
@@ -317,9 +313,9 @@ and the static assets the frontend serves.
 | `hast-util-whitespace` | 3.0.0 | MIT |  |
 | `html-parse-stringify` | 4.0.1 | MIT |  |
 | `html-url-attributes` | 3.0.1 | MIT |  |
-| `html5-qrcode` | 2.3.8 | Apache-2.0 |  |
+| `html5-qrcode` | 2.3.9 | Apache-2.0 |  |
 | `https-proxy-agent` | 5.0.1 | MIT |  |
-| `i18next` | 27.2.7 | MIT |  |
+| `i18next` | 27.2.13 | MIT |  |
 | `i18next-browser-languagedetector` | 8.3.1 | MIT |  |
 | `immer` | 11.1.18 | MIT |  |
 | `inline-style-parser` | 0.2.7 | MIT |  |
@@ -342,7 +338,7 @@ and the static assets the frontend serves.
 | `lines-and-columns` | 1.2.4 | MIT |  |
 | `longest-streak` | 3.1.0 | MIT |  |
 | `loose-envify` | 1.4.0 | MIT |  |
-| `lucide-react` | 1.79.0 | ISC |  |
+| `lucide-react` | 1.93.0 | ISC |  |
 | `math-intrinsics` | 1.1.0 | MIT |  |
 | `mdast-util-from-markdown` | 2.0.3 | MIT |  |
 | `mdast-util-mdx-expression` | 2.0.1 | MIT |  |
@@ -390,7 +386,7 @@ and the static assets the frontend serves.
 | `picomatch` | 2.3.2 | MIT |  |
 | `picomatch` | 4.0.7 | MIT |  |
 | `pirates` | 4.0.7 | MIT |  |
-| `postcss` | 8.5.33 | MIT |  |
+| `postcss` | 8.5.35 | MIT |  |
 | `postcss-import` | 15.1.0 | MIT |  |
 | `postcss-js` | 4.1.0 | MIT |  |
 | `postcss-load-config` | 6.0.1 | MIT |  |
@@ -407,12 +403,12 @@ and the static assets the frontend serves.
 | `react-redux` | 9.3.0 | MIT |  |
 | `react-remove-scroll` | 2.7.2 | MIT |  |
 | `react-remove-scroll-bar` | 2.3.8 | MIT |  |
-| `react-router` | 7.18.7 | MIT |  |
-| `react-router-dom` | 7.18.7 | MIT |  |
+| `react-router` | 7.18.8 | MIT |  |
+| `react-router-dom` | 7.18.8 | MIT |  |
 | `react-style-singleton` | 2.2.3 | MIT |  |
 | `read-cache` | 1.0.2 | MIT |  |
 | `readdirp` | 3.6.0 | MIT |  |
-| `recharts` | 3.11.1 | MIT |  |
+| `recharts` | 3.11.3 | MIT |  |
 | `redux` | 5.0.1 | MIT |  |
 | `redux-thunk` | 3.1.0 | MIT |  |
 | `rehype-sanitize` | 6.0.0 | MIT |  |
@@ -425,14 +421,14 @@ and the static assets the frontend serves.
 | `scheduler` | 0.23.2 | MIT |  |
 | `set-cookie-parser` | 2.7.3 | MIT |  |
 | `sonner` | 2.0.8 | MIT |  |
-| `source-map-js` | 1.2.2 | BSD-3-Clause |  |
+| `source-map-js` | 1.3.0 | BSD-3-Clause |  |
 | `space-separated-tokens` | 2.0.2 | MIT |  |
 | `stringify-entities` | 4.0.4 | MIT |  |
 | `style-to-js` | 1.1.21 | MIT |  |
 | `style-to-object` | 1.0.14 | MIT |  |
 | `sucrase` | 3.35.1 | MIT |  |
 | `supports-preserve-symlinks-flag` | 1.0.0 | MIT |  |
-| `tailwind-merge` | 3.7.1 | MIT |  |
+| `tailwind-merge` | 3.7.3 | MIT |  |
 | `tailwindcss` | 3.4.19 | MIT |  |
 | `tailwindcss-animate` | 1.0.7 | MIT |  |
 | `thenify` | 3.3.1 | MIT |  |
@@ -458,7 +454,7 @@ and the static assets the frontend serves.
 | `uzip` | 0.20201231.0 | MIT |  |
 | `vfile` | 6.0.3 | MIT |  |
 | `vfile-message` | 4.0.3 | MIT |  |
-| `victory-vendor` | 37.3.6 | MIT AND ISC |  |
+| `victory-vendor` | 38.2.0 | MIT AND ISC AND BSD-3-Clause |  |
 | `web-vitals` | 6.2.3 | Apache-2.0 |  |
 | `yaml` | 2.9.1 | ISC |  |
 | `zustand` | 5.1.0 | MIT |  |
@@ -480,7 +476,7 @@ and the static assets the frontend serves.
 | `caddy:2-alpine` | 2 | Apache-2.0 |  |
 | `edoburu/pgbouncer:v1.26.1-p0` | 1.26.1 | ISC | PgBouncer is ISC; the image wrapper is MIT |
 | `rclone/rclone` | 1.76.0 | MIT | offsite copy of the encrypted backups, opt-in `offsite` profile |
-| `axllent/mailpit:v1.34.0` | 1.34.0 | MIT | the demo stack's catch-all mail server, so a demo visitor can read what would have gone out; opt-in `demo` profile, never part of a production deployment |
+| `axllent/mailpit:v1.34.1` | 1.34.1 | MIT | the demo stack's catch-all mail server, so a demo visitor can read what would have gone out; opt-in `demo` profile, never part of a production deployment |
 | `mailhog/mailhog:latest` | latest | MIT | development only — never part of a production deployment |
 | `grafana/k6:latest` | latest | AGPL-3.0 | load-testing tool run on its own; not distributed with the product and nothing links against it |
 | `grafana/grafana:latest` | latest | AGPL-3.0 | load-test dashboards only; same reasoning as k6 |
