@@ -241,7 +241,8 @@ async def checkin(
             message=get_error_message('equipment_assignment_already_checked_in', lang),
         )
 
-    # Refused before anything is written: a return must not half-happen.
+    # The foreign key is not tenant-scoped. Another organization's location is
+    # refused before the check-in, status, history or journal is written.
     if data.return_location_id is not None and not await core_api.locations.get_async(
         db, org_id, data.return_location_id
     ):

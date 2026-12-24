@@ -352,7 +352,12 @@ class AuditResponse(Base):
 
 
 class AuditResponseItem(Base):
-    """One asset within a person's attestation response, which can be disputed alone."""
+    """One asset of a person's attestation response.
+
+    A campaign creates one ``AuditResponse`` per person (grouped by e-mail) with
+    an item row per asset, so the public page confirms everything at once and
+    can dispute one asset.
+    """
 
     __tablename__ = 'audit_response_items'
     __table_args__ = ({'keep_existing': True},)
@@ -379,8 +384,8 @@ class AuditResponseItem(Base):
     status: Mapped[str] = mapped_column(String(20), default='PENDING')
     dispute_type: Mapped[str | None] = mapped_column(String(30))
     dispute_reason: Mapped[str | None] = mapped_column(Text)
-    # The response's ``responded_at`` is set only once every asset has an answer,
-    # so it cannot date a single report.
+    # When this asset was answered. The response's own ``responded_at`` is set
+    # only once every asset has an answer, so it cannot date a single report.
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     created_at: Mapped[datetime] = mapped_column(

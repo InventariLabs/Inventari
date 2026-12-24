@@ -95,5 +95,9 @@ async def get_asset_timeline(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> AssetTimelineResponse:
-    """The asset's timeline: status changes, record edits, handovers and maintenance."""
+    """The asset's whole timeline in one read.
+
+    Status changes come only from the asset's history; handover and maintenance
+    records add the details only they carry.
+    """
     return await get_asset_timeline_async(db, org_id, item_id, limit=limit)

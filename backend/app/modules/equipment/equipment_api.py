@@ -4,7 +4,7 @@ The only door another module may use to read the asset register or to hand an
 asset out and take it back, so the status machine, the journals, the approval
 gate and the hand-over events stay in one place (backend/AGENTS.md, cross-module
 API contracts). While this module is switched off every method answers an empty
-value.
+value, so a consumer enabled on its own does not fail.
 """
 
 from __future__ import annotations
@@ -191,8 +191,8 @@ class EquipmentAPI:
     ) -> EquipmentAssignmentRefDTO | None:
         """Hand an asset out. The caller owns the transaction.
 
-        The expected return is kept to the minute, unlike the register's own
-        form, whose return is a day.
+        The expected return is used as given, not pinned to the end of a day: a
+        booking knows its window to the minute, unlike the register's own form.
         """
         if not await EquipmentAPI.is_enabled_async(db, org_id):
             return None

@@ -68,6 +68,9 @@ async def _log_campaign_async(
 ) -> None:
     """Record what was done to a campaign in the organization log.
 
+    A launch puts a question to every holder and a cancel voids every link
+    already in an inbox, and no other module can see either.
+
     *snapshot* leads with ``event``: the journal summarises an entry by its first
     fields, and scope and deadline are the same on each.
     """

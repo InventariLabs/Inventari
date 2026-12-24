@@ -4,7 +4,8 @@
 """Server-side filtering for the equipment asset list.
 
 Core ``GET /items`` cannot filter by equipment status or by an open assignment,
-and the assignment table is the source of truth for "checked out".
+so this list does. "Checked out" is read from the assignment table, as on the
+Overview tile.
 """
 
 from collections.abc import Collection

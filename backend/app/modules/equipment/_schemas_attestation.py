@@ -117,8 +117,7 @@ class AuditResponseSchema(BaseModel):
     # Why the public link cannot take an answer: 'expired',
     # 'assignment_already_returned' or 'campaign_closed', as in the
     # confirm/dispute refusals; None while it is open. Only the public GET fills
-    # it, and a read never writes: ``status`` stays PENDING until an answer is
-    # attempted.
+    # it, and a read never writes, so ``status`` may still say PENDING.
     closed_reason: str | None = None
     # Who is asking and until which day; public GET only. ``deadline_day`` is a
     # day on the organization's clock, never an instant, and

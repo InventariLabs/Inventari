@@ -143,8 +143,9 @@ async def reset_template_to_built_in(
 ) -> DocumentTemplateSchema:
     """Put a copy back as the built-in it came from, in place.
 
-    The copy's edits are lost; its id, name and default flag stay. A template
-    that was not copied from a built-in answers 404.
+    The copy's edits are lost. Its name, its place among the defaults and
+    everything that points at it stay. A template that was not copied from a
+    built-in answers 404.
     """
     return await core_api.templates.reset_to_builtin_async(
         db=db,

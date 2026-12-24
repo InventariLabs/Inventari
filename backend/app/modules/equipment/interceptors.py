@@ -62,8 +62,8 @@ class EquipmentItemInterceptor(ItemInterceptor):
     async def before_create(
         self, data: dict[str, Any], context: ModuleContext
     ) -> dict[str, Any]:
-        # A new asset starts AVAILABLE, so the dashboard does not count it as
-        # UNKNOWN. Only a record with an ``equipment`` namespace or one filed
+        # A new asset given no status starts AVAILABLE, so the dashboard does not
+        # count it as UNKNOWN. Only a record with an ``equipment`` namespace or one filed
         # under an equipment category gets it: the assets list claims the latter
         # even when a goods receipt created it. Any other item must not gain an
         # empty ``equipment`` namespace.
@@ -78,7 +78,7 @@ class EquipmentItemInterceptor(ItemInterceptor):
         if not equipment_ns.get('equipment_status'):
             equipment_ns['equipment_status'] = 'AVAILABLE'
         meta_data['equipment'] = equipment_ns
-        # Both keys, because callers read either one.
+        # Both keys point at the one mutated dict, because callers read either.
         data['meta_data'] = meta_data
         if 'metadata' in data:
             data['metadata'] = meta_data
@@ -356,8 +356,8 @@ async def _the_line_draw_candidates_async(
     """The records a line may take from, in the order it takes them.
 
     A line naming no batch draws from the whole shelf plan, one naming a batch
-    from that batch alone. A scrap may also reach a held batch, which is planned
-    on its own.
+    from that batch alone. A scrap may also reach that batch whatever its state,
+    a held one no ordinary draw touches included, so it is planned on its own.
     """
     lot_id = await _the_batch_the_line_names_async(db, org_id, line)
     if lot_id is None:

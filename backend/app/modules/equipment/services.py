@@ -126,8 +126,9 @@ async def _log_item_history(
 async def _update_equipment_status(
     db: AsyncSession, item_id: UUID, org_id: UUID, status_value: str
 ) -> None:
-    # Every write path sets the status here, so ``validate_transition`` can
-    # refuse an illegal move such as RETIRED → DEPLOYED.
+    # ``validate_transition`` refuses an illegal move such as RETIRED →
+    # DEPLOYED. The bulk status change and the import write without this helper
+    # and must call it too.
     from app.core.public_api import core_api
 
     from .status_machine import validate_transition

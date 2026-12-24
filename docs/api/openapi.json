@@ -3988,7 +3988,7 @@
           "Equipment"
         ],
         "summary": "Get Asset Timeline",
-        "description": "The asset's timeline: status changes, record edits, handovers and maintenance.",
+        "description": "The asset's whole timeline in one read.\n\nStatus changes come only from the asset's history; handover and maintenance\nrecords add the details only they carry.",
         "operationId": "get_asset_timeline_api_v1_equipment_assets__item_id__timeline_get",
         "security": [
           {
@@ -6594,7 +6594,7 @@
           "Equipment"
         ],
         "summary": "Reset Template To Built In",
-        "description": "Put a copy back as the built-in it came from, in place.\n\nThe copy's edits are lost; its id, name and default flag stay. A template\nthat was not copied from a built-in answers 404.",
+        "description": "Put a copy back as the built-in it came from, in place.\n\nThe copy's edits are lost. Its name, its place among the defaults and\neverything that points at it stay. A template that was not copied from a\nbuilt-in answers 404.",
         "operationId": "reset_template_to_built_in_api_v1_equipment_templates__template_id__reset_post",
         "security": [
           {

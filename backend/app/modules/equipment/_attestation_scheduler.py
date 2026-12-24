@@ -15,9 +15,10 @@ logger = get_logger(__name__)
 
 
 async def run_scheduled_reminder_check_async(db: AsyncSession) -> None:
-    """Expire tokens past their deadline, then send the reminders that are due.
+    """Expire tokens past their deadline, then remind the campaigns that are due.
 
-    Commits: it runs in a session of its own.
+    A campaign is due once no more than ``reminder_days_before`` days are left.
+    Commits ``db``, so the caller must give it a session of its own.
     """
     now = datetime.now(UTC)
 

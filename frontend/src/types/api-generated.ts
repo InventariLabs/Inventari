@@ -1369,7 +1369,10 @@ export interface paths {
         };
         /**
          * Get Asset Timeline
-         * @description The asset's timeline: status changes, record edits, handovers and maintenance.
+         * @description The asset's whole timeline in one read.
+         *
+         *     Status changes come only from the asset's history; handover and maintenance
+         *     records add the details only they carry.
          */
         get: operations["get_asset_timeline_api_v1_equipment_assets__item_id__timeline_get"];
         put?: never;
@@ -2059,8 +2062,9 @@ export interface paths {
          * Reset Template To Built In
          * @description Put a copy back as the built-in it came from, in place.
          *
-         *     The copy's edits are lost; its id, name and default flag stay. A template
-         *     that was not copied from a built-in answers 404.
+         *     The copy's edits are lost. Its name, its place among the defaults and
+         *     everything that points at it stay. A template that was not copied from a
+         *     built-in answers 404.
          */
         post: operations["reset_template_to_built_in_api_v1_equipment_templates__template_id__reset_post"];
         delete?: never;
