@@ -1,14 +1,7 @@
 """Equipment bulk-import HTTP surface (analyze + execute).
 
-The wizard at ``frontend/src/modules/equipment/components/ImportEquipmentModal.tsx``
-already calls ``POST /equipment/import/analyze`` and
-``POST /equipment/import/execute``; this router is the only missing piece
-between the FE and the existing ``import_service`` functions.
-
-Both endpoints require ``ITEMS_WRITE`` and the equipment module to be
-enabled for the caller's organisation. ``analyze`` is read-only (no
-``_require_org``), since it does not touch the DB; ``execute`` opens a
-session-backed transaction via the org-scoped ``core_api.items.create_async``.
+``analyze`` only parses the file and never touches the database, so it does not
+resolve the organization.
 """
 
 from __future__ import annotations

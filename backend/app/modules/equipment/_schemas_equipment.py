@@ -19,11 +19,8 @@ IsoDate = date
 class EquipmentAssetItem(Item):
     """Core Item payload extended with the equipment list columns.
 
-    ``location_name`` and the open assignment's holder are filled by
-    the module list endpoint — they stay out of the core Item schema, which
-    must remain vertical-agnostic. The holder travels as a name plus its
-    kind (``person`` / ``location``): a deployment names the place, and the
-    reader words the two differently.
+    They stay out of the core Item schema, which serves every vertical.
+    ``holder_kind`` says whether the holder is a person or a place.
     """
 
     location_name: str | None = None
@@ -33,12 +30,10 @@ class EquipmentAssetItem(Item):
     @model_validator(mode='before')
     @classmethod
     def attach_list_columns(cls, data: Any) -> Any:
-        """Surface the location-name property before the core Item validator.
+        """Add the values the core validator does not see.
 
-        The core validator copies only the ORM ``__dict__`` — the read-only
-        ``location_name`` property and the ``location_id`` synonym never
-        reach it, so they are injected here. The holder fields are set on the
-        DTO by the router from the holder map resolved by the list service.
+        It copies only the ORM ``__dict__``, which holds neither properties nor
+        the ``location_id`` synonym. The router sets the holder fields later.
         """
         if isinstance(data, BaseModel) or isinstance(data, dict):
             return data
@@ -46,11 +41,8 @@ class EquipmentAssetItem(Item):
             d = data.__dict__.copy()
             d['location_id'] = getattr(data, 'location_id', None)
             d['location_name'] = getattr(data, 'location_name', None)
-            # ``image_url`` is computed from the stored key, so it is absent
-            # from the ORM ``__dict__`` this copy starts from.
             d['image_url'] = getattr(data, 'image_url', None)
-            # One answer for "what is this asset's number", whether the row
-            # predates the move into the core column or not.
+            # Older rows keep the number outside the core column.
             d['serial_number'] = serial_of(data)
             return d
         return data
@@ -97,15 +89,13 @@ class BulkEquipmentResponse(BaseModel):
 
 class ImportAnalyzeResult(BaseModel):
     headers: list[str]
-    #: The first rows with a date-shaped column written as the day the
-    #: import will store it, in words: shown for a date field.
+    #: For a date field: a date-shaped column shows the day the import will store.
     preview_rows: list[dict[str, object]]
-    #: The same rows with every cell as the file writes it: shown for a
-    #: field that stores text, a serial or an asset tag among them.
+    #: For a text field, such as a serial or an asset tag: every cell as the file
+    #: writes it.
     preview_rows_as_written: list[dict[str, object]]
     total_rows: int
-    # canonical field name → matched header (aliases across the
-    # module's maintained languages). Empty dict when nothing matched.
+    # Canonical field name → matched header; empty when nothing matched.
     suggested_mapping: dict[str, str] = Field(default_factory=dict)
 
 
@@ -115,16 +105,13 @@ class ImportExecuteResult(BaseModel):
     errors: list[dict[str, object]] = []
     # Every refused row, to correct and upload alone.
     refused_file: RefusedRowsFile | None = None
-    # duplicate handling outcome — skipped (create_only) and
-    # updated (update mode) rows.
+    # Duplicates: skipped (create_only) or updated (update mode).
     skipped: int = 0
     updated: int = 0
-    # The serial numbers of the rows skipped as duplicates (the first twenty,
-    # as with ``errors``): a bare count leaves the reader to find which rows
-    # of a long sheet it is.
+    # The first twenty serials skipped as duplicates, so the reader can find the
+    # rows.
     skipped_serials: list[str] = []
-    # What the import founded on the way: the places, as paths, and the
-    # categories, by name.
+    # What the import created on the way: places as paths, categories by name.
     created_locations: list[str] = []
     created_categories: list[str] = []
 
@@ -152,8 +139,7 @@ class BulkEditRequest(BaseModel):
 class AssetFilter(BaseModel):
     """The asset list's filters, as the scope of a bulk action.
 
-    The filters ``GET /equipment/assets`` takes, so "everything
-    that matches" means exactly what the reader is looking at.
+    The same filters ``GET /equipment/assets`` takes.
     """
 
     search: str | None = None
@@ -213,8 +199,8 @@ class MyAssetItem(BaseModel):
     item_name: str
     item_barcode: str | None
     category_name: str | None
-    # Stable declaration code so the UI can translate the label; the name is
-    # the English literal persisted at install time.
+    # Stable code, so the interface can translate the label; the name is the
+    # English text stored at install time.
     category_code: str | None = None
     checked_out_at: datetime
     expected_return_at: datetime | None
@@ -223,12 +209,9 @@ class MyAssetItem(BaseModel):
     warranty_until: date | None
     serial_number: str | None
     image_url: str | None
-    # Shown when the unit has none of its own — the picture belongs to the
-    # model it was created from, and the UI says so.
+    # The model's picture, shown and labelled as such when the unit has none.
     model_image_url: str | None = None
-    # The holder, resolved by the one definition (``_holder``): the person
-    # the unit is with, or the place it stands in. My Assets shows it back
-    # on the check-in dialog instead of demanding a second fallback there.
+    # The person the unit is with, or the place it stands in.
     holder_name: str | None = None
     holder_kind: Literal['person', 'location'] | None = None
 
@@ -246,10 +229,8 @@ class EquipmentApprovalStatus(BaseModel):
     has_workflow: bool
     request_id: UUID | None
     status: str | None
-    #: An APPROVED request that has already authorised a checkout reads the
-    #: same as one still waiting unless this says otherwise: the card shows
-    #: a waiting approval as approved-for-the-next-checkout and a spent one
-    #: as needing a new request.
+    #: Whether an APPROVED request has already authorised a checkout; a spent one
+    #: needs a new request.
     consumed: bool = False
 
 
@@ -267,16 +248,16 @@ class AssetValuation(BaseModel):
 class FleetValuationByCategory(BaseModel):
     # None for the assets filed under no category.
     category_name: str | None
-    # Stable declaration code so the UI can translate the row label; the
-    # name is the English literal persisted at install time.
+    # Stable code, so the interface can translate the label; the name is the
+    # English text stored at install time.
     category_code: str | None = None
     purchase_value: Decimal
     book_value: Decimal
     depreciation: Decimal
     asset_count: int
-    # Of the counted assets, the ones carrying both a purchase date and a
-    # useful life — the rows the book/depreciation figures are about. A
-    # category at zero shows no number for them.
+    # Of the counted assets, those with both a purchase date and a useful life:
+    # the book and depreciation figures cover only these, and at zero the
+    # interface shows none.
     depreciable_count: int = 0
 
 
@@ -286,12 +267,10 @@ class ApprovalActionResponse(BaseModel):
 
 
 class CheckoutApprovalAsk(BaseModel):
-    """The checkout an approval request asks for, from the checkout dialog.
+    """The checkout an approval request asks for.
 
-    The approver decides about a hand-out to somebody until some day, and the
-    approval covers that hand-out: a checkout to a different holder needs a
-    request of its own. The fields are the dialog's, as the checkout itself
-    takes them.
+    The approval covers a checkout to this holder only; another holder needs a
+    request of its own.
     """
 
     assigned_to_name: str = Field('', max_length=255)
@@ -303,12 +282,8 @@ class CheckoutApprovalAsk(BaseModel):
 class EquipmentCheckoutTargetSummaryDTO(BaseModel):
     """What an approver needs to see about an equipment checkout.
 
-    The approvals target for an equipment checkout is the *item* (see
-    ``_router_approvals``): the request asks "may this asset be checked out".
-    ``number`` carries the asset's name — equipment has no document-style
-    number — and ``serial_number`` names the specific unit. Who the asset
-    goes to is a property of the request, not of the asset, so it travels in
-    the request's own ``meta_data`` (``_approval_checkout``) rather than here.
+    ``number`` carries the asset's name, because equipment has no document
+    number. Who the asset goes to is in the request's own ``meta_data``.
     """
 
     id: UUID
@@ -344,11 +319,9 @@ class BulkCheckinResult(BaseModel):
 class BulkPurgeError(BaseModel):
     """One row a bulk purge refused, with the reason the caller can act on.
 
-    ``code`` and ``blocks`` mirror what the single-item purge publishes in its
-    409 envelope, so a batch does not force the client back to parsing
-    ``error`` prose to tell a document block from a stock-take one. Both stay
-    optional: rejections that are not an interceptor veto (not found, purge
-    disabled for the organization) carry the message alone.
+    ``code`` and ``blocks`` match the single-item purge's 409 envelope. Both are
+    optional: a rejection that is not an interceptor veto may carry the message
+    alone.
     """
 
     item_id: str
@@ -373,14 +346,13 @@ class FleetValuation(BaseModel):
     total_depreciation: Decimal
     by_category: list[FleetValuationByCategory]
     asset_count: int
-    # Of the counted assets, the ones the book value and depreciation totals
-    # are struck from: those with both a purchase date and a useful life.
-    # When this is zero the interface shows purchase value alone — no
-    # financial column is presented without a configuration behind it.
+    # Of the counted assets, those with both a purchase date and a useful life:
+    # the book value and depreciation totals cover only these, and at zero the
+    # interface shows purchase value alone.
     depreciable_count: int = 0
-    # number of assets not summed into the totals, and of those how many for
-    # each reason. Each is counted once, under the first that applies: retired,
-    # then no purchase price, then a currency other than the organization's.
+    # Assets left out of the totals, each counted once under the first reason that
+    # applies: retired, no purchase price, a currency other than the
+    # organization's.
     excluded_count: int = 0
     excluded_retired_count: int = 0
     excluded_unpriced_count: int = 0
@@ -391,14 +363,11 @@ class FleetValuation(BaseModel):
 
 
 class AssetTimelineEvent(BaseModel):
-    """One entry of the asset timeline, assembled server-side.
+    """One entry of the asset timeline.
 
-    Which fields an entry uses depends on ``kind``: a handover names the
-    holder (and, on the way back, who actually checked the return in), a
-    maintenance entry carries the service record's own columns, a status
-    change names the two states. Optional per kind — one model carries the
-    union without a discriminator, and the reader-facing labels live in the
-    interface, not here.
+    Which fields are set depends on ``kind``: a handover names the holder, and a
+    return also who checked it in; a maintenance entry carries the service
+    record; a status change names the two states.
     """
 
     kind: Literal[
@@ -410,19 +379,15 @@ class AssetTimelineEvent(BaseModel):
         'record_changed',
         'attestation_disputed',
     ]
-    # Identity of the EVENT (the interface keys its cards by it): one
-    # source row may stand for two events — an assignment is both its
-    # checkout and its check-in — so the kind prefixes the row's id.
+    # The event's identity: an assignment is both a checkout and a check-in, so
+    # the kind prefixes the row's id.
     id: str | None = None
-    # A maintenance day is a DATE column and stays one here — coercing it
-    # to midnight datetime would bury a same-day repair under every
-    # timestamped event of that day. The reader orders it as the whole of
-    # the day it names.
+    # A maintenance entry is a plain day, ordered as the end of that day; midnight
+    # would bury it under the day's other events.
     date: datetime | IsoDate
     actor: str | None = None
     holder_name: str | None = None
-    # ``person`` / ``location``: a deployment names a place, and the card
-    # words it differently from a handover to a person.
+    # ``location`` for a deployment, which the card words differently.
     holder_kind: Literal['person', 'location'] | None = None
     holder_email: str | None = None
     operator_name: str | None = None
@@ -438,8 +403,8 @@ class AssetTimelineEvent(BaseModel):
     next_maintenance_at: IsoDate | None = None
     old_status: str | None = None
     new_status: str | None = None
-    # A ``record_changed`` entry: the history row's action and what it wrote,
-    # worded by the interface the way the product's own history words it.
+    # ``record_changed`` only: the history row's action and what it wrote; the
+    # interface words them.
     action: str | None = None
     changes: dict[str, Any] | None = None
 

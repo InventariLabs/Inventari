@@ -3988,7 +3988,7 @@
           "Equipment"
         ],
         "summary": "Get Asset Timeline",
-        "description": "The asset's timeline, assembled server-side.\n\nOne read for the tab: the register's history is the spine (status\nchanges live only there), and the handover and maintenance records come\nalong for the details only they carry.",
+        "description": "The asset's whole timeline in one read.\n\nStatus changes come only from the asset's history; handover and maintenance\nrecords add the details only they carry.",
         "operationId": "get_asset_timeline_api_v1_equipment_assets__item_id__timeline_get",
         "security": [
           {
@@ -5051,7 +5051,7 @@
           "Equipment"
         ],
         "summary": "Response Link",
-        "description": "One person's attestation link, to hand over where no e-mail goes.\n\nBehind the write permission: the link answers on the holder's behalf.",
+        "description": "One person's attestation link, to hand over where no e-mail goes.\n\nNeeds the write permission, because the link answers on the holder's behalf.",
         "operationId": "response_link_api_v1_equipment_campaigns__campaign_id__responses__response_id__link_get",
         "security": [
           {
@@ -6542,7 +6542,7 @@
           "Equipment"
         ],
         "summary": "Refresh Builtin Copy",
-        "description": "Copy the current built-in next to an organization's older copy.\n\nAlongside, not over: whatever the organization has edited into its own\nprotocol stays, the new copy does not become the default, and which of\nthe two prints remains a decision somebody makes.",
+        "description": "Copy the current built-in next to an organization's older copy.\n\nThe older copy keeps its edits, and the new one does not become the default.",
         "operationId": "refresh_builtin_copy_api_v1_equipment_templates__template_id__refresh_copy_post",
         "security": [
           {
@@ -6594,7 +6594,7 @@
           "Equipment"
         ],
         "summary": "Reset Template To Built In",
-        "description": "Put a copy back as the built-in it came from, in place.\n\nWhatever was written into the copy is gone; its name, its place among\nthe defaults and everything that points at it stay. A template that was\nnot copied from a built-in has nothing to go back to: 404.",
+        "description": "Put a copy back as the built-in it came from, in place.\n\nThe copy's edits are lost. Its name, its place among the defaults and\neverything that points at it stay. A template that was not copied from a\nbuilt-in answers 404.",
         "operationId": "reset_template_to_built_in_api_v1_equipment_templates__template_id__reset_post",
         "security": [
           {
@@ -6997,7 +6997,7 @@
           "Equipment"
         ],
         "summary": "Request Approval",
-        "description": "Ask for one checkout of the asset.\n\n``ask`` is the checkout the approval is for \u2014 who gets the asset and\nuntil when \u2014 so the approver does not decide blind and the approval\ncovers that checkout only. Without it the request names nobody and\ncovers the next checkout, as requests raised elsewhere do.",
+        "description": "Ask for one checkout of the asset.\n\n``ask`` names who gets the asset and until when; the approver sees it, and\nthe approval covers a checkout to that holder only. Without it the approval\ncovers the next checkout, whoever it is for.",
         "operationId": "request_approval_api_v1_equipment__item_id__request_approval_post",
         "security": [
           {
@@ -7066,7 +7066,7 @@
           "Equipment"
         ],
         "summary": "Asset Valuation",
-        "description": "One asset's purchase price and book value, for its own card.\n\nNot held to the finance roles of the fleet total above, deliberately: the\ntotal is the organization's finances added up, while one asset's price is\na fact on its card \u2014 the Info tab prints it from the record itself to\nwhoever reads the register, and the overview says a member still sees the\nvalue of one asset on its own page. What bounds this read is the asset:\na record the register does not list is 404 here.",
+        "description": "One asset's purchase price and book value.\n\nOpen to everyone who may read the register, unlike the fleet total: the\nasset's own page shows its price to all of them. An id that is not one of\nthe register's assets answers 404.",
         "operationId": "asset_valuation_api_v1_equipment__item_id__valuation_get",
         "security": [
           {
@@ -52170,7 +52170,7 @@
         },
         "type": "object",
         "title": "AssetFilter",
-        "description": "The asset list's filters, as the scope of a bulk action.\n\nThe filters ``GET /equipment/assets`` takes, so \"everything\nthat matches\" means exactly what the reader is looking at."
+        "description": "The asset list's filters, as the scope of a bulk action.\n\nThe same filters ``GET /equipment/assets`` takes."
       },
       "AssetOption": {
         "properties": {
@@ -52547,7 +52547,7 @@
           "date"
         ],
         "title": "AssetTimelineEvent",
-        "description": "One entry of the asset timeline, assembled server-side.\n\nWhich fields an entry uses depends on ``kind``: a handover names the\nholder (and, on the way back, who actually checked the return in), a\nmaintenance entry carries the service record's own columns, a status\nchange names the two states. Optional per kind \u2014 one model carries the\nunion without a discriminator, and the reader-facing labels live in the\ninterface, not here."
+        "description": "One entry of the asset timeline.\n\nWhich fields are set depends on ``kind``: a handover names the holder, and a\nreturn also who checked it in; a maintenance entry carries the service\nrecord; a status change names the two states."
       },
       "AssetTimelineResponse": {
         "properties": {
@@ -56803,7 +56803,7 @@
           "error"
         ],
         "title": "BulkPurgeError",
-        "description": "One row a bulk purge refused, with the reason the caller can act on.\n\n``code`` and ``blocks`` mirror what the single-item purge publishes in its\n409 envelope, so a batch does not force the client back to parsing\n``error`` prose to tell a document block from a stock-take one. Both stay\noptional: rejections that are not an interceptor veto (not found, purge\ndisabled for the organization) carry the message alone."
+        "description": "One row a bulk purge refused, with the reason the caller can act on.\n\n``code`` and ``blocks`` match the single-item purge's 409 envelope. Both are\noptional: a rejection that is not an interceptor veto may carry the message\nalone."
       },
       "BulkPurgeResult": {
         "properties": {
@@ -58895,7 +58895,7 @@
         },
         "type": "object",
         "title": "CheckoutApprovalAsk",
-        "description": "The checkout an approval request asks for, from the checkout dialog.\n\nThe approver decides about a hand-out to somebody until some day, and the\napproval covers that hand-out: a checkout to a different holder needs a\nrequest of its own. The fields are the dialog's, as the checkout itself\ntakes them."
+        "description": "The checkout an approval request asks for.\n\nThe approval covers a checkout to this holder only; another holder needs a\nrequest of its own."
       },
       "ClassShare": {
         "properties": {
@@ -65845,7 +65845,7 @@
           "version"
         ],
         "title": "EquipmentAssetItem",
-        "description": "Core Item payload extended with the equipment list columns.\n\n``location_name`` and the open assignment's holder are filled by\nthe module list endpoint \u2014 they stay out of the core Item schema, which\nmust remain vertical-agnostic. The holder travels as a name plus its\nkind (``person`` / ``location``): a deployment names the place, and the\nreader words the two differently."
+        "description": "Core Item payload extended with the equipment list columns.\n\nThey stay out of the core Item schema, which serves every vertical.\n``holder_kind`` says whether the holder is a person or a place."
       },
       "EquipmentAssetListResponse": {
         "properties": {
@@ -103310,7 +103310,7 @@
         },
         "type": "object",
         "title": "ScopePreview",
-        "description": "What a scope holds before a campaign exists: the numbers the picker\nand the launch confirmation both owe the reader, and the holders' names\na draft shows so the audience is more than a count."
+        "description": "What a scope holds before a campaign exists: the counts and the holders' names."
       },
       "ScrapReasonCode": {
         "type": "string",

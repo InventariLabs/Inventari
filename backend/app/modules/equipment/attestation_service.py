@@ -1,8 +1,4 @@
-"""Asset Attestation service — campaign lifecycle, token management, email dispatch.
-
-This module is a facade re-exporting the implementation from sub-modules.
-Public API is preserved; existing import paths keep working.
-"""
+"""Facade re-exporting the attestation services from their sub-modules."""
 
 from ._attestation_campaigns import (
     cancel_campaign,

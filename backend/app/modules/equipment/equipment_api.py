@@ -1,15 +1,10 @@
 """The equipment module's public API for other modules.
 
-This is the one door another module may use to read the asset register and
-to hand an asset out or take it back. The rentals module is the first
-consumer: a booking's pickup and return travel through these methods, so the
-status machine, the item history, the organization journal, the approval
-gate and the hand-over events stay in one place (backend/AGENTS.md,
-cross-module API contracts).
-
-Every method answers a sensible empty value while this module is switched
-off, so a consumer that is enabled on its own does not crash on import or on
-the first call.
+The only door another module may use to read the asset register or to hand an
+asset out and take it back, so the status machine, the journals, the approval
+gate and the hand-over events stay in one place (backend/AGENTS.md, cross-module
+API contracts). While this module is switched off every method answers an empty
+value, so a consumer enabled on its own does not fail.
 """
 
 from __future__ import annotations
@@ -64,13 +59,10 @@ class EquipmentAssignmentRefDTO(BaseModel):
 
 
 def _model_of(item: ItemDTO) -> str | None:
-    """Which model a unit is: its catalogue row, else the free-text field.
+    """Which model a unit is: its product template's name, else the free-text field.
 
-    An asset created through the register names a product template, and that
-    row is the model — the free-text ``model`` in the equipment namespace is
-    a specification scribble, not the grouping identity. The fallback keeps
-    assets that predate the template (and a hand-made one without it)
-    groupable.
+    The template is the grouping identity; the free text only keeps assets
+    without one groupable.
     """
     template = getattr(item, 'template', None)
     if template is not None and getattr(template, 'name', None):
@@ -140,15 +132,13 @@ class EquipmentAPI:
     ) -> list[EquipmentAssetDTO]:
         """Every asset a booking may name, with the open hand-out attached.
 
-        Retired assets are left out: a booking of a retired unit is a booking
-        of something nobody will hand out. ``item_ids`` narrows the answer to
-        those assets, for a caller that only names a few.
+        Retired assets are left out unless asked for. ``item_ids`` narrows the
+        answer to those assets.
         """
         if not await EquipmentAPI.is_enabled_async(db, org_id):
             return []
-        # A booking's availability counts every unit, so the page is walked
-        # to the end: stopping at one page would silently make the fleet
-        # beyond it unbookable.
+        # Walk every page: stopping at one would silently make the rest of the
+        # fleet unbookable.
         items: list[Any] = []
         offset = 0
         page = 1000
@@ -201,14 +191,13 @@ class EquipmentAPI:
     ) -> EquipmentAssignmentRefDTO | None:
         """Hand an asset out. The caller owns the transaction.
 
-        The expected return is used as given: a booking knows its window to
-        the minute, unlike the register's own form, whose return is a day.
+        The expected return is used as given, not pinned to the end of a day: a
+        booking knows its window to the minute, unlike the register's own form.
         """
         if not await EquipmentAPI.is_enabled_async(db, org_id):
             return None
-        # Imported here, not at module scope: the assignment service reaches
-        # back into ``services`` for its shared readers, and the public API is
-        # imported by a consumer before either of them has finished loading.
+        # Imported here: the assignment service reaches back into ``services``,
+        # and a consumer imports this API before either has finished loading.
         from ._assignment_service import checkout
 
         assignment = await checkout(
@@ -266,7 +255,7 @@ class EquipmentAPI:
         expected_return_at: datetime,
         user_id: UUID,
     ) -> bool:
-        """Move the return a hand-out expects, keeping the journal honest."""
+        """Move the expected return of an open hand-out and journal the change."""
         from app.core.contracts import AuditAction, AuditTargetType
 
         from ._unit_identity import audit_identity

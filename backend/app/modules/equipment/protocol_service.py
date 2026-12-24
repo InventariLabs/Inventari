@@ -30,18 +30,11 @@ from .models import EquipmentAssignment
 logger = get_logger(__name__)
 
 
-# ---------------------------------------------------------------------------
-# Context builder
-# ---------------------------------------------------------------------------
-
-
 def _on_org_clock(value: datetime | None, org_timezone: tzinfo) -> datetime | None:
-    """A stored instant read as the organization's wall clock.
+    """A stored UTC instant on the organization's wall clock.
 
-    The database keeps moments in UTC; a signed document prints them beside
-    the organization's own day, so a Warsaw reader sees ``23:54`` when the
-    row holds ``22:54``. A naive arrival is read as UTC first, the same
-    normalization the expected return day uses.
+    A signed document prints it beside the organization's own day. A naive
+    value is read as UTC.
     """
     if value is None:
         return None
@@ -84,24 +77,18 @@ async def _build_context_async(
 
     doc_number = f'EQ-{assignment.created_at.strftime("%Y%m%d")}-{str(assignment.id)[:8].upper()}'
 
-    # A protocol is a document a worker signs, so its dates are written the
-    # way that worker's language writes them (AGENTS.md §4 is about domains,
-    # not readers; see app/core/datetimes.py for the decision). The reference
-    # number above stays canonical: it is an identifier, not a date to read.
-    # The brand stands in, as on the asset's card: an import records the maker
-    # there and nowhere else.
+    # The signed document writes its dates the way the worker's language does
+    # (app/core/datetimes.py); the number above is an identifier and stays
+    # canonical. An import records the maker only in the brand, so the brand
+    # stands in, as on the asset's card.
     manufacturer = str(meta.get('manufacturer') or (item and item.brand) or '')
     model = str(meta.get('model', ''))
-    # "— Latitude 5540" reads like a mangled value, not like a manufacturer
-    # nobody wrote down: the pair is joined first and the missing marker only
-    # stands for what the pair has none of.
+    # Joined before the "—" marker, so a missing manufacturer never prints as
+    # "— Latitude 5540".
     manufacturer_model = ' '.join(part for part in (manufacturer, model) if part)
 
-    # The return day is pinned to the end of its day on the organization's
-    # clock. Printing the stored instant as a UTC wall clock moved it a day
-    # forward for every organization west of UTC, while the screen showed
-    # the day the form picked (review 2026-09-23). The document a person
-    # signs prints the day the screen showed them.
+    # Stored as the end of its day on the organization's clock; read in UTC it
+    # would print the next day west of UTC.
     return_day = _on_org_clock(assignment.expected_return_at, org_timezone)
 
     return {
@@ -113,15 +100,13 @@ async def _build_context_async(
         'manufacturer': manufacturer or '—',
         'model': model or '—',
         'manufacturer_model': manufacturer_model or '—',
-        # Where a placement put the asset; empty for a person checkout,
-        # and the template's one condition for the signature count.
+        # Empty for a person checkout; the template's one condition for the
+        # number of signatures.
         'checkout_location_name': (
             assignment.checkout_location.name if assignment.checkout_location else ''
         ),
-        # The category's custom fields, by key, as a plain dict — never the
-        # ORM object: the sandboxed template reaches data a category
-        # defined, and attribute-shaped reaches at anything else are
-        # refused by the engine, not by this list's goodwill.
+        # The category's custom fields as a plain dict, never the ORM object, so
+        # the sandboxed template reaches only data the category defined.
         'custom': dict(meta),
         'assigned_to_name': assignment.assigned_to_name,
         'assigned_to_email': assignment.assigned_to_email or '',
@@ -149,26 +134,17 @@ async def _build_context_async(
     }
 
 
-# ---------------------------------------------------------------------------
-# Placeholder catalogue
-# ---------------------------------------------------------------------------
-
-
 async def protocol_placeholders_async(
     db: AsyncSession, org_id: uuid.UUID
 ) -> list[PlaceholderInfo]:
-    """The static catalogue plus the custom fields this org can actually use.
+    """The static catalogue plus the custom fields of this org's equipment categories.
 
-    A category's own fields — an hour counter, an inspection day — reach
-    the document through the ``{{custom.<key>}}`` accessor, so the editor
-    hint has to name the keys this organization's categories define.
-    System fields are skipped: each already has its named placeholder, and
-    a second spelling of it is a copy someone will edit out of sync.
+    They reach the document as ``{{custom.<key>}}``. System fields are skipped:
+    each already has its named placeholder.
     """
     categories = await core_api.categories.list_async(db, org_id)
 
-    # key -> (label, category names carrying it); the first label a key
-    # meets wins, so a shared field is described once, not twice.
+    # key -> (label, names of the categories carrying it); the first label wins.
     fields: dict[str, tuple[str, list[str]]] = {}
     for category in categories:
         if category.context_tag != 'equipment':
@@ -200,11 +176,6 @@ async def protocol_placeholders_async(
         ),
         *entries,
     ]
-
-
-# ---------------------------------------------------------------------------
-# Rendering
-# ---------------------------------------------------------------------------
 
 
 async def render_protocol_html(
@@ -247,19 +218,14 @@ async def render_protocol_html(
 
     context = await _build_context_async(db, assignment, lang)
     context['L'] = _LABELS.get(lang, _LABELS['en'])
-    # The rendered document, not the author's source, is what a browser
-    # executes: the shared engine cleans the output with nh3 on the way
-    # out — the same treatment every documents/PO template gets. A
-    # sandboxed render alone stops template injection, not markup the
-    # template's author wrote on purpose.
+    # ``render_html`` also cleans the output with nh3: the sandbox stops template
+    # injection, not markup the template's author wrote on purpose.
     if stored is None:
         return core_api.pdf.render_html(template_html, context)
     try:
         return core_api.pdf.render_html(template_html, context)
     except Exception:
-        # A layout stored before saves were checked can still fail to parse
-        # or render; the protocol prints the built-in one instead of failing
-        # the whole request.
+        # A stored layout that does not parse or render must not fail the request.
         logger.warning(
             'The stored %s protocol layout %s does not render; printing the built-in one',
             doc_type,
@@ -279,8 +245,8 @@ async def render_protocol_pdf_async(
     from app.core.async_utils import run_sync_in_thread
 
     html = await render_protocol_html(db, org_id, assignment_id, template_id, lang=lang)
-    # The paper the organization prints on — stated after the body, so
-    # whatever a saved template said about page size loses to it.
+    # Applied to the rendered body, so it overrides a page size set in a saved
+    # template.
     page_size = await resolve_page_size_async(db, org_id)
     return await run_sync_in_thread(lambda: _render_pdf_sync(html, page_size))
 

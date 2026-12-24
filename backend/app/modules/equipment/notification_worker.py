@@ -1,13 +1,4 @@
-"""
-Scheduled worker for equipment in-app notifications.
-
-Checks for:
-- Warranty expiring within N days
-- Overdue checkouts (past expected_return_at)
-- Upcoming maintenance (next_maintenance_at within N days)
-
-Uses core_api.notifications.notify_org_admins() for in-app alerts.
-"""
+"""Scheduled in-app alerts: ending warranties, overdue returns, maintenance due."""
 
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from uuid import UUID
@@ -28,19 +19,11 @@ logger = get_logger(__name__)
 
 
 def _as_date(value: date | datetime, tz: tzinfo | None = None) -> date:
-    """Coerce ``datetime`` → ``date`` so day-level comparisons are safe.
+    """The day of *value*, read on *tz* when given.
 
-    Python's ``datetime`` is a subclass of ``date``, so ``isinstance(x, date)``
-    is true for both — but ``datetime < date`` raises ``TypeError`` because the
-    comparison requires matching types. Several SQLAlchemy columns here are
-    typed ``DateTime(timezone=True)`` and round-trip as ``datetime``;
-    we strip the time component before any day-level arithmetic.
-
-    With *tz*, the day is read on that clock: the expected return is pinned
-    to the end of its day on the organization's calendar (review
-    2026-09-23), so its UTC date is the next day for every organization
-    west of UTC, while the worker compares against the organization's
-    today.
+    ``datetime`` is a subclass of ``date``, but comparing the two raises
+    ``TypeError``. An expected return is the end of a day on the organization's
+    clock, so west of UTC its UTC date is the next day: pass *tz* for it.
     """
     if isinstance(value, datetime):
         if tz is not None:
@@ -71,15 +54,12 @@ MAINTENANCE_WARNING_DAYS = 7
 async def _already_notified_today(
     db: AsyncSession, org_id: UUID, key: NotificationDedupKey
 ) -> bool:
-    """Dedup guard: True when an unread alert with the same natural key
-    (org + reference + notification type) was already created today.
+    """Whether an unread alert for the same org, reference and type exists from today.
 
-    Without this, every worker tick (and every app worker in a cluster)
-    re-inserts identical notifications for the same condition.
+    Without it every worker tick, in every app worker, inserts the alert again.
     """
-    # "Today" is the organization's day, not the server's — otherwise the
-    # dedup window opens and closes hours away from the day the reader sees,
-    # and a warning is either repeated or swallowed around the boundary.
+    # The organization's day, not the server's, so a warning is neither repeated
+    # nor swallowed around midnight.
     today_start = await core_api.organizations.window_start_async(db, org_id, 0)
     return await core_api.notifications.exists_unread_by_meta_async(
         db, org_id, key, since=today_start
@@ -99,11 +79,8 @@ async def _get_warning_windows(db: AsyncSession, org_id: UUID) -> tuple[int, int
 async def run_equipment_notification_check_async(db: AsyncSession) -> None:
     """Scan all equipment-enabled orgs and fire in-app notifications.
 
-    Commits per org: ``create_async`` only flushes, and the caller's session
-    is never committed by the scheduler path — without these commits the
-    worker's notifications were silently rolled back on session close.
-    The except path rolls back so a mid-org failure cannot leak partial
-    rows into the next org's commit.
+    Commits per org, because the scheduler never commits this session. A failed
+    org is rolled back, so its partial rows do not ride the next org's commit.
     """
     all_orgs = await core_api.organizations.list_all_async(db)
     for org in all_orgs:
@@ -206,9 +183,8 @@ async def _check_overdue(db: AsyncSession, org_id: UUID) -> None:
                 lang: item_name or _labels.UNKNOWN_ITEM[lang]
                 for lang in _labels.OVERDUE_TITLE
             }
-            # Who or what holds it, by the one definition every surface
-            # reads. A deployment's holder is a place and the sentence says
-            # so; a legacy row naming neither still reads without a hole.
+            # A place gets a sentence of its own; a legacy row naming no holder
+            # gets a stand-in name.
             holder = holder_of_assignment(assignment)
             templates = (
                 _labels.OVERDUE_CONTENT_LOCATION
@@ -249,11 +225,8 @@ async def _check_overdue(db: AsyncSession, org_id: UUID) -> None:
 async def _get_equipment_item_ids(db: AsyncSession, org_id: UUID) -> set[UUID]:
     """Ids of the records the equipment module counts as its own.
 
-    Read through the same items listing the dashboard and the fleet
-    valuation read, because the seeded category codes answered a narrower
-    question: an asset filed under no category, which the equipment form
-    never required, carried a maintenance entry whose reminder never fired.
-    The cap mirrors the dashboard's aggregation cap.
+    Read from the same listing as the dashboard, with the same cap: category
+    codes would miss an asset filed under none.
     """
     items = await core_api.items.list_async(
         db, org_id, context_tag='equipment', limit=10000

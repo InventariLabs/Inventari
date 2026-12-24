@@ -56,9 +56,8 @@ async def create_campaign(
 ) -> CampaignSchema:
     from .attestation_service import create_campaign as svc_create
 
-    # A past-day refusal is a keyed ServiceRejectionError: the global
-    # handler translates it, so the reader gets the sentence in their own
-    # language instead of a schema validator's raw English.
+    # A past day is refused by the service, not by the schema, so the reader
+    # gets a translated sentence.
     return CampaignSchema.model_validate(
         await svc_create(db, data, org_id, current_user.id)
     )
@@ -179,7 +178,7 @@ async def response_link(
 ) -> dict[str, str]:
     """One person's attestation link, to hand over where no e-mail goes.
 
-    Behind the write permission: the link answers on the holder's behalf.
+    Needs the write permission, because the link answers on the holder's behalf.
     """
     from app.config import settings
 

@@ -70,9 +70,9 @@ async def list_equipment_assets(
             dto.holder_name = holder.name
             dto.holder_kind = holder.kind
             if holder.place_id is not None:
-                # Checked out to a place: it stands there until it comes
-                # back, so that is the location this row reports. The asset's
-                # own location stays its home, where the return puts it.
+                # While the asset is checked out to a place, that place is the
+                # location reported; its own location stays its home, where
+                # the return puts it.
                 dto.location_id = holder.place_id
                 dto.location_name = holder.name
         payload.append(dto)
@@ -95,9 +95,9 @@ async def get_asset_timeline(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> AssetTimelineResponse:
-    """The asset's timeline, assembled server-side.
+    """The asset's whole timeline in one read.
 
-    One read for the tab: the register's history is the spine (status
-    changes live only there), and the handover and maintenance records come
-    along for the details only they carry."""
+    Status changes come only from the asset's history; handover and maintenance
+    records add the details only they carry.
+    """
     return await get_asset_timeline_async(db, org_id, item_id, limit=limit)

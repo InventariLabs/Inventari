@@ -28,14 +28,12 @@ from .status_machine import resolve_previous_status
 
 logger = get_logger(__name__)
 
-#: The conditions a return can carry that put the asset into service. One
-#: tuple, because the status branch and the service case must agree on which
-#: returns open a workshop door.
+#: The return conditions that put an asset into service, shared by the status
+#: change and the service case, which must agree.
 SERVICE_CONDITIONS: tuple[str, ...] = ('DAMAGED', 'NEEDS_REPAIR')
 
-#: The title of the service case a damaged return opens. A maintenance row
-#: is stored text read months later, so it keeps the language of the return
-#: -- the same contract notification copy holds.
+#: The title of the service case a damaged return opens. Stored as text, in the
+#: language of the return.
 SERVICE_CASE_TITLE: dict[str, dict[str, str]] = {
     'NEEDS_REPAIR': {
         'en': 'Returned — needs repair',
@@ -61,21 +59,10 @@ def _log_snapshot(
 ) -> dict[str, object]:
     """What a maintenance entry looks like in the organization log.
 
-    The asset it is about comes first, because "a repair was booked" is not
-    an answer to anything -- the reader wants to know which machine keeps
-    going back to the shop, and at what cost. A ``Decimal`` and a ``date``
-    both go into a JSON column, so both are rendered here rather than left
-    for the serializer to refuse -- the cost as its exact digits, because a
-    float is a less precise copy of the money than the column it came from.
-
-    *item* is passed in for a log row that has only just been added: the
-    relationship is eagerly loaded on a queried row and empty on a pending
-    one, and reaching for it there is a lazy load on an async session.
-
-    ``item_name`` rides beside ``item_id`` the way every named reference
-    does: the row is about a maintenance entry, so the asset reaches the
-    page as a reference id, and an id alone sends the reader hunting for a
-    laptop they cannot see on this screen.
+    The values go into a JSON column; the cost is a string, because a float would
+    lose its exact digits. ``item_name`` goes beside ``item_id`` so the reader
+    sees which asset it was. Pass *item* for a log row only just added: its
+    relationship is empty, and reading it would lazy-load on an async session.
     """
     the_item = item if item is not None else log.item
     return {
@@ -93,12 +80,9 @@ def _log_snapshot(
 async def _assert_partner_is_ours(
     db: AsyncSession, org_id: UUID, partner_id: UUID | None, lang: Language
 ) -> None:
-    """A service partner is a reference to our own address book, or nothing.
+    """Refuse a service partner of another organization.
 
-    The foreign key is not tenant-scoped, so an id arriving in a payload
-    could name a partner belonging to another organization. Nothing of
-    theirs comes back out -- the screens simply show a name this
-    organization cannot resolve, pointing at a row its owner may delete.
+    The foreign key is not tenant-scoped, so a payload could name one.
     """
     if partner_id is None:
         return
@@ -176,19 +160,12 @@ async def open_service_case(
     notes: str | None = None,
     item: ItemDTO | None = None,
 ) -> EquipmentMaintenanceLog:
-    """File the reason a return put the asset into service.
+    """File the reason a return put the asset into service, as a REPAIR entry.
 
-    The check-in already moves the asset into MAINTENANCE; this writes the row
-    that lets the Maintenance tab answer why, instead of "No maintenance
-    records" on the very state it displays. The case opens as a REPAIR entry:
-    what the condition names is work still to be done, not a repair performed,
-    and the title says so. Cost and technician stay empty -- they arrive with
-    the actual repair, filed against this case like any other entry.
-
-    The caller owns the transaction (check-in commits); this only flushes. It
-    does not touch the status either: the check-in has already decided it, and
-    running the transition again here would write a second status history row
-    for one act.
+    It names work still to be done: cost and technician stay empty until the
+    repair is filed. Only flushes; the caller owns the transaction. It does not
+    touch the status, which the check-in has already set: a second transition
+    would write a second history row.
     """
     from app.core.public_api import core_api
 
@@ -232,8 +209,7 @@ async def _reject_if_assigned(
 ) -> None:
     """Raise 409 when *item_id* has an open assignment.
 
-    Mirrors the delete interceptor's contract — same status code and error
-    code — so every way out of the active register answers alike.
+    The same status and code as the delete interceptor answers.
     """
     open_assignment = (
         await db.execute(
@@ -261,14 +237,9 @@ async def retire_item(
 ) -> None:
     """Retire an asset: set ``equipment_status=RETIRED``.
 
-    Retiring keeps the asset in the register and in the dashboard's retired
-    tile — archiving (soft delete) is a separate operation, ``archive_item``.
-
-    An asset someone still holds cannot be retired: the status and the
-    assignment table would then contradict each other (the asset would be
-    counted as both checked out and retired), and the eventual check-in
-    would reset the status to AVAILABLE, undoing the retirement silently.
-    Archiving and deleting already refuse in the same situation.
+    It stays in the register; ``archive_item`` is the soft delete. An asset
+    someone still holds is refused: it would count as both checked out and
+    retired, and the check-in would silently set it back to AVAILABLE.
     """
     from app.core.public_api import core_api
 
@@ -279,9 +250,7 @@ async def retire_item(
 
     await _reject_if_assigned(db, org_id, item_id, lang)
 
-    # The register records what was, not the model's word for nothing:
-    # an asset that never carried a status transitions from null, so no
-    # reader downstream ever meets the sentinel as if it were a state.
+    # None, not the UNKNOWN sentinel, for an asset that never had a status.
     old_status = resolve_previous_status(
         ((item.meta_data or {}).get('equipment', {})).get('equipment_status')
     )
@@ -295,11 +264,8 @@ async def retire_item(
         'STATUS_CHANGED',
         {'old_status': old_status, 'new_status': 'RETIRED'},
     )
-    # Taking an asset out of service is a fact about the object, not a note
-    # about it, so it belongs in the organization log beside the handover.
-    # One row per asset even in a batch, and the flag says it was a batch —
-    # the core settled that shape for bulk edits, and the log is not supposed
-    # to depend on which button somebody pressed.
+    # One entry per asset even in a batch, flagged as one, as the core's bulk
+    # edits do.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -354,8 +320,7 @@ async def get_item_logs(
     db: AsyncSession, org_id: UUID, item_id: UUID, limit: int = 50, offset: int = 0
 ) -> list[MaintenanceLogSchema]:
     lang = get_current_lang()
-    # The Maintenance tab is part of the archived card — the log is the
-    # record of what was done to the asset, which archiving does not undo.
+    # An archived asset keeps its maintenance log.
     item = await get_asset_async(db, org_id, item_id, include_archived=True)
     if not item:
         raise NotFoundException('item', lang)
@@ -422,9 +387,8 @@ async def delete_log(
 
     from app.core.public_api import core_api
 
-    # Before the row goes, not after: this is the only account of the repair
-    # that will survive it, and the deletion rule exists because the record
-    # that would have explained the act is the one being removed.
+    # Written before the row goes: this entry is the only account of the repair
+    # that survives.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,

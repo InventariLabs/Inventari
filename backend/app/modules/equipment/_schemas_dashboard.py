@@ -53,7 +53,7 @@ class EquipmentDashboard(BaseModel):
     by_category: list[ByCategory]
     recent_activity: list[RecentActivityItem]
     warranty_alerts: list[WarrantyAlert]
-    # warranties that already lapsed — sorted oldest expiry first.
+    # Warranties that already lapsed, oldest expiry first.
     expired_warranty_alerts: list[WarrantyAlert] = []
 
 

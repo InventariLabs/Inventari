@@ -51,10 +51,8 @@ async def checkout(
 
     lang = get_current_lang()
 
-    # An assignment hands the asset to a person or deploys it to a place, and
-    # it has to be one of the two: an assignment naming neither answers
-    # nobody's question about where the asset went. Both are read from the body
-    # together, so the person and the location mode take the same rule.
+    # Exactly one of a person and a place: naming neither would not say where the
+    # asset went.
     person = bool(data.assigned_to_name.strip() or data.assignee_partner_id)
     place = data.checkout_location_id is not None
     if person == place or (place and data.assigned_to_email):
@@ -86,21 +84,19 @@ async def checkout(
             code='ASSIGNMENT_ALREADY_ACTIVE',
             message=get_error_message('equipment_assignment_already_active', lang),
         )
-    # Approvals gate — only invoked when the org has the approvals module
-    # enabled (so deployments without approvals rows continue to pass).
+    # Only where the approvals module is enabled.
     if await core_api.organizations.is_module_enabled_async(db, org_id, 'approvals'):
         from app.modules.approvals.approvals_api import approvals_api
 
-        # The workflow names whose checkouts it holds; somebody it does not
-        # name checks out without an approval, and spends nobody's.
+        # Somebody the workflow does not name needs no approval and spends
+        # nobody's.
         if not await approvals_api.requester_exempt(
             db, org_id, 'equipment_checkout', user_id
         ):
             await approvals_api.check_and_block(
                 db, org_id, 'equipment_checkout', data.item_id
             )
-            # And it buys the checkout it was asked for: a hand-out to
-            # somebody else needs a request of its own.
+            # The approval covers the holder it was asked for, nobody else.
             await ensure_approval_covers_checkout(
                 db,
                 org_id,
@@ -109,26 +105,19 @@ async def checkout(
                 assignee_partner_id=data.assignee_partner_id,
                 checkout_location_id=data.checkout_location_id,
             )
-            # One approval buys one checkout. Spend it here, so the next
-            # checkout of this asset needs a fresh request; a later refusal in
-            # this same transaction rolls the spend back with everything else
-            # it wrote.
+            # One approval buys one checkout. It is spent in this transaction, so
+            # a later refusal rolls the spend back too.
             await approvals_api.consume_approval(
                 db, org_id, 'equipment_checkout', data.item_id, user_id
             )
 
-    # Validate that an explicitly-supplied ``checkout_location_id``
-    # belongs to the current organization. Without this guard a malicious
-    # caller could create an assignment pointing at any storage UUID in the
-    # system; the FK alone is not tenant-scoped.
+    # The foreign keys are not tenant-scoped: without these two checks a payload
+    # could name another organization's place or partner.
     if data.checkout_location_id is not None:
         loc = await core_api.locations.get_async(db, org_id, data.checkout_location_id)
         if not loc:
             raise ServiceRejectionError('storage_not_found')
 
-    # The field beside it, under the same rule and for the same reason. It
-    # went unguarded long enough for the two lines to sit four apart with
-    # opposite behaviour.
     assigned_to_name = data.assigned_to_name
     if data.assignee_partner_id is not None:
         partner = await core_api.partners.get_async(
@@ -136,19 +125,14 @@ async def checkout(
         )
         if not partner:
             raise ServiceRejectionError('partner_not_found')
-        # A bare partner id names the partner itself, as the batch issue
-        # does: the protocol, the history and the journal read the name, and
-        # without it they printed an empty receiver for a person the
-        # Assignments tab could name.
+        # A bare partner id names the partner itself: the protocol, the history
+        # and the journal read the name.
         if not assigned_to_name.strip():
             assigned_to_name = partner.name
 
-    # The expected return is a day, not a moment: the form sends an instant
-    # inside the organization's day and the service pins the end of the day
-    # it reads there, so every reader — and the overdue check — sees the day
-    # the form said, whatever clock the reader's browser runs (review 2026-09-23).
-    # A booking names its window to the minute, so the contract that hands
-    # one out asks for the instant as given.
+    # The expected return is a day: pinned to its end on the organization's clock,
+    # so every reader and the overdue check see the day the form said. A booking
+    # names its window to the minute, so its instant is kept as given.
     expected_return_at = data.expected_return_at
     # What the journal says: the day, or the booking's own instant.
     journaled_return: str | None = None
@@ -165,8 +149,7 @@ async def checkout(
         item_id=data.item_id,
         assignee_partner_id=data.assignee_partner_id,
         assigned_to_name=assigned_to_name,
-        # emails are case-insensitive (RFC 5321) — store them
-        # lowercase so "My assets" matching stays exact on one form.
+        # Stored lowercase, so "My assets" matches exactly on one form.
         assigned_to_email=(
             data.assigned_to_email.lower() if data.assigned_to_email else None
         ),
@@ -194,10 +177,8 @@ async def checkout(
         },
     )
 
-    # And the organization journal. "Who has the laptop" is the central
-    # material responsibility in asset management, and the screen that
-    # answers "what happened in this organization" could not answer it: this
-    # path wrote the item's own history and stopped there.
+    # Who holds the asset is a custody fact, so it goes into the organization's
+    # journal beside the item's own history.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -260,8 +241,8 @@ async def checkin(
             message=get_error_message('equipment_assignment_already_checked_in', lang),
         )
 
-    # Refused before anything is written: a return to a place this
-    # organization does not have must not half-happen.
+    # The foreign key is not tenant-scoped. Another organization's location is
+    # refused before the check-in, status, history or journal is written.
     if data.return_location_id is not None and not await core_api.locations.get_async(
         db, org_id, data.return_location_id
     ):
@@ -306,10 +287,9 @@ async def checkin(
         },
     )
 
-    # The return that opens the workshop door files the reason with it: the
-    # status says "in service", and the Maintenance tab must say why. Same
-    # transaction as the status change -- a case that fails to write must not
-    # leave an asset in a state nothing explains.
+    # The Maintenance tab must say why the asset is in service. Same transaction
+    # as the status change, so a case that fails to write leaves no unexplained
+    # status.
     if data.checkin_condition in SERVICE_CONDITIONS:
         await open_service_case(
             db,
@@ -355,10 +335,9 @@ async def _return_to(
 ) -> None:
     """Put the returned asset where the return says it went.
 
-    The asset's location is its home: a checkout to a place shows the place
-    while it lasts and never moves the asset in the record, so a return that
-    lands at home writes nothing, and one that lands elsewhere moves it there
-    through the core's item update (which keeps the move in its history).
+    The asset's location is its home, which a checkout to a place never changes:
+    a return that lands at home writes nothing. One that lands elsewhere goes
+    through the core's item update, which records the move in the history.
     """
     from app.core.public_api import core_api
 
@@ -383,12 +362,10 @@ async def bulk_checkin_items(
     user_id: UUID,
     return_location_id: UUID | None = None,
 ) -> tuple[int, list[dict[str, str]]]:
-    """Bulk return: check in every selected asset with an active
-    assignment, one condition for the whole batch.
+    """Check in every selected asset, with one condition for the whole batch.
 
-    Items without an active assignment are reported as errors instead of
-    failing the batch. Each checkin commits on its own, mirroring the
-    single-checkin path.
+    An item without an open assignment is reported as an error instead of failing
+    the batch. Does not commit.
     """
     checked_in = 0
     errors: list[dict[str, str]] = []
@@ -403,8 +380,8 @@ async def bulk_checkin_items(
         )
         assignment = assignment_result.scalars().first()
         if assignment is None:
-            # The client shows these verbatim when a batch is partly
-            # rejected — keep them in the caller's language.
+            # The client shows these verbatim, so they are in the caller's
+            # language.
             errors.append(
                 {
                     'item_id': str(item_id),
@@ -457,12 +434,10 @@ async def list_active_assignments(
 async def _operator_names(
     db: AsyncSession, org_id: UUID, assignments: list[EquipmentAssignment]
 ) -> dict[UUID, str]:
-    """Batch-resolve the accounts behind ``checked_out_by`` / ``checked_in_by``.
+    """The names behind ``checked_out_by`` / ``checked_in_by``, in one query.
 
-    A timeline entry names the operator of each handover and return as well as
-    the person the asset was with, so a return an administrator checked off
-    reads as the administrator's act. One IN-query for every operator id on the page; a user
-    the org does not know (deleted, moved) simply stays unnamed.
+    The timeline names the operator beside the holder. A user the org does not
+    know (deleted, moved) stays unnamed.
     """
     from app.core.public_api import core_api
 

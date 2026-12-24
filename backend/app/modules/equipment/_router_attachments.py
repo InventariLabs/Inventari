@@ -61,9 +61,8 @@ async def upload_attachment(
     org_id: UUID = Depends(require_org),
 ) -> AttachmentSchema:
     content = await file.read()
-    # Answered as an item attachment's refusals are (``api/attachments.py``):
-    # the status says which refusal it is, before ``map_service_errors``
-    # would turn every one of them into a 400.
+    # The same statuses as an item attachment's refusals (``api/attachments.py``);
+    # ``map_service_errors`` would turn every one of them into a 400.
     try:
         return await attachment_service.upload_attachment(
             db,
@@ -103,6 +102,6 @@ async def delete_attachment(
     file_path = await attachment_service.delete_attachment(
         db, org_id, item_id, attachment_id, current_user.id
     )
-    # After the response, which is after the session committed the row away:
-    # a request that fails first never deletes the file its row still names.
+    # Runs after the response, so after the commit: a request that fails never
+    # deletes the file its row still names.
     background_tasks.add_task(attachment_service.discard_stored_file, org_id, file_path)

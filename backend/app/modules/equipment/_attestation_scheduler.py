@@ -1,4 +1,4 @@
-"""Scheduler workers — auto-expire tokens + send scheduled reminders."""
+"""Scheduler workers: expire tokens and send scheduled reminders."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -15,10 +15,10 @@ logger = get_logger(__name__)
 
 
 async def run_scheduled_reminder_check_async(db: AsyncSession) -> None:
-    """Async: called periodically by the task scheduler.
+    """Expire tokens past their deadline, then remind the campaigns that are due.
 
-    1. Expires tokens past deadline.
-    2. Sends reminders for campaigns where deadline is within reminder_days_before.
+    A campaign is due once no more than ``reminder_days_before`` days are left.
+    Commits ``db``, so the caller must give it a session of its own.
     """
     now = datetime.now(UTC)
 
@@ -33,8 +33,8 @@ async def run_scheduled_reminder_check_async(db: AsyncSession) -> None:
     expired_count = expired_result.rowcount or 0  # type: ignore[attr-defined]
     if expired_count:
         logger.info('[attestation] Expired %d responses', expired_count)
-    # A reminder run locks its campaign and then writes its responses, so
-    # the rows the expiry holds are let go first.
+    # Release the rows the expiry locked: a reminder run locks its campaign
+    # first and writes its responses after.
     await db.commit()
 
     active_campaigns = (
@@ -53,9 +53,7 @@ async def run_scheduled_reminder_check_async(db: AsyncSession) -> None:
         from app.core.public_api import core_api
 
         frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173')
-        # Resolve the language for the reminder email from the campaign
-        # creator's ``preferred_language``. Falls back to English if the user
-        # cannot be fetched or their language is unsupported.
+        # The reminder goes out in the campaign creator's language, or English.
         lang = 'en'
         try:
             creator = await core_api.users.get_full_async(

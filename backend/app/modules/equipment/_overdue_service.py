@@ -1,18 +1,4 @@
-"""List overdue equipment assignments.
-
-``OverdueAssignmentItem`` and ``OverdueAssignmentListResponse`` were
-declared but no service / router wired them. Without this endpoint,
-the dashboard cannot surface "this laptop was supposed to come back
-last week" and the chrome for the overdue list was dead code.
-
-Contract:
-- Returns assignments whose ``expected_return_at`` is in the past.
-- Includes ``days_overdue`` so the FE can colour-code without having to
-  re-derive it client-side.
-- Excludes already-checked-in rows (``checked_in_at IS NULL``).
-- Pagination via ``limit`` / ``offset`` matching the existing
-  ``AssignmentListResponse`` shape so the FE can reuse one fetcher.
-"""
+"""List overdue equipment assignments."""
 
 from __future__ import annotations
 
@@ -36,9 +22,8 @@ from .schemas import (
 
 
 def _to_overdue_schema(assignment: EquipmentAssignment) -> AssignmentSchema:
-    """Inline conversion (avoids the services->assignment_service
-    circular import during app startup) — pulls everything we need
-    from the already-selected item + checkout_location relationships."""
+    """The assignment schema, built here because importing the assignment service
+    would close an import cycle at startup."""
     item = getattr(assignment, 'item', None)
     location = getattr(assignment, 'checkout_location', None)
     partner = getattr(assignment, 'assignee_partner', None)
@@ -103,8 +88,7 @@ async def list_overdue_assignments(
         if row.expected_return_at is None:
             continue
         days_overdue = max(0, (now - row.expected_return_at).days)
-        # ``row.item`` is the lazy-loaded relationship; use ``getattr`` so ruff
-        # does not require the equipment module to import ``app.models``.
+        # ``getattr`` so that this module does not import ``app.models``.
         item_row = getattr(row, 'item', None)
         items.append(
             OverdueAssignmentItem(

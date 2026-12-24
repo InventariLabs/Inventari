@@ -46,10 +46,9 @@ from .services import (
 
 router = APIRouter()
 
-# One request walks the matches one by one, so it has to stop somewhere:
-# above this many, the caller is told to narrow the filters. A background
-# queue with a progress banner is the next step once an organization
-# actually runs into this line (ERPNext went the same way, frappe#22561).
+# One request walks the matches one by one, so above this many the caller is
+# told to narrow the filters. Once an organization reaches it, the next step is
+# a background queue with progress.
 BULK_FILTER_CEILING = 1000
 
 
@@ -71,8 +70,7 @@ async def _for_each(
             ValueError,
             SQLAlchemyError,
         ) as exc:
-            # A checked-out asset (interceptor veto) or a bad state
-            # transition is reported per row, like every other rejection.
+            # Includes the interceptor's veto on a checked-out asset.
             errors.append({'item_id': str(item_id), **row_error(exc)})
     return done, errors
 
@@ -126,10 +124,9 @@ async def retire_equipment(
     try:
         await retire_item(db, org_id, item_id, current_user)
     except InterceptorError as exc:
-        # Same state conflict as DELETE /items/{id} — 409 with the
-        # interceptor's code, matching the core delete shape. (An invalid
-        # state-machine transition, e.g. RETIRED -> RETIRED, is the plain
-        # ValueError the decorator turns into the 400 envelope.)
+        # 409 with the interceptor's code, as the core DELETE /items/{id}
+        # answers. An invalid status transition is a ValueError, which the
+        # decorator turns into a 400.
         raise AppException(
             status_code=409,
             code=exc.error_code or 'EQUIPMENT_ASSIGNED',
@@ -150,8 +147,7 @@ async def archive_equipment(
     try:
         await archive_item(db, org_id, item_id, current_user)
     except InterceptorError as exc:
-        # The assignment interceptor rejects deleting a checked-out asset.
-        # Without this the error escaped as a 500 (audit 2026-08-16).
+        # The assignment interceptor refuses to delete a checked-out asset.
         raise AppException(
             status_code=409,
             code=exc.error_code or 'EQUIPMENT_ASSIGNED',
@@ -168,8 +164,7 @@ async def bulk_return_equipment(
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
 ) -> BulkCheckinResult:
-    # One checkin condition for the whole batch — the leaving
-    # employee returns five devices at once.
+    # One condition for the whole batch: somebody returns several devices at once.
     checked_in, errors = await bulk_checkin_items(
         db,
         org_id,
@@ -252,8 +247,7 @@ async def bulk_purge_equipment(
     _: object = require_permission(SystemPermission.ITEMS_PURGE),
     org_id: UUID = Depends(require_org),
 ) -> BulkPurgeResult:
-    # One threshold for the same operation — items:purge decides here, exactly
-    # like the core DELETE /items/{id}/purge (no separate admin gate).
+    # items:purge alone decides, as in the core DELETE /items/{id}/purge.
     from app.core.public_api import core_api
 
     purged = 0
@@ -270,14 +264,12 @@ async def bulk_purge_equipment(
                     )
                 )
         except PermissionError as exc:
-            # Permanent deletion disabled for the organization — reported per
-            # row, like every other rejection.
+            # Permanent deletion is disabled for the organization.
             errors.append(BulkPurgeError(item_id=str(item_id), **row_error(exc)))
         except InterceptorError as exc:
-            # A before_purge veto (posted document lines, stock-take evidence)
-            # is a per-row rejection — it must not sink the batch. The code and
-            # blocker list travel with it, so a caller can tell the reasons
-            # apart without reading the message.
+            # A before_purge veto (posted document lines, stock-take evidence).
+            # Its code and blockers travel along, so a caller can tell the
+            # reasons apart without reading the message.
             errors.append(
                 BulkPurgeError(
                     item_id=str(item_id),
@@ -298,8 +290,7 @@ async def bulk_edit_equipment(
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
 ) -> BulkEditResult:
-    # Status / location / assignment changes for one or more items. Single-item
-    # edits reuse the same path with a one-element `item_ids` list.
+    # A single-item edit comes here too, with one id.
     updated, errors = await bulk_edit_items(
         db, org_id, data.item_ids, data.action, data.data, current_user.id
     )

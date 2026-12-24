@@ -1,10 +1,4 @@
-"""Describe an equipment checkout to the approvals queue.
-
-The approvals queue renders a card per request. The module that raises the
-request is the one that knows what it points at, so this module claims the
-``equipment_checkout`` target type the same way ``warehouse`` and
-``purchase_orders`` claim theirs.
-"""
+"""Describe an equipment checkout to the approvals queue."""
 
 from uuid import UUID
 
@@ -18,17 +12,11 @@ async def get_target_summaries_by_ids_async(
     org_id: UUID,
     target_ids: list[UUID],
 ) -> dict[UUID, EquipmentCheckoutTargetSummaryDTO]:
-    """Lightweight equipment summaries for the approvals queue.
+    """Equipment summaries for the approvals queue, keyed by item id.
 
-    Returns ``{item_id: EquipmentCheckoutTargetSummaryDTO}`` keyed by the
-    item id that is the approval target. Items outside this organisation, or
-    unknown, are omitted rather than raising. Empty input returns an empty
-    dict.
-
-    Items are Core entities, resolved through ``core_api.items.get_async``
-    rather than by importing the Core table directly. The queue's equipment
-    working set is bounded — one request per asset — so the per-id lookup is
-    a bounded N, not an N+1 over a large table.
+    The item id is the approval target. Unknown items and those of another
+    organization are omitted. One lookup per id is acceptable here: the queue
+    holds at most one request per asset.
     """
     from app.core.public_api import core_api
 

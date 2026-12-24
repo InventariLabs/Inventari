@@ -28,10 +28,9 @@ logger = get_logger(__name__)
 
 MAX_FILE_SIZE = 20 * 1024 * 1024
 
-#: The types every attachment takes, at twenty megabytes rather than the ten
-#: an item attachment gets: a warranty scan is not a product photo. The
-#: filename is not gated at all here — the name goes into the record, the
-#: extension on disk comes from the validated type.
+#: Twenty megabytes rather than an item attachment's ten: a warranty scan is
+#: larger than a product photo. The filename is not checked; the extension on
+#: disk comes from the validated type.
 ATTACHMENT_POLICY = UploadPolicy(
     max_bytes=MAX_FILE_SIZE,
     content_types=ATTACHMENT_CONTENT_TYPES,
@@ -43,9 +42,8 @@ VALID_FILE_TYPES = {'INVOICE', 'WARRANTY', 'PHOTO', 'MANUAL', 'OTHER'}
 def _refusals(policy: UploadPolicy) -> UploadMessages:
     """What a refused upload is told, in the reader's language.
 
-    The kinds of file an asset takes and its own limit, never the type the
-    browser declared: a MIME type means nothing to the person who picked
-    the file, and the item attachment's sentence names a smaller limit.
+    It names the kinds of file and this module's limit, not the declared MIME
+    type; the item attachment's sentence names a smaller limit.
     """
     lang = get_current_lang()
     kinds = sorted({CONTENT_TYPE_TO_EXT[kind] for kind in policy.content_types})
@@ -63,10 +61,9 @@ def _refusals(policy: UploadPolicy) -> UploadMessages:
 def _served_address(org_id: UUID, file_path: str) -> str:
     """The address a client loads the file from: the app's own ``/uploads/``.
 
-    Never the backend's: on S3 that is a bare bucket URL, which bypasses the
-    ownership check of the upload route, and which a client keeps after the
-    files have moved. The route resolves this family through
-    ``EquipmentAttachmentResolver``.
+    Never the storage backend's: on S3 that is a bare bucket URL, which
+    bypasses the upload route's ownership check (``EquipmentAttachmentResolver``)
+    and goes stale when the files move.
     """
     return str(served_url(f'{org_id}/equipment/{file_path}'))
 
@@ -94,13 +91,12 @@ async def upload_attachment(
         messages=_refusals(ATTACHMENT_POLICY),
     )
 
-    # The row keeps the org-relative path (<item_id>/<uuid>.<ext>); the
-    # ``<org>/equipment/`` prefix is rebuilt by every storage call, so no
-    # caller can peel the namespace off a stored value.
+    # The row keeps the path without the organization; every storage call adds
+    # the ``<org>/equipment/`` prefix.
     file_path = f'{item_id}/{uuid.uuid4().hex}.{accepted.extension}'
 
-    # What the bytes are, not what was claimed for them — this value is
-    # served back to browsers.
+    # The type found in the bytes, not the one declared: it is served back to
+    # browsers.
     await core_api.file_storage.save_for_org_async(
         org_id, 'equipment', file_path, file_content, accepted.stored_type
     )
@@ -139,9 +135,8 @@ async def upload_attachment(
 async def list_attachments(
     db: AsyncSession, org_id: UUID, item_id: UUID
 ) -> list[AttachmentSchema]:
-    # A read on the card: an archived asset keeps the papers filed under it
-    # — they are exactly what a restore decision is made on. Only the
-    # upload path stays live-only below.
+    # An archived asset keeps its papers: a restore is decided on them. Only the
+    # upload needs a live asset.
     item = await get_asset_async(db, org_id, item_id, include_archived=True)
     if not item:
         raise NotFoundException('item', get_current_lang())
@@ -162,15 +157,9 @@ async def list_attachments(
         if not await core_api.file_storage.exists_for_org_async(
             org_id, 'equipment', row.file_path
         ):
-            # A row written before the org-scoped move keeps the path it had
-            # then (``equipment/<item_id>/<file>``): the scoped read resolves
-            # it under a ``<org>/equipment/`` prefix that never existed, and
-            # paths written before the move are deliberately not migrated
-            # (development and demo data is reset; the legacy bytes stay as
-            # orphans). One such row must not take the whole list down with
-            # it — the endpoint answers the rows it can serve and names the
-            # skipped one in the log, instead of a 500 for every attachment
-            # on the item.
+            # A legacy row's path (``equipment/<item_id>/<file>``) names no
+            # organization, so the scoped read never finds it. Such rows are not
+            # migrated; skipping one keeps the rest of the list readable.
             logger.warning(
                 'Skipping attachment %s: file missing from storage (%s)',
                 row.id,
@@ -198,16 +187,10 @@ async def delete_attachment(
 ) -> str:
     """Drop the attachment's row and return the path of its stored file.
 
-    Only the asset the attachment is filed under can remove it: under any
-    other asset id the attachment does not exist, and the refusal is the same
-    404 as for an id nobody ever issued.
-
-    The journal entry goes in with the row: the file is about to be gone for
-    good, and the entry is all that says the asset ever had it.
-
-    The file is not touched here: the row's removal is only durable once the
-    caller commits, and a file deleted ahead of a rollback leaves a row that
-    points at nothing. The caller removes the file with
+    The journal entry goes in with the row: it is all that says the asset ever
+    had the file. Under any other asset's id the attachment answers the same 404
+    as an unknown one. The file itself is not touched: after a rollback the row
+    would point at nothing, so the caller removes it with
     :func:`discard_stored_file` once the commit has gone through.
     """
     attachment = await get_org_owned_or_404_async(
@@ -222,7 +205,7 @@ async def delete_attachment(
         raise NotFoundException('attachment', get_current_lang())
 
     file_path = attachment.file_path
-    # An archived asset keeps its papers, so its papers can be removed too.
+    # Papers can also be removed from an archived asset.
     item = await core_api.items.get_any_async(db, org_id, attachment.item_id)
     await _journal_attachment(
         db,

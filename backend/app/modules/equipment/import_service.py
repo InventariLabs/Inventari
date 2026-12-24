@@ -1,4 +1,4 @@
-"""CSV/XLSX import for equipment assets — panda-based parsing + core_api writes."""
+"""CSV/XLSX import for equipment assets."""
 
 import re
 import unicodedata
@@ -47,10 +47,10 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-# Header aliases across the module's maintained languages plus
-# common English variants. Matching is case-, diacritics- and space-insensitive.
-# The frontend catalogs' import.fields labels are the headers the downloaded
-# template writes; a test reads each catalog back through this list.
+# Header aliases in the app's languages plus common English variants, matched by
+# ``_normalize_header``. The downloaded template's headers are the frontend
+# catalogs' ``import.fields`` labels; a test reads each catalog back through this
+# list.
 _FIELD_ALIASES: dict[str, list[str]] = {
     'name': [
         'name',
@@ -93,8 +93,8 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'etiqueta do equipamento',
         'инвентарная метка',
     ],
-    # Brand and manufacturer name the same thing about an asset, and the
-    # detail screen shows one field. A file may head that column either way.
+    # Brand and manufacturer are one field of the asset; a file may head the
+    # column either way.
     'brand': [
         'brand',
         'marka',
@@ -173,8 +173,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
     'notes': [
         'notes',
         'notatki',
-        # "Uwagi" is the Polish template's header; "Notatki" stays for sheets
-        # downloaded before the wording changed.
+        # The Polish template writes "Uwagi"; older downloads say "Notatki".
         'uwagi',
         'notizen',
         'remarques',
@@ -222,10 +221,9 @@ _FIELD_ALIAS_INDEX: dict[str, str] = {
     for alias in aliases
 }
 
-#: Headers the suggestion takes only when no other header names the same
-#: field. Snipe-IT writes "Warranty" (months) beside "Warranty Expires" (the
-#: date); "Asset ID" and "Description" stand in where a sheet has no asset tag
-#: or notes column of its own.
+#: Headers the suggestion takes only when no other header names the same field.
+#: Snipe-IT writes "Warranty" (months) beside "Warranty Expires" (the date);
+#: "Asset ID" and "Description" stand in for a missing asset tag or notes column.
 _SECOND_CHOICE_HEADERS = frozenset(
     _normalize_header(header)
     for header in ('warranty', 'warranty months', 'asset id', 'description')
@@ -236,14 +234,10 @@ _SECOND_CHOICE_HEADERS = frozenset(
 _WARRANTY_MONTHS = re.compile(r'(\d{1,3})(?:\s*months?)?', re.IGNORECASE)
 
 
-# A status cell as a person writes it: the stored code, or the label the
-# list, the detail page and the add form print, in any language the app
-# ships (frontend ``equipment`` catalogs, ``status.*``). An exported,
-# edited and re-imported sheet carries the label, and every row of it was
-# refused while only the upper-case code was understood. The catalogs are
-# the source; a test reads each of them back through this list, so a label
-# changed there and not here fails before it reaches a sheet. The words after
-# the labels are the states Snipe-IT and Shelf export.
+# A status cell as a person writes it: the label the app prints, in any language
+# it ships (frontend ``equipment`` catalogs, ``status.*``), because an exported
+# and re-imported sheet carries the label. A test reads each catalog back through
+# this list. The words after the labels are the states Snipe-IT and Shelf export.
 _STATUS_WORDS: dict[str, list[str]] = {
     'AVAILABLE': [
         'available',
@@ -301,10 +295,8 @@ def _sheet_status(row: pd.Series, column: str | None) -> str | None:
     """A status cell as the stored code; an unknown word goes on as written,
     for the status gate to refuse by name.
 
-    A blank cell, or no status column, is ``None``: the sheet says nothing
-    about the status, so an update-mode import without the column leaves every
-    matched asset where it is. A new asset still arrives Available, seeded by
-    the item interceptor.
+    A blank cell, or no status column, is ``None``: an update leaves the asset's
+    status as it is, and a new asset is made Available by the item interceptor.
     """
     text = row_text(row, column)
     if not text:
@@ -315,11 +307,8 @@ def _sheet_status(row: pd.Series, column: str | None) -> str | None:
 def _sheet_date(row: pd.Series, column: str | None, sheet: SheetColumns) -> str | None:
     """A date column as a date, or a refusal naming the cell.
 
-    A date column is stored as a date or refused. Text such as "kiedys w maju"
-    would otherwise land in a field the rest of the module reads as a date, and
-    the warranty column would print "—", which is also what an asset with no
-    warranty prints. A row the importer cannot read is a failed row, not a
-    silent one.
+    Stored as text, an unreadable date would show as "—" in the warranty column,
+    the same as an asset with no warranty.
     """
     text = row_text(row, column)
     if not text:
@@ -340,8 +329,7 @@ def _sheet_warranty(
 ) -> str | None:
     """The day the warranty ends: a date, or months counted from the purchase.
 
-    Months with no purchase date have no day to count from, and the row is
-    refused saying so.
+    Months without a purchase date are refused.
     """
     text = row_text(row, column)
     months = _WARRANTY_MONTHS.fullmatch(text) if text else None
@@ -360,9 +348,7 @@ def _sheet_price(
 ) -> Decimal | None:
     """A price column as a number, or a refusal naming the cell.
 
-    A value that does not parse is refused with its cell named. It must not be
-    swallowed, or the row would count as imported with no price and nobody
-    would be told which cell was dropped.
+    Swallowed, a bad value would count the row as imported with no price.
     """
     text = row_text(row, column)
     if not text:
@@ -391,13 +377,8 @@ def _suggested_mapping(headers: list[str]) -> dict[str, str]:
 
 
 async def analyze_equipment_import(content: bytes, filename: str) -> ImportAnalysis:
-    """Headers, preview and row count, as every module's analyze reports them.
-
-    The shared analyze parses the file once — the nrows preview plus a full
-    second read for the count was the shape the core grew out of — and the
-    suggested mapping rides on top, which is the only equipment-specific
-    part of it.
-    """
+    """Headers, preview and row count from the shared analyze, plus the suggested
+    mapping of this module's fields."""
     base = await analyze_import_file(content, filename)
     return {**base, 'suggested_mapping': _suggested_mapping(base['headers'])}
 
@@ -416,9 +397,9 @@ async def execute_equipment_import(
 ) -> ImportOutcome:
     """Import equipment items from a file with column mapping.
 
-    A place or a category the sheet names and the organization has not got is
-    founded, unless its switch is off; then the row is refused by that name.
-    Each row is its own savepoint, so a refused row founds nothing.
+    A place or category the sheet names and the organization lacks is created,
+    unless its switch is off; then the row is refused. Each row is its own
+    savepoint, so a refused row creates nothing.
     """
     df = read_rows(content, filename)
     sheet = SheetColumns(df)
@@ -438,10 +419,8 @@ async def execute_equipment_import(
     )
 
     for index, row in df.iterrows():
-        # The row as the mapping preview numbers it: data rows from 1, the
-        # header not counted. One numbering for the whole import screen —
-        # the preview the reader picks the mapping on, and the refusals the
-        # result screen lists.
+        # Numbered as the mapping preview does: data rows from 1, the header not
+        # counted.
         row_num = int(index) + 1
         mark = founding.mark()
         try:
@@ -461,8 +440,7 @@ async def execute_equipment_import(
         except _RowRefusalsError as row_refusals:
             founding.forget_since(mark)
             for refusal in row_refusals.refusals:
-                # Every fault of the row, in the words each one asks for: a
-                # cell's refusal or the register's own sentence.
+                # One entry per fault of the row.
                 errors.append(explained_row(refusal, mapping, row=row_num))
             failed += 1
             continue
@@ -476,8 +454,8 @@ async def execute_equipment_import(
         ) as exc:
             founding.forget_since(mark)
             if isinstance(exc, AppException | EntityNotFoundError):
-                # A name an archived place still holds, a limit reached: the
-                # sentence the form would answer with.
+                # Such as a name an archived place still holds, or a limit
+                # reached: the sentence the form would answer with.
                 errors.append(explained_row(exc, mapping, row=row_num))
             elif isinstance(exc, InterceptorError) or (
                 isinstance(exc, ValueError) and is_reader_facing_value_error(exc)
@@ -486,8 +464,7 @@ async def execute_equipment_import(
                 errors.append(refusal_row(exc, row=row_num))
             else:
                 # A library's text (SQL, a DTO's name, echoed input) is not the
-                # reader's to see: the traceback goes to the log, the row gets
-                # the generic sentence.
+                # reader's to see.
                 logger.exception('Import row %d failed', row_num)
                 errors.append(
                     refusal_row(ServiceRejectionError('internal_error'), row=row_num)
@@ -527,9 +504,9 @@ async def execute_equipment_import(
 
 @dataclass
 class _Founding:
-    """What the rows share about places and categories: who may found them
-    (``None`` when the switch is off), the names already resolved, and what
-    the import has founded so far."""
+    """What the rows share about places and categories: who may create them
+    (``None`` when the switch is off), the names already resolved, and what the
+    import has created so far."""
 
     location_founder: UserContextDTO | None
     category_founder: UserContextDTO | None
@@ -542,9 +519,9 @@ class _Founding:
         return len(self.locations), len(self.categories)
 
     def forget_since(self, mark: tuple[int, int]) -> None:
-        """Drop what a rolled-back row founded. The savepoint takes its
-        INSERTs, not these lists; a cached id would fail every later row
-        naming the same thing."""
+        """Drop what a rolled-back row created. The savepoint undoes its INSERTs,
+        not these lists, and a cached id would fail every later row naming the
+        same thing."""
         if self.mark() == mark:
             return
         del self.locations[mark[0] :]
@@ -562,14 +539,10 @@ def _parse_id(value: str, error_key: str) -> UUID:
 
 
 class _RowRefusalsError(Exception):
-    """Every fault of one row the importer could not read.
+    """Every fault of one row, raised together so one repair covers them all.
 
-    A row can carry more than one bad cell, and stopping at the first one
-    sent the reader back with one fault fixed only to meet the next. The
-    row still writes nothing; it is refused once per fault, so the result
-    screen and the refused-rows file name all of them together. A place
-    the resolver refuses arrives here beside the cells, not instead of
-    them.
+    The row writes nothing. A refused place or category is listed beside the bad
+    cells.
     """
 
     def __init__(self, refusals: list[Exception]) -> None:
@@ -580,9 +553,9 @@ class _RowRefusalsError(Exception):
 class _RowCells(NamedTuple):
     """The readable cells of one import row, before anything is written.
 
-    The refusals ride along instead of being raised on the spot, because
-    the row's place and category are read later: an update or a skip keeps
-    both, and only a row that becomes a new asset needs them.
+    The refusals are collected, not raised, because a new asset's place and
+    category are read later and their faults join the same list. An update or a
+    skip keeps both and never reads them.
     """
 
     name: str
@@ -594,11 +567,7 @@ class _RowCells(NamedTuple):
 def _read_row_cells(
     row: pd.Series, mapping: dict[str, str], sheet: SheetColumns
 ) -> _RowCells:
-    """Read every cell of a row, collecting the ones the importer cannot use.
-
-    All of them are reported in one pass, so one repair trip covers every
-    fault in the row.
-    """
+    """Read every cell of a row, collecting the ones the importer cannot use."""
     refusals: list[Exception] = []
 
     def read_cell[T](read: Callable[[], T]) -> T | None:
@@ -633,10 +602,8 @@ def _read_row_cells(
 
     status = _sheet_status(row, mapping.get('equipment_status'))
     if status is not None:
-        # The gate the other three write paths already ask. An imported asset
-        # whose status is not one of the four reaches the list and the detail
-        # card as a state badge spelling the raw cell, which is exactly what
-        # UNKNOWN_STATUS was written to keep off a screen.
+        # The same gate as the other write paths: an unknown status would reach
+        # the list and the card as a badge spelling the raw cell.
         try:
             validate_transition(None, status)
         except ServiceRejectionError as exc:
@@ -660,14 +627,12 @@ async def _deferred_refusals(
     default_category_id: str | None,
     founding: _Founding,
 ) -> list[Exception]:
-    """The faults read after the cells: the row's place and its category.
+    """The faults of the row's place and category, for a row its cells refuse.
 
-    The writing path reads both only after the cells have passed, so a row
-    refused for its price never had them checked and a repair trip fixed the
-    price to meet the place or the category next. Each outcome the writing
-    path can meet is named here the same way. A place or a category the
-    import is allowed to found is founded here as it would be there; the
-    row's savepoint rolls it back.
+    The writing path resolves both only after the cells have passed, so without
+    this a repaired price would meet the next fault on re-import. Each outcome is
+    named as the writing path names it. A place or category may be created here;
+    the row's savepoint rolls it back.
     """
     refusals: list[Exception] = []
     text = row_text(row, mapping.get('location'))
@@ -732,19 +697,17 @@ async def _process_row(
     equipment_meta = cells.equipment_meta
     purchase_price = cells.purchase_price
 
-    # 'manufacturer' was a separate target until the two were merged; a
-    # mapping saved before that still means the same column.
+    # A saved mapping may still name the column 'manufacturer'.
     brand = row_text(row, mapping.get('brand') or mapping.get('manufacturer'))
 
-    # Match by serial number within the org before
-    # writing. `duplicate` keeps the historical behaviour (blind copy).
+    # Any other duplicate mode creates a copy without looking for a match.
     serial_number = equipment_meta.get('serial_number')
     if serial_number and duplicate_mode in ('create_only', 'update'):
         existing_item = await find_item_by_serial_async(db, org_id, serial_number)
         if existing_item is not None:
             if cells.refusals:
-                # The row would keep the asset it matches, and an update
-                # keeps its place: the cell faults are the whole story.
+                # The matched asset keeps its place and category, so the cell
+                # faults are all there is.
                 raise _RowRefusalsError(cells.refusals)
             if duplicate_mode == 'create_only':
                 return 'skipped'
@@ -761,9 +724,6 @@ async def _process_row(
             return 'updated'
 
     if cells.refusals:
-        # The place and the category are resolved after the cells, so a row
-        # refused for a price never had them checked. Name them in the same
-        # refusal, or fixing the price meets the next fault on re-import.
         cells.refusals.extend(
             await _deferred_refusals(
                 db,
@@ -777,8 +737,8 @@ async def _process_row(
         )
         raise _RowRefusalsError(cells.refusals)
 
-    # Resolved last, for a row that does become a new asset: a skipped or
-    # updated one keeps the place and category it has, and founds none.
+    # Resolved last, for a new asset only: a skipped or updated one keeps its
+    # place and category, and creates none.
     storage_location_id = await resolve_storage_location_async(
         db,
         org_id,
@@ -793,8 +753,7 @@ async def _process_row(
     if not storage_location_id:
         location_text = row_text(row, mapping.get('location'))
         if location_text:
-            # Name the cell: "could not resolve" alone left the reader to
-            # guess which spelling of which place the sheet carried.
+            # Name the cell, so the reader knows which spelling failed.
             raise ServiceRejectionError(
                 'import_location_not_found', value=location_text
             )
@@ -823,10 +782,9 @@ async def _process_row(
         metadata={'equipment': without_serial(equipment_meta)},
     )
 
-    # The default writes the asset's movement and cost layer beside the
-    # record, exactly as bulk create and POST /items do: an imported asset
-    # without its movement reads as a reconciliation mismatch for the rest
-    # of its life.
+    # The default also writes the asset's movement and cost layer, as bulk create
+    # and POST /items do; without the movement the asset would show as a
+    # reconciliation mismatch.
     await core_api.items.create_async(
         db,
         organization_id=org_id,
@@ -847,7 +805,7 @@ async def _apply_update_async(
     purchase_price: Decimal | None,
     user: UserContextDTO,
 ) -> None:
-    """update mode: merge imported equipment meta over the existing one."""
+    """Merge the imported equipment meta over the existing one."""
     from app.core.public_api import core_api
 
     existing_meta = dict(item.meta_data or {})

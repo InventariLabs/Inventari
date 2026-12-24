@@ -21,9 +21,9 @@ from .schemas import AuditResponseSchema
 async def get_response_by_token(
     db: AsyncSession, token: str, *, for_update: bool = False
 ) -> AuditResponse | None:
-    """The response behind a link; *for_update* holds its row to the commit.
+    """The response behind a link; *for_update* locks its row until the commit.
 
-    An answer takes the lock: a second one sent at the same moment waits and
+    An answer takes the lock, so a second one sent at the same moment waits and
     finds the response as the first left it.
     """
     query = select(AuditResponse).where(AuditResponse.token == token)
@@ -36,9 +36,8 @@ async def get_response_by_token(
 async def _load_for_reading(db: AsyncSession, token: str) -> AuditResponse | None:
     """The response with everything its public view reads, loaded fresh.
 
-    The view asks every item whether its asset came back; after a write the
-    instances in the session may hold expired relationships, and an async
-    session cannot lazy-load them on attribute access.
+    After a write the session may hold expired relationships, and an async
+    session cannot lazy-load them.
     """
     result = await db.execute(
         select(AuditResponse)
@@ -56,22 +55,18 @@ async def _load_for_reading(db: AsyncSession, token: str) -> AuditResponse | Non
 
 
 def closure_reason(response: AuditResponse) -> str | None:
-    """Why the link cannot take an answer — or ``None`` while it can.
+    """Why the link cannot take an answer, or ``None`` while it can.
 
-    The vocabulary the confirm/dispute refusals raise, answerable without
-    raising: the public GET carries it so the page can say it before the
-    click, and ``_guard_response`` raises it after. Read-only by design —
-    a GET must not flip ``PENDING`` to ``EXPIRED`` behind the reader's
-    back. Neither does a refused write: the refusal rolls the request back,
-    so the flip belongs to the reminder scheduler and the reminder run.
+    The public GET shows the reason and ``_guard_response`` raises it. Read-only:
+    a GET must not write EXPIRED, and a refused write is rolled back, so that
+    change belongs to the reminder scheduler and the reminder run.
     """
     now = datetime.now(UTC)
     if response.token_expires_at < now:
         return 'expired'
 
-    # Closed only when everything it asks about is back. A returned laptop does
-    # not close the envelope while the phone is still with the holder, who can
-    # still confirm it.
+    # Closed only when everything it asks about is back: a phone still out can be
+    # confirmed after the laptop is returned.
     if response.assets_returned:
         return 'assignment_already_returned'
 
@@ -90,9 +85,8 @@ async def get_public_response(
         return None
     view = AuditResponseSchema.model_validate(response)
     org_id = response.organization_id
-    # The deadline is the end of a day on the organization's own clock; the
-    # day is what the page prints, so it is read through that clock here
-    # rather than through whatever zone the reader's browser happens to be in.
+    # The deadline is the end of a day on the organization's clock, so the day is
+    # read through that clock, not the reader's browser.
     tz = await core_api.organizations.timezone_async(db, org_id)
     organization = await core_api.organizations.get_async(db, org_id)
     return view.model_copy(
@@ -124,15 +118,11 @@ async def _journal_the_answer(
     dispute_type: str | None = None,
     reason: str | None = None,
 ) -> None:
-    """Write down that a holder answered for the assets they hold.
+    """Journal a holder's answer about the assets they hold.
 
-    Confirming that an asset is still where the register says, or reporting
-    it missing, damaged or the wrong one, is custody: it changes what the
-    organization knows about an object in the world, so the journal carries it
-    beside the response row and the asset's timeline. The page has no
-    session, so the entry has no user; the holder the response was sent to
-    is its actor (``meta_data.actor``), and the campaign it answers is the
-    entry's name.
+    The answer is a custody fact, so it goes into the organization's journal too.
+    The page has no session: the entry has no user, and ``meta_data.actor`` names
+    the holder.
     """
     snapshot = {
         'name': response.campaign.name if response.campaign else None,
@@ -140,8 +130,7 @@ async def _journal_the_answer(
         'response_id': str(response.id),
         'holder': response.assignee_name,
         'holder_email': response.assignee_email,
-        # Name and serial, as every other equipment entry names an asset:
-        # a holder of two laptops that share a name must say which.
+        # With serials: a holder may have two laptops of one name.
         'assets': [_asset_label(a) for a in assets],
         'dispute_type': dispute_type,
         'reason': reason,
@@ -181,9 +170,8 @@ async def confirm_response(
 
     response.response_ip = ip
     response.response_user_agent = user_agent
-    # confirming the envelope confirms every item still out and unanswered at
-    # once; one already returned is not the holder's to confirm, and one
-    # already reported keeps its report.
+    # Confirms every asset still out and unanswered; a returned one is not the
+    # holder's to confirm, and a reported one keeps its report.
     now = datetime.now(UTC)
     confirmed = []
     for item in response.items:
@@ -199,13 +187,11 @@ async def confirm_response(
 
 
 def _settle(response: AuditResponse, answered_without_items: str) -> None:
-    """Close the response once nothing it asks about is left to answer.
+    """Close the response once no asset still out is unanswered.
 
-    One holder can confirm the assets they have and report the one that is
-    wrong in the same visit, so a report on one of several assets leaves the
-    response open for the rest. It settles when no item still out is
-    unanswered: ``DISPUTED`` if any item was reported, ``CONFIRMED`` otherwise.
-    A legacy envelope without items is settled by the answer itself.
+    A report on one of several assets leaves the response open for the rest. It
+    settles as ``DISPUTED`` if any asset was reported, else ``CONFIRMED``; a
+    legacy response without items is settled by the answer itself.
     """
     if response.items:
         if any(i.status == 'PENDING' and not i.returned for i in response.items):
@@ -235,8 +221,8 @@ async def dispute_response(
     if response.status in ('CONFIRMED', 'DISPUTED'):
         return response
 
-    # with several assets the dispute names one of them; with a
-    # single item (or a legacy envelope) the whole response is the target.
+    # With several assets the dispute must name one; with a single item, or a
+    # legacy response, the whole response is the target.
     if assignment_id is not None:
         target = next(
             (item for item in response.items if item.assignment_id == assignment_id),
@@ -262,9 +248,8 @@ async def dispute_response(
         target.dispute_type = dispute_type
         target.dispute_reason = reason
         target.responded_at = datetime.now(UTC)
-    # Envelope copies keep the legacy display contract (public page summary)
-    # working without joining items. With several assets the note names the
-    # one it is about, so a reader of the envelope alone is not left guessing.
+    # Copied to the response for readers that do not join the items; with several
+    # assets the note names the one it is about.
     response.dispute_type = dispute_type
     response.dispute_reason = (
         f'{_asset_label(target)} — {reason}'
@@ -300,10 +285,9 @@ async def _tell_the_admins(
     target: AuditResponseItem | None,
     reason: str,
 ) -> None:
-    """A reported problem reaches the people who can act on it.
+    """Notify the administrators of a reported problem.
 
-    The report is stored on the response, and the administrators are notified
-    with a link that opens the asset, whose timeline carries the report.
+    The link opens the asset, whose timeline carries the report.
     """
     from app.core.public_api import core_api
 
@@ -337,8 +321,8 @@ async def _tell_the_admins(
 
 
 def _answered_at() -> ColumnElement[datetime]:
-    """When a reported asset was answered: its own time, else its envelope's
-    (rows from before items were stamped)."""
+    """When a reported asset was answered; older items have no time of their own,
+    so the response's is taken."""
     return func.coalesce(
         AuditResponseItem.responded_at,
         AuditResponse.responded_at,
@@ -349,9 +333,8 @@ def _answered_at() -> ColumnElement[datetime]:
 async def disputes_for_item_async(
     db: AsyncSession, org_id: UUID, item_id: UUID, limit: int = 200
 ) -> list[tuple[AuditResponseItem, AuditResponse, str]]:
-    """Every problem an attestation reported about this asset, newest first,
-    with the response it came in and the campaign's name — the asset's
-    timeline shows them."""
+    """Problems attestations reported about this asset, newest first: the item, its
+    response and the campaign's name."""
     result = await db.execute(
         select(AuditResponseItem, AuditResponse, AuditCampaign.name)
         .join(AuditResponse, AuditResponseItem.response_id == AuditResponse.id)

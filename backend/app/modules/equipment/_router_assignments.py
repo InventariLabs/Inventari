@@ -46,9 +46,8 @@ async def checkout_asset(
     try:
         return await checkout(db, org_id, data, current_user.id)
     except ApprovalRequiredError as exc:
-        # Translate the approvals gate into a 409 with the same stable
-        # code the warehouse module answers with, so the frontend gate that
-        # recognises APPROVAL_REQUIRED works on this door too.
+        # The same 409 code the warehouse module answers with, because the
+        # frontend gate recognises APPROVAL_REQUIRED.
         raise ConflictException('APPROVAL_REQUIRED', str(exc)) from exc
 
 
@@ -92,8 +91,8 @@ async def item_assignment_history(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> PaginatedResponse[AssignmentSchema]:
-    # The History tab of the card, archived asset included; a record the
-    # register does not list has no history here, not an empty one.
+    # An archived asset still has a history; a record the register does not
+    # list is a 404 here, not an empty list.
     if await get_asset_async(db, org_id, item_id, include_archived=True) is None:
         raise NotFoundException('item')
     rows = await get_item_assignment_history(

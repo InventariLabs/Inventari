@@ -3,9 +3,8 @@
 
 """Serial-number duplicate lookup for the equipment import.
 
-Kept separate from ``import_service.py`` so the escape-hatch file stays
-read-only (it performs no commits) while the import service keeps its
-CoreAPI-only write path.
+A file of its own so that only this read-only query needs the direct database
+access marker; the import service writes through CoreAPI.
 """
 
 from uuid import UUID
@@ -21,10 +20,8 @@ async def find_item_by_serial_async(
 ) -> Item | None:
     """Find a live item by its equipment serial number within the org.
 
-    Looks in both places: the core column every write path now fills, and
-    the equipment namespace where rows created before the consolidation
-    kept it. Matching only the column would let a re-import create a second
-    copy of an asset that is already there.
+    Older rows keep the number in the equipment namespace, not the column;
+    matching the column alone would import a second copy of such an asset.
     """
     result = await db.execute(
         select(Item).where(

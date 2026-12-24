@@ -1,11 +1,9 @@
 """Which checkout an approval was granted for.
 
-A checkout request names the checkout it asks for: the holder and the expected
-return, the fields of the checkout dialog. The approver therefore decides
-knowing who would get the asset and until when, and the approval covers that
-checkout alone. One to a different holder is refused and needs a request of
-its own. A request raised without a holder (the generic approvals endpoint, or
-an older record that carries none) names nobody, and covers the next checkout.
+A request names the holder and the expected return, so the approver decides
+knowing both, and the approval covers a checkout to that holder only. A request
+without a holder (from the generic approvals endpoint, or an older record) covers
+the next checkout.
 """
 
 from __future__ import annotations
@@ -34,10 +32,8 @@ async def checkout_request_meta(
 ) -> dict[str, CheckoutRequest] | None:
     """The ``meta_data`` a checkout request carries, or None when it names nobody.
 
-    ``holder`` is the name the approvals card shows — the person, or the
-    place a deployment stands the asset in — resolved once here by the rule
-    every equipment screen uses; the ids stay beside it so the checkout can be
-    matched against the request without comparing display names.
+    ``holder`` is the display name for the approvals card; the ids beside it
+    let the checkout be matched without comparing names.
     """
     from app.core.public_api import core_api
 
@@ -80,12 +76,10 @@ def _holder_identity(
     assignee_partner_id: UUID | str | None,
     checkout_location_id: UUID | str | None,
 ) -> tuple[str, str] | None:
-    """Who a checkout hands the asset to, as the assignment will read it.
+    """Who a checkout hands the asset to, in the order of :func:`holder_of_parts`.
 
-    The order is :func:`holder_of_parts`'s: the partner record outranks the
-    name typed beside it, and a person outranks a place. Comparing each field
-    on its own let a name copied from the request through beside another
-    partner, and the asset then went to that partner.
+    Comparing field by field would accept a checkout to another partner that
+    carries the name copied from the request.
     """
     if assignee_partner_id:
         return ('partner', str(assignee_partner_id))
@@ -129,10 +123,9 @@ async def ensure_approval_covers_checkout(
 ) -> None:
     """Refuse a checkout the live approval was not granted for.
 
-    Asked after the approvals gate let the checkout past and before the
-    approval is spent, so the request it reads is the one about to be spent:
-    the newest approved one not yet used. A request naming no holder covers
-    any checkout.
+    Call it after the approvals gate and before the approval is spent: it
+    reads the newest approved, unused request, which is the one about to be
+    spent.
     """
     from app.modules.approvals.approvals_api import approvals_api
     from app.modules.approvals.exceptions import ApprovalRequiredError

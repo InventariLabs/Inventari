@@ -1,9 +1,5 @@
 # module_writes: AttestationCampaign, AttestationResponse (module-local tables)
-"""Campaign CRUD + launch + reminders.
-
-Module-local table writes (AttestationCampaign, AttestationResponse) are
-allowed by default per the architecture linter.
-"""
+"""Attestation campaigns: create, launch, remind, close."""
 
 import secrets
 from collections.abc import Mapping
@@ -70,15 +66,13 @@ async def _log_campaign_async(
     action: AuditAction,
     snapshot: Mapping[str, object],
 ) -> None:
-    """Record what was done to a campaign.
+    """Record what was done to a campaign in the organization log.
 
-    An attestation asks every holder to confirm they still have what the
-    register says they have, so launching one puts a question to the whole
-    organization and cancelling one voids every link already in somebody's
-    inbox. Both were acts nothing outside this module could see.
+    A launch puts a question to every holder and a cancel voids every link
+    already in an inbox, and no other module can see either.
 
-    *snapshot* leads with ``event``, what was done: the journal summarises an
-    entry by its first fields, and scope and deadline say the same on each.
+    *snapshot* leads with ``event``: the journal summarises an entry by its first
+    fields, and scope and deadline are the same on each.
     """
     await core_api.audit_log.log_action_async(
         db,
@@ -97,24 +91,16 @@ async def create_campaign(
     org_id: UUID,
     user_id: UUID,
 ) -> AuditCampaign:
-    # a deadline is a day, not a moment — the scheduler counts
-    # `(deadline - now).days`, the e-mail prints `%Y-%m-%d`, and nobody ever
-    # shows the clock half. A client that sends midnight ("end of day D" read
-    # as "start of day D") would expire every token the moment day D begins.
-    # The service pins the contract: store the end of the deadline's own day,
-    # in the deadline's own timezone. "Own timezone" is the organization's,
-    # so the incoming instant is read through its clock first — .replace() on
-    # the UTC-normalized value pinned 23:59:59 onto UTC and moved the
-    # deadline into the next calendar day for everyone east of Greenwich.
+    # A deadline is a day: a client that sends its midnight would expire every
+    # token as the day begins. The end of the day is stored, read through the
+    # organization's clock, because pinned in UTC it would fall on the next day
+    # east of Greenwich.
     from datetime import datetime
 
     tz = await core_api.organizations.timezone_async(db, org_id)
     deadline = pin_org_day_end(data.deadline, tz)
-    # The future test belongs after the re-pin, against the org's clock: the
-    # arrival is noon of the picked day, and comparing that instant with
-    # "now" refused a legitimately picked "today" for the whole afternoon of
-    # the organization's day. The stored value is the day's own end — it is
-    # in the future exactly while the picked day is not over for this org.
+    # Tested after the pin: the arrival is noon of the picked day, and comparing
+    # that with now would refuse "today" for the whole afternoon.
     if deadline <= datetime.now(UTC):
         raise ServiceRejectionError('campaign_deadline_past')
     campaign = AuditCampaign(
@@ -147,10 +133,10 @@ async def create_campaign(
 async def _get_campaign(
     db: AsyncSession, campaign_id: UUID, org_id: UUID, *, for_update: bool = False
 ) -> AuditCampaign | None:
-    """The organization's campaign; *for_update* holds its row to the commit.
+    """The organization's campaign; *for_update* locks its row until the commit.
 
-    A door that decides on the campaign's state asks for the lock: it waits
-    for a launch, a close or a cancel in flight and reads what that one left.
+    A caller that decides on the campaign's state takes the lock, so it waits for
+    a launch, close or cancel in flight and reads the state that one left.
     """
     query = select(AuditCampaign).where(
         AuditCampaign.id == campaign_id,
@@ -181,11 +167,9 @@ def _calc_stats(responses: list[AuditResponse]) -> CampaignCounts:
     total = len(responses)
     confirmed = sum(1 for r in responses if r.status == 'CONFIRMED')
     disputed = sum(1 for r in responses if r.status == 'DISPUTED')
-    # A response nobody answered because the assets came back first is
-    # closed, not pending: counting it as waiting kept the campaign short
-    # of 100% forever and put the person back on the reminder list.
-    # A closed campaign keeps the record it closed with: `assets_returned`
-    # counts only the returns made before the close.
+    # A response whose assets came back unanswered is closed, not pending:
+    # counted as waiting, it would keep the campaign short of 100%. On a closed
+    # campaign ``assets_returned`` counts only the returns made before the close.
     returned = sum(1 for r in responses if r.status == 'PENDING' and r.assets_returned)
     pending = sum(1 for r in responses if r.status == 'PENDING') - returned
     expired = sum(1 for r in responses if r.status == 'EXPIRED')
@@ -221,9 +205,8 @@ async def _scope_item_ids(
 ) -> list[UUID]:
     """Resolve all item IDs in a scope via CoreAPI.
 
-    Fails loud if the scope exceeds ``_SCOPE_FETCH_LIMIT`` items to avoid
-    silent truncation of attestation campaigns for very large storage
-    locations / categories.
+    Refuses a scope of ``_SCOPE_FETCH_LIMIT`` items or more, because a truncated
+    list would silently leave holders out of the campaign.
     """
     if scope_type == 'STORAGE':
         items = await core_api.items.list_async(
@@ -282,15 +265,10 @@ async def scope_preview_async(
     scope_type: str,
     scope_filter_id: UUID | None = None,
 ) -> ScopeCounts:
-    """How much work a scope holds, before anybody commits to it.
+    """How many assets and people a scope covers, before the irreversible launch.
 
-    The creation screen offered "Wszystkie zasoby" without saying how many
-    that is, and the confirmation offered an irreversible send without saying
-    to how many people — so the first honest number arrived with the refusal
-    that followed the click. A scope that covers nobody is the case worth
-    knowing about early: the reader has to assign the equipment first, and
-    telling them after they have walked through the irreversible gate sends
-    them to a screen they now have to find.
+    A scope nobody holds anything in is worth knowing about here: the equipment
+    has to be assigned first.
     """
     result = await db.execute(
         await _active_assignments_query(
@@ -328,9 +306,8 @@ def _serial_of_assignment(assignment: EquipmentAssignment) -> str | None:
 def _group_by_person(
     assignments: list[EquipmentAssignment],
 ) -> tuple[dict[str, list[EquipmentAssignment]], list[str], int]:
-    """One envelope per person (by case-insensitive e-mail), one item row per
-    asset — and who could not be asked at all, by name: a count alone left
-    the person who launched it with nobody to go and ask in person."""
+    """Assignments per person (by case-insensitive e-mail), then the names and the
+    count of those without an address, who have to be asked in person."""
     grouped: dict[str, list[EquipmentAssignment]] = {}
     skipped_people: list[str] = []
     skipped_no_email = 0
@@ -374,17 +351,15 @@ async def launch_campaign(
 
     grouped, skipped_people, skipped_no_email = _group_by_person(assignments)
 
-    # Without a mail server the links are still made — each person's can be
-    # copied from the campaign page and handed over — but nothing is queued
-    # that could never leave, and the answer says so.
+    # Without a mail server the links are still made, to be copied from the
+    # campaign page and handed over, but nothing is queued that could never leave.
     email_unavailable = not await core_api.email.can_send_async(db, org_id)
 
     created_count = 0
     email_sent = 0
     email_failed = 0
 
-    # The invitation prints the deadline as a day — the organization's day,
-    # not UTC's (see _build_email_html).
+    # The invitation prints the deadline as the organization's day, not UTC's.
     deadline_tz = await core_api.organizations.timezone_async(db, org_id)
     organization = await core_api.organizations.get_async(db, org_id)
     country = organization.country if organization else None
@@ -396,8 +371,7 @@ async def launch_campaign(
             campaign_id=campaign.id,
             organization_id=org_id,
             assignment_id=None,
-            # the grouping key is the lowercase email — store that
-            # form so "my assets" style lookups stay consistent.
+            # The grouping key is the lowercase e-mail, the form lookups expect.
             assignee_email=email_key,
             assignee_name=first.assigned_to_name,
             token=token,
@@ -494,11 +468,10 @@ async def send_reminders(
     *,
     user_id: UUID | None = None,
 ) -> ReminderOutcome:
-    """Chase the people who have not answered, and say what came of it.
+    """Remind the people who have not answered.
 
-    The answer carries the reason a run sent nothing — no mail server, nobody
-    left to ask, everyone reminded within the day — because a bare zero left
-    the person who pressed the button believing the people had been chased.
+    The outcome says why a run sent nothing (no mail server, nobody left to ask,
+    everyone reminded within the day), so a zero is not read as reminders sent.
     """
     campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
@@ -513,8 +486,7 @@ async def send_reminders(
     # The queue accepts a message whether or not anything can deliver it.
     email_unavailable = not await core_api.email.can_send_async(db, org_id)
 
-    # Same clock as the invitation: the reminder prints the organization's
-    # deadline day, not UTC's.
+    # The reminder prints the deadline as the organization's day, not UTC's.
     deadline_tz = await core_api.organizations.timezone_async(db, org_id)
     organization = await core_api.organizations.get_async(db, org_id)
     country = organization.country if organization else None
@@ -569,8 +541,8 @@ async def send_reminders(
             not_delivered += 1
 
     campaign.last_reminder_sent_at = now
-    # The scheduler chases people too, and nobody pressed a button for it —
-    # ``user_id`` is None there, which the log renders as the system acting.
+    # ``user_id`` is None when the scheduler reminds; the log then names the
+    # system.
     await _log_campaign_async(
         db,
         campaign,
@@ -601,9 +573,8 @@ async def response_link_async(
 ) -> str | None:
     """The public link of one response, for handing over in person.
 
-    A person without an e-mail address, or an organization that sends no
-    mail, gets no invitation, and the warning says the request must be delivered
-    by hand. This function returns the link to do so.
+    A person without an e-mail address, or an organization that sends no mail,
+    gets no invitation.
     """
     result = await db.execute(
         select(AuditResponse).where(
@@ -655,12 +626,9 @@ async def delete_campaign(
 ) -> None:
     """Remove a campaign that never went out.
 
-    Only a draft. Once launched there is something to preserve:
-    ``audit_responses.campaign_id`` cascades, so deleting would take the
-    confirmations with it — ``responded_at``, the address they came from, and
-    every report of a missing or damaged unit. That is the only trace an
-    attestation produces, and no mistake in a campaign's setup is worth it.
-    Cancelling is the way out of a launched one.
+    A launched one is refused: ``audit_responses.campaign_id`` cascades, so the
+    delete would take the confirmations and the reports of missing or damaged
+    assets, the only trace an attestation leaves. Cancel it instead.
     """
     campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
@@ -689,15 +657,11 @@ async def delete_campaign(
 async def cancel_campaign(
     db: AsyncSession, campaign_id: UUID, org_id: UUID, *, user_id: UUID
 ) -> AuditCampaign:
-    """Call off a campaign that is out there, without erasing what came back.
+    """Call off a campaign without erasing what came back.
 
-    The status has been declared on the model since the beginning and nothing
-    ever wrote it, while the response path has always refused a campaign that
-    is not ACTIVE — so setting it is all that was missing, and it voids every
-    link already in somebody's inbox the moment it is set.
-
-    Distinct from completing: a campaign that was called off did not finish,
-    and its stats should not be read as though it had.
+    Every link already sent stops working, because an answer is refused unless
+    the campaign is ACTIVE. Unlike completing, it says the campaign did not
+    finish, so its stats must not be read as though it had.
     """
     campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:

@@ -1,12 +1,8 @@
-"""The asset timeline, assembled where the data lives.
+"""The asset timeline, assembled in one server-side read.
 
-The timeline is one server-side read whose spine is the register's history in
-``item_history``: ``STATUS_CHANGED`` rows and the rows about the record itself
-(an edit, a move, an archiving) become timeline entries directly, and the item's
-own creation opens the list so every entry rides one ordering. The
-handover and maintenance records come along for the details only they carry —
-who handed the asset over, who signed a return off, what a repair cost — none
-of which a history row preserves.
+Its spine is the register's ``item_history``. Handover and maintenance records
+add what a history row does not keep: who handed the asset over, who signed the
+return off, what a repair cost.
 """
 
 from __future__ import annotations
@@ -26,13 +22,10 @@ from .status_machine import resolve_previous_status
 
 logger = get_logger(__name__)
 
-# The rows the register's history contributes. A CREATED row is not among
-# them: the opening entry is built from the item row itself, so an asset
-# whose history begins later still has a first card, and the card cannot
-# double with a history row. Handovers and maintenance are not either: their
-# own records below say more. The mapping names these actions; the query
-# tuple is the optimization, deliberately derived from them — widening the
-# query must not widen what the mapping pretends to know.
+# The history rows the timeline shows. CREATED is left out because the opening
+# entry is built from the item row, so an asset whose history begins later still
+# has one and it never doubles; handovers and maintenance come from their own
+# records. The query filter is derived from these names, never wider than them.
 _STATUS_ACTION = 'STATUS_CHANGED'
 _RECORD_ACTIONS = (
     'UPDATED',
@@ -48,12 +41,10 @@ _TIMELINE_ACTIONS = (_STATUS_ACTION, *_RECORD_ACTIONS)
 
 
 def _moment(value: datetime | date, timezone: tzinfo) -> datetime:
-    """A stamp every entry sorts by, compared on the same terms.
+    """The instant an entry sorts by.
 
-    A maintenance log's ``performed_at`` arrives as a DATE and stays one
-    through the payload: a naive-midnight datetime would bury a same-day
-    repair under every timestamped event of that day. A day is not a
-    moment — it sorts as the whole of the day it names.
+    A bare day (a maintenance log's ``performed_at``) sorts as the end of that
+    day; midnight would bury a repair under every other event of the day.
     """
     if isinstance(value, datetime):
         return value if value.tzinfo else value.replace(tzinfo=UTC)
@@ -67,15 +58,13 @@ async def get_asset_timeline_async(
     limit: int = 200,
 ) -> AssetTimelineResponse:
     """Compose the asset's timeline: created, history, handovers, maintenance."""
-    # Imported in the body: the assignment/maintenance services and
-    # services.py form an import cycle that only holds together in the
-    # order the router package happens to import them.
+    # Imported here: these services and services.py form an import cycle that
+    # resolves only in the order the router package imports them.
     from ._assignment_service import get_item_assignment_history
     from ._maintenance_service import get_item_logs
 
-    # The timeline is part of the card, and the card outlives the archive:
-    # a soft-deleted asset is still linked from history and still renders
-    # with Restore/Purge, so its record of what happened must answer too.
+    # An archived asset is still linked from history and its card still renders,
+    # so its timeline answers too.
     item = await get_asset_async(db, organization_id, item_id, include_archived=True)
     if item is None:
         from app.core.exceptions import NotFoundException
@@ -94,18 +83,14 @@ async def get_asset_timeline_async(
         item_id,
         organization_id,
         limit=limit,
-        # The filter rides in the query: a 200-row cut applied before it
-        # would hand a heavily-handled asset a timeline missing the very
-        # changes the tab exists for.
+        # Filtered in the query: filtering after the cut would drop the changes
+        # of a heavily handled asset.
         actions=_TIMELINE_ACTIONS,
     )
     skipped: dict[str, int] = {}
     for entry in history:
-        # The filter is an optimization, not the definition: the mapping is
-        # what decides what a row is, so a row whose action the timeline
-        # cannot name is skipped rather than dressed as a status change
-        # with empty transitions. Widening the filter — the next action
-        # somebody adds — must not manufacture lying cards.
+        # Checked again although the query filters: an action the timeline
+        # cannot name is skipped, never shown as an empty status change.
         changes = entry.changes or {}
         if entry.action in _RECORD_ACTIONS:
             events.append(
@@ -126,19 +111,15 @@ async def get_asset_timeline_async(
                 kind='status_changed',
                 id=f'status_changed:{entry.id}',
                 date=entry.created_at,
-                # A sentinel is not a state: history rows written when the
-                # asset had no status carry UNKNOWN as the old status, and
-                # handing it on makes a screen print a word the interface
-                # cannot translate where the machine itself reads absence.
+                # Older rows carry the UNKNOWN sentinel as the old status, a
+                # word no screen can translate.
                 old_status=resolve_previous_status(changes.get('old_status')),
                 new_status=changes.get('new_status'),
             )
         )
 
     if skipped:
-        # Right for the screen, but a skip nobody can see is how a new kind
-        # would disappear unnoticed: the operator's log says which kinds
-        # were left out and how many rows each.
+        # Logged so that a new kind of row does not disappear unnoticed.
         logger.warning(
             'asset timeline for item %s skipped history rows it cannot name: %s',
             item_id,
@@ -148,9 +129,7 @@ async def get_asset_timeline_async(
     for assignment in await get_item_assignment_history(
         db, organization_id, item_id, limit=limit
     ):
-        # One answer to "who or what held it" — the same one the list, the
-        # overdue row and the export read. A deployment's card names the
-        # place; ``holder_kind`` lets the interface say so.
+        # The same holder rule as the list, the overdue row and the export.
         holder = holder_of_parts(
             partner_name=assignment.partner_name,
             assigned_to_name=assignment.assigned_to_name,
@@ -206,8 +185,7 @@ async def get_asset_timeline_async(
             )
         )
 
-    # A problem the holder reported in an attestation belongs to the asset's
-    # story, alongside its checkouts and repairs.
+    # A problem the holder reported in an attestation belongs here too.
     from ._attestation_responses import disputes_for_item_async
 
     for line, response, campaign_name in await disputes_for_item_async(
