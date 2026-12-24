@@ -89,7 +89,7 @@ How each signal was read, so it can be repeated:
   and then checked again, apart from those a row lists as open. A walk counts as
   a closed cycle for a module when three or more of the fixed defects were the
   module's own; one or two are too few to say it was looked through. The fixes stand under "Fixed" in the 0.14.0 and
-  Unreleased sections of `CHANGELOG.md`. Cycles that the November record counted
+  0.15.0 sections of `CHANGELOG.md`. Cycles that the November record counted
   are carried forward.
 - **Open** — what the issue tracker holds against the module that day, defects
   only. Plus the counts from the tree. The refusal ledger
