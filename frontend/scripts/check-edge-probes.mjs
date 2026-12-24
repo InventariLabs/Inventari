@@ -71,6 +71,7 @@ export const ID_PARAMS = [
   "orderId",
   "recipeId",
   "zoneId",
+  "locationId",
   // Minted by the backend: /join carries the invitation code (letters and
   // digits, _org_membership.py), /reset-password a signed JWT (letters,
   // digits, `-`, `_`, with a `.` before each of its last two parts, both far
