@@ -392,8 +392,10 @@ rather than a narrowed table.
   per list, shipping in parts, payments and what is owed, returns, standing
   orders, orders drafted from a pasted message, and a sales and margin report.
 - **Order link** — a standing private page for each customer, with their own
-  prices and availability in words, an order that waits for confirmation, and
-  a link you issue, send, replace or switch off.
+  prices, availability in words and the day goods on their way can come, an
+  order that waits for confirmation, its confirmation and packing slips to
+  download, and a link you issue, send, replace or switch off, also printed as
+  a QR code on the order confirmation.
 - **Production** — recipes, batches over a day or several, started from the
   output wanted or from the ingredients put in, a plan of the week with what is
   missing and orders for it, dated batches with best-before, labels and a
