@@ -49,8 +49,9 @@ says what the release does rather than what changed since them.
 - On an iPhone the top bar, the bar at the bottom, sheets and full screens
   such as the camera and cooking mode keep clear of the status bar, the notch
   and the home indicator, also when the phone is held sideways.
-- On an iPhone, touching a field no longer zooms the page in and leaves it
-  there: the text of every field is a little larger on a phone. You can still
+- On an iPhone or an iPad, touching a field no longer zooms the page in and
+  leaves it there: the text you type is a little larger on a phone and on a
+  touch screen, while the hint in an empty field keeps its size. You can still
   zoom with two fingers.
 - A row, a card or a button no longer stays highlighted after a tap on a phone
   or a tablet. The buttons that a mouse uncovers, such as the one that removes

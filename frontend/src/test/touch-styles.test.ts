@@ -48,7 +48,9 @@ const mediaOf = (rule: Rule): string[] => {
 };
 
 describe("styles on a touch screen", () => {
-  it("gives every field 16px text on a phone, upright and sideways", () => {
+  const PHONE_OR_TOUCH = "(max-width: 767.98px), (pointer: coarse)";
+
+  it("gives every field 16px text on a phone and on a tablet", () => {
     const [rule, ...others] = rules((r) =>
       r.selector.includes(
         ':is(input, textarea, select, button[role="combobox"])',
@@ -56,10 +58,19 @@ describe("styles on a touch screen", () => {
     );
 
     expect(others).toEqual([]);
-    expect(mediaOf(rule)).toEqual([
-      "(max-width: 767.98px), (max-height: 500px) and (pointer: coarse)",
-    ]);
+    expect(mediaOf(rule)).toEqual([PHONE_OR_TOUCH]);
     expect(rule.toString()).toContain("font-size: 1rem");
+  });
+
+  it("keeps a field's placeholder at the size it was written to fit", () => {
+    const hints = rules((r) => r.selector.includes("::placeholder"))
+      // Tailwind's reset colours placeholders too.
+      .filter((r) => mediaOf(r).length > 0);
+
+    expect(hints.map(mediaOf)).toEqual([[PHONE_OR_TOUCH], [PHONE_OR_TOUCH]]);
+    expect(hints[0].toString()).toContain("font-size: 0.875rem");
+    expect(hints[1].selector).toContain(".text-xs");
+    expect(hints[1].toString()).toContain("font-size: 0.75rem");
   });
 
   it.each([".hover\\:underline", ".group-hover\\:opacity-100"])(

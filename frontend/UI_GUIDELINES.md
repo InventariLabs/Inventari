@@ -709,7 +709,7 @@ Controls that do the same job must **look** like they do the same job. Every for
 | Radius          | `rounded-lg` (8px)                                                                           |
 | Border          | `border border-border` (1px, in every context)                                               |
 | Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator                                         |
-| Text            | `text-sm`; 16px below `md`, set for every field by `index.css`                               |
+| Text            | `text-sm`; typed text is 16px below `md` and on touch screens (`index.css`), hints stay 14px |
 | Label → control | `space-y-1.5` (6px), owned by the control's own wrapper                                      |
 | Label display   | `block` — an inline label inherits the wrapper's line-height                                 |
 | Error message   | `text-xs text-red-600 font-medium`, below the control (`Select` shows it inside its trigger) |

@@ -560,12 +560,13 @@ textarea,
   font-size-adjust: inherit;
 }
 
-/* An iPhone zooms the page when a field under 16px takes the focus, and does
-   not zoom back. Every field gets the size here, whatever `text-*` class it or
-   its caller carries, and so does the button of a list or a date, which stands
-   between fields. The second query is a phone held sideways, wider than `md`.
-   A field drawn larger on purpose keeps its size. */
-@media (max-width: 767.98px), (max-height: 500px) and (pointer: coarse) {
+/* An iPhone or iPad zooms the page when a field under 16px takes the focus,
+   and does not zoom back. Every field gets the size here, whatever `text-*`
+   class it or its caller carries, and so does the button of a list or a date,
+   which stands between fields. The second query is a touch screen wider than
+   `md`: a tablet, or a phone held sideways. A field drawn larger on purpose
+   keeps its size. */
+@media (max-width: 767.98px), (pointer: coarse) {
   :root
     :is(input, textarea, select, button[role="combobox"]):not(
       .text-lg,
@@ -575,6 +576,22 @@ textarea,
     ) {
     font-size: 1rem;
     line-height: 1.5;
+  }
+
+  /* The zoom follows the field's size, not its hint's, and a hint is written
+     to fit the field at 14px. */
+  :root
+    :is(input, textarea):not(
+      .text-lg,
+      .text-xl,
+      .text-2xl,
+      .text-3xl
+    )::placeholder {
+    font-size: 0.875rem;
+  }
+
+  :root :is(input, textarea).text-xs::placeholder {
+    font-size: 0.75rem;
   }
 }
 
