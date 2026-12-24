@@ -33,6 +33,8 @@ says what the release does rather than what changed since them.
   at once: a product added, deleted or restored, or stock received. They could
   keep the earlier number, and say "In order" for an emptied place, until a
   reload.
+- The stock take in the demo data no longer counts fewer than nothing: a shelf
+  holding one of a product could be shown as counted at -1.
 - Statistics no longer says the stock looks good while a product is running
   low. With no other alert, *Analytics* names how many products are low on
   stock and links to them.
