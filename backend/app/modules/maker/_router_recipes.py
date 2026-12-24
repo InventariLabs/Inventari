@@ -1,10 +1,4 @@
-"""Recipe CRUD, catalog and module settings endpoints.
-
-Prefix: ``/recipes`` (mounted under ``/api/v1/maker/recipes``).
-Separate from the legacy ``/bom`` endpoints, which remain as thin
-adapters for compatibility. Once the FE migrates to these endpoints,
-the ``/bom/*`` routes can be deprecated.
-"""
+"""Recipe CRUD, catalog and module settings endpoints."""
 
 from __future__ import annotations
 
@@ -85,10 +79,7 @@ async def _enrich_recipe_name(
 async def _output_uom_symbol(
     db: AsyncSession, org_id: UUID, recipe: MakerRecipe
 ) -> str | None:
-    """The unit a batch yield is counted in.
-
-    The recipe may state its own; otherwise the output product's applies.
-    """
+    """The unit a batch yield is counted in: the recipe's own, else the product's."""
     uom = await recipe_service.batch_yield_uom(
         db, org_id, recipe.output_template_id, recipe.batch_yield_uom_id
     )
@@ -137,8 +128,7 @@ async def update_maker_settings(
         labor_hourly_rate=data.labor_hourly_rate,
     )
     await db.refresh(settings)
-    # Whether a run may go ahead short of ingredients, or make more than
-    # planned, is a rule every production order is held to.
+    # These settings are rules every production order is held to.
     await journal_config_change(
         db,
         org_id,
@@ -170,8 +160,8 @@ async def list_recipes(
         None, description='Only formulas producing this product'
     ),
     sort: str = Query('newest', pattern='^(newest|oldest|name)$'),
-    # ``skip`` stays the wire name: the maker screens send it and the REST
-    # query shipped with 0.11. Everything below the router says ``offset``.
+    # ``skip`` stays the wire name: the maker screens send it and the released
+    # REST query has it. Everything below the router says ``offset``.
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     current_user: UserContextDTO = Depends(get_current_user_context),
@@ -180,9 +170,8 @@ async def list_recipes(
 ) -> RecipeCatalogResponse:
     """List all recipes in the org as catalog cards.
 
-    ``output_template_id`` narrows the catalog to one product's formulas —
-    a product can carry several, and a caller holding only the product has
-    no other way to reach them.
+    ``output_template_id`` narrows the catalog to one product's formulas; a
+    product can have several.
     """
     recipes, total = await recipe_service.list_catalog(
         db,
@@ -194,11 +183,9 @@ async def list_recipes(
         limit=limit,
     )
 
-    # Batch enrichment: template names + last unit cost.
     recipe_ids = [r.id for r in recipes]
     template_ids = list({r.output_template_id for r in recipes})
 
-    # Template names.
     templates = await core_api.product_templates.list_for_org_async(
         db, org_id, limit=10_000
     )
@@ -208,17 +195,14 @@ async def list_recipes(
     uom_symbols = {
         uom.id: uom.symbol for uom in await core_api.uoms.list_for_org_async(db, org_id)
     }
-    # On-hand stock per template — one batched query, not per-row N+1.
+    # One batched query, not one per row.
     template_stock = await stock_consumption.get_stock_totals(db, org_id, template_ids)
 
-    # Last unit cost + last produced at.
     last_costs = await recipe_service.get_last_unit_costs(db, org_id, recipe_ids)
 
-    # Org-level reference direction — one settings fetch for the whole page.
     settings = await recipe_service.get_settings(db, org_id)
     reference_direction = settings.reference_direction
 
-    # Ingredient counts.
     ingredient_counts: dict[UUID, int] = {}
     if recipe_ids:
         from sqlalchemy import func
@@ -236,10 +220,8 @@ async def list_recipes(
         )
         ingredient_counts = {row.recipe_id: row[1] for row in count_rows.all()}
 
-    # Never-run recipes get today's estimate, computed for the page in one
-    # batched pass: the explosion, the unit catalogue and the rates are
-    # shared across the page, where a rollup per row made the query count
-    # grow with the page size.
+    # Never-run recipes get today's estimate, batched for the page: a rollup per
+    # row makes the query count grow with the page size.
     estimate_requests = [
         (recipe, recipe.batch_yield_qty)
         for recipe in recipes
@@ -274,16 +256,12 @@ async def list_recipes(
         estimated_unit_cost = None
         estimated_uncosted = 0
         if last_run is None and ingredient_counts.get(recipe.id, 0) > 0:
-            # Never run: the card's number is today's estimate from the same
-            # rollup the cost tab computes, so the card and the cost tab show one
-            # number. A recipe with a run keeps the run's figure, under a label that
-            # says so. Quantized to the run's four decimals, so an estimate reads at
-            # the same precision as a run.
+            # The same figure the cost tab computes, so the two agree. A recipe
+            # with a run keeps the run's figure instead, under its own label.
             rollup = estimates.get(recipe.id)
-            # The estimate is the cost of the batch, not of its ingredients:
-            # the fixed lines and the labour the steps take are what the
-            # price has to cover too. A formula whose only cost is its
-            # labour still has a number to show.
+            # The cost of the batch, not of its ingredients: the price has to
+            # cover the fixed lines and the labour too. A formula whose only
+            # cost is its labour still has a number to show.
             batch_total = (
                 rollup.total
                 + cost_rollup.fixed_cost_per_batch(recipe)
@@ -293,16 +271,15 @@ async def list_recipes(
             )
             planned = processing_loss.planned_batch_yield(recipe)
             if planned and batch_total > 0:
-                # What one batch costs over the amount a run of it plans to
-                # make: the figure the cost tab and the new-batch sheet quote.
+                # Divided by the amount a run of one batch plans to make, to
+                # four places like a run's own figure.
                 estimated_unit_cost = (batch_total / planned).quantize(
                     Decimal('0.0001')
                 )
                 estimated_uncosted = rollup.unrated_count if rollup else 0
         result = None
-        # A margin measured against a cost that left ingredients out is
-        # overstated by exactly what was left out, and it is the number
-        # somebody prices from.
+        # A cost that left ingredients out overstates the margin by exactly what
+        # it left out, so there is no result then.
         if (
             recipe.reference_price is not None
             and unit_cost is not None
@@ -363,10 +340,8 @@ async def order_recipe_shortages(
 ) -> ShortagePurchaseOrderResponse:
     """Raise a draft purchase order for one batch's missing ingredients.
 
-    The recipe page offers this beside the notice that its ingredients are
-    not on the shelf; the order is the answer when the user does not have
-    the goods to enter instead. Purchasing must be on and the account able
-    to write orders.
+    Purchasing must be on and the account able to write orders. No order is
+    created when nothing is short or an open order already expects it.
     """
     return await production_service.create_shortage_purchase_order(
         db, org_id, recipe_id, current_user
@@ -387,23 +362,20 @@ async def set_ingredient_price(
 ) -> IngredientPriceRead:
     """Type the price of an ingredient the records do not price.
 
-    The price belongs to the product, not to one formula: two formulas that
-    share an ingredient share what it costs. The shared estimate asks it
-    last — a cost layer is what the stock actually cost, a supplier's quote
-    is a live offer, and a typed price is the organization's own answer for
-    a product it has never bought.
+    The price belongs to the product, not to one formula. The estimate asks it
+    last, after the cost layers (what the stock actually cost) and a supplier's
+    quote.
     """
     from . import ingredient_prices
 
-    # The price is a fact about the product, so it lands in the organization
-    # journal with both sides — the same reason a template's own edit does.
+    # The price is a fact about the product, so the organization's journal gets
+    # both sides, as for an edit of the template.
     before = await ingredient_prices.get_typed_price_async(db, org_id, template_id)
     price = await ingredient_prices.set_typed_price_async(
         db, org_id, template_id, data.unit_price
     )
     template = await core_api.product_templates.get_async(db, org_id, template_id)
-    # What the two figures are in: a price without its currency and unit says
-    # nothing to whoever reads the journal.
+    # A price without its currency and unit says nothing in the journal.
     org = await core_api.organizations.get_async(db, org_id)
     uom = (
         await core_api.uoms.get_async(db, template.uom_id, org_id)
@@ -444,9 +416,8 @@ def _line_price(
     return {
         'price_source': estimate.source,
         'used_unit_price': estimate.unit_cost,
-        # The layers and a supplier quote answer first; only the last
-        # answer is the typed price. The card says so rather than showing a
-        # price that was not the one used.
+        # The layers and a supplier's quote answer before the typed price, so
+        # the card has to say whether the typed one was used.
         'typed_unit_price_in_use': estimate.source == 'typed',
     }
 
@@ -463,25 +434,20 @@ async def get_recipe(
         raise NotFoundException('maker_recipe', get_current_lang())
     name = await _enrich_recipe_name(db, org_id, recipe)
 
-    # Ingredient lines + fixed cost lines (selectin-loaded relationships).
     lines = list(recipe.lines)
     cost_lines = list(recipe.cost_lines)
     await _attach_child_names(db, org_id, lines)
     stock_units = await _attach_unit_mismatch(db, org_id, lines)
-    # The typed price is the product's, read for the page in one query, and
-    # carried on the line the editor shows. It is not an attribute of the
-    # ORM row, so the read is built rather than stamped on the instance.
+    # The typed price is not an attribute of the ORM row, so the read is built
+    # rather than stamped on the instance.
     from .ingredient_prices import typed_rates_async
 
     typed_prices = await typed_rates_async(
         db, org_id, [line.child_template_id for line in lines]
     )
 
-    # Cheap cost estimate per unit of output (None without a BOM). The
-    # batch's own fixed lines and the time its steps take belong in it: a
-    # number that leaves them out understates every price somebody sets
-    # against it, and this is the figure the catalogue and the cost tab
-    # both read as "what one unit costs to make".
+    # Per unit of output, None without a BOM. The fixed lines and the labour
+    # belong in it: without them it understates every price set against it.
     settings = await recipe_service.get_settings(db, org_id)
     labour_cost = cost_rollup.labour_cost_per_batch(recipe, settings.labor_hourly_rate)
     estimated_unit_cost = None
@@ -551,10 +517,8 @@ async def create_recipe_from_culinary(
 ) -> RecipeBridgeRead:
     """Create a maker recipe as a frozen snapshot of a culinary recipe.
 
-    The culinary recipe is resolved through the recipes module's public API
-    (``recipes_api``); when the recipe does not exist in this organization —
-    including when the recipes module is disabled — the endpoint returns
-    404, so the bridge degrades gracefully instead of 500-ing.
+    404 when the culinary recipe does not exist in this organization, or the
+    recipes module is disabled.
     """
     exists = await core_api.product_templates.exists_for_org_async(
         db, org_id, data.output_template_id
@@ -574,8 +538,7 @@ async def create_recipe_from_culinary(
 
     await db.refresh(recipe)
     name = await _enrich_recipe_name(db, org_id, recipe)
-    # The same flag the recipe read attaches: a line the stock cannot be read
-    # in says so in this answer too.
+    # As the recipe read does: a line the stock cannot be read in says so.
     await _attach_unit_mismatch(db, org_id, list(recipe.lines))
     return RecipeBridgeRead(
         **{k: v for k, v in recipe.__dict__.items() if not k.startswith('_')},
@@ -598,7 +561,6 @@ async def create_recipe(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> RecipeRead:
-    # Verify template exists in org.
     exists = await core_api.product_templates.exists_for_org_async(
         db, org_id, data.output_template_id
     )
@@ -815,13 +777,12 @@ async def get_recipe_availability(
 ) -> AvailabilityResponse:
     """Check ingredient availability for producing ``batches`` of a recipe.
 
-    Returns per-ingredient ``{needed, available, shortage, uom, convertible}``
-    plus ``max_batches`` (the bottleneck ingredient limits how many full
-    batches can be produced from current stock).
+    ``max_batches`` is how many full batches the current stock allows, limited
+    by the scarcest ingredient.
 
     ``location_id`` overrides the org-level ``availability_check_scope``
-    (GLOBAL vs PER_LOCATION). When omitted, the scope setting applies;
-    PER_LOCATION without a location context falls back to GLOBAL.
+    (GLOBAL or PER_LOCATION). When omitted, the setting applies; PER_LOCATION
+    without a location falls back to GLOBAL.
     """
     from . import availability_service
 

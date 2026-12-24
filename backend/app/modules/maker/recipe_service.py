@@ -1,9 +1,4 @@
-"""Recipe service — CRUD, catalog and module settings.
-
-Handles all recipe-level operations that go beyond the legacy BOM-line API
-(``bom_service``). The catalog query enriches recipes with last-unit-cost,
-stock and production history without N+1 queries.
-"""
+"""Recipe service: CRUD, catalog and module settings."""
 
 from __future__ import annotations
 
@@ -52,14 +47,11 @@ from .models import (
 # The journal
 # ---------------------------------------------------------------------------
 #
-# A production recipe is not a note somebody keeps: it decides what a run
-# takes off the shelf and at what cost. ``complete_order`` expands it *live*
-# (``production_service._explode_planned_consumption`` → ``bom_service``) and
-# writes ``ProductionOrderLine`` rows only afterwards, as a record of what
-# happened — so a line edited while an order is open changes what that order
-# will consume, and nothing else records that the formula moved. Every write
-# below therefore leaves one row naming the recipe and, where a value moved,
-# both sides of the move.
+# A production recipe decides what a run takes off the shelf and at what cost,
+# and ``complete_production`` expands it *live*: a line edited while an order is
+# open changes what that order will consume, and nothing else records that the
+# formula moved. Every write below therefore leaves one row naming the recipe
+# and, where a value moved, both sides of the move.
 
 
 def _recipe_shape(recipe: MakerRecipe) -> dict[str, Any]:
@@ -78,10 +70,8 @@ def _recipe_shape(recipe: MakerRecipe) -> dict[str, Any]:
 def _line_shape(line: BoMLine, uom_symbol: str | None = None) -> dict[str, Any]:
     """The fields of an ingredient line that change what a run consumes.
 
-    The unit travels as its symbol, not as its id: a journal entry saying
-    ``uom_id: null → 38690ddd-…`` records a change nobody can read, and the
-    row is opened months later to find out what the line said. The id is resolved at write time because the row is immutable
-    afterwards — resolving it on the way out would mean a rename rewrote
+    The unit travels as its symbol, resolved at write time: an id would be
+    unreadable, and resolving it on the way out would let a rename rewrite
     history.
     """
     return {
@@ -121,17 +111,10 @@ def _cost_line_shape(line: MakerRecipeCostLine) -> dict[str, Any]:
 def _changed_fields(
     before: dict[str, Any], after: dict[str, Any]
 ) -> dict[str, dict[str, Any]]:
-    """Only what moved, as ``before``/``after`` — the journal's own shape.
+    """Only what moved, as ``before``/``after``; empty when nothing did.
 
-    An entry listing every field says nothing about which one the author
-    touched, and the journal is read to answer exactly that. The two sides
-    are named the way every other service names them, because the audit
-    screen renders that shape as "Field: old → new" and renders anything
-    else by printing the JSON, which is what this service's own
-    ``{'changed': {...}}`` gets.
-
-    Returns an empty dict when nothing moved, so the caller can keep asking
-    ``if changed:``.
+    The audit screen renders these two keys as "Field: old → new" and prints any
+    other shape as raw JSON.
     """
     moved = [key for key in before if before[key] != after[key]]
     if not moved:
@@ -177,7 +160,7 @@ async def log_recipe_change(
 async def ingredient_name(
     db: AsyncSession, organization_id: UUID, template_id: UUID
 ) -> str | None:
-    """What an ingredient is called, so the entry reads without a join."""
+    """What an ingredient is called, so a journal entry reads without a join."""
     template = await core_api.product_templates.get_async(
         db, organization_id, template_id
     )
@@ -206,11 +189,8 @@ async def get_recipe(
 def _normalise_process_steps(steps: list[Any] | None) -> list[dict[str, Any]] | None:
     """One shape for the row, however the caller wrote a step.
 
-    A sentence and a step object mean the same thing — the sentence is a
-    step nobody timed — and the stored shape must not depend on which
-    client saved it, or the reader cannot tell what a list of strings and a
-    list of objects are. Blank sentences are dropped, as the screen always
-    dropped them.
+    A bare sentence is a step nobody timed; stored as an object too, so the
+    shape does not depend on the client that saved it. Blank steps are dropped.
     """
     if steps is None:
         return None
@@ -243,8 +223,7 @@ async def create_recipe(
 
     Each ingredient goes through :func:`add_bom_line`, so a line is refused on
     the same grounds as one added later, and the refusal rolls back the whole
-    recipe with it. A stated loss is checked as a loss stated later is; with
-    neither a loss nor a yield, the yield is what the batch weighs.
+    recipe. With neither a loss nor a yield, the yield is what the batch weighs.
     """
     await acquire_advisory_lock(
         db, bom_service.first_default_lock_key(organization_id, data.output_template_id)
@@ -265,19 +244,17 @@ async def create_recipe(
         batch_yield_qty=data.batch_yield_qty or Decimal('1'),
         batch_yield_uom_id=data.batch_yield_uom_id,
         yield_stated=data.batch_yield_qty is not None,
-        # The loss arrives with the recipe: a line added below must see it,
-        # or a casing in a curing recipe would ask for a yield the recipe
-        # states. The validation still runs once, after every line is in.
+        # Set before the lines: with a loss stated, a line nothing weighs must
+        # not be refused for a missing yield. Validated once every line is in.
         expected_loss_pct=data.expected_loss_pct,
         process_steps=_normalise_process_steps(data.process_steps),
         reference_price=data.reference_price,
         is_default=is_default,
         consumption_rule=data.consumption_rule,
         source_recipe_id=data.source_recipe_id,
-        # Any creation stamped with a culinary source is a frozen
-        # snapshot — record when it was taken (the source itself is a
-        # plain UUID, no FK). Constructor kwarg keeps vulture quiet (the
-        # column is consumed via dynamic ORM serialization).
+        # A recipe with a culinary source is a frozen snapshot of it. Set here
+        # because the column is read only through ORM serialization, which the
+        # dead-code check does not see.
         source_snapshot_at=(
             datetime.now(tz=UTC) if data.source_recipe_id is not None else None
         ),
@@ -311,8 +288,8 @@ async def create_recipe(
     return recipe
 
 
-#: UoM categories whose quantity is a measure, not a count. A recipe's servings
-#: are a count of portions, so they cannot stand for a yield in one of these.
+#: UoM categories whose quantity is a measure, not a count: a recipe's servings
+#: cannot stand for a yield in one of these.
 _MEASURED_UOM_CATEGORIES = frozenset({'Weight', 'Volume'})
 
 
@@ -362,36 +339,26 @@ async def create_recipe_from_culinary(
 ) -> tuple[MakerRecipe, bool]:
     """Create a maker recipe as a one-way snapshot of a culinary recipe.
 
-    Flow:
-    1. Idempotency — an existing recipe for the same
-       (output_template_id, source_recipe_id) pair is returned as-is, so
-       repeated "cook for stock" clicks never duplicate snapshots.
-    2. The culinary recipe is read through ``recipes_api`` (public API of
-       the recipes module — no internal imports; graceful 404 when the
-       recipe is missing or the module is disabled).
-    3. A new ``MakerRecipe`` is stamped with ``source_recipe_id`` +
-       ``source_snapshot_at`` (plain UUID, no FK — module boundaries).
-    4. BOM lines are derived from the culinary ingredients that are linked
-       to product templates (``template_id``). Free-text ingredients are
-       skipped — they have no stock to consume. The snapshot is frozen:
-       later edits of the culinary recipe never propagate.
+    The snapshot is frozen: later edits of the culinary recipe never propagate.
+    Only ingredients linked to a product template become lines; free-text ones
+    have no stock to consume. ``source_recipe_id`` is a plain UUID, no FK across
+    modules.
 
-    Returns the recipe and whether this call is what created it. The
-    caller is usually mid-way through a two-step bridge — snapshot, then
-    production order — and if the second step is abandoned it has to know
-    whether the snapshot is its own litter or a record that was already
-    there.
+    Idempotent per (output_template_id, source_recipe_id): an existing snapshot
+    is returned as it is, or refused with ``ServiceRejectionError`` when a
+    different batch yield is asked for.
 
-    Raises ``LookupError`` when the culinary recipe is not found in the org,
-    and ``ServiceRejectionError`` when an existing snapshot is asked for with
-    a batch yield other than its own.
+    Returns the recipe and whether this call created it. The caller goes on to
+    create a production order, and if that is abandoned it must know whether
+    the snapshot is its own to remove.
+
+    Raises ``EntityNotFoundError`` when the culinary recipe is not in the
+    organization or its module is disabled.
     """
-    # Lazy import — keeps the maker module loadable and the dependency
-    # direction explicit (maker → recipes public API, never the reverse).
+    # Imported here so the maker module loads without the recipes module.
     from app.modules.recipes.recipes_api import recipes_api
 
-    # Same advisory lock as create_recipe — serializes the idempotency
-    # select + insert per (org, template) pair.
+    # The lock of create_recipe: serializes the idempotency select and insert.
     await acquire_advisory_lock(
         db, bom_service.first_default_lock_key(organization_id, data.output_template_id)
     )
@@ -405,10 +372,9 @@ async def create_recipe_from_culinary(
     if existing is not None:
         recipe = await get_recipe(db, organization_id, existing)
         assert recipe is not None  # fetched by id from the same org
-        # The snapshot's BOM lines are scaled to its own yield, and the caller
-        # plans `yield x batches` against it. A different answer cannot be
-        # applied to a snapshot that orders may already use, and dropping it
-        # would plan the typed output against ingredients for another amount.
+        # The snapshot's lines are scaled to its own yield, and orders may
+        # already use it. Ignoring a different answer would plan the typed
+        # output against ingredients for another amount.
         if (
             data.batch_yield_qty is not None
             and data.batch_yield_qty != recipe.batch_yield_qty
@@ -432,9 +398,8 @@ async def create_recipe_from_culinary(
     if snapshot is None:
         raise EntityNotFoundError('maker_recipe', 'Source recipe not found')
 
-    # Servings are portions. They stand for the yield only where the output is
-    # counted; for a product kept in a weight or volume unit the caller says
-    # how much one batch makes, or is asked to.
+    # Servings are portions, so they stand for the yield only where the output
+    # is counted. For a weight or volume the caller must say what a batch makes.
     if data.batch_yield_qty is None:
         output_uom = await batch_yield_uom(
             db, organization_id, data.output_template_id, data.batch_yield_uom_id
@@ -444,10 +409,8 @@ async def create_recipe_from_culinary(
         ):
             raise ServiceRejectionError('bridge_yield_required', unit=output_uom.symbol)
 
-    # Only the first snapshot for this output becomes default — a second
-    # culinary recipe bridged to the same product would otherwise hit the
-    # partial unique index (one default per template). The advisory lock
-    # above makes this check race-safe.
+    # A second culinary recipe for the same product must not become default too:
+    # the partial unique index allows one. Race-safe under the lock above.
     has_default = (
         await db.scalar(
             select(MakerRecipe.id).where(
@@ -458,9 +421,8 @@ async def create_recipe_from_culinary(
         )
     ) is not None
 
-    # A line whose unit the ingredient's stock cannot be read in is refused as
-    # a BOM line saved by hand is: the formula would be written, and the run
-    # that uses it refused later.
+    # Refused here as a line saved by hand is, or the run that uses the formula
+    # would be refused later.
     for ing in snapshot.ingredients:
         if ing.template_id is not None:
             await _refuse_unconvertible_unit(
@@ -488,9 +450,8 @@ async def create_recipe_from_culinary(
     for ing in snapshot.ingredients:
         if ing.template_id is None:
             continue
-        # `unit` is a legacy 8-char symbol column; uom_id carries the real
-        # structural unit. Symbol length is bounded defensively (UoM symbols
-        # are user-editable).
+        # `unit` is an 8-character label column and symbols are user-editable;
+        # uom_id carries the unit.
         unit = (ing.uom_symbol or 'szt')[:8]
         db.add(
             BoMLine(
@@ -505,8 +466,7 @@ async def create_recipe_from_culinary(
             )
         )
     await db.flush()
-    # Only the call that created it logs. The idempotent early return above
-    # is not an act — a second "cook for stock" click changed nothing.
+    # Only the call that created it logs: the early return changed nothing.
     await log_recipe_change(
         db,
         organization_id,
@@ -535,7 +495,7 @@ async def update_recipe(
     if recipe is None:
         raise EntityNotFoundError('maker_recipe', f'Recipe {recipe_id} not found')
 
-    # Read before the assignments below, so the entry can carry both sides.
+    # Read before the assignments, so the entry can carry both sides.
     before = _recipe_shape(recipe)
 
     if data.name is not None:
@@ -563,23 +523,19 @@ async def update_recipe(
         # Nobody gave the yield: it is counted again in the unit now named.
         await processing_loss.follow_expected_loss(db, organization_id, recipe)
     if data.is_default is True and not recipe.is_default:
-        # The same lock the creating paths hold: this path breaks the
-        # invariant (one default per template) the index polices, so two
-        # clear-then-set turns must not interleave — without the lock two
-        # parallel flips end with two defaults (the index refuses one with a
-        # raw IntegrityError) or, on the other timing, with none.
+        # The lock the creating paths hold: two interleaved clear-then-set turns
+        # would end with two defaults, which the index refuses with a raw
+        # IntegrityError, or with none.
         await acquire_advisory_lock(
             db,
             bom_service.first_default_lock_key(
                 organization_id, recipe.output_template_id
             ),
         )
-        # The partial unique index prevents two defaults, so the existing one
-        # has to go first — as an immediate UPDATE, not the unit of work: the
-        # ORM flushes both changes in one batch ordered by primary key, and
-        # uuid keys do not order the clear before the set, so an ORM-side
-        # clear could stand beside the new default for one statement and the
-        # index would refuse the batch (the race the concurrent test pins).
+        # The existing default must be cleared first, by an immediate UPDATE:
+        # the ORM flushes both changes in one batch ordered by primary key, so
+        # its clear could come after the set and the partial unique index would
+        # refuse.
         await db.execute(
             update(MakerRecipe)
             .where(
@@ -609,9 +565,8 @@ async def delete_recipe(
 ) -> None:
     from .exceptions import RecipeInUseError
 
-    # The row is locked from the first read: the answer to "is it there" and
-    # the delete below then see the same row, and two deletes of the default
-    # cannot both promote a successor.
+    # Locked from the first read, so two deletes of the default cannot both
+    # promote a successor.
     recipe = (
         await db.execute(
             select(MakerRecipe)
@@ -625,8 +580,8 @@ async def delete_recipe(
     if recipe is None:
         raise EntityNotFoundError('maker_recipe', f'Recipe {recipe_id} not found')
 
-    # Production orders keep an FK to the recipe — deleting would violate it
-    # with a raw IntegrityError (500). Fail fast with a business conflict.
+    # Production orders keep an FK to the recipe: refuse here, or the delete
+    # fails with a raw IntegrityError (500).
     referenced_order = await db.scalar(
         select(ProductionOrder.id)
         .where(
@@ -638,8 +593,7 @@ async def delete_recipe(
     if referenced_order is not None:
         raise RecipeInUseError(f'Recipe {recipe_id} is referenced by production orders')
 
-    # Logged before the delete: afterwards the name is gone, and the name is
-    # the only part of the row a reader can act on.
+    # Logged before the delete: afterwards the name is gone.
     await log_recipe_change(
         db,
         organization_id,
@@ -690,8 +644,8 @@ async def _get_line_of_recipe(
 ) -> BoMLine:
     """Fetch a line by (id, recipe, org) or raise 404.
 
-    Scoping on ``recipe_id`` too — a line id alone would let a caller edit a
-    sibling formula's line by naming the wrong recipe in the path.
+    Scoped on ``recipe_id`` too, or a caller could edit a sibling formula's line
+    by naming the wrong recipe in the path.
     """
     result = await db.execute(
         select(BoMLine).where(
@@ -702,9 +656,8 @@ async def _get_line_of_recipe(
     )
     line = result.scalar_one_or_none()
     if line is None:
-        # Logs and non-decorated callers only: ``map_service_errors`` builds
-        # the 404 from the resource slug, so this detail never reaches a
-        # response body — but it keeps the glossary spelling anyway.
+        # Logs only: ``map_service_errors`` builds the 404 from the resource
+        # slug, so this text never reaches a response body.
         raise EntityNotFoundError('bom_line', f'BOM line {line_id} not found')
     return line
 
@@ -714,15 +667,11 @@ async def _stock_unit_from_items_async(
     organization_id: UUID,
     template_id: UUID,
 ) -> UUID | None:
-    """The unit this product's shelves actually hold, when the catalogue is silent.
+    """The unit this product's items hold, for a template that names none.
 
-    The piece backfill (archived ``uompcs01``) gave every item row a unit, so a
-    unitless template whose items exist is not a product predating units —
-    its shelves answer "pieces" whether the catalogue row does or not. The
-    items have to agree; a product held in several units has no single stock
-    unit to compare the line against, and the guard stays out of the way.
-    One column over the whole set: a paginated sample would let a hundred
-    newest rows outvote an older one.
+    None when the items disagree, since there is no single stock unit to compare
+    a line with. Reads the whole set: in a paginated sample the newest rows
+    could outvote an older one.
     """
     units = {
         uom_id
@@ -745,34 +694,22 @@ async def _refuse_unconvertible_unit(
 ) -> str | None:
     """Refuse a line written in a unit the ingredient's stock cannot be read in.
 
-    The line's unit and the product's stock unit have to meet somewhere, or the
-    quantity on the line means nothing the ledger can act on. This was checked
-    nowhere: cycles and self-reference were, units were not, so "7 pieces of
-    flour" against stock kept in kilograms could be saved and then costed and
-    consumed as a number with no unit attached to it.
+    Otherwise "7 pieces of flour" against stock kept in kilograms would be
+    costed and consumed as a number with no unit.
 
-    The line names its unit by id or, on a line written before units, by free
-    text: the catalogue resolves the text (``UomResolverAsync``, aliases
-    included), so a line saying "g" is read as grams and not as the shelf's
-    pieces. Text no unit knows is refused too — its number cannot be shown to
-    mean anything the shelf can take — but a blank text beside no id is a bare
-    number counted in the stock unit, the reading every record predating units
-    has.
+    The line names its unit by id or by free text, which the catalogue resolves,
+    aliases included. Text no unit knows is refused too; blank text beside no id
+    is a bare number counted in the stock unit.
 
-    The stock unit comes from the template, falling back to the unit the
-    template's items actually carry — the whole set, not a page of it: a
-    hundred newest rows must not outvote an older one and flip the verdict
-    both ways. The silence this leaves is narrow on purpose: with the piece
-    backfill in place, a unitless template that has no items at all is the
-    only state where nothing knows the unit — a record that genuinely
-    predates the units world.
+    The stock unit comes from the template, else from its items. When neither
+    knows it, nothing is refused.
 
-    *ingredient_name* is given where one line is written among many — the
-    bridge writes a whole recipe at once — so the refusal says which line it
-    is about; a single line saved by hand is the one on screen.
+    *ingredient_name* is given where a whole recipe is written at once, so the
+    refusal says which line it is about.
 
-    Returns the line's unit symbol (for the label the row stores), or ``None``
-    when the line names no unit the catalogue knows.
+    Returns the line's unit symbol, for the label the row stores, or ``None``
+    when the line names no unit the catalogue knows or the stock unit is not
+    known.
     """
     templates = await core_api.product_templates.get_many_async(
         db, organization_id, [child_template_id]
@@ -815,9 +752,8 @@ async def _unit_refusal(
 ) -> CodedRejectionError:
     """The refusal of a line whose unit the ingredient's stock cannot be read in.
 
-    Both units are named as the reader's screen names them. Recording what one
-    stock unit weighs or holds is offered only where it could help: a weight or
-    volume on the line, against a stock that is not itself a weight.
+    Recording what one stock unit weighs or holds is offered only where it could
+    help: a weight or volume on the line, against a stock that is not a weight.
     """
     offer_measure = (
         line_uom is not None
@@ -856,10 +792,8 @@ async def add_bom_line(
 ) -> BoMLine:
     """Add an ingredient line to the recipe named in the path.
 
-    The legacy ``bom_service.add_line`` adapter resolves a parent template to
-    that template's *default* recipe, so it cannot address a second formula
-    for the same product. This path takes the recipe directly and derives the
-    parent from it, keeping invariant #9 true by construction.
+    The parent product is the recipe's own output, so a product with several
+    formulas is edited like any other.
     """
     from .exceptions import DuplicateBomLineError
 
@@ -868,17 +802,10 @@ async def add_bom_line(
         raise EntityNotFoundError('maker_recipe', f'Recipe {recipe_id} not found')
 
     if recipe.output_template_id == data.child_template_id:
-        # The ingredient picker offers the output product too, so a reader
-        # can genuinely click this refusal into existence — the keyed
-        # rejection carries the glossary's spelling of the module noun
-        # (BOM, per docs/MODULE_NAMES.md) into every language.
         raise ServiceRejectionError('bom_line_self_reference')
 
-    # The ingredient's template is a payload foreign key, the one class the
-    # tenancy linter cannot see: an unchecked id wrote a line pointing into
-    # another organization's catalogue. The recipes module validates the
-    # identical field; the sibling FKs here (self-reference, cycle, unit
-    # convertibility) all read org-scoped and missed it.
+    # A payload foreign key, which the tenancy linter cannot see: unchecked, a
+    # line could point into another organization's catalogue.
     ingredient_template = await core_api.product_templates.get_async(
         db, organization_id, data.child_template_id
     )
@@ -902,9 +829,8 @@ async def add_bom_line(
         child_template_id=data.child_template_id,
         qty_per_batch=data.qty_per_batch,
         uom_id=data.uom_id,
-        # The label follows the unit when one is named: the column is eight
-        # characters and a symbol may hold ten, so it is cut to fit as the
-        # recipe bridge already does.
+        # The label follows the unit when one is named. The column holds eight
+        # characters, a symbol up to ten.
         unit=(unit_symbol or data.unit)[:8],
         yield_loss_pct=data.yield_loss_pct,
         make_fresh=data.make_fresh,
@@ -981,20 +907,15 @@ async def update_bom_line(
 ) -> BoMLine:
     """Update a BOM line in-place (qty_per_batch / uom_id / yield_loss / notes).
 
-    This is the write the journal was missing hardest: the quantity here is
-    what a run takes off the shelf, and the run reads it at completion. The
-    yield follows only an edit to the quantity, unit or yield loss: a class, a
-    freshness flag or a note leaves what the batch weighs where it was.
+    The yield follows only an edit to the quantity, unit or yield loss: a class,
+    a freshness flag or a note does not change what the batch weighs.
     """
     line = await _get_line_of_recipe(db, organization_id, recipe_id, line_id)
     before = _line_shape(line, await _uom_symbol(db, line.uom_id, organization_id))
 
-    # The same gate the add path runs: an edit is one more way to write a
-    # line the shelf cannot be read in, and skipping it here made the
-    # refusal bypassable by adding the line in one unit and patching it to
-    # another afterwards. The unit that will stand after this edit is the
-    # one checked — a quantity change keeps the old unit, so a line already
-    # mismatched cannot slip past as a bare quantity edit.
+    # The add path's gate, or a refused unit could be patched in afterwards.
+    # What is checked is the unit that will stand after this edit, so a line
+    # already mismatched cannot pass as a bare quantity edit.
     resulting_uom_id = data.uom_id if data.uom_id is not None else line.uom_id
     unit_symbol = await _refuse_unconvertible_unit(
         db,
@@ -1008,9 +929,8 @@ async def update_bom_line(
         line.qty_per_batch = data.qty_per_batch
     if data.uom_id is not None:
         line.uom_id = data.uom_id
-        # The label follows the unit that is now structural: a row showing
-        # grams beside a number the shelf reads in pieces is the same lie in
-        # a smaller font.
+        # The label follows the unit, or the row would show grams beside a
+        # number the shelf reads in pieces.
         if unit_symbol:
             line.unit = unit_symbol[:8]
     if data.yield_loss_pct is not None:
@@ -1026,17 +946,16 @@ async def update_bom_line(
     after = _line_shape(line, await _uom_symbol(db, line.uom_id, organization_id))
     changed = _changed_fields(before, after)
     recipe = await get_recipe(db, organization_id, recipe_id)
-    # Only these three move what the batch weighs; a class, a freshness flag
-    # or a note leaves the yield alone, and a recipe holding a line nothing
-    # weighs must not be refused for an edit that changes no weight.
+    # Only these three change what the batch weighs, and a recipe holding a line
+    # nothing weighs must not be refused for an edit that changes no weight.
     if recipe is not None and any(
         before[field] != after[field]
         for field in ('qty_per_batch', 'uom', 'yield_loss_pct')
     ):
         await processing_loss.follow_expected_loss(db, organization_id, recipe)
     if changed and recipe is not None:
-        # One unit speaks for both sides only while the line keeps it; a
-        # changed unit is a line of its own in the entry.
+        # One unit speaks for both sides only while the line keeps it; a changed
+        # unit is listed among the changes.
         kept_unit = before['uom'] == after['uom']
         await log_recipe_change(
             db,
@@ -1181,7 +1100,7 @@ async def list_catalog(
     offset: int = 0,
     limit: int = 50,
 ) -> tuple[list[MakerRecipe], int]:
-    """List recipes enriched with catalog data (last_unit_cost, stock, etc.).
+    """A page of the organization's recipes, and how many match in all.
 
     ``output_template_id`` narrows the list to one product's formulas.
     """
@@ -1206,19 +1125,16 @@ async def list_catalog(
 class LastProduction:
     """What the most recent completed run of a recipe cost, and how well.
 
-    ``uncosted_ingredients`` is how many of that run's ingredients had no
-    known purchase rate. Completion prices those at zero so the run can
-    finish, which means a total of 0 is what "nobody knows" looks like once
-    it reaches the catalog — indistinguishable, until this count, from a
-    product that genuinely costs nothing to make.
+    ``uncosted_ingredients`` is how many of that run's ingredients had no known
+    purchase rate. Completion prices those at zero, so without the count a cost
+    nobody knows reads like a product that costs nothing to make.
     """
 
     unit_cost: Decimal | None
     completed_at: datetime | None
     uncosted_ingredients: int = 0
-    #: The run closed with more than it planned, so its per-unit cost is the
-    #: cost of the whole batch spread over a quantity the ingredients did not
-    #: grow with.
+    #: The run closed with more than it planned, so its per-unit cost spreads
+    #: the batch over a quantity the ingredients did not grow with.
     overproduced: bool = False
 
 
@@ -1227,11 +1143,7 @@ async def get_last_unit_costs(
     organization_id: UUID,
     recipe_ids: list[UUID],
 ) -> dict[UUID, LastProduction]:
-    """Batch-load the last completed run of each recipe.
-
-    Only recipes with at least one COMPLETED order are included. Avoids N+1:
-    one query for the orders, one for the lines that had no cost rate.
-    """
+    """The last completed run of each recipe; recipes never completed are absent."""
     if not recipe_ids:
         return {}
 
@@ -1266,17 +1178,16 @@ async def get_last_unit_costs(
 
     costs: dict[UUID, LastProduction] = {}
     for rid, row in latest.items():
-        # The run's own closing rate: six places, divided once at the close
-        # from the cost the layers gave up. A legacy row without one divides
-        # its stored total, still once.
+        # The rate the run closed at. A legacy row without one divides its
+        # stored total, once.
         effective_qty = row.actual_qty or row.planned_qty
         unit_cost = row.unit_cost_snapshot
         if unit_cost is None and row.total_cost is not None:
             if effective_qty and effective_qty > 0:
                 unit_cost = quantise(row.total_cost / effective_qty, PRICE_SCALE)
         if unit_cost is not None:
-            # Quantize so the API never emits scientific-notation Decimals
-            # (e.g. Decimal('0E+1') for a zero-cost division).
+            # Quantized so the API never emits a Decimal in scientific notation
+            # (``Decimal('0E+1')`` from a zero-cost division).
             unit_cost = quantise(unit_cost, PRICE_SCALE)
         costs[rid] = LastProduction(
             unit_cost=unit_cost,
@@ -1292,10 +1203,8 @@ async def uncosted_line_counts(
 ) -> dict[UUID, int]:
     """How many ingredients each run consumed without a known cost rate.
 
-    The cost is written per line at completion — what the layers that line
-    consumed actually cost, or nothing at all when they could not say — so
-    the answer is already recorded and does not have to be re-derived from
-    prices that have since moved.
+    Read from what completion wrote on each line, not derived again from prices
+    that may have moved since.
     """
     if not order_ids:
         return {}
@@ -1320,9 +1229,7 @@ async def uncosted_line_names(
 ) -> dict[UUID, list[str]]:
     """The names behind :func:`uncosted_line_counts`, for a card without lines.
 
-    A list card carries no ingredient rows, so a count alone cannot say which
-    ingredient the total leaves out. The names come from the same snapshot
-    rule as the count: a line the run consumed with no recorded rate.
+    The same rule as the count: a line the run consumed with no recorded rate.
     """
     if not order_ids:
         return {}
@@ -1371,17 +1278,14 @@ async def get_settings(
 ) -> MakerModuleSettings:
     """Return settings for the org; a missing row reads as all defaults.
 
-    A read takes no lock and never writes: the catalogue and the settings
-    screen take no row lock, so two people opening the catalogue do not wait on
-    each other, and the first visit of an organization writes no row from a GET. A caller about to act on a setting, or change
-    one, asks for ``for_update=True``: that holds the row until its
-    transaction ends and creates it with the defaults when absent (upsert).
+    A read takes no lock and never writes, so readers do not wait on each other
+    and a GET creates no row. A caller about to act on a setting, or change one,
+    asks for ``for_update=True``: that holds the row until its transaction ends
+    and creates it with the defaults when absent.
 
-    Row creation is serialised with an advisory lock: ``SELECT ... FOR
-    UPDATE`` cannot lock a row that does not exist yet, so two concurrent
-    first requests would both INSERT and one would fail the pkey
-    constraint (observed as a 500 when parallel E2E specs created the
-    first production order for an org).
+    Creation is serialised with an advisory lock: ``SELECT ... FOR UPDATE``
+    cannot lock a row that does not exist, so two concurrent first requests
+    would both INSERT and one would fail the primary key.
     """
     if for_update:
         await acquire_advisory_lock(db, f'maker_settings:{organization_id}')
@@ -1394,9 +1298,8 @@ async def get_settings(
     settings = result.scalar_one_or_none()
     if settings is None:
         if not for_update:
-            # Read-only path: never write. The unsaved instance answers with
-            # the values the insert would have written, timestamps included,
-            # so a reader cannot tell "no row yet" from "a row of defaults".
+            # The unsaved instance answers with the values the insert would
+            # write, timestamps included, so a reader cannot tell the two apart.
             return MakerModuleSettings(
                 organization_id=organization_id,
                 **{

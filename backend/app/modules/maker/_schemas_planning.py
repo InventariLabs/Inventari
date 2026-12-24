@@ -31,15 +31,14 @@ class NeedRowRead(BaseModel):
     uom_symbol: str | None
     needed: Decimal
     in_stock: Decimal
-    #: Null while purchasing is off — the column does not exist then, which is
-    #: not the same as nothing being on order.
+    #: Null while purchasing is off, which is not the same as nothing on order.
     on_order: Decimal | None
     expected: list[ExpectedDeliveryRead]
     missing: Decimal
     #: What draft runs of the ingredient itself already bring.
     planned: Decimal
-    #: ``make`` for an ingredient with a recipe of its own: its missing part is
-    #: proposed as a planned run of it, not as a purchase.
+    #: ``make`` when the ingredient has a recipe of its own: the missing part
+    #: is proposed as a planned run, not as a purchase.
     action: Literal['buy', 'make']
     needed_by: date | None = None
     output_location_id: UUID | None = None

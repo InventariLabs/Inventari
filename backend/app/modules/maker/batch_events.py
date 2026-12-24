@@ -1,11 +1,8 @@
-"""What production announces about a run: started, a portion added, finished, moved, cancelled.
+"""Events a trade add-on hears when a run starts, gains a portion, moves or ends.
 
-A trade add-on keeps a log on the batch — smoking temperatures, a gravity
-reading, the day a ham is cured until — and needs to hear when the batch
-moves. The events ride the run's own transaction (``emit_transactional_async``)
-and are published after it commits, so a run that is refused announces
-nothing. The add-on never posts stock: it hears what went in and what came
-out, and keeps its own record.
+They ride the run's own transaction (``emit_transactional_async``) and are
+published after it commits, so a refused run announces nothing. The add-on
+never posts stock; it keeps its own record of what went in and came out.
 """
 
 from __future__ import annotations

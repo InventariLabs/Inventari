@@ -22,22 +22,19 @@ ReferenceDirection = Literal['SAVINGS', 'MARGIN']
 AvailabilityCheckScope = Literal['GLOBAL', 'PER_LOCATION']
 CreateOnShortageStrategy = Literal['ALLOW', 'WARN', 'BLOCK']
 #: What closing a run with another quantity of an ingredient than the formula's
-#: does: taken as it stands, taken once the differences named are confirmed, or
-#: refused.
+#: does: ``ALLOW`` takes it, ``WARN`` takes it when confirmed, ``BLOCK``
+#: refuses it.
 ConsumptionRule = Literal['ALLOW', 'WARN', 'BLOCK']
-#: The fixed costs of a batch the recipe screen offers, names and badges. The
-#: set is closed: a kind the screen cannot name came back to it as a raw code.
+#: The fixed costs of a batch. Closed, so the recipe screen can name each kind.
 CostLineKind = Literal['LABOR', 'PACKAGING', 'OVERHEAD', 'OTHER']
 
 
 class ProcessStep(BaseModel):
-    """One step of a formula's process, and how long it takes.
+    """One step of a formula's process, with optional durations in minutes.
 
-    A step is a sentence and two optional durations, in minutes: the work it
-    takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
-    of curing, a night of proofing). Only the work is labour: the formula's
-    labour is costed from ``minutes`` alone, and a step nobody timed still
-    reads and costs none.
+    ``minutes`` is the work it takes, ``wait_minutes`` the waiting after it
+    (curing, proofing). Labour is costed from ``minutes`` alone; an untimed
+    step costs none.
     """
 
     text: str = Field(min_length=1, max_length=2000)
@@ -60,30 +57,26 @@ class RecipeCreate(BaseModel):
 
     output_template_id: UUID
     name: str = Field(min_length=1, max_length=200)
-    #: What one batch makes. Left out, a recipe whose batch and output weigh
-    #: makes what goes in, less the loss it states, and follows its
-    #: ingredients as they change; one that cannot be weighed makes 1 unit.
+    #: What one batch makes. Left out, a recipe that can be weighed makes what
+    #: goes in, less the loss it states, and follows its ingredients; one that
+    #: cannot be weighed makes 1 unit.
     batch_yield_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=4)
     batch_yield_uom_id: UUID | None = None
-    #: Accepts a bare sentence as well as a step object, so a caller written
-    #: before steps carried durations keeps working; the service normalises
-    #: both to objects before the row is written.
+    #: A step may be a bare sentence, stored as a step with no durations.
     process_steps: list[ProcessStep | str] | None = None
-    #: The sale price of one output unit. A product kept in grams is sold by
-    #: the gram, so the price is a rate like its unit cost: 0.001 a gram is
-    #: a price, and four places hold the same precision the cost subtracts at.
+    #: The sale price of one output unit. Four places, like the unit cost: a
+    #: product sold by the gram may cost 0.001.
     reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=4)
     is_default: bool = False
     source_recipe_id: UUID | None = None
     consumption_rule: ConsumptionRule = 'WARN'
-    #: The processing loss a batch is expected to have, in percent of what
-    #: goes in; when the ingredients are written, the yield follows from it.
+    #: The expected processing loss, in percent of what goes in; the yield
+    #: follows from it when the ingredients are written.
     expected_loss_pct: Decimal | None = Field(
         None, ge=0, lt=100, max_digits=5, decimal_places=2
     )
-    #: The ingredients, written with the recipe in one transaction: a line the
-    #: service refuses leaves no recipe behind, so saving again after the fix
-    #: does not meet the first attempt's name.
+    #: The ingredients, written in one transaction with the recipe: a refused
+    #: line leaves no recipe behind.
     lines: list[BoMLineCreateForRecipe] = Field(default_factory=list, max_length=200)
 
     @field_validator('lines')
@@ -103,36 +96,30 @@ class RecipeUpdate(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=200)
     batch_yield_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=4)
     batch_yield_uom_id: UUID | None = None
-    #: Accepts a bare sentence as well as a step object, so a caller written
-    #: before steps carried durations keeps working; the service normalises
-    #: both to objects before the row is written.
+    #: A step may be a bare sentence, stored as a step with no durations.
     process_steps: list[ProcessStep | str] | None = None
     reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=4)
     is_default: bool | None = None
     consumption_rule: ConsumptionRule | None = None
-    #: The processing loss a batch is expected to have, in percent of what
-    #: goes in; the yield then follows from it. ``null`` takes it back: a
-    #: yield somebody gave stays as it stands, one nobody gave becomes what
-    #: goes in. Left out, nothing changes.
+    #: The expected processing loss, in percent of what goes in; the yield
+    #: follows from it. ``null`` takes it back: a yield somebody gave stays,
+    #: one nobody gave becomes what goes in. Left out, nothing changes.
     expected_loss_pct: Decimal | None = Field(
         None, ge=0, lt=100, max_digits=5, decimal_places=2
     )
 
 
 class RecipeFromCulinaryCreate(BaseModel):
-    """Input for POST /recipes/from-recipe — maker snapshot of a culinary recipe.
+    """Input for POST /recipes/from-recipe: maker snapshot of a culinary recipe.
 
-    The culinary recipe (``source_recipe_id``, plain UUID without FK — the
-    recipes module may be disabled) is snapshotted into a new maker recipe
-    with BOM lines derived from its template-linked ingredients. The maker
-    recipe is frozen: later edits of the culinary recipe never propagate
-    (one-way snapshot).
+    The new recipe's BOM lines come from the culinary recipe's template-linked
+    ingredients. Later edits of the culinary recipe never reach it.
+    ``source_recipe_id`` has no foreign key: the recipes module may be disabled.
     """
 
     source_recipe_id: UUID
     output_template_id: UUID
-    # Optional overrides; both default to the culinary recipe's values
-    # (its name and its ``servings`` as the batch yield).
+    # Both default to the culinary recipe's name and ``servings``.
     name: str | None = Field(None, min_length=1, max_length=200)
     batch_yield_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=4)
     batch_yield_uom_id: UUID | None = None
@@ -143,8 +130,7 @@ class RecipeCostLineCreate(BaseModel):
 
     kind: CostLineKind
     label: str = Field(min_length=1, max_length=120)
-    #: Never negative: a fixed cost that subtracts would lower the BOM's unit
-    #: cost and the cost of every run after it. Zero is a line costing nothing.
+    #: Never negative: a cost that subtracts would lower the cost of every run.
     amount: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
     sort_order: int = 0
 
@@ -174,9 +160,7 @@ class RecipeCostLineRead(BaseModel):
 class IngredientPriceUpdate(BaseModel):
     """Input for PUT /recipes/ingredient-prices/{template_id}.
 
-    The price is per stock unit in the organization's money. ``None`` clears
-    it: an estimate that then finds nothing says so again, rather than
-    reading a stale number somebody meant to remove.
+    The price is per stock unit in the organization's money. ``null`` clears it.
     """
 
     unit_price: Decimal | None = Field(
@@ -192,12 +176,11 @@ class IngredientPriceRead(BaseModel):
 
 
 class BoMLineCreateForRecipe(BaseModel):
-    """Input for POST /recipes/{id}/bom-lines — add an ingredient.
+    """Input for POST /recipes/{id}/bom-lines: add an ingredient.
 
-    The parent comes from the recipe in the path, so this schema carries no
-    ``parent_template_id``: a product with several formulas cannot land a
-    line in the wrong one. (The removed ``POST /maker/bom`` took the product
-    instead and always wrote to its default formula.)
+    The parent comes from the recipe in the path, so there is no
+    ``parent_template_id``: a product with several formulas cannot land a line
+    in the wrong one.
     """
 
     child_template_id: UUID
@@ -250,12 +233,10 @@ class RecipeRead(BaseModel):
     @field_validator('process_steps', mode='before')
     @classmethod
     def _step_rows_written_before_time(cls, value: object) -> object:
-        """Read a row whose steps are still bare sentences.
+        """Read a row whose steps are bare sentences.
 
-        ``018`` rewrites those rows, but an older process still writing steps
-        during a deploy can store one afterwards, and a formula that does not
-        open is worse than one whose steps have no duration. The write path
-        normalises the same shape; this is the read side of that promise.
+        An older process still writing steps during a deploy can store one, and
+        a formula must open anyway.
         """
         if not isinstance(value, list):
             return value
@@ -274,43 +255,40 @@ class RecipeRead(BaseModel):
     source_snapshot_at: datetime | None
     created_at: datetime
     updated_at: datetime
-    # Denormalised display name
     output_template_name: str | None = None
     batch_yield_uom_symbol: str | None = None
     """Unit of ``batch_yield_qty`` — the recipe's own, or the output
     product's when the recipe does not override it. Without it the yield is
     a bare number next to ingredients that all carry a measure."""
 
-    #: The processing loss the recipe states (the yield follows from it), or
-    #: None when it states its yield instead.
+    #: The processing loss the recipe states (the yield follows from it); null
+    #: when it states its yield instead.
     expected_loss_pct: Decimal | None = None
     #: What one batch weighs going in, in grams, and the loss its yield
-    #: implies, in percent; None where something cannot be weighed. Detail
+    #: implies, in percent; null where something cannot be weighed. Detail
     #: reads only.
     batch_weight_g: Decimal | None = None
     implied_loss_pct: Decimal | None = None
-    #: The ingredients nothing weighs (a casing by the metre), which that
-    #: weight leaves out. Detail reads only.
+    #: The ingredients nothing weighs, which ``batch_weight_g`` leaves out.
+    #: Detail reads only.
     loss_leaves_out: list[str] = Field(default_factory=list)
 
     cost_lines: list[RecipeCostLineRead] = Field(default_factory=list)
-    #: The batch's labour, from the timed steps at the organization's hourly
-    #: rate. Computed, never stored on the recipe: changing the rate or a
-    #: step's duration changes it, and a stored copy would disagree.
+    #: The batch's labour: the timed steps at the organization's hourly rate.
+    #: Computed on every read, never stored, so it cannot go stale.
     labour_cost: Decimal | None = None
-    # Ingredient lines (BOM) — populated on detail reads.
+    # Ingredient lines (BOM), on detail reads only.
     lines: list[BoMLineRead] = Field(default_factory=list)
-    # AVCO-based cost estimate for one unit of output (None without a BOM).
+    # Estimate for one unit of output at average cost (null without a BOM).
     estimated_unit_cost: Decimal | None = None
 
 
 class RecipeBridgeRead(RecipeRead):
-    """A snapshot from the culinary bridge, and who made it.
+    """A snapshot from the culinary bridge, and whether this call made it.
 
-    The bridge is idempotent: asking twice for the same output × source
-    pair hands back the first answer. A caller that abandons the second
-    half of the bridge needs to tell the two apart before cleaning up,
-    or it deletes a record somebody else was using.
+    Asking twice for the same output and source answers the first snapshot
+    with ``created`` false: a caller that cleans up after itself must not
+    delete that one.
     """
 
     created: bool
@@ -328,8 +306,7 @@ class RecipeCatalogItem(BaseModel):
     output_template_id: UUID
     name: str
     output_template_name: str | None = None
-    # The recipe's picture is the output product's picture — one source of
-    # truth, the column the product already carries.
+    # The output product's picture; a recipe has none of its own.
     output_template_image_url: str | None = None
     batch_yield_qty: Decimal
     batch_yield_uom_symbol: str | None = None
@@ -338,30 +315,27 @@ class RecipeCatalogItem(BaseModel):
     is_default: bool
     ingredient_count: int
     unit_cost: Decimal | None = None  # last_unit_cost from last completed order
-    #: How many ingredients of that run had no purchase rate. Completion
-    #: prices those at zero so the run can finish, so a total of 0 with a
-    #: count above zero means "nobody knows", not "it is free".
+    #: How many ingredients of that run had no purchase rate. They are priced
+    #: at zero, so a cost of 0 with a count above zero means "unknown", not
+    #: "free".
     uncosted_ingredients: int = 0
     #: That run made more than it planned.
     last_run_overproduced: bool = False
-    #: Today's estimate from layer rates, computed only when no run has ever
-    #: closed — the dash it replaced read as "the system does not know", one
-    #: click before the same application showed the number. A recipe with a
-    #: run keeps the run's number under its own name instead.
+    #: Today's estimate from layer rates, only for a recipe no run of which has
+    #: closed.
     estimated_unit_cost: Decimal | None = None
-    #: Ingredients the estimate found no rate for — same "nobody knows"
-    #: caveat as on the run's own count.
+    #: Ingredients the estimate found no rate for, read like
+    #: ``uncosted_ingredients``.
     estimated_uncosted_ingredients: int = 0
     reference_price: Decimal | None = None
-    # Per-unit financial outcome = reference_price - last_unit_cost
-    # (null when either is null). Positive = savings (SAVINGS) or margin
-    # (MARGIN) per unit of output — direction only changes the FE label.
+    # reference_price - last_unit_cost per unit of output (null when either is
+    # null). ``reference_direction`` only changes the label.
     result: Decimal | None = None
     # Org-level setting from maker_module_settings (SAVINGS|MARGIN).
     reference_direction: ReferenceDirection | None = None
     stock_qty: Decimal | None = None
-    #: The unit ``stock_qty`` is counted in: the product's own, which a batch
-    #: yield written in another unit does not change.
+    #: The unit ``stock_qty`` is counted in: the product's own, whatever the
+    #: batch yield is written in.
     stock_uom_symbol: str | None = None
     last_produced_at: datetime | None = None
 
@@ -404,17 +378,14 @@ class IngredientAvailabilityItem(BaseModel):
 class ShortagePurchaseOrderResponse(BaseModel):
     """Output for POST /recipes/{id}/shortages/purchase-order.
 
-    None when the batch is covered, or when an open order already expects
-    what is short: nothing is ordered then, and no empty or duplicate
-    document is left behind for somebody to cancel.
+    Null when the batch is covered or an open order already expects what is
+    short: no empty or duplicate order is created.
     """
 
     purchase_order_id: UUID | None = None
     number: str | None = None
     added_count: int = 0
-    #: Short ingredients an open order already expects. Nothing new is
-    #: ordered for them, so the notice can say so instead of raising a
-    #: second identical draft.
+    #: Short ingredients an open order already expects; not ordered again.
     already_ordered_count: int = 0
 
 
@@ -446,8 +417,8 @@ class MakerSettingsRead(BaseModel):
     allow_overproduction: bool = True
     availability_check_scope: AvailabilityCheckScope = 'GLOBAL'
     create_on_shortage_strategy: CreateOnShortageStrategy = 'WARN'
-    #: What an hour of the organization's own work costs. A formula's labour
-    #: is its steps' minutes at this rate; zero means nobody named one.
+    #: What an hour of the organization's own work costs, applied to the steps'
+    #: minutes; zero means nobody named a rate.
     labor_hourly_rate: Decimal = Decimal('0')
     created_at: datetime
     updated_at: datetime

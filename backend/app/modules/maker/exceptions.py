@@ -1,9 +1,4 @@
-"""Custom exceptions for the maker module.
-
-``ShortageWarning`` and ``ShortageBlocked`` carry the shortage list
-so the router can return actionable 422 responses without the caller needing
-to re-compute the shortage.
-"""
+"""Maker's exceptions; the shortage ones carry the list the 422 answer needs."""
 
 from __future__ import annotations
 
@@ -45,8 +40,8 @@ class ShortageError(Exception):
                 'child_template_name': s.child_template_name,
                 'needed': str(s.needed),
                 'available': str(s.available),
-                # null, not "None": the shortage of an ingredient whose
-                # measures cannot meet is unknown, not zero.
+                # null, not "None": units that cannot be compared leave the
+                # shortage unknown, not zero.
                 'shortage': None if s.shortage is None else str(s.shortage),
                 'uom_symbol': s.uom_symbol,
                 'convertible': s.convertible,
@@ -75,9 +70,8 @@ class ShortageWarningError(ShortageError):
 class InsufficientStockError(ShortageError):
     """complete_production: actionable 422 with shortage list.
 
-    ``short_at_create`` says whether the run was born over stock (the
-    organization recorded the fact at creation) — the dialog can then say
-    "never enough" instead of inventing a theft that never happened.
+    ``short_at_create``: the stock was already short when the run was created,
+    so the dialog can say so instead of suggesting that stock went missing.
     """
 
     def __init__(
@@ -93,10 +87,8 @@ class InsufficientStockError(ShortageError):
 class EmptyBillOfMaterialsError(Exception):
     """complete_production: the run would consume nothing (422).
 
-    Completing an order whose recipe lists no ingredients is refused: it would
-    create the output item and its StockQuant row against zero consumption, goods
-    out of thin air. The recipe identity travels with the error so the UI can send
-    the operator straight to the composition tab.
+    It would create output stock against zero consumption, goods out of thin
+    air. The recipe's identity lets the UI send the operator to its composition.
     """
 
     def __init__(self, recipe_id: UUID | None, recipe_name: str | None) -> None:

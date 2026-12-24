@@ -36,18 +36,12 @@ class BoMLineRead(BaseModel):
     updated_at: datetime
     # Denormalised display name (None when the template was deleted).
     child_template_name: str | None = None
-    # The ingredient's picture is its product's picture — same source of
-    # truth the catalog rows use.
     child_template_image_url: str | None = None
-    # The price typed once on the product, for an ingredient the stock
-    # records and the suppliers do not price. It is the fallback the shared
-    # estimate asks last; the line carries it so the formula's own screen can
-    # show it and offer to set it.
+    # The price typed once on the product; the estimate asks it last, after
+    # the stock records and the suppliers.
     typed_unit_price: Decimal | None = None
-    #: Whether the estimate actually used that price. The cost layers and a
-    #: supplier quote answer first, so a typed price can sit on a product
-    #: while the line is costed by something else — and a card that showed it
-    #: plainly beside a different figure read as if it were in use.
+    #: Whether the estimate used that price: the cost layers and a supplier's
+    #: quote answer first.
     typed_unit_price_in_use: bool = False
     #: Where the recipe's cost estimate got this ingredient's price: the cost
     #: layers of its stock, a supplier's quote, the typed price, the
@@ -57,28 +51,21 @@ class BoMLineRead(BaseModel):
         None
     )
     #: The price the estimate used, per ``stock_uom_id`` (the line's unit when
-    #: the product names none), in the organization's currency. Null where
-    #: nothing prices the ingredient, where its own recipe does, and outside
-    #: the recipe read.
+    #: that is null), in the organization's currency. Null where nothing prices
+    #: the ingredient or its own recipe does, and outside the recipe read.
     used_unit_price: Decimal | None = None
-    #: The unit the ingredient is stocked in, which both prices are per. A
-    #: line may name another unit (0.22 kg of salt kept in grams). Null when
-    #: the product's card names none, and then the line's own unit stands in,
-    #: as the cost rollup reads it.
+    #: The unit the ingredient is stocked in, which both prices are per; a line
+    #: may name another. Null when the product's card names none.
     stock_uom_id: UUID | None = None
-    #: In the multi-level tree: this line's quantity, in its unit, as one batch
-    #: of the root recipe takes it — a sub-assembly's lines scaled to what the
-    #: line above takes of it. Null outside the tree.
+    #: Only in the multi-level tree: the quantity one batch of the root recipe
+    #: takes, in the line's unit, a sub-assembly's lines scaled accordingly.
     qty_taken: Decimal | None = None
-    #: For an ingredient that has a recipe of its own: what its stock holds
-    #: now, in the line's unit — the part of a run a shelf covers before
-    #: the recipe is used. Null for an ingredient with no recipe, or when the
-    #: line's unit has no bridge to the stock's.
+    #: What the shelf holds of an ingredient with a recipe of its own, in the
+    #: line's unit; a run takes it before making more. Null without a recipe,
+    #: or when the line's unit cannot be converted to the stock's.
     stock_on_hand: Decimal | None = None
-    #: The line's unit cannot be read as the ingredient's stock unit, so its
-    #: quantity means nothing a run can take off the shelf. A run refuses such
-    #: a line; the composition tab marks it as needing a unit before the next
-    #: run instead of letting the refusal be the first word.
+    #: The line's unit cannot be converted to the ingredient's stock unit. A
+    #: run refuses such a line, so the composition tab marks it beforehand.
     unit_mismatch: bool = False
 
 

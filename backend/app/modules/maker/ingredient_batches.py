@@ -1,18 +1,12 @@
-"""Which batches a run takes its ingredients from — shown first, then chosen.
+"""Which batches a run takes its ingredients from: shown first, then chosen.
 
-Before a run closes the person sees, ingredient by ingredient, the batches the
-draw will take — the product's removal order, earliest best-before first under
-FEFO — and may name others: from a list, or by scanning a batch label. The
-plan is Core's own (``plan_draw_async``), asked at the scope the run draws
-under, so what the page shows is what the taking call would take; held,
-recalled and expired batches are not candidates there, so they are not
-offered here either.
+The plan is Core's own (``plan_draw_async``) at the scope the run draws under,
+so what the page shows is what the taking call takes. Held, recalled and
+expired batches are not candidates there, so they are not offered here.
 
-A choice is binding. The run takes exactly the batches chosen, in the
-quantities chosen; a choice that does not add up to what the run takes of the
-ingredient, or that names a batch which cannot give what was chosen, is
-refused before anything leaves a shelf. The movements the run writes name
-each batch, which is what the batch record and a recall read.
+A choice is binding: the run takes exactly the batches and quantities chosen,
+and a choice that cannot be honoured is refused before anything leaves a shelf.
+The movements name each batch, which the batch record and a recall read.
 """
 
 from __future__ import annotations
@@ -90,10 +84,9 @@ async def plan_ingredient_batches(
 
     *location_id* is the resolved scope the run draws under (None: every
     shelf). *formula* is what a run from ingredients takes, in the recipe's
-    place. A recipe with no ingredients plans nothing. An ingredient made by
-    a recipe of its own is taken from its stock first, as the run takes it
-    (``stock_first``): the plan names the bulk on the shelf a packing run
-    takes, not what the bulk was made of.
+    place. An ingredient with a recipe of its own is taken from its stock
+    first, as the run takes it (``stock_first``), so the plan names the bulk on
+    the shelf, not what the bulk was made of.
     """
     flat = await bom_service.explode_in_stock_units(
         db,
@@ -124,7 +117,7 @@ async def plan_ingredient_batches(
         free = await core_api.stock.plan_draw_async(
             db, organization_id, child_id, location_id, None, any_owner=True
         )
-        # The batches the two plans named, not every batch of the ingredient.
+        # Only the batches the two plans named, not every batch of the ingredient.
         lots = {
             lot.id: lot
             for lot in await core_api.stock.get_lots_by_ids_async(
@@ -216,14 +209,13 @@ async def resolve_choices(
 ) -> ChosenParts:
     """Check the person's batch choices against the run and order them per ingredient.
 
-    Refused, before anything is drawn: a choice for something the run does
-    not take; choices of an ingredient that do not add up to what the run
-    takes of it (compared at the precision the run's lines keep — the last
-    part absorbs what lies below it, so the run takes its need exactly);
-    and, for a run being completed, a batch that cannot give what was chosen
-    of it at the scope the run draws under. A run recorded after the fact
-    takes what a chosen batch has and records the rest as the line's
-    shortfall, as it does for an ingredient nobody chose a batch for.
+    Refused before anything is drawn: a choice for something the run does not
+    take; choices that do not add up to what the run takes of an ingredient
+    (compared at the precision its lines keep; the last part absorbs what lies
+    below it, so the run takes its need exactly); and, for a run being
+    completed, a batch that cannot give what was chosen of it. A run recorded
+    after the fact (*record_shortfall*) takes what the batch has and records
+    the rest as the line's shortfall.
     """
     if not choices:
         return {}
@@ -296,10 +288,7 @@ async def free_in_batch(
     lot_id: UUID,
     location_id: UUID | None,
 ) -> Decimal:
-    """What one batch of an ingredient has free to take, at the run's scope.
-
-    A held batch has nothing free: the plan does not count it.
-    """
+    """What one batch has free to take at the run's scope; nothing when held."""
     draw = await core_api.stock.plan_draw_async(
         db,
         organization_id,
@@ -317,10 +306,10 @@ def parts_for_line(
 ) -> list[tuple[UUID | None, Decimal]]:
     """The batches one line of the flat list is taken from.
 
-    An ingredient nobody chose for is one part with no batch named — the
-    removal order decides. A chosen one takes its line's quantity off the
-    front of its choices, so an ingredient that appears on two lines (once
-    directly, once through a sub-assembly) spends its choices once.
+    An ingredient nobody chose for is one part with no batch named: the
+    removal order decides. A chosen one takes the line's quantity off the front
+    of its choices (*chosen* is consumed), so an ingredient on two lines spends
+    them once.
     """
     queue = chosen.get(template_id)
     if queue is None:
@@ -344,8 +333,7 @@ async def _naming(
     names, _units, _orders = await _names_units_and_orders(
         db, organization_id, template_ids
     )
-    # The batches the choices name; a choice whose id names no batch stays
-    # unnamed, and the caller refuses it.
+    # A choice whose id names no batch stays unnamed; the caller refuses it.
     lots = await core_api.stock.get_lots_by_ids_async(
         db, organization_id, [choice.lot_id for choice in choices]
     )

@@ -1,9 +1,8 @@
 """The value of the production runs that are started and not yet finished.
 
 What a started run took off the records stays the organization's until the
-run closes, so the stock value adds it back (``app.core.work_in_progress``).
-A portion already put on the shelf carries its share of that cost into the
-cost layers, so the run holds only what the portions have not taken.
+run closes, so the stock value adds it back (``app.core.work_in_progress``),
+less the share that portions already carried into the cost layers.
 """
 
 from __future__ import annotations

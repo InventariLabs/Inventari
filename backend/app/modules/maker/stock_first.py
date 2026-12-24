@@ -1,20 +1,13 @@
 """What an intermediate product already has on the shelf, before it is made.
 
-A formula line whose ingredient has a recipe of its own — dough in the bread, a
-sauce in the dish — is taken from its own stock first, and only the part the
-stock does not cover is made. The dough made yesterday is used before today's
-run takes flour again.
+A formula line whose ingredient has a recipe of its own (dough in the bread) is
+taken from its own stock first, and only the uncovered part is made.
 
-``StockPool`` is the one answer to "how much of this intermediate can a run
-take from the shelf". The explosion asks it line by line, and every reader of
-a plan — availability, the preview, the cost estimate, the shortage list and
-completion itself — explodes through the same pool, so they cannot disagree
-about the split. A pool is spent as it is asked: two lines that name the same
-intermediate do not both count the same dough.
-
-The pool is read lazily, a level of the formula at a time, and only for
-ingredients that have a recipe: a leaf is taken from the shelf by the draw as
-it always was.
+Every reader of a plan (availability, the preview, the cost estimate, the
+shortage list, completion) explodes through the same ``StockPool``, so they
+cannot disagree about the split. A pool is spent as it is asked: two lines
+naming one intermediate do not both count the same dough. Leaves are not asked
+here; the draw takes them from the shelf.
 """
 
 from __future__ import annotations
@@ -41,9 +34,9 @@ class _Loaded:
 class StockPool:
     """Available stock per intermediate, spent as the explosion takes from it.
 
-    *location_id* is the scope the availability check judges a run under — the
-    run's own shelf under PER_LOCATION, the whole organisation under GLOBAL —
-    so the pool and the draw that follows read the same stock.
+    *location_id* is the scope the availability check judges a run under: the
+    run's own shelf under PER_LOCATION, everything (None) under GLOBAL, so the
+    pool and the draw that follows read the same stock.
     """
 
     def __init__(
@@ -106,8 +99,8 @@ class StockPool:
     def on_hand_in(self, template_id: UUID, line_uom_id: UUID | None) -> Decimal | None:
         """What the shelf holds of *template_id*, in the unit a line names.
 
-        ``None`` when the line's unit has no bridge to the stock's: the same
-        case in which :meth:`take` takes nothing.
+        ``None`` when the line's unit cannot be converted to the stock's,
+        where :meth:`take` takes nothing.
         """
         qty = self.on_hand(template_id)
         product = self._loaded.products.get(template_id)
@@ -125,9 +118,9 @@ class StockPool:
     ) -> Decimal:
         """Take up to *qty* (in the line's unit) from the shelf; return what was taken.
 
-        The answer is in the line's unit too, so the caller subtracts it from
-        what the line needs. A line whose unit has no bridge to the stock's
-        takes nothing: the run then makes it, as it did before this rule.
+        The return is in the line's unit too, for the caller to subtract from
+        the line's need. A line whose unit cannot be converted to the stock's takes nothing, so
+        the run makes the whole quantity.
         """
         if qty <= 0:
             return Decimal('0')

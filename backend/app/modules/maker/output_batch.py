@@ -1,19 +1,14 @@
 """The batch a run files its output under: its name, its dates, its hold.
 
-Every run puts its output in a batch. A person may name it; a run nobody
-named it for names its own — the run's day and a counter, unique among the
-product's batches in the organization (``20261115-1``, then ``20261115-2``
-for the second run of that product that day). The batch carries the run's
-day as its production date and a best-before of that day plus the product's
-shelf life, which the person closing the run may change; the output record
-carries the same date, so FEFO, the expiry views and To do read made goods
-the way they read received ones.
+Every run puts its output in a batch. One nobody named gets the run's day and
+a counter, unique among the product's batches (``20261115-1``). The run's day
+is the batch's production date. The batch and the output record carry the same
+best-before, by default the run's day plus the product card's
+``shelf_life_days``, so FEFO and the expiry views read made goods like received
+ones.
 
-The shelf life is the product card's (``shelf_life_days``): the days its
-goods keep sealed, the same number that dates a record added by hand. A
-module that dates its output another way opens its batch with its own dates
-through ``core_api.stock.get_or_create_lot_async``: the dates belong to the
-batch once it is open.
+A module that dates its output another way opens the batch first, through
+``core_api.stock.get_or_create_lot_async``: an open batch keeps its own dates.
 """
 
 from __future__ import annotations
@@ -40,12 +35,7 @@ HELD_STATUSES = frozenset({'quarantined', 'held'})
 async def get_shelf_life_async(
     db: AsyncSession, organization_id: UUID, template_id: UUID
 ) -> int | None:
-    """How many days the product keeps sealed, off its card; None: no number.
-
-    The card's own number (``shelf_life_days``), set where the product is
-    edited: the run proposes its batch's date from it like every other door
-    that dates a record of the product.
-    """
+    """How many days the product keeps sealed, off its card; None: no number."""
     template = await core_api.product_templates.get_async(
         db, organization_id, template_id
     )
@@ -59,11 +49,9 @@ async def best_before_for_run(
     run_day: date,
     asked: date | None,
 ) -> date | None:
-    """The best-before the run's batch carries.
+    """The date asked for, else the run's day plus the shelf life, else none.
 
-    What the person closing the run typed, else the run's day plus the
-    product's shelf life, else none. A date before the day the goods were
-    made is refused: no batch keeps for less than nothing.
+    A date before the day the goods were made is refused.
     """
     if asked is not None:
         if asked < run_day:
@@ -82,9 +70,9 @@ async def next_batch_name(
 ) -> str:
     """A batch name of the run's day no batch of the product carries yet.
 
-    Called with the product's card locked by the run (the completion takes
-    its output's anchor before anything is drawn), so two runs of one
-    product closing at once read each other's batch and count on.
+    Call it with the product's card locked by the run (the completion takes
+    its output's anchor first): two runs of one product closing at once would
+    otherwise pick the same name.
     """
     taken = {
         lot.name
@@ -120,10 +108,8 @@ async def lots_of_run_async(
 ) -> list[StockLotDTO]:
     """Every batch the run's output was filed under, the run's own first.
 
-    A run filled in portions files each portion under the batch its person
-    named, and its closing quantity under one more, so the output is not one
-    batch: the run's page, its record, its labels and its hold all speak of
-    every one of them. A run completed in one step has exactly one.
+    A run filled in portions files each under the batch its person named and
+    its closing quantity under one more; a run completed in one step has one.
     """
     if order.output_lot_id is None:
         return []
@@ -153,11 +139,7 @@ async def lots_of_run_async(
 def run_batch_reads(
     lots: list[StockLotDTO], made: dict[UUID, Decimal] | None = None
 ) -> list[RunBatchRead]:
-    """The batches of a run as the screens read them.
-
-    *made* is the quantity the run filed under each batch, when the caller
-    knows it (the batch record).
-    """
+    """The batches as the screens read them; *made* is the quantity in each."""
     return [
         RunBatchRead(
             lot_id=lot.id,
@@ -178,11 +160,10 @@ async def hold_output_async(
     user: UserContextDTO,
     reason: str | None,
 ) -> list[StockLotDTO]:
-    """Put every batch of the run's output on hold — Core's quarantine.
+    """Put every batch of the run's output on hold, through Core's quarantine.
 
-    A held batch stays on its shelf and is offered to no draw: no other
-    run's ingredients, no dispatch, no pick, until it is released. The
-    run's own batch comes first in the answer.
+    A held batch stays on its shelf and no draw takes it until it is released.
+    The run's own batch comes first in the answer.
     """
     order = await _order_with_output_or_refuse(db, organization_id, order_id)
     held: list[StockLotDTO] = []
@@ -206,10 +187,9 @@ async def release_output_async(
     order_id: UUID,
     user: UserContextDTO,
 ) -> list[StockLotDTO]:
-    """Release the batches of the run's output that are on hold — Core's release.
+    """Release the batches of the run's output that are on hold.
 
-    A batch of the run that is not on hold keeps the state it is in: a
-    recalled one is not a hold this button put there.
+    A batch in another state (a recalled one, say) keeps it.
     """
     order = await _order_with_output_or_refuse(db, organization_id, order_id)
     released: list[StockLotDTO] = []

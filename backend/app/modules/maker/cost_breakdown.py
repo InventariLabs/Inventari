@@ -1,10 +1,7 @@
-"""Cost breakdown — per-ingredient cost contribution to a production run.
+"""Cost breakdown: per-ingredient cost contribution to a production run.
 
-Returns ``CostBreakdownResponse`` with:
-  - ``total_cost`` rounded to 2 decimal places
-  - ``entries`` with per-ingredient cost and its share of ``total_cost``
-  - ``missing_cost_lines`` (template IDs) for ingredients that have no
-    shared estimate (no priced layer or usable supplier offer)
+``missing_cost_lines`` names the ingredients with no shared estimate: no priced
+layer and no usable supplier offer.
 """
 
 from __future__ import annotations
@@ -49,26 +46,16 @@ async def compute_breakdown(
 
     *formula* is what a run from ingredients takes, in the recipe's place, and
     *overheads_qty* the output its fixed costs and labour are scaled to.
-    *whole* asks what a run takes, an ingredient counted in whole pieces
-    taken whole; without it a piece is costed by the share used of it.
-    *used* replaces an ingredient's quantity with what it really used, in its
-    stock unit, the way closing the run does.
+    *whole* takes an ingredient counted in pieces whole, as a run does;
+    without it a piece is costed by the share used. *used* replaces an
+    ingredient's quantity with what it really used, in its stock unit.
 
-    ``recipe_id`` picks a specific formula, the way completing a
-    production order does. Without it the template's default formula
-    answers — which is the right question for a catalogue estimate and
-    the wrong one for an order built from a variant.
-
-    The answer says which formula it is about (``recipe_state`` /
-    ``recipe_id``): a product with no formula and a formula with no lines
-    both cost zero entries, and the reader is sent to create the first and
-    to fill the second — an answer that flattens them sends people to add
-    ingredients to a formula that does not exist.
+    Without ``recipe_id`` the template's default formula answers, which is
+    wrong for an order built from a variant. ``recipe_state`` tells a product
+    with no formula from a formula with no lines.
     """
-    # The same resolution create_order makes, without its locks: the
-    # explicit id refuses in the reader's language (a URL-edited id is how
-    # a reader reaches that refusal), the default path answers None for a
-    # product with no formula at all.
+    # create_order's resolution without its locks: an explicit unknown id
+    # refuses, a product with no formula answers None.
     recipe: MakerRecipe | None
     if recipe_id is not None:
         recipe = await bom_service.resolve_recipe(db, organization_id, recipe_id)
@@ -98,9 +85,8 @@ async def compute_breakdown(
             recipe_id=None,
         )
 
-    # The same stock units the rates are held in, so a row's `unit_cost` x
-    # `consumed_qty` adds up to its `cost` for the reader. The quantity is
-    # shown in the unit it will actually leave the shelf in.
+    # The rates are per stock unit, so the quantities must be too: then
+    # `unit_cost` x `consumed_qty` gives `cost`.
     from .availability_service import resolve_check_location
 
     flat = await bom_service.explode_in_stock_units(
@@ -124,7 +110,6 @@ async def compute_breakdown(
     estimates = await fetch_estimates_batch(db, organization_id, flat)
     rates = {tid: estimate.unit_cost for tid, estimate in estimates.items()}
 
-    # Batch-resolve ingredient display names (FE renders names, not UUIDs).
     child_ids = list(dict.fromkeys(child_id for child_id, _, _ in flat))
     template_map: dict[UUID, object] = {}
     template_names: dict[UUID, str | None] = {}
@@ -143,8 +128,7 @@ async def compute_breakdown(
     for child_id, child_qty, unit in flat:
         rate = rates.get(child_id)
         if rate is None:
-            # A line used in no quantity adds no cost, so it is never a
-            # missing price the reader is sent to fill in.
+            # A line used in no quantity costs nothing, so its price is not missing.
             if child_qty > 0:
                 missing.append(str(child_id))
             rows.append(
@@ -153,17 +137,14 @@ async def compute_breakdown(
         else:
             rows.append((child_id, child_qty, unit, rate * child_qty))
 
-    # A total is the sum of the amounts the lines print, each rounded once.
-    # Summing the unrounded products and rounding once let two ingredient
-    # lines reading 5,59 each stand under a total of 11,17.
+    # A total is the sum of the amounts the lines print, each rounded once;
+    # rounding the sum of unrounded products can differ by a cent.
     line_costs = [
         quantise(cost) if cost is not None else None for _, _, _, cost in rows
     ]
     ingredients_cost = sum(
         (cost for cost in line_costs if cost is not None), Decimal('0')
     )
-    # The batch costs more than its ingredients: the fixed lines and the
-    # time its steps take are part of what a unit has to be sold for.
     fixed_cost, labour_cost = await cost_rollup.overheads_for_qty(
         db, organization_id, recipe, overheads_qty or qty
     )
@@ -176,9 +157,7 @@ async def compute_breakdown(
         zip(rows, line_costs, strict=True)
     ):
         pct: Decimal | None = None
-        # A share of the whole batch cost: the same figure the entries are
-        # listed under, so the shares and the fixed and labour lines beside
-        # them add up to 100.
+        # Of the whole cost, so the shares plus fixed costs and labour make 100.
         if cost is not None and total_cost > 0:
             pct = quantise_or_none(cost / total_cost * Decimal('100'))
         entries.append(
@@ -186,9 +165,8 @@ async def compute_breakdown(
                 child_template_id=child_id,
                 consumed_qty=child_qty,
                 unit=unit,
-                # The rate keeps the four places its column holds: a gram
-                # price below a grosz (0.007) rounded to 0.01 here disagrees
-                # with the line it costed and with the run page.
+                # Four places, as its column holds: a gram price can be below
+                # a cent.
                 unit_cost=quantise_or_none(rates.get(child_id), 4),
                 cost=cost,
                 percentage_of_total=pct,
@@ -228,17 +206,12 @@ async def _plan_draws_by_line(
 ) -> dict[int, list[CostBreakdownPlannedDraw]]:
     """Where each line's draw would come from, shelf by shelf, before it runs.
 
-    The plan is the one completion draws by — same candidates, same
-    FIFO/FEFO order, ``any_owner`` like a run that consumes what stands on
-    the shelf — read before anything leaves stock, so the draft's table can
-    say which shelf the run will empty while closing it is still a choice.
+    Reads the plan completion draws by (same candidates, same FIFO/FEFO order,
+    ``any_owner``) before anything leaves stock.
 
-    An ingredient the flat list names twice is drawn by one ordered plan
-    over its whole need, walked line by line in the order the draw would
-    fill them: two lines of one ingredient never promise the same shelf's
-    stock twice. Takes from records that name no shelf are skipped — the
-    closed run's lines render nothing for them either, and the planned
-    table answers in the same silence.
+    An ingredient listed twice gets one plan over its whole need, walked line
+    by line, so two lines never promise the same shelf's stock. Takes from
+    records that name no shelf are skipped, as on the closed run's lines.
     """
     needs: dict[UUID, Decimal] = {}
     for child_id, child_qty, _unit in flat:
@@ -253,10 +226,8 @@ async def _plan_draws_by_line(
             child_id,
             None,
             need,
-            # The map holds DTOs that do not carry the field; a resolved
-            # constant would be an override that beats the template's own
-            # FEFO. Name a strategy only when the carrier carries one —
-            # with none named, the plan follows the template itself.
+            # The carrier is usually a DTO without the strategy; a default
+            # sent as an override would beat the template's own FEFO.
             removal_strategy=getattr(
                 template_map.get(child_id), 'removal_strategy', None
             ),
@@ -300,9 +271,7 @@ async def _plan_draws_by_line(
                 queue.pop(0)
             else:
                 queue[0][1] = available - take
-        # The plan takes what records hold, at whatever scale they hold
-        # it ('8.000' beside '2.000000' from two shelves of one draw); the
-        # moves ledger the reader compares against writes three places.
+        # Records hold different scales; the moves ledger writes three places.
         draws_by_line[index] = [
             draw.model_copy(update={'quantity': quantise(draw.quantity, 3)})
             for draw in draws

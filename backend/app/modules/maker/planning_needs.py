@@ -1,22 +1,17 @@
-"""What the planned runs of a period need, what is on hand and on order, and ordering the rest.
+"""What the planned runs of a period need, what covers it, and ordering the rest.
 
-The planner's question is not "can this run be made" (``planning_service`` and
-completion answer that) but "what do I have to get for next week". This reads
-the draft runs of a period — or one run — as one list of needs: per ingredient
-what is needed, what the shelf holds once the runs planned before the period
-have taken their share, what open purchase orders still expect (with their
-dates) and what is still missing.
+``in_stock`` is what the shelf holds after the runs planned before the period
+have taken their share; open purchase orders count with their dates.
 
-The list reads the one walk of the queue that the plan's coverage reads
+The list reads the same walk of the queue as the plan's coverage
 (``planning_service.walk_plan``), so the two cannot disagree about a run. It
-stops at the first level of each formula. An ingredient that has a recipe of
-its own is something to *make*: what neither the shelf nor a run of it planned
-in time covers is proposed as a planned run of that product, never as a
-purchase, and its raw materials belong to that run once it is planned.
+stops at the first level of each formula: an ingredient with a recipe of its
+own is something to *make*. What neither the shelf nor a run of it planned in
+time covers is proposed as a planned run, never as a purchase, and its raw
+materials belong to that run.
 
-Purchasing is another module. With it off the answer carries no on-order
-figure at all (``on_order`` is ``None``, not zero), and ordering is refused —
-the shelf and the shopping list still work.
+Purchasing is another module. With it off ``on_order`` is ``None``, not zero,
+and ordering is refused; the shelf and the shopping list still work.
 """
 
 from __future__ import annotations
@@ -68,13 +63,13 @@ class NeedRow:
     uom_symbol: str | None
     needed: Decimal
     in_stock: Decimal
-    #: ``None`` while purchasing is off: the column does not exist then.
+    #: ``None`` while purchasing is off.
     on_order: Decimal | None
     expected: list[ExpectedDelivery]
     missing: Decimal
-    #: What draft runs of the ingredient itself make in time for the runs
-    #: that ask for it (on their planned day or before it), beyond what the
-    #: shelf gave them: a sub-assembly that is planned is not missing.
+    #: What draft runs of the ingredient itself make in time for the runs that
+    #: ask for it (on their planned day or before), beyond what the shelf gave
+    #: them. A planned sub-assembly is not missing.
     planned: Decimal
     #: ``make`` for an ingredient that has a recipe of its own.
     action: NeedAction
@@ -88,8 +83,8 @@ class NeedsView:
     rows: list[NeedRow] = field(default_factory=list)
     purchasing: bool = False
     run_count: int = 0
-    #: Ingredients whose measure cannot be compared with their stock unit:
-    #: they are left out of the figures and named here instead.
+    #: Ingredients whose measure cannot be compared with their stock unit: left
+    #: out of the figures and named here.
     unmeasured: list[str] = field(default_factory=list)
 
 
@@ -156,9 +151,8 @@ def _after_earlier_claims(
 ) -> list[ExpectedDelivery]:
     """What the earlier runs left of the deliveries.
 
-    The runs before the period ask for more than the shelf and the planned
-    runs gave them; what is on its way goes to them first, the earliest
-    delivery first, as the shelf does.
+    What the shelf and planned runs did not give them comes out of the
+    deliveries first, the earliest delivery first.
     """
     left: list[ExpectedDelivery] = []
     for delivery in sorted(
@@ -223,13 +217,11 @@ async def needs_for(
 ) -> NeedsView:
     """The combined needs of the draft runs planned in a period, or of one run.
 
-    A run is in the period when its planned day lies in
-    ``date_from..date_to``; runs with no planned day are in no period. The
-    runs queued before the first of them take their share first — of the
-    shelf, of what planned runs make, and what they still lack of the open
-    purchase orders — so ``in_stock`` is what is left for the period, not
-    what the shelf holds today, and nothing that is on its way is counted
-    by two periods.
+    Runs with no planned day are in no period. The runs queued before the first
+    of the period take their share first, of the shelf, of what planned runs
+    make and of the open purchase orders. So ``in_stock`` is what is left for
+    the period, not what the shelf holds today, and no delivery is counted by
+    two periods.
     """
     ensure_scope(date_from, date_to, order_id)
     walk = await planning_service.walk_plan(db, organization_id)
@@ -262,8 +254,8 @@ async def needs_for(
             tally.planned += claim.from_planned
             tally.unmet += claim.unmet
             if run.scope not in tally.scopes:
-                # The first run of the period to ask for it in this scope
-                # sees the shelf the period opens on.
+                # The first run of the period to ask for it in this scope sees
+                # the shelf the period opens on.
                 tally.scopes.add(run.scope)
                 tally.in_stock += claim.on_shelf
 
@@ -327,7 +319,7 @@ class OrderedPurchase:
 @dataclass
 class OrderMissingResult:
     purchase_orders: list[OrderedPurchase] = field(default_factory=list)
-    #: Ingredients no supplier offers: sent to the shopping list, as before.
+    #: Ingredients no supplier offers, sent to the shopping list.
     shopping_list_added: int = 0
     shopping_list_name: str | None = None
     #: Ingredients with no supplier that could not go to a list either.
@@ -348,12 +340,11 @@ async def order_missing(
 ) -> OrderMissingResult:
     """Order what the combined list says is missing: a draft order per supplier and currency.
 
-    Each missing ingredient goes to the supplier whose price is lowest per
-    stock unit, in that supplier's unit, the organization's own currency
-    first; a supplier quoting in two currencies gets one order for each.
-    An ingredient nobody offers goes to
-    the shopping list. One that has a recipe of its own is not bought: it is
-    returned as something to make. Nothing missing, nothing created.
+    Each missing ingredient goes to the supplier with the lowest price per
+    stock unit, in that supplier's unit, the organization's own currency first.
+    A supplier quoting in two currencies gets one order for each. One nobody
+    offers goes to the shopping list; one with a recipe of its own is returned
+    as something to make. Nothing missing, nothing created.
     """
     from app.modules.purchase_orders.purchase_orders_api import (
         SupplierOffer,
@@ -382,9 +373,7 @@ async def order_missing(
     # An order carries one currency, so a supplier quoting in two gets two.
     by_partner: dict[tuple[UUID, str], list[tuple[NeedRow, SupplierOffer]]] = {}
     unsupplied: list[NeedRow] = []
-    # A price is active on the organization's day, not the server's: the
-    # offer that ended yesterday locally must not be ordered from this
-    # evening in a warehouse west of Greenwich.
+    # A price is active on the organization's day, not the server's.
     today = await core_api.organizations.today_async(db, organization_id)
     org = await core_api.organizations.get_async(db, organization_id)
     house_currency = (org.currency if org else None) or 'USD'

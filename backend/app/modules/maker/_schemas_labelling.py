@@ -8,8 +8,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-#: The 14 allergens of EU Regulation 1169/2011 (``labelling.ALLERGEN_KEYS``,
-#: the culinary module's keys), spelled out so the schema refuses any other.
+#: The 14 allergens of EU Regulation 1169/2011, spelled out so the schema
+#: refuses any other. Same keys as ``labelling.ALLERGEN_KEYS``.
 AllergenKey = Literal[
     'gluten',
     'crustaceans',
@@ -31,8 +31,8 @@ AllergenKey = Literal[
 class LabelFactsUpdate(BaseModel):
     """Input for PUT /labelling/products/{template_id}.
 
-    ``allergens`` set to ``null`` says nobody has checked them; an empty list
-    says the product contains none. Leaving everything empty clears the card.
+    ``allergens: null`` means nobody has checked them; an empty list means the
+    product contains none. Leaving everything empty clears the card.
     """
 
     label_name: str | None = Field(None, max_length=255)
@@ -60,10 +60,10 @@ class LabelFactsRead(BaseModel):
     """What a product's card says for its label, and what its recipe adds.
 
     ``suggested_allergens`` is what the product's name suggests, for a person
-    to confirm. ``derived_*`` come from the product's default recipe when it
-    is made (``recipe_id``, named ``recipe_name``: a product may have several,
-    and a batch made by another is labelled from that one), each with the
-    ingredients that bring it.
+    to confirm. ``derived_*`` come from the product's default recipe when it is
+    made (``recipe_id``, ``recipe_name``), each with the ingredients that bring
+    it. A product may have several recipes, and a batch made by another is
+    labelled from that one.
     """
 
     product_template_id: UUID
@@ -80,9 +80,9 @@ class LabelFactsRead(BaseModel):
 class LabelIngredient(BaseModel):
     """One entry of an ingredient list, heaviest first.
 
-    ``weight_g`` is what the parent's batch uses, its loss included; null when
-    nothing says what the ingredient weighs. ``emphasised``: its card names an
-    allergen. ``children``: a made ingredient's own list, in brackets.
+    ``weight_g`` is what the parent's batch uses, loss included; null when the
+    weight is unknown. ``emphasised``: its card names an allergen.
+    ``children``: a made ingredient's own list, printed in brackets.
     """
 
     template_id: UUID
@@ -111,8 +111,8 @@ class LabelNutrientGap(BaseModel):
 class LabelNutrition(BaseModel):
     """The nutrition declaration per 100 g of the made product.
 
-    A figure is null when an ingredient lacks it (named in ``missing``), when
-    an ingredient cannot be weighed, or when the batch's weight is not known.
+    A figure is null when an ingredient lacks it (named in ``missing``) or
+    cannot be weighed, or when the batch's weight is not known.
     """
 
     energy_kj: Decimal | None
@@ -129,10 +129,10 @@ class LabelNutrition(BaseModel):
 class RecipeLabelRead(BaseModel):
     """A made product's label, computed from one recipe.
 
-    ``text`` is the list and the allergens as a label prints them (allergens
-    in capitals). ``yield_weight_g`` is what the batch weighs when it comes
-    out; null when neither the recipe's yield nor the product's card says.
-    ``nutrition`` is null when no ingredient carries a figure.
+    ``text`` is the list as a label prints it, allergens in capitals.
+    ``yield_weight_g`` is the finished batch's weight; null when neither the
+    recipe's yield nor the product's card says. ``nutrition`` is null when no
+    ingredient carries a figure.
     """
 
     recipe_id: UUID

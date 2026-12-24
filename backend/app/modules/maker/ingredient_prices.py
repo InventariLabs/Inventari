@@ -1,10 +1,8 @@
 """Prices typed once for ingredients the records do not price.
 
-The maker module owns the table; Core owns the order the estimate policy
-asks its sources, and reaches this one through
-``app.core.cost_estimates.register_typed_price_provider`` — the same shape
-as a supplier's quotes, so an installation without the maker module keeps
-estimating from layers alone.
+The maker module owns the table; Core owns the order in which the estimate asks
+its sources and reaches this one through
+``app.core.cost_estimates.register_typed_price_provider``.
 """
 
 from __future__ import annotations
@@ -46,8 +44,8 @@ async def typed_rates_async(
 def order_line_price(price: Decimal | None) -> Decimal | None:
     """A price as a purchase order proposal states it: to two decimals.
 
-    A price per a small unit can round away to nothing; the line then carries
-    no price for the buyer to fill in, since zero would order it as free.
+    A price per a small unit can round to zero; the line then carries no
+    price, since zero would order it as free.
     """
     if price is None:
         return None
@@ -71,9 +69,7 @@ async def set_typed_price_async(
 ) -> Decimal | None:
     """Set the product's typed price, or clear it when ``None``.
 
-    A product from another organization's catalogue is refused before any
-    row is written: the price belongs to the organization asking, but the
-    product it names must be one that organization can see.
+    A product the organization cannot see is refused before any row is written.
     """
     template = await core_api.product_templates.get_async(
         db, organization_id, template_id
@@ -83,9 +79,8 @@ async def set_typed_price_async(
 
         raise EntityNotFoundError('product_template', str(template_id))
 
-    # Two people typing a price for one product at the same time is a lost
-    # update, not a duplicate row: serialise on the key the unique constraint
-    # names, exactly as the formula's own writes do.
+    # Two people typing at once is a lost update, which the unique constraint
+    # does not catch: serialise on the key it names.
     await acquire_advisory_lock(db, f'maker_price:{organization_id}:{template_id}')
     if unit_price is None:
         await db.execute(

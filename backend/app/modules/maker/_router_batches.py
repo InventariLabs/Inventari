@@ -70,10 +70,9 @@ async def plan_ingredient_batches(
 ) -> IngredientBatchPlanResponse:
     """Which batches each ingredient of a run would be taken from, read-only.
 
-    The run as its form or its draft names it: the product, the recipe
-    (its default when left out), the quantity and where the output goes.
-    Answers the draw the run makes when nobody chooses, and every batch the
-    person may choose instead — at the scope the run draws under.
+    Per ingredient: the draw the run makes when nobody chooses, and every
+    batch a person may choose instead, within the locations the run draws
+    from. Without ``recipe_id`` the product's default recipe answers.
     """
     scope = await resolve_check_location(
         db, org_id, context_location_id=output_location_id
@@ -97,7 +96,7 @@ async def plan_ingredient_batches(
 
 
 def _output_batches_read(lots: list[StockLotDTO]) -> OutputBatchRead:
-    """The answer of a hold or a release: the run's own batch, then all of them."""
+    """The run's own batch, then all of them."""
     own = lots[0]
     return OutputBatchRead(
         lot_id=own.id,
@@ -187,7 +186,7 @@ async def list_run_attachments(
 async def upload_run_attachment(
     order_id: UUID,
     file: UploadFile = File(...),
-    # A run's papers are the run's record: the same door that closes a run.
+    # A run's papers are part of its record: the permission that closes a run.
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),

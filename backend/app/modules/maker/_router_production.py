@@ -1,4 +1,4 @@
-"""Production order endpoints — create, list, preview, complete, cancel."""
+"""Production order endpoints: create, list, preview, complete, cancel."""
 
 from __future__ import annotations
 
@@ -102,11 +102,7 @@ def _empty_bom_refusal(exc: EmptyBillOfMaterialsError) -> UnprocessableException
 async def _output_uom_symbols(
     db: AsyncSession, org_id: UUID, orders: list[ProductionOrder]
 ) -> dict[UUID, str | None]:
-    """Map output template -> unit symbol for the given orders.
-
-    Batched on purpose: planned and actual quantities are meaningless without
-    a measure, and resolving one per row would be an N+1 on the list page.
-    """
+    """Output template to unit symbol, batched so that a list avoids N+1."""
     template_ids = {o.output_template_id for o in orders if o.output_template_id}
     if not template_ids:
         return {}
@@ -129,13 +125,11 @@ async def _read_with_uom(
     lines: list[ProductionOrderLine] | None = None,
     produced_item_name: str | None = None,
 ) -> ProductionOrderRead:
-    """The one constructor of a single order's answer, whichever door it came through.
+    """The one constructor of a single order's answer, whichever endpoint gives it.
 
-    A draft carries the shortage completion would refuse on — the count and
-    the refusal's own list — here, not at the call sites, so create, update,
-    duplicate and the read can never tell a client different things about
-    the same order. An order past the draft has no signal (null), and the
-    lookup returns before touching the database for it.
+    A draft carries the shortage completion would refuse on, computed here and
+    not at the call sites, so that create, update, duplicate and the read cannot
+    disagree about the same order.
     """
     symbols = await _output_uom_symbols(db, org_id, [order])
     shortage_signals = await availability_service.shortage_signals_for_orders(
@@ -163,8 +157,7 @@ async def _read_with_uom(
             else None
         ),
     )
-    # The batch as it stands now — a hold placed since the run closed shows
-    # here — and the shelf life a closing run counts its best-before from.
+    # The batch as it stands now: a hold placed since the run closed shows here.
     recipe = (
         await recipe_service.get_recipe(db, org_id, order.recipe_id)
         if order.recipe_id is not None
@@ -179,9 +172,8 @@ async def _read_with_uom(
     }
     if order.status == 'IN_PROGRESS':
         batch.update(await _closing_weights(db, org_id, order, read, recipe))
-    # A closing names a batch that may be one an earlier run opened — names
-    # are reused on purpose — and that batch may be on hold already. Read the
-    # product's held batches before anything is filed into one.
+    # A closing may name a batch an earlier run opened, since names are reused,
+    # and that batch may be on hold already.
     opening = order.status in ('DRAFT', 'IN_PROGRESS')
     product_lots = (
         await core_api.stock.list_lots_async(db, org_id, order.output_template_id)
@@ -192,8 +184,7 @@ async def _read_with_uom(
         lots = await output_batch.lots_of_run_async(db, org_id, order)
         batch['output_batches'] = output_batch.run_batch_reads(lots)
         if lots:
-            # The run's own batch, first of them: what a screen that speaks of
-            # one batch reads.
+            # The run's own batch is the first of them.
             batch['output_lot_status'] = lots[0].status
             batch['best_before'] = lots[0].expiry_date or lots[0].use_by_date
     elif opening and order.output_lot_name:
@@ -244,9 +235,8 @@ async def _plan_coverage_of(
 ) -> dict[UUID, planning_service.PlanCoverage]:
     """The plan's coverage of the drafts among *orders* (nothing for the rest).
 
-    The queue a draft is measured in is every draft of the organization, not
-    the page, so a run on page two still counts the runs before it; the
-    lookup returns before touching the database when no draft is asked for.
+    The queue a draft is measured in is every draft of the organization, not the
+    page, so a run on page two still counts the runs before it.
     """
     if not any(o.status == 'DRAFT' for o in orders):
         return {}
@@ -337,11 +327,7 @@ def _to_read(
 async def _attach_source_location_names(
     db: AsyncSession, org_id: UUID, lines: list[ProductionOrderLine]
 ) -> None:
-    """Set a transient ``source_storage_location_name`` on each line.
-
-    Same trick as ``_attach_child_names``: an unmapped attribute the schema
-    picks up on validation, so the ORM model stays untouched.
-    """
+    """Set the transient ``source_location_name`` on each line for the schema."""
     ids = {
         line.source_storage_location_id
         for line in lines
@@ -376,8 +362,8 @@ async def list_production_orders(
     date_to: date_type | None = Query(None),
     planned_from: date_type | None = Query(None),
     planned_to: date_type | None = Query(None),
-    # ``skip`` stays the wire name: the maker screens send it and the REST
-    # query shipped with 0.11. Everything below the router says ``offset``.
+    # ``skip`` stays the wire name: the maker screens send it and the released
+    # REST query has it. Everything below the router says ``offset``.
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     current_user: UserContextDTO = Depends(get_current_user_context),
@@ -398,16 +384,13 @@ async def list_production_orders(
         limit=limit,
     )
     order_uom_symbols = await _output_uom_symbols(db, org_id, list(orders))
-    # The detail page calls a draft's shortage a blocker; a card that said
-    # nothing about it made the planner open drafts one by one to learn
-    # which runs would be refused. One service call for the page, listing
-    # the way completion refuses — see shortage_signals_for_orders.
+    # One call for the page, counting the way completion refuses.
     shortage_signals = await availability_service.shortage_signals_for_orders(
         db, org_id, list(orders)
     )
     plan_coverage = await _plan_coverage_of(db, org_id, list(orders))
-    # A closed run's total leaves out an ingredient drawn with no cost; the
-    # card says so beside the figure, as the run's page does.
+    # A closed run's total leaves out an ingredient drawn with no cost, so the
+    # list says how many.
     closed_ids = [o.id for o in orders if o.status != 'DRAFT']
     uncosted = await recipe_service.uncosted_line_counts(db, closed_ids)
     uncosted_names = await recipe_service.uncosted_line_names(db, org_id, closed_ids)
@@ -444,11 +427,10 @@ async def get_monthly_result(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> list[MonthlyResultItem]:
-    """Monthly financial result from order snapshots.
+    """Monthly financial result of completed runs.
 
-    Aggregates ``result_per_unit × actual_qty`` over COMPLETED orders with a
-    result snapshot, one entry per calendar month (zero months included,
-    oldest → newest).
+    Sums ``result_per_unit × actual_qty`` over the runs that have a result, one
+    entry per calendar month, oldest first, months without runs included.
     """
     rows = await production_service.monthly_result(db, org_id, months=months)
     return [MonthlyResultItem(**row) for row in rows]
@@ -467,12 +449,11 @@ async def create_production_order(
 ) -> ProductionOrderRead:
     """Create a DRAFT production order.
 
-    respects ``create_on_shortage_strategy`` —
-    - ALLOW: always creates.
-    - WARN (the default): returns 422 with shortage list unless
+    ``create_on_shortage_strategy`` decides what a shortage does:
+    - ALLOW: the order is created.
+    - WARN (the default): 422 with the shortage list unless
       ``confirm_shortage=true``.
-    - BLOCK: returns 422 with shortage list, DRAFT never created —
-      ``confirm_shortage`` does not lift it.
+    - BLOCK: 422 with the shortage list, whatever ``confirm_shortage`` says.
     """
     try:
         order = await production_service.create_order(db, org_id, data, current_user)
@@ -492,7 +473,7 @@ async def create_production_order(
 @map_service_errors
 async def record_made_production(
     data: ProductionMadeCreate,
-    # The run opens a core Item for its output, like completing one does.
+    # The run opens a core Item for its output, as completing one does.
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
@@ -500,17 +481,17 @@ async def record_made_production(
 ) -> ProductionOrderRead:
     """Record a run that already happened: created and completed in one step.
 
-    ``planned_qty`` is what came out, in the product's unit. An ingredient
-    the records hold too little of does not refuse the run: what they hold
-    is consumed, the rest is the line's ``shortfall_qty``, and the
-    ingredient is put up for a count in To do. Returns 422
-    ``insufficient_stock`` only for a line whose measure cannot be compared
-    with its stock, and ``empty_bom`` for a recipe with no ingredients.
+    ``planned_qty`` is what came out, in the product's unit. An ingredient the
+    records hold too little of does not refuse the run: what they hold is
+    consumed, the rest is the line's ``shortfall_qty``, and the ingredient is
+    put up for a count in To do. 422 ``insufficient_stock`` only for a line
+    whose measure cannot be compared with its stock, and ``empty_bom`` for a
+    recipe with no ingredients.
     """
     try:
         order = await production_service.record_made(db, org_id, data, current_user)
     except InsufficientStockError as exc:
-        # The shape completion's refusal carries, so the same dialog reads it.
+        # The same shape as completion's refusal, so the same dialog reads it.
         raise _shortage_refusal(
             'insufficient_stock',
             exc,
@@ -539,8 +520,7 @@ async def preview_production(
 ) -> ProductionPreviewResponse:
     """Dry-run: cost breakdown, shortages and cost per unit, touching no stock.
 
-    No consume, no output item, no stock movement — what the person sees
-    before saving a run as made or as planned.
+    No consume, no output item, no stock movement.
     """
     preview = await production_service.preview_production(db, org_id, data)
     preview.shelf_life_days = await output_batch.get_shelf_life_async(
@@ -578,8 +558,7 @@ async def add_shortages_to_shopping_list(
 async def complete_production_order(
     order_id: UUID,
     data: ProductionOrderComplete = ProductionOrderComplete(),
-    # Completing a run opens a core Item for the output — items work, the
-    # same door the equipment import asks beside its own permission.
+    # Completing opens a core Item for the output, so it needs that permission.
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
@@ -587,14 +566,10 @@ async def complete_production_order(
 ) -> ProductionOrderRead:
     """Complete a DRAFT order: consume inputs, produce output, record costs.
 
-    Optional body ``{actual_qty}``: real output quantity.
-    Defaults to ``planned_qty`` when omitted.
-
-    returns 422 with an actionable shortage list when ingredients
-    are insufficient (instead of a bare 500).
-
-    Returns 422 ``empty_bom`` when the recipe lists no ingredients — such a run
-    would produce the output against zero consumption.
+    ``actual_qty`` is the real output, ``planned_qty`` when omitted. Returns 422
+    with the shortage list when ingredients are insufficient, and 422
+    ``empty_bom`` when the recipe lists none: such a run would produce the
+    output against zero consumption.
     """
     try:
         order = await production_service.complete_production(
@@ -613,9 +588,8 @@ async def complete_production_order(
         raise _shortage_refusal(
             'insufficient_stock',
             exc,
-            # Was the run born over stock? The dialog distinguishes
-            # "never enough" from "ran out since the draft was created"
-            # instead of guessing which theft happened.
+            # Lets the dialog tell "never enough" from "ran out since the draft
+            # was created".
             short_at_create=exc.short_at_create,
         ) from exc
     except EmptyBillOfMaterialsError as exc:
@@ -627,7 +601,7 @@ async def complete_production_order(
 async def _read_after(
     db: AsyncSession, org_id: UUID, order: ProductionOrder
 ) -> ProductionOrderRead:
-    """The run as the page reads it after a step moved it — lines and names too."""
+    """The run as its page reads it after a step moved it, lines and names too."""
     await db.refresh(order)
     lines = await production_service.list_lines(db, org_id, order.id)
     await _attach_child_names(db, org_id, lines)
@@ -651,9 +625,9 @@ async def start_production_order(
 ) -> ProductionOrderRead:
     """Start a DRAFT order: take its ingredients now, finish it later.
 
-    The run reads ``IN_PROGRESS`` until it is finished, in portions or at
-    once. Refuses like completion does — 422 with the shortage list when
-    the ingredients are not there, ``empty_bom`` for a recipe with no lines.
+    The run reads ``IN_PROGRESS`` until it is finished, in portions or at once.
+    Refuses as completion does: 422 with the shortage list when the ingredients
+    are not there, ``empty_bom`` for a recipe with no lines.
     """
     try:
         order = await production_service.start_production(
@@ -719,9 +693,9 @@ async def finish_production_order(
 ) -> ProductionOrderRead:
     """Finish an in-progress order: the rest of its output, its final cost.
 
-    ``actual_qty`` is what the whole run made, portions included. ``used``
-    says what ingredients really used where it differs from what the start
-    took; 422 ``insufficient_stock`` when the records lack the extra.
+    ``actual_qty`` is what the whole run made, portions included. ``used`` is
+    what ingredients really used where it differs from what the start took; 422
+    ``insufficient_stock`` when the records lack the extra.
     """
     try:
         order = await production_service.finish_production(
@@ -764,8 +738,7 @@ async def tick_production_step(
     '/orders/{order_id}/cancel',
     response_model=ProductionOrderRead,
     # The person running the batch executes it; taking a run back is the
-    # manager's call, the same split the warehouse module draws between
-    # executing a document and cancelling it.
+    # manager's call, as with executing and cancelling a warehouse document.
     dependencies=[require_permission('maker:manage')],
 )
 @map_service_errors
@@ -776,8 +749,8 @@ async def cancel_production_order(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> ProductionOrderRead:
-    # A run in progress gives its ingredients back to their records, as
-    # starting it took them: items work, beside the manager's call.
+    # Cancelling a run in progress puts its ingredients back on their records,
+    # which is items work.
     existing = await production_service.get_order(db, org_id, order_id)
     if (
         existing is not None
@@ -797,15 +770,14 @@ async def cancel_production_order(
 @router.post(
     '/orders/{order_id}/reverse',
     response_model=ProductionOrderRead,
-    # Taking a completed run back moves stock the run already posted: the
-    # manager's call, as cancelling a draft is.
+    # The reversal moves stock the run already posted: the manager's call.
     dependencies=[require_permission('maker:manage')],
 )
 @map_service_errors
 async def reverse_production_order(
     order_id: UUID,
-    # The reversal writes core Items — the output's record and, for an
-    # ingredient whose record is gone, a new one — so items work too.
+    # The reversal writes core Items: the output's record and, for an ingredient
+    # whose record is gone, a new one.
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
@@ -813,10 +785,10 @@ async def reverse_production_order(
 ) -> ProductionOrderRead:
     """Take a completed run back: ingredients return, the output leaves.
 
-    The run stays as it was, marked REVERSED; the movements of the way back
-    name it, beside the ones of the way in. Refused (400) for a run that is
-    not completed and for one whose output has been used or taken off stock;
-    moving it to another location does not refuse the undo.
+    The run stays as it was, marked REVERSED, and the movements of the way back
+    name it too. Refused (400) for a run that is not completed and for one whose
+    output has been used or taken off stock; output moved to another location
+    can still be undone.
     """
     order = await production_reversal.reverse_production(
         db, org_id, order_id, current_user
@@ -839,7 +811,6 @@ async def get_production_order(
     if order is None:
         raise NotFoundException('production_order', get_current_lang())
     lines = await production_service.list_lines(db, org_id, order_id)
-    # Resolve display names (FE renders names, not raw UUIDs).
     await _attach_child_names(db, org_id, lines)
     await _attach_source_location_names(db, org_id, lines)
     produced_item_name: str | None = None
@@ -909,12 +880,10 @@ async def get_production_stock_moves(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> PaginatedResponse[ProductionStockMoveRead]:
-    """Return the stock moves attributed to this production order.
+    """The stock moves of this production order, with names for their identifiers.
 
-    Includes both ingredient consumption moves (from_location → None) and
-    the output receipt move (None → output_location), with the lot for
-    traceability. Products, lots and locations come back named, since a truncated
-    UUID identifies nothing to the person reading the table.
+    Ingredients go from a location to null, the output from null to its
+    location, each with its lot.
     """
     moves, total = await core_api.stock_moves.list_rows_for_org_async(
         db,

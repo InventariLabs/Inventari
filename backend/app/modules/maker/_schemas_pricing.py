@@ -14,10 +14,9 @@ from ._schemas_ingredient_run import IngredientRunInput
 class PricingRequest(BaseModel):
     """Compute sale price from cost + target margin for one template.
 
-    A run sized by its ingredients names them in ``from_ingredients``; the
-    price then rests on those quantities, not on the formula scaled to
-    ``produced_qty``. ``recipe_id`` picks the formula the run takes, and
-    ``output_location_id`` is where it would draw its sub-assemblies.
+    ``from_ingredients`` prices those quantities instead of the formula scaled
+    to ``produced_qty``. ``recipe_id`` picks the formula the run takes, and
+    ``output_location_id`` is where the run would draw its sub-assemblies.
     """
 
     template_id: UUID
@@ -56,11 +55,7 @@ class PricingResponse(BaseModel):
 
 
 class MarginResponse(BaseModel):
-    """Read default margin for a template.
-
-    ``is_default`` is ``True`` when the value comes from the system default,
-    not from a user-set ``meta_data['maker']['target_margin_pct']``.
-    """
+    """A template's target margin; ``is_default`` when nobody set one for it."""
 
     model_config = ConfigDict(from_attributes=True)
 

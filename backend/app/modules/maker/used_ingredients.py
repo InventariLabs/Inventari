@@ -1,19 +1,16 @@
 """What a run really used, where it differs from what the run takes.
 
-Closing a run lists every ingredient it takes — the formula's quantities, or
-what a run from ingredients was started with — and the person may change any
-of them: the cook who put 6 kg of tomatoes into a 5 kg formula says so, and
-6 kg is what leaves stock and what the run costs. Each line keeps the
-formula's standard for the planned run beside it, so the difference reads as
-a quantity effect.
+Closing a run lists every ingredient it takes, and the person may change any
+quantity; the stated one leaves stock and is what the run costs. The formula's
+standard stays beside it on the line, so the difference reads as a quantity
+effect.
 
-A difference is what the recipe's rule decides on (``consumption_rule``):
-``ALLOW`` takes it, ``WARN`` refuses it until the person confirmed the lines
-and amounts it names, ``BLOCK`` refuses it and names the lines.
+A difference goes by the recipe's ``consumption_rule``: ``ALLOW`` takes it,
+``WARN`` refuses it until the person confirmed the lines and amounts it names,
+``BLOCK`` refuses it and names the lines.
 
-Quantities are in each ingredient's stock unit — the unit the batch plan and
-the run's lines answer in — and are compared at the four places a line keeps,
-so the form's own figure sent back unchanged is no difference.
+Quantities are in each ingredient's stock unit and compared at the four places
+a line keeps, so the form's own figure sent back unchanged is no difference.
 """
 
 from __future__ import annotations
@@ -69,8 +66,8 @@ async def applied(
 ) -> Flat:
     """*flat* with each ingredient at what it really used.
 
-    The preview costs the run through the same adjustment the close applies,
-    so the figure shown before saving is the figure the run records.
+    The same adjustment the close applies, so a preview shows the cost the run
+    will record.
     """
     if not used:
         return flat
@@ -96,8 +93,8 @@ async def differences(
 ) -> list[Difference]:
     """The ingredients whose stated use differs from what the run takes.
 
-    *taken* is what the run takes of each ingredient. An ingredient it does
-    not take is refused by name: the run has no line to put it on.
+    An ingredient missing from *taken* is refused by name: the run has no line
+    to put it on.
     """
     found: list[Difference] = []
     for template_id, qty in used.items():
@@ -123,10 +120,9 @@ def shared_across(
 ) -> list[Decimal]:
     """*quantities* with *used* shared between them by *weights*.
 
-    The lines keep their places: each cumulative share but the last sits on
-    *stock*'s step and the last takes what is left, so lines that add up to
-    *taken* add up to *used* afterwards. Weights that add up to nothing share
-    *used* equally.
+    Each cumulative share but the last sits on *stock*'s step and the last
+    takes what is left, so the lines add up to *used* exactly. Weights that
+    add up to nothing share *used* equally.
     """
     if not quantities:
         return []
@@ -157,11 +153,10 @@ async def apply(
 ) -> tuple[Flat, list[Decimal]]:
     """*flat* with each differing ingredient's lines at what it really used.
 
-    An ingredient that filled several lines — a cut trimmed into two classes,
-    or a product standing in for another line's class — keeps those lines:
-    the amount used is shared between them as they took it, or as the formula
-    takes it when nothing was put in, so the split the person entered does
-    not disappear when they correct the amount used.
+    An ingredient that filled several lines (a cut trimmed into two classes)
+    keeps them: the amount used is shared as the lines took it, or as the
+    formula takes it when nothing was put in, so the split the person entered
+    does not disappear.
     """
     used = {each.template_id: each.used for each in found}
     if not used:

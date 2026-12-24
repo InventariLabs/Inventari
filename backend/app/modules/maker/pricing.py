@@ -1,15 +1,11 @@
-"""Pricing service — compute suggested sale price from cost + target margin.
-
-Pricing model: **gross margin**, food-industry standard.
+"""Pricing: a suggested sale price from cost and a target gross margin.
 
     sale_price_per_unit = cost_per_unit / (1 - margin/100)
     margin              = (sale - cost) / sale
 
-Stored persistently as ``meta_data['maker']['target_margin_pct']`` on
-``ProductTemplate`` (no schema column — per AGENTS.md §4 domain-neutrality).
-
-Per compute is stateless (no DB writes besides the optional margin set).
-Caller persists transaction.
+The margin is kept in ``ProductTemplate.meta_data['maker']['target_margin_pct']``,
+not in a column, because Core stays domain-neutral. The caller owns the
+transaction.
 """
 
 from __future__ import annotations
@@ -46,9 +42,8 @@ DEFAULT_MARGIN_PCT = Decimal('30')
 class PricingOutcome:
     """A price, and enough context to know whether it means anything.
 
-    A suggested price of zero is a fact when the ingredients are free
-    and a void when there are no ingredients; the counts let the caller
-    say which one it is looking at.
+    A price of zero is a fact when the ingredients are free and a void when
+    there are none; the counts tell which.
     """
 
     total_cost: Decimal
@@ -59,8 +54,7 @@ class PricingOutcome:
     unit_sale_price: Decimal
     ingredient_count: int
     unrated_ingredient_count: int
-    # Which formula the price is about — the same two zero truths the cost
-    # breakdown names: no formula at all, or a formula nobody filled.
+    # Tells a product with no formula from a formula with no lines.
     recipe_state: str
     recipe_id: UUID | None
 
@@ -76,8 +70,8 @@ def compute_sale_price(
     >>> compute_sale_price(Decimal('0.0018'), Decimal('30'))
     Decimal('0.0026')
 
-    A cost finer than the currency's smallest place makes a price finer
-    too: two places would read 0.0026 as 0.00, free to sell.
+    A cost finer than the currency's smallest place makes a price finer too:
+    at two places 0.0026 would read as 0.00, free to sell.
     """
     if target_margin_pct < 0:
         raise ServiceRejectionError('margin_negative')
@@ -86,11 +80,8 @@ def compute_sale_price(
 
     margin = target_margin_pct / Decimal('100')
     gross = unit_cost if margin == 0 else unit_cost / (Decimal('1') - margin)
-    # A cost below a grosz is a rate, and so is the price built on it: a
-    # product kept in grams can cost 0.0018 a gram, whose 30% price 0.0026
-    # the currency's two places read as 0.00. A cost already charged in
-    # whole grosze keeps the two places a price is charged in, so a batch
-    # costing 26.4962 a unit answers 37.85, not 37.8517.
+    # A cost below 0.01 is a rate (a product kept in grams), and so is its
+    # price. A larger one gets the two places a price is charged in.
     places = 4 if Decimal('0') < unit_cost < Decimal('0.01') else 2
     return quantise(gross, places)
 
@@ -134,16 +125,13 @@ async def compute_pricing(
 ) -> PricingOutcome:
     """Compute unit cost and sale price for a planned production.
 
-    *from_ingredients* is a run sized by what goes into it: the price rests
-    on those quantities, the way the form's preview does, not on the formula
-    scaled to *produced_qty*. *recipe_id* names the formula the run takes;
-    without it the product's default answers.
+    *from_ingredients* is a run sized by what goes into it: the price rests on
+    those quantities, as the form's preview does, not on the formula scaled to
+    *produced_qty*. Without *recipe_id* the product's default formula answers.
 
-    Will raise ``LookupError`` if the template cannot be found in the org, or
-    ``ValueError`` if the margin is invalid (>= 100%). Unit cost computation
-    may return zero when no rated ingredients exist (per ``cost_rollup``
-    contract) — ``ingredient_count`` says whether that zero came from an
-    empty formula or from one nobody has priced.
+    A product the organization does not have, and a margin of 100% or more, are
+    refused. A unit cost of zero may mean an empty formula or one nobody has
+    priced; ``ingredient_count`` tells which.
     """
     template = await core_api.product_templates.get_async(
         db, organization_id, template_id
@@ -163,10 +151,6 @@ async def compute_pricing(
             output_location_id=output_location_id,
         )
 
-    # The price is computed on the default formula; a product without one
-    # and a formula with no lines both answer zero ingredients, and the
-    # reader is sent to create the first and to fill the second — so the
-    # outcome says which one it is (same vocabulary as the breakdown).
     recipe = (
         await production_service.recipe_of(db, organization_id, template_id, recipe_id)
         if recipe_id is not None
@@ -181,9 +165,8 @@ async def compute_pricing(
         recipe_id=recipe.id if recipe is not None else None,
     )
 
-    # What the quantity costs to make is its ingredients, the formula's
-    # fixed lines and its labour — the cost the recipe page and the run
-    # quote, so a price built on it never sits below what the run costs.
+    # As on the recipe page and the run, so a price built on this cost never
+    # sits below what the run costs.
     fixed_cost, labour_cost = (
         await cost_rollup.overheads_for_qty(db, organization_id, recipe, produced_qty)
         if recipe is not None
@@ -197,11 +180,9 @@ async def compute_pricing(
         unit_cost = Decimal('0')
         exact_unit_cost = Decimal('0')
     else:
-        # The shown cost adds its rounded parts, and the unit cost divides
-        # that same total: the price calculator, the preview and the recipe
-        # tab quote one figure. The shown rate keeps four places, as a
-        # stored rate has: a product kept in grams can cost 0.0007 a gram,
-        # which two places read as free.
+        # The unit cost divides the total of rounded parts, so the calculator,
+        # the preview and the recipe tab quote one figure. Four places, as a
+        # stored rate has: a gram can cost 0.0007.
         exact_unit_cost = total_cost / produced_qty
         unit_cost = quantise(exact_unit_cost, 4)
 
@@ -212,8 +193,6 @@ async def compute_pricing(
     )
 
     return PricingOutcome(
-        # The parts and the total are amounts of money in grosze; the unit
-        # cost and the suggested price are derived from that total.
         total_cost=total_cost,
         ingredients_cost=rollup.total,
         fixed_cost=fixed_cost,
@@ -240,9 +219,8 @@ async def _price_the_stated_run(
 ) -> PricingOutcome:
     """Price the quantities put into a run, as the form's preview costs them.
 
-    The run's output is the estimate those quantities give; its formula is
-    the stated lines. The overheads follow the batches put in, exactly as
-    ``preview_production`` reads them, so the two figures agree.
+    Overheads follow the batches put in, as in ``preview_production``, so the
+    two figures agree.
     """
     recipe = await production_service.recipe_of(
         db, organization_id, template_id, recipe_id
@@ -261,10 +239,9 @@ async def _price_the_stated_run(
         overheads_qty=plan.batches * recipe.batch_yield_qty,
         whole=True,
     )
-    # The breakdown divides its unrounded total over the run's own quantity;
-    # dividing its grosze-rounded total here again is how the calculator and
-    # the preview came to quote different unit costs. Rescale that rate when
-    # the form prices a different output.
+    # The breakdown divides its unrounded total; dividing its rounded total
+    # here would quote another unit cost than the preview. The rate is rescaled
+    # for when the form prices a different output.
     exact_unit_cost = (
         breakdown.unit_cost * breakdown.planned_qty / produced_qty
         if breakdown.unit_cost is not None
@@ -294,7 +271,7 @@ async def set_default_margin_pct(
 ) -> Decimal:
     """Persist ``target_margin_pct`` on the template's ``meta_data['maker']``.
 
-    Returns the persisted value (clamped to [0, 100) when invalid).
+    A negative margin is stored as 0; 100 or more is refused.
     """
     template = await core_api.product_templates.get_async(
         db, organization_id, template_id

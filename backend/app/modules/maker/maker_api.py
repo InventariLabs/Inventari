@@ -1,9 +1,8 @@
-"""Public Cross-Module API for the maker module.
+"""Public cross-module API of the maker module.
 
-Other modules (e.g. recipes → "make this recipe") can call these methods
-to query BOMs and cost without importing maker internals. All methods
-work when the maker module is disabled (they raise ``LookupError``/empty
-data) so consumer modules don't need to guard every call.
+Other modules query BOMs and costs and register their label rules and demand
+here, without importing maker internals. Nothing here raises because the module
+is disabled for the organization, so a caller needs no guard.
 """
 
 from __future__ import annotations
@@ -44,12 +43,7 @@ from .models import BoMLine, ProductionOrder, ProductionOrderLine, ProductionPor
 
 
 class MakerAPI:
-    """Single public entry point for cross-module consumption of maker data.
-
-    Mirrors the ``approvals_api`` / ``warehouse_api`` / ``purchase_orders_api``
-    pattern (AGENTS.md §Cross-Module API): one public API per module, no
-    internal model/service imports allowed in consumers.
-    """
+    """The one entry point other modules may import from maker."""
 
     async def list_bom_lines_async(
         self,
@@ -57,10 +51,9 @@ class MakerAPI:
         organization_id: UUID,
         template_id: UUID,
     ) -> list[BoMLine]:
-        """The BOM lines of ``template_id``'s default recipe (ingredients only).
+        """The lines of the product's default recipe, not of every variant.
 
-        The recipe a production run and a sub-assembly explode — not every
-        variant's lines in one list.
+        It is the recipe a production run and a sub-assembly explode.
         """
         return await bom_service.list_lines(db, organization_id, template_id)
 
@@ -71,10 +64,8 @@ class MakerAPI:
     ) -> list[UUID]:
         """Product templates in the organization that have at least one BOM line.
 
-        The product list uses it to offer "has a formula" as a filter rather
-        than only as a badge. Core cannot answer this — a formula is a maker
-        concept — and the list is virtualised, so the answer has to arrive as a
-        set of ids rather than row by row.
+        For the product list's "has a formula" filter. The list is virtualised,
+        so the answer has to arrive as a set of ids.
         """
         parents = await bom_service.list_parents(db, organization_id)
         return [template_id for template_id, _count in parents]
@@ -87,12 +78,9 @@ class MakerAPI:
     ) -> dict[UUID, Decimal]:
         """What the runs not yet finished will still make of each product.
 
-        A draft run and a started one put their output on the shelf as they
-        finish, so what they plan and have not put there yet is on its way: a
-        caller computing a shortage must not plan it a second time. A portion
-        already on the shelf is stock and is taken off; a cancelled, reversed
-        or completed run answers nothing. In the unit the run plans in, the
-        product's stock unit.
+        Counts draft and started runs, in the product's stock unit. A caller
+        computing a shortage must not plan this output a second time. A portion
+        already on the shelf is stock and is taken off.
         """
         planned: dict[UUID, Decimal] = {}
         for run in await self.planned_output_by_day_async(
@@ -111,12 +99,11 @@ class MakerAPI:
         organization_id: UUID,
         template_ids: list[UUID],
     ) -> list[IncomingSupplyDTO]:
-        """The runs not yet finished that make these products, by product and day.
+        """The draft and started runs that make these products, by product and day.
 
-        One entry per draft or started run: the day it is planned for (empty
-        when nobody gave one), what it plans to make and what of that already
-        stands on the shelf as portions. Undated runs come after the dated
-        ones of their product.
+        Each says what it plans and what of that already stands on the shelf as
+        portions; its day is empty when nobody gave one. Undated runs come after
+        the dated ones of their product.
         """
         if not template_ids:
             return []
@@ -135,8 +122,8 @@ class MakerAPI:
     ) -> list[IncomingSupplyDTO]:
         """What became of these runs, in any state.
 
-        For a module that counts on a run's output and heard it moved, was
-        cancelled or finished (``maker.batch_moved``, ``maker.batch_cancelled``,
+        For a module that counts on a run's output and heard it moved
+        (``maker.batch_moved``, ``maker.batch_cancelled``,
         ``maker.batch_finished``): a finished run states what it made as
         ``arrived``. A run that is not the organization's is absent.
         """
@@ -163,10 +150,9 @@ class MakerAPI:
     ) -> Decimal:
         """Whole cost of making ``qty`` units: ingredients, fixed costs and labour.
 
-        The same figure :meth:`compute_unit_cost_async` divides by the quantity,
-        so a unit cost times ``qty`` is this total. An ingredient with no rate
-        adds nothing (``get_breakdown_async`` lists it); zero when nothing is
-        rateable.
+        :meth:`compute_unit_cost_async` divides this figure by the quantity. An
+        ingredient with no rate adds nothing (``get_breakdown_async`` lists it);
+        zero when nothing is rateable.
         """
         breakdown = await cost_breakdown.compute_breakdown(
             db, organization_id, template_id, qty
@@ -210,17 +196,15 @@ class MakerAPI:
         organization_id: UUID,
         query: WorkItemQueryDTO,
     ) -> tuple[list[WorkItemDTO], int]:
-        """Draft production runs planned for ``query.date_to`` or earlier, and
-        every run that was started and is not finished.
+        """To do's provider for this module.
 
-        To do's provider for this module. A run with no planned day is not
-        work for any particular day and stays out. Oldest day first;
-        ``subject`` is the product to make and ``count`` the quantity
-        planned. When ``query.done_since`` is set, the runs recorded since
-        then come back as ``done`` with the quantity made.
+        Draft runs planned for ``query.date_to`` or earlier and every run in
+        progress, oldest day first; a run with no planned day is no particular
+        day's work and stays out. ``subject`` is the product to make and
+        ``count`` the quantity planned. With ``query.done_since`` set, the runs
+        completed since then come back as ``done`` with the quantity made.
 
-        After them, the counts the runs recorded after the fact asked for:
-        see ``_shortfall_counts``.
+        The counts of ``_shortfall_counts`` follow them.
         """
         from sqlalchemy import or_
 
@@ -229,8 +213,7 @@ class MakerAPI:
             ProductionOrder.production_date.is_not(None),
             ProductionOrder.production_date <= query.date_to,
         )
-        # A run that was started is work until it is finished, whatever day
-        # it was planned for.
+        # A started run is work until it is finished, whatever its day.
         wanted = or_(planned, ProductionOrder.status == 'IN_PROGRESS')
         if query.done_since is not None:
             wanted = or_(
@@ -309,8 +292,7 @@ class MakerAPI:
     ) -> ProductionOrder:
         """Execute a DRAFT production order (consume → produce → valuation).
 
-        ``actual_qty``: real output quantity. Defaults to
-        ``planned_qty`` when ``None``.
+        ``actual_qty`` is what really came out, ``planned_qty`` when None.
         """
         return await production_service.complete_production(
             db, organization_id, order_id, user, actual_qty=actual_qty
@@ -319,22 +301,19 @@ class MakerAPI:
     def register_label_rules(self, module: str, provider: LabelRulesProvider) -> None:
         """Say how your module's products are labelled.
 
-        *provider* receives the session, the organization and a made
-        product's template id, and answers a ``LabelRulesDTO`` — the order of
-        the ingredient list, the recipe lines left off it, the statements
-        added after it — or None for a product that is not yours. Production
-        composes the label with it everywhere a label is composed: the recipe
-        page, the printed label, ``label_text_async``. The provider is asked
-        only while *module* is enabled for the organization; registering the
-        same name again replaces it.
+        *provider* receives the session, the organization and a made product's
+        template id, and answers a ``LabelRulesDTO``, or None for a product that
+        is not yours. Its rules apply everywhere a label is composed. It is
+        asked only while *module* is enabled for the organization; registering
+        the same name again replaces it.
         """
         register_label_rules(module, provider)
 
     def register_demand_provider(self, module: str, provider: DemandProvider) -> None:
         """Tell production what *module* expects to be asked for on coming days.
 
-        The planning screen lists it beside the planned runs. The provider is asked
-        only while its module is enabled for the organization.
+        The planning screen lists it beside the planned runs. The provider is
+        asked only while *module* is enabled for the organization.
         """
         register_demand_provider(module, provider)
 
@@ -347,12 +326,11 @@ class MakerAPI:
     ) -> UUID:
         """Create a recipe with its ingredient lines; the id of the recipe.
 
-        The same service the recipe screen uses, so a line is refused on the
-        same grounds (a product that is not the organization's, a unit that
-        does not convert, an ingredient listed twice, a loop) and a refusal
-        leaves no recipe behind. The module's own fields in each
-        ``meta_data`` are kept under its name (:meth:`set_module_data_async`).
-        Flushes; the caller's transaction commits.
+        The recipe screen's own service: a line is refused on the same grounds
+        (a product that is not the organization's, a unit that does not convert,
+        an ingredient listed twice, a loop) and a refusal leaves no recipe
+        behind. Each ``meta_data`` is kept under its module's name
+        (:meth:`set_module_data_async`). Flushes; the caller commits.
         """
         created = await recipe_service.create_recipe(
             db,
@@ -399,14 +377,13 @@ class MakerAPI:
     ) -> UUID:
         """Create a batch (a draft production run); the id of the batch.
 
-        Sized by ``planned_qty`` of the product, or by ``base``: the recipe
-        is scaled so that ingredient is as much as stated and the other lines
-        follow (``ingredient_run.stated_from_base``). Checked as the screen
-        checks a draft, the organization's shortage strategy included: a
-        shortage the strategy warns about is raised as the screen's warning
-        unless ``confirm_shortage`` answers it. Starting and finishing the
-        batch stay production's — a module never posts stock itself.
-        Flushes; the caller's transaction commits.
+        Sized by ``planned_qty`` of the product, or by ``base``: the recipe is
+        scaled so that ingredient is as much as stated and the other lines
+        follow. Checked as the screen checks a draft: a shortage the
+        organization's strategy warns about is raised unless
+        ``confirm_shortage`` answers it. Starting and finishing the batch stay
+        production's, since a module never posts stock itself. Flushes; the
+        caller commits.
         """
         from_ingredients = None
         if batch.base is not None:
@@ -460,11 +437,9 @@ class MakerAPI:
     ) -> None:
         """Keep your module's own fields on a recipe, a recipe line or a batch.
 
-        *kind* is ``'recipe'``, ``'recipe_line'`` or ``'batch'``. The fields
-        are stored under *module* in the record's ``meta_data``, replacing
-        what the module kept there before; empty *values* remove the key.
-        Other modules' keys stay as they are, and production gains no table.
-        Flushes; the caller's transaction commits.
+        The fields are stored under *module* in the record's ``meta_data``,
+        replacing what the module kept there; empty *values* remove the key.
+        Other modules' keys stay as they are. Flushes; the caller commits.
         """
         await module_data.set_module_data_async(
             db, organization_id, kind, record_id, module, values
@@ -480,7 +455,7 @@ class MakerAPI:
     ) -> dict[str, object]:
         """What your module kept on the record; empty when it kept nothing.
 
-        The recipe, line and batch reads of the REST API carry every module's
+        The REST reads of a recipe, a line and a batch carry every module's
         fields in ``meta_data`` too.
         """
         return await module_data.get_module_data_async(
@@ -497,12 +472,11 @@ class MakerAPI:
     ) -> str | None:
         """A made product's ingredient list and allergens, as a label prints them.
 
-        Computed in *lang*, allergens in capitals, from the formula the runs
+        Composed in *lang*, allergens in capitals, from the formula the runs
         that filled the batch *lot_id* used, else from the product's default
         (``labelling.compose_for_label_async``). None for a product nobody
-        makes, for a batch two formulas filled, and while the module is off:
-        a label printed then carries no list rather than one computed from a
-        formula nobody is looking after.
+        makes, for a batch two formulas filled, and while the module is off,
+        when nobody looks after the formula.
         """
         if not await core_api.organizations.is_module_enabled_async(
             db, organization_id, 'maker'
@@ -578,13 +552,12 @@ async def _shortfall_counts(
 ) -> list[WorkItemDTO]:
     """A count for each ingredient a run recorded after the fact found short.
 
-    The run used goods the records did not hold, so the records are wrong
-    where the ingredient is kept: that location is due a count — the
-    location the line drew from, or the run's own output location when it
+    The run used goods the records did not hold, so the records are wrong where
+    the ingredient is kept, and that location is due a count: the one the line drew from, or the run's output location when it
     drew nothing. The task stands until a count of that location closes after
-    the run (then it is ``done``, returned only when asked for), and only
-    while the stock takes module is on: without it there is nowhere to count.
-    ``subject`` is the ingredient, ``number`` the run, ``count`` the shortfall.
+    the run (then it is ``done``, returned only when asked for), and only while
+    the stock takes module is on. ``subject`` is the ingredient, ``number`` the
+    run, ``count`` the shortfall.
     """
     from app.core.public_api import core_api
 

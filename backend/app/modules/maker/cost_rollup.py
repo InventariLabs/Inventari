@@ -22,19 +22,16 @@ from .models import MakerModuleSettings, MakerRecipe
 class CostRollup:
     """What a bill of materials costs, and what the total is made of.
 
-    A zero ``total`` answers two different questions — "the formula
-    lists nothing" and "it lists ingredients nobody has priced yet" —
-    and a caller that shows the figure to somebody has to tell them
-    apart. The counts travel with the sum so it does not have to guess.
+    A zero ``total`` can mean an empty formula or one nobody has priced; the
+    counts tell the two apart.
     """
 
     total: Decimal
     ingredient_count: int
     unrated_count: int
-    #: What priced each leaf of the explosion: the rate per stock unit and
-    #: whether the layers, a supplier or a typed price gave it. A caller
-    #: showing a line's price shows the one the total was added up with. An
-    #: ingredient exploded through its own recipe is not a leaf and has none.
+    #: What priced each leaf of the explosion, so a line shows the price its
+    #: total was added up with. An ingredient exploded through its own recipe
+    #: is not a leaf and has none.
     estimates: dict[UUID, UnitCostEstimate] = field(default_factory=dict)
 
 
@@ -45,16 +42,12 @@ async def compute_cost_rollup(
     qty: Decimal,
     recipe_id: UUID | None = None,
 ) -> CostRollup:
-    """Sum shared estimated stock-unit costs over the exploded BOM.
+    """Sum the estimated costs over the exploded BOM.
 
-    ``recipe_id`` picks a formula, the way ``cost_breakdown`` does. Without
-    one the template's default answers, which is the right question for a
-    catalogue estimate and the wrong one for a specific variant.
+    Without ``recipe_id`` the template's default formula answers, which is
+    wrong for a specific variant.
     """
-    # In the ingredients' own stock units, because the rates below are held
-    # per stock unit: a line reading 500 g against a rate per kilogram was
-    # multiplied as though it read 500 kg, so the preview and the run
-    # disagreed by the factor between the two units.
+    # The rates are per stock unit, so the quantities must be too.
     flat = await bom_service.explode_in_stock_units(
         db, organization_id, template_id, qty, recipe_id=recipe_id
     )
@@ -67,14 +60,7 @@ async def compute_cost_rollups_for_recipes(
     organization_id: UUID,
     requests: list[tuple[MakerRecipe, Decimal]],
 ) -> dict[UUID, CostRollup]:
-    """Batched :func:`compute_cost_rollup` for a page of recipes.
-
-    The per-recipe call pays the explosion, the unit catalogue, the
-    ingredient templates and the rates for one recipe at a time — a
-    catalogue of never-run recipes paid all of it per row and the page's
-    query count grew with the page. The batch shares every lookup across
-    the page; the arithmetic stays per recipe.
-    """
+    """:func:`compute_cost_rollup` for a page of recipes, sharing every lookup."""
     exploded = await bom_service.explode_recipes_in_stock_units(
         db, organization_id, requests
     )
@@ -114,10 +100,7 @@ def _rollup_from_flat(
 
 
 def process_minutes(recipe: MakerRecipe) -> Decimal:
-    """How long the formula's steps take, in minutes.
-
-    A step saved before steps carried durations has no time and adds none.
-    """
+    """How long the formula's steps take, in minutes; an untimed step adds none."""
     total = Decimal('0')
     for step in recipe.process_steps or []:
         if not isinstance(step, dict):
@@ -131,9 +114,8 @@ def process_minutes(recipe: MakerRecipe) -> Decimal:
 def labour_cost_per_batch(recipe: MakerRecipe, hourly_rate: Decimal | None) -> Decimal:
     """The batch's own labour: its steps' time at the organization's rate.
 
-    Zero is a real answer — nobody timed the steps, or nobody named a rate.
-    The caller shows the line only when it is above zero, so an untimed
-    formula does not claim its labour was free.
+    Zero means untimed steps or no rate, not free labour, so the caller shows
+    the line only above zero.
     """
     if hourly_rate is None or hourly_rate <= 0:
         return Decimal('0')
@@ -156,18 +138,16 @@ async def overheads_for_qty(
 ) -> tuple[Decimal, Decimal]:
     """Fixed cost and labour of making ``qty`` units: ``(fixed, labour)``.
 
-    Both scale with the batches the quantity amounts to, the way a run
-    records them. Every figure that says what a quantity costs — the
-    preview, the cost estimate, the price calculator — adds these two to
-    the ingredients, so they all agree with the recipe page. Returned
-    before rounding so each caller rounds the part it prints into its total.
+    Both scale with the batches the quantity amounts to (amount of one batch
+    times batches), the way a run records them. Every figure that says what a quantity costs adds these to the
+    ingredients, so they all agree with the recipe page. Unrounded: each
+    caller rounds the part it prints into its total.
     """
     if recipe.batch_yield_qty <= 0:
         return Decimal('0.00'), Decimal('0.00')
 
     batches = qty / recipe.batch_yield_qty
-    # A plain read of the rate: no settings row yet means no rate, and
-    # nothing is created for a figure that only looks.
+    # A plain read: no settings row means no rate, and reading creates none.
     hourly_rate = await db.scalar(
         select(MakerModuleSettings.labor_hourly_rate).where(
             MakerModuleSettings.organization_id == organization_id

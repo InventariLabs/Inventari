@@ -55,10 +55,9 @@ async def get_combined_needs(
 ) -> NeedsRead:
     """What the planned runs of a period (or one run) need, in one list.
 
-    Per ingredient: what is needed, what is in stock once the runs planned
-    before the period have taken theirs, what open purchase orders still
-    expect (with their dates) and what is still missing. ``on_order`` is null
-    while purchasing is off.
+    ``in_stock`` is what is left after the runs planned before the period.
+    ``on_order`` is what open purchase orders still expect, null while
+    purchasing is off.
     """
     view = await planning_needs.needs_for(
         db, org_id, date_from=date_from, date_to=date_to, order_id=order_id
@@ -118,9 +117,8 @@ async def order_missing(
     """Order what is missing: a draft purchase order per supplier.
 
     Each ingredient goes to the supplier with the lowest price, in that
-    supplier's unit. Ingredients nobody offers go to the shopping list;
-    ingredients with a recipe of their own come back as ``to_make`` — they are
-    planned as runs, not bought.
+    supplier's unit; one nobody offers goes to the shopping list. An
+    ingredient with a recipe of its own comes back in ``to_make`` instead.
     """
     done = await planning_needs.order_missing(
         db,

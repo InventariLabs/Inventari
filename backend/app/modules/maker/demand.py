@@ -1,8 +1,8 @@
 """Demand other modules tell production about before any order says so.
 
-A standing order, say, asks for the same goods every week: production plans ahead for
-the coming days although no order stands for them yet. A module registers what it knows
-here, and the planning screen lists it beside the planned runs.
+A standing order asks for the same goods every week, so production plans for the
+coming days before an order stands for them. A module registers what it knows here,
+and the planning screen lists it beside the planned runs.
 """
 
 from __future__ import annotations
