@@ -1,8 +1,7 @@
 """Domain events published by the recipes module.
 
-Canonical home of the ``recipe.*`` events. Cross-module subscribers should use
-the plain string values (event names are contracts; importing another module's
-code is not allowed).
+Subscribers in other modules use the plain string values: event names are the
+contract, and importing another module's code is not allowed.
 """
 
 from enum import StrEnum

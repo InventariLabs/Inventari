@@ -1,4 +1,4 @@
-"""Async recipe suggestions for meal plans (split from _meal_plan)."""
+"""Async recipe suggestions for meal plans."""
 
 from __future__ import annotations
 
@@ -48,12 +48,8 @@ def _expiry_urgency_score(
 ) -> float:
     """Score the recipe by the soonest expiry among the stock backing it.
 
-    ``best_item`` is the FEFO winner of whatever the ingredient resolved
-    to, so availability has already found the very item this score is
-    about — a separate template-keyed query could only ever see hard links,
-    and for an ingredient without one it returned 0.0. On real data that
-    was every ingredient, so every recipe scored zero and the 0.3 hard
-    filter below then emptied the whole suggestion list.
+    Reads ``best_item``, the FEFO winner of whatever the ingredient resolved to; a
+    query keyed on the product link would score every ingredient without one as 0.
     """
     scores: list[float] = []
     for ingredient in availability.ingredients:

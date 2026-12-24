@@ -6988,13 +6988,13 @@ export interface paths {
         };
         /**
          * List Ingredient Defaults
-         * @description List ingredient nutrition defaults (system + org overrides).
+         * @description List nutrition defaults: the system's and the organization's own.
          */
         get: operations["list_ingredient_defaults_api_v1_recipes_ingredient_defaults_get"];
         put?: never;
         /**
          * Create Ingredient Default
-         * @description Create or update an org-level nutrition override.
+         * @description Create or update the organization's own nutrition values for an ingredient.
          */
         post: operations["create_ingredient_default_api_v1_recipes_ingredient_defaults_post"];
         delete?: never;
@@ -7075,7 +7075,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Ingredient Default
-         * @description Delete an org override. Cannot delete system defaults.
+         * @description Delete the organization's own values. System defaults cannot be deleted.
          */
         delete: operations["delete_ingredient_default_api_v1_recipes_ingredient_defaults__default_id__delete"];
         options?: never;
@@ -7322,8 +7322,8 @@ export interface paths {
          * Add From Recipes To Shopping List
          * @description Add what several recipes still need to one shopping list.
          *
-         *     Same stock check and merge as the single-recipe button; goods two
-         *     recipes share are bought once.
+         *     Checks stock and merges like the single-recipe endpoint; goods two recipes
+         *     share are bought once.
          */
         post: operations["add_from_recipes_to_shopping_list_api_v1_recipes_shopping_list_add_from_recipes_post"];
         delete?: never;
@@ -7604,17 +7604,10 @@ export interface paths {
         put?: never;
         /**
          * Link Ingredient Template
-         * @description Link a recipe ingredient to a ProductTemplate.
+         * @description Link a recipe ingredient to a product.
          *
-         *     Availability, cost and picking only work for ingredients with a
-         *     template — this endpoint lets the user fix that from the recipe
-         *     detail view without editing the whole recipe.
-         *
-         *     Deliberately not gated on an active picking session. The gate in
-         *     ``update_recipe`` guards against the ingredient *list* changing under
-         *     a running session; naming the product an ingredient already stands
-         *     for changes nothing the session counted, and the sheet re-reads the
-         *     session afterwards.
+         *     Availability, cost and picking work best for linked ingredients. Allowed while
+         *     a picking session is open: the link changes nothing the session counted.
          */
         post: operations["link_ingredient_template_api_v1_recipes__recipe_id__ingredients__ingredient_id__link_template_post"];
         delete?: never;
@@ -7666,11 +7659,9 @@ export interface paths {
         };
         /**
          * Read Picking Endpoint
-         * @description Re-read an active session with the shelf resolved again.
+         * @description Read an active session again, with the current stock.
          *
-         *     The sheet asks for this after linking an ingredient mid-session, so
-         *     a correction made at the shelf costs a round trip instead of the
-         *     whole session.
+         *     Use it after linking an ingredient mid-session: the session carries on.
          */
         get: operations["read_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__get"];
         put?: never;
@@ -7712,10 +7703,9 @@ export interface paths {
          * Put Leftovers Away Endpoint
          * @description Put what is left of a finished cook into stock as the dish's product.
          *
-         *     The record is dated by the product's shelf life unless a date is sent,
-         *     and costs the share of the ingredients its portions are. The recipe
-         *     remembers the product. ``Idempotency-Key`` names the request: sent
-         *     again after a lost answer, it puts nothing away twice.
+         *     The record is dated by the product's shelf life unless a date is sent, and
+         *     costs its portions' share of the ingredients. The recipe remembers the
+         *     product. A repeated ``Idempotency-Key`` puts nothing away twice.
          */
         post: operations["put_leftovers_away_endpoint_api_v1_recipes__recipe_id__picking__session_id__leftovers_post"];
         delete?: never;
@@ -7735,10 +7725,10 @@ export interface paths {
         put?: never;
         /**
          * Scan Picking Endpoint
-         * @description Take what one scan, or one tap on the checklist, names.
+         * @description Pick what one scan, or one tap on the checklist, names.
          *
-         *     ``Idempotency-Key`` names the scan: sent again after a lost answer, it
-         *     is answered with the first answer instead of being picked again.
+         *     A repeated ``Idempotency-Key`` gets the first answer back and picks nothing
+         *     again.
          */
         post: operations["scan_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__scan_post"];
         delete?: never;
@@ -7773,7 +7763,7 @@ export interface paths {
         };
         /**
          * List Recipe Planned Meals Endpoint
-         * @description The plan meals that hold this recipe, which deleting it would empty.
+         * @description The planned meals that hold this recipe; deleting it would empty them.
          */
         get: operations["list_recipe_planned_meals_endpoint_api_v1_recipes__recipe_id__planned_get"];
         put?: never;
@@ -13463,7 +13453,7 @@ export interface components {
         };
         /**
          * AddFromRecipesRequest
-         * @description Several recipes onto one list — the shopping list's own entry point.
+         * @description Add the ingredients of several recipes to one shopping list.
          */
         AddFromRecipesRequest: {
             /** Recipe Ids */
@@ -19578,8 +19568,10 @@ export interface components {
         };
         /**
          * ImportDefaultsResult
-         * @description What an import did, row by row: a new ingredient, an override founded
-         *     over a system row, an existing override changed, or nothing.
+         * @description What an import did, counted by row.
+         *
+         *     ``created`` is a new ingredient, ``overridden`` a new value over a system one,
+         *     ``updated`` a changed value of the organization's own.
          */
         ImportDefaultsResult: {
             /** Created */
@@ -19909,15 +19901,10 @@ export interface components {
         };
         /**
          * IngredientDefaultCreate
-         * @description A row the form or the import writes.
+         * @description An ingredient's nutrition values, entered in the form or imported.
          *
-         *     The same schema validates both doors. The name is what the row is keyed
-         *     by, and the column holds 255 characters: a blank name normalizes to ''
-         *     and matches every other nameless row, while a longer one fails the
-         *     INSERT, as does a language code over 5 characters. A nutrition value is
-         *     never negative. Refusing all of this here keeps the write away from the
-         *     database. The response schema stays permissive, because rows written
-         *     before these rules still have to be listed.
+         *     The name is the key: it cannot be blank and holds up to 255 characters. Nutrition
+         *     values are never negative.
          */
         IngredientDefaultCreate: {
             /** Name */
@@ -30676,7 +30663,7 @@ export interface components {
         };
         /**
          * RecipeList
-         * @description Recipe in list view — lightweight, with availability badge.
+         * @description A recipe in list view, with its availability.
          */
         RecipeList: {
             /**
@@ -30770,7 +30757,7 @@ export interface components {
         };
         /**
          * RecipePlannedMeal
-         * @description One meal of one plan that holds a recipe — what deleting it would empty.
+         * @description One planned meal that uses the recipe and would go with it if deleted.
          */
         RecipePlannedMeal: {
             /**
@@ -30978,13 +30965,10 @@ export interface components {
         };
         /**
          * RecordCookingRequest
-         * @description A step-by-step cook opens no picking session — nothing came off the
-         *     shelf. Recording it is what gives the cook its own entry (its own date
-         *     and servings) instead of lending the rating to whatever closed last.
+         * @description Record a step-by-step cook, which takes nothing from stock.
          *
-         *     ``session_id`` is how a cook says it is not a new one: the step-by-step
-         *     screen opened after a picking run for the same dinner continues that
-         *     session instead of writing a second entry for one meal.
+         *     It gets its own history entry. Pass ``session_id`` to continue the picking session
+         *     of the same meal instead of writing a second entry.
          */
         RecordCookingRequest: {
             /** Servings */
@@ -32407,11 +32391,10 @@ export interface components {
         };
         /**
          * ShoppingListGenerationResult
-         * @description The result of generating a shopping list from a meal plan.
+         * @description The shopping list generated from a meal plan, and the counts behind it.
          *
-         *     The outcome of an action: the list that was written and the counts that
-         *     explain it, with ``items`` the lines it just received. Not a collection
-         *     a client pages — the list itself is read from the shopping-list endpoints.
+         *     ``items`` holds only the lines this run wrote; read the whole list from the
+         *     shopping-list endpoints.
          */
         ShoppingListGenerationResult: {
             /**
@@ -34849,12 +34832,7 @@ export interface components {
         };
         /**
          * TagColorRequest
-         * @description A tag's colour, or ``null`` for no colour at all.
-         *
-         *     ``null`` is a value here, not a missing field: the tag manager has offered
-         *     a "clear colour" button since it was written, and with ``color: str`` the
-         *     only reply that button could ever get was a 422. The column has always
-         *     been nullable — it was the API that refused.
+         * @description A tag's colour, or ``null`` to clear it.
          */
         TagColorRequest: {
             /** Color */
@@ -35225,19 +35203,14 @@ export interface components {
             is_system: boolean;
             /**
              * Source Unit Symbol
-             * @description The catalogue symbol this row's unit is, whatever spelling it holds.
-             *
-             *     Rows seeded before the source unit was folded onto the catalogue
-             *     symbol still say "tablespoon"; a recipe line's picker stores "tbsp".
-             *     The client matches the two on this field, so the seeded table and an
-             *     organization's own row offer the same unit without a migration of
-             *     every row ever typed.
+             * @description The catalogue symbol of the row's unit, whatever spelling it is stored in
+             *     ("tablespoon" gives "tbsp"). Match a recipe line's unit on this field.
              */
             readonly source_unit_symbol: string;
         };
         /**
          * UnitConversionUpdate
-         * @description An edit holds the create's rules for every value it sends.
+         * @description Every value sent follows the same rules as on create.
          */
         UnitConversionUpdate: {
             /** Ingredient Key */
@@ -35257,8 +35230,7 @@ export interface components {
          * UnitMismatch
          * @description Both readings, when the recipe's measure and the shelf's cannot meet.
          *
-         *     Handed over instead of a consumed quantity: with nothing recording how
-         *     the two units relate, any number picking took would be invented.
+         *     Nothing records how the two units relate, so nothing is picked.
          */
         UnitMismatch: {
             /** Required Quantity */

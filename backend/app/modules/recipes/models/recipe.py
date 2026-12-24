@@ -48,17 +48,16 @@ class Recipe(Base):
     instructions: Mapped[str | None] = mapped_column(Text)  # Markdown
     servings: Mapped[int] = mapped_column(Integer, default=1)
     prep_time_minutes: Mapped[int | None] = mapped_column(Integer)
-    #: The cover picture's reference, never its address: the org-scoped storage
-    #: key the upload wrote (``<org>/recipes/<recipe_id>/cover.<digest>.<ext>``) or a
-    #: foreign ``http(s)`` address for a picture kept from an import.
-    #: ``image_url`` below builds the address a reader is given; the column
-    #: keeps its historical name.
+    #: The cover picture's reference, never its address: the storage key the upload
+    #: wrote (``<org>/recipes/<recipe_id>/cover.<digest>.<ext>``) or a foreign
+    #: ``http(s)`` address kept from an import. ``image_url`` below builds the address
+    #: a reader is given.
     image_key: Mapped[str | None] = mapped_column('image_url', Text)
     source_url: Mapped[str | None] = mapped_column(Text)  # original import URL
     tags: Mapped[list[Any] | None] = mapped_column(JSONB)
     is_favorite: Mapped[bool] = mapped_column(default=False, index=True)
-    #: The product this dish's leftovers are put into stock as: named the
-    #: first time somebody puts some away, and proposed from then on.
+    #: The product this dish's leftovers are put into stock as: set the first time
+    #: some are put away, proposed from then on.
     dish_template_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('product_templates.id', ondelete='SET NULL'), index=True
     )
@@ -90,8 +89,7 @@ class Recipe(Base):
 
     @property
     def ingredients_linked(self) -> int:
-        """Ingredients linked to a product template — the discriminator the
-        recipe list empty state needs."""
+        """Ingredients linked to a product; the recipe list's empty state reads it."""
         return sum(1 for i in self.ingredients if i.template_id is not None)
 
     @hybrid_property
@@ -135,9 +133,8 @@ class RecipeIngredient(Base):
     )
     original_unit_text: Mapped[str | None] = mapped_column(String(50), nullable=True)
     is_optional: Mapped[bool] = mapped_column(default=False)
-    #: The cook's own mark from the import review: the amount alone may say
-    #: "not a spice" and the mark overrules it. The card reads it beside the
-    #: amount when it folds the seasonings section.
+    #: The cook's own mark from the import review; it overrules what the amount alone
+    #: suggests when the card folds the seasonings.
     is_spice: Mapped[bool] = mapped_column(default=False)
     picking_skip: Mapped[bool | None] = mapped_column(nullable=True, default=None)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
@@ -163,11 +160,9 @@ class RecipeIngredient(Base):
     def template_name(self) -> str | None:
         """The linked product's name, for a line whose name was typed over.
 
-        Cost and picking keep reading the linked product whatever the line is
-        called, so every answer that carries the line also carries the product
-        it will take from. Read from the loaded relationship only: a row just
-        built for an answer has no template loaded, and asking for it would
-        make serialization wait on the database.
+        Cost and picking read the linked product whatever the line is called. Read
+        from the loaded relationship only: touching an unloaded one would make
+        serialization query the database.
         """
         template = self.__dict__.get('template')
         return template.name if template is not None else None

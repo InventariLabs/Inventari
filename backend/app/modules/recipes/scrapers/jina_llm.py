@@ -1,16 +1,7 @@
-"""Jina Reader + LLM fallback scraper.
+"""Recipe scraper: the Jina Reader proxy (``https://r.jina.ai/``) turns a page into
+markdown, and an LLM extracts the recipe from it.
 
-Fetches any URL via the Jina Reader proxy (``https://r.jina.ai/``) which
-converts web pages to clean markdown, then sends the markdown to an LLM to
-extract the recipe structure.  This tier works for any page in any language
-and is used as a last resort when the other tiers fail.
-
-Two entry points:
-
-* :func:`scrape_with_jina_llm_async` — preferred. Resolves the LLM
-  through the Core AI registry (``recipes.text_parse`` purpose).
-* :func:`scrape_with_jina_llm` — legacy. Uses the ``llm_cfg`` dict
-  shape; new callers MUST use the async variant.
+Works for any page in any language.
 """
 
 from __future__ import annotations
@@ -43,13 +34,11 @@ _JINA_BASE_URL = 'https://r.jina.ai/'
 # Allows long navigation before the recipe while bounding untrusted responses.
 _JINA_MAX_BYTES = 1024 * 1024
 
-# A site's menus: six or more lines in a row that are a link and nothing
-# else, list marker and indentation allowed, blank lines between them too.
-# That is how the reader renders navigation, and on a recipe site it can fill
-# the whole prompt bound before the recipe begins — 56,000 characters of it
-# on one measured page. A recipe line usually carries more than a link
-# ("2 [eggs](…)", "[salt](…) to taste"), and the few that are only one —
-# salt, pepper, a herb — come in runs shorter than a menu's.
+# A site's menus: six or more lines in a row that are a link and nothing else, blank
+# lines allowed between them. On a recipe site navigation can fill the whole prompt
+# bound before the recipe begins (56,000 characters on one measured page). A recipe
+# line usually carries more than a link ("2 [eggs](…)"), and the few that do not come
+# in shorter runs.
 _BOILERPLATE_RE = re.compile(
     r'(?:^[ \t]*(?:[*+-][ \t]+)?\[[^\]\n]*\]\([^)\n]*\)[ \t]*(?:\n|\Z)(?:[ \t]*\n)*){6,}',
     re.MULTILINE,
@@ -76,8 +65,7 @@ Webpage content:
 
 Return ONLY valid JSON. No explanation."""
 
-# Output shape for structured output, matching the field names
-# :func:`_build_scraped_recipe` reads back.
+# The field names :func:`_build_scraped_recipe` reads back.
 _RECIPE_EXTRACTION_SCHEMA: dict[str, Any] = {
     'type': 'object',
     'properties': {
@@ -143,11 +131,6 @@ def _fetch_via_jina(url: str, jina_api_key: str | None = None) -> str:
     return content
 
 
-# ---------------------------------------------------------------------------
-# Keyword sets for heuristic section detection (multilingual)
-# ---------------------------------------------------------------------------
-
-
 async def scrape_with_jina_llm_async(
     db: AsyncSession,
     org_id: UUID,
@@ -156,18 +139,13 @@ async def scrape_with_jina_llm_async(
     jina_api_key: str | None = None,
     usage_ctx: UsageContext | None = None,
 ) -> ScrapedRecipe:
-    """Async, registry-backed variant of :func:`scrape_with_jina_llm`.
+    """Fetch a page through the Jina Reader and extract its recipe with the LLM bound
+    to ``recipes.text_parse``.
 
-    Steps:
-      1. fetch the page via the Jina Reader proxy on a worker thread —
-         the client is synchronous, and awaiting it here would stall
-         every request the worker is serving for up to its 30 s timeout
-      2. resolve the LLM through :func:`app.core.llm.registry`
-         (purpose ``recipes.text_parse``)
-      3. parse the LLM's JSON into a :class:`ScrapedRecipe`
-
-    Raises ``ValueError`` on any failure (network, LLM error, or no
-    ingredients found in the response).
+    The fetch runs on a worker thread: the client is synchronous, and calling it here
+    would stall every request the worker is serving for up to its 30 s timeout. A
+    failed fetch or extraction, or a page with no ingredients, raises
+    ``ServiceRejectionError``, which is a ``ValueError``.
     """
     markdown_content = await asyncio.to_thread(_fetch_via_jina, url, jina_api_key)
 
@@ -194,9 +172,8 @@ async def scrape_with_jina_llm_async(
         )
         data = extract_json(raw_content)
     except (LlmPurposeUnboundError, LlmProviderRefusalError):
-        # A configuration answer, not an unusable one — an unbound purpose
-        # or a provider refusing the key/budget/model travels on under its
-        # own name instead of an "LLM recipe extraction failed" prefix.
+        # A finished answer: an unbound purpose, or a provider refusing the key,
+        # budget or model, keeps its own error.
         raise
     except (
         httpx.HTTPError,
@@ -231,7 +208,7 @@ def _build_scraped_recipe(data: dict[str, Any]) -> ScrapedRecipe:
     if raw_servings:
         try:
             parsed = max(1, int(raw_servings))
-            # Sanity cap: >200 almost certainly means the LLM picked up a weight
+            # Sanity cap: above 200 the LLM has almost certainly read a weight.
             servings = parsed if parsed <= 200 else 1
         except (ValueError, TypeError):
             pass

@@ -71,12 +71,10 @@ async def _ingredient_to_checklist_item(
     *,
     quantity_picked: float = 0,
 ) -> PickingItemSchema:
-    """Convert a recipe ingredient to a picking checklist item with best-pick suggestion.
+    """Convert a recipe ingredient to a checklist item with its best pick.
 
-    Callers that build a whole checklist pass *uoms_by_id* so the unit table
-    is read once for the sheet rather than once per row. A resumed sheet
-    passes *quantity_picked* so the row says how much the session already
-    took against the whole requirement.
+    Pass *uoms_by_id* when building a whole checklist, so the unit table is read once.
+    *quantity_picked* is what a resumed session already took.
     """
     from .services import _find_available_items
 
@@ -85,8 +83,7 @@ async def _ingredient_to_checklist_item(
             uom.id: uom for uom in await core_api.uoms.list_for_org_async(db, org_id)
         }
     ingredient_uom = uoms_by_id.get(ingredient.uom_id) if ingredient.uom_id else None
-    # What the sheet asks for is a requirement, so it takes the next step of
-    # its unit: a row reading "0.4 pcs" is a row nobody can pick.
+    # Rounded up to the unit's step: nobody can pick "0.4 pcs".
     scaled_qty = float(
         core_api.uoms.round_up(
             Decimal(str(ingredient.quantity)) * Decimal(str(servings_multiplier)),
@@ -118,9 +115,8 @@ async def _ingredient_to_checklist_item(
     elif items:
         initial_status = 'pending'
     elif ingredient.template_id or matching_key(ingredient):
-        # We know what to look for and it is not there — that is "missing".
-        # "unknown" is reserved for an ingredient that names nothing at all,
-        # which is the only case a picker genuinely cannot act on.
+        # "missing" is known but not there; "unknown" is only for an ingredient that
+        # names nothing.
         initial_status = 'missing'
     else:
         initial_status = 'unknown'
@@ -147,14 +143,9 @@ def _match_ingredient(
 ) -> RecipeIngredient | None:
     """Match a scanned item to a recipe ingredient.
 
-    Pass 1 is the ingredient's own template. Pass 2 runs the scanned item's
-    name through the same matcher availability uses, so scanning a can of
-    "Ciecierzyca w puszce" ticks off "Ciecierzyca z puszki" — the substring
-    test it replaces knew neither the inflection nor the preposition, and
-    with an empty group name it never fired at all.
-
-    An ingredient the item is actually named after wins over one that
-    merely mentions it.
+    The ingredient's own template first, then the matcher availability uses, on the
+    item's name. An ingredient the item is named after wins over one that merely
+    mentions it.
     """
     if item.template_id:
         for ing in ingredients:
@@ -181,8 +172,7 @@ async def piece_measure_of_template(
 ) -> tuple[float, str] | None:
     """What one piece of the product weighs or holds, with its unit's symbol.
 
-    Weight wins when a card records both. ``None`` for a product whose card
-    records neither, which is most of them.
+    Weight wins when a card records both; ``None`` when it records neither.
     """
     if template_id is None:
         return None

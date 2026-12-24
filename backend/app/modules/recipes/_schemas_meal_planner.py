@@ -19,8 +19,7 @@ class MealPlanCreate(BaseModel):
     name: str | None = None
     start_date: datetime.date
     end_date: datetime.date
-    # Same default as the create form (DEFAULT_SLOTS) so the API contract and
-    # the UI agree on what "a plan" contains.
+    # Keep equal to the create form's default (DEFAULT_SLOTS).
     enabled_slots: list[MealSlot] = [
         MealSlot.BREAKFAST,
         MealSlot.LUNCH,
@@ -35,9 +34,8 @@ class MealPlanUpdate(BaseModel):
     start_date: datetime.date | None = None
     end_date: datetime.date | None = None
     enabled_slots: list[MealSlot] | None = None
-    # when the update disables slots that still hold entries, the API
-    # answers 409 with per-slot conflicts; passing this flag asks it to delete
-    # those conflicting entries in the same transaction instead.
+    # An update that disables slots still holding entries answers 409 with per-slot
+    # conflicts; this flag deletes those entries in the same transaction instead.
     remove_conflicting_entries: bool = False
     default_servings: int | None = None
     notes: str | None = None
@@ -49,9 +47,8 @@ class MealPlanEntryCreate(BaseModel):
     recipe_id: UUID
     servings: int | None = None
     notes: str | None = None
-    # Omitted means "put it at the end of that meal". It does not default to 0,
-    # which is where the dish already in the cell sits: a second dish there
-    # would collide with the unique constraint and come back as a 500.
+    # Omitted means the end of that meal. A default of 0 would collide with the dish
+    # already there and the unique constraint.
     order: int | None = None
 
 
@@ -60,8 +57,7 @@ class MealPlanEntryUpdate(BaseModel):
     servings: int | None = None
     notes: str | None = None
     order: int | None = None
-    # Move support (drag & drop): either field may be omitted to keep the
-    # current value; at least one of date/slot must be present to move.
+    # Move support (drag and drop): an omitted date or slot keeps its value.
     date: datetime.date | None = None
     slot: MealSlot | None = None
 
@@ -80,13 +76,13 @@ class MealPlanEntrySchema(BaseModel):
     order: int
     is_completed: bool = False
     picking_session_id: UUID | None = None
-    #: A picking session is still open for this meal: stock may already be
-    #: partly taken.
+    #: A picking session is still open for this meal, so stock may already be partly
+    #: taken.
     picking_open: bool = False
 
 
 class RecipePlannedMeal(BaseModel):
-    """One meal of one plan that holds a recipe — what deleting it would empty."""
+    """One planned meal that uses the recipe and would go with it if deleted."""
 
     plan_id: UUID
     plan_name: str | None = None
@@ -114,12 +110,10 @@ class MealPlanSchema(BaseModel):
     start_date: datetime.date
     end_date: datetime.date
     enabled_slots: list[MealSlot]
-    # None means "no plan-wide default" — each entry then follows the
-    # servings its own recipe is written for.
+    # None means no plan-wide default: each entry follows its own recipe's servings.
     default_servings: int | None = None
     shopping_list_id: UUID | None = None
-    #: The plan holds a meal its shopping list was not made for — planned
-    #: after the list, or asking for more servings than it was listed with.
+    #: The plan asks for more of a dish than its shopping list was made for.
     meals_added_since_list: bool = False
     notes: str | None = None
     entries: list[MealPlanEntrySchema] = []
@@ -137,8 +131,7 @@ class MealPlanListItem(BaseModel):
     start_date: datetime.date
     end_date: datetime.date
     enabled_slots: list[MealSlot]
-    # None means "no plan-wide default" — each entry then follows the
-    # servings its own recipe is written for.
+    # None means no plan-wide default: each entry follows its own recipe's servings.
     default_servings: int | None = None
     shopping_list_id: UUID | None = None
     entry_count: int = 0
@@ -185,9 +178,7 @@ class _GeneratedItem(BaseModel):
     it was aggregated on and its measure. Names repeat (grams and pieces of
     one product are two lines), so a client keys its rows by this."""
     name: str
-    #: Decimal, not int: a recipe line carries the unit's own step ("0.75
-    #: kg"), and the generated list must not claim a whole number the
-    #: recipe never asked for.
+    #: Decimal, because a line carries its unit's own step (0.75 kg).
     quantity: Decimal
     uom_id: UUID | None = None
     uom_symbol: str | None = None
@@ -204,22 +195,21 @@ class _GeneratedItem(BaseModel):
 
 
 class ShoppingListGenerationResult(BaseModel):
-    """The result of generating a shopping list from a meal plan.
+    """The shopping list generated from a meal plan, and the counts behind it.
 
-    The outcome of an action: the list that was written and the counts that
-    explain it, with ``items`` the lines it just received. Not a collection
-    a client pages — the list itself is read from the shopping-list endpoints.
+    ``items`` holds only the lines this run wrote; read the whole list from the
+    shopping-list endpoints.
     """
 
     shopping_list_id: UUID
     total_ingredients: int
     available_count: int
     to_buy_count: int
-    #: Open lines an earlier run wrote that this one does not ask for. They stay
-    #: on the list: an update never removes or lowers a line.
+    #: Open lines from an earlier run that this one does not ask for. An update never
+    #: removes or lowers a line.
     kept_count: int = 0
     items: list[_GeneratedItem] = []
-    #: Lines written to this list that an other open list still asks for too.
+    #: Lines written to this list that another open list still asks for too.
     on_other_lists: list[ListedElsewhere] = []
 
 
@@ -233,14 +223,11 @@ class ShoppingExclusionCreate(BaseModel):
     @field_validator('name')
     @classmethod
     def name_needs_a_key(cls, value: str) -> str:
-        """A name the matching folds to nothing names no ingredient.
+        """Refuse a name the matching folds to nothing.
 
-        The minimum length counts characters, and whitespace, a zero-width
-        space or a BOM are characters that fold to '': the exclusion would be
-        stored under the matching key every nameless exclusion shares, and
-        the next invisible name — whichever of them it is — was answered with
-        409. Refused here, the write never reaches the column, and the name
-        stored is the stripped one the matching was taken from.
+        Whitespace, a zero-width space or a BOM pass the minimum length but fold to
+        '', the one key all nameless exclusions would share. Returns the stripped
+        name.
         """
         name = value.strip()
         if not match_key(name):

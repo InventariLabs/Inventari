@@ -68,8 +68,8 @@ _UNSET = _Unset()
 async def complete_picking_session(
     db: AsyncSession, session_id: UUID, org_id: UUID, lang: str = 'en'
 ) -> dict[str, str]:
-    # The last pick closes the session itself, so this endpoint has to answer
-    # the same thing twice rather than 404 on a session it just finished.
+    # The last pick closes the session itself, so completing a finished session
+    # answers with its status instead of 404.
     session = await _get_session_or_404(
         db, session_id, org_id, for_update=True, include_terminal=True
     )
@@ -88,8 +88,8 @@ async def complete_picking_session(
             .with_for_update()
         )
     ).all()
-    # Nothing left the shelf, so nothing was cooked: the run is dropped rather
-    # than entered in the history, where it would tick off a planned meal.
+    # Nothing left the shelf, so nothing was cooked: a completed run would enter the
+    # history and tick off a planned meal.
     if not consumed_items:
         session.status = 'cancelled'
         await db.flush()
@@ -164,10 +164,9 @@ async def cancel_picking_session(
         db, session_id, org_id, for_update=True, include_terminal=True
     )
     if session.status == 'cancelled':
-        # Already cancelled — idempotent no-op
         return
-    # The ingredients are in the dish that went back on the shelf; returning
-    # them too would count the same food twice.
+    # The ingredients are in the dish that went back on the shelf; returning them too
+    # would count the same food twice.
     if session.leftover_portions:
         raise ServiceRejectionError('picking_cancel_after_leftovers')
     await terminate_session(db, session, reason='cancel')

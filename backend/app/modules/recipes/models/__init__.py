@@ -1,7 +1,4 @@
-"""Recipes models package — re-exports all model classes.
-
-Import as: ``from app.modules.recipes.models import Recipe, RecipeIngredient, ...``
-"""
+"""Recipes models package; import every model class from here."""
 
 from .collections import RecipeCollection, RecipeCollectionMember
 from .extras import (

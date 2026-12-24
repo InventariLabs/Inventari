@@ -1,15 +1,4 @@
-"""Recipes module Pydantic schemas.
-
-Re-exports all public schema classes so existing
-``from app.modules.recipes.schemas import X`` keeps working.
-
-Sub-modules:
-- _schemas_recipe.py: RecipeIngredient, Recipe
-- _schemas_picking.py: Availability, Picking
-- _schemas_io.py: Nutrition, Shopping, Cooking, Image, Cost, Import/Export
-- _schemas_admin.py: Tags, IngredientDefault, UnitConversion
-- _schemas_meal_planner.py: MealPlanner, ShoppingExclusions
-"""
+"""Recipes module Pydantic schemas; import every public class from here."""
 
 from ._schemas_admin import (  # noqa: F401
     ImportDefaultsResult,

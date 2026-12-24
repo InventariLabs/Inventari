@@ -14,18 +14,13 @@ def check_opened_suggestion(
     all_items: list[ItemDTO],
     template: ProductTemplateDTO | None,
 ) -> OpenedSuggestion | None:
-    """
-    Suggests switching to an already-opened pack if the scanned item is still sealed
-    and another open pack exists. Returns None when suggestions would be noisy.
+    """Suggest an already-opened pack when the scanned one is still sealed.
 
-    Open means the mark opening writes (``is_open_pack``), the same answer the
-    FEFO order and the candidates' ``opened`` flag give. A record without the
-    mark is not guessed open from its weight, so a smaller sealed bag is never
-    taken for an open one.
+    Open means the mark that opening writes (``is_open_pack``), as in the FEFO order.
+    A pack without the mark is not guessed open from its weight, so a smaller sealed
+    bag is never taken for an open one.
 
-    Accepts either ORM ``Item``/``ProductTemplate`` rows or ``ItemDTO``/
-    ``ProductTemplateDTO`` (CoreAPI returns the DTO shape). Reads are
-    duck-typed via ``getattr`` so the helper stays type-agnostic.
+    Fields are read with ``getattr``, so ORM rows and DTOs both work.
     """
     if is_open_pack(scanned_item):
         return None

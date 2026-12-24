@@ -1,22 +1,16 @@
 """Match a recipe ingredient onto the product names in the catalogue.
 
-The catalogue says "Ciecierzyca w puszce", the recipe says "Ciecierzyca
-z puszki" — the same goods, a different preposition and a different
-inflection. A substring search finds nothing, so the ingredient looks
-unmatched even though seven cans sit on the shelf. This module compares
-token *stems* instead, which absorbs the inflection, and treats whatever
-follows the first preposition in a catalogue name as a qualifier rather
-than as the goods themselves, which is what keeps "Olej" away from
-"Tunczyk w oleju".
+The catalogue says "Ciecierzyca w puszce", the recipe "Ciecierzyca z puszki": the same
+goods, but a substring search finds nothing. This module compares token *stems*, which
+absorbs the inflection, and treats whatever follows the first preposition in a
+catalogue name as a qualifier, which keeps "Olej" away from "Tunczyk w oleju".
 
-The rules are linguistic and therefore stay here. ``app/services`` serves
-every vertical in every language and must not grow a list of Polish
-prepositions (AGENTS.md, Core Neutrality); it narrows candidates by a
+The rules are linguistic, so they stay here: ``app/services`` must not grow a list of
+Polish prepositions (AGENTS.md, Core Neutrality). It only narrows candidates by a
 language-neutral fragment and leaves the verdict to this module.
 
-Nothing here is persisted. The key is derived from the ingredient row on
-every read, so a product added to the catalogue today is visible to a
-recipe written last year without anyone re-saving it.
+The key is derived from the ingredient row on every read and never stored, so a
+product added today is visible to a recipe written last year.
 """
 
 from __future__ import annotations
@@ -68,10 +62,9 @@ _NON_LETTER = re.compile(r'[^a-z]+')
 
 
 class NamedTemplate(Protocol):
-    """Anything carrying a template id and a name — DTO or ORM row alike.
+    """Anything carrying a template id and a name, DTO or ORM row alike.
 
-    Read-only on purpose: matching never writes, and declaring the members
-    as settable attributes would exclude frozen carriers for no reason.
+    Read-only members, because settable ones would exclude frozen carriers.
     """
 
     @property
@@ -96,8 +89,7 @@ class IngredientMatch:
 def _tokenize(text: str) -> list[str]:
     """Fold to ASCII, lowercase and split into letter-only tokens.
 
-    Digits vanish with the punctuation, so "Smietana 18%" and "Pomidory
-    pelati 400g" reduce to the words that name the goods.
+    Digits go too: "Smietana 18%" reduces to the word that names the goods.
     """
     return [token for token in _NON_LETTER.split(anyascii(text).lower()) if token]
 
@@ -111,7 +103,7 @@ def _content_tokens(tokens: list[str]) -> list[str]:
 
 
 def _goods_tokens(tokens: list[str], language: str) -> list[str]:
-    """Return the leading tokens that name the goods, dropping the qualifier."""
+    """The leading tokens that name the goods, without the qualifier."""
     prepositions = _QUALIFIER_PREPOSITIONS.get(language, frozenset())
     for index, token in enumerate(tokens):
         if token in prepositions:
@@ -139,10 +131,8 @@ def _stems_match(left: str, right: str) -> bool:
 
 
 def head_token(name: str) -> str | None:
-    """Return the token naming the goods, or None when *name* names nothing.
-
-    A name made only of digits, units and prepositions has no head — that is
-    the honest meaning of an unknown ingredient.
+    """Return the token naming the goods, or None when *name* names nothing (only
+    digits, units and prepositions).
     """
     tokens = _content_tokens(_tokenize(name))
     return tokens[0] if tokens else None
@@ -161,15 +151,11 @@ class KeyedIngredient(Protocol):
 def matching_key(ingredient: KeyedIngredient) -> str | None:
     """Return the name to look this ingredient's goods up by.
 
-    ``ingredient_group_name`` when something set it — the URL import does,
-    deliberately, and an explicit key has to win. Otherwise the ingredient's
-    own name, which sits in the same row and which nothing was reading: an
-    ingredient typed by hand carries neither a template nor a group name,
-    and that is the ordinary case rather than the exception.
+    An explicit ``ingredient_group_name`` (the URL import sets it) wins over the
+    ingredient's own name; one typed by hand usually has only the name.
 
-    ``None`` only when the text identifies nothing at all — empty, digits,
-    bare prepositions. That, and nothing else, is an unknown ingredient;
-    having no stock is a different answer and belongs to a different status.
+    ``None`` only when the text identifies nothing: empty, digits, bare prepositions.
+    That is an unknown ingredient; having no stock is a different status.
     """
     for candidate in (ingredient.ingredient_group_name, ingredient.name):
         if candidate and head_token(candidate):
@@ -180,16 +166,14 @@ def matching_key(ingredient: KeyedIngredient) -> str | None:
 def narrowing_fragment(name: str) -> str | None:
     """Return the fragment every catalogue match for *name* must contain.
 
-    :func:`_stems_match` accepts two tokens only when they share
-    :data:`MIN_STEM_LENGTH` leading characters (or are equal, which for a
-    shorter token means the same thing), so this prefix is the weakest
-    necessary condition — narrowing the SQL query by it can never drop a
-    candidate the rules below would have accepted.
+    :func:`_stems_match` needs :data:`MIN_STEM_LENGTH` shared leading characters (or
+    equality, for a shorter token), so narrowing the SQL query by this prefix never
+    drops a candidate the rules here would accept.
 
-    The fragment is spelled the way *name* was typed ("weiß", "œuf", "молок"),
-    not folded to ASCII: the catalogue stores names with their own letters,
-    and a database that cannot fold has only that spelling to compare with.
-    The caller still folds both sides to give the verdict.
+    Spelled the way *name* was typed ("weiß", "œuf", "молок"), not folded to ASCII:
+    the catalogue stores names with their own letters, and a database that cannot fold
+    has only that spelling to compare with. The caller still folds both sides to give
+    the verdict.
     """
     head = head_token(name)
     if head is None:
@@ -200,9 +184,8 @@ def narrowing_fragment(name: str) -> str | None:
 def _as_typed(text: str, folded_prefix: str) -> str:
     """The characters of *text* that fold to *folded_prefix*, lowercased.
 
-    *folded_prefix* opens a token of the folded *text*; the answer is the
-    stretch of the original that produced it, so "ß" (folding to "ss") and
-    letters of other scripts keep their own spelling.
+    *folded_prefix* opens a token of the folded *text*. Mapping back to the original
+    keeps "ß" (which folds to "ss") and letters of other scripts as they were typed.
     """
     folded = ''
     owner: list[int] = []
@@ -251,11 +234,10 @@ def match_templates(
 ) -> list[IngredientMatch]:
     """Return the catalogue products *ingredient_name* can be served from.
 
-    Best first: products the ingredient names outright come before products
-    that merely mention it, then the least-qualified name wins — "Pomidory
-    cherry" before "Pomidory pelati 400g". Once any outright match exists
-    the mentions are dropped entirely, so "Spaghetti" only falls back to
-    "Makaron spaghetti 500g" when nothing is actually called spaghetti.
+    Best first: the least-qualified name wins, so "Pomidory cherry" comes before
+    "Pomidory pelati 400g". Products that merely mention the ingredient are returned
+    only when none is named by it outright: "Spaghetti" falls back to "Makaron
+    spaghetti 500g" when nothing is actually called spaghetti.
     """
     tokens = _content_tokens(_tokenize(ingredient_name))
     if not tokens:

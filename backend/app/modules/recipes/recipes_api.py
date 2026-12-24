@@ -1,15 +1,7 @@
-"""Public API surface for the recipes module.
+"""Public API of the recipes module: the only way other modules read recipes data.
 
-Exposes read-only aggregates that other modules (or CoreAPI) can call
-without importing the recipes module's models directly. The recipes
-module owns the ``Recipe`` and ``RecipeIngredient`` tables; any
-cross-module read must go through this facade.
-
-Cross-module contract:
-- Read-only access to recipes-owned data
-- Org-scoped (every call takes ``org_id``)
-- Backward-compatible (additive changes only)
-- Graceful degradation (callers handle ``None`` / ``[]``)
+Read-only and scoped by ``org_id``. Changes are additive only, and callers handle
+``None`` / ``[]``.
 """
 # architecture: allow_direct_db_access
 # reason: Cross-module JOIN of recipes-owned RecipeIngredient with Core ProductTemplate cannot be expressed through CoreAPI
@@ -35,10 +27,10 @@ from .template_matcher import match_identical_names_async
 
 @dataclass(frozen=True)
 class RecipeSnapshotIngredient:
-    """One culinary ingredient mapped to a product template (maker bridge).
+    """One culinary ingredient mapped to a product (maker bridge).
 
-    ``template_id`` is ``None`` for free-text ingredients that were never
-    linked to a template — the consumer (maker BoM snapshot) skips those.
+    ``quantity`` is in the unit ``uom_id`` names. ``template_id`` is ``None`` for an
+    unlinked ingredient, which maker skips.
     """
 
     template_id: UUID | None
@@ -50,11 +42,8 @@ class RecipeSnapshotIngredient:
 
 @dataclass(frozen=True)
 class RecipeSnapshot:
-    """Lightweight, org-scoped read model of a culinary recipe.
-
-    Used by the maker module's ``from-recipe`` bridge to build a
-    production recipe from a culinary one. Deliberately minimal — only the
-    fields the bridge needs, so the recipes module can evolve freely.
+    """The recipe as maker's ``from-recipe`` bridge reads it: only the fields it
+    needs, so the recipes module can evolve freely.
     """
 
     id: UUID
@@ -64,8 +53,6 @@ class RecipeSnapshot:
 
 
 class RecipesAPI:
-    """Public API for the recipes module."""
-
     #: The 14 allergens of EU Regulation 1169/2011, Annex II, by the stable
     #: keys every screen and export of this module uses.
     ALLERGEN_KEYS: tuple[str, ...] = ALLERGEN_KEYS
@@ -75,10 +62,9 @@ class RecipesAPI:
     ) -> dict[str, UUID]:
         """The product each name means, for a caller that turns free text into lines.
 
-        A product of exactly that name, else the only product the name fits. A
-        name that fits several products, or none, is absent: the caller asks its
-        reader. It reads the Core catalogue alone, so it answers the same
-        whether this module is on.
+        A product of exactly that name, else the only product the name fits. A name
+        that fits several or none is absent, so that the caller asks its reader. Reads
+        only the Core catalogue, so it works with this module off.
         """
         same = await match_identical_names_async(db, org_id, names)
         found = {name: product.id for name, product in same.items()}
@@ -100,9 +86,8 @@ class RecipesAPI:
     def infer_allergens(name: str) -> list[str]:
         """The allergens an ingredient's name suggests (Polish and English).
 
-        A suggestion, never a fact: the name says nothing of what a supplier
-        put in, so a caller shows it for a person to confirm. Pure — it
-        reads no table, so it answers the same whether this module is on.
+        A suggestion for a person to confirm, never a fact: the name does not say what
+        a supplier put in. Reads no table, so it works with this module off.
         """
         return infer_allergens(name)
 
@@ -112,17 +97,11 @@ class RecipesAPI:
         org_id: UUID,
         limit: int = 200,
     ) -> list[ProductTemplate]:
-        """List org + global templates ordered by recipe-ingredient usage.
+        """List org and global templates, those used most in this org's recipes first,
+        then by name.
 
-        Templates referenced by this org's recipe ingredients surface
-        first (the most likely relevant matches for LLM-prompt catalog
-        dumps), then alphabetical. Used by the recipes
-        ``template_matcher`` and the CoreAPI Tier 2 read-model
+        Puts the likeliest matches first in a catalogue sent to an LLM. Also served as
         ``core_api.product_templates.list_for_org_with_recipe_usage_async``.
-
-        Returns ORM ``ProductTemplate`` rows so callers can read any
-        column without DTO round-tripping. The query is a single
-        aggregate subquery + outer join (cheap on indexed PKs).
         """
         usage = (
             select(
@@ -160,15 +139,8 @@ class RecipesAPI:
         org_id: UUID,
         recipe_id: UUID,
     ) -> RecipeSnapshot | None:
-        """Return the culinary recipe as a maker-bridge snapshot, or ``None``.
-
-        Org-scoped: a recipe of another organization is invisible (same
-        contract as every recipes read path). Ingredients are mapped to
-        product templates (``template_id``) with their quantity and
-        structural UoM — free-text ingredients keep ``template_id=None``.
-
-        Graceful degradation: returns ``None`` for a missing recipe or a
-        disabled module, never raises — callers decide how to react.
+        """Return the recipe as a maker-bridge snapshot, or ``None`` when the
+        organization has no such recipe.
         """
         result = await db.execute(
             select(Recipe)

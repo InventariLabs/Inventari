@@ -37,12 +37,11 @@ async def _restore_single_item(
     consumed_valuation_rate: Decimal | None = None,
     history_changes: dict[str, object] | None = None,
 ) -> None:
-    """Restore one consumed item: bump quantity + its movement + valuation receipt.
+    """Restore one consumed item: quantity, its movement and a valuation receipt.
 
-    ``history_changes`` says why the quantity came back. Without it the return
-    leg of a pick reads as a bare ``{'old': …, 'new': …}`` — the same shape as
-    the take it undoes, and in a household profile there is no other record to
-    tell the two apart.
+    ``history_changes`` says why the quantity came back; without it the entry looks
+    just like the take it undoes, and in a household profile nothing else tells them
+    apart.
     """
     item = await lock_record_for_pick(db, org_id, item_id)
     if not item:
@@ -99,8 +98,7 @@ async def _restore_single_item(
 def _taken_from(session_item: PickingSessionItem) -> list[tuple[UUID, Decimal]]:
     """The records this pick took from, and how much of each.
 
-    The ``picked_items`` breakdown names them; a row without one names a
-    single record (``item_id`` + ``quantity_consumed``).
+    A row without a ``picked_items`` breakdown names a single record.
     """
     if session_item.picked_items:
         return [
@@ -131,12 +129,11 @@ async def _restore_consumption(
     user_id: UUID | None,
     history_changes: dict[str, object] | None = None,
 ) -> None:
-    """Restore consumed quantity + valuation for a picked session item.
+    """Restore consumed quantity and valuation for a picked session item.
 
-    Every record the pick took from gets its share back. Idempotent — no-op
-    when nothing was consumed.  Does NOT mutate ``session_item`` or commit;
-    the caller owns the transaction and the session-item reset, and locks the
-    stock first (:func:`lock_stock_to_restore`).
+    No-op when nothing was consumed. Never mutates ``session_item``: the caller reads
+    ``quantity_consumed`` from it afterwards and resets it. Does not commit. The
+    caller locks the stock first (:func:`lock_stock_to_restore`).
     """
     for item_id, quantity in _taken_from(session_item):
         await _restore_single_item(

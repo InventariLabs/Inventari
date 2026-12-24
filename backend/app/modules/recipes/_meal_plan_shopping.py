@@ -1,4 +1,4 @@
-"""Async shopping list generation for meal plans (split from _meal_plan)."""
+"""Shopping list generation for meal plans."""
 
 from __future__ import annotations
 
@@ -52,8 +52,7 @@ from .schemas import (
 )
 from .unit_conversion_service import MetricConversion
 
-# Server-generated list name and item notes per request language.
-# Must not be hardcoded English — see protocol_service pattern.
+# List name and item notes per request language.
 _NOTES_LABELS: dict[str, str] = {
     'en': 'Needed by: {date}',
     'pl': 'Potrzebne do: {date}',
@@ -73,11 +72,9 @@ _LIST_NAME_LABELS: dict[str, str] = {
 }
 
 
-# Emitted when the goods were found but the recipe's measure and the
-# stock's cannot be put on one scale. Buying the full amount and saying so
-# beats a deficit computed across incompatible units. Kept as the composed
-# fallback in `notes`; the structured parts in `note_data` let the interface
-# re-render the sentence in its own language.
+# For goods whose measure on the shelf cannot be compared with the recipe's: buying the
+# full amount and saying so beats a deficit computed across incompatible units. This is
+# the composed fallback in `notes`; the interface renders its own from `note_data`.
 _CHECK_STOCK_LABELS: dict[str, str] = {
     'en': 'Check stock: {available} in stock, recipe needs {required}',
     'pl': 'Sprawdź stan: {available} na stanie, przepis wymaga {required}',
@@ -87,8 +84,8 @@ _CHECK_STOCK_LABELS: dict[str, str] = {
     'pt': 'Verificar estoque: {available} em estoque, a receita precisa de {required}',
 }
 
-# Emitted when the line was deducted against a product carrying a different
-# name, so the user can see why something was subtracted.
+# The line was deducted against a product of a different name: say which, so the user
+# can see why something was subtracted.
 _APPROX_MATCH_LABELS: dict[str, str] = {
     'en': 'Matched by name to "{product}"',
     'pl': 'Dopasowano po nazwie do „{product}”',
@@ -100,12 +97,8 @@ _APPROX_MATCH_LABELS: dict[str, str] = {
 
 
 def _written_date(value: date, lang: str) -> str:
-    """The date as that language writes it.
-
-    The note is prose a person reads, so the date follows the same convention
-    as the rest of that language's interface — the table lives in
-    ``app.core.datetimes``, beside the canonical format it is the alternative
-    to, so the two ways of writing a date are read from one place.
+    """The date as that language's interface writes it; the note is prose a person
+    reads.
     """
     return format_date_for(lang, value)
 
@@ -124,9 +117,7 @@ class _StockVerdict:
     deficit: Decimal
     comparable: bool = True
     available_text: str | None = None
-    # Raw shelf reading in the product's own unit, for the structured note:
-    # the interface composes the check-stock sentence itself and translates
-    # the unit symbol through its own catalog.
+    # The shelf reading in the product's own unit, for the structured note.
     available_qty: Decimal | None = None
     available_uom_id: UUID | None = None
 
@@ -139,7 +130,7 @@ def _line_notes(
     approximate_product: str | None,
     required_text: str,
 ) -> str | None:
-    """Assemble the note a shopping line carries, honestly and in the user's language."""
+    """Assemble the note a shopping line carries, in the user's language."""
     parts: list[str] = []
     if needed_by:
         parts.append(
@@ -169,10 +160,9 @@ def _note_data(
 ) -> dict[str, object] | None:
     """The note as structured parts, not a sentence.
 
-    A server-composed sentence freezes the language of whoever happened to
-    trigger the generation. The parts re-render on the client in the
-    reader's language — including the unit symbols, which the interface
-    already translates. Composed `notes` stays beside it as the fallback.
+    A composed sentence freezes the language of whoever generated the list; the client
+    renders the parts, unit symbols included, in the reader's. The composed `notes`
+    stays beside it as the fallback.
     """
     data: dict[str, object] = {}
     if needed_by:
@@ -196,17 +186,13 @@ async def _measure_key(
     uom: UomDTO | None,
     canonical: dict[UUID | None, tuple[Decimal, str] | None],
 ) -> str:
-    """What *uom* measures — the name two lines must share before their
-    numbers may be added.
+    """What *uom* measures: two lines must share it before their numbers may be added.
 
-    The category's reference symbol when the unit converts to one, so ``kg``
-    and ``g`` both answer ``g`` and buy the same goods once. A unit with no
-    canonical measure — a piece, a pack, a bottle — answers only for itself:
-    a pack is not a share of a piece, and adding the two produced a number in
-    no unit at all.
+    The category's reference symbol when the unit converts to one, so ``kg`` and ``g``
+    both answer ``g``. A unit with no canonical measure (a piece, a pack, a bottle)
+    answers only for itself.
 
-    The unit table is asked once per unit; the answer is a property of the
-    unit, not of the line being aggregated.
+    *canonical* caches the answer, so the unit table is asked once per unit.
     """
     if uom is None:
         return ''
@@ -221,12 +207,10 @@ async def _measure_key(
 def _restate(
     qty: Decimal, source: UomDTO | None, target: UomDTO | None
 ) -> tuple[Decimal, bool]:
-    """*qty*, stated in *source*, expressed in *target* — or a refusal.
+    """*qty*, stated in *source*, expressed in *target*; False when it cannot be.
 
-    Two bare numbers with no unit on either side are the one case that adds
-    up as it stands; every other pair goes through the catalogue's own
-    conversion, and a refusal is answered with a row of its own rather than
-    with the raw number.
+    Two bare numbers with no unit on either side add up as they stand. A refused pair
+    gets a row of its own, never the raw number.
     """
     if source is None and target is None:
         return qty, True
@@ -245,17 +229,13 @@ async def _stock_verdict(
 ) -> _StockVerdict:
     """Weigh what is on the shelf against what the plan needs.
 
-    The deduction runs through the same unit bridge availability uses, so a
-    StockQuant total in the product's own unit is converted before it is set
-    against the recipe's quantity. A deficit like "363.6 g short" is never
-    derived from 36.4 cans. A line in a household measure goes through the
-    ingredient's conversion row first, so a plan written in tablespoons is
-    weighed against a shelf counted in grams rather than refused as
-    incomparable.
+    The stock total is converted into the recipe's unit first, through the bridge
+    availability uses: "363.6 g short" is never derived from 36.4 cans. A household
+    measure goes through the ingredient's conversion row, so tablespoons are weighed
+    against grams.
 
-    Stock past its date is not on the shelf for this purpose: the recipe
-    screen leaves it out, and a list that counted it would say "in the
-    pantry" over goods nobody can cook with.
+    Stock past its date does not count, or the list would say "in the pantry" over
+    goods nobody can cook with.
     """
     if template is None:
         return _StockVerdict(covered=False, deficit=required_qty)
@@ -270,11 +250,8 @@ async def _stock_verdict(
     )
     # Goods at a partner's place are not in the pantry (``StockContext``).
     quants = [q for q in quants if q.location_id not in stock.at_partner]
-    # What is free, not what is on the shelf. Goods another document has
-    # reserved are spoken for, and counting them as cover made the list say
-    # "nothing to buy" over stock somebody else was already going to take --
-    # exactly when the warehouse is busiest, which is when buying too little
-    # costs the most.
+    # What is free, not what is on the shelf: goods another document has reserved are
+    # spoken for, and counting them would leave the shopper with too little.
     on_hand = sum((q.available_quantity for q in quants), Decimal('0'))
     stock_uom = uoms_by_id.get(template.uom_id) if template.uom_id else None
     available = convert_line_qty_for_template(
@@ -289,8 +266,8 @@ async def _stock_verdict(
     )
 
     if available is not None and items:
-        # Free stock is never more than what is fit to use: a reservation
-        # lowers the first, a date past lowers the second.
+        # Capped by what is in date: a reservation lowers free stock, a date past
+        # lowers what is fit to use.
         in_date = total_available(
             usable,
             ingredient_uom,
@@ -329,8 +306,8 @@ def _lines_kept(
 ) -> int:
     """Open lines a plan wrote earlier that this run does not ask for.
 
-    An update never removes or lowers a line, so these stay on the list though
-    the pantry covers them or their meal left the plan.
+    An update never removes or lowers a line, so they stay even when the pantry covers
+    them or their meal left the plan.
     """
     wanted = {_line_key(item) for item in to_buy}
     return sum(
@@ -354,10 +331,8 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
     if not plan.entries:
         raise ServiceRejectionError('meal_plan_empty')
 
-    # A plan that already has a list is not done shopping: entries may have
-    # been added since. The run goes on — the existing list is refreshed with
-    # the lines it does not carry yet, and the answer describes what the plan
-    # needs now, so entries added after the first generation reach it.
+    # A plan that already has a list goes on: entries may have been added since, so
+    # the list gains the lines it lacks and tops up those that fall short.
     existing_list = None
     if plan.shopping_list_id is not None:
         existing_list = await shopping_lists_api.get_shopping_list_async(
@@ -398,8 +373,7 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
     }
 
     aggregated: dict[tuple[str, str], dict[str, Any]] = {}
-    #: One unit of each unit, in its category's reference measure — asked
-    #: once per unit, not once per line.
+    #: One of each unit in its category's reference measure.
     canonical: dict[UUID | None, tuple[Decimal, str] | None] = {}
 
     for entry in plan.entries:
@@ -413,22 +387,18 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         multiplier = resolve_multiplier(recipe.servings, effective_servings, None)
 
         for ing in recipe.ingredients:
-            # Skip optional ingredients — they shouldn't appear on the shopping list
             if ing.is_optional:
                 continue
 
             ing_uom = uoms_by_id.get(ing.uom_id) if ing.uom_id else None
-            # What the list asks for is a requirement, so it takes the next
-            # step of its own unit: a third of an egg is an egg to buy, and
-            # rounding it to the nearest step would ask for none.
+            # A requirement takes the next step of its unit: a third of an egg is an
+            # egg to buy, and the nearest step would ask for none.
             scaled_qty = core_api.uoms.round_up(
                 Decimal(str(ing.quantity)) * multiplier, ing_uom
             )
-            # Aggregate on the product the ingredient resolves to, so two
-            # recipes wording the same goods differently share one line — but
-            # only within one measure. "500 g" and "2 pcs" of a product are
-            # two lines on the list; added together they would be a number in no
-            # unit at all, which is what a shopper cannot act on.
+            # Aggregate on the product the ingredient resolves to, so two wordings of
+            # the same goods share one line, but only within one measure: "500 g" and
+            # "2 pcs" added together are a number in no unit at all.
             resolved = resolve_template(ing, stock)
             product_key = str(resolved.id) if resolved else match_key(ing.name)
             agg_key = (product_key, await _measure_key(db, ing_uom, canonical))
@@ -446,11 +416,9 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
                     if entry.date < existing['needed_by']:
                         existing['needed_by'] = entry.date
                     continue
-                # Sharing a measure means the conversion already succeeded
-                # once, so today's catalogue does not produce this pair. The
-                # net stays because falling through would overwrite the row
-                # already under this key — a line would leave the list
-                # silently instead of standing on its own.
+                # A shared measure means the units convert, so today's catalogue does
+                # not produce this pair. Falling through would overwrite the row under
+                # this key, and a line would leave the list silently.
                 agg_key = (product_key, f'unconvertible:{ing.uom_id}')
                 if agg_key in aggregated:
                     aggregated[agg_key]['quantity'] += scaled_qty
@@ -499,9 +467,8 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
             available_count += 1
             continue
 
-        # The shared arithmetic, the same the recipe screen runs: wanted less
-        # what the shelf covers, or the whole requirement when the two
-        # measures cannot be compared.
+        # The same arithmetic as the recipe screen: wanted less what the shelf covers,
+        # or the whole requirement when the measures cannot be compared.
         qty_target = quantity_to_buy(
             required_qty,
             required_qty - verdict.deficit,
@@ -511,9 +478,8 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
             continue
         qty = _round_shopping_qty(qty_target, ingredient_uom)
         if qty <= 0:
-            # A deficit that rounds to the unit's zero says "buy nothing" —
-            # there is nothing to buy. Skipping it keeps one unmeasurable
-            # ingredient from failing the whole plan's list.
+            # A deficit that rounds to the unit's zero has nothing to buy, and must
+            # not fail the whole plan's list.
             continue
         needed_by = agg['needed_by']
         notes = _line_notes(
@@ -578,11 +544,9 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
                 new_items.append(item)
                 written.append(item)
                 continue
-            # The list already asks for this goods. What it asks for is the
-            # sum of its lines, bought ones included: a plan that now needs
-            # more tops the shortfall up, on the plan's own open line when
-            # there is one and as a new line otherwise. A line is never
-            # lowered.
+            # The list asks for the sum of its lines, bought ones included. A plan
+            # that now needs more tops up the shortfall, on its own open line when
+            # there is one and as a new line otherwise. A line is never lowered.
             topped_up = await shopping_lists_api.top_up_async(
                 db, sl.id, item, lines, org_id
             )
@@ -603,7 +567,7 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         written = to_buy_items
 
     plan.shopping_list_id = sl.id
-    # What the list was made from, for the plan screen to compare against.
+    # The plan screen compares against what the list was made from.
     plan.listed_meals = listed_meals_of(plan)
     await db.flush()
     await core_api.events.emit_transactional_async(

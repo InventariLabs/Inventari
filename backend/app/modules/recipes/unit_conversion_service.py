@@ -1,6 +1,5 @@
-"""Unit conversion management service.
+"""Culinary-to-metric conversion reference data.
 
-Manages culinary-to-metric conversion reference data.
 System defaults (org_id=NULL) are seeded once; org overrides take precedence.
 """
 
@@ -34,11 +33,8 @@ _CONVERSION_UNIQUE = 'uq_unit_conv_org_ingredient_unit_lang'
 class MetricConversion:
     """What one of a conversion row's units amounts to, in its metric unit.
 
-    ``quantity`` is what one source unit weighs or holds; ``metric_unit`` is
-    the catalogue symbol it is stated in ("g" or "ml"). The recipes module
-    reads it to put a household measure on the same scale as the ingredient's
-    own unit, which no factor ratio can do: a tablespoon of flour is 10 g and
-    a tablespoon of honey is 21 g.
+    ``metric_unit`` is a catalogue symbol ("g" or "ml"). The amount depends on the
+    ingredient: a tablespoon of flour is 10 g, one of honey 21 g.
     """
 
     quantity: Decimal
@@ -51,11 +47,8 @@ _NON_ALPHANUMERIC = re.compile(r'[^a-z0-9]+')
 def _conversion_name(name: str) -> str:
     """Return *name* the way the table compares one ingredient with another.
 
-    :func:`normalize_name` keeps punctuation because the nutrition search
-    stores it; a conversion row names an ingredient as a catalogue writes it
-    ("Mąka (pszenna)") while a recipe line names it as a cook types it ("Mąka
-    pszenna"), so punctuation and symbols collapse to one space here and the
-    words alone decide.
+    :func:`normalize_name` keeps punctuation. Here it collapses to one space, so a
+    catalogue's "Mąka (pszenna)" meets a cook's "Mąka pszenna".
     """
     return ' '.join(_NON_ALPHANUMERIC.sub(' ', normalize_name(name)).split())
 
@@ -63,9 +56,9 @@ def _conversion_name(name: str) -> str:
 def _names_the_ingredient(row_name: str, ingredient_name: str) -> bool:
     """Whether *row_name* names *ingredient_name*, qualifiers allowed.
 
-    One folded name may be a whole prefix of the other at a word boundary:
-    "Mąka (pszenna)" answers "mąka pszenna typ 550" and "Flour" answers
-    "Flour (wheat)". "Salt" does not answer "saltwater".
+    One folded name may sit inside the other at word boundaries: "Mąka (pszenna)"
+    answers "mąka pszenna typ 550" and "Flour" answers "Flour (wheat)". "Salt" does
+    not answer "saltwater".
     """
     row = _conversion_name(row_name)
     line = _conversion_name(ingredient_name)
@@ -86,13 +79,9 @@ def index_conversions(
 ) -> dict[tuple[str, str], MetricConversion]:
     """Index conversions by ingredient name and source unit symbol.
 
-    A recipe line names its ingredient as a person typed it, so both the
-    row's display name and its key are folded to words alone — case,
-    diacritics and punctuation away — and its unit to the catalogue's symbol.
-    The lookup is therefore insensitive to which spelling of "tablespoon" the
-    row was saved with, and to the qualifier a catalogue writes in brackets.
-    The first row wins: the list is already narrowed to one row per
-    (ingredient, unit, language).
+    Both the row's display name and its key are folded to words alone, and its unit to
+    the catalogue's symbol, so spelling does not matter. The first row wins: the list
+    already holds one row per (ingredient, unit).
     """
     index: dict[tuple[str, str], MetricConversion] = {}
     for row in conversions:
@@ -110,9 +99,9 @@ def conversion_for_line(
 ) -> MetricConversion | None:
     """The table's row for *ingredient_name* in *unit_symbol*, or None.
 
-    The exact folded name wins. A row that states a qualifier the line leaves
-    out still answers, under the same rule the recipe sheet's picker applies,
-    so the line is never offered a measure the saved recipe cannot read.
+    The exact folded name wins, then a row that differs by a qualifier. The recipe
+    sheet's picker applies the same rule, so it never offers a measure the saved
+    recipe cannot read.
     """
     if not unit_symbol:
         return None
@@ -135,8 +124,8 @@ async def _conversion_exists(
 ) -> ConflictException:
     """The refusal, naming the conversion that already holds the unique key.
 
-    Call it after the refused write's savepoint is rolled back, so the session
-    can still be read. A holder deleted before the response is named by its key.
+    Call it after the refused write's savepoint is rolled back, so the session can
+    still be read. A holder deleted before the response is named by its key.
     """
     holder_name = await db.scalar(
         select(UnitConversion.ingredient_name).where(
@@ -156,10 +145,6 @@ async def _conversion_exists(
         ),
     )
 
-
-# ---------------------------------------------------------------------------
-# System seed data
-# ---------------------------------------------------------------------------
 
 _SYSTEM_CONVERSIONS_EN: list[tuple[str, str, str, str, str, str]] = [
     ('flour', 'Flour (wheat)', 'cup', '125', 'g', 'dry'),
@@ -557,9 +542,8 @@ _SYSTEM_CONVERSIONS_BY_LANG: dict[str, list[tuple[str, str, str, str, str, str]]
 
 
 async def seed_system_conversions(db: AsyncSession) -> int:
-    """Insert system-wide conversion defaults if they don't exist yet.
-
-    Seeds all supported languages. Returns the number of rows inserted.
+    """Insert the system-wide conversion defaults that don't exist yet, in all
+    supported languages. Returns the number of rows inserted.
     """
     result = await db.execute(
         select(
@@ -596,16 +580,9 @@ async def seed_system_conversions(db: AsyncSession) -> int:
     return added
 
 
-# ---------------------------------------------------------------------------
-# Query helpers
-# ---------------------------------------------------------------------------
-
-
 def render_conversion_table(conversions: list[UnitConversion]) -> str | None:
-    """Render conversions as prompt-friendly text grouped by source unit.
-
-    Returns ``None`` when the list is empty so the caller can fall back to
-    a hardcoded table.
+    """Render conversions as prompt-friendly text grouped by source unit; ``None``
+    when there are none, so the caller can fall back.
     """
     if not conversions:
         return None
@@ -630,10 +607,9 @@ async def list_conversions(
 ) -> list[UnitConversion]:
     """Return one conversion per (ingredient, unit) for a reader of *lang*.
 
-    System defaults come in *lang*, or in English when *lang* has none seeded.
-    The organization's own rows are listed whatever language they were written
-    in and win over a system default; among several of them the one in *lang*
-    wins, then the English one.
+    System defaults come in *lang*, or in English when *lang* has none seeded. The
+    organization's own rows are listed whatever their language and win over a system
+    default; among several, the one in *lang* wins, then the English one.
     """
     system_lang = lang if lang in _SYSTEM_CONVERSIONS_BY_LANG else 'en'
     result = await db.execute(
@@ -660,9 +636,8 @@ async def list_conversions(
 
     seen: dict[tuple[str, str], UnitConversion] = {}
     for row in result.scalars():
-        # One row per ingredient and measure: a row saved before the source
-        # unit was folded onto the catalogue symbol ("łyżka", "tablespoon")
-        # and one saved after ("tbsp") are the same unit to a picker.
+        # Stored rows may spell one unit differently ("łyżka", "tablespoon", "tbsp");
+        # to a picker they are the same unit.
         k = (row.ingredient_key, canonical_unit_symbol(row.source_unit))
         if k not in seen or preference(row) > preference(seen[k]):
             seen[k] = row
@@ -686,11 +661,10 @@ async def get_conversion(
 def _normalized[V](fields: dict[str, V]) -> dict[str, V]:
     """The spelling a conversion is stored in, on a create and on an edit.
 
-    Text is stripped, and everything but the display name is lower-cased, so a
-    case variant of a taken (ingredient, unit) meets the unique index. The
-    source unit folds onto the catalogue's symbol too: "łyżka", "tablespoon"
-    and "TBSP" are one unit to the recipe line's picker, and storing three
-    spellings would give it three rows to choose between.
+    Everything but the display name is lower-cased, so a case variant of a taken
+    (ingredient, unit) meets the unique index. The source unit folds onto the
+    catalogue's symbol: three spellings of a tablespoon would give the recipe line's
+    picker three rows to choose between.
     """
     stored: dict[str, V] = {}
     for field, value in fields.items():
@@ -718,17 +692,12 @@ async def create_conversion(
 ) -> UnitConversion:
     """Create an org-specific conversion (or override a system default).
 
-    The display name is the key a person can type: a form that asks for a
-    second, English name makes the polish name they have already written
-    insufficient for their own table. ``ingredient_key`` is still honoured
-    when a caller has one — the AI import's canonical name, or the key of the
-    system row being overridden — and derived from the name otherwise.
+    ``ingredient_key`` is for a caller that has one (the AI import, an override of a
+    system row) and is derived from the display name otherwise.
 
-    A second conversion for the same (ingredient, unit, language) in the same
-    organization is refused with 409: the unique index holds one row per key,
-    and a caller who wants different numbers edits the row rather than adding
-    a twin. The savepoint keeps that refusal from poisoning the request's
-    transaction — without it the constraint surfaced as a bare 500.
+    A second conversion for the same (ingredient, unit, language) in the organization
+    is refused with 409; edit the existing row instead. The savepoint keeps that
+    refusal from poisoning the request's transaction.
     """
     text = _normalized(
         {
@@ -771,7 +740,7 @@ async def update_conversion(
     organization_id: UUID,
     **updates: object,
 ) -> UnitConversion | None:
-    """Update an existing conversion. System defaults can't be edited — create an override instead."""
+    """Update a conversion; editing a system default creates an override instead."""
     conv = await get_conversion(db, conversion_id, organization_id)
     if not conv:
         return None
@@ -794,14 +763,13 @@ async def update_conversion(
         for key, value in _normalized(updates).items()
         if hasattr(conv, key) and value is not None
     }
-    # The key the edit asks for, read before the savepoint: rolling it back
-    # expires the instance.
+    # Read before the savepoint: rolling it back expires the instance.
     ingredient_key = str(changes.get('ingredient_key', conv.ingredient_key))
     source_unit = str(changes.get('source_unit', conv.source_unit))
     lang = conv.lang
     try:
-        # Opening a savepoint flushes what is already pending, so the changes
-        # are applied inside it.
+        # Opening a savepoint flushes what is already pending, so the changes are
+        # applied inside it.
         async with db.begin_nested():
             for key, value in changes.items():
                 setattr(conv, key, value)

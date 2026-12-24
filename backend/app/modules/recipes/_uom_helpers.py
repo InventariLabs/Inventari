@@ -1,17 +1,8 @@
-"""UOM conversion helpers used by recipe availability checks.
+"""UOM conversion helpers for recipe availability, cost and picking.
 
-Lives in its own module so tests can import the conversion helpers
-directly without pulling in the full CRUD/availability machinery.
-
-Both conversions here delegate to the core converter through the
-public API (``core_api.uoms.convert_quantity``) — there is one conversion
-mechanism, and its rule is that an impossible conversion is a refusal,
-never the same number back. :func:`_convert_qty_to_uom` is the plain
-factor ratio and says ``None`` when the measures don't meet.
-:func:`convert_qty_for_template` answers the question the shelf cares
-about and says ``None`` instead of guessing: a recipe asking for 400 g
-and a shelf holding 7 pieces are not comparable until something says
-what one piece weighs.
+All of them delegate to the core converter (``core_api.uoms``), and an impossible
+conversion is ``None``, never the same number back: 400 g and 7 pieces are not
+comparable until something says what one piece weighs.
 """
 
 from __future__ import annotations
@@ -25,11 +16,7 @@ from app.core.contracts import ProductTemplateDTO, UomDTO
 
 
 class UomLike(Protocol):
-    """Structural type covering the UOM attributes read by conversion helpers.
-
-    Accepts both the ORM ``Uom`` model and the ``UomDTO`` contract (used in
-    unit tests), since only ``id``, ``category_id`` and ``factor`` are read.
-    """
+    """The UOM attributes the helpers read; both the ORM ``Uom`` and ``UomDTO`` fit."""
 
     @property
     def id(self) -> UUID: ...
@@ -44,10 +31,8 @@ class UomLike(Protocol):
 class PackagedTemplate(Protocol):
     """The template fields that bridge a countable unit to a physical measure.
 
-    ``weight_value`` / ``volume_value`` state what one stock unit of the
-    template amounts to — the column comment says it outright, "1 Piece =
-    500g" — which is the only thing that can put pieces and grams on the
-    same scale.
+    ``weight_value`` / ``volume_value`` state what one stock unit of the template
+    amounts to (1 piece = 500 g).
     """
 
     @property
@@ -67,11 +52,10 @@ class PackagedTemplate(Protocol):
 
 
 class MetricConversionLike(Protocol):
-    """A conversion-table row as the conversion helpers read it.
+    """A conversion-table row: what one household unit of one ingredient amounts to.
 
-    What one household unit of one ingredient amounts to, and the metric
-    unit it is stated in. Declared here structurally so this module does not
-    depend on the recipes model or the service that loads the rows.
+    Structural, so this module does not depend on the recipes model or the service
+    that loads the rows.
     """
 
     @property
@@ -86,12 +70,10 @@ def _convert_qty_to_uom(
     source_uom: UomLike | None,
     target_uom: UomLike | None,
 ) -> Decimal | None:
-    """Convert *qty* from *source_uom* to *target_uom* using factor ratio.
+    """Convert *qty* by the units' factor ratio.
 
-    Delegates to the core converter through the public API. Returns
-    ``None`` when conversion is impossible (None UOM or cross-category
-    mismatch or zero target factor) — a refusal, not the same number
-    back.
+    ``None`` when a unit is missing, the categories differ or the target factor is
+    zero.
     """
     from app.core.public_api import core_api
 
@@ -112,11 +94,9 @@ def convert_qty_for_template(
 ) -> Decimal | None:
     """Convert *qty* into *target_uom*, or return None when the measures don't meet.
 
-    Across kinds of unit the answer goes through what one stock unit of
-    *template* weighs or holds (``core_api.uoms.convert_for_product``).
-    ``None`` is the honest answer for "7 pieces against 400 g with nothing
-    saying what a piece weighs". It is not the same answer as "there is
-    none left", and callers must not collapse the two.
+    Across kinds of unit the answer goes through what one stock unit of *template*
+    weighs or holds. ``None`` is not "there is none left", and callers must not
+    collapse the two.
     """
     from app.core.public_api import core_api
 
@@ -145,14 +125,10 @@ def convert_line_qty_for_template(
 ) -> Decimal | None:
     """Convert a recipe line's amount, reading its household measure first.
 
-    A line may be written in a measure whose amount depends on the
-    ingredient — a tablespoon of flour is 10 g, a tablespoon of honey 21 g —
-    and no factor ratio can answer it. When the conversion table has a row
-    for this ingredient and unit, its amount is converted into the metric
-    unit and that result goes on through the ordinary bridge; that is what
-    lets "2 łyżki" be costed, picked and weighed against a shelf counted in
-    grams. Without a row, or when the metric unit cannot meet the other
-    side, the plain factor conversion answers as it always did.
+    What a tablespoon amounts to depends on the ingredient (10 g of flour, 21 g of
+    honey), so no factor ratio answers it. The conversion table's row restates it in a
+    metric unit, which then goes through the ordinary bridge. Without a usable row the
+    plain conversion answers.
     """
     if household is not None and household_uom is not None:
         metric_uom = (uoms_by_symbol or {}).get(household.metric_unit)

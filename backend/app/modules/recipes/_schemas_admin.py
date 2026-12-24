@@ -32,13 +32,7 @@ class RecipeTagItem(BaseModel):
 
 
 class TagColorRequest(BaseModel):
-    """A tag's colour, or ``null`` for no colour at all.
-
-    ``null`` is a value here, not a missing field: the tag manager has offered
-    a "clear colour" button since it was written, and with ``color: str`` the
-    only reply that button could ever get was a 422. The column has always
-    been nullable — it was the API that refused.
-    """
+    """A tag's colour, or ``null`` to clear it."""
 
     color: str | None = None
 
@@ -93,20 +87,15 @@ class IngredientDefaultBase(BaseModel):
     salt_g: Decimal | None = None
 
 
-#: On the write schema only: a response answers a stored row as it is.
+#: On the write schema only: a stored row is returned as it is.
 _Nutrient = Annotated[Decimal, Field(ge=0)]
 
 
 class IngredientDefaultCreate(IngredientDefaultBase):
-    """A row the form or the import writes.
+    """An ingredient's nutrition values, entered in the form or imported.
 
-    The same schema validates both doors. The name is what the row is keyed
-    by, and the column holds 255 characters: a blank name normalizes to ''
-    and matches every other nameless row, while a longer one fails the
-    INSERT, as does a language code over 5 characters. A nutrition value is
-    never negative. Refusing all of this here keeps the write away from the
-    database. The response schema stays permissive, because rows written
-    before these rules still have to be listed.
+    The name is the key: it cannot be blank and holds up to 255 characters. Nutrition
+    values are never negative.
     """
 
     name: Annotated[
@@ -125,12 +114,11 @@ class IngredientDefaultCreate(IngredientDefaultBase):
     @field_validator('name')
     @classmethod
     def name_needs_a_key(cls, v: str) -> str:
-        """A name that folds to no key is a blank name.
+        """Refuse a name that folds to no key.
 
-        ``strip`` removes whitespace but leaves a zero-width space or a BOM,
-        and the ASCII fold turns both into '': the row would be filed under
-        the empty key every nameless row shares. A visible name the fold has
-        no spelling for folds to '' too, and is refused for what it lacks.
+        ``strip`` leaves a zero-width space or a BOM, which the ASCII fold turns into
+        '', the key all nameless rows would share. A visible name the fold has no
+        spelling for is refused with its own message.
         """
         if not normalize_name(v):
             if shows_a_character(v):
@@ -160,6 +148,7 @@ class IngredientDefaultCreate(IngredientDefaultBase):
         return value
 
 
+# No write-side checks here: stored rows that break those rules still have to be listed.
 class IngredientDefaultSchema(IngredientDefaultBase):
     model_config = ConfigDict(from_attributes=True)
 
@@ -184,13 +173,16 @@ class IngredientDefaultLookupResponse(BaseModel):
     sugar_g: Decimal | None = None
     salt_g: Decimal | None = None
     source: str | None = None
-    # Inferred EU 1169/2011 allergens for the ingredient name
+    # Allergens (EU 1169/2011) inferred from the ingredient name
     allergens: list[str] = []
 
 
 class ImportDefaultsResult(BaseModel):
-    """What an import did, row by row: a new ingredient, an override founded
-    over a system row, an existing override changed, or nothing."""
+    """What an import did, counted by row.
+
+    ``created`` is a new ingredient, ``overridden`` a new value over a system one,
+    ``updated`` a changed value of the organization's own.
+    """
 
     created: int
     overridden: int
@@ -218,8 +210,8 @@ def _required_text(width: int) -> StringConstraints:
     return StringConstraints(strip_whitespace=True, min_length=1, max_length=width)
 
 
-# On the write schemas only: a response answers a stored row as it is. The
-# widths are those of the ``unit_conversions`` columns.
+# On the write schemas only: a stored row is returned as it is. The widths are those
+# of the ``unit_conversions`` columns.
 _MetricQuantity = Annotated[Decimal, Field(gt=0), AfterValidator(_metric_quantity_fits)]
 _IngredientKey = Annotated[str, _required_text(100)]
 _IngredientName = Annotated[str, _required_text(200)]
@@ -238,9 +230,8 @@ class UnitConversionBase(BaseModel):
 
 
 class UnitConversionCreate(UnitConversionBase):
-    #: The display name is the key a person can type; a caller holding a
-    #: canonical one (the AI import, an override of a system row) may still
-    #: send it, and the service derives it from the name when this is absent.
+    #: The canonical key, for a caller that has one (the AI import, an override of a
+    #: system row); derived from the name when absent.
     ingredient_key: _IngredientKey | None = None
     ingredient_name: _IngredientName
     source_unit: _SourceUnit
@@ -251,7 +242,7 @@ class UnitConversionCreate(UnitConversionBase):
 
 
 class UnitConversionUpdate(BaseModel):
-    """An edit holds the create's rules for every value it sends."""
+    """Every value sent follows the same rules as on create."""
 
     ingredient_key: _IngredientKey | None = None
     ingredient_name: _IngredientName | None = None
@@ -264,8 +255,7 @@ class UnitConversionUpdate(BaseModel):
 class UnitConversionSchema(UnitConversionBase):
     model_config = ConfigDict(from_attributes=True)
 
-    #: The canonical key the row is stored under; the display name is what a
-    #: person types and the service derives this from it when nobody sends one.
+    #: The canonical key the row is stored under.
     ingredient_key: str
     id: UUID
     organization_id: UUID | None = None
@@ -274,12 +264,7 @@ class UnitConversionSchema(UnitConversionBase):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def source_unit_symbol(self) -> str:
-        """The catalogue symbol this row's unit is, whatever spelling it holds.
-
-        Rows seeded before the source unit was folded onto the catalogue
-        symbol still say "tablespoon"; a recipe line's picker stores "tbsp".
-        The client matches the two on this field, so the seeded table and an
-        organization's own row offer the same unit without a migration of
-        every row ever typed.
+        """The catalogue symbol of the row's unit, whatever spelling it is stored in
+        ("tablespoon" gives "tbsp"). Match a recipe line's unit on this field.
         """
         return canonical_unit_symbol(self.source_unit)

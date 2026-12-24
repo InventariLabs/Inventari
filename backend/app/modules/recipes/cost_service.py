@@ -1,8 +1,8 @@
-"""Recipe estimates use the shared Core stock-unit cost policy.
+"""Recipe cost estimates, on the shared Core stock-unit cost policy.
 
-Priced layers precede current supplier offers. The recipe's own manually
-entered ingredient price is its final fallback when the shared product price
-is unknown. Quantities are converted to stock units before applying a rate.
+Priced layers come before current supplier offers; the price typed on the ingredient
+is the final fallback. Quantities are converted to the price's unit before a rate is
+applied.
 """
 
 from __future__ import annotations
@@ -28,7 +28,6 @@ if TYPE_CHECKING:
     from app.modules.recipes.models import Recipe, RecipeIngredient
 
 
-# Price provenance kept compatible with the recipe response.
 # 'avco' | 'supplier' | 'last_purchase' | 'typed' | 'ingredient' | 'none'
 _PriceSource = str
 
@@ -41,15 +40,14 @@ async def get_recipe_cost(
 ) -> CostEstimate:
     """Estimate recipe cost for the given serving count.
 
-    Returns a dict matching the ``RecipeCost`` schema with an extra
-    ``price_source`` per ingredient (avco | supplier | ingredient | none)
-    to help the UI display the price provenance.
+    Returns a dict matching the ``RecipeCost`` schema; ``price_source`` says where
+    each ingredient's price came from.
     """
     from ._scaling import resolve_multiplier
 
     scale = resolve_multiplier(recipe.servings, servings, None)
 
-    # Org currency is the implicit currency for layer-average-sourced prices.
+    # The implicit currency of an ingredient's own price that names none.
     org = await core_api.organizations.get_async(db, org_id)
     org_currency = org.currency if org and org.currency else None
 
@@ -73,16 +71,13 @@ async def get_recipe_cost(
     )
 
     for ingredient in recipe.ingredients:
-        # Every ingredient counts, priced or not. Skipping the unpriceable
-        # ones before this line reported full coverage over one costed
-        # ingredient out of six — worse than no estimate, because it looked
-        # like a complete one.
+        # Every ingredient counts, priced or not. Counting only the priced ones would
+        # report full coverage over one costed ingredient out of six.
         total_ingredients += 1
 
         required_qty = Decimal(str(ingredient.quantity)) * scale
-        # Read the unit from the batch the context already loaded rather
-        # than from the relationship — one query for the whole request, and
-        # no dependence on how the caller loaded the recipe.
+        # From the loaded batch, not the relationship: one query for the whole
+        # request, whichever way the caller loaded the recipe.
         ingredient_uom = (
             uoms_by_id.get(ingredient.uom_id) if ingredient.uom_id else None
         )
@@ -114,11 +109,10 @@ async def get_recipe_cost(
             )
             continue
 
-        # Currency mix check — shared product prices are in house money;
-        # manually priced ingredients may name another currency.
+        # Shared product prices are in the organization's currency; a manually priced
+        # ingredient may name another.
         if currency:
             currencies.add(currency)
-            # Detect mix between this ingredient and the running set.
             if len(currencies) > 1:
                 missing_cost.append(ingredient.name)
                 ingredient_results.append(
@@ -135,8 +129,8 @@ async def get_recipe_cost(
                 continue
 
         costed_count += 1
-        # Each line is charged in grosze and the total is their sum, so the
-        # lines under it add up to it.
+        # Each line is rounded to grosze and the total sums them, so the lines add up
+        # to it.
         total_cost += quantise(ingredient_cost)
 
         ingredient_results.append(
@@ -144,9 +138,8 @@ async def get_recipe_cost(
                 'ingredient_name': ingredient.name,
                 'quantity': float(required_qty),
                 'uom': uom_symbol,
-                # Quantized in Decimal (HALF_UP, the house rule) before the
-                # wire's float: round(float(...)) does the rounding in
-                # binary, where 2.675 is 2.67499999....
+                # Quantized in Decimal (HALF_UP) before the wire's float:
+                # round(float(...)) rounds in binary, where 2.675 is 2.67499999....
                 'estimated_cost': float(quantise(ingredient_cost)),
                 'currency': currency,
                 'has_price_data': True,
@@ -183,9 +176,8 @@ def _ingredient_cost(
 ) -> tuple[Decimal | None, str | None, _PriceSource]:
     """Cost this ingredient's requirement: its product's price, else its own.
 
-    The price typed on the ingredient is the last tier. Every shared product
-    price is a measurement (valuation or an offer), and the typed one
-    is somebody's estimate, so it answers only when the product cannot.
+    The product's price is a measurement (valuation or an offer) and the typed one an
+    estimate, so the typed one answers only when the product cannot.
     """
     cost, currency, source = _product_cost(
         ingredient,
@@ -225,11 +217,10 @@ def _own_price_cost(
 ) -> tuple[Decimal, str | None] | None:
     """The requirement priced by the ingredient's own price.
 
-    The price is quoted per ``price_uom_id`` — a kilogram of curing salt, a
-    gram of saffron — so the requirement is converted into that unit before
-    it is multiplied: 220 g at 4 a kilogram is 0.88. A price with no unit of
-    its own is read per the line's unit. When the two measures cannot meet,
-    the ingredient is unpriced rather than priced per the wrong unit.
+    The price is per ``price_uom_id`` (a kilogram of curing salt, a gram of saffron),
+    so the requirement is converted into that unit first: 220 g at 4 a kilogram is
+    0.88. A price with no unit is read per the line's unit. ``None`` when the two
+    measures cannot meet.
     """
     if ingredient.price is None or ingredient.price < 0:
         return None
@@ -271,13 +262,10 @@ def _product_cost(
 ) -> tuple[Decimal | None, str | None, _PriceSource]:
     """Cost this ingredient's requirement from its product, or None.
 
-    The product comes from the shared matcher, so an ingredient typed by
-    hand is priced like a linked one. The requirement is then converted
-    into the unit the price is quoted in — prices are per stock unit, and
-    multiplying a price per can by 400 grams values one tin of chickpeas
-    at four hundred tins. When the two measures cannot meet, the
-    ingredient is reported as unpriced: no estimate is honest, an estimate
-    inflated a hundredfold is not.
+    The product comes from the shared matcher, so an ingredient typed by hand is
+    priced like a linked one. Prices are per stock unit, so the requirement is
+    converted first: a price per can times 400 grams would value one tin of chickpeas
+    at four hundred. When the two measures cannot meet, the ingredient is unpriced.
     """
     template = resolve_template(ingredient, context)
     if template is None:

@@ -1,7 +1,4 @@
-"""FEFO/sort/serialization helpers for recipe ingredients and items.
-
-Kept private to the recipes module — not part of the public facade.
-"""
+"""FEFO, sort and serialization helpers, private to the recipes module."""
 
 from __future__ import annotations
 
@@ -30,15 +27,9 @@ class ShelfItem(StockedItem, Protocol):
 def _round_shopping_qty(qty: Decimal | float | int, uom: UomDTO | None) -> Decimal:
     """Round a shopping-list quantity up to the unit's own step, never under.
 
-    The unit's ``rounding`` is the answer — 1 for a piece, 0.5 for goods
-    sold in halves, 0.001 for a gram — and the whole-unit rule baked in
-    here read as that answer for pieces and lied everywhere else: half a
-    kilo of flour became "1 kg". ROUND_CEILING keeps the never-under-buy
-    property (needing part of a step is needing the step), which also
-    covers the old ``max(1)`` on countable units; for measured units the
-    floor is the unit's own step, deliberately not one whole unit. A line
-    without a unit falls to the quantity column's own scale, the same
-    fallback ``quantity_step`` applies everywhere.
+    The step is the unit's ``rounding`` (1 for a piece, 0.001 for a gram), not one
+    whole unit, or half a kilo of flour would become 1 kg. Without a unit it is the
+    quantity column's own scale.
     """
     if isinstance(qty, float):
         qty = Decimal(str(qty))
@@ -52,12 +43,10 @@ def resolve_servings_request(
     servings: int | None,
     scale: Decimal | None,
 ) -> int | Decimal:
-    """The serving count a request asks for, with the scale taking precedence.
+    """The serving count a request asks for; ``scale`` wins over ``servings``.
 
-    ``scale`` states the multiplier directly: multiplied out it can be
-    fractional, and the quantity math carries it exactly. ``servings``
-    keeps its own semantics untouched — 0 and None both mean the recipe's
-    own count.
+    A scale can give a fractional count, which the quantity math carries exactly.
+    ``servings`` of 0 or None means the recipe's own count.
     """
     if scale is not None:
         return Decimal(recipe_servings) * scale
@@ -65,12 +54,8 @@ def resolve_servings_request(
 
 
 def display_servings(servings: int | Decimal) -> int:
-    """The whole number a possibly fractional serving count reports as.
-
-    Quantity math keeps the exact multiplier; the int serving fields in
-    responses round the fraction, so a client reading them keeps getting a
-    whole number. (Carrying the exact factor out to clients is its own
-    later change.)
+    """The whole number a possibly fractional serving count is reported as; quantity
+    math keeps the exact one.
     """
     return int(Decimal(servings).to_integral_value(rounding=ROUND_HALF_UP))
 
@@ -80,11 +65,9 @@ def _item_to_schema(
 ) -> BestItemSchema:
     """Serialize one item for the availability payload.
 
-    The unit is the *item's* own, not the recipe's. This row reports what
-    sits on the shelf, and labelling seven cans as "7 g" because the recipe
-    happens to ask for grams is how the mismatch stayed invisible. Whether
-    it is past its date travels along, so the row can say so instead of
-    reading the date as a warning about the future.
+    The unit is the item's own, not the recipe's: seven cans must not read "7 g"
+    because the recipe asks for grams. ``expired`` travels along so that the row does
+    not show a past date as a warning about the future.
     """
     return BestItemSchema(
         item_id=item.id,

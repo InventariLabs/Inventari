@@ -1,11 +1,4 @@
-"""Picking scan orchestrator — coordinates item resolution, FEFO, consume, response.
-
-The sub-steps live in sibling modules to keep this file focused on flow:
-  - _picking_item_resolution: barcode/id → ItemDTO + ingredient match
-  - _picking_fefo_checks: disambiguation + recommendation
-  - _picking_consume: stock decrement + session record
-  - _picking_progress: quantity math, completion, response shaping
-"""
+"""Picking scan orchestrator: item resolution, FEFO, consume, response."""
 
 from __future__ import annotations
 
@@ -55,17 +48,11 @@ async def scan_item_in_picking(
     from_checklist: bool = False,
     quantity: Decimal | None = None,
 ) -> PickingScanResponse:
-    """Scan a barcode or item_id during an active recipe picking session.
+    """Pick a scanned barcode or item for an active session.
 
-    The flow is:
-      1. Load the active session + recipe ingredients.
-      2. Resolve the scanned item (by id, or by barcode with template fallback).
-      3. Match the item to a recipe ingredient; reject if not in recipe.
-      4. Compute the remaining quantity to pick for this ingredient, or take
-         the *quantity* the cook gives in its place.
-      5. Run FEFO checks (disambiguation + recommendation).
-      6. Consume the quantity from the item and record session progress.
-      7. Build the response (with session-completion + opened-suggestion hints).
+    A *quantity* the cook gives replaces what is left to pick of the recipe's amount.
+    Stock changes only once the item matches an ingredient, passes the FEFO checks and
+    its unit converts; otherwise the response says what is wrong.
     """
     session = await _get_session_or_404(db, session_id, org_id, for_update=True)
     recipe_ingredients = await load_recipe_ingredients(db, session.recipe_id)
@@ -88,9 +75,8 @@ async def scan_item_in_picking(
     session_item = await load_or_lock_session_item(
         db, session_id, matched_ingredient.id
     )
-    # One read of the unit table for the whole scan: every quantity below is
-    # rounded to the step of the unit it is stated in, and the bridge would
-    # otherwise load the same rows again.
+    # One read of the unit table for the whole scan; the bridge would otherwise load
+    # the same rows again.
     uoms_by_id = {
         uom.id: uom for uom in await core_api.uoms.list_for_org_async(db, org_id)
     }
@@ -140,10 +126,8 @@ async def scan_item_in_picking(
             )
     remaining_needed = quantity_to_consume - already_consumed
 
-    # The recipe asks in its unit, the shelf is counted in the item's. Picking
-    # decrements the item, so the need has to be restated in the item's unit —
-    # and when the two measures have no bridge, there is no honest amount to
-    # take. Report both readings and leave the stock alone.
+    # The need is restated in the item's unit; without a bridge between the two there
+    # is no honest amount to take, so report both readings and leave the stock alone.
     bridge = await bridge_needed_quantity(
         db, org_id, matched_ingredient, scanned_item, remaining_needed, uoms_by_id
     )
@@ -193,16 +177,15 @@ async def scan_item_in_picking(
                 'ingredient_name': matched_ingredient.name,
             },
         )
-        # What actually left the shelf, restated in the recipe's unit — a
-        # partial pick covers the same fraction of the need in either measure.
+        # What actually left the shelf, restated in the recipe's unit: a partial pick
+        # covers the same fraction of the need in either measure.
         progress_qty = core_api.uoms.quantize(
             remaining_needed * consume_qty / bridge.needed_in_item_uom
             if bridge.needed_in_item_uom > 0
             else Decimal('0'),
-            # Stated in the recipe's unit, so it is that unit's step that
-            # applies — a reading of what was taken, hence the nearest step
-            # rather than the next one up. An amount the cook gave is kept as
-            # given: half of a thing counted in pieces is still half.
+            # A reading of what was taken, so the nearest step of the unit, not the
+            # next one up. An amount the cook gave is kept: half of a thing counted in
+            # pieces is still half.
             bridge.required_uom if quantity is None else None,
         )
         record_session_item_consumption(

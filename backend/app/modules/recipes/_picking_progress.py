@@ -1,8 +1,4 @@
-"""Picking progress — quantity math, completion check, response shaping.
-
-Extracted from _picking_scan.py to keep the orchestrator under the
-400-LOC module guideline.
-"""
+"""Picking progress: quantity math, completion check, response shaping."""
 
 from __future__ import annotations
 
@@ -32,10 +28,8 @@ async def compute_picking_progress(
 ) -> tuple[Decimal, Decimal, str | None]:
     """Return (quantity_to_consume, multiplier, recipe_name) for this ingredient.
 
-    Multiplier scales the ingredient's base quantity to the session's servings.
-    quantity_to_consume is the amount needed before subtracting what's already picked.
-    The recipe is loaded here anyway, and its name is what makes the item's
-    history entry readable without looking anything up.
+    quantity_to_consume is the whole need, before subtracting what is already picked.
+    The name makes the item's history entry readable without a lookup.
     """
     recipe_result = await db.execute(
         select(Recipe).where(Recipe.id == session.recipe_id)
@@ -46,8 +40,8 @@ async def compute_picking_progress(
     multiplier = resolve_multiplier(
         recipe_obj.servings if recipe_obj else 0, session.servings, None
     )
-    # A requirement takes the next step of its own unit, not a hard three
-    # places: owing 0.4 of a whole-unit ingredient is owing one of them.
+    # Rounded up to the step of its own unit: owing 0.4 of a whole-unit ingredient is
+    # owing one of them.
     quantity_to_consume = core_api.uoms.round_up(
         Decimal(str(matched_ingredient.quantity)) * multiplier, ingredient_uom
     )
@@ -59,7 +53,7 @@ def check_already_picked(
     session_item: PickingSessionItem | None,
     quantity_to_consume: Decimal,
 ) -> PickingScanResponse | None:
-    """Return an early-response if this ingredient has already been fully picked."""
+    """Return the ``already_picked`` response when nothing is left to pick, else None."""
     already_consumed = (
         Decimal(str(session_item.quantity_consumed))
         if session_item and session_item.quantity_consumed
@@ -84,7 +78,7 @@ async def compute_session_completion(
     multiplier: Decimal,
     uoms_by_id: dict[UUID, UomDTO] | None = None,
 ) -> bool:
-    """Return True if every ingredient has been picked (or explicitly skipped/missing)."""
+    """True when every ingredient is picked in full, skipped or missing."""
     result = await db.execute(
         select(PickingSessionItem).where(PickingSessionItem.session_id == session_id)
     )
@@ -101,9 +95,8 @@ async def compute_session_completion(
         if not ing:
             continue
         ing_uom = (uoms_by_id or {}).get(ing.uom_id) if ing.uom_id else None
-        # The cook's own amount where one was given, else the same rounding as
-        # the requirement the session was started with — a different one here
-        # would leave a session one step short forever.
+        # The cook's own amount, else the rounding the session was started with: a
+        # different one would leave the session one step short forever.
         needed = si.chosen_quantity
         if needed is None:
             needed = core_api.uoms.round_up(
@@ -118,7 +111,6 @@ async def compute_session_completion(
 async def build_opened_suggestion(
     db: AsyncSession, org_id: UUID, scanned_item: ItemDTO
 ) -> OpenedSuggestion | None:
-    """Return the next opened-product suggestion after this pick, or None."""
     if not scanned_item.template_id:
         return None
     all_same_tmpl = await core_api.items.list_by_expiry_async(
@@ -143,7 +135,6 @@ def build_picking_response(
     session_complete: bool,
     opened_suggestion: OpenedSuggestion | None,
 ) -> PickingScanResponse:
-    """Compose the final PickingScanResponse for a successful pick."""
     uom_symbol = matched_ingredient.uom.symbol if matched_ingredient.uom else None
     new_accumulated = (
         Decimal(str(session_item.quantity_consumed or 0))

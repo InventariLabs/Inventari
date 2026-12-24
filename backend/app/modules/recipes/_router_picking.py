@@ -85,10 +85,9 @@ def _register_leftovers_route(router: APIRouter) -> None:
     ) -> Any:
         """Put what is left of a finished cook into stock as the dish's product.
 
-        The record is dated by the product's shelf life unless a date is sent,
-        and costs the share of the ingredients its portions are. The recipe
-        remembers the product. ``Idempotency-Key`` names the request: sent
-        again after a lost answer, it puts nothing away twice.
+        The record is dated by the product's shelf life unless a date is sent, and
+        costs its portions' share of the ingredients. The recipe remembers the
+        product. A repeated ``Idempotency-Key`` puts nothing away twice.
         """
         from ._picking_leftovers import put_leftovers_away
 
@@ -145,10 +144,10 @@ def register_picking_routes(router: APIRouter) -> None:
         org_id: UUID = Depends(require_org),
         once: Idempotency = Depends(idempotency),
     ) -> PickingScanResponse | JSONResponse:
-        """Take what one scan, or one tap on the checklist, names.
+        """Pick what one scan, or one tap on the checklist, names.
 
-        ``Idempotency-Key`` names the scan: sent again after a lost answer, it
-        is answered with the first answer instead of being picked again.
+        A repeated ``Idempotency-Key`` gets the first answer back and picks nothing
+        again.
         """
         from .picking_service import scan_item_in_picking
 
@@ -177,11 +176,9 @@ def register_picking_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> PickingStartResponse:
-        """Re-read an active session with the shelf resolved again.
+        """Read an active session again, with the current stock.
 
-        The sheet asks for this after linking an ingredient mid-session, so
-        a correction made at the shelf costs a round trip instead of the
-        whole session.
+        Use it after linking an ingredient mid-session: the session carries on.
         """
         from .picking_service import read_picking_session
 

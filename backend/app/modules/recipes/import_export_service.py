@@ -1,13 +1,7 @@
-"""
-Recipe import / export service.
+"""Recipe import and export.
 
-Export formats:
-  - json      : internal JSON format (version-stamped)
-  - schema_org: Schema.org Recipe (https://schema.org/Recipe)
-
-Import sources:
-  - json : internal JSON format
-  - url  : live URL, scraped by the Jina+LLM pipeline
+Exports the version-stamped internal JSON or a Schema.org Recipe
+(https://schema.org/Recipe); imports that JSON or a live URL.
 """
 
 from typing import Any
@@ -26,13 +20,8 @@ from .services import create_recipe
 
 _EXPORT_VERSION = 1
 
-# ---------------------------------------------------------------------------
-# Export helpers
-# ---------------------------------------------------------------------------
-
 
 def export_recipe_json(recipe: Recipe) -> ExportedRecipe:
-    """Return a portable JSON dict for the given Recipe ORM object."""
     return {
         '_export_version': _EXPORT_VERSION,
         'name': recipe.name,
@@ -50,8 +39,7 @@ def export_recipe_json(recipe: Recipe) -> ExportedRecipe:
                 'is_optional': ing.is_optional,
                 'is_spice': ing.is_spice,
                 'sort_order': ing.sort_order,
-                # EU 1169/2011 allergen keys (own extension — Schema.org
-                # has no allergen field, only diet types)
+                # EU 1169/2011 allergen keys
                 'allergens': ing.allergens or [],
             }
             for ing in recipe.ingredients
@@ -60,7 +48,6 @@ def export_recipe_json(recipe: Recipe) -> ExportedRecipe:
 
 
 def export_recipe_schema_org(recipe: Recipe) -> dict[str, object]:
-    """Return Schema.org Recipe JSON-LD dict."""
     ingredients_text = [
         f'{float(ing.quantity)} {ing.uom.symbol if ing.uom else ""} {ing.name}'.strip()
         for ing in recipe.ingredients
@@ -82,9 +69,8 @@ def export_recipe_schema_org(recipe: Recipe) -> dict[str, object]:
         result['image'] = recipe.image_url
     if recipe.tags:
         result['keywords'] = ', '.join(recipe.tags)
-    # Custom extension: Schema.org Recipe has no allergen field, so the
-    # recipe-level union of EU 1169/2011 allergen keys is exposed under
-    # a vendor-prefixed 'inventari:allergens' property.
+    # Schema.org has no allergen field, so the recipe's EU 1169/2011 keys go under a
+    # vendor-prefixed property.
     all_allergens = sorted(
         {a for ing in recipe.ingredients for a in (ing.allergens or [])}
     )
@@ -93,22 +79,15 @@ def export_recipe_schema_org(recipe: Recipe) -> dict[str, object]:
     return result
 
 
-# ---------------------------------------------------------------------------
-# Import helpers (JSON)
-# ---------------------------------------------------------------------------
-
-
 async def _parse_import_json(
     data: dict[str, Any],
     uom_resolver: Any | None = None,
 ) -> RecipeCreate:
     """Convert internal-format JSON dict to RecipeCreate schema.
 
-    Resolves each ingredient's ``uom`` symbol (e.g. ``"kg"``, ``"pcs"``)
-    to a ``uom_id`` via the optional async ``UomResolverAsync`` — without
-    it the unit is silently dropped, which broke export→import round-trips.
-
-    Raises ValueError for missing required fields.
+    Each ``uom`` symbol (e.g. ``"kg"``) becomes a ``uom_id`` through *uom_resolver*;
+    without one the unit is silently dropped. Raises ValueError when the name is
+    missing.
     """
     name = data.get('name')
     if not name:
@@ -120,8 +99,7 @@ async def _parse_import_json(
         if not ing.get('name'):  # skip ingredients without a name
             continue
         uom_id = None
-        # `uom` is the canonical field (written by export_recipe_json);
-        # `unit` is accepted as a legacy alias from older import payloads.
+        # `uom` is the canonical field; `unit` is an alias older payloads carry.
         symbol = ing.get('uom') or ing.get('unit')
         if uom_resolver is not None and isinstance(symbol, str) and symbol.strip():
             uom_id = await uom_resolver.resolve(symbol)
@@ -133,8 +111,7 @@ async def _parse_import_json(
                 is_optional=ing.get('is_optional', False),
                 is_spice=ing.get('is_spice', False),
                 sort_order=ing.get('sort_order', idx),
-                # A line without allergens of its own gets what its name
-                # suggests, as the recipe form's lookup gives it: the review
+                # A line without allergens gets what its name suggests; the review
                 # screen pre-ticks them for the cook to correct.
                 allergens=ing.get('allergens') or infer_allergens(str(ing['name'])),
             )
@@ -153,9 +130,8 @@ async def _parse_import_json(
 
 
 def _raw_unit_symbols(data: dict[str, Any]) -> list[str | None]:
-    """The unit strings of a JSON payload, aligned with the parsed ingredients.
-
-    Same skip-empty-name order as ``_parse_import_json``.
+    """The unit strings of a JSON payload, aligned with the parsed ingredients:
+    nameless ones are skipped as in ``_parse_import_json``.
     """
     symbols: list[str | None] = []
     for ing in data.get('ingredients') or []:
@@ -171,9 +147,9 @@ def _refuse_lines_without_a_unit(
 ) -> None:
     """Refuse an amount that names no unit the instance knows.
 
-    "2 tbsp" saved as "2" reached the shopping list as "Soy sauce 2 —". The
-    recipe form refuses such a line; this is the same refusal for a client
-    that imports without the review screen.
+    Saved without it, "2 tbsp" reaches the shopping list as "Soy sauce 2 —". The
+    recipe form refuses such a line too; this covers a client that imports without the
+    review screen.
     """
     for idx, ing in enumerate(recipe.ingredients):
         if ing.uom_id is not None:
@@ -188,21 +164,13 @@ def _refuse_lines_without_a_unit(
         )
 
 
-# ---------------------------------------------------------------------------
-# Orchestrators
-# ---------------------------------------------------------------------------
-
-
 async def _namesakes_async(
     db: AsyncSession, org_id: UUID, recipe: RecipeCreate
 ) -> dict[str, ProductTemplateCandidateDTO]:
     """The products named exactly like the recipe's ingredients.
 
-    A JSON import carries no links, and the review screen showed "Not
-    matched" beside four ingredients whose names were the pantry products'
-    own; the recipe then read them as "Similar" until each was linked by
-    hand. An identical name is linked on the way in — the reader can still
-    change it on the review screen.
+    A JSON import carries no links, so an identical name is linked on the way in; the
+    reader can still change it on the review screen.
     """
     from .template_matcher import match_identical_names_async
 
@@ -221,7 +189,7 @@ async def import_recipe(
     url: str | None = None,
     organization_settings: dict[str, object] | None = None,
 ) -> Recipe:
-    """Import a recipe and persist it.  Returns the new Recipe ORM object."""
+    """Import a recipe and persist it."""
     if import_format == 'json':
         if data is None:
             raise ServiceRejectionError('recipe_import_data_required')
@@ -253,11 +221,6 @@ async def import_recipe(
     return await create_recipe(db, recipe_create, org_id, user_id)
 
 
-# ---------------------------------------------------------------------------
-# Import preview (parse without saving)
-# ---------------------------------------------------------------------------
-
-
 async def preview_import(
     db: AsyncSession,
     import_format: str,
@@ -268,10 +231,10 @@ async def preview_import(
     url: str | None = None,
     organization_settings: dict[str, object] | None = None,
 ) -> PreviewData:
-    """Parse a recipe without persisting.  Returns a preview dict.
+    """Parse a recipe without persisting it.
 
-    The preview includes ``original_text`` for each ingredient so the user
-    can compare the parsed result with the source.
+    A URL preview carries ``original_text`` for each ingredient, so the user can
+    compare the parsed result with the source.
     """
     from .schemas import PreviewIngredient
 

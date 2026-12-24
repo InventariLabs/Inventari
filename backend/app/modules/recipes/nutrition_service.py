@@ -19,9 +19,8 @@ if TYPE_CHECKING:
     from .models import IngredientNutritionDefault, RecipeIngredient
 
 
-# Food densities — domain input for the one conversion service: a volume
-# measure becomes grams only through a density, and the density belongs to
-# the ingredient, not to the unit table.
+# A volume becomes grams only through a density, which belongs to the ingredient and
+# not to the unit table.
 _DENSITY_G_PER_ML: dict[str, Decimal] = {
     'water': Decimal('1.00'),
     'milk': Decimal('1.03'),
@@ -93,10 +92,7 @@ def _canonical_measure(
 ) -> tuple[Decimal, str] | None:
     """Restate *quantity* in its unit's canonical measure via the core converter.
 
-    The one conversion mechanism every mass/volume answer goes through: the
-    catalogue's ounce is 28.3495, not a rounded 28.35 kept in a table of this
-    module's own. ``None`` means the measures don't
-    meet; never a silently unchanged quantity.
+    ``None`` means the measures don't meet; never a silently unchanged quantity.
     """
     from app.core.public_api import core_api
 
@@ -122,7 +118,6 @@ def _add_summary(
                 existing = acc[key]
                 if existing is not None:
                     acc[key] = existing + value
-                # else: acc[key] is None, just replace it with the new value
                 else:
                     acc[key] = value
             else:
@@ -185,9 +180,9 @@ async def _resolve_ingredient_nutrition(
 ) -> tuple[dict[str, float] | None, 'ProductTemplate | ProductTemplateDTO | None']:
     """Find the macros for one ingredient, and the template they came from.
 
-    Three sources in order of authority: the linked product, the product the
-    ingredient resolves to in stock, and finally the defaults table (or the
-    recipe's own per-100g figure). ``None`` means none of them knew.
+    In order of authority: the linked product, the product the ingredient resolves to
+    in stock, the defaults table, the recipe's own per-100g calories. ``None`` means
+    none of them knew.
     """
     from app.core.public_api import core_api
 
@@ -202,12 +197,10 @@ async def _resolve_ingredient_nutrition(
             )
 
     if not template or not get_template_nutrition(template):
-        # No hard link, or one whose product carries no nutrition data.
-        # The product this ingredient actually resolves to knows more
-        # than a generic default looked up from the name alone, so it
-        # comes first and the defaults stay the last resort — but only a
-        # product the availability comparison accepts: a name match it
-        # refuses is not what the line stands for.
+        # No link, or a product without nutrition data. The product the ingredient
+        # resolves to knows more than a default looked up by name, but only one the
+        # availability comparison accepts: a name match it refuses is not what the
+        # line stands for.
         matched = resolve_template(ingredient, stock)
         if (
             matched is not None
@@ -225,8 +218,8 @@ async def _resolve_ingredient_nutrition(
     default = defaults.get(ingredient.name)
     if default:
         return _default_to_nutrition_info(default), template
-    # A negative figure is not a measurement: it lends no calories rather
-    # than subtracting them, and the ingredient reads as one nobody knew.
+    # A negative figure is not a measurement: it must not subtract calories, so the
+    # ingredient counts as unknown.
     if (
         ingredient.calories_kcal_per_100g is not None
         and ingredient.calories_kcal_per_100g >= 0
@@ -245,13 +238,9 @@ def _resolve_grams(
 ) -> Decimal | None:
     """How many grams this ingredient contributes, if that is knowable.
 
-    The order is the answer's authority: a mass unit answers directly, a
-    volume only ever through a density, and only what neither measure is
-    — a counted or unitless line — falls back to the product's own
-    package weight. The package weight is what a whole package weighs,
-    and asked first it read 30 ml against a 750 g bottle as 30 bottles —
-    22.5 kg of oil. A volume with no density to convert through is not
-    computable — never a quantity of packages.
+    A mass unit answers directly and a volume only through a density. Only a counted
+    or unitless line uses the product's package weight: asked first, it would read 30
+    ml against a 750 g bottle as 30 bottles, 22.5 kg of oil.
     """
     if ingredient_mass_g is not None:
         return ingredient_mass_g
@@ -298,10 +287,8 @@ def _round_totals(
 ) -> tuple[dict[str, float | None], dict[str, float | None]]:
     """Split the accumulated macros into per-serving and total, both rounded.
 
-    ``servings`` is the exact number of servings that were cooked, not the
-    rounded count the response shows: a 1.4x cook of a four-portion recipe is
-    5.6 servings of food, and dividing by the 6 shown instead would report
-    every per-serving figure against the wrong number of mouths.
+    ``servings`` is the exact number cooked, not the rounded count the response shows:
+    a 1.4x cook of a four-portion recipe is 5.6 servings, not 6.
     """
     per_serving: dict[str, float | None] = {}
     total_rounded: dict[str, float | None] = {}
@@ -322,10 +309,10 @@ def _unknown_unless_measured(
 ) -> dict[str, float | None]:
     """Blank a figure whose sum is 0 while some ingredient has no value for it.
 
-    Chicken with 0 g of carbs and rice with no data sum to 0 g, and the rice is
-    where the carbs are: that 0 is the absence of a measurement. A 0 every
-    ingredient vouches for stays. A sum above 0 stands, with the coverage line
-    saying it is partial. The meal plan's daily row applies the same rule.
+    Chicken with 0 g of carbs and rice with no data sum to 0 g, and the rice is where
+    the carbs are. A 0 every ingredient vouches for stays, and so does a sum above 0,
+    which the coverage line calls partial. The meal plan's daily row applies the same
+    rule.
     """
     counted = [row for row in ingredients if not row['negligible']]
     return {
@@ -348,8 +335,8 @@ async def get_recipe_nutrition(
 ) -> NutritionEstimate:
     """Estimate *recipe*'s nutrition.
 
-    A caller with several recipes passes *lookups* loaded for all of their
-    ingredients in *lang*; without it the recipe loads its own.
+    A caller with several recipes passes *lookups* loaded for all of their ingredients
+    in *lang*; without it the recipe loads its own.
     """
     if lookups is None:
         lookups = await load_nutrition_lookups(
@@ -454,8 +441,8 @@ async def get_recipe_nutrition(
         'total': _unknown_unless_measured(
             total_rounded, total_rounded, ingredients_out
         ),
-        # The sums as they stand, for the meal plan: it asks whether a recipe
-        # knows a nutrient at all, and decides a day's zeroes across its dishes.
+        # For the meal plan, which asks whether a recipe knows a nutrient at all and
+        # decides a day's zeroes across its dishes.
         'measured_sums': total_rounded,
         'ingredients': ingredients_out,
         'coverage': round(coverage, 2),

@@ -124,10 +124,8 @@ async def create_collection_async(
         created_by=user_id,
     )
     try:
-        # A duplicate is what this insert realistically runs into, and the
-        # savepoint keeps the failure from poisoning the request's
-        # transaction: the constraint answers 409 here instead of a bare 500
-        # at commit. Any other integrity error is re-raised untouched.
+        # A savepoint, so a duplicate name answers 409 here without poisoning the
+        # request's transaction. Any other integrity error is re-raised.
         async with db.begin_nested():
             db.add(collection)
             await db.flush()
@@ -149,11 +147,10 @@ async def update_collection_async(
     payload = data.model_dump(exclude_unset=True)
     new_parent_id = payload.get('parent_id')
     if new_parent_id is not None:
-        # The cycle check below walks the tree as committed. Two moves that
-        # cross (X under a descendant of Y, Y under X) would each walk a tree
-        # without the other and close a ring, so every move under a parent
-        # queues on one lock per organization's tree, taken before any row is
-        # read: the second walk then sees what the first committed.
+        # Two crossing moves (X under a descendant of Y, Y under X) would each walk a
+        # tree without the other and close a ring. Every move under a parent therefore
+        # queues on one lock per organization, taken before any row is read, so the
+        # second walk sees what the first committed.
         await acquire_advisory_lock(db, f'recipes.collection_tree:{org_id}')
     collection = await db.scalar(
         select(RecipeCollection)
@@ -177,8 +174,8 @@ async def update_collection_async(
         )
         if parent is None:
             raise ServiceRejectionError('recipe_collection_parent_not_found')
-        # Reject cycles: walk up from the new parent and ensure we never
-        # reach the collection being moved.
+        # Reject cycles: walking up from the new parent must never reach the
+        # collection being moved.
         cursor: RecipeCollection | None = parent
         while cursor is not None:
             if cursor.id == collection.id:
@@ -217,8 +214,7 @@ async def _descendants_async(
 ) -> list[RecipeCollection]:
     """Every sub-collection under *collection_id*, level by level.
 
-    The walk keeps the ids it has seen and never follows one twice, so a ring
-    of parents in the table ends it instead of looping for good.
+    Never follows an id twice, so a ring of parents in the table cannot loop for good.
     """
     found: list[RecipeCollection] = []
     seen = {collection_id}
@@ -252,11 +248,9 @@ async def delete_collection_async(
     )
     if collection is None:
         return False
-    # The collection and everything under it is gone for good once the
-    # request commits, so the deletion takes a row in the organization journal
-    # (see ``AuditTargetType``: a working note's edits write nothing, its
-    # deletion does). The sub-collections that go with it ride in the entry,
-    # because no other table keeps their names. Same transaction as the delete.
+    # The collection and everything under it is gone for good on commit, so the
+    # deletion is journalled in the same transaction (see ``AuditTargetType``). The
+    # entry carries the sub-collections, because no other table keeps their names.
     removed = await _descendants_async(db, org_id, collection.id)
     await core_api.audit_log.log_action_async(
         db,
@@ -276,15 +270,13 @@ async def delete_collection_async(
             else None
         ),
     )
-    # A ring of parents reachable from here always runs through this
-    # collection, because every row has one parent: its own parent is then
-    # among its descendants. Cutting that one link leaves a tree, which the
-    # cascade below deletes child first.
+    # Every row has one parent, so a ring reachable from here runs through this
+    # collection and its own parent is among its descendants. Cutting that link leaves
+    # a tree the cascade can delete child first.
     if collection.parent_id in {child.id for child in removed}:
         collection.parent_id = None
         await db.flush()
-    # Children and members are removed via cascade (DB-level ondelete=CASCADE
-    # plus ORM cascade for in-session deletes).
+    # Children and members go by cascade (DB-level and ORM).
     await db.delete(collection)
     await db.flush()
     return True
@@ -293,8 +285,7 @@ async def delete_collection_async(
 async def add_recipe_to_collection_async(
     db: AsyncSession, org_id: UUID, collection_id: UUID, recipe_id: UUID
 ) -> bool:
-    """Add a recipe to a collection. Returns True when added, False when it
-    was already a member."""
+    """Add a recipe to a collection; False when it was already a member."""
     collection = await db.scalar(
         select(RecipeCollection)
         .where(

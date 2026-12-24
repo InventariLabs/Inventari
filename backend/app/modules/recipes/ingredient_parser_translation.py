@@ -44,8 +44,7 @@ instructions:
 
 Return ONLY valid JSON. No explanation."""
 
-# Output shape for structured output, matching the two fields the prompt
-# describes and the caller reads back.
+# Matches the two fields the prompt describes.
 _METADATA_TRANSLATION_SCHEMA: dict[str, Any] = {
     'type': 'object',
     'properties': {
@@ -63,11 +62,9 @@ async def translate_recipe_metadata_async(
     instructions: str | None,
     usage_ctx: UsageContext | None = None,
 ) -> tuple[str, str | None]:
-    """Async, registry-backed translation of recipe title + instructions.
+    """Translate title and instructions with the ``recipes.text_parse`` client.
 
-    routes through :func:`app.core.llm.registry.get_client_for_purpose`
-    with the ``recipes.text_parse`` purpose. Falls back to the original
-    title/instructions on any LLM error.
+    Returns the originals on any LLM error.
     """
 
     from app.i18n.service import get_current_lang

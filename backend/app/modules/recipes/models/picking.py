@@ -30,19 +30,17 @@ class PickingSession(Base):
         ForeignKey('recipes.id', ondelete='CASCADE')
     )
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'), index=True)
-    # The meal-plan entry whose Cook Now started this session, so the plan
-    # marks the card that was cooked and not a sibling of the same recipe.
-    # NULL for a session started from the recipe page, which the plan still
-    # attributes by the day it finished.
+    # The meal-plan entry whose Cook Now started this session, so the plan marks that
+    # card and not another of the same recipe. NULL for a session started from the
+    # recipe page, which the plan attributes by the day it finished.
     meal_plan_entry_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('meal_plan_entries.id', ondelete='SET NULL'), index=True
     )
     servings: Mapped[int] = mapped_column(Integer, default=1)
-    # How much of the recipe this session cooks, as a multiplier (1.4 of a
-    # two-serving recipe). NULL means a portioned session: the multiplier
-    # is derived from ``servings`` the way it always was, so every session
-    # before this column stays readable without a backfill. A stated scale
-    # wins over ``servings`` on every read.
+    # How much of the recipe this session cooks, as a multiplier. It wins over
+    # ``servings`` on every read; NULL means the multiplier is derived from
+    # ``servings``, so rows stored before this column stay readable without a
+    # backfill.
     scale: Mapped[Decimal | None] = mapped_column(Numeric(10, 3), nullable=True)
     status: Mapped[str] = mapped_column(
         String(20), default='active'
@@ -74,35 +72,33 @@ class PickingSessionItem(Base):
         ForeignKey('picking_sessions.id', ondelete='CASCADE'),
         index=True,
     )
-    # Nullable on purpose: an ingredient dropped from the recipe must not take
-    # the consumption record down with it. The row detaches and keeps reading
-    # through the snapshot columns below.
+    # Nullable on purpose: the consumption record outlives an ingredient dropped from
+    # the recipe and reads through the snapshot columns below.
     ingredient_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('recipe_ingredients.id', ondelete='SET NULL'),
     )
-    # Snapshot of what the recipe asked for at session start — the only thing
-    # left to read once the ingredient itself is gone.
+    # What the recipe asked for at session start.
     ingredient_name: Mapped[str | None] = mapped_column(String(255))
     required_quantity: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
     required_uom_symbol: Mapped[str | None] = mapped_column(String(10))
-    # The amount the cook gave for this line, in the recipe's unit: it stands
-    # in for the recipe's amount for this session. NULL follows the recipe.
+    # The amount the cook gave for this line, in the recipe's unit; it replaces the
+    # recipe's amount for this session. NULL follows the recipe.
     chosen_quantity: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
     item_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('items.id', ondelete='SET NULL')
     )
     quantity_consumed: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
-    # Breakdown of multi-item partial picks for correct restore on undo/cancel:
+    # Every record a multi-item pick took from, for restore on undo or cancel:
     # [{"item_id": "<uuid>", "quantity": "<decimal>"}]
     picked_items: Mapped[list[Any] | None] = mapped_column(
         JSONB, nullable=True, default=None
     )
-    # AVCO rate at consume time — snapshot so undo restores at the correct cost
+    # AVCO rate at consume time, so undo restores at the same cost.
     consumed_valuation_rate: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 2), nullable=True, default=None
     )
-    # What the stock this line took was worth, as the cost layers said when it
-    # left. NULL when none of it carried a price.
+    # Value of the stock taken, as the cost layers stated it at that moment. NULL when
+    # none of it carried a price.
     consumed_cost: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     status: Mapped[str] = mapped_column(
         String(20), default='pending'

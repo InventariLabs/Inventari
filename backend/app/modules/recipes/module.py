@@ -10,13 +10,10 @@ from app.modules.recipes._probe import probe as text_parse_probe
 
 log = get_logger(__name__)
 
-# Register recipes' AI purposes at module-load time so the Core resolver
-# can bind each to its own connection slot:
-#   settings.ai.defaults[<purpose key>]
-# (choices made on the module's single legacy slot keep serving until
-# re-bound — see binding_from_settings). The text purpose carries a contract
-# probe, so testing a text connection asks it to parse ingredient lines
-# rather than only list its models.
+# Each purpose gets its own connection slot (``settings.ai.defaults[<key>]``); a
+# choice made on the module's single legacy slot serves until re-bound (see
+# binding_from_settings). The probe makes a connection test parse ingredient lines
+# rather than only list models.
 core_api.llm.register_purpose(
     key='recipes.text_parse',
     capability=LlmCapability.TEXT,
@@ -26,10 +23,9 @@ core_api.llm.register_purpose(
     probe=text_parse_probe,
 )
 
-# The page reader behind importing a recipe from a URL. Not an LLM: the
-# connection carries the reader's key, and the import pipeline fetches
-# with it itself (scrapers/jina_llm._fetch_via_jina) — the resolver hands
-# out the row, never a client.
+# The page reader behind importing a recipe from a URL. Not an LLM: the connection
+# only carries the reader's key, and the import fetches the page itself
+# (scrapers/jina_llm._fetch_via_jina).
 core_api.llm.register_purpose(
     key='recipes.url_fetch',
     capability=LlmCapability.URL_FETCH,
@@ -47,8 +43,7 @@ def register_event_payloads() -> None:
         RecipePickingCompletedPayload,
     )
 
-    # Ownership claims ahead of the planned move of these classes out of
-    # the core table — no-ops while the core table still lists them.
+    # No-ops while the core table still lists these classes.
     core_api.events.register_payload(
         'recipe.created', RecipeCreatedPayload, 'event.recipe.created'
     )
@@ -77,11 +72,8 @@ class RecipesModule(BaseModule):
             category='business',
             module_type='official',
             requires=['items'],
-            # A picking shortfall can be pushed onto a shopping list, but the
-            # module cooks without one — the integration degrades gracefully
-            # through the shopping list module's public API, which no-ops when
-            # that module is off. Declared so the store can say the companion
-            # exists, not so enabling can be refused.
+            # The module cooks without a shopping list; this tells the store the
+            # companion exists. With it off, its public API does nothing.
             optional_requires=['shopping_lists'],
         )
 
@@ -103,9 +95,8 @@ class RecipesModule(BaseModule):
         from .recipes_api import rank_templates_by_recipe_usage
         from .resolvers import RecipeCoverResolver
 
-        # Core can list templates but cannot order them by recipe usage — that
-        # count lives in this module's RecipeIngredient table. Hand Core the
-        # ranker here instead of letting it import recipes.
+        # Core cannot order templates by recipe usage: that count lives in this
+        # module's tables, and Core must not import recipes.
         register_template_ranker(rank_templates_by_recipe_usage)
 
         contribution_registry.register(
@@ -148,8 +139,7 @@ class RecipesModule(BaseModule):
                         'RecipesModule: seeded %d system unit conversions',
                         conversions,
                     )
-                # This session is the seeders' own: nothing above them
-                # commits, so the unit of work closes here.
+                # This session is the seeders' own: nothing above commits it.
                 await db.commit()
                 await migrate_all_orgs_recipes_jina_key_async(db)
         except Exception:  # seeding must not stop startup
@@ -159,14 +149,11 @@ class RecipesModule(BaseModule):
         return {
             'type': 'object',
             'properties': {
-                # No reader key here: a credential for an external provider
-                # belongs to the AI Connections registry, where the
-                # administrator rotates and tests it, and the screen a cook
-                # opens must not ask them what a reader or a rate limit is.
-                # Controls whether the recipe cost calculator is enabled. It
-                # is on for every profile, the household one included; whoever
-                # keeps no ingredient prices turns it off. Profiles override
-                # the default via `ProductProfile.module_config`.
+                # No reader key here: a provider's credential belongs to the AI
+                # Connections registry, where the administrator rotates and tests it.
+                #
+                # On for every profile; a profile overrides it via
+                # `ProductProfile.module_config`.
                 'enable_cost_calculation': {
                     'type': 'boolean',
                     'default': True,
@@ -178,15 +165,13 @@ class RecipesModule(BaseModule):
                         'Turn it off if you do not track what ingredients cost.'
                     ),
                 },
-                # Audit-trail RW document for completed picking sessions.
-                # Off by default — home behavior is unchanged. Business
-                # kitchens enable it so every production run lands in the
-                # document register (subject to approvals/accounting exports).
+                # Audit-trail RW document per completed picking session, for business
+                # kitchens that want every run in the document register (subject to
+                # approvals and accounting exports).
                 'register_production_as_document': {
                     'type': 'boolean',
                     'default': False,
-                    # The document register belongs to the warehouse; an
-                    # organization without it is not offered the option.
+                    # The document register belongs to the warehouse module.
                     'requires_modules': ['warehouse'],
                     'title': 'Register production as internal issue documents',
                     'title_key': 'recipes:settings.registerProductionAsDocument',

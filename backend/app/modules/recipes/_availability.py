@@ -1,25 +1,20 @@
 """Recipe ingredient availability computation.
 
 Status semantics:
-  - 'available'        : the ingredient's own template, and enough of it
-  - 'available_approx' : resolved from the ingredient's name, and enough of it
-  - 'insufficient'     : on the shelf, but less than the recipe asks for
-  - 'missing'          : nothing on the shelf fit to cook with (stock past its
-                         date is shown, flagged, and counts for nothing)
-  - 'unknown'          : the ingredient names nothing that can be looked up
 
-'insufficient' and 'missing' were one status, so 492 ml of the 500 ml a
-recipe wants read exactly like no milk at all — and the reader, told the milk
-was missing, went shopping for what was already in the fridge.
+- 'available': the ingredient's own template, and enough of it
+- 'available_approx': resolved from the ingredient's name, and enough of it
+- 'incomparable': on the shelf, but the two measures cannot meet
+- 'insufficient': on the shelf, but less than the recipe asks for
+- 'missing': nothing fit to cook with (stock past its date is shown, flagged, and
+  counts for nothing)
+- 'unknown': the ingredient names nothing that can be looked up
 
-Everything is resolved on read. A recipe is saved once while the catalogue
-changes daily, so freezing the resolution at save time would hide every
-product added afterwards until somebody re-saved the recipe by hand.
+Everything is resolved on read: a resolution frozen when the recipe is saved would
+hide every product added to the catalogue afterwards.
 
-The reads are batched into a :class:`StockContext` — five queries, whether
-the caller asks about one recipe or two hundred. One code path serves
-both: a lone recipe builds the same context, so there is no second path
-with a cache of its own to keep in step.
+The reads are batched into a :class:`StockContext`, the same few queries for one
+recipe or two hundred.
 """
 
 from __future__ import annotations
@@ -60,11 +55,9 @@ if TYPE_CHECKING:
     from ._shopping_rule import ShoppingExclusions
 
 
-#: The units whose amount depends on the ingredient, and whose row in the
-#: conversion table is therefore the only thing that can put a line in one of
-#: them on the same scale as the shelf. A cup is here although a cup of water
-#: converts by volume: a cup of flour does not, and the row is also what keeps
-#: one ingredient's cup from being read as another's.
+#: Units whose amount depends on the ingredient, so only its row in the conversion
+#: table puts them on the shelf's scale. A cup of water converts by volume, but a cup
+#: of flour does not, so cup is here too.
 HOUSEHOLD_UNIT_SYMBOLS: frozenset[str] = frozenset(
     {'cup', 'tbsp', 'tsp', 'pinch', 'clove', 'cube', 'sheet'}
 )
@@ -80,15 +73,13 @@ class StockContext:
     uoms_by_id: dict[UUID, UomDTO]
     #: The organization's day, which decides what is past its date.
     today: date
-    #: The places that stand at a partner. Their goods are the
-    #: organization's, but a cook's draw passes them over, so they are not
-    #: in the pantry: ``items_by_template`` leaves them out already.
+    #: Places that stand at a partner. Their goods are the organization's, but a
+    #: cook's draw passes them over, so ``items_by_template`` leaves them out.
     at_partner: frozenset[UUID] = frozenset()
-    #: The conversion table by (folded ingredient name, unit symbol), loaded
-    #: only when a line asks in a household measure.
+    #: The conversion table by (folded ingredient name, unit symbol), loaded only when
+    #: a line asks in a household measure.
     conversions: dict[tuple[str, str], MetricConversion] = field(default_factory=dict)
-    #: The units by symbol, so a conversion row's metric unit is one lookup
-    #: away from the DTO the bridge needs.
+    #: Finds the DTO of a conversion row's metric unit.
     uoms_by_symbol: dict[str, UomDTO] = field(default_factory=dict)
 
     def conversion_for(
@@ -96,9 +87,8 @@ class StockContext:
     ) -> MetricConversion | None:
         """The ingredient's row for *uom*, or None when the table has none.
 
-        The name is folded the way the index was built, so "Mąka żytnia
-        razowa" meets "maka zytnia razowa" and a catalogue's "Mąka (pszenna)"
-        answers a cook's "Mąka pszenna".
+        The name is folded as the index is, so a catalogue's "Mąka (pszenna)" answers
+        a cook's "Mąka pszenna".
         """
         if uom is None:
             return None
@@ -107,9 +97,9 @@ class StockContext:
     def for_lines(self, ingredients: list[RecipeIngredient]) -> StockContext:
         """This context as one built for *ingredients* alone would answer.
 
-        A context shared by several recipes holds the conversion table as soon
-        as one of them asks in a household measure; the others must not start
-        reading it because of their neighbour.
+        A shared context holds the conversion table as soon as one recipe asks in a
+        household measure; the others must not start reading it because of their
+        neighbour.
         """
         if _asks_household_measure(ingredients, self.uoms_by_id):
             return self
@@ -123,18 +113,9 @@ async def build_stock_context(
 ) -> StockContext:
     """Resolve every ingredient to catalogue candidates and load their stock.
 
-    Six queries regardless of how many ingredients arrive: candidates,
-    units, the organization's day, the places at a partner, items,
-    templates. The goods at a partner's place are left out of the items: a
-    cook's draw passes that place over. The templates come
-    along for their pack size — without it a requirement in grams cannot be
-    weighed against stock counted in pieces. The units come along even when
-    the catalogue matched nothing, because the requirement is stated in
-    their step either way. The day decides what is past its date.
-
-    A line written in a household measure costs one more query: the
-    conversion table, whose row states what that measure is for this
-    ingredient. A recipe written in grams asks nothing of it and pays nothing.
+    The number of queries does not grow with the ingredients. Items at a partner's
+    place are left out, because a cook's draw passes it over. The templates carry the
+    pack size, without which grams cannot be weighed against stock counted in pieces.
     """
     keys = {key for ing in ingredients if (key := matching_key(ing))}
     candidates_by_key = await _match_keys_to_catalog(db, keys, organization_id)
@@ -143,20 +124,13 @@ async def build_stock_context(
     for matches in candidates_by_key.values():
         template_ids.update(match.template_id for match in matches)
 
-    # Read before the early return: with an empty unit map the step fell back
-    # to the quantity columns' scale, so a recipe for three cooked for one
-    # asked for 0.334 of an egg — on an empty pantry, which is exactly when
-    # someone reads that number.
+    # Read before the early return: without the units a requirement rounds to the
+    # column scale, and an empty pantry would ask for 0.334 of an egg.
     #
-    # The map answers for the caller's rows and the system's only, and that
-    # scope is the decision, measured on a live stack: an ingredient naming
-    # a unit of ANOTHER organization (an id the pickers never offer) drops
-    # out of the map, and its line rounds on the column scale — 1.333 stayed
-    # 1.333 where the unit's own 0.5 step would have said 1.5. Reading that
-    # row anyway would answer a cross-tenant reference with a unit this
-    # organization cannot see, name, or convert, so the missing unit is the
-    # right answer here; the write side is where a reference like that
-    # belongs — refused, not honoured.
+    # The map holds the caller's units and the system's only, on purpose. An
+    # ingredient naming another organization's unit rounds on the column scale;
+    # reading that row would answer a cross-tenant reference with a unit this
+    # organization cannot see. Such a reference is refused on write.
     uoms = await core_api.uoms.list_for_org_async(db, organization_id)
     uoms_by_id = {uom.id: uom for uom in uoms}
     uoms_by_symbol = {uom.symbol: uom for uom in uoms}
@@ -220,10 +194,8 @@ async def _household_conversions(
 ) -> dict[tuple[str, str], MetricConversion]:
     """The conversion table, read only when a line is in a household measure.
 
-    A recipe written in grams never asks the table a question, and the recipe
-    list would pay a query per page for nothing. The read is the same
-    language-preferring one the settings screen and the AI import use, so a
-    Polish line is weighed by the Polish table.
+    The recipe list would otherwise pay a query per page for nothing. Rows in the
+    reader's language win, as on the settings screen and in the AI import.
     """
     if not _asks_household_measure(ingredients, uoms_by_id):
         return {}
@@ -260,10 +232,8 @@ async def get_recipe_availability(
 ) -> RecipeAvailability:
     """One recipe's availability, optionally flagged with the buy rule.
 
-    The shopping door passes the organization's exclusions so each line
-    carries whether the list rule would leave it out; callers that never
-    ask "what must be bought" — picking, the planner — leave it ``None``
-    and pay nothing for the question.
+    With *exclusions* each line says whether the shopping list would leave it out;
+    callers that never ask what to buy leave it ``None``.
     """
     if context is None:
         context = await build_stock_context(
@@ -277,19 +247,14 @@ async def get_recipe_availability(
     ingredients_result: list[IngredientAvailability] = []
 
     for ingredient in recipe.ingredients:
-        # The step is the ingredient's own unit's, not a hard three places:
-        # a recipe scaled down asks for part of an egg, and part of an egg is
-        # an egg. What the recipe originally said is a reading, not a demand,
-        # so it takes the nearest step instead.
+        # A requirement rounds up to its unit's step: part of an egg is an egg. What
+        # the recipe originally said is a reading, so it takes the nearest step.
         ingredient_uom = (
             context.uoms_by_id.get(ingredient.uom_id) if ingredient.uom_id else None
         )
-        # The scaled requirement before its unit's step rounds it up. Kept
-        # only when the step changes it: the card names it as what the shown
-        # number was rounded from, and a requirement already on its step has
-        # nothing to explain — including one the multiplier's last-place
-        # noise puts a hair above it, which the step's own answer reads as
-        # on the step.
+        # Reported only when the step changes it, so the card can name what the shown
+        # number was rounded from. ``is_on_step`` ignores the multiplier's last-place
+        # noise.
         unrounded_qty = Decimal(str(ingredient.quantity)) * multiplier
         required_qty = core_api.uoms.round_up(unrounded_qty, ingredient_uom)
         unrounded_reported = (
@@ -313,10 +278,9 @@ async def get_recipe_availability(
                 household_uom=ingredient_uom,
                 original_quantity=scaled_orig_qty,
                 unrounded_quantity=unrounded_reported,
-                # The same exclusion the list rule skips a line for: by
-                # product first, by name otherwise. Computed from the recipe
-                # row, not the matched stock — the link on the ingredient is
-                # what `collect_shopping_items` reads too.
+                # The rule by which `collect_shopping_items` skips a line: by the
+                # ingredient's product link first, by its name otherwise. Both come
+                # from the recipe row, not from the matched stock.
                 excluded=(
                     exclusions.excludes(ingredient.name, ingredient.template_id)
                     if exclusions is not None
@@ -349,11 +313,10 @@ def _resolve_stock(
 ) -> tuple[list[ItemDTO], str | None, ProductTemplateDTO | None]:
     """Return the stock backing this ingredient, how it was found, and its template.
 
-    The ingredient's own template wins when it has stock. Otherwise the
-    best-ranked catalogue name that does — one template rather than the
-    union of every candidate, because adding "Cukier waniliowy" onto
-    "Cukier biały" would report a total nobody can cook with, and because a
-    pack size only means anything for a single product.
+    The ingredient's own template wins when it has stock, else the best-ranked name
+    match that does. One template, never the union of candidates: "Cukier waniliowy"
+    added onto "Cukier biały" is a total nobody can cook with, and a pack size only
+    means anything for a single product.
     """
     if ingredient.template_id:
         items = context.items_by_template.get(ingredient.template_id, [])
@@ -374,10 +337,9 @@ def resolve_template(
 ) -> ProductTemplateDTO | None:
     """Return the catalogue product this ingredient stands for, stocked or not.
 
-    Prefers a candidate that actually has stock — that is the one a
-    shopping list should deduct against — and otherwise falls back to the
-    best-ranked name match, so two spellings of an out-of-stock product
-    still aggregate onto one line instead of buying it twice.
+    A candidate with stock comes first, because a shopping list deducts against it.
+    Otherwise the best-ranked name match, so two spellings of an out-of-stock product
+    aggregate onto one line.
     """
     _, _, stocked = _resolve_stock(ingredient, context)
     if stocked is not None:
@@ -401,12 +363,10 @@ def measures_meet(
 ) -> bool:
     """Whether the availability comparison would weigh this line against *template*.
 
-    Against its stock when it has any, against the unit it is counted in
-    otherwise; a product that names no unit has nothing to refuse with. A
-    product refused here is one the recipe line cannot be sized against —
-    "Salt, 1" against bags of crisps — and borrowing its figures elsewhere
-    (its macros, its pack weight) would sum what the card beside it
-    declines to compare.
+    Against its stock when it has any, else against the unit it is counted in; a
+    product that names no unit refuses nothing. When this is False ("Salt, 1" against
+    bags of crisps), the product's macros or pack weight must not be borrowed for the
+    line either.
     """
     items = context.items_by_template.get(template.id, [])
     if items:
@@ -513,8 +473,7 @@ def _check_ingredient_availability(
 
     sorted_items = fefo_order(items, context.today)
     best = sorted_items[0]
-    # What is past its date is on the shelf, not in the pot: it counts
-    # towards nothing the recipe needs, so a fridge holding only spoiled
+    # Stock past its date counts towards nothing: a fridge holding only spoiled
     # chicken does not make the curry cookable.
     usable = usable_items(sorted_items, context.today)
     if not usable:
@@ -543,12 +502,9 @@ def _check_ingredient_availability(
 
     short_quantity: float | None = None
     if total is None:
-        # The goods are there; only the two measures refuse to meet. The
-        # status names that state instead of hiding inside 'available' — the
-        # counters read the status, and an ingredient that could not be
-        # compared counted as one that could, so "1/1 na stanie" and "Mogę
-        # ugotować" answered a question the code had just admitted it could
-        # not. Still not "none left": both raw readings travel along.
+        # The goods are there; only the measures refuse to meet. A status of its own
+        # keeps the line out of the "available" counts, and both raw readings travel
+        # along.
         comparable = False
         status = 'incomparable'
         raw_total = sum((Decimal(str(i.quantity or 0)) for i in usable), Decimal('0'))
@@ -590,9 +546,7 @@ async def _find_available_items(
 ) -> list[ItemDTO]:
     """Return the stock fit to cook with for one ingredient, FEFO-ordered.
 
-    Stock past its date is left out: it is not what a picker should be sent
-    to fetch, and a checklist that recommended it was a checklist that
-    recommended the one pack to throw away.
+    Stock past its date is left out: a picker must not be sent to fetch it.
     """
     context = await build_stock_context(db, [ingredient], organization_id)
     items, _, _ = _resolve_stock(ingredient, context)
@@ -604,12 +558,8 @@ async def _find_available_items(
 def stock_coverage(recipe: Recipe, avail: RecipeAvailability) -> tuple[int, int]:
     """How many of the recipe's required ingredients are on the shelf, of how many.
 
-    Optional ingredients count towards neither number: a recipe is not short
-    because the garnish is missing.
-
-    The one place this pair is counted. Every surface that asks "how much of
-    this can I cook" — the card, the planner's suggestions — writes the same
-    two numbers, so none of them can quietly answer with a different total.
+    Optional ingredients count towards neither number. The one place this pair is
+    counted, so the card and the planner's suggestions agree.
     """
     optional_ids = {i.id for i in recipe.ingredients if i.is_optional}
     required = [i for i in avail.ingredients if i.ingredient_id not in optional_ids]
@@ -628,18 +578,16 @@ def _availability_summary(recipe: Recipe, avail: RecipeAvailability) -> RecipeLi
         update={
             'ingredients_total': total,
             'ingredients_available': available,
-            # The third answer the card owes the reader: lines whose measure
-            # could not be put on one scale with the shelf's. Neither "have"
-            # nor "missing" — counted out of both, and named.
+            # In neither "have" nor "missing": their measure cannot be compared with
+            # the shelf's.
             'ingredients_incomparable': sum(
                 1 for i in required if i.status == 'incomparable'
             ),
             'incomparable_names': [
                 i.name for i in required if i.status == 'incomparable'
             ],
-            # Short counts as missing here: the card names what stands between
-            # the reader and cooking this, and half a bottle of milk stands
-            # there too.
+            # Short counts as missing here: the card names everything that stands
+            # between the reader and cooking this.
             'missing_names': [
                 i.name for i in required if i.status in ('missing', 'insufficient')
             ],
@@ -656,9 +604,8 @@ async def annotate_recipes_with_availability(
 ) -> list[RecipeList]:
     """Attach the availability summary to a page of recipes.
 
-    The list card renders ``ingredients_available`` from the same answer as the
-    detail screen, the cooking session and the planner: they all ask this
-    function. One stock context serves the whole page.
+    One stock context serves the whole page, and the numbers come from the same
+    function as the detail screen, the cooking session and the planner.
     """
     if not recipes:
         return []
@@ -687,14 +634,12 @@ async def get_available_recipes(
 ) -> list[RecipeList]:
     """Recipes whose ingredients are on the shelf, with their summary.
 
-    The default answers the question the module exists for — what could be
-    cooked right now — and that is every ingredient, not most of them. A
-    caller who wants the near misses too passes a lower ``min_match`` and
-    says on screen that it did.
+    The default asks for every ingredient. A caller who wants the near misses too
+    passes a lower ``min_match`` and says so on screen.
     """
     recipes, _ = await list_recipes(db, organization_id, tags=tags, limit=200)
-    # A recipe that names no ingredient is short of nothing and says nothing
-    # about the shelf, so it is not an answer here.
+    # A recipe with no ingredients is short of nothing and says nothing about the
+    # shelf, so it is not an answer here.
     annotated = await annotate_recipes_with_availability(
         db, [r for r in recipes if r.ingredients], organization_id, servings
     )

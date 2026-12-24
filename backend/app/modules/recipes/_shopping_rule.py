@@ -1,20 +1,8 @@
-"""What "buy this" means, said once for both roads onto a shopping list.
+"""What "buy this" means, for every road from a recipe to a shopping list.
 
-Two doors lead from a recipe to a shopping list: the button on a recipe
-screen (one or several recipes, merged) and the meal plan's own generation.
-Both answer the same question — *what do I still have to buy for this?* —
-and they answered it differently: the recipe screen put the ingredient's
-**whole** quantity on the list even when the shelf held most of it, and it
-never read the organization's "Always at home" exclusions, which the meal
-plan had honoured all along. The meal plan, in turn, had no way to say
-what it left out.
-
-This module holds the shared half: the exclusions and the arithmetic that
-decides how much — what the recipes need together, less what the shelf
-covers, so an ingredient gets a line exactly when that is above zero. Each
-route keeps its own way of reading the shelf — the recipe screen asks the
-availability checker, the meal plan weighs quants — but neither may invent a
-second answer to what the rule covers.
+The recipe screen and the meal plan read the shelf in their own ways (the availability
+checker, quants), but share the "Always at home" exclusions and the arithmetic: what
+the recipes need together, less what the shelf covers.
 """
 
 from __future__ import annotations
@@ -80,9 +68,8 @@ def quantity_to_buy(
 ) -> Decimal | None:
     """How much of an ingredient a shopping line asks for, or ``None``.
 
-    One formula for every road: what is wanted, less what the shelf can be
-    trusted to cover, and the whole requirement when the two numbers cannot
-    be put on one scale.
+    When required and available cannot be put on one scale (not ``comparable``), the
+    whole requirement is bought.
     """
     if not comparable:
         return required
@@ -95,9 +82,9 @@ def goods_key(
 ) -> GoodsKey:
     """The goods a line asks for: its name and what its unit measures.
 
-    Units of one category convert into each other, so 300 g and 1 kg of flour
-    are the same goods and one line; pieces and grams are not. A unit the
-    organization's table does not hold answers for itself alone.
+    Units of one category convert into each other, so 300 g and 1 kg of flour are one
+    line; pieces and grams are not. A unit missing from the organization's table
+    matches only itself.
     """
     uom = uoms_by_id.get(uom_id) if uom_id else None
     return (name.strip().lower(), uom.category_id if uom else uom_id)
@@ -111,8 +98,8 @@ def in_unit(
 ) -> Decimal:
     """*qty*, stated in *source_id*, restated in *target_id*.
 
-    For two lines of one ``goods_key`` the conversion always holds; a pair it
-    refuses keeps the number as stated.
+    Two lines of one ``goods_key`` always convert; a pair that does not keeps the
+    number as stated.
     """
     if source_id == target_id:
         return qty

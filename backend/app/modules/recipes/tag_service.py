@@ -1,13 +1,4 @@
-"""
-Recipe tag management service.
-
-Provides:
-  - list_tags(db, org_id, …)        — aggregate tags for the reader's current
-                                      view + config (color, count)
-  - upsert_tag_color(db, name, color, org_id) — set/update/clear a tag's color
-  - merge_tags(db, old_tag, new_tag, org_id)  — rename tag across all recipes
-  - delete_tag(db, tag_name, org_id)          — strip a tag from every recipe
-"""
+"""Recipe tag management: list, colour, merge and delete."""
 
 import re
 import uuid
@@ -30,11 +21,6 @@ def _validate_hex_color(color: str) -> None:
         raise ServiceRejectionError('hex_color_invalid', color=color)
 
 
-# ---------------------------------------------------------------------------
-# List tags
-# ---------------------------------------------------------------------------
-
-
 async def list_tags(
     db: AsyncSession,
     org_id: uuid.UUID,
@@ -43,19 +29,13 @@ async def list_tags(
     is_favorite: bool | None = None,
     collection_id: uuid.UUID | None = None,
 ) -> list[TagUsage]:
-    """Return aggregated tags for the view the reader is looking at.
+    """Return aggregated tags for the view the reader is looking at, most used first,
+    then by name.
 
-    Each entry: { name, count, color | None }
-    Sorted by usage count desc, then name asc.
-
-    The filters mirror ``list_recipes``: a chip's count answers "how many
-    recipes would this chip leave on the screen", not "how many this
-    organization owns". A collection showing zero recipes shows zero on its chips,
-    not the count for the whole organization, which would lead every click to
-    the same empty list.
+    The filters mirror ``list_recipes``: a chip's count answers "how many recipes
+    would this chip leave on the screen", not "how many the organization owns".
     """
-    # One row per tag per recipe, so counting the rows counts the recipes
-    # carrying each tag — jsonb_array_elements_text as a lateral relation.
+    # One row per tag per recipe, through a lateral relation.
     tag = func.jsonb_array_elements_text(Recipe.tags).table_valued('value').alias('tag')
 
     conditions = [
@@ -114,11 +94,6 @@ async def list_tags(
     ]
 
 
-# ---------------------------------------------------------------------------
-# Set / update tag color
-# ---------------------------------------------------------------------------
-
-
 async def upsert_tag_color(
     db: AsyncSession,
     tag_name: str,
@@ -127,16 +102,10 @@ async def upsert_tag_color(
 ) -> TagColor:
     """Set the display color for a tag, or clear it with ``None``.
 
-    Clearing drops the config row rather than nulling its column: the row
-    holds nothing else, so a colourless one is a tag claiming a setting it
-    does not have. The table then means what it says — the tags that have a
-    colour — and `list_tags` reports the rest as uncoloured either way.
-
-    Returns { name, color }.
-    Raises ValueError for invalid hex color.
+    Clearing drops the config row, which holds nothing else.
     """
-    # TOCTOU guard: lock the (org, tag_name) slot so concurrent requests
-    # don't both see "no existing" and double-insert.
+    # Lock the (org, tag_name) slot so concurrent requests don't both see "no
+    # existing" and double-insert.
     await acquire_advisory_lock(db, f'recipes.tag_color:{org_id}:{tag_name}')
 
     result = await db.execute(
@@ -168,21 +137,14 @@ async def upsert_tag_color(
     return {'name': cfg.name, 'color': cfg.color}
 
 
-# ---------------------------------------------------------------------------
-# Merge tags
-# ---------------------------------------------------------------------------
-
-
 async def merge_tags(
     db: AsyncSession,
     old_tag: str,
     new_tag: str,
     org_id: uuid.UUID,
 ) -> TagMerge:
-    """Rename old_tag → new_tag across all recipes in the org.
-
-    Returns { old_tag, new_tag, updated_recipes }.
-    Raises ValueError if old_tag has no recipes.
+    """Rename old_tag to new_tag across all recipes in the org; 404 when no recipe
+    carries it.
     """
     result = await db.execute(
         select(Recipe)
@@ -241,23 +203,13 @@ async def merge_tags(
     return {'old_tag': old_tag, 'new_tag': new_tag, 'updated_recipes': updated}
 
 
-# ---------------------------------------------------------------------------
-# Delete tag
-# ---------------------------------------------------------------------------
-
-
 async def delete_tag(
     db: AsyncSession,
     tag_name: str,
     org_id: uuid.UUID,
 ) -> TagRemoval:
-    """Remove *tag_name* from every recipe in the org, and drop its colour.
-
-    Tags are free text typed into a comma-separated field, so a typo has to be
-    removable: the panel can merge one tag into another and colour it, and this
-    function takes one away.
-
-    Returns { name, updated_recipes }.
+    """Remove *tag_name* from every recipe in the org, and drop its colour; 404 when
+    no recipe carries it.
     """
     result = await db.execute(
         select(Recipe)

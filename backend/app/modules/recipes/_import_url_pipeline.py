@@ -1,8 +1,8 @@
-"""URL scraping pipeline for recipe import (tiered scraper → LLM → template match).
+"""URL import of a recipe: scrape, translate, parse ingredients, match products.
 
-Extracted from ``import_export_service`` to keep file sizes manageable.
-Both ``_parse_import_url`` (persist) and ``_preview_import_url`` (dry-run)
-share the same scraping/translation/parsing stages.
+``_parse_import_url`` returns the recipe to save, ``_preview_import_url`` the review
+data. The two must share the same scraping, translation and parsing stages, so a
+change to one of those belongs in both.
 """
 
 import re
@@ -29,15 +29,9 @@ if TYPE_CHECKING:
 log = get_logger(__name__)
 
 
-# ---------------------------------------------------------------------------
-# Shared helpers (used by both parse and preview URL paths)
-# ---------------------------------------------------------------------------
-
-
 async def _find_uom(
     db: AsyncSession, org_id: UUID, symbol: str | None
 ) -> UomDTO | None:
-    """Return the UOM DTO matching *symbol* exactly, or None."""
     if not symbol:
         return None
     return await core_api.uoms.get_by_symbol_async(db, symbol, org_id)
@@ -46,21 +40,10 @@ async def _find_uom(
 async def _check_ai_limit(db: AsyncSession, org_id: UUID) -> None:
     """Refuse the import when the organization has spent its monthly AI budget.
 
-    The gate is the core counter's — the same 429-with-numbers the connection
-    test and vision answer with — and so is its best-effort shape: an outage
-    of the counter itself must not block the import, but a real overage must.
-    The recipes-local variant this replaces got both halves wrong: it counted
-    one action bucket against a hardcoded 50 instead of the organization's
-    ``ai_requests_monthly``, and the "safe" wrapper around it caught the very
-    refusal it raised, logging the
-    overage as "non-blocking" and importing anyway.
+    An outage of the core counter does not block the import; a real overage does, with
+    the same 429 and numbers as every other AI feature.
     """
     await core_api.ai_usage.enforce_limit_async(db, org_id, 'recipe_import')
-
-
-# ---------------------------------------------------------------------------
-# URL import (persist)
-# ---------------------------------------------------------------------------
 
 
 async def _scrape_recipe(
@@ -70,13 +53,9 @@ async def _scrape_recipe(
     jina_api_key: str | None,
     usage_ctx: UsageContext | None,
 ) -> ScrapedRecipe:
-    """Fetch and structure a recipe from *url* through the tiered scraper.
+    """Fetch and structure a recipe from *url*.
 
-    A failure of the scraping machinery itself is reported as an invalid
-    input. A finished refusal is different: the quota gate's 429 carries its
-    numbers, and an unbound AI purpose carries "set it up in Settings" —
-    wrapping either in a scrape-failure prefix would glue a second sentence
-    onto one that is finished, so they travel on under their own name.
+    A failure of the scraping itself becomes ``recipe_scrape_failed``.
     """
     from .scrapers.base import ScrapedRecipe
     from .scrapers.jina_llm import scrape_with_jina_llm_async
@@ -95,15 +74,13 @@ async def _scrape_recipe(
         LlmPurposeUnboundError,
         LlmProviderRefusalError,
     ):
-        # An answer that is finished: the quota refusal carries its numbers,
-        # the unbound purpose its "set it up in Settings". Only a broken
-        # scrape becomes a scrape failure — gluing a prefix onto a finished
-        # sentence would turn a 429 into a 400.
+        # Finished answers keep their own error: the quota's 429 carries its numbers,
+        # an unbound purpose its "set it up in Settings". Wrapped as a scrape failure,
+        # a 429 would become a 400.
         raise
     except Exception as exc:  # any scraper failure is a scrape failure
-        # The exception's text is English and for operators (a provider's
-        # answer, an HTTP library's message): it goes to the log, not into
-        # the reader's sentence.
+        # The exception's text is English and for operators, so it goes to the log and
+        # not into the reader's sentence.
         log.warning('Recipe scrape failed: %s', exc)
         raise ServiceRejectionError('recipe_scrape_failed') from exc
     return scraped
@@ -116,12 +93,9 @@ async def _parse_import_url(
     user_id: UUID,
     organization_settings: dict[str, object] | None = None,
 ) -> RecipeCreate:
-    """Scrape a recipe from *url* using the tiered scraper pipeline.
+    """Scrape a recipe from *url* into the schema that saves it.
 
     Raises ``ValueError`` on scraping failure or invalid URL.
-    Returns a ``RecipeCreate`` schema.
-
-    The LLM is resolved from the ``recipes.text_parse`` purpose binding.
     """
     from .schemas import RecipeIngredientCreate
 
@@ -130,10 +104,9 @@ async def _parse_import_url(
 
     from app.core.module_settings import resolve_jina_api_key_async
 
-    # Refuse before the external fetch: an organization out of budget must
-    # not spend a Jina request on the way to its answer. The gate is
-    # attempted unconditionally — the counter is the authority, not the
-    # presence of a binding (``call_llm_async`` re-checks it per call).
+    # Before the fetch, so an organization out of budget spends no Jina request.
+    # Always asked, whether or not an AI connection is bound; ``call_llm_async``
+    # checks again per call.
     await _check_ai_limit(db, org_id)
 
     jina_api_key = await resolve_jina_api_key_async(db, org_id)
@@ -230,11 +203,6 @@ async def _parse_import_url(
     )
 
 
-# ---------------------------------------------------------------------------
-# URL import preview (dry-run, no persist)
-# ---------------------------------------------------------------------------
-
-
 async def _preview_import_url(
     url: str,
     db: AsyncSession,
@@ -242,7 +210,7 @@ async def _preview_import_url(
     user_id: UUID,
     organization_settings: dict[str, object] | None = None,
 ) -> PreviewData:
-    """Scrape + parse URL and return preview data without persisting."""
+    """Scrape and parse *url* into review data, without persisting."""
     if not re.match(r'^https?://', url):
         raise ServiceRejectionError('invalid_url_scheme')
 

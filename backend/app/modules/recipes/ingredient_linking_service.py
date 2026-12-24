@@ -1,13 +1,7 @@
-"""Global (all-recipes) linking of ingredients to product templates.
+"""Bulk linking of ingredients to products across all recipes.
 
-The recipe detail page links one ingredient at a time. This service backs the
-screen that does it in bulk: it lists every ingredient the whole recipe book
-still cannot map (``template_id IS NULL``), asks the LLM matcher for
-proposals across all of them, and applies the approved subset in one write.
-
-Availability, cost and picking only work for linked ingredients, so this is
-what turns those screens from theoretical into useful for a recipe book
-imported before the catalogue existed.
+Availability, cost and picking work best for linked ingredients, and a recipe book
+imported before the catalogue has none.
 """
 
 from __future__ import annotations
@@ -32,20 +26,15 @@ from ._types import UsageContext
 from .models import Recipe, RecipeIngredient
 from .template_matcher import match_identical_names_async, match_templates
 
-#: Distinct ingredient names one LLM call may carry. A backlog larger than
-#: this is matched in further calls rather than one oversized prompt — the
-#: catalogue side of the prompt is capped at 200 products already.
+#: Distinct names per LLM call, so a large backlog goes out in several calls rather
+#: than one oversized prompt.
 _MATCH_BATCH_SIZE = 100
 
 
 async def list_unlinked_ingredients(
     db: AsyncSession, org_id: UUID
 ) -> list[UnlinkedIngredient]:
-    """Every unlinked ingredient across the organization's recipes.
-
-    Ordered by recipe name and the recipe's own ingredient order, so two
-    calls return the same rows in the same order.
-    """
+    """Every unlinked ingredient across the organization's recipes, in a stable order."""
     rows = (
         await db.execute(
             select(RecipeIngredient, Recipe.name)
@@ -95,11 +84,9 @@ async def suggest_matches(
 ) -> tuple[list[IngredientMatchProposal], int]:
     """Match every unlinked ingredient to a product, without writing.
 
-    Returns ``(proposals, considered)``. Identical names are matched once
-    and the answer fans out to every row carrying the name — five recipes
-    asking for "onion" cost one entry in the prompt. A name the model could
-    not match has no proposal; a failed LLM call yields no proposals at all
-    (the matcher's own graceful degradation).
+    Returns ``(proposals, considered)``. A repeated name is matched once and the
+    answer goes to every row carrying it. A failed LLM call proposes only what matched
+    by identical name.
     """
     unlinked = await list_unlinked_ingredients(db, org_id)
     if not unlinked:
@@ -113,8 +100,8 @@ async def suggest_matches(
             seen.add(key)
             names.append(key)
 
-    # A name that is a product's own name needs no model: matched first, and
-    # with no AI connection at all. Only the rest are put to the matcher.
+    # A name that is a product's own name needs no model, so it is matched even with
+    # no AI connection.
     template_id_by_name: dict[str, UUID] = {
         name: product.id
         for name, product in (
@@ -132,8 +119,8 @@ async def suggest_matches(
                         result.template_id
                     )
     except LlmPurposeUnboundError:
-        # No AI connection: the identical names still stand as proposals.
-        # With none of those either, the screen says to set one up.
+        # No AI connection: the identical names still stand as proposals. Without any,
+        # the refusal tells the reader to set one up.
         if not template_id_by_name:
             raise
 
@@ -164,12 +151,11 @@ async def apply_links(
 ) -> tuple[int, list[UUID]]:
     """Link the approved ingredients in one write.
 
-    Validates the whole payload before touching a row: an unknown template
-    or an ingredient outside the organization refuses with 404 and nothing
-    is written. Returns ``(linked, recipe_ids)``.
+    An unknown template or an ingredient outside the organization refuses with 404
+    before anything is written. Returns ``(linked, recipe_ids)``. Flushes; the caller
+    commits.
     """
-    # Last one wins for a duplicated ingredient: a caller sending the same
-    # row twice with two products must not get a half-applied pair.
+    # The last one wins for a duplicated ingredient.
     by_ingredient: dict[UUID, IngredientTemplateLink] = {
         link.ingredient_id: link for link in request.links
     }
@@ -202,6 +188,5 @@ async def apply_links(
         row = rows[ingredient_id]
         row.template_id = link.template_id
         touched.add(row.recipe_id)
-    # The caller owns the transaction and commits; this is a flush.
     await db.flush()
     return len(by_ingredient), sorted(touched)

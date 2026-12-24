@@ -51,17 +51,13 @@ class MealPlan(Base):
     enabled_slots: Mapped[list[Any]] = mapped_column(
         JSONB, nullable=False, default=lambda: ['LUNCH']
     )
-    # No column default: NULL is the meaningful value here — it means "this
-    # plan states no default", and each entry then follows its own recipe.
-    # A column default of 2 also overrode an explicitly passed None, so the
-    # answer could not be given at all.
+    # No column default, because it would override an explicit None. NULL means the
+    # plan states no default and each entry follows its own recipe.
     default_servings: Mapped[int | None] = mapped_column(Integer, nullable=True)
     shopping_list_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
-    # The meals the shopping list was last generated from, as
-    # ``[recipe_id, effective servings]`` pairs; the plan screen compares the
-    # meals it holds now against them (``meals_not_on_the_list``). NULL for a
-    # plan that never had a list, or had one before this was kept — which the
-    # screen treats as a list it cannot vouch for.
+    # The meals the shopping list was last generated from, as ``[recipe_id, effective
+    # servings]`` pairs (see ``meals_not_on_the_list``). NULL when there was no list,
+    # or when its meals were not recorded.
     listed_meals: Mapped[list[Any] | None] = mapped_column(JSONB, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[uuid.UUID] = mapped_column(
@@ -124,9 +120,8 @@ class MealPlanEntry(Base):
     servings: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    #: When the meal joined the plan. A cook started from the recipe page
-    #: completes a meal only if it was already planned when that cook began,
-    #: so a meal added later does not read as cooked.
+    #: When the meal joined the plan. A cook started from the recipe page completes a
+    #: meal only if it was already planned when that cook began.
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

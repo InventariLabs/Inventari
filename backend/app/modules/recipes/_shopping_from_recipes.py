@@ -1,10 +1,7 @@
 """Put what one or more recipes still need onto a shopping list.
 
-One code path serves both callers — the single-recipe button on a recipe
-screen and the multi-recipe picker on a shopping list. Both answer the same
-question ("what do I still have to buy for this?"), so both run the same
-stock check, the same merge and the same replacement rule for what is already
-listed.
+One code path for the recipe screen's button and the shopping list's multi-recipe
+picker, so both run the same stock check and merge.
 """
 
 from __future__ import annotations
@@ -39,10 +36,8 @@ if TYPE_CHECKING:
 
     from app.i18n import Language
 
-# Shopping-list item notes per request language. Server-generated content
-# must not be hardcoded English — see protocol_service pattern. The composed
-# sentence is the fallback for a reader without the structured part
-# (``note_data['for_recipe']``), which the list renders in its own language.
+# Shopping-list item notes per request language: the fallback for a reader without
+# ``note_data['for_recipe']``, which the list renders in its own language.
 _SHOPPING_NOTE_LABELS: dict[str, str] = {
     'en': 'For recipe: {name}',
     'pl': 'Do przepisu: {name}',
@@ -52,9 +47,8 @@ _SHOPPING_NOTE_LABELS: dict[str, str] = {
     'pt': 'Para a receita: {name}',
 }
 
-# The name of the list the recipe screen makes when the organization has
-# none. It is a shopping list, and is named as one: the list is the destination
-# of every recipe's missing goods, so it is not called after the first recipe.
+# The name of the list created when none is given. Not named after the first recipe:
+# every recipe's missing goods go there.
 _DEFAULT_LIST_NAME_LABELS: dict[str, str] = {
     'en': 'Shopping list',
     'pl': 'Lista zakupów',
@@ -75,28 +69,21 @@ async def collect_shopping_items(
 ) -> tuple[dict[GoodsKey, WantedLine], list[str]]:
     """Aggregate what the given recipes need, keyed by the goods (``goods_key``).
 
-    Returns the merged lines and the recipe names they came from — two
-    recipes wanting flour buy flour once. Each line keeps what every recipe
-    asks for (``by_recipe``, the requirement before the shelf), what the
-    shelf holds of it (``available``) and the shortfall of the two
-    (``quantity``), the same arithmetic the meal plan applies: the
-    requirements are summed first and the shelf is subtracted once. Each
-    recipe is not netted against the whole shelf on its own: shortfalls added
-    that way would let 250 g of flour cover Bread's 200 g and Cake's 300 g
+    Returns the merged lines and the recipe names. Each line keeps what every recipe
+    asks for (``by_recipe``, before the shelf), what the shelf holds (``available``)
+    and the shortfall (``quantity``).
+
+    The requirements are summed first and the shelf is subtracted once. Netting each
+    recipe on its own would let 250 g of flour cover Bread's 200 g and Cake's 300 g
     alike, and the list would ask for 50 g where 250 g are short.
 
-    A line whose measure cannot be put on one scale with the shelf's is not
-    here at all: it is not known to be short.
+    Goods asked in two units of one measure (200 g and 0.3 kg) form one line, in the
+    unit of the first recipe that asked. Each need and each shelf reading is converted
+    into it, so the shelf is netted once against 500 g and not once per unit.
 
-    A line the shelf covers stays in the answer with a zero shortfall: a
-    list already carrying other recipes' need for the goods may still be
-    short of it. Lines the organization marked "Always at home" are left
-    out, by product or by name, as the meal plan already did.
-
-    Recipes asking the same goods in two units of one measure -- 200 g and
-    0.3 kg of flour -- form one line, in the unit of the first recipe that
-    asked: each need and each shelf reading is restated in it, so the shelf
-    is netted once against 500 g rather than once per unit.
+    A line the shelf covers stays, with a zero shortfall: a list already carrying
+    other recipes' need for the goods may still be short. Left out are lines marked
+    "Always at home" and lines whose measure cannot be compared with the shelf's.
     """
     merged: dict[GoodsKey, WantedLine] = {}
     shelves: dict[GoodsKey, dict[UUID, Decimal]] = {}
@@ -108,8 +95,8 @@ async def collect_shopping_items(
         if not recipe:
             raise NotFoundException('recipe', lang)
         recipes.append(recipe)
-    # One reading of the shelf for every recipe, so the goods two recipes
-    # share are found on the same product and counted once.
+    # One reading of the shelf for every recipe, so goods two recipes share are found
+    # on the same product and counted once.
     stock = await build_stock_context(
         db, [ing for recipe in recipes for ing in recipe.ingredients], org_id
     )
@@ -118,9 +105,8 @@ async def collect_shopping_items(
         recipe_names.append(recipe.name)
         effective_servings = servings or recipe.servings
         if scale is not None:
-            # A stated multiplier wins over a serving count, and multiplied
-            # out it can be fractional — the availability math carries it
-            # exactly.
+            # A stated multiplier wins over a serving count, and the result can be
+            # fractional; the availability math carries it exactly.
             effective_servings = Decimal(recipe.servings) * scale
         avail = await get_recipe_availability(
             db, recipe, org_id, effective_servings, context=stock
@@ -131,11 +117,9 @@ async def collect_shopping_items(
             source = ingredients[ing.ingredient_id]
             if exclusions.excludes(ing.name, source.template_id):
                 continue
-            # Goods are on the shelf but the two measures do not meet (200 g
-            # asked, 2 pieces held, nothing says what a piece weighs): neither
-            # a shortage nor cover is known, and buying the whole requirement
-            # sends the cook for goods they have. The card names the line and
-            # what would settle it.
+            # On the shelf, but the measures do not meet (200 g asked, 2 pieces held).
+            # Neither a shortage nor cover is known, and buying the whole requirement
+            # would send the cook for goods they have. The recipe card names the line.
             if ing.status == 'incomparable':
                 continue
             key = goods_key(ing.name, ing.required_uom_id, stock.uoms_by_id)
@@ -157,10 +141,8 @@ async def collect_shopping_items(
                 stock.uoms_by_id,
             )
             by_recipe[recipe.name] = by_recipe.get(recipe.name, Decimal(0)) + need
-            # The shelf is the product the reading came from: the same
-            # product read for a second recipe is the same goods, not more
-            # of them. Goods found by the ingredient's name cover it as
-            # linked ones do, the way the meal plan deducts them.
+            # Keyed by product: read again for a second recipe, it is the same goods
+            # and not more of them. Goods found by name count like linked ones.
             product = resolve_template(source, stock)
             if product is not None:
                 shelves.setdefault(key, {})[product.id] = in_unit(
@@ -187,9 +169,9 @@ def _recipe_note(recipes: list[str], lang: Language) -> str:
 
 
 def _recipe_note_data(needs: dict[str, Decimal]) -> dict[str, object]:
-    # ``for_recipe`` is what the list renders; ``for_recipes`` keeps the
-    # names apart and ``needs`` what each recipe asked for, before the shelf,
-    # so a later press knows what the line already covers.
+    # ``for_recipe`` is what the list renders; ``for_recipes`` keeps the names apart.
+    # ``needs`` is what each recipe asked for before the shelf, so a later press knows
+    # what the line covers.
     recipes = list(needs)
     return {
         'for_recipe': ', '.join(recipes),
@@ -208,10 +190,7 @@ def _recipes_of(line: ShoppingListItemDTO) -> list[str]:
 
 
 def _needs_of(line: ShoppingListItemDTO) -> dict[str, Decimal] | None:
-    """What each recipe asked of *line*, or None for a line that never said.
-
-    A line written before the needs were kept names its recipes only.
-    """
+    """What each recipe asked of *line*, or None when it records no needs."""
     needs = (line.note_data or {}).get('needs')
     if not isinstance(needs, dict):
         return None
@@ -247,9 +226,8 @@ def _in_the_lines_unit(
 ) -> WantedLine:
     """*wanted*, restated in the unit of the line a press would update.
 
-    The goods may already stand on the list in another unit of their measure
-    -- 0.3 kg of flour when this press asks 200 g. That line keeps its unit,
-    and the needs it records stay in that unit with it.
+    The list may hold 0.3 kg of flour when this press asks 200 g. That line keeps its
+    unit, and so do the needs it records.
     """
     open_line = _open_recipe_line(lines)
     if open_line is None or open_line.uom_id == wanted['uom_id']:
@@ -295,8 +273,8 @@ async def _reconcile_open_line(
         name: restated(need, open_line)
         for name, need in (_needs_of(open_line) or {}).items()
     }
-    # JSONB folds the key order of ``needs``; the reader-facing order lives in
-    # ``for_recipes``, so rebuild from it to keep a no-op a no-op.
+    # JSONB does not keep the key order of ``needs``. Rebuild it from ``for_recipes``,
+    # or an unchanged line would compare as changed.
     recipe_order = [name for name in _recipes_of(open_line) if name in old_needs]
     recipe_order += [name for name in old_needs if name not in recipe_order]
     new_needs = {name: old_needs[name] for name in recipe_order}
@@ -354,28 +332,24 @@ async def _put_on_list(
 ]:
     """Decide what one *wanted* line does to the *lines* the list has for it.
 
-    ``new``: write the returned line. ``changed``: an open recipe line was set
-    to the quantity and needs it stands for now, and the returned line says
-    what it asks for. ``removed``: an open recipe line was dropped because the
-    shelf or the other lines cover its need. ``listed``: the list already asks
-    for what is needed. ``none``: the shelf covers it and no line stands for
-    it.
+    - ``new``: write the returned line.
+    - ``changed``: an open recipe line was set to the returned quantity and needs.
+    - ``removed``: an open recipe line was dropped, its need covered by the shelf or
+      by other lines.
+    - ``listed``: the list already asks for what is needed.
+    - ``none``: the shelf covers it and no line stands for it.
 
-    The list asks for what its recipes need in total, less the shelf, and
-    every line it has for the goods counts towards that — bought ones and
-    ones typed by hand too. A line a recipe wrote records each recipe's need
-    (``needs``), so a press replaces the pressed recipes' recorded needs with
-    what they need now, keeps the recipes it did not press, and sets the open
-    recipe line to what is short. When the need shrinks or the shelf covers
-    it, the open line is lowered, or dropped when nothing is short any more. A
-    recipe pressed again at the same need stays a no-op.
+    The list asks for what its recipes need in total, less the shelf, and every line
+    for the goods counts, bought and hand-typed ones too. A press replaces the pressed
+    recipes' recorded ``needs``, keeps the others', and sets the open recipe line to
+    what is short, lowering or dropping it when the need shrinks. Pressing again at
+    the same need changes nothing.
 
-    A line written before the needs were kept names its recipes only: they
-    stay covered at whatever they need, as they were, and its quantity
-    stands for their need.
+    A recipe line that records no ``needs`` names its recipes only: they count as
+    covered, and its quantity stands for their need.
 
-    The lines may be in another unit of the goods' measure; every quantity
-    they carry is restated in *wanted*'s unit before it is weighed.
+    The lines may be in other units of the goods' measure: every quantity they carry
+    is converted into *wanted*'s unit before it is weighed.
     """
 
     def restated(qty: Decimal, line: ShoppingListItemDTO) -> Decimal:
@@ -395,8 +369,8 @@ async def _put_on_list(
         for name, need in line_needs.items():
             recorded[name] = max(recorded.get(name, Decimal(0)), restated(need, line))
     if open_line is not None:
-        # The open line carries the current need; an older bought line for the
-        # same recipe holds what was bought then, not what it asks now.
+        # An older bought line for the same recipe holds what was bought then, not
+        # what the recipe asks now.
         for name, need in (_needs_of(open_line) or {}).items():
             recorded[name] = restated(need, open_line)
     old_recorded = dict(recorded)
@@ -437,8 +411,8 @@ async def _put_on_list(
     shortfall = _round_shopping_qty(target - listed, uom)
     if not pressed or shortfall <= 0:
         return 'listed', None
-    # The line is for the recipes whose need grew; a shelf that emptied
-    # under an unchanged need is the pressed recipes' shortfall.
+    # The line is for the recipes whose need grew. When none did, the shelf emptied,
+    # and the shortfall is the pressed recipes'.
     added = {
         name: max(old_recorded.get(name, Decimal(0)), need)
         for name, need in (grown or pressed).items()
@@ -497,11 +471,8 @@ async def add_recipes_to_shopping_list(
         )
         list_id = shopping_list.id
 
-    # The rounding reads the unit's own step, so the unit has to be
-    # resolved before a line is rounded — once for the whole page, the way
-    # the meal-plan path builds its map: a loop of get_async made the query
-    # count grow with the number of merged lines (a recipe may name a
-    # hundred ingredients).
+    # Rounding reads each unit's step, so the units are resolved before any line is
+    # rounded: in one query, whatever the number of merged lines.
     uoms_by_id = {
         uom.id: uom for uom in await core_api.uoms.list_for_org_async(db, org_id)
     }
@@ -512,18 +483,16 @@ async def add_recipes_to_shopping_list(
         ).append(existing)
     new_items: list[ShoppingListItemCreateDTO] = []
     changed_items: list[ShoppingListItemCreateDTO] = []
-    # What is missing but already on the list: a second press added
-    # nothing and said "Added 0 items", which reads as "nothing was
-    # missing" or "it failed" — the count lets the screen say which.
+    # Missing but already listed. Without this count, "Added 0 items" would read as
+    # "nothing was missing" or as a failure.
     already_listed = 0
     removed_count = 0
     for key, merged_line in merged.items():
         lines = lines_by_key.get(key, [])
         wanted = _in_the_lines_unit(merged_line, lines, uoms_by_id)
         uom = uoms_by_id.get(wanted['uom_id']) if wanted['uom_id'] else None
-        # A line that rounds to the unit's zero says "buy nothing" — there
-        # is nothing to buy (``none``). Skipping it keeps one unmeasurable
-        # ingredient from failing the whole recipe's list.
+        # A line that rounds to the unit's zero has nothing to buy (``none``), and
+        # must not fail the whole recipe's list.
         outcome, placed = await _put_on_list(
             db, org_id, list_id, wanted, uom, lines, lang, uoms_by_id
         )
