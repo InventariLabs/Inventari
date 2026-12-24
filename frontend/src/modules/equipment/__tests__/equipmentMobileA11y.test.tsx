@@ -118,15 +118,16 @@ describe(" mobile + a11y regressions", () => {
         HttpResponse.json(mockValuation),
       ),
     );
-    const { container } = render(<FleetValuationWidget />);
+    render(<FleetValuationWidget />);
 
-    await waitFor(() => {
-      expect(screen.getByText("Fleet Valuation")).toBeInTheDocument();
-    });
-    const grid = container.querySelector(
-      '[class*="grid-cols-1"][class*="sm:grid-cols-3"]',
-    );
-    expect(grid).not.toBeNull();
+    await screen.findByText("Purchase Value");
+    // A full row each on a phone, side by side from `sm`.
+    for (const label of ["Purchase Value", "Book Value", "Depreciation"]) {
+      expect(screen.getByText(label).closest('[class*="basis-"]')).toHaveClass(
+        "basis-full",
+        "sm:basis-0",
+      );
+    }
   });
 
   it("basic info fields expose programmatically associated labels", () => {

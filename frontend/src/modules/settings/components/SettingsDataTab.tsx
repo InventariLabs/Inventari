@@ -13,6 +13,7 @@ import {
   useExportPreparing,
 } from "@/modules/shared/lib/exportProgress";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import { downloadBlob } from "@/utils/helpers";
 import { getTodayFilename } from "@/utils/formatters";
 
@@ -23,6 +24,8 @@ export default function SettingsDataTab() {
   // single-product form asks for — a role that cannot add one product gets
   // no tile pointing at a wizard that would refuse every row.
   const canWriteItems = useCanWrite("items");
+  // The export reads the whole catalogue, so it asks for the same read.
+  const canReadItems = useHasPermission("items:read");
   const exporting = useExportPreparing("export");
 
   const handleExport = () =>
@@ -48,33 +51,37 @@ export default function SettingsDataTab() {
     navigate("/inventory/items?import=1");
   };
 
+  if (!canReadItems && !canWriteItems) return null;
+
   return (
     <Card className="p-0 overflow-hidden sm:rounded-xl rounded-none">
       <div className="divide-y divide-border">
-        <Button
-          type="button"
-          onClick={handleExport}
-          disabled={exporting}
-          variant="ghost"
-          size="row"
-          className="gap-4 px-4 py-4 rounded-none group"
-        >
-          <div className="w-9 h-9 rounded-xl bg-surface-raised flex items-center justify-center text-on-muted group-hover:text-accent-600 transition-colors shrink-0">
-            {exporting ? (
-              <Loader2 size={17} className="animate-spin" />
-            ) : (
-              <Download size={17} />
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-on">
-              {t("common:actions.export")}
-            </p>
-            <p className="text-xs text-on-muted mt-0.5">
-              {t("settings.data.exportDesc")}
-            </p>
-          </div>
-        </Button>
+        {canReadItems && (
+          <Button
+            type="button"
+            onClick={handleExport}
+            disabled={exporting}
+            variant="ghost"
+            size="row"
+            className="gap-4 px-4 py-4 rounded-none group"
+          >
+            <div className="w-9 h-9 rounded-xl bg-surface-raised flex items-center justify-center text-on-muted group-hover:text-accent-600 transition-colors shrink-0">
+              {exporting ? (
+                <Loader2 size={17} className="animate-spin" />
+              ) : (
+                <Download size={17} />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-on">
+                {t("common:actions.export")}
+              </p>
+              <p className="text-xs text-on-muted mt-0.5">
+                {t("settings.data.exportDesc")}
+              </p>
+            </div>
+          </Button>
+        )}
 
         {canWriteItems && (
           <Button

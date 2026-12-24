@@ -61,6 +61,7 @@ const IndexPage = lazy(() => import("./pages/IndexPage"));
 
 moduleRegistry.register({
   name: "warranty_tracker",
+  readPermission: ["warranty_tracker:read"],
   routes: [{ path: "/warranty-tracker", component: IndexPage }],
   moduleNav: {
     basePath: "/warranty-tracker",
@@ -243,6 +244,7 @@ const { data, isLoading } = useQuery<MyItem[]>({
 |---|---|---|---|
 | `name` | `string` | Yes | Unique module identifier. Must match backend `manifest.json` name. |
 | `routes` | `ModuleRoute[]` | Yes | React Router routes registered by this module. |
+| `readPermission` | `string[]` | No | The permission keys that open the module's screens (`["warranty_tracker:read"]`), any one of them; a role holding none gets the standard refusal, naming the first key, instead of the page. A route sets its own `readPermission` where its endpoints ask for another key, and `[]` where the screen is every role's. The name shown is `<module>:permissions.<action>` from your catalogue. Omitted, the pages open to every role and answer a refusal themselves. |
 | `moduleNav` | `ModuleNavConfig` | No | Navigation tabs: the desktop bar rendered by `ModuleShell`, the phone bar by `AppShell`. |
 | `slots` | `SlotContribution[]` | No | UI components injected into predefined core slots; a contribution to `partner_tab` names its tab in `tab` (`PartnerTab`). |
 | `launcher` | `LauncherConfig` | No | Tile shown in the App Store / Launcher grid. |
@@ -311,7 +313,7 @@ moduleRegistry.register({
 - Item paths are absolute (`/equipment/assets`): the shell links to each one as written. `basePath` says which URLs the module owns; it is not a prefix.
 - An item may name `matchPaths`: route patterns of screens that belong to it although their address sits outside its `path`. An asset's card at `/equipment/:id`, its edit form and the add form at `/equipment/add` are still the assets list's tab. A path under another item's own prefix wins, so a pattern cannot take a deeper section's screens.
 - Every `moduleNav` item path must have a matching entry in `routes`.
-- An item may name `roles` or a `permission` (`sales:margin`): it is then listed only to a reader who has one of the roles, or holds the permission. This hides the entry and is not access control — the screen behind it answers a refused reader itself.
+- An item may name `roles` or a `permission` (`sales:margin`): it is then listed only to a reader who has one of the roles, or holds the permission. This hides the entry and is not access control — the screen behind it is refused by the route's `readPermission`.
 - `ModuleShell` renders the page title and subtitle from `titleKey` / `subtitleKey` (the title falls back to `labelKey`); a back arrow appears when the page sets `backTo` through `useModulePageHeader()`.
 - Never render your own `<h1>` inside page components — use `useModulePageHeader()` instead.
 

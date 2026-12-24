@@ -83,9 +83,14 @@ moduleRegistry.register({
       },
     ],
   },
+  readPermission: ["recipes:read"],
   routes: [
     { path: "/recipes", component: RecipesPage },
-    { path: "/recipes/settings", component: RecipesModuleSettingsPage },
+    {
+      path: "/recipes/settings",
+      component: RecipesModuleSettingsPage,
+      readPermission: ["admin:access"],
+    },
     { path: "/recipes/ingredient-data", component: RecipeSettingsPage },
     {
       path: "/recipes/unlinked-ingredients",

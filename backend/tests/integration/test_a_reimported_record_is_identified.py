@@ -88,7 +88,7 @@ class TestAnExportedRowKeepsItsRecord:
         sheet = await _export_sheet(db, user)
         row = sheet.set_index('Name').loc['QA Jar'].to_dict()
         row['Name'] = 'QA Jar'
-        assert row['Record ID'] == str(item.id)
+        assert row['Position ID'] == str(item.id)
         row['Brand'] = 'Gamma'
         row['Quantity'] = 25
 
@@ -100,7 +100,7 @@ class TestAnExportedRowKeepsItsRecord:
                 'name': 'Name',
                 'quantity': 'Quantity',
                 'brand': 'Brand',
-                'record_id': 'Record ID',
+                'record_id': 'Position ID',
                 'label_code': 'Label Code',
                 'sku': 'SKU',
             },

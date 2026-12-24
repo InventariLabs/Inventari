@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActionFooter } from "./ActionFooter";
 
@@ -41,22 +41,30 @@ describe("ActionFooter — the page's scroll padding clears the pinned bar", () 
     expect(root.style.getPropertyValue("--sticky-action-clearance")).toBe("");
   });
 
-  it("does not pin an empty list's bar over a phone form", () => {
+  it("holds the camera and the name search on a phone until a line is listed", () => {
+    const entry = { current: { scan: vi.fn(), typeName: vi.fn() } };
     const props = {
       error: null,
-      errorFix: null,
       pending: false,
       label: "Issue",
       onPost: vi.fn(),
+      entry,
     };
     const { rerender } = render(<ActionFooter {...props} count={0} />);
-    const bar = () =>
-      screen.getByRole("button", { name: "Issue" }).closest(".sticky");
+    const buttons = () =>
+      screen.getAllByRole("button").map((button) => button.textContent);
+    expect(buttons()).toEqual(["Enter a name", "Scan"]);
     expect(screen.queryByText("0 lines")).not.toBeInTheDocument();
-    expect(bar()).toHaveClass("max-md:static");
+    fireEvent.click(screen.getByRole("button", { name: "Enter a name" }));
+    expect(entry.current.typeName).toHaveBeenCalledTimes(1);
+    const scan = screen.getByRole("button", { name: "Scan" });
 
     rerender(<ActionFooter {...props} count={1} />);
+    expect(buttons()).toEqual(["Scan", "Issue"]);
     expect(screen.getByText("1 line")).toBeInTheDocument();
-    expect(bar()).not.toHaveClass("max-md:static");
+    // The same button, so the camera can hand the focus back to it.
+    expect(screen.getByRole("button", { name: "Scan" })).toBe(scan);
+    fireEvent.click(scan);
+    expect(entry.current.scan).toHaveBeenCalledTimes(1);
   });
 });

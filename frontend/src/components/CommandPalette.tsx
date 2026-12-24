@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { useModules } from "@/contexts/ModulesContext";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import { useCanAddProduct } from "@/hooks/useCanWrite";
 import { useOrderEntry, type OrderEntry } from "@/hooks/useOrderEntry";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { resolveModuleTarget } from "@/lib/moduleRegistry/resolveModuleTarget";
@@ -107,7 +107,7 @@ function quickActionsFor(
   const actions: (QuickAction & { module: string; hidden?: boolean })[] = [
     {
       module: "inventory",
-      // The form answers a read-only account with a notice and nothing else.
+      // The form answers an account that may not add with a refusal alone.
       hidden: !canAddItems,
       value: "add-item add new item inventory",
       path: "/inventory/items/add",
@@ -203,7 +203,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   );
   const moduleLabels = useModuleLabels();
   const { user } = useAuthStore();
-  const canAddItems = useCanWrite("items");
+  const canAddItems = useCanAddProduct();
   const orderEntry = useOrderEntry(open);
   const [searchValue, setSearchValue] = useState("");
   const deferredSearch = useDeferredValue(searchValue);

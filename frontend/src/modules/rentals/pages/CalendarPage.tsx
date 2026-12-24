@@ -14,6 +14,7 @@ import {
   categoryLabel,
   formatDateInZone,
   formatQuantityLocale,
+  useCanAddEquipment,
   useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
@@ -69,7 +70,7 @@ export default function CalendarPage() {
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
-  const canAddEquipment = useCanWrite("equipment");
+  const canAddEquipment = useCanAddEquipment();
   const models = useModels();
   const categories = useRentalCategories();
   const todayDate = isoDate(new Date().toISOString(), timezone);

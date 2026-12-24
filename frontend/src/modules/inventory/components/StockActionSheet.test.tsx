@@ -296,6 +296,27 @@ describe("StockActionSheet", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the stock buttons when adding the product is not offered", () => {
+    render(
+      <StockActionSheet
+        data={mockData}
+        canAddProduct={false}
+        onClose={vi.fn()}
+        onConsume={vi.fn()}
+        onAddOne={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    expect(
+      screen.getByRole("button", { name: /^Add 1 .* to Pantry$/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add to location" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("says the amount and the unit in the reader's language on the remove button", async () => {
     await act(() => i18n.changeLanguage("pl"));
     try {

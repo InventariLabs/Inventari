@@ -110,9 +110,13 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
       update();
       window.addEventListener("resize", update);
       window.addEventListener("scroll", update, true);
+      // A sheet sliding in carries the field, and a query typed meanwhile
+      // places the list against a field that has not arrived yet.
+      window.addEventListener("animationend", update, true);
       return () => {
         window.removeEventListener("resize", update);
         window.removeEventListener("scroll", update, true);
+        window.removeEventListener("animationend", update, true);
       };
     }, [open, results.length]);
 

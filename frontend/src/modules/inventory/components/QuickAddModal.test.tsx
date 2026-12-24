@@ -72,6 +72,7 @@ describe("QuickAddModal", () => {
     // The photo tab belongs to the `vision` module; these tests are about the
     // tabs, so they describe an installation that has it.
     withModules(["core", "items", "vision"]);
+    signInWith(["items:write", "locations:read"]);
   });
 
   it("opens on the form, with the camera one tab away", () => {
@@ -122,6 +123,31 @@ describe("QuickAddModal", () => {
     expect(
       screen.getByRole("textbox", { name: "Search products…" }),
     ).toBeInTheDocument();
+  });
+
+  it("refuses the form without the locations read, and still attaches a label", () => {
+    signInWith(["items:write"]);
+    render(
+      <BrowserRouter>
+        <QueryClientProvider client={queryClient}>
+          <ModulesProvider>
+            <QuickAddModal
+              labelCode="STM-0001"
+              messageKey="scan:result.labelReady"
+              onClose={() => {}}
+              onSuccess={() => {}}
+            />
+          </ModulesProvider>
+        </QueryClientProvider>
+      </BrowserRouter>,
+    );
+
+    expect(
+      screen.getByText("You do not have access to this"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/View locations/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Product name/i)).toBeNull();
+    expect(screen.getByText("Attach to an existing product")).toBeEnabled();
   });
 
   it("asks for a product code after a pool label, and not after a barcode", () => {
@@ -254,6 +280,7 @@ describe("QuickAddModal without the photo module", () => {
     queryClient = createQueryClient();
     vi.clearAllMocks();
     withModules(["core", "items"]);
+    signInWith(["items:write", "locations:read"]);
   });
 
   const open = () =>

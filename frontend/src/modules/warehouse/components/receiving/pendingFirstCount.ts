@@ -76,6 +76,51 @@ export function takePendingScans(documentId: string): string[] {
   return takeFresh<StoredScans>(scansKeyOf(documentId))?.codes ?? [];
 }
 
+/** Where a tab keeps the counts set on the cards of a session, by line id. */
+export function cardCountsKeyOf(sessionId: string): string {
+  return `wms-receiving-counts:${sessionId}`;
+}
+
+/** Only finite numbers come back from storage: anything else is dropped. */
+export function readCardCounts(sessionId: string): Record<string, number> {
+  const stored = readSessionJson<unknown>(cardCountsKeyOf(sessionId), {});
+  if (!stored || typeof stored !== "object") return {};
+  return Object.fromEntries(
+    Object.entries(stored).filter(
+      ([, value]) => typeof value === "number" && Number.isFinite(value),
+    ),
+  ) as Record<string, number>;
+}
+
+function openedCountsKeyOf(documentId: string): string {
+  return `wms-receiving-opened-counts:${documentId}`;
+}
+
+interface StoredOpenedCounts {
+  counts: (number | null)[];
+  at: number;
+}
+
+/** The counts set on the cards before the receipt was made, in the order the
+ *  sheet sent its lines: the session gives those lines ids of its own. */
+export function rememberOpenedCounts(
+  documentId: string,
+  counts: (number | null)[],
+): void {
+  writeSessionJson(openedCountsKeyOf(documentId), { counts, at: Date.now() });
+}
+
+/** Looks without taking, for a first render that may be thrown away. */
+export function openedCounts(documentId: string): (number | null)[] {
+  return (
+    readFresh<StoredOpenedCounts>(openedCountsKeyOf(documentId))?.counts ?? []
+  );
+}
+
+export function dropOpenedCounts(documentId: string): void {
+  writeSessionJson(openedCountsKeyOf(documentId), null);
+}
+
 function cameraKeyOf(documentId: string): string {
   return `wms-receiving-camera:${documentId}`;
 }

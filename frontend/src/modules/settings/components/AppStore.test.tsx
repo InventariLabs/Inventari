@@ -1033,7 +1033,7 @@ describe("AppStore access", () => {
     render(<AppStore />, { wrapper: Wrapper });
 
     expect(
-      await screen.findByText("This settings screen is for administrators"),
+      await screen.findByText(/needs the permission “Administration”/),
     ).toBeInTheDocument();
 
     mockAuthState.user = { role: "admin", is_superuser: false };

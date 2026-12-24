@@ -23,7 +23,7 @@ import QuickAddModal from "../QuickAddModal";
  */
 describe("existing products offered under the name of a new product", () => {
   beforeEach(() => {
-    signInWith(["items:read", "items:write"]);
+    signInWith(["items:read", "items:write", "locations:read"]);
     server.use(
       http.get("/api/v1/items/product-templates", ({ request }) => {
         const search = new URL(request.url).searchParams.get("search") ?? "";

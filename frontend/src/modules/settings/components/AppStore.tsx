@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { Loader2, Search, ShieldAlert } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import {
   useAvailableModules,
   useModuleEnablePreview,
@@ -13,6 +13,7 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Input } from "@/components/ui/Input";
+import { AccessRefused } from "@/module-sdk";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { QueryFailure } from "@/components/ui/QueryResult";
@@ -347,11 +348,7 @@ export default function AppStore() {
   if (!isAdmin) {
     return (
       <PageContainer>
-        <EmptyState
-          icon={ShieldAlert}
-          title={t("settings.access.denied")}
-          description={t("settings.access.deniedHint")}
-        />
+        <AccessRefused permission="admin:access" />
       </PageContainer>
     );
   }

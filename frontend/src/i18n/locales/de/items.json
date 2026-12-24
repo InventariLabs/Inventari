@@ -171,7 +171,7 @@
       "purchasePrice": "Einkaufspreis pro Einheit",
       "serialNumber": "Seriennummer",
       "labelCode": "Etikettencode",
-      "recordId": "Datensatz-ID",
+      "recordId": "Positions-ID",
       "sku": "SKU",
       "sublocation": "Unterort",
       "stockAlert": "Bestandsalarm",
@@ -200,7 +200,7 @@
     "foundedCategories_other": "{{count}} Kategorien angelegt",
     "labelMatch": {
       "label": "Zeilen zu Bestand, der schon da ist",
-      "hint": "Eine Zeile benennt vorhandenen Bestand über Datensatz-ID, Etikettencode, SKU oder Barcode oder, ohne einen davon, über ihren Namen und ihre Marke.",
+      "hint": "Eine Zeile benennt vorhandenen Bestand über Positions-ID, Etikettencode, SKU oder Barcode oder, ohne einen davon, über ihren Namen und ihre Marke.",
       "modes": {
         "add": "Trotzdem anlegen",
         "skip": "Unverändert lassen",
@@ -209,9 +209,9 @@
       "notes": {
         "add": "Jede Zeile wird hinzugefügt, vorhandener Bestand wächst also.",
         "skip": "Eine Zeile, die vorhandenen Bestand benennt, bleibt außen vor. Alle anderen werden hinzugefügt, auch eine mit einem Ort, an dem das Produkt noch nicht liegt.",
-        "overwrite": "Eine Zeile, die vorhandenen Bestand benennt, schreibt ihre Spalten auf diesen Datensatz, einschließlich der Mengenspalte als Bestandskorrektur."
+        "overwrite": "Eine Zeile, die vorhandenen Bestand benennt, schreibt ihre Spalten in diese Position, einschließlich der Mengenspalte als Bestandskorrektur."
       },
-      "noCodesInFile": "Keine einzige Zeile enthält eine Datensatz-ID, einen Etikettencode, eine SKU oder einen Barcode, daher werden Zeilen nur über Name und Marke mit vorhandenem Bestand abgeglichen.",
+      "noCodesInFile": "Keine einzige Zeile enthält eine Positions-ID, einen Etikettencode, eine SKU oder einen Barcode, daher werden Zeilen nur über Name und Marke mit vorhandenem Bestand abgeglichen.",
       "rowsInStock_one": "Vorhandener Bestand in {{count}} von {{total}} Zeile dieser Datei. Der Import in diesem Modus bucht die Menge erneut hinzu.",
       "rowsInStock_other": "Vorhandener Bestand in {{count}} von {{total}} Zeilen dieser Datei. Der Import in diesem Modus bucht die Mengen erneut hinzu."
     },
@@ -228,17 +228,17 @@
         "added": "Hinzugefügt, keinem vorhandenen Produkt zugeordnet"
       },
       "matchedBy": {
-        "record_id": "„{{product}}“ zugeordnet über die Datensatz-ID.",
+        "record_id": "„{{product}}“ zugeordnet über die Positions-ID.",
         "label_code": "„{{product}}“ zugeordnet über den Etikettencode.",
         "sku": "„{{product}}“ zugeordnet über die SKU.",
         "barcode": "„{{product}}“ zugeordnet über den Barcode.",
         "name": "„{{product}}“ zugeordnet über den Namen."
       },
-      "nameNotUsed": "Der Datensatz heißt „{{product}}“; der Name aus der Zeile wurde nicht übernommen.",
+      "nameNotUsed": "Die Position heißt „{{product}}“; der Name aus der Zeile wurde nicht übernommen.",
       "renamed": "Der Name lautet jetzt „{{name}}“.",
       "because": {
-        "new_location": "Das Produkt hatte an diesem Ort noch keinen Datensatz.",
-        "records_written": "Frühere Zeilen hatten schon alle Datensätze dieses Produkts aktualisiert, daher wurde diese hinzugefügt."
+        "new_location": "Das Produkt hatte an diesem Ort noch keine Position.",
+        "records_written": "Frühere Zeilen hatten schon alle Positionen dieses Produkts aktualisiert, daher wurde diese hinzugefügt."
       }
     },
     "grocyMove": {

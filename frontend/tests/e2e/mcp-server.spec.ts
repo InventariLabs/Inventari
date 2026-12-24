@@ -55,9 +55,9 @@ test.describe("MCP Server — the page and the list editor", () => {
     ).toBeVisible({ timeout: 15000 });
 
     const origin = new URL(baseURL ?? "http://127.0.0.1:5173").origin;
-    await expect(
-      page.getByText(`${origin}/api/v1/mcp-server/mcp`),
-    ).toBeVisible();
+    await expect(page.locator("code").first()).toHaveText(
+      `${origin}/api/v1/mcp-server/mcp`,
+    );
   });
 
   test("saves two allowed hosts and keeps them after a reload", async ({

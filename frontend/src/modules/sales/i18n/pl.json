@@ -135,7 +135,7 @@
   },
   "orders": {
     "title": "Zamówienia",
-    "search": "Szukaj po numerze, kliencie lub numerze klienta",
+    "search": "Numer, klient, nr zamówienia klienta…",
     "status": "Status",
     "all": "Wszystkie statusy",
     "statuses": {
@@ -630,9 +630,7 @@
     "orders_other": "{{count}} zamówienia",
     "footnote": "Marża klienta liczy się z towarów o znanym koszcie; usługi jej nie podnoszą.",
     "empty": "W tym okresie nic nie wyszło",
-    "emptyHint": "Sprzedaż pojawi się tu po zatwierdzeniu wydania z zamówienia.",
-    "noAccess": "Nie masz dostępu do marży",
-    "noAccessHint": "Ten raport wymaga uprawnienia do kosztu i marży. Poproś o nie administratora organizacji."
+    "emptyHint": "Sprzedaż pojawi się tu po zatwierdzeniu wydania z zamówienia."
   },
   "held": {
     "title": "Towar u partnera",

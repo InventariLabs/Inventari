@@ -131,7 +131,7 @@
   },
   "orders": {
     "title": "Commandes",
-    "search": "Rechercher par numéro, client ou référence client",
+    "search": "Numéro, client, référence client…",
     "status": "Statut",
     "all": "Tous les statuts",
     "statuses": {
@@ -622,9 +622,7 @@
     "orders_other": "{{count}} commandes",
     "footnote": "La marge d'un client se calcule sur les marchandises au coût connu ; les services ne l'augmentent pas.",
     "empty": "Rien n'a été expédié sur cette période",
-    "emptyHint": "Les ventes apparaissent ici dès qu'une livraison de commande est terminée.",
-    "noAccess": "Vous n'avez pas accès à la marge",
-    "noAccessHint": "Ce rapport demande le droit de voir le coût et la marge. Demandez-le à l'administration de votre organisation."
+    "emptyHint": "Les ventes apparaissent ici dès qu'une livraison de commande est terminée."
   },
   "held": {
     "title": "Marchandise chez le partenaire",

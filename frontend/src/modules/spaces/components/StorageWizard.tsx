@@ -107,7 +107,7 @@ function WizardHeader({
           firstRun && FIRST_RUN_COLUMN,
         )}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           {canGoBack && (
             <Button
               variant="ghost"
@@ -118,7 +118,7 @@ function WizardHeader({
               <ChevronLeft size={iconSize} />
             </Button>
           )}
-          <div>
+          <div className="row-name">
             {firstRun ? (
               <p className="text-base md:text-lg font-semibold text-on">
                 {title}

@@ -1,8 +1,11 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { lineFieldErrors } from "@/modules/warehouse/components/documentFormShared";
 import { lineExtraFor } from "@/modules/warehouse/components/WorkspaceFormSlots";
-import { PhoneLineByLine } from "@/modules/warehouse/components/actions/PhoneLineByLine";
+import {
+  PhoneLineByLine,
+  type LineEntryHandle,
+} from "@/modules/warehouse/components/actions/PhoneLineByLine";
 import type { ActionDraft } from "@/modules/warehouse/hooks/useActionDraft";
 import { listedLines } from "@/modules/warehouse/hooks/useDocumentWorkspaceState";
 
@@ -24,6 +27,8 @@ interface ActionLinesProps {
    * a move leaves it out and its lines stay as they are.
    */
   extendedAs?: "issue";
+  /** Takes the phone bar's presses (ActionFooter). */
+  entry?: RefObject<LineEntryHandle>;
 }
 
 /** Other modules' fields under each line of the issue screen. */
@@ -47,6 +52,7 @@ export function ActionLines({
   wholeRecord = false,
   onLocationScanned,
   extendedAs,
+  entry,
 }: ActionLinesProps) {
   const { t } = useTranslation("warehouse");
   const { workspace } = draft;
@@ -68,6 +74,7 @@ export function ActionLines({
     );
   return (
     <PhoneLineByLine
+      entry={entry}
       lines={listedLines(workspace.lines)}
       stockLocationId={workspace.sourceLocationId || null}
       partnerId={workspace.partnerId}

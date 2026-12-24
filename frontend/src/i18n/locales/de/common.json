@@ -12,7 +12,8 @@
     "purgeOff": "Endgültiges Löschen ist für diese Organisation ausgeschaltet.",
     "purgeOffLink": "In den Einstellungen einschalten",
     "denied": "Sie haben darauf keinen Zugriff",
-    "deniedHint": "Ihr Konto kann diese Daten nicht lesen. Bitten Sie eine Administratorin oder einen Administrator Ihrer Organisation um Zugriff."
+    "deniedHint": "Ihr Konto kann diese Daten nicht lesen. Bitten Sie eine Administratorin oder einen Administrator Ihrer Organisation um Zugriff.",
+    "needsPermission": "Dieser Bereich erfordert die Berechtigung „{{permission}}“, die Ihre Rolle nicht enthält. Bitten Sie die Person, die in Ihrer Organisation die Rollen verwaltet, sie hinzuzufügen."
   },
   "actions": {
     "add": "Hinzufügen",
@@ -1070,7 +1071,6 @@
       "saveError": "Rolle konnte nicht aktualisiert werden.",
       "saveSuccess": "Rolle aktualisiert.",
       "scopeColumn": "Arbeitet mit",
-      "scopeMore": "{{areas}} +{{n}}",
       "searchPermissions": "Berechtigung suchen…",
       "subtitle": "Was jede Rolle in dieser Organisation darf.",
       "systemGroup": "Allgemein",
@@ -1121,11 +1121,7 @@
     "theme_dark": "Dunkel",
     "theme_system": "Wie im System",
     "access": {
-      "denied": "Dieser Einstellungsbereich ist für Administratoren",
-      "deniedHint": "Ihr Konto kann den Arbeitsbereich nutzen, aber seine Konfiguration nicht ändern. Wenden Sie sich an eine Administratorin oder einen Administrator Ihrer Organisation.",
-      "adminOnlyHint": "Nur eine Administratorin oder ein Administrator kann dies ändern.",
-      "deniedKey": "Ihre Rolle öffnet diesen Einstellungsbereich nicht",
-      "deniedKeyHint": "Dieser Bereich erfordert die Berechtigung „{{permission}}“, die Ihre Rolle nicht enthält. Bitten Sie die Person, die in Ihrer Organisation die Rollen verwaltet, sie hinzuzufügen."
+      "adminOnlyHint": "Nur eine Administratorin oder ein Administrator kann dies ändern."
     },
     "failedEmails": {
       "title": "Nicht zugestellte E-Mails",

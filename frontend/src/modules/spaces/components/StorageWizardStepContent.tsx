@@ -166,6 +166,7 @@ export function StepContent({
             type="text"
             aria-label={t("locations:onboarding.typeOrSelect")}
             value={parentName}
+            maxLength={100}
             onChange={(e) => onParentNameChange(e.target.value)}
             className="text-base"
             placeholder={t("locations:onboarding.step1Placeholder", {
@@ -208,6 +209,7 @@ export function StepContent({
             examples: locationExamples,
           })}
           value={locationName}
+          maxLength={100}
           onChange={(e) => onLocationNameChange(e.target.value)}
           className="text-base"
           placeholder={t("locations:onboarding.step2Placeholder", {

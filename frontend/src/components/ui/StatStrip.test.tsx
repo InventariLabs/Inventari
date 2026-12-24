@@ -62,36 +62,39 @@ describe("StatStrip", () => {
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
-  it("keeps a long amount inside its cell by letting it wrap", () => {
+  it("sends a cell to the next row before it breaks its amount", () => {
     const { container } = renderStrip(
       <StatStrip
         items={[
-          {
-            key: "a",
-            label: "Purchase value",
-            value: "514 800,00 USD",
-          },
+          { key: "a", label: "Purchase value", value: "514 800,00 USD" },
+          { key: "b", label: "Book value", value: "394 814,47 USD" },
+          { key: "c", label: "Depreciation", value: "119 985,53 USD" },
         ]}
       />,
     );
-    const cells = Array.from(container.firstElementChild?.children ?? []);
-    expect(cells[0]).toHaveClass("min-w-0");
+    // jsdom lays nothing out, so the classes that decide it are pinned: the
+    // row wraps, and no cell may shrink under its content. Only an amount
+    // wider than the whole strip breaks.
+    expect(container.firstElementChild).toHaveClass("flex", "flex-wrap");
+    for (const cell of Array.from(container.firstElementChild!.children)) {
+      expect(cell).not.toHaveClass("min-w-0");
+      expect(cell).toHaveClass("max-w-full");
+    }
     expect(screen.getByText("514 800,00 USD")).toHaveClass("break-words");
   });
 
-  it("lets a final odd cell take the full row on a phone", () => {
-    renderStrip(
+  it("lets every cell grow, so a final odd one fills its row", () => {
+    const { container } = renderStrip(
       <StatStrip
-        items={[
-          { key: "a", label: "A", value: 1 },
-          { key: "b", label: "B", value: 2 },
-          { key: "c", label: "C", value: 3 },
-          { key: "d", label: "D", value: 4 },
-          { key: "e", label: "E", value: 5 },
-        ]}
+        items={["A", "B", "C", "D", "E"].map((label, index) => ({
+          key: label,
+          label,
+          value: index,
+        }))}
       />,
     );
-    const cells = screen.getByText("E").closest("div[class*='col-span-2']");
-    expect(cells).not.toBeNull();
+    const cells = Array.from(container.firstElementChild!.children);
+    expect(cells).toHaveLength(5);
+    for (const cell of cells) expect(cell).toHaveClass("grow");
   });
 });

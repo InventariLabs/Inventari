@@ -156,7 +156,7 @@ async function expectForm(date: string, lotName: string | null) {
 describe("ScanPage — the lot and date on a supplier's code", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    signInWith(["items:read", "items:write"]);
+    signInWith(["items:read", "items:write", "locations:read"]);
     useScanStore.getState().setStorageContext(null);
     useScanStore.getState().clearLastUsed();
   });

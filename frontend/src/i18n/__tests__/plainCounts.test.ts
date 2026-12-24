@@ -43,7 +43,7 @@ function matching(file: RegExp, key: RegExp, word: RegExp): string[] {
 }
 
 const RECORD =
-  /\brecords?\b|rekord|datens[aä]tz|enregistrement|\bregistros?\b|запис/i;
+  /\brecords?\b|rekord|datens[aä]tz|enregistrement|\bregistros?\b|(?<!\p{L})запис/iu;
 
 describe("counts of what is kept", () => {
   it.each([
@@ -65,7 +65,7 @@ describe("counts of what is kept", () => {
     [
       "the product list",
       /items\.json$/,
-      /^(recordsCount|ofProductsCount|totals\.(positions|unpriced)|hidden\.inlineCount|import\.addedToExisting)/,
+      /^(recordsCount|ofProductsCount|totals\.(positions|unpriced)|hidden\.inlineCount|import\.)/,
     ],
   ])("name no database record on %s", (_screen, file, key) => {
     expect(matching(file, key, RECORD)).toEqual([]);

@@ -461,6 +461,7 @@ describe("ArchivedItemsPage", () => {
   // The tabs stand under the header, so it has to be as tall as the list's:
   // the same line under the title and the same buttons, unseen.
   it("keeps the active list's header height without offering its actions", () => {
+    signIn(["items:write", "locations:read"]);
     let header: PageHeaderData = {};
     renderWithProviders(
       <PageHeaderContext.Provider

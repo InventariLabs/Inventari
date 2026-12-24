@@ -13,13 +13,17 @@ interface ReadOnlyNoticeProps {
    * The exact key to ask about, when the screen is not guarded by its own
    * module's `:write`.
    *
-   * Two screens are not: the API keys list is guarded by
+   * Some are not: the API keys list is guarded by
    * `org:settings:write`, because issuing a key that can act as the
    * organization is an organization setting rather than something the module
    * owns; the approval workflows are guarded by `approvals:configure`, which
    * that module declares alongside a `:write` meaning something else
    * entirely. Naming the key here is what keeps the notice and the endpoint
    * asking the same question — `module` still says whose screen it is.
+   *
+   * A screen that other modules' read keys open as well (the categories, a
+   * product's card) names its `:write` key here too: whoever is looking at it
+   * can read it, with or without `module`'s own read.
    */
   permission?: string;
   /**
@@ -75,8 +79,9 @@ function noticeText(
  * sentence: it cannot see the records at all, which "you can view this" would
  * contradict.
  *
- * Renders nothing for an account that holds the right (and the read), which is
- * what lets a page place it unconditionally.
+ * Renders nothing for an account that holds the right, which is what lets a
+ * page place it unconditionally. One that may write and not read is served by
+ * a form or an import, and a list it cannot read answers with its own refusal.
  */
 export function ReadOnlyNotice({
   module,
@@ -94,17 +99,14 @@ export function ReadOnlyNotice({
   // the read key. A screen guarded by an explicit key (API keys, approval
   // workflows) is not a module read screen, so the question is not asked there.
   const canRead = useHasPermission(`${module}:read`);
-  // A module may declare a manage key and no read key at all: holding that
-  // key opens its screens.
-  const cannotRead =
-    !permission && !canRead && !(right === "manage" && canManage);
+  const cannotRead = !permission && !canRead;
 
   const granted = permission
     ? holdsExplicit
     : right === "manage"
       ? canManage
       : canWrite;
-  if (granted && !cannotRead) return null;
+  if (granted) return null;
 
   // "You can use this, not reconfigure it" is false for an account that
   // cannot write in the module either — a viewer may open the screen and

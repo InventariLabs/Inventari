@@ -116,8 +116,9 @@ describe("ProductionIngredientsTable — a phone reads each ingredient as a card
     const name = within(row).getByText(longName);
     expect(name).toHaveClass("col-span-3", "break-words", "sm:col-span-1");
     expect(name).not.toHaveClass("truncate");
-    // Three equal columns are narrower than a rate with its unit.
-    expect(row.className).toContain("minmax(0,5fr)");
+    // Three equal columns are narrower than a rate with its unit, and none
+    // is narrower than an amount with its currency.
+    expect(row.className).toContain("minmax(min-content,5fr)");
     // The header row is a desktop thing, so each figure names itself there.
     for (const key of ["detail.line.qty", UNIT_HEADER, LINE_HEADER]) {
       expect(within(row).getByText(t(key))).toHaveClass("sm:hidden");
@@ -297,9 +298,10 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
         shortages={new Map([["tpl-wax", short("194")]])}
       />,
     );
-    expect(screen.getByTestId("maker-planned-short")).toHaveTextContent(
-      "short 194 kg",
-    );
+    const note = screen.getByTestId("maker-planned-short");
+    expect(note).toHaveTextContent("short 194 kg");
+    // On the card's own full-width line, not inside the narrow quantity column.
+    expect(note.parentElement).toHaveClass("col-span-3");
     expect(
       screen.getByText(/planned consumption exceeds stock/i),
     ).toBeInTheDocument();

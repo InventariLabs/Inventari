@@ -12,7 +12,8 @@
     "purgeOff": "La suppression définitive est désactivée pour cette organisation.",
     "purgeOffLink": "L'activer dans les réglages",
     "denied": "Vous n'avez pas accès à ceci",
-    "deniedHint": "Votre compte ne peut pas lire ces données. Demandez l'accès à un administrateur de votre organisation."
+    "deniedHint": "Votre compte ne peut pas lire ces données. Demandez l'accès à un administrateur de votre organisation.",
+    "needsPermission": "Cet écran nécessite l'autorisation « {{permission}} », que votre rôle ne comprend pas. Demandez à la personne qui gère les rôles de votre organisation de l'ajouter."
   },
   "actions": {
     "add": "Ajouter",
@@ -1070,7 +1071,6 @@
       "saveError": "Échec de la mise à jour du rôle.",
       "saveSuccess": "Rôle mis à jour.",
       "scopeColumn": "Peut travailler avec",
-      "scopeMore": "{{areas}} +{{n}}",
       "searchPermissions": "Rechercher une autorisation…",
       "subtitle": "Ce que chaque rôle de cette organisation peut faire.",
       "systemGroup": "Général",
@@ -1121,11 +1121,7 @@
     "theme_dark": "Sombre",
     "theme_system": "Suivre le système",
     "access": {
-      "denied": "Cet écran de réglages est réservé aux administrateurs",
-      "deniedHint": "Votre compte peut utiliser l'espace de travail, mais pas modifier sa configuration. Adressez-vous à l'administration de votre organisation.",
-      "adminOnlyHint": "Seule l'administration peut modifier ce réglage.",
-      "deniedKey": "Votre rôle n'ouvre pas cet écran de réglages",
-      "deniedKeyHint": "Cet écran nécessite l'autorisation « {{permission}} », que votre rôle ne comprend pas. Demandez à la personne qui gère les rôles de votre organisation de l'ajouter."
+      "adminOnlyHint": "Seule l'administration peut modifier ce réglage."
     },
     "failedEmails": {
       "title": "E-mails non distribués",

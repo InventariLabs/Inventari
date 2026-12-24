@@ -2069,7 +2069,12 @@ describe("rentals screens", () => {
 
 describe("rentals screens with nothing in them yet", () => {
   it("the calendar says there is no equipment, and offers to add it", async () => {
-    signInWith(["rentals:read", "rentals:write", "equipment:write"]);
+    signInWith([
+      "rentals:read",
+      "rentals:write",
+      "equipment:read",
+      "equipment:write",
+    ]);
     server.use(
       http.get("/api/v1/rentals/calendar", () =>
         HttpResponse.json({ ...calendar, groups: [] }),
@@ -2089,6 +2094,21 @@ describe("rentals screens with nothing in them yet", () => {
     expect(
       await screen.findByText("No equipment matches these filters."),
     ).toBeInTheDocument();
+  });
+
+  it("the calendar offers no equipment form to a role that cannot fill it", async () => {
+    signInWith(["rentals:read", "rentals:write", "equipment:write"]);
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({ ...calendar, groups: [] }),
+      ),
+    );
+    renderPage(<CalendarPage />);
+
+    expect(await screen.findByText("No equipment yet.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Add equipment" }),
+    ).not.toBeInTheDocument();
   });
 
   it("the bookings list says there are none, until a search is what is empty", async () => {

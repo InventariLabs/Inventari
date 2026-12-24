@@ -17,7 +17,10 @@ interface QueryErrorProps {
    * is offered, because a refusal repeats itself.
    */
   error: unknown;
-  /** A page-level state names what failed, not only "An error occurred". */
+  /**
+   * A page-level state names what failed, not only "An error occurred". A
+   * refusal leaves it out: "could not load" is not what happened.
+   */
   title?: string;
   /** The way back a page-level state keeps beside the retry. */
   backTo?: string;
@@ -48,7 +51,6 @@ export function QueryError({
         className="flex flex-col items-center justify-center gap-3 p-8 text-center"
       >
         <Lock className="w-10 h-10 text-on-muted" aria-hidden="true" />
-        {title && <h2 className="text-base font-semibold text-on">{title}</h2>}
         <p className="text-sm font-medium text-on">{t("access.denied")}</p>
         <p className="text-sm text-on-secondary max-w-md">
           {t("access.deniedHint")}

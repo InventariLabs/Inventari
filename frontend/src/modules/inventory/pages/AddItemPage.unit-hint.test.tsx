@@ -8,7 +8,7 @@ import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { signInWith } from "@/test/auth";
 
 beforeEach(() => {
-  signInWith(["items:write"]);
+  signInWith(["items:write", "locations:read"]);
 });
 
 const quickAddStub = vi.hoisted(() => ({}) as Record<string, unknown>);

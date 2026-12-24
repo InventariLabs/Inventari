@@ -31,6 +31,7 @@ moduleRegistry.register({
       component: slotComponent(CountReasonOnLine),
     },
   ],
+  readPermission: ["stock_takes:read"],
   routes: [
     {
       path: "/inventory/stock-takes",

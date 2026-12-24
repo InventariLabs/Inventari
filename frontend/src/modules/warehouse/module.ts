@@ -95,6 +95,7 @@ moduleRegistry.register({
   useStatusBadge: useDocumentsStatusBadge,
   statusBadgePermission: "warehouse:read",
   searchProvider: searchDocumentsByNumber,
+  readPermission: ["warehouse:read"],
   routes: [
     // The list this module opens on lives in History; the address of the former
     // list keeps working for bookmarks, query string included.

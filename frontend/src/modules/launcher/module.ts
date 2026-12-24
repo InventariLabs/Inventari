@@ -11,5 +11,7 @@ moduleRegistry.register({
     icon: Home,
     hidden: true, // not shown as a tile — it IS the tile grid
   },
+  // The home screen, every role's.
+  readPermission: [],
   routes: [{ path: "/", component: LauncherPage, index: true }],
 });

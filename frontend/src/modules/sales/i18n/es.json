@@ -131,7 +131,7 @@
   },
   "orders": {
     "title": "Pedidos",
-    "search": "Buscar por número, cliente o referencia del cliente",
+    "search": "Número, cliente, referencia del cliente…",
     "status": "Estado",
     "all": "Todos los estados",
     "statuses": {
@@ -622,9 +622,7 @@
     "orders_other": "{{count}} pedidos",
     "footnote": "El margen de un cliente se calcula sobre mercancía de coste conocido; los servicios no lo suben.",
     "empty": "No se envió nada en este periodo",
-    "emptyHint": "Las ventas aparecen aquí cuando se completa una entrega de un pedido.",
-    "noAccess": "No tienes acceso al margen",
-    "noAccessHint": "Este informe requiere el permiso de ver coste y margen. Pídalo a la administración de su organización."
+    "emptyHint": "Las ventas aparecen aquí cuando se completa una entrega de un pedido."
   },
   "held": {
     "title": "Mercancía en casa del socio",

@@ -20,7 +20,7 @@
 
 <br/>
 
-![A small wholesaler's warehouse at work on the desk and on the phone. On the desk, the work board: two cards to do — the order for Northside Grocers to pick and Sam Okafor's own card to wrap the pallet for it — two orders being picked by Priya Nair, for Fennel & Fig Bistro and Laneway Espresso Bar, and four done this morning between 08:02 and 10:11, the two receipts and the two orders shipped to Harbour Street Deli and The Copper Kettle Café. On the phone, the same picking walk: take ten packs of Arborio rice from shelf B-01-03, with the camera open and aimed at the barcode on the carton](docs/images/warehouse-desk-and-phone.webp)
+![A small wholesaler's warehouse at work on the desk and on the phone. On the desk, the work board: three cards to do, among them Sam Okafor's own card to wrap the pallet for Northside Grocers and that order to pick; two orders being picked by Priya Nair, for Laneway Espresso Bar and Fennel & Fig Bistro; and four done today, among them the orders shipped to Harbour Street Deli at 10:06 and to The Copper Kettle Café at 10:11. On the phone, the same picking walk with four of seven picked: the camera over the whole screen, aimed at the barcode on the carton of Arborio rice, and under it the shelf to take ten packs from, B-01-03](docs/images/warehouse-desk-and-phone.webp)
 
 </div>
 
@@ -94,7 +94,7 @@ have, and scan a label instead of typing it.
 maintenance and who signed for what, and bookings for the equipment that is
 lent out. QR labels for every asset.
 
-![The Rentals Today tab for 9 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, the APC reserved for Riverside Primary School to hand out, the Cisco Catalyst 9200L due back from Green Garden Foundation, and in service the Cisco Meraki MR46 until 13 December and a Dell PowerEdge R750 in repair with no return date](docs/images/rentals-today.webp)
+![The Rentals Today tab for 23 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, an APC reserved for Riverside Primary School to hand out, another due back from Green Garden Foundation, and in service a Cisco Catalyst 9200L until 27 December and a Dell PowerEdge R750 in repair with no return date](docs/images/rentals-today.webp)
 
 **For Business** — goods received, goods dispatched and internal transfers as
 numbered documents, with stock moved for you; goods received and picked with a
@@ -209,7 +209,8 @@ Homebox is the maintained fork, sysadminsmedia/homebox; the original project has
 had no release since January 2024.
 
 The last two rows are where Inventari is behind: it signs people in with its own
-accounts only, and on a phone it runs in the browser rather than as an app.
+accounts only, and on a phone it has no native app: it runs in the browser, or
+as a web app installed from it.
 
 **InvenTree** is a close alternative for parts, assemblies and manufacturing,
 with suppliers, stock locations, orders and plugins. Compare the actual
@@ -276,7 +277,7 @@ to done, line by line. On the floor the same documents are received and picked
 with a phone's camera, packed into numbered packages and handed to a carrier
 with a tracking number.
 
-![Delivery OUT/2026/001 to Harbour Street Deli, completed: created and confirmed by Olivia Bennett at 08:39, completed by Sam Okafor at 10:03, against the customer's order 4471; its Shipment card names DHL as the carrier, a tracking number that links to DHL's tracking page and two packages; below it, its three lines — 24 tins of San Marzano peeled tomatoes, 30 packs of spaghetti and 6 bottles of olive oil — each with the shelf it was taken from, its price and its expiry date](docs/images/shipment.webp)
+![Delivery OUT/2026/001 to Harbour Street Deli, completed: created and confirmed by Olivia Bennett at 08:39, completed by Sam Okafor at 10:06, against the customer's order 4471; its Shipment card names DHL as the carrier, a tracking number that links to DHL's tracking page and two packages; its Packing card lists both packages with their contents, weight, packing slip and label; and its three lines — 24 tins of San Marzano peeled tomatoes, 30 packs of spaghetti and 6 bottles of olive oil — each have the shelf they were taken from, their price and their expiry date](docs/images/shipment.webp)
 
 **A shipped delivery** — who wrote it, who confirmed it and who sent it, the
 carrier and the tracking number that opens the carrier's page, and every line
@@ -314,19 +315,19 @@ USB or Bluetooth scanner and as a QR code for a phone camera.
 
 ### Statistics
 
-![The statistics overview, with its tabs Overview, Analytics, Waste and Reconciliation: the health check says one record needs attention because its product is running low and the stock is worth A$4,028.60 at cost, above the counts of 18 records, 30 places, none expiring soon and none expired; under it, cut out of the same page, the stock by category as bars with the value of each — canned and jarred goods, oils and vinegars, coffee and tea, pasta and grains, pantry and drinks](docs/images/statistics.webp)
+![The statistics overview, with its tabs Overview, Analytics, Waste and Reconciliation: the health check says one position needs attention because its product is running low and the stock is worth A$4,600.00 at cost, above the counts of 19 on the product list, 30 locations, none expiring soon and none expired; under it, cut out of the same page, the stock by category as bars with the value of each — canned and jarred goods, oils and vinegars, pasta and grains, coffee and tea, pantry and drinks](docs/images/statistics.webp)
 
 ### Beyond the warehouse
 
 The same core under an IT desk, a kitchen and a workshop — three of the
 modules the demo seed switches on beside the warehouse.
 
-![The equipment overview: twelve assets need attention — a return overdue by a day and warranties ending within weeks — above the totals, 83 assets with six checked out and two in maintenance, and the fleet by category as bars: peripherals, network devices, desktop computers, phones and tablets, laptops and monitors, each with its size and, in colour, the share that is checked out, in maintenance or has a warranty ending soon](docs/images/equipment-overview.webp)
+![The equipment overview: twelve assets need attention — a return overdue by a day and warranties that have ended — above the totals, 91 assets with six checked out and two in maintenance, and the fleet by category as bars: network devices, laptops, peripherals, servers, monitors and desktop computers, each with its size and, in colour, the share that is checked out, in maintenance or has a warranty ending soon](docs/images/equipment-overview.webp)
 
 **Equipment** — what needs attention first, then the whole fleet by category;
 serials, warranties, maintenance and who signed for what are a click below.
 
-![Shakshuka: its photograph, an estimated cost of $10.56, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — the eggs in Fridge A, the tomatoes and the olive oil on shelf B — the onion missing, and a button that puts what is missing on the shopping list](docs/images/recipe.webp)
+![Shakshuka: its photograph, an estimated cost of $11.06, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — the eggs in Fridge A, the tomatoes and the olive oil on Shelf A — the onion missing, and a button that puts what is missing on the shopping list](docs/images/recipe.webp)
 
 **A recipe** — which ingredients are in the house and where each one is; the
 missing ones go onto the shopping list.
@@ -343,11 +344,11 @@ touches on the server. What you do not switch on, you do not see: the
 wholesaler above runs the business modules its launcher shows, the demo almost
 all of them.
 
-![The demo's module store: fifteen of the seventeen modules switched on — partners, API keys, approvals, equipment tracking, production, MCP server, nutrition info, label printing, purchase orders, recipes, rentals, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each with its version, where it comes from and what it needs: stored data, files, background tasks or internet access](docs/images/app-store.webp)
+![The demo's module store: seventeen of the nineteen modules switched on — API keys, approvals, equipment tracking, label printing, MCP server, nutrition info, order link, partners, production, purchase orders, recipes, rentals, sales, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; label printing and statistics marked core and always on, every other module official; each with its version and what it uses: the database, files, background tasks or internet access](docs/images/app-store.webp)
 
 ### In the dark
 
-![The warehouse Start in dark mode: four actions — receive, issue, move, count — above today's to-do list: the two orders Priya Nair is picking, the order for Northside Grocers to pick and Sam Okafor's card to wrap the pallet for Northside Grocers, each with a selector for who it is assigned to; beside it today's activity, the two receipts at 08:02 and 08:33 and the two shipped orders at 10:03 and 10:11; below them a field for a new task](docs/images/warehouse-start-dark.webp)
+![The warehouse Start in dark mode: four actions — receive, issue, move, count — above today's to-do list: Sam Okafor's card to wrap the pallet for Northside Grocers, the two orders Priya Nair is picking, the order for Northside Grocers to pick and the delivery from Ortolana Imports to receive, each with a selector for who it is assigned to; beside it today's activity, the two receipts at 08:01 and 08:33 and the two shipped orders at 10:06 and 10:11; below them a field for a new task](docs/images/warehouse-start-dark.webp)
 
 ### A phone that is not an afterthought
 
@@ -356,7 +357,7 @@ rather than a narrowed table.
 
 | | | |
 |---|---|---|
-| ![The warehouse Start on a phone: "Hello, Sam", the four actions as large tiles and today's work in order, beginning with the order for Fennel & Fig Bistro that Priya Nair is picking, above the bottom bar of Start, Scan document, History and More](docs/images/mobile-start.webp) | ![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, with the note that a barcode scanner can be used, and the lines already picked with their shelf, batch and expiry date](docs/images/picking-several.webp) | ![The launcher on a phone: "Welcome back, Olivia", the profile Equipment & Warehouse and the modules of a business as tiles — inventory with one thing needing attention, equipment tracking, approvals, purchase orders, warehouse with four things to do today, partners and settings](docs/images/mobile-launcher.webp) |
+| ![The warehouse Start on a phone: "Hello, Sam", the four actions as large tiles and today's work in order, beginning with Sam's card to wrap the pallet for Northside Grocers and then the order for Laneway Espresso Bar that Priya Nair is picking, above the bottom bar of Start, Document, History and More](docs/images/mobile-start.webp) | ![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 two of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, and the lines already picked with their shelf, batch and expiry date](docs/images/picking-several.webp) | ![The launcher on a phone: "Welcome, Olivia", the profile Equipment & Warehouse and the modules as tiles — inventory with one thing needing attention, the warehouse with five things to do today, equipment tracking, approvals, purchase orders, partners and settings, then Take an order and Browse Modules](docs/images/mobile-launcher.webp) |
 | **Start** — the day's work for the person holding the phone. | **Picking several orders at once** — one walk in the warehouse's order, every line naming the order it is for. | **The launcher** — the modules this business runs, with what waits in each. |
 
 ---
@@ -813,13 +814,13 @@ application-level rate limiting on the login, AI and vision endpoints.
 
 ## Releases
 
-Inventari 0.14.0 is mostly a new module, Rentals, which promises equipment for
-a window and follows it to the desk and back, and a pass over production that
-makes it speak a cook's language and count what a cook weighs. The rest makes
-it easier to move in, to install and to keep up to date: a file from another
-tool, or Grocy's own database, brings the stock across, and one command
-installs or updates an instance. What an installation of 0.13.0 has to do on
-the way is in the [changelog](CHANGELOG.md#v0140---2026-12-09).
+Inventari 0.15.0 is mostly about selling. A new module, Sales, takes customer
+orders and offers, holds the goods for them and follows each one to its
+shipment and its payment, and with Order link a customer orders from a private
+page of their own, without an account. Receiving reads the GS1 code on a
+supplier's label, cooking takes the amounts really used, and Inventari
+installs as an app from the browser. What an installation of 0.14.0 has to do
+on the way is in the [changelog](CHANGELOG.md#v0150---2026-12-24).
 
 **Release rhythm:** the version is 0.x, and a minor release goes out every two
 weeks, on a Monday. A change that breaks a client, a module or an installation

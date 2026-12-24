@@ -4,6 +4,7 @@ import { addDays, format } from "date-fns";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Item } from "@/types";
 import { useQuickAdd } from "@/modules/inventory/hooks/useQuickAdd";
+import { signInWith, signOut } from "@/test/auth";
 import QuickAddModal from "./QuickAddModal";
 
 const mocks = vi.hoisted(() => ({
@@ -111,9 +112,13 @@ describe("QuickAddModal — what its buttons and children do", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     hookState();
+    signInWith(["items:write", "locations:read"]);
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    signOut();
+    vi.restoreAllMocks();
+  });
 
   it("submits from the footer and closes once the product is saved", async () => {
     const user = userEvent.setup();

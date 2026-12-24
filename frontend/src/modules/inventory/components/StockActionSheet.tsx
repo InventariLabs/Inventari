@@ -89,6 +89,8 @@ interface Props {
    * behaviour it had.
    */
   canWrite?: boolean;
+  /** Whether to offer adding the product; the same as `canWrite` by default. */
+  canAddProduct?: boolean;
 }
 
 interface StockItemRowProps {
@@ -275,6 +277,33 @@ function TotalPartialNote({ pack }: { pack: PartialPackage | null }) {
   );
 }
 
+/** Adds another record of the product: the main action once none is left. */
+function AddStockButton({
+  isEmpty,
+  onAdd,
+}: {
+  isEmpty: boolean;
+  onAdd: () => void;
+}) {
+  const { t } = useTranslation("labels");
+  return (
+    <Button
+      onClick={onAdd}
+      variant={isEmpty ? "primary" : "outline"}
+      size="lg"
+      className={cn(
+        "w-full rounded-2xl font-semibold border",
+        isEmpty
+          ? ""
+          : "bg-surface-card text-on-secondary hover:border-primary-300 hover:text-primary-700",
+      )}
+      leftIcon={<Plus size={20} />}
+    >
+      {t("stockActions.addToWarehouse")}
+    </Button>
+  );
+}
+
 export default function StockActionSheet({
   data,
   onClose,
@@ -284,6 +313,7 @@ export default function StockActionSheet({
   onAddToShoppingList,
   onUsePartially,
   canWrite = true,
+  canAddProduct = canWrite,
 }: Props) {
   const { t } = useTranslation(["labels", "common"]);
   const navigate = useNavigate();
@@ -462,22 +492,7 @@ export default function StockActionSheet({
             </Button>
           )}
 
-          {canWrite && (
-            <Button
-              onClick={onAdd}
-              variant={isEmpty ? "primary" : "outline"}
-              size="lg"
-              className={cn(
-                "w-full rounded-2xl font-semibold border",
-                isEmpty
-                  ? ""
-                  : "bg-surface-card text-on-secondary hover:border-primary-300 hover:text-primary-700",
-              )}
-              leftIcon={<Plus size={20} />}
-            >
-              {t("stockActions.addToWarehouse")}
-            </Button>
-          )}
+          {canAddProduct && <AddStockButton isEmpty={isEmpty} onAdd={onAdd} />}
 
           {onAddToShoppingList && (
             <Button

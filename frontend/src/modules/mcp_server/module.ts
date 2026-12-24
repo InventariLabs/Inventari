@@ -9,6 +9,8 @@ const McpServerSettingsPage = lazy(
 
 moduleRegistry.register({
   name: "mcp_server",
+  // How to connect a client, the same for every role.
+  readPermission: [],
   routes: [
     {
       path: "/mcp-server",

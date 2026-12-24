@@ -430,11 +430,10 @@ export function usePartnerSales(partnerId: string | undefined) {
   });
 }
 
-export function useReport(period: ReportPeriod, enabled: boolean) {
+export function useReport(period: ReportPeriod) {
   return useModuleQuery(MODULE, {
     queryKey: queryKeys.sales.report({ ...period }),
     queryFn: () => salesApi.report(period),
-    extraEnabled: enabled,
   });
 }
 

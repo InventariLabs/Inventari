@@ -33,7 +33,7 @@ import { serveLocations } from "@/test/serveLocations";
 // renders its read-only self and describes a different screen. Deleting asks
 // the narrower `items:delete`, which the endpoint checks.
 beforeEach(() => {
-  signInWith(["items:read", "items:write", "items:delete"]);
+  signInWith(["items:read", "items:write", "items:delete", "locations:read"]);
 });
 
 afterEach(() => signOut());

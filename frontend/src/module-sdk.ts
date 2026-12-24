@@ -93,7 +93,7 @@ export { prepareImageUpload } from "@/lib/imageUtils";
 export { downloadBlob } from "@/utils/helpers";
 
 // What the signed-in user may do, and the page header ModuleShell renders.
-export { useCanWrite } from "@/hooks/useCanWrite";
+export { useCanAddEquipment, useCanWrite } from "@/hooks/useCanWrite";
 // Whether the screen is a phone or a desktop, for a list that lays its rows
 // out differently at the two sizes. The spaces module may not reach into
 // Core's hooks, so the barrel is the door.
@@ -224,6 +224,7 @@ export {
 } from "@/hooks/useUomPrecision";
 export { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
+export { AccessRefused } from "@/components/ui/AccessRefused";
 export { EmptyState } from "@/components/ui/EmptyState";
 export { QueryResult } from "@/components/ui/QueryResult";
 export { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -307,6 +308,8 @@ export { useFilteredList } from "@/hooks/useFilteredList";
 export { Table, Th } from "@/components/ui/Table";
 export type { SortOrder } from "@/components/ui/Table";
 export { TableOrCards } from "@/components/ui/TableOrCards";
+// The search and filters above such a list, in the one look every list has.
+export { ListControlBar } from "@/components/ui/ListControlBar";
 
 // What an import created beside its records, listed by name on the result.
 export { ImportFoundedList } from "@/components/import/ImportFoundedList";

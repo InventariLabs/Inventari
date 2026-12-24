@@ -12,7 +12,8 @@
     "purgeOff": "Trwałe usuwanie jest w tej organizacji wyłączone.",
     "purgeOffLink": "Włącz je w Ustawieniach",
     "denied": "Nie masz do tego dostępu",
-    "deniedHint": "Twoje konto nie może odczytać tych danych. Poproś o dostęp administratora organizacji."
+    "deniedHint": "Twoje konto nie może odczytać tych danych. Poproś o dostęp administratora organizacji.",
+    "needsPermission": "Ten ekran wymaga uprawnienia „{{permission}}”, którego Twoja rola nie ma. Poproś osobę, która zarządza rolami w Twojej organizacji, o jego dodanie."
   },
   "actions": {
     "add": "Dodaj",
@@ -1074,7 +1075,6 @@
       "saveError": "Nie udało się zaktualizować roli.",
       "saveSuccess": "Rola zaktualizowana.",
       "scopeColumn": "Może pracować z",
-      "scopeMore": "{{areas}} +{{n}}",
       "searchPermissions": "Znajdź uprawnienie…",
       "subtitle": "Co wolno każdej roli w tej organizacji.",
       "systemGroup": "Ogólne",
@@ -1125,11 +1125,7 @@
     "theme_dark": "Ciemny",
     "theme_system": "Jak w systemie",
     "access": {
-      "denied": "Ten ekran ustawień jest dla administratorów",
-      "deniedHint": "Twoje konto może korzystać z przestrzeni pracy, ale nie zmieniać jej konfiguracji. Poproś administratora organizacji.",
-      "adminOnlyHint": "Tylko administrator może to zmienić.",
-      "deniedKey": "Twoja rola nie otwiera tego ekranu ustawień",
-      "deniedKeyHint": "Ten ekran wymaga uprawnienia „{{permission}}”, którego Twoja rola nie ma. Poproś osobę, która zarządza rolami w Twojej organizacji, o jego dodanie."
+      "adminOnlyHint": "Tylko administrator może to zmienić."
     },
     "failedEmails": {
       "title": "Poczta, która nie dotarła",

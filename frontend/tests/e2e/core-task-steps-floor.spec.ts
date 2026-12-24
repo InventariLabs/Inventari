@@ -141,8 +141,17 @@ defineStepTask({
     await pickFromField(page, steps, "To location", seed.shelfName);
 
     // The phone keeps the search behind its bar, beside "Scan".
-    if (viewport === "phone")
+    if (viewport === "phone") {
       await page.getByRole("button", { name: "Enter a name" }).click();
+      // The sheet slides up with the search in it. A person types once it has
+      // arrived: a result list opened on the way is placed against a field
+      // that is still moving.
+      await page
+        .getByRole("dialog")
+        .evaluate((sheet) =>
+          Promise.all(sheet.getAnimations().map((a) => a.finished)),
+        );
+    }
     await page
       .getByRole("combobox", { name: "Scan or search a product" })
       .fill(seed.product);

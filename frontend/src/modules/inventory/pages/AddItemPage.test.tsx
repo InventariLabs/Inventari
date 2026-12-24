@@ -28,7 +28,7 @@ import { onePage } from "@/test/mocks/page";
 // The page asks whether this account may write before it renders the
 // form at all; rendering it signed out tests the denial instead.
 beforeEach(() => {
-  signInWith(["items:write"]);
+  signInWith(["items:write", "locations:read"]);
 });
 
 // Mock API
@@ -575,4 +575,48 @@ describe("AddItemPage without the photo module", () => {
       screen.queryByRole("tab", { name: /Manual/i }),
     ).not.toBeInTheDocument();
   });
+
+  it("names the locations read to an account that adds products without it", async () => {
+    signInWith(["items:write"]);
+
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            <ModulesProvider>
+              <AddItemPage />
+            </ModulesProvider>
+          </BrowserRouter>
+        </QueryClientProvider>
+      </PageHeaderContext.Provider>,
+    );
+
+    expect(
+      await screen.findByText("You do not have access to this"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/View locations/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Product name/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it.each(["locations:read", "warehouse:read", "equipment:read"])(
+    "opens the form to an account whose %s lists the locations",
+    async (read) => {
+      signInWith(["items:write", read]);
+
+      render(
+        <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+          <QueryClientProvider client={queryClient}>
+            <BrowserRouter>
+              <ModulesProvider>
+                <AddItemPage />
+              </ModulesProvider>
+            </BrowserRouter>
+          </QueryClientProvider>
+        </PageHeaderContext.Provider>,
+      );
+
+      expect(await screen.findByLabelText(/Product name/i)).toBeInTheDocument();
+    },
+  );
 });
