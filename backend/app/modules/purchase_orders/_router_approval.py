@@ -1,21 +1,9 @@
-"""PO approval proxy router — thin delegation to the approvals module.
+"""PO approval routes, delegating to the approvals module.
 
-Mirrors the document approval routes (``approvals/_documents_router.py``),
-which have since moved into the approvals module. The approvals module decides
-HOW (stages, approvers, notifications); this router decides WHEN and
-how the PO state machine reacts:
-
-- POST   /api/v1/purchase-orders/{po_id}/request-approval — park a DRAFT
-  PO in PENDING_APPROVAL and create a manual request
-- POST   /api/v1/purchase-orders/{po_id}/approve — approve the active
-  request; PO flips PENDING_APPROVAL → CONFIRMED
-- POST   /api/v1/purchase-orders/{po_id}/reject — reject; PO returns to
-  DRAFT so the requester can edit and re-submit
-- GET    /api/v1/purchase-orders/{po_id}/approval-requirement — what
-  confirming would do, and whether anybody could decide it
-
-Graceful degradation: if the approvals module is disabled,
-``request_approval`` is a no-op-safe call through ``approvals_api``.
+It decides how (stages, approvers, notifications); these routes decide when,
+and move the order: request-approval parks a DRAFT in PENDING_APPROVAL,
+approve confirms it, reject returns it to DRAFT. With approvals disabled,
+requesting is a safe call through ``approvals_api``.
 """
 
 from __future__ import annotations
@@ -60,12 +48,10 @@ async def _get_po_or_404(db: AsyncSession, org_id: UUID, po_id: UUID) -> Any:
     return po
 
 
-#: The order's decision doors answer to the approvals engine, not to the
-#: order's read or write grant. A person the queue names on the open stage
-#: decides through delegation with ``approvals:read``, and the decision
-#: listener moves the order; reading or editing it is a different act. Kept
-#: apart from the module's write-guarded router because that guard would
-#: refuse the named approver before the handler's own check ran.
+#: Approve and reject answer to the approvals engine, not the order's read or
+#: write grant: an approver named on the open stage may hold only
+#: ``approvals:read``. The module's write-guarded router would refuse them
+#: before the handler's own check ran.
 decision_router = APIRouter(dependencies=[Depends(require_module('purchase_orders'))])
 
 

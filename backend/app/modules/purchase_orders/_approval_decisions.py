@@ -1,9 +1,8 @@
-"""What the approvals engine's decisions do to the purchase order they were about.
+"""What closing an approval request does to its purchase order.
 
-The order's own routes move it on approve and reject. A request released
-because its workflow was switched off left the order in PENDING_APPROVAL with
-nothing pending; a released order goes on as if no approval had been asked:
-CONFIRMED. A request the requester withdrew changes nothing here.
+Approve and reject are the order routes' business. A request released because
+its workflow was switched off sends the order on to CONFIRMED; a withdrawn one
+changes nothing here.
 
 Registered at import time (see ``module.py``); runs inside the deciding
 transaction and must not commit.
@@ -20,10 +19,8 @@ from app.modules.approvals.approvals_api import TargetDecision
 
 async def apply_approval_decision(db: AsyncSession, decision: TargetDecision) -> None:
     """Take an order out of PENDING_APPROVAL when its request was closed."""
-    # Approve and reject are the order routes' own business. A request the
-    # requester withdrew leaves the order parked (it still has to be approved);
-    # only a request released with its workflow lets the order go on, and only
-    # an order still parked is touched, so a cancelled order stays cancelled.
+    # A withdrawn request leaves the order parked: it still has to be approved.
+    # Only an order still parked moves, so a cancelled one stays cancelled.
     if decision.outcome != 'CANCELLED' or not decision.released:
         return
     # Absolute and late: ``module.py`` registers this while the package is

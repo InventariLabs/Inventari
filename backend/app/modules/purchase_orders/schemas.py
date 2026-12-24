@@ -20,10 +20,8 @@ from app.core.module_sdk import PRICE_MAX, PRICE_SCALE
 from app.core.money import line_amounts
 from app.schemas.pagination import PaginatedResponse
 
-# ISO 4217 codes accepted by this module's currency fields. Kept as a closed
-# set rather than a shape-only check so "DOL" (three letters, no currency)
-# cannot be written; mirrored in frontend/src/lib/currencies.ts and pinned
-# equal by currencies.test.ts.
+# A closed set, so "DOL" cannot be written. Mirrored in
+# frontend/src/lib/currencies.ts and pinned equal by currencies.test.ts.
 CURRENCY_CODES: frozenset[str] = frozenset(
     {
         'AED',
@@ -60,12 +58,9 @@ CURRENCY_CODES: frozenset[str] = frozenset(
 
 
 class _CurrencyValidationMixin(BaseModel):
-    """Normalise and validate the ``currency`` field shared by the write schemas.
+    """Normalise and validate ``currency`` against ``CURRENCY_CODES``.
 
-       A bare three-letter string is not enough: ``"dolary"`` is rejected, not
-    cut to ``"DOL"``. The mixin rejects
-       any code outside the curated ISO 4217 set; inheriting schemas declare the
-       field themselves.
+    Inheriting schemas declare the field themselves.
     """
 
     @field_validator('currency', mode='before', check_fields=False)
@@ -130,28 +125,18 @@ class PurchaseOrderLineSchema(BaseModel):
         if isinstance(data, dict):
             return data
         uom = getattr(data, 'uom', None)
-        # The template relationship is selectin-loaded on every read path,
-        # but a freshly created order may still carry it unloaded -- reading
-        # it there would start a lazy load the async session refuses. The
-        # name fallback resolves only what is already in memory; the create
-        # service re-reads the order so this finds the template on the
-        # response that created it too.
+        # A freshly created order may carry the template unloaded, and a lazy
+        # load fails in the async session. The create service re-reads it.
         state = sa_inspect(data)
         template = (
             data.product_template if 'product_template' not in state.unloaded else None
         )
-        # A line created from a product template names that product's unit
-        # even when the request does not repeat it: the order form sends both,
-        # while a client that names only the product still gets a line with a
-        # unit. An explicit unit on the line wins — a supplier may sell in
-        # boxes.
+        # A unit on the line wins (a supplier may sell in boxes); else the
+        # product's, for a client that names only the product.
         if uom is None and template is not None:
             uom = template.uom
-        # The UI always sends a name; the API path (a line created from a
-        # product template with no name) stored an empty one, and the reader
-        # met a row that named nothing. The template is one relationship
-        # away, so the response answers with its name while the stored
-        # column keeps what was written.
+        # A line may be stored with no name; answer with the template's and
+        # leave the column as written.
         name = data.name or (template.name if template is not None else '')
         return {
             'id': data.id,
@@ -186,9 +171,8 @@ class PurchaseOrderUpdate(_CurrencyValidationMixin):
     partner_id: UUID | None = None
     scheduled_date: date | None = None
     notes: str | None = None
-    # An order with no lines is not an order. Omitting ``lines`` leaves them
-    # untouched; an empty list is refused, so a draft cannot be emptied and then
-    # confirmed and e-mailed to a supplier.
+    # Omitted ``lines`` stay untouched; an empty list is refused, so a draft
+    # cannot be emptied and then confirmed and e-mailed.
     lines: list[PurchaseOrderLineCreate] | None = Field(default=None, min_length=1)
     currency: str | None = Field(default=None, max_length=3)
 
@@ -224,15 +208,10 @@ class PurchaseOrderSchema(BaseModel):
     @model_validator(mode='before')
     @classmethod
     def _attach_partner_and_totals(cls, data: Any) -> Any:
-        """Attach partner name and line totals for list/detail rows.
+        """Attach partner name and line totals; both relations load eagerly.
 
-        ``PurchaseOrder.partner`` and ``.lines`` are loaded eagerly
-        (``lazy='selectin'``), so this runs without extra queries.
-
-        A line with no price leaves all three totals ``None``: the order's
-        worth cannot be stated, which is what the approval rule says too
-        (``po_net_total``). Summing what could be summed printed 0.00 for an
-        order of unpriced lines, and a partial sum for the rest.
+        One unpriced line leaves all three totals ``None``, as in
+        ``po_net_total``: a partial sum would misstate the order's worth.
         """
         if isinstance(data, dict):
             return data
@@ -280,11 +259,8 @@ class PurchaseOrderSchema(BaseModel):
 class PurchaseOrderTargetSummaryDTO(BaseModel):
     """What an approver needs to see about a purchase order.
 
-    The approvals queue rendered eight characters of a UUID for every request
-    that was not a document — on the one screen whose whole job is deciding
-    about a spend. ``total_value`` is the net total, the same figure the
-    approval threshold is compared against, so the card and the rule that
-    raised it speak about the same number.
+    ``total_value`` is the net total, the figure the approval threshold is
+    compared against.
     """
 
     id: UUID
@@ -312,12 +288,10 @@ class PurchaseOrderUnitProgressSchema(BaseModel):
 
 @dataclass
 class OrderLineTally:
-    """What the list prints of an order's lines, summed in the database.
+    """An order's lines as the list prints them, summed in the database.
 
-    ``net`` and ``tax`` are the sums of each priced line's rounded amount —
-    the figures the card and the printout state, added up. ``unpriced`` counts
-    the lines with no price: one of them leaves the order without a total, as
-    it does on the card.
+    ``net`` and ``tax`` add up each priced line's rounded amounts, as the card
+    does; any ``unpriced`` line leaves the order without a total.
     """
 
     count: int = 0
@@ -330,12 +304,8 @@ class OrderLineTally:
 class PurchaseOrderListRowSchema(PurchaseOrderSchema):
     """An order as the list shows it: its lines counted and summed.
 
-    ``lines`` is empty unless the list was asked ``with_lines`` — the receive
-    screen, choosing which open order's lines to receive. The list itself
-    prints a count, the receipt progress per unit and the totals, summed in
-    the database: carried whole, the lines made a page of fifty orders
-    400 KB, and built only to be dropped, they stalled a page every few
-    requests.
+    ``lines`` is empty unless the list is asked ``with_lines``, which keeps a
+    page of orders small.
     """
 
     line_count: int
@@ -359,11 +329,10 @@ class PurchaseOrderListRowSchema(PurchaseOrderSchema):
 class PurchaseOrderApprovalRequirement(BaseModel):
     """What confirming this order would do, for the person asking.
 
-    ``approval_required`` says whether confirming goes to approval.
     ``approval_solvable`` is ``False`` where a request raised now, by confirming
-    or by asking for approval directly, would wait at a stage nobody could
-    decide for them, whether or not the rules require one; the two fields after
-    it say why, in the approvals module's stable codes, and which stage.
+    or directly, would wait at a stage nobody could decide for them, required
+    by the rules or not. ``undecidable_reason`` (a stable code of the approvals
+    module) and ``undecidable_stage`` say why and where.
     """
 
     approval_required: bool
@@ -381,9 +350,8 @@ class ReceiptLineInput(BaseModel):
 
     po_line_id: UUID
     quantity: Decimal = Field(gt=0)
-    #: For an order line typed by hand: the product its goods arrive as, named
-    #: by whoever receives them. It stays on the order line. A line that
-    #: already names a product keeps its own.
+    #: Names the product for a line typed by hand, and stays on the order line.
+    #: A line that already names a product keeps its own.
     product_template_id: UUID | None = None
 
 
@@ -404,10 +372,8 @@ class LinkedReceiptSchema(BaseModel):
     created_at: datetime
     #: When it was posted; none while it has not been.
     completed_at: datetime | None = None
-    #: A receipt one of whose lines still expects goods on an order line the
-    #: order still owes. Only such a receipt speaks for part of what the
-    #: order expects; a correction, or a draft for a product the order no
-    #: longer expects, does not.
+    #: A line of this receipt still expects goods an order line still owes. A
+    #: correction, or a draft for goods the order does not expect, does not count.
     holds_owed_goods: bool = False
 
     model_config = ConfigDict(from_attributes=True)
@@ -434,11 +400,9 @@ class ReceiptLineSchema(BaseModel):
 
 
 class ReceiptFromPOSchema(BaseModel):
-    """Document created from a Purchase Order.
+    """Document created from a Purchase Order."""
 
-    PO-local response schema — avoids importing ``DocumentSchema``
-    from the warehouse module.
-    """
+    # Not ``DocumentSchema``: warehouse internals are not imported here.
 
     id: UUID
     organization_id: UUID
@@ -460,9 +424,8 @@ class ReceiptFromPOSchema(BaseModel):
     total_net: Decimal | None = None
     total_tax: Decimal | None = None
     total_gross: Decimal | None = None
-    # The totals above are the order's amounts, so the sign in front of them
-    # has to be the order's too — a receipt inherits the currency it was
-    # priced in rather than the organization's.
+    # The totals are the order's amounts, so this is the order's currency, not
+    # the organization's.
     currency: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -474,9 +437,7 @@ class PartnerPricelistCreate(_CurrencyValidationMixin):
     partner_id: UUID
     product_template_id: UUID
     unit_price: Decimal = Field(gt=0, max_digits=12, decimal_places=4)
-    # no default currency here. A price list that quietly recorded USD
-    # for an organization trading in PLN put dollar prices onto order lines,
-    # which is how a list of orders ended up mixing $30.00 with PLN 30.00.
+    # No default: a guessed currency puts foreign prices onto order lines.
     currency: str | None = Field(default=None, min_length=3, max_length=3)
     uom_id: UUID | None = None
     min_quantity: Decimal | None = Field(
@@ -518,8 +479,7 @@ class PartnerPricelistSchema(BaseModel):
     unit_price: Decimal
     currency: str
     uom_id: UUID | None = None
-    # The symbol of ``uom_id``, so the price and its minimum quantity print
-    # with the unit the entry stores.
+    # The symbol of ``uom_id``, the unit of the price and minimum quantity.
     uom_symbol: str | None = None
     min_quantity: Decimal | None = None
     valid_from: date
@@ -550,10 +510,8 @@ class PartnerPricelistSchema(BaseModel):
 class ReorderRuleCreate(BaseModel):
     """Create a reorder rule for one (product, location) pair.
 
-    ``min_quantity`` is the threshold that makes the rule fire; ``max_quantity``
-    is only the level to reach once it has. ``min_quantity`` is required, and
-    the engine skips a rule at 0 outright, so a rule must set it above zero to
-    ever produce an alert.
+    ``min_quantity`` is the threshold that makes the rule fire, so it must be
+    above zero; ``max_quantity`` is the level to reach once it has.
     """
 
     product_template_id: UUID
@@ -600,11 +558,8 @@ class ReorderRuleSchema(BaseModel):
     notes: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
-    # The shelf's side of the same (product, location) pair, resolved by the
-    # router at response time. None = no capacity set — not zero: a shelf
-    # with no entry has no limit, and the form must not read that as an
-    # overflow. ``over_capacity`` says the rule wants more than the shelf
-    # holds — a warning, not a refusal.
+    # The shelf's capacity for this pair, resolved by the router. None means no
+    # limit, not zero. ``over_capacity`` warns, it does not refuse.
     capacity_max_quantity: Decimal | None = None
     over_capacity: bool = False
 
@@ -632,10 +587,8 @@ class POSettingsUpdate(BaseModel):
 
 
 class ReplenishmentDraftPosCreate(BaseModel):
-    """Request body for draft-PO creation from replenishment alerts.
-
-    The reorder rules whose current alerts should become draft purchase
-    orders — one DRAFT PO per distinct preferred supplier among them.
+    """Reorder rules whose current alerts should become draft purchase orders,
+    one per supplier and currency.
     """
 
     reorder_rule_ids: list[UUID] = Field(min_length=1)
@@ -644,15 +597,11 @@ class ReplenishmentDraftPosCreate(BaseModel):
 class ReplenishmentDraftSkipped(BaseModel):
     """A requested rule that did not become a PO line, with the reason.
 
-    ``reason`` is a stable machine code the UI translates:
-    ``not_found`` (no such rule in this org), ``not_alerting`` (stock is
-    at or above the minimum right now), ``covered_by_reserve`` (the
-    proposed internal move covers the whole shortage, so there is nothing
-    to buy), ``already_on_order`` (open purchase orders already expect
-    what reserve does not cover), ``no_supplier`` (neither the rule nor the
-    price list names a supplier; reported, never turned into an empty
-    order), ``made_here`` (the product has a recipe: it is produced, not
-    bought).
+    ``reason`` is a stable code: ``not_found`` (not in this organization),
+    ``not_alerting`` (stock is not short now), ``covered_by_reserve`` (an
+    internal move covers the shortage), ``already_on_order`` (open orders cover
+    the rest), ``no_supplier`` (neither rule nor price list names one),
+    ``made_here`` (it has a recipe, so it is produced).
     """
 
     reorder_rule_id: UUID

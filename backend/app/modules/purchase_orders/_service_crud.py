@@ -30,10 +30,10 @@ logger = get_logger(__name__)
 async def _validate_line_templates(
     db: AsyncSession, org_id: UUID, lines: list[PurchaseOrderLineCreate]
 ) -> None:
-    """ensure every product_template_id on PO lines belongs to org.
+    """Refuse a line template the organization does not have.
 
-    Without this a non-existent template_id surfaced as a 500 (FK violation at
-    flush) instead of a clear 400. Free-text lines (no template) are skipped.
+    Answers 400, not the 500 a foreign-key violation at flush would give.
+    Free-text lines are skipped.
     """
     seen: set[UUID] = set()
     for line_data in lines:
@@ -50,11 +50,8 @@ async def _validate_line_templates(
 async def _validate_source_rules(
     db: AsyncSession, org_id: UUID, lines: list[PurchaseOrderLineCreate]
 ) -> None:
-    """ensure every source_reorder_rule_id names a rule of this org.
-
-    Same failure shape as the template check: a made-up rule id would
-    otherwise surface as a 500 (FK violation at flush) instead of a 400.
-    """
+    """Refuse a reorder rule the organization does not have (400, not a 500 at
+    flush)."""
     rule_ids = {
         line.source_reorder_rule_id
         for line in lines
@@ -72,19 +69,17 @@ async def _validate_source_rules(
         raise ServiceRejectionError('reorder_rule_not_found')
 
 
-#: The register calls an order this. Everything else about its number —
-#: the shape, the width, the counter — is the organization's document
-#: numbering, which is the point: an order is one of the things it numbers.
+#: The order's type in the organization's document numbering, which decides the
+#: number's shape, width and counter.
 PO_DOC_TYPE = 'PO'
 
 
 async def _highest_po_number_async(db: AsyncSession, org_id: UUID, prefix: str) -> int:
     """The largest sequence already printed on an order under *prefix*.
 
-    Orders are not documents, so the numbering engine cannot find its own
-    floor for them — it counts the ``documents`` table. Without this, an
-    organization a year into its register would be offered number one
-    again and the unique index would refuse the order.
+    The numbering engine finds its floor in ``documents``, where orders are
+    not; without this it could offer a taken number and the unique index would
+    refuse the order.
     """
     numbers = await db.scalars(
         select(PurchaseOrder.number).where(
@@ -102,10 +97,8 @@ async def generate_po_number(
 ) -> str:
     """Next free number for an order dated *document_date*.
 
-    Through the document numbering engine: it holds the advisory lock, the
-    persistent counter and the organization's format. There is no second
-    engine here with its own lock, regex or hardcoded ``PO/{year}/{seq}``
-    shape, so an organization's document numbering applies to its orders too.
+    The document numbering engine holds the advisory lock, the persistent
+    counter and the organization's format.
     """
     return await warehouse_api.generate_number_async(
         db,
@@ -122,7 +115,6 @@ async def create_purchase_order(
     data: PurchaseOrderCreate,
     user_id: UUID,
 ) -> PurchaseOrder:
-    # Validate partner belongs to this org
     partner = None
     if data.partner_id:
         partner = await core_api.partners.get_async(db, org_id, data.partner_id)
@@ -131,7 +123,6 @@ async def create_purchase_order(
                 'partner_not_found', sentence_key='partner_not_found_supplier'
             )
 
-    # validate line product_template_ids belong to org (400, not 500)
     await _validate_line_templates(db, org_id, data.lines)
     await _validate_source_rules(db, org_id, data.lines)
     await ensure_references_visible(
@@ -140,8 +131,7 @@ async def create_purchase_order(
 
     number = await generate_po_number(db, org_id, document_date=data.scheduled_date)
 
-    # currency is required in practice — fall back to the
-    # organization currency when the client did not send one.
+    # Currency is required in practice: default to the organization's.
     currency = data.currency
     if not currency:
         org = await core_api.organizations.get_async(db, org_id)
@@ -181,12 +171,9 @@ async def create_purchase_order(
     db.add(po)
     await db.flush()
     await db.refresh(po)
-    # A refresh does not cascade into the lines' own relationships, so a
-    # line's product template arrives unloaded -- and the response schema
-    # resolves names only from what is already in memory, because a lazy
-    # load is what the async session refuses. Load it explicitly: the
-    # response that creates a line sent without a name answers with the
-    # template's name.
+    # A refresh does not cascade to the lines' relationships, and the async
+    # session refuses the lazy load the response needs to name a line sent
+    # without a name.
     for line in po.lines:
         await db.refresh(line, ['product_template'])
     await core_api.audit_log.log_action_async(
@@ -215,8 +202,8 @@ async def get_purchase_order(
 ) -> PurchaseOrder | None:
     """Fetch a PO scoped to *org_id*; ``for_update`` locks the row.
 
-    The locked read also reads the row again, so a session that already holds
-    the order decides on what the last committed writer left.
+    The locked read refreshes an already loaded order, so the caller decides on
+    the last committed state.
     """
     stmt = select(PurchaseOrder).where(
         PurchaseOrder.id == po_id,
@@ -241,8 +228,8 @@ async def list_purchase_orders(
 ) -> tuple[list[PurchaseOrder], int]:
     """A page of the organization's orders, newest first.
 
-    The lines are left unloaded unless ``with_lines``: the list sums them
-    with ``order_line_tallies_async``.
+    Lines stay unloaded unless ``with_lines``; ``order_line_tallies_async``
+    sums them.
     """
     conditions = [PurchaseOrder.organization_id == org_id]
     normalized_search = search.strip() if search else ''
@@ -256,9 +243,6 @@ async def list_purchase_orders(
         )
     if status:
         conditions.append(PurchaseOrder.status == status)
-    # the partner card links here to answer "what have we ordered from
-    # them?", which the documents list has always been able to answer for
-    # itself.
     if partner_id:
         conditions.append(PurchaseOrder.partner_id == partner_id)
 
@@ -277,10 +261,9 @@ async def order_line_tallies_async(
 ) -> dict[UUID, OrderLineTally]:
     """Each order's lines counted, and summed per unit and in money.
 
-    One grouped statement for a page: no line is loaded, and a product only
-    for a line that names no unit. The unit groups keep the order the lines
-    first name them in, and a blank symbol is no unit — the screen's own
-    grouping.
+    One grouped statement for a page, loading no line. Units are grouped as the
+    screen groups them: in the order the lines first name them, a blank symbol
+    being no unit.
     """
     if not po_ids:
         return {}
@@ -290,8 +273,7 @@ async def order_line_tallies_async(
     }
     line = PurchaseOrderLine
     priced = line.unit_price.is_not(None)
-    # Each line is rounded first, then summed: the list prints the same line
-    # amounts the card does, so its footer adds up.
+    # Round each line, then sum, as the order card does, so the footer adds up.
     net = func.round(line.quantity_ordered * line.unit_price, 2)
     tax = func.round(net * func.coalesce(line.tax_rate, 0) / 100, 2)
     rows = await db.execute(
@@ -314,8 +296,7 @@ async def order_line_tallies_async(
         .order_by(line.purchase_order_id, func.min(line.line_number))
     )
     rows = rows.all()
-    # A line that names no unit counts in its product's: summed together,
-    # such lines added kilograms to litres.
+    # A line with no unit counts in its product's, or kilograms add to litres.
     products = await core_api.product_templates.get_many_async(
         db,
         org_id,
@@ -363,9 +344,7 @@ async def update_purchase_order(
 
     before = await edit_state(db, org_id, po)
 
-    # §2b: partner_id is nullable — presence decides. A named null
-    # detaches the supplier, a value re-validates org-ownership first
-    # (create already did), an absent key leaves the column alone.
+    # §2b: a named null detaches the supplier; a value must be the org's own.
     if 'partner_id' in data.model_fields_set:
         if data.partner_id is not None:
             partner = await core_api.partners.get_async(db, org_id, data.partner_id)
@@ -376,10 +355,9 @@ async def update_purchase_order(
         po.partner_id = data.partner_id
     if data.scheduled_date is not None and data.scheduled_date != po.scheduled_date:
         po.scheduled_date = data.scheduled_date
-        # The number carries the period the order is dated to; a draft moved
-        # to another one is renumbered there. The engine decides whether the
-        # number it holds still belongs to that period — the prefix depends
-        # on the organization's format, which is not this module's to guess.
+        # The number carries the order date's period. The numbering engine
+        # decides whether it still fits, since the prefix depends on the
+        # organization's format.
         po.number = await warehouse_api.renumber_for_date_async(
             db,
             org_id,
@@ -388,14 +366,11 @@ async def update_purchase_order(
             po.scheduled_date,
             highest_in_use=lambda prefix: _highest_po_number_async(db, org_id, prefix),
         )
-    # A named null on notes is a clearing instruction — the column is
-    # nullable and the screen sends null on an emptied field. Absent from
-    # the payload, the note stays untouched.
+    # A named null clears the note: the screen sends null for an emptied field.
     if 'notes' in data.model_fields_set:
         po.notes = data.notes
-    # §2b: the currency column is nullable — a named null clears it, an
-    # absent key leaves it alone. The screen sends the key absent, via
-    # `undefined`, whenever it has nothing to say about the currency.
+    # §2b: a named null clears the currency; the screen leaves the key out when
+    # it has nothing to say.
     if 'currency' in data.model_fields_set:
         po.currency = data.currency
 
@@ -422,7 +397,6 @@ async def update_purchase_order(
             await db.delete(line)
         await db.flush()
 
-        # validate replacement line template_ids belong to org
         await _validate_line_templates(db, org_id, data.lines)
         await _validate_source_rules(db, org_id, data.lines)
         await ensure_references_visible(
@@ -450,9 +424,7 @@ async def update_purchase_order(
 
     await db.flush()
     await db.refresh(po)
-    # The create path's explicit template load, for the same reason: the
-    # replacement lines' names must resolve on this response, not only on
-    # the next read.
+    # As on create: the response must resolve the new lines' names.
     for line in po.lines:
         await db.refresh(line, ['product_template', 'uom'])
     await journal_order_act(

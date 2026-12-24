@@ -17,10 +17,8 @@ from ._router_reorder import register_reorder_routes
 from ._router_settings import register_settings_routes
 from ._router_templates import _templates_router
 
-#: The module's declared permissions, enforced once for every route below
-#:. Confirming an order, turning it into a receipt or e-mailing a
-#: supplier were open to any member of the organization; the manifest promised
-#: otherwise. Every POST here writes, so the HTTP method carries the split.
+#: The module's permissions, enforced once for every route below; the HTTP
+#: method carries the read/write split.
 router = APIRouter(
     dependencies=[
         Depends(require_module('purchase_orders')),
@@ -30,9 +28,8 @@ router = APIRouter(
 
 router.include_router(_templates_router, prefix='/templates')
 
-# Single-segment routes (reorder-rules, settings) MUST be registered
-# before register_po_routes: GET /{po_id} would otherwise shadow them
-# and fail UUID validation.
+# Single-segment routes (reorder-rules, settings) MUST be registered before
+# register_po_routes, or GET /{po_id} shadows them.
 register_reorder_routes(router)
 register_settings_routes(router)
 register_po_routes(router)
@@ -41,8 +38,6 @@ register_pricelist_routes(router)
 register_approval_routes(router)
 register_decision_routes()
 
-# The order's decision doors answer to the approvals engine and the order's
-# read, not to the order's write key (``_router_approval``). Their routes
-# carry that guard already; joining the module's routes here puts them under
-# the same mount without the write guard this router applies to its own.
+# The decision routes must not get the write guard (see ``decision_router``).
+# Extending ``routes`` mounts them here with only the guards they already carry.
 router.routes.extend(decision_router.routes)

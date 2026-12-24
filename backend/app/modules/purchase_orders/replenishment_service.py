@@ -1,24 +1,11 @@
-"""Replenishment alerts and the reserve move they propose.
+"""Replenishment alerts, the reserve move they propose, and draft orders.
 
-Reads per-location ``ReorderRule`` rows and emits alerts when available
-stock at that location — the place itself and the shelves below it — drops
-below its threshold. Before anything is bought, the alert looks at the
-reserve shelves of the same warehouse: what stands there, unreserved and in
-an active batch, is proposed as an internal move to the pick face, and only
-the part reserve cannot cover reaches a draft purchase order. Reserve is one
-pool per product and warehouse, shared by every alert competing for it, so a
-unit is counted — and promised — once.
-
-Lives in the ``purchase_orders`` module because replenishment is a
-procurement decision — and its last mile lives here too:
-``create_draft_pos_from_alerts_async`` turns the current alerts into
-draft purchase orders, grouped by supplier and currency.  It reads the
-per-location rules, not the flat ``ProductTemplate.min_quantity`` field.
-
-The move itself is a warehouse document, so it is created on the other side
-of the boundary: ``warehouse.stock_router`` reads the proposal through
-``purchase_orders_api`` and posts the transfer through the warehouse's own
-one-step door.  Nothing here imports warehouse internals.
+Alerts come from per-location ``ReorderRule`` rows, not from the flat
+``ProductTemplate.min_quantity``. Reserve shelves of the same warehouse are
+drawn on before anything is bought; they are one pool per product and
+warehouse, so a unit is promised once. The move is a warehouse document, so
+``warehouse.stock_router`` posts it from the proposal read through
+``purchase_orders_api``; nothing here imports warehouse internals.
 """
 
 from __future__ import annotations
@@ -85,12 +72,10 @@ class _Layout:
         return root is not None and root == self.roots.get(second)
 
     def counts_towards(self, place_id: UUID, location_id: UUID | None) -> bool:
-        """Whether the stock on *location_id* stands at *place_id* for the count.
+        """Whether stock on *location_id* counts as standing at *place_id*.
 
-        The place itself and every shelf below it count: a rule on a warehouse
-        covers its shelves, so goods in the building are not bought again. A
-        reserve shelf keeps its own role — its stock is drawn from as a move
-        proposal, not counted as already standing at the place.
+        The place and every shelf below it count, except reserve shelves below:
+        their stock is offered as a move.
         """
         if location_id is None:
             return False
@@ -109,10 +94,10 @@ class _Layout:
 
 
 async def _layout_async(db: AsyncSession, org_id: UUID) -> _Layout:
-    """Read the whole location tree once, with the reserve shelves in it.
+    """The whole location tree, with the reserve shelves marked.
 
-    A place that stands at a partner is no reserve, whatever its role: its
-    goods are held for that partner, not for refilling a pick face.
+    A place that stands at a partner is no reserve, whatever its settings say:
+    its goods are held for that partner.
     """
     locations: dict[UUID, Any] = {}
     offset = 0
@@ -165,12 +150,8 @@ async def _in_flight_inbound_async(
 ) -> dict[tuple[UUID, UUID], Decimal]:
     """What transfers have promised into each shelf of the named products.
 
-    A transfer between shelves — including the move this module proposes —
-    reserves its stock at confirmation and moves it only on completion, so a
-    document waiting for an approval holds goods that are neither on the
-    destination shelf nor free at the source. The answer belongs to the
-    warehouse module, which owns documents; it is asked for through its
-    public API, never read here.
+    A transfer reserves at confirmation and moves stock only on completion.
+    Documents belong to warehouse, so it is asked through its public API.
     """
     from app.modules.warehouse.warehouse_api import warehouse_api
 
@@ -182,9 +163,8 @@ async def _in_flight_inbound_async(
 def _lot_is_usable(lot_id: UUID | None, lots: dict[UUID, Any], today: date) -> bool:
     """A batch must be active and unexpired to be drawn from; none always is.
 
-    The status column says nothing about the date — nothing writes EXPIRED
-    into it — so a batch past its earliest date is wasted here too, exactly
-    as the draw planner treats it.
+    Nothing writes EXPIRED into the status, so the earliest of the dates is
+    checked too, as the draw planner does.
     """
     if lot_id is None:
         return True
@@ -208,10 +188,8 @@ def _available_at_rule_location(
 ) -> Decimal:
     """Available stock of the rule's place and its sub-places, in stock units.
 
-    *incoming* is what transfers have already promised into each shelf of the
-    place: the goods are not there yet, but they are on their way and outside
-    the shortage to buy for. A reserve shelf keeps its own role — its stock is
-    a move proposal, not stock already standing at the place.
+    *incoming*, promised by transfers per shelf, counts too: it is on its way,
+    so not a shortage to buy for. Reserve shelves below the place do not count.
     """
     place_id = rule.storage_location_id
     return sum(
@@ -253,10 +231,9 @@ def _reserve_by_location(
 ) -> dict[UUID, Decimal]:
     """Eligible reserve stock of the product, per shelf of the same warehouse.
 
-    Only reserve shelves feed a proposal, and a reserve shelf is never
-    refilled from another one. Reservations are already taken off by the
-    quants; a batch that is not active, or is past its date on the
-    organization's *today*, is left out whole.
+    A reserve shelf is never refilled from another one. Reservations are taken
+    off; a batch inactive, or past its date on the organization's *today*, is
+    left out whole.
     """
     if rule.storage_location_id in layout.reserve_ids:
         return {}
@@ -298,22 +275,17 @@ class _Shortage:
     suggested: Decimal
     threshold: Decimal
     by_location: dict[UUID, Decimal]
-    #: The top-level location the rule's shelf belongs to; reserve is shared
-    #: only inside one warehouse, so this is the pool's other half.
+    #: The top-level location of the rule's shelf; reserve is shared only
+    #: inside one warehouse.
     warehouse_root: UUID | None
 
 
 def _reserve_shares(shortages: list[_Shortage]) -> dict[UUID, Decimal]:
     """Share each warehouse's reserve among the rules that compete for it.
 
-    Reserve is one finite pool, and two pick faces below their minimum draw
-    from the same shelves. A unit promised to both would be bought twice, so
-    the rules take turns — in the order the caller read them, which is
-    stable — and each takes at most what brings it back to its maximum. What
-    no rule claimed is what a draft purchase order is for.
-
-    A rule standing on a reserve shelf of its own has no pool to draw from
-    and neither claims nor spends one; it buys what it needs.
+    Rules take turns in the order the caller read them, each taking at most
+    what brings it to its maximum, so no unit is promised twice. A rule on a
+    reserve shelf has no ``by_location`` and neither claims nor spends any.
     """
     pools: dict[tuple[UUID, UUID | None], Decimal] = {}
     for shortage in shortages:
@@ -341,7 +313,6 @@ async def _shortages_async(
     rules: list[ReorderRule],
 ) -> tuple[list[_Shortage], _Layout, dict[UUID, Any]]:
     """The alerting rules with what each needs, and the tree and lots read."""
-    # Load the quants (the records' view) of every template the rules name.
     template_ids = {rule.product_template_id for rule in rules}
     quants_by_template: dict[UUID, list[Any]] = {tid: [] for tid in template_ids}
     # No ids means no filter to the read, not no products.
@@ -350,32 +321,24 @@ async def _shortages_async(
             db, org_id, product_template_ids=list(template_ids)
         ):
             quants_by_template[quant.product_template_id].append(quant)
-    # The reserve search reads the tree and the batches once for every rule.
     layout = await _layout_async(db, org_id)
     lots = await _lots_by_id_async(db, org_id, template_ids)
-    # A transfer that is already in flight holds its goods at the source and
-    # has not moved them yet, so the pick face's records still read short.
-    # What it promised is outside the shortage: counted in, the
-    # same proposal acted on twice would carry the stock twice.
+    # An in-flight transfer has not moved its goods, so the shelf still reads
+    # short; without its promise the same proposal would carry the stock twice.
     in_flight = await _in_flight_inbound_async(db, org_id, template_ids)
-    # The promise is keyed per destination shelf, and a rule counts every
-    # shelf of its place: group the entries by product once, then ask the
-    # layout which of them stand at the place.
+    # Regrouped by product: a rule counts every shelf of its place.
     in_flight_by_template: dict[UUID, dict[UUID, Decimal]] = {}
     for (location_id, template_id), quantity in in_flight.items():
         in_flight_by_template.setdefault(template_id, {})[location_id] = quantity
-    # Whether a batch is past its date is a question about the organization's
-    # day (TECHNICAL_DECISIONS §19): on the server's, an organization a day
-    # ahead of it was offered a batch that had already gone off where it is.
+    # The organization's day, not the server's, decides whether a batch is past
+    # its date (TECHNICAL_DECISIONS §19).
     today = await core_api.organizations.today_async(db, org_id)
 
     shortages: list[_Shortage] = []
     for rule in rules:
         if rule.min_quantity <= 0:
-            # MIN is the threshold that makes a rule fire, so a rule at 0 has
-            # nothing to fire on. The API refuses to write one; a row from
-            # before that says so out loud rather than vanishing from the
-            # answer, because on the list it looks like every other rule.
+            # A rule at 0 has nothing to fire on. The API refuses to write one;
+            # an old row is logged, as on the list it looks like any other.
             logger.warning(
                 'Reorder rule %s has no minimum threshold (%s) and cannot '
                 'fire — set a minimum above zero.',
@@ -391,9 +354,7 @@ async def _shortages_async(
             in_flight_by_template.get(rule.product_template_id, {}),
             layout,
         )
-        # The form promises an alert when available stock falls below the
-        # safety stock, so the threshold the alert fires on is whichever of
-        # the two levels stands higher.
+        # The form also promises an alert below the safety stock.
         threshold = _threshold(rule)
         if total_available >= threshold:
             continue
@@ -415,8 +376,8 @@ async def _templates_made_here_async(
 ) -> set[UUID]:
     """Which of *template_ids* the organization makes from a recipe of its own.
 
-    Asked of production through its public API, and only while production is
-    on: without it nothing is made here and every shortage is a purchase.
+    With the production module off nothing is made here and every shortage is a
+    purchase.
     """
     if not template_ids or not await core_api.organizations.is_module_enabled_async(
         db, org_id, 'maker'
@@ -433,11 +394,8 @@ async def _on_its_way_async(
 ) -> dict[UUID, Decimal]:
     """What is already on its way of each product, in its stock unit.
 
-    A bought product is on its way in the open orders that still expect it —
-    a draft among them, since the drafts this module writes are orders too.
-    A made product is on its way in the runs not finished yet; it is asked
-    of production through its public API, which is on whenever *made_here*
-    names anything.
+    Bought products come from open orders, drafts included; made products from
+    unfinished runs. *made_here* is non-empty only while production is on.
     """
     from app.modules.purchase_orders.purchase_orders_api import purchase_orders_api
 
@@ -463,10 +421,9 @@ def _on_its_way_shares(
 ) -> dict[UUID, Decimal]:
     """Share what is on its way of each product among the rules short of it.
 
-    An order or a run names no shelf, so what it brings is one pool per
-    product. It covers what reserve does not, and the rules take turns in
-    the order the caller read them, as they do for reserve: a unit already
-    coming is counted for one rule, never bought again for another.
+    An order or a run names no shelf, so it is one pool per product. It covers
+    what reserve does not, rules taking turns as for reserve, so a unit already
+    coming is counted once.
     """
     pools = dict(on_its_way)
     shares: dict[UUID, Decimal] = {}
@@ -492,8 +449,7 @@ async def _compute_alerts_for_rules(
     shares = _reserve_shares(shortages)
     short_of = {s.rule.product_template_id for s in shortages}
     made_here = await _templates_made_here_async(db, org_id, short_of)
-    # What is already ordered or planned is not proposed a second time: the
-    # same proposal acted on twice ordered twice.
+    # What is ordered or planned already is not proposed a second time.
     coming = _on_its_way_shares(
         shortages, shares, await _on_its_way_async(db, org_id, short_of, made_here)
     )
@@ -507,12 +463,8 @@ async def _compute_alerts_for_rules(
             Decimal('0'),
         )
 
-    # A rule with no preferred supplier still has a supplier when the price
-    # list names one: the cheapest current offer is proposed, so the alert
-    # does not read "No supplier" beside a price the module itself holds.
-    # The rule's own choice always wins.
-    # The supplier is chosen against what this rule will really order, so a
-    # volume price counts only for the rule whose order reaches it.
+    # A rule with no preferred supplier gets the cheapest current offer, chosen
+    # for what it will really order, so a volume price counts only if reached.
     wanted = {
         (s.rule.product_template_id, remaining_of(s))
         for s in shortages
@@ -534,9 +486,8 @@ async def _compute_alerts_for_rules(
         rule = shortage.rule
         by_location = shortage.by_location
         richest = _richest(by_location)
-        # One move draws from one shelf — the richest — of the part of the
-        # pool this rule claimed; the shelves together are what says how
-        # much still has to be bought.
+        # One move draws from one shelf, so the richest one caps it; all the
+        # shelves together decide how much still has to be bought.
         share = shares.get(rule.id, Decimal('0'))
         proposed = (
             min(share, by_location[richest]) if richest is not None else Decimal('0')
@@ -571,8 +522,8 @@ async def _compute_alerts_for_rules(
                 proposed_move_quantity=float(proposed),
                 on_its_way_quantity=float(coming.get(rule.id, Decimal('0'))),
                 remaining_to_buy=float(remaining),
-                # A product the organization makes is produced, not bought:
-                # no supplier is proposed even when the rule names one.
+                # A made product is produced, not bought: no supplier, even if
+                # the rule names one.
                 preferred_partner_id=(
                     supplier.id if supplier and not make_instead else None
                 ),
@@ -590,21 +541,10 @@ async def get_replenishment_alerts(
     db: AsyncSession,
     org_id: UUID,
 ) -> list[ReplenishmentAlertDTO]:
-    """Find product+location pairs where available stock < min_quantity.
+    """Alerts for the rules whose place is short, whatever stands elsewhere.
 
-    Each ``ReorderRule`` defines the threshold for one
-    (product, location) pair.  An alert is emitted when available
-    stock at that place — the location and the shelves below it — falls
-    below ``rule.min_quantity`` or below ``rule.safety_stock`` —
-    whichever stands higher, the safety stock being the floor the rule
-    promises — regardless of stock elsewhere.
-
-    Returns a list of ``ReplenishmentAlertDTO`` with: reorder_rule_id,
-    product_template_id, product_name, sku, storage_location_id,
-    available_quantity, min_quantity, shortage, max_quantity,
-    safety_stock, suggested_reorder_quantity, reserve_available_quantity,
-    proposed_move_quantity, remaining_to_buy, preferred_partner_id,
-    preferred_partner_name.
+    A place is the rule's location and the shelves below it. It is short below
+    ``min_quantity`` or ``safety_stock``, whichever is higher.
     """
     rules = await list_for_org_async(db, org_id)
     if not rules:
@@ -615,11 +555,9 @@ async def get_replenishment_alerts(
 async def replenishment_work_items_async(
     db: AsyncSession, org_id: UUID
 ) -> list[WorkItemDTO]:
-    """The reserve moves the current alerts propose, as To do tasks.
+    """The reserve moves and production the current alerts call for, as tasks.
 
-    One task per alert whose reserve can cover part of the shortage. It is
-    derived on every read, so a proposal nobody acted on expires with the
-    next recomputation — nothing is stored to pile up.
+    Derived on every read and never stored, so they do not pile up.
     """
     rules = await list_for_org_async(db, org_id)
     if not rules:
@@ -630,8 +568,8 @@ async def replenishment_work_items_async(
         rule = rule_by_id[alert.reorder_rule_id]
         target = rule.storage_location
         if alert.make_instead:
-            # What the shelf cannot be filled with from reserve is made, and
-            # the task opens the production screen on it, not a purchase.
+            # What is left to fill is made, so the task opens production, not a
+            # purchase.
             to_make = Decimal(str(alert.remaining_to_buy or 0))
             if to_make > 0:
                 items.append(
@@ -707,10 +645,8 @@ async def _lines_from_shelf_async(
 ) -> list[ReplenishmentMoveLineDTO]:
     """Carry *quantity* off one reserve shelf, oldest batch first.
 
-    The draw planner decides which records give and in what order — the same
-    FEFO order a take off that shelf would use, so the prepared sheet asks
-    for exactly the stock a draw would pick: oldest date across records and
-    batches together, reservations already off, inactive batches left out.
+    The draw planner picks the records in the FEFO order a take off that shelf
+    would use, reservations already off and inactive batches left out.
     """
     draws = await core_api.stock.plan_draw_async(
         db,
@@ -747,19 +683,11 @@ async def get_reserve_move_plan_async(
 ) -> ReplenishmentProposalDTO:
     """The internal move this rule's alert proposes, from the richest reserve shelf.
 
-    The plan is re-derived from live stock every time: a proposal is never
-    stored, so one nobody acted on disappears with the shortage it answered.
-    A shelf back at or above its threshold has no shortage left, and the
-    sheet that showed it carries nothing — posting it is refused rather than
-    carrying stock the pick face does not ask for.
-
-    The quantity is what this rule claimed of the warehouse's reserve, not
-    the whole rack: another pick face short of the same product may hold the
-    rest of that pool, and a move that took it all would take its share too.
+    Re-derived from live stock and never stored: once the shortage is gone the
+    plan is empty, and posting it is refused. The quantity is only this rule's
+    share, as other rules short of the product compete for the same reserve.
     """
-    # Reserve is shared per product and warehouse, so the product's other
-    # rules are read as well; that is also what makes the proposal expire
-    # when this rule's own shortage ends.
+    # The product's other rules are read too: they share the reserve.
     pool_rules = await list_for_org_async(
         db, org_id, product_template_id=rule.product_template_id
     )
@@ -813,15 +741,11 @@ async def create_draft_pos_from_alerts_async(
 ) -> tuple[list[PurchaseOrder], list[ReplenishmentDraftSkipped]]:
     """Turn the current alerts of *rule_ids* into draft purchase orders.
 
-    The alerts are re-derived from live stock — the quantities a client
-    rendered minutes ago are not trusted. Each supplier and currency becomes one
-    DRAFT PO (normal editable order: number, audit, PATCH-able lines)
-    whose lines carry ``source_reorder_rule_id`` back to the rule. A line is
-    for what reserve cannot cover; a rule a reserve move covers in full is
-    reported as such, and a rule without a preferred supplier is reported,
-    never made an empty order.
+    Alerts are re-derived from live stock; a client's figures are not trusted.
+    Each supplier and currency gets one DRAFT order for what reserve and what is
+    on its way do not cover. A rule left out is reported with its reason.
 
-    Returns ``(created_pos, skipped)``; does not commit — the caller does.
+    Returns ``(created_pos, skipped)``; does NOT commit, the caller does.
     """
     rules_by_id = await _load_rules_by_ids(db, org_id, rule_ids)
     skipped: list[ReplenishmentDraftSkipped] = [
@@ -832,10 +756,8 @@ async def create_draft_pos_from_alerts_async(
     # Keep the caller's order so groups and lines are deterministic.
     rules = [rules_by_id[rule_id] for rule_id in rule_ids if rule_id in rules_by_id]
 
-    # Reserve is one pool per product and warehouse, and a rule outside this
-    # batch competes for it too. The remainder is therefore computed against
-    # every rule of the product, not only the ones being ordered — two batches
-    # must not each count the same shelf and buy nothing for it.
+    # Rules outside this batch compete for the same reserve, so every rule of
+    # each product is computed; else two batches would count the same shelf.
     pool_rules: list[ReorderRule] = []
     for product_id in sorted({rule.product_template_id for rule in rules}, key=str):
         pool_rules.extend(
@@ -879,8 +801,8 @@ async def create_draft_pos_from_alerts_async(
                 )
             )
             continue
-        # The alert's supplier is the rule's own choice or, failing that, the
-        # one the price list names — the same one the alerts view showed.
+        # The supplier the alerts view shows: the rule's own, else the price
+        # list's.
         partner_id = alert.preferred_partner_id
         if partner_id is None:
             skipped.append(
@@ -904,9 +826,8 @@ async def create_draft_pos_from_alerts_async(
         for entry in offers:
             offers_by_template.setdefault(entry.product_template_id, []).append(entry)
 
-        # An order carries one currency: a supplier whose chosen prices are
-        # quoted in two gets one order for each, the house currency first.
-        # A line with no price has no currency and rides on the first order.
+        # An order carries one currency, so a supplier priced in two gets two
+        # orders, the house currency first. Unpriced lines ride on the first.
         by_currency: dict[str | None, list[PurchaseOrderLineCreate]] = {}
         unpriced: list[PurchaseOrderLineCreate] = []
         for rule, alert in members:
@@ -926,9 +847,8 @@ async def create_draft_pos_from_alerts_async(
             unit_price = None
             uom_id = rule.uom_id
             if offer is not None:
-                # The line keeps the offer's own four places: the order stores
-                # the same width a document line and a cost layer keep, and
-                # the totals round to groszy when they are summed.
+                # Kept at four places, as document lines and cost layers are;
+                # only the totals round.
                 unit_price = offer.unit_price
                 uom_id = offer.uom_id or uom_id
             line = PurchaseOrderLineCreate(

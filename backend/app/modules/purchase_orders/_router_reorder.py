@@ -1,18 +1,6 @@
-"""Reorder rule REST endpoints.
+"""Reorder rule and replenishment REST endpoints.
 
-Mounted at:
-- POST   /api/v1/purchase-orders/reorder-rules
-- GET    /api/v1/purchase-orders/reorder-rules
-- GET    /api/v1/purchase-orders/reorder-rules/{rule_id}
-- PATCH  /api/v1/purchase-orders/reorder-rules/{rule_id}
-- DELETE /api/v1/purchase-orders/reorder-rules/{rule_id}
-
-- GET    /api/v1/purchase-orders/replenishment/alerts
-- GET    /api/v1/purchase-orders/replenishment/proposals/{rule_id}
-- POST   /api/v1/purchase-orders/replenishment/proposals/{rule_id}/move
-
-Mirrors ``_router_pricelist.py`` (same registration pattern). The
-replenishment routes are here because the rules and the shortage they
+The replenishment routes are here because the rules and the shortage they
 raise are this module's; the warehouse only carries out the move
 (``warehouse_api.post_reserve_replenishment_async``).
 """
@@ -61,8 +49,7 @@ def _apply_capacity_side(
     rule: ReorderRuleSchema,
     capacity: Decimal | None,
 ) -> ReorderRuleSchema:
-    """Stamp the shelf's answer onto the rule. A pair with no capacity
-    entry reads clean — no limit is not an overflow."""
+    """Stamp the shelf's capacity onto the rule; no capacity means no overflow."""
     rule.capacity_max_quantity = capacity
     rule.over_capacity = bool(capacity is not None and rule.max_quantity > capacity)
     return rule
@@ -73,9 +60,8 @@ async def _with_capacity_side(
     org_id: UUID,
     rule: ReorderRuleSchema,
 ) -> ReorderRuleSchema:
-    """Answer the shelf alongside the rule: when replenishment wants more
-    of the product than the location holds, the warning rides on the
-    response instead of the two numbers disagreeing in silence."""
+    """Answer the shelf's capacity with the rule, so a maximum above it shows
+    as a warning."""
     capacity = await warehouse_api.putaway_capacity_for_pair_async(
         db,
         org_id,
@@ -135,10 +121,9 @@ def register_reorder_routes(router: APIRouter) -> None:
     ) -> DocumentStateDTO:
         """Carry the proposal off the reserve shelf: one INT document, posted.
 
-        The proposal is re-derived from live stock — a task rendered minutes
-        ago is a hint, not the quantity to move. A query parameter rather
-        than a body, so the To do action can post an empty form when the
-        organization does not ask for a shelf scan.
+        The proposal is re-derived from live stock, so it may differ from what a
+        task showed. ``scanned_code`` is a query parameter so the To do action
+        can post an empty form when no shelf scan is required.
         """
         proposal = await purchase_orders_api.get_replenishment_proposal_async(
             db, org_id, rule_id
@@ -211,8 +196,7 @@ def register_reorder_routes(router: APIRouter) -> None:
         out = [
             ReorderRuleSchema.model_validate(r) for r in rules[offset : offset + limit]
         ]
-        # One read for the whole page: the same shelf answer the save
-        # responses carry, without a per-rule query behind the list.
+        # One capacity read for the whole page, not one per rule.
         capacities = await warehouse_api.putaway_capacity_map_async(
             db,
             org_id,
@@ -255,10 +239,9 @@ def register_reorder_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> ReorderRuleSchema:
-        # Presence decides, as on the settings and pricelist endpoints:
-        # a named null clears a nullable column, an unnamed key leaves it
-        # alone. The three thresholds back NOT NULL columns, so naming
-        # one with null is refused by name (§2b) before the service runs.
+        # Presence decides: a named null clears a nullable column, an absent key
+        # leaves it. The three thresholds are NOT NULL, so a named null is
+        # refused (§2b).
         refuse_named_nulls(data, {'min_quantity', 'max_quantity', 'safety_stock'})
         # Read the rule as it is before the service writes to the same row.
         existing = await reorder_service.get_async(db, org_id, rule_id)

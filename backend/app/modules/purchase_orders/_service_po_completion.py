@@ -1,14 +1,6 @@
-"""PO status recompute + COMPLETED event/notifications.
+"""Recompute received quantities and the CONFIRMED↔COMPLETED status.
 
-Extracted from ``_service_workflow.py`` to keep that file under the 400 LOC
-limit. ``recalculate_po_quantities`` recomputes ``quantity_received`` on PO
-lines from completed receipts and drives the CONFIRMED↔COMPLETED status
-transitions; ``_emit_po_completed`` is its private helper that records the
-PURCHASE_ORDER_COMPLETED event and notifies stakeholders. The helper is only
-ever called from ``recalculate_po_quantities``, so both live together here.
-
-Like the workflow operations in ``_service_workflow``, the COMPLETED event
-is written to the outbox in the caller's transaction.
+The COMPLETED event is written to the outbox in the caller's transaction.
 """
 
 from decimal import Decimal
@@ -38,17 +30,12 @@ async def recalculate_po_quantities(
 ) -> None:
     """Recalculate ``quantity_received`` on PO lines from completed receipts.
 
-    Called when a linked receipt document is completed or cancelled.
-    Only COMPLETED receipt documents contribute to quantity_received, and the
-    warehouse reader states their quantities in each order line's own unit,
-    the unit ``quantity_ordered`` is kept in. Also transitions PO status:
-    CONFIRMED→COMPLETED when fully received, COMPLETED→CONFIRMED when
-    quantities drop below ordered.
+    Called when a linked receipt is completed or cancelled. Quantities arrive
+    in each order line's own unit. Moves CONFIRMED to COMPLETED when fully
+    received, and back when quantities drop below ordered.
 
-    An order line carries no organization of its own and the ids come from a
-    document payload, so only lines whose order belongs to *org_id* are read
-    and written: another organization's line is not this recalculation's to
-    change.
+    An order line carries no organization and the ids come from a document
+    payload, so only lines of *org_id*'s orders are read and written.
     """
     if not po_line_ids:
         return
@@ -100,8 +87,8 @@ async def held_on_arrival(
 ) -> dict[UUID, Decimal]:
     """How much of each order line arrived damaged or on a quality hold.
 
-    Never more than the line counts as received: a correction may have taken
-    back part of a delivery after it was held.
+    Capped at the received quantity: a correction may take back part of a
+    delivery after it was held.
     """
     held = await warehouse_api.get_held_received_quantities_async(
         db,  # type: ignore[arg-type]
@@ -122,9 +109,9 @@ async def announce_short_receipts(
 ) -> None:
     """Announce the orders a completed receipt left still waiting for goods.
 
-    Run by this module's own ``document.completed`` handler, after the count:
-    the event is this module's, and the count the receipt makes inside its own
-    transaction runs as the warehouse's.
+    Run after the count by this module's ``document.completed`` handler: the
+    count inside the receipt's transaction runs as the warehouse's, and this
+    event is this module's.
     """
     session = db.raw_session if hasattr(db, 'raw_session') else db
     orders = await session.execute(
@@ -184,9 +171,7 @@ async def _emit_po_completed(
                 link=f'/purchase-orders/{po.id}',
             )
             creator_notification = None
-            # An administrator who raised the order already has the notice for
-            # the administrators; a second one for the same completion reads as
-            # two events.
+            # An admin who raised the order already has the admins' notice.
             told_already = {n.user_id for n in admin_notifications}
             if po.created_by and po.created_by not in told_already:
                 creator_notification = await core_api.notifications.create_async(

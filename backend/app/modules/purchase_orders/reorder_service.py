@@ -25,14 +25,9 @@ from app.modules.purchase_orders.models import ReorderRule
 
 
 class ReorderRuleAlreadyExistsError(Exception):
-    """Raised when a duplicate ``(org, product, location)`` tuple would
-    be inserted. The ``uq_po_reorder_rules_org_product_loc`` DB-level
-    constraint still fires (defense in depth); this exception is the
-    service-layer translation that the router maps to HTTP 409.
+    """A rule already covers this ``(org, product, location)``.
 
-    Same pattern as :class:`ConnectionStillBoundError` in the AI
-    Connections API — never let a raw ``sqlalchemy.exc.IntegrityError``
-    bubble to the router.
+    The router maps it to 409, so no raw ``IntegrityError`` reaches it.
     """
 
 
@@ -50,12 +45,8 @@ async def create_async(
 ) -> ReorderRule:
     """Create a new reorder rule.
 
-    Raises:
-        ValueError: on invalid input (max<min, negative stock).
-        ReorderRuleAlreadyExistsError: when another rule already covers
-            the same (organization, product, location) tuple. The DB-
-            level ``uq_po_reorder_rules_org_product_loc`` constraint is
-            the source of truth; we catch it and translate.
+    Raises ``ReorderRuleAlreadyExistsError`` when the product already has one at
+    the location; the DB constraint is the source of truth.
     """
     if max_quantity < min_quantity:
         raise ServiceRejectionError(
@@ -111,11 +102,7 @@ async def create_async(
 async def _load_rule_with_uom(
     db: AsyncSession, rule_id: UUID, organization_id: UUID
 ) -> ReorderRule | None:
-    """Re-read a rule with its unit eagerly loaded, scoped to its owner.
-
-    The organization is required, and the rule is read only within it, so a
-    read by bare id cannot reach another organization's rule.
-    """
+    """Re-read a rule with its unit eagerly loaded, within its organization."""
     stmt = (
         select(ReorderRule)
         .options(
@@ -175,12 +162,10 @@ async def update_async(
     preferred_partner_id: UUID | None | _Unset = UNSET,
     notes: str | None | _Unset = UNSET,
 ) -> ReorderRule | None:
-    """Patch a rule; the nullable columns answer three ways.
+    """Patch a rule.
 
-    preferred_partner_id and notes are clearable: UNSET (the payload did
-    not name the key) leaves the column alone, an explicit ``None``
-    detaches the supplier / empties the note, a value sets it. Once a
-    preferred supplier was chosen there was no way back to "any supplier".
+    For the nullable ``preferred_partner_id`` and ``notes``: UNSET leaves,
+    ``None`` clears, a value sets.
     """
     rule = await get_async(db, organization_id, rule_id)
     if rule is None:

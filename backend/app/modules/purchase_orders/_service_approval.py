@@ -1,10 +1,8 @@
 """Purchase order approval transitions: park, approve, reject.
 
-The approvals module decides HOW a request is routed (stages, approvers);
-these functions decide how the PO state machine reacts, so the router only
-resolves the order and hands it over. ``approve_purchase_order`` queues its
-event the way ``confirm_purchase_order`` does — the router drains it after
-the commit.
+The approvals module decides how a request is routed; these functions decide
+how the order's state reacts. A final approval writes the CONFIRMED event to
+the outbox in the caller's transaction.
 """
 
 from typing import Any
@@ -52,9 +50,8 @@ async def _journal_approval_act(
 ) -> None:
     """One entry per approval act on the order, whether or not it moved it.
 
-    The approvals module journals its own request row, which names the
-    request and not the order. A stage approved while later ones are still
-    open leaves the order where it was, and that decision is still the fact.
+    The approvals module journals only its request row, which does not name the
+    order.
     """
     await journal_order_act(
         db,
@@ -76,11 +73,9 @@ async def request_purchase_order_approval(
 ) -> Any:
     """Open an approval request and park the PO in PENDING_APPROVAL.
 
-    PENDING_APPROVAL is allowed on purpose: withdrawing a request leaves
-    the PO parked with nothing pending on it, and insisting on DRAFT
-    here was the third of three actions that answered 409, so the order
-    had no way forward at all. A PO that still has an active
-    request is refused by the approvals engine itself.
+    PENDING_APPROVAL is accepted too: a withdrawn request leaves the order
+    there, and requiring DRAFT would leave it no way forward. The approvals
+    engine refuses an order that still has an active request.
     """
     if po.status not in ('DRAFT', 'PENDING_APPROVAL'):
         raise ConflictException(
@@ -162,9 +157,8 @@ async def reject_purchase_order(
 ) -> Any:
     """Reject the active request; the PO returns to DRAFT for rework.
 
-    The requester is notified. The approvals helper
-    ``notify_rejection_async`` is documents-specific (keyword-only
-    ``doc_id``), so core notifications are used directly.
+    The requester is notified through core notifications, because the
+    approvals helper ``notify_rejection_async`` is documents-specific.
     """
     active = await _active_request_or_conflict(db, org_id, po)
     try:
@@ -176,8 +170,7 @@ async def reject_purchase_order(
             code=refusal_code(exc, 'APPROVAL_ERROR'), message=str(exc)
         ) from exc
 
-    # Rework loop: rejected PO returns to DRAFT so the requester can
-    # edit and re-submit (mirrors the documents reject flow).
+    # Rework loop, as for documents: back to DRAFT to edit and re-submit.
     previous_status = po.status
     po.status = 'DRAFT'
     await db.flush()
@@ -185,8 +178,7 @@ async def reject_purchase_order(
         db, org_id, user_id, po, previous_status, 'rejected', notes
     )
 
-    # The reason is part of the sentence, so it has to be composed in the
-    # same language as the sentence it lands in.
+    # The reason is part of the sentence, so it is composed in the same language.
     content = {
         lang: text.format(
             po=po.number,

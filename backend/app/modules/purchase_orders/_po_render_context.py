@@ -1,13 +1,8 @@
 """PDF/HTML render-context builder for Purchase Orders.
 
-Extracted from ``_router_po.py`` to keep that file under the 400-LOC lint
-limit. This is the SINGLE context builder for both output paths — the HTML
-preview endpoint and ``generate_po_pdf`` render the same template with the
-same context, so a placeholder that works in one works in both. Both paths
-build the same keys, so the two cannot drift apart.
-
-PDF helpers go through ``core_api.pdf`` — no direct
-``app.services`` imports in module code.
+The HTML preview and ``generate_po_pdf`` share this one builder, so a
+placeholder that works in one works in both. PDF helpers go through
+``core_api.pdf``: module code imports no ``app.services``.
 """
 
 from __future__ import annotations
@@ -28,17 +23,13 @@ from .po_pdf_service import get_po_labels
 
 
 class AmountNotKnown:
-    """An amount no line price lets anyone state, as a template meets it.
+    """An amount that cannot be stated, because a line has no price.
 
-    It prints its words, under ``{{ total_net }}`` and under the
-    ``format_decimal`` every layout runs an amount through, so a layout says
-    what the screens say without a change, a copy already saved included.
-
-    An organization's template may also calculate with a total it was only
-    ever tested on with prices. Anything calculated from this stays not known,
-    and no comparison holds, which is why it is not ``None`` or a plain string:
-    those stop the whole print with a ``TypeError`` at the first ``+`` or ``>``.
-    Floating-point formatting has no words to offer and prints ``nan``.
+    Prints its words under ``{{ total_net }}`` and ``format_decimal``, so a
+    layout needs no change. A custom template may calculate or compare with
+    it: the result stays not known and no comparison holds, where ``None`` or
+    a string would stop the print with a ``TypeError``. Float formatting
+    prints ``nan``.
     """
 
     def __init__(self, words: str) -> None:
@@ -66,8 +57,8 @@ class AmountNotKnown:
     __lt__ = __le__ = __gt__ = __ge__ = _does_not_hold
 
 
-#: A line without a price prints the dash its unit price already prints, as the
-#: order's lines do on screen; the column is too narrow for the sentence.
+#: A line without a price prints a dash, as on screen; the column is too narrow
+#: for the sentence.
 _NO_LINE_AMOUNT = AmountNotKnown('—')
 
 
@@ -80,8 +71,7 @@ def _line_row(line: Any) -> dict[str, Any]:
             'tax': _NO_LINE_AMOUNT,
             'gross': _NO_LINE_AMOUNT,
         }
-    # The same rounded amounts the screens show: the printed net and tax add
-    # up to the printed gross, and the footer sums these lines.
+    # The same rounded amounts the screens show, so net plus tax equals gross.
     amounts = line_amounts(line.quantity_ordered, line.unit_price, line.tax_rate)
     return {**row, 'net': amounts.net, 'tax': amounts.tax, 'gross': amounts.gross}
 
@@ -89,9 +79,8 @@ def _line_row(line: Any) -> dict[str, Any]:
 def _totals(rows: list[dict[str, Any]], labels: dict[str, str]) -> dict[str, Any]:
     """The order's totals and its amounts per rate.
 
-    One line without a price leaves the order without any of them, the way the
-    order's schema and its approval rule read it: what the priced lines add up
-    to is not what the order is worth.
+    One line without a price leaves all of them not known, as the order schema
+    and the approval rule read it.
     """
     if any(row['net'] is _NO_LINE_AMOUNT for row in rows):
         not_known = AmountNotKnown(labels['no_price_yet'])
@@ -102,14 +91,11 @@ def _totals(rows: list[dict[str, Any]], labels: dict[str, str]) -> dict[str, Any
             'tax_by_rate': [],
         }
     return {
-        # The sums of the rounded line amounts: every printed line adds up to
-        # the footer, and a custom layout prints {{ total_net }} as the
-        # order's amount.
+        # Sums of the rounded line amounts, so the printed lines add up to them.
         'total_net': quantise(sum((row['net'] for row in rows), ZERO)),
         'total_tax': quantise(sum((row['tax'] for row in rows), ZERO)),
         'total_gross': quantise(sum((row['gross'] for row in rows), ZERO)),
-        # A reduced rate on some lines and the standard one on others: the
-        # amounts per rate, rounded once per rate like the totals.
+        # Rounded once per rate, like the totals.
         'tax_by_rate': amounts_by_rate(
             (row['tax_pct'], row['net'], row['tax']) for row in rows
         ),
@@ -121,11 +107,8 @@ def build_po_context(
 ) -> dict[str, Any]:
     """Return the template render context for a Purchase Order.
 
-    ``issuer`` supplies the letterhead the shared header prints. When
-    it is absent — the HTML preview, which renders without reading the
-    organization's logo from storage — the identity falls back to what the
-    order itself knows, so the preview shows the same block minus the image
-    rather than an empty one.
+    Without ``issuer`` (the HTML preview, which reads no logo from storage) the
+    letterhead comes from the order's organization, minus the image.
     """
     labels = get_po_labels(lang)
     partner = po.partner
@@ -162,19 +145,14 @@ def build_po_context(
             lang,
             country,
         ),
-        # The two dates the info block prints outside the shared header, in
-        # the document's own language — the template used the Polish-shaped
-        # filter whatever language the order was printed in.
+        # The info block's two dates, in the document's own language.
         'scheduled_date_text': format_date_for(
             lang, po.scheduled_date or po.created_at, country=country
         ),
         'created_at_text': created_at_text,
         'lines': lines_data,
         **_totals(lines_data, labels),
-        # The placeholder catalogue advertises names of its own — a layout
-        # written against the list the editor shows printed every one of
-        # these empty, because the context only held them under the names
-        # above.
+        # The names the editor's placeholder catalogue advertises.
         'po_number': po.number,
         'po_date': created_at_text,
         'po_status': status_text,
@@ -182,25 +160,20 @@ def build_po_context(
         'vendor_tax_id': partner_ctx['tax_id'],
         'vendor_address': partner_ctx['address'],
         'lines_count': len(lines_data),
-        # Same geometry as the warehouse-document families: this one
-        # printed the size the documented measurement had already rejected,
-        # because it kept its own copy of the rule.
+        # The same barcode geometry as the warehouse documents.
         **codes,
-        # The catalogue names the barcode by what it is, not by the family
-        # that draws it.
+        # The catalogue names the barcode by what it is, not by its family.
         'barcode_img': codes['code128_img'],
         'doc_status_map': status_map,
-        # The advertised {{po_title}} placeholder — localized, not an English
-        # literal: ``labels['document']`` already carries the title in five
-        # languages ( follow-up).
+        # The advertised {{po_title}} placeholder, localized.
         'po_title': labels['document'],
         'currency': po.currency or '',
         'organization_name': po.organization.name if po.organization else '',
     }
 
 
-# The words of the made-up order a layout is previewed on: company, its
-# street and city, supplier, their street and city, product.
+# The words of the made-up preview order: company, its street and city,
+# supplier, their street and city, product.
 _EXAMPLE_WORDS_EN = (
     'Example Company',
     'Main 1',
@@ -260,8 +233,7 @@ _EXAMPLE_WORDS_PT = (
 def example_order(lang: str) -> SimpleNamespace:
     """A representative order for the template editor's preview.
 
-    Purely in-memory, shaped like the order ``build_po_context`` reads, so a
-    layout previews on the same keys it prints with.
+    In-memory, shaped like what ``build_po_context`` reads.
     """
     company, street, city, supplier, side_street, side_city, item = pick_by_lang(
         lang,

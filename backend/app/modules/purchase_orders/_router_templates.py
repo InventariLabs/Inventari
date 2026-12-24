@@ -82,12 +82,10 @@ def _built_ins(lang: Language) -> list[tuple[str, str, str]]:
 
 
 def _built_ins_under_every_name() -> list[tuple[str, str, str]]:
-    """The same layouts under each name they could have been seeded with.
+    """The built-ins under each name they could have been seeded with.
 
-    A copy is matched to its built-in by the name it was made under, and the
-    built-in is named in the seeding language, so a copy made in Polish and
-    read in English would match nothing. Same body under every name; whichever
-    one the copy carries, the checksum compared is the right one.
+    A copy is matched to its built-in by name, which is in the seeding
+    language: a copy made in Polish and read in English must still match.
     """
     return [entry for lang in SUPPORTED_LANGUAGES for entry in _built_ins(lang)]
 
@@ -101,7 +99,7 @@ async def list_templates(
     org_id: UUID = Depends(require_org),
 ) -> PaginatedResponse[DocumentTemplateSchema]:
     # Without the built-ins `source_modified` and `source_outdated` are never
-    # computed, so a copy that differs from its layout would not say so.
+    # computed.
     templates = await core_api.templates.list_async(
         db,
         org_id,
@@ -140,11 +138,9 @@ async def preview_template(
     data: PoTemplatePreviewRequest,
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> PoTemplatePreviewResponse:
-    """What this layout prints, on an order made up for the purpose.
+    """What this layout prints, on a made-up order.
 
-    The same render the PDF goes through, on the context ``build_po_context``
-    builds, so the preview cannot describe a document the printer would not
-    produce.
+    Rendered the same way as the PDF, so the preview matches the print.
     """
     from pathlib import Path
 
@@ -195,9 +191,8 @@ async def refresh_builtin_copy(
 ) -> DocumentTemplateSchema:
     """Copy the current built-in next to an organization's older copy.
 
-    Alongside, not over: whatever the organization has edited into its own
-    template stays, the new copy does not become the default, and which of
-    the two prints remains a decision somebody makes.
+    The older copy and its edits stay, and the new one does not become the
+    default.
     """
     return await core_api.templates.copy_builtin_alongside_async(
         db=db,
@@ -218,9 +213,8 @@ async def reset_template_to_built_in(
 ) -> DocumentTemplateSchema:
     """Put a copy back as the built-in it came from, in place.
 
-    Whatever was written into the copy is gone; its name, its place among
-    the defaults and everything that points at it stay. A template that was
-    not copied from a built-in has nothing to go back to: 404.
+    Edits are lost; the name, default status and references stay. A template
+    not copied from a built-in answers 404.
     """
     return await core_api.templates.reset_to_builtin_async(
         db=db,

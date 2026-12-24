@@ -1,8 +1,8 @@
 """Organization-currency supplier prices per stock unit, in one batch.
 
-An offer quoted per kilogram cannot price a gram as a kilogram. Incompatible
-units and foreign currency cannot answer a bare house-currency rate. Compare
-the normalized rates, rather than the numbers printed in unlike offer units.
+Offers in an incompatible unit or a foreign currency cannot answer a bare
+house-currency rate. Normalized rates are compared, never the printed numbers
+of unlike offer units.
 """
 
 from decimal import Decimal
@@ -20,8 +20,7 @@ async def supplier_rates_async(
 ) -> dict[UUID, Decimal]:
     """Return the cheapest usable current offer per requested stock unit.
 
-    Like the existing quantity-free best-offer query, this is an indicative
-    quote, not a procurement commitment to a volume tier.
+    An indicative quote that ignores volume tiers, not a procurement commitment.
     """
     if not ids or not currency:
         return {}

@@ -1,18 +1,4 @@
-"""Partner pricelist REST endpoints.
-
-Mounted at:
-- POST   /api/v1/purchase-orders/pricelist
-- GET    /api/v1/purchase-orders/pricelist/{entry_id}
-- PATCH  /api/v1/purchase-orders/pricelist/{entry_id}
-- DELETE /api/v1/purchase-orders/pricelist/{entry_id}
-- GET    /api/v1/purchase-orders/pricelist/by-partner/{partner_id}
-- GET    /api/v1/purchase-orders/pricelist/by-template/{template_id}
-- GET    /api/v1/purchase-orders/pricelist/best-for-template/{template_id}
-
-The "by-partner" and "by-template" aliases mirror these endpoints:
-- GET /partners/{id}/pricelist
-- GET /product-templates/{id}/supplier-prices
-"""
+"""Partner pricelist REST endpoints."""
 
 from __future__ import annotations
 
@@ -101,12 +87,9 @@ def register_pricelist_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> PartnerPricelistSchema:
-        # Presence decides: a key the payload names travels to the service
-        # even when its value is None (a cleared field), a key it leaves out
-        # stays UNSET (leave the column alone). The same contract the
-        # settings endpoint speaks. unit_price, currency and valid_from
-        # back NOT NULL columns, so naming one with null is refused by
-        # name (§2b) instead of reaching the service and no-op'ing.
+        # Presence decides: a named key reaches the service even as None (clear),
+        # an absent one stays UNSET. unit_price, currency and valid_from are NOT
+        # NULL, so a named null is refused (§2b) instead of silently no-op'ing.
         refuse_named_nulls(data, {'unit_price', 'currency', 'valid_from'})
         # Read the entry as it is before the service writes to the same row.
         existing = await pricelist_service.get_async(db, org_id, entry_id)

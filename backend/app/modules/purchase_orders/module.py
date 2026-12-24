@@ -15,12 +15,11 @@ __version__ = '0.8.0'
 
 
 def _register_approval_target_summaries() -> None:
-    """Describe a purchase order to the approvals queue.
+    """Describe a purchase order to the approvals queue, which would otherwise
+    show part of a UUID.
 
-    The queue rendered it as eight characters of a UUID — no supplier, no
-    amount, no way through to the order — on the screen whose only job is
-    deciding about the spend. Registered at import, like the warehouse module
-    does, so enrichment does not depend on which organisation started first.
+    Registered at import, so it does not depend on which organisation started
+    first.
     """
     from app.modules.approvals.approvals_api import approvals_api
 
@@ -37,9 +36,8 @@ _register_approval_target_summaries()
 def _register_work_item_provider() -> None:
     """Put the orders that expect goods into To do.
 
-    Registered at import, like the other cross-module providers, so the list
-    does not depend on which organisation started first; the warehouse module
-    only calls it while this module is enabled for the organisation asking.
+    Registered at import; the warehouse calls it only for organisations with
+    this module enabled.
     """
     from app.modules.purchase_orders.purchase_orders_api import (
         purchase_orders_api,
@@ -55,12 +53,10 @@ _register_work_item_provider()
 
 
 def _register_over_order_check() -> None:
-    """Hold a receipt to what its order line still has left.
+    """Refuse a receipt that overdraws an order line it names.
 
-    The warehouse asks a pre-post check of every module enabled for the
-    organization when it confirms and when it completes a document; ours
-    refuses a document that overdraws an order line it names. Registered at
-    import, like the other cross-module providers.
+    The warehouse asks every enabled module's pre-post check when it confirms
+    and when it completes a document.
     """
     from app.modules.purchase_orders._over_order_check import (
         MODULE,
@@ -77,10 +73,7 @@ _register_over_order_check()
 def _register_line_remainder_owner() -> None:
     """Keep what a receipt did not bring on the order, not on a backorder.
 
-    A receipt line that names an order line is received against that order,
-    and the order still owes whatever did not arrive: it offers the rest for
-    the next receipt itself. Registered at import, like the other
-    cross-module providers.
+    The order still owes it and offers it for the next receipt itself.
     """
     from app.modules.warehouse.warehouse_api import warehouse_api
 
@@ -95,8 +88,8 @@ _register_line_remainder_owner()
 def _register_approval_decision_listener() -> None:
     """Follow requests the approvals engine releases about our orders.
 
-    Without it a request released by switching its workflow off left the order
-    parked in PENDING_APPROVAL for good.
+    Without it, switching a workflow off leaves its orders parked in
+    PENDING_APPROVAL.
     """
     from app.modules.approvals.approvals_api import approvals_api
     from app.modules.purchase_orders._approval_decisions import (
@@ -114,8 +107,7 @@ _register_approval_decision_listener()
 def _register_approval_scope_provider() -> None:
     """Tell the approvals screen what a purchase-order workflow would hold.
 
-    The order settings decide what waits; the workflow on its own holds
-    nothing, and the screen has to say so before anyone switches it on.
+    The order settings decide; the workflow on its own holds nothing.
     """
     # Absolute, like the warehouse module's registrations: a relative import
     # reached from the registry's own import of this package binds a second
@@ -155,8 +147,7 @@ def register_event_payloads() -> None:
     )
     from app.core.public_api import core_api
 
-    # These four names are this module's own: the core table does not
-    # list them, so the registration below is what makes them known.
+    # The core table does not list these names: registering makes them known.
     core_api.events.register_payload(
         'purchase_order.confirmed',
         PurchaseOrderConfirmedPayload,
@@ -215,10 +206,8 @@ class PurchaseOrdersModule(BaseModule):
 
         register_event_payloads()
 
-        # By string, not by importing app.modules.warehouse.events: an event
-        # name is a contract, another module's code is not (see the docstring
-        # of DocumentEvent). These two subscribe to the warehouse module's
-        # document names.
+        # By string: an event name is a contract, another module's code is not
+        # (see the docstring of DocumentEvent).
         context.subscribe('document.cancelled', self._handle_document_cancelled)
         context.subscribe('document.completed', self._handle_document_completed)
 

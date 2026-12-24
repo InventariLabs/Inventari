@@ -71,8 +71,7 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
         po = await _create_po(db, org_id, data, current_user.id)
         return PurchaseOrderSchema.model_validate(po)
 
-    # Static path — must outrank ``/{po_id}`` below: without an earlier
-    # registration the segment would be parsed as a PO id and 422.
+    # Static path: registered before ``/{po_id}``, or it is parsed as a PO id (422).
     @router.post(
         '/replenishment/draft-pos',
         response_model=ReplenishmentDraftPosResult,
@@ -167,15 +166,11 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> PurchaseOrderSchema:
-        # §2b exception, recorded in §2b: scheduled_date is nullable by
-        # column, but the order number carries the date's period — dated by
-        # it on create, renumbered when a value change moves it — and the
-        # engine's answer for an absent date is "today". Clearing it would
-        # strand the number in the old period or, on the next renumber,
-        # re-file the order in the current one, so a named null is refused
-        # instead of silently read as "leave alone". The clearable columns
-        # (partner_id, currency, notes) are decided by presence in the
-        # service.
+        # §2b exception: scheduled_date is nullable, but the order number carries
+        # its date's period and an absent date means "today", so clearing it
+        # would strand or re-file the number. A named null is refused rather
+        # than read as "leave alone"; partner_id, currency and notes are decided
+        # by presence in the service.
         refuse_named_nulls(data, {'scheduled_date'})
         po = await _update_po(db, org_id, po_id, data, current_user.id)
         return PurchaseOrderSchema.model_validate(po)
@@ -281,13 +276,11 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> dict[str, str]:
-        """Return ``{po_line_id: pending_qty}`` for quantities reserved on
-        active (DRAFT/CONFIRMED) receipts of this PO.
+        """Return ``{po_line_id: pending_qty}`` reserved on this PO's open receipts.
 
-        Used by the Create Receipt panel to surface an
-        "in transit / open receipts" indicator so the operator does not
-        over-receive before the first receipt completes. Quantities are
-        returned as strings (Decimal-safe) keyed by str(po_line_id).
+        Open means DRAFT or CONFIRMED; the Create Receipt panel shows these so
+        nobody over-receives before the first receipt completes. Quantities are
+        strings, to keep decimal precision.
         """
         po = await _get_po(db, org_id, po_id)
         if not po:
@@ -364,8 +357,8 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
                 code='EMAIL_DELIVERY_FAILED',
                 message=get_error_message('email_delivery_failed', get_current_lang()),
             )
-        # The send reads the order and changes nothing on it, but who was
-        # mailed the order, and when, is a fact about it.
+        # Sending changes nothing on the order, but who was mailed it, and when,
+        # is journalled.
         po = await _get_po(db, org_id, po_id)
         if po is not None and po.partner is not None:
             await journal_order_act(

@@ -58,8 +58,7 @@ def register_import_routes(router: APIRouter) -> None:
         result = await import_lines_into_po(
             db, po_id, content, file.filename or '', mapping, org_id
         )
-        # An import that landed no line moved nothing: no entry, as an edit
-        # that changed nothing writes none.
+        # An import that landed no line changed nothing: no journal entry.
         if result['imported']:
             await journal_order_act(
                 db,
