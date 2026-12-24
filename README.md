@@ -209,7 +209,8 @@ Homebox is the maintained fork, sysadminsmedia/homebox; the original project has
 had no release since January 2024.
 
 The last two rows are where Inventari is behind: it signs people in with its own
-accounts only, and on a phone it runs in the browser rather than as an app.
+accounts only, and on a phone it has no native app: it runs in the browser, or
+as a web app installed from it.
 
 **InvenTree** is a close alternative for parts, assemblies and manufacturing,
 with suppliers, stock locations, orders and plugins. Compare the actual
@@ -813,13 +814,13 @@ application-level rate limiting on the login, AI and vision endpoints.
 
 ## Releases
 
-Inventari 0.14.0 is mostly a new module, Rentals, which promises equipment for
-a window and follows it to the desk and back, and a pass over production that
-makes it speak a cook's language and count what a cook weighs. The rest makes
-it easier to move in, to install and to keep up to date: a file from another
-tool, or Grocy's own database, brings the stock across, and one command
-installs or updates an instance. What an installation of 0.13.0 has to do on
-the way is in the [changelog](CHANGELOG.md#v0140---2026-12-09).
+Inventari 0.15.0 is mostly about selling. A new module, Sales, takes customer
+orders and offers, holds the goods for them and follows each one to its
+shipment and its payment, and with Order link a customer orders from a private
+page of their own, without an account. Receiving reads the GS1 code on a
+supplier's label, cooking takes the amounts really used, and Inventari
+installs as an app from the browser. What an installation of 0.14.0 has to do
+on the way is in the [changelog](CHANGELOG.md#v0150---2026-12-24).
 
 **Release rhythm:** the version is 0.x, and a minor release goes out every two
 weeks, on a Monday. A change that breaks a client, a module or an installation
@@ -839,8 +840,8 @@ page a client needs for the `detail` envelope and its codes.
 ## What's next
 
 The next modules reach further than keeping stock: from the Order link, the
-day a product to order can come, documents and the balance on the customer's
-page, and the link as a QR code on the confirmation; handing shipped orders to
+day a product to order can come, the order's documents on the customer's page,
+and the link as a QR code on the confirmation; handing shipped orders to
 the invoicing program you already use, charging for rentals, and keeping the
 papers of things — receipts and warranties — with the things they belong to.
 If you want a say in any of them,
