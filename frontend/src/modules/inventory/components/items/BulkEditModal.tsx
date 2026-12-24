@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/Input";
 import { DateInput } from "@/components/ui/DateInput";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { LocationCombobox, useLocationsById } from "@/module-sdk";
+import { useCanReadLocations } from "@/hooks/useCanWrite";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 
@@ -118,6 +119,7 @@ export default function BulkEditModal({
   onSuccess,
 }: Props) {
   const { t } = useTranslation(["items", "common", "categories"]);
+  const canReadLocations = useCanReadLocations();
   const showInventoryValue = useShowInventoryValue();
   const { byId: selectedPlaces } = useLocationsById(locationIds);
   const showPrice =
@@ -264,33 +266,35 @@ export default function BulkEditModal({
         className="p-5 overflow-y-auto space-y-6 custom-scrollbar"
       >
         {/* Storage Field */}
-        <div className="space-y-2">
-          <Checkbox
-            checked={enabledFields.location_id}
-            onChange={() => toggleField("location_id")}
-            className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
-            label={
-              <span
-                className={`font-medium text-xs uppercase tracking-[0.1em] ${enabledFields.location_id ? "text-on" : "text-on-muted"}`}
-              >
-                {t("bulkEdit.location")}
-              </span>
-            }
-          />
-          {enabledFields.location_id && (
-            <LocationCombobox
-              aria-label={t("bulkEdit.location")}
-              title={t("bulkEdit.location")}
-              scope={{ purpose: "stock" }}
-              creatable
-              value={formData.location_id || ""}
-              onChange={(id) => setFormData({ ...formData, location_id: id })}
-              placeholder={t("bulkEdit.selectLocation")}
-              searchPlaceholder={t("common:actions.search")}
-              emptyMessage={t("common:noResults")}
+        {canReadLocations && (
+          <div className="space-y-2">
+            <Checkbox
+              checked={enabledFields.location_id}
+              onChange={() => toggleField("location_id")}
+              className="w-5 h-5 rounded-lg border border-border text-primary-600 focus:ring-primary-500 transition-all"
+              label={
+                <span
+                  className={`font-medium text-xs uppercase tracking-[0.1em] ${enabledFields.location_id ? "text-on" : "text-on-muted"}`}
+                >
+                  {t("bulkEdit.location")}
+                </span>
+              }
             />
-          )}
-        </div>
+            {enabledFields.location_id && (
+              <LocationCombobox
+                aria-label={t("bulkEdit.location")}
+                title={t("bulkEdit.location")}
+                scope={{ purpose: "stock" }}
+                creatable
+                value={formData.location_id || ""}
+                onChange={(id) => setFormData({ ...formData, location_id: id })}
+                placeholder={t("bulkEdit.selectLocation")}
+                searchPlaceholder={t("common:actions.search")}
+                emptyMessage={t("common:noResults")}
+              />
+            )}
+          </div>
+        )}
 
         {/* Category Field */}
         <div className="space-y-2">

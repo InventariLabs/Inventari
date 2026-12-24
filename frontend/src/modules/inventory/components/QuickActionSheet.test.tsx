@@ -35,7 +35,7 @@ import { buildItem, buildItemCategory } from "@/test/factories/item";
 // dynamicImportSettled() runs, nothing is pending, and unmount() cancels the
 // queued render. Rendered outside, the import has started before the wait.
 beforeAll(async () => {
-  signInWith(["items:read", "items:write"]);
+  signInWith(["items:read", "items:write", "locations:read"]);
   const { unmount } = render(
     <QuickActionSheet
       item={{ id: "warm-up", name: "Warm-up", quantity: "1" } as Item}
@@ -52,7 +52,7 @@ beforeAll(async () => {
 // Every action in the sheet changes the record, so the sheet is empty for an
 // account that may not — which is a different screen than these tests mean.
 beforeEach(() => {
-  signInWith(["items:read", "items:write"]);
+  signInWith(["items:read", "items:write", "locations:read"]);
 });
 afterEach(() => signOut());
 

@@ -9,6 +9,7 @@ import type { SwipeExit } from "@/modules/inventory/components/items/useSwipeExi
 import ItemActionsSheet from "@/modules/inventory/components/items/ItemActionsSheet";
 import { groupItemsByCategory } from "@/modules/inventory/components/items/groupItemsByCategory";
 import { MoveItemModal } from "@/modules/inventory/components/MoveItemModal";
+import { useCanReadLocations } from "@/hooks/useCanWrite";
 import ItemsPagination from "@/modules/inventory/components/items/ItemsPagination";
 import ItemsTotalsFooter from "@/modules/inventory/components/items/ItemsTotalsFooter";
 import ItemsEmptyState from "@/modules/inventory/components/items/ItemsEmptyState";
@@ -129,6 +130,7 @@ export default function ItemsContent({
   // practice — the desktop table row exposes its actions inline.
   const [actionsItem, setActionsItem] = useState<Item | null>(null);
   const [movingItem, setMovingItem] = useState<Item | null>(null);
+  const canReadLocations = useCanReadLocations();
   const mobileGroups = useMemo(
     () =>
       groupByCategory
@@ -296,6 +298,7 @@ export default function ItemsContent({
       <ItemActionsSheet
         canWrite={canWrite}
         canDelete={canDelete}
+        canMove={canReadLocations}
         item={actionsItem ?? items[0]}
         storages={storages}
         open={actionsItem !== null}

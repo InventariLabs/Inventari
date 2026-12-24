@@ -246,6 +246,17 @@ describe("ItemActionsSheet — a used-up record", () => {
   });
 });
 
+describe("ItemActionsSheet — a role that cannot read locations", () => {
+  it("offers no Move and keeps the other writes", () => {
+    render(<ItemActionsSheet {...baseProps()} item={item} canMove={false} />);
+
+    expect(
+      screen.queryByRole("button", { name: /Move/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
+});
+
 describe("ItemActionsSheet — a record that cannot take a second unit", () => {
   it("offers no added unit on an equipment record", () => {
     render(

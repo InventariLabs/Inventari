@@ -33,7 +33,7 @@ describe("ItemDetailActions", () => {
   afterEach(() => signOut());
 
   it("offers the stock actions, Edit and a separated Delete to a writer", () => {
-    signInWith(["items:read", "items:write", "items:delete"]);
+    signInWith(["items:read", "items:write", "items:delete", "locations:read"]);
     renderActions();
 
     expect(
@@ -65,6 +65,15 @@ describe("ItemDetailActions", () => {
     expect(group).not.toContainElement(
       screen.getByRole("button", { name: "Edit" }),
     );
+  });
+
+  it("offers no move to a writer who cannot read locations", () => {
+    signInWith(["items:read", "items:write"]);
+    renderActions();
+
+    expect(
+      screen.getAllByRole("button").map((b) => b.textContent?.trim()),
+    ).toEqual(["Remove 1", "Add 1", "Edit"]);
   });
 
   it("offers nothing to an account that cannot write", () => {

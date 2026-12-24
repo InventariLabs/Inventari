@@ -22,6 +22,9 @@ says what the release does rather than what changed since them.
   equipment and for receiving, issuing and moving goods. A new recipe asks for
   the rights to write and manage recipes; a role that may not read them returns
   to the screen it came from after saving.
+- A role that may change products but not see locations is no longer offered
+  *Move* on a product, or a new location in the bulk edit: both led to a
+  location field with nothing to choose from.
 - A print template whose document type the module does not know no longer
   shows the stored code, such as "DEFAULT", under its name. It reads "Unknown
   document type", the editor offers it under those words, and renaming such an

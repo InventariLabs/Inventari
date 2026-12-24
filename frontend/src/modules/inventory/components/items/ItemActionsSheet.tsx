@@ -36,6 +36,8 @@ interface ItemActionsSheetProps {
   canWrite?: boolean;
   /** Whether Delete may be offered — the API checks `items:delete` for it. */
   canDelete?: boolean;
+  /** Whether to offer Move, which picks from the list of locations. */
+  canMove?: boolean;
 }
 
 /**
@@ -68,6 +70,7 @@ export default function ItemActionsSheet({
   storages,
   canWrite = true,
   canDelete = canWrite,
+  canMove = true,
 }: ItemActionsSheetProps) {
   const { t } = useTranslation(["items", "common", "labels"]);
   const oneUnit = oneUnitOf(t, item);
@@ -142,17 +145,19 @@ export default function ItemActionsSheet({
             >
               {t("items:actions.edit")}
             </Button>
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
-              leftIcon={<Move size={16} />}
-              onClick={() => {
-                onClose();
-                onMove(item);
-              }}
-            >
-              {t("items:quickActions.move")}
-            </Button>
+            {canMove && (
+              <Button
+                variant="ghost"
+                className="w-full justify-start"
+                leftIcon={<Move size={16} />}
+                onClick={() => {
+                  onClose();
+                  onMove(item);
+                }}
+              >
+                {t("items:quickActions.move")}
+              </Button>
+            )}
             <Button
               variant="ghost"
               className="w-full justify-start"

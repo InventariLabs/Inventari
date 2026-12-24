@@ -97,10 +97,26 @@ function render(
 describe("useItemQuickActions — offers, results and the delete dialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    signInWith(["items:read", "items:write", "items:delete"]);
+    signInWith(["items:read", "items:write", "items:delete", "locations:read"]);
   });
 
   afterEach(() => signOut());
+
+  it.each([
+    { key: "locations:read" },
+    { key: "warehouse:read" },
+    { key: "equipment:read" },
+    { key: null },
+  ])(
+    "offers move to a writer only with a key that lists locations: $key",
+    ({ key }) => {
+      signInWith(["items:read", "items:write", ...(key ? [key] : [])]);
+      const { action } = render(item());
+
+      expect(action("move") !== undefined).toBe(key !== null);
+      expect(action("consume")).toBeDefined();
+    },
+  );
 
   it("offers nothing to a read-only account", () => {
     signInWith(["items:read"]);
@@ -118,7 +134,7 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     ]);
     expect(result.current.vocabularyNote).toBeNull();
 
-    signInWith(["items:read", "items:write"]);
+    signInWith(["items:read", "items:write", "locations:read"]);
     const { result: withoutDelete } = render(item());
     expect(withoutDelete.current.actions.map((a) => a.id)).not.toContain(
       "discard",
