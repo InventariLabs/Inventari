@@ -102,7 +102,8 @@ class MakerAPI:
         """The draft and started runs that make these products, by product and day.
 
         Each says what it plans and what of that already stands on the shelf as
-        portions. Undated runs come after the dated ones of their product.
+        portions; its day is empty when nobody gave one. Undated runs come after
+        the dated ones of their product.
         """
         if not template_ids:
             return []
@@ -199,7 +200,8 @@ class MakerAPI:
 
         Draft runs planned for ``query.date_to`` or earlier and every run in
         progress, oldest day first; a run with no planned day is no particular
-        day's work and stays out. With ``query.done_since`` set, the runs
+        day's work and stays out. ``subject`` is the product to make and
+        ``count`` the quantity planned. With ``query.done_since`` set, the runs
         completed since then come back as ``done`` with the quantity made.
 
         The counts of ``_shortfall_counts`` follow them.
@@ -470,8 +472,8 @@ class MakerAPI:
     ) -> str | None:
         """A made product's ingredient list and allergens, as a label prints them.
 
-        Composed in *lang* from the formula the runs that filled the batch
-        *lot_id* used, else from the product's default
+        Composed in *lang*, allergens in capitals, from the formula the runs
+        that filled the batch *lot_id* used, else from the product's default
         (``labelling.compose_for_label_async``). None for a product nobody
         makes, for a batch two formulas filled, and while the module is off,
         when nobody looks after the formula.
@@ -550,8 +552,8 @@ async def _shortfall_counts(
 ) -> list[WorkItemDTO]:
     """A count for each ingredient a run recorded after the fact found short.
 
-    The records are wrong where the ingredient is kept, so that location is due
-    a count: the one the line drew from, or the run's output location when it
+    The run used goods the records did not hold, so the records are wrong where
+    the ingredient is kept, and that location is due a count: the one the line drew from, or the run's output location when it
     drew nothing. The task stands until a count of that location closes after
     the run (then it is ``done``, returned only when asked for), and only while
     the stock takes module is on. ``subject`` is the ingredient, ``number`` the

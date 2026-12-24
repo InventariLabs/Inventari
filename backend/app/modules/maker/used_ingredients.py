@@ -2,11 +2,12 @@
 
 Closing a run lists every ingredient it takes, and the person may change any
 quantity; the stated one leaves stock and is what the run costs. The formula's
-standard stays beside it on the line.
+standard stays beside it on the line, so the difference reads as a quantity
+effect.
 
 A difference goes by the recipe's ``consumption_rule``: ``ALLOW`` takes it,
 ``WARN`` refuses it until the person confirmed the lines and amounts it names,
-``BLOCK`` refuses it.
+``BLOCK`` refuses it and names the lines.
 
 Quantities are in each ingredient's stock unit and compared at the four places
 a line keeps, so the form's own figure sent back unchanged is no difference.
@@ -154,7 +155,8 @@ async def apply(
 
     An ingredient that filled several lines (a cut trimmed into two classes)
     keeps them: the amount used is shared as the lines took it, or as the
-    formula takes it when nothing was put in.
+    formula takes it when nothing was put in, so the split the person entered
+    does not disappear.
     """
     used = {each.template_id: each.used for each in found}
     if not used:

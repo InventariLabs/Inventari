@@ -443,7 +443,7 @@ async def _put_the_ingredient_back(
     The record it left is on the shelf, or in the Consumed place when the run
     used it up; if somebody removed it since, the goods come back as a new
     record with the same batch and date. A batch put on hold since still takes
-    its goods back.
+    its goods back, held.
     """
     shelf = move.from_location_id
     if shelf is None:

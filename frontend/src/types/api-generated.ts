@@ -4330,7 +4330,7 @@ export interface paths {
          *     records hold too little of does not refuse the run: what they hold is
          *     consumed, the rest is the line's ``shortfall_qty``, and the ingredient is
          *     put up for a count in To do. 422 ``insufficient_stock`` only for a line
-         *     whose unit cannot be converted to its stock's, and ``empty_bom`` for a
+         *     whose measure cannot be compared with its stock, and ``empty_bom`` for a
          *     recipe with no ingredients.
          */
         post: operations["record_made_production_api_v1_maker_production_orders_made_post"];
@@ -4352,6 +4352,8 @@ export interface paths {
         /**
          * Preview Production
          * @description Dry-run: cost breakdown, shortages and cost per unit, touching no stock.
+         *
+         *     No consume, no output item, no stock movement.
          */
         post: operations["preview_production_api_v1_maker_production_orders_preview_post"];
         delete?: never;
@@ -14957,6 +14959,10 @@ export interface components {
         /**
          * BoMLineCreateForRecipe
          * @description Input for POST /recipes/{id}/bom-lines: add an ingredient.
+         *
+         *     The parent comes from the recipe in the path, so there is no
+         *     ``parent_template_id``: a product with several formulas cannot land a line
+         *     in the wrong one.
          */
         BoMLineCreateForRecipe: {
             /**
@@ -16948,7 +16954,8 @@ export interface components {
          * CostBreakdownPlannedDraw
          * @description One shelf a planned draw would take from, and how much of it.
          *
-         *     The same plan completion draws by, shown while the run can still be changed.
+         *     The same plan completion draws by, read before anything leaves stock, while
+         *     the run can still be changed. It moves no stock.
          */
         CostBreakdownPlannedDraw: {
             /**
@@ -18880,7 +18887,8 @@ export interface components {
          * EstimateIngredientRead
          * @description One ingredient of the recipe: what one batch takes of it.
          *
-         *     ``batch_qty`` includes the line's yield loss and is rounded to the unit's step.
+         *     ``batch_qty`` includes the line's yield loss and is rounded up to the unit's
+         *     step.
          */
         EstimateIngredientRead: {
             /**
@@ -20101,10 +20109,11 @@ export interface components {
          *
          *     ``recipe_yield_qty`` is what one batch of the recipe gave when the run was
          *     estimated. Once the run is closed, ``batch_yield_qty`` is what a batch's
-         *     worth of these ingredients gave, and ``loss_percent`` and ``loss_cost``
-         *     are what fell short of ``batches`` times ``recipe_yield_qty`` (unrounded,
-         *     unlike the order's ``planned_qty``). Both are negative when more came out;
-         *     ``loss_cost`` is null when the run carries no cost.
+         *     worth of these ingredients gave, and ``loss_percent`` and ``loss_cost`` are
+         *     what fell short of ``batches`` times ``recipe_yield_qty``, in percent and in
+         *     money. That product is not rounded to the output's step, as the order's
+         *     ``planned_qty`` is. Both are negative when more came out; ``loss_cost`` is
+         *     null when the run carries no cost.
          */
         IngredientRunRead: {
             /**
@@ -21386,7 +21395,8 @@ export interface components {
         };
         /**
          * LabelAllergen
-         * @description One allergen of a made product, and the ingredients that bring it.
+         * @description One allergen of a made product: the ingredients that bring it, and
+         *     whether the product's own card declares it.
          */
         LabelAllergen: {
             /**
@@ -21467,8 +21477,10 @@ export interface components {
          * @description What a product's card says for its label, and what its recipe adds.
          *
          *     ``suggested_allergens`` is what the product's name suggests, for a person
-         *     to confirm. ``derived_*`` come from the product's default recipe; a batch
-         *     made by another recipe is labelled from that one.
+         *     to confirm. ``derived_*`` come from the product's default recipe when it is
+         *     made (``recipe_id``, ``recipe_name``), each with the ingredients that bring
+         *     it. A product may have several recipes, and a batch made by another is
+         *     labelled from that one.
          */
         LabelFactsRead: {
             /**
@@ -24083,6 +24095,8 @@ export interface components {
         /**
          * OutputBatchHold
          * @description Input for POST /production/orders/{id}/hold: why the batch is held.
+         *
+         *     A reason of spaces says nothing; the batch's history keeps it trimmed.
          */
         OutputBatchHold: {
             /** Reason */
@@ -27279,8 +27293,8 @@ export interface components {
          * @description Compute sale price from cost + target margin for one template.
          *
          *     ``from_ingredients`` prices those quantities instead of the formula scaled
-         *     to ``produced_qty``. ``output_location_id`` is where the run would draw
-         *     its sub-assemblies.
+         *     to ``produced_qty``. ``recipe_id`` picks the formula the run takes, and
+         *     ``output_location_id`` is where the run would draw its sub-assemblies.
          */
         PricingRequest: {
             /**
@@ -28087,6 +28101,8 @@ export interface components {
         /**
          * ProductionOrderCancel
          * @description Optional request body for POST /orders/{id}/cancel.
+         *
+         *     ``reason`` is stored on the order and mirrored to the audit log.
          */
         ProductionOrderCancel: {
             /** Reason */

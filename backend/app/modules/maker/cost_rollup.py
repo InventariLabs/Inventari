@@ -138,7 +138,8 @@ async def overheads_for_qty(
 ) -> tuple[Decimal, Decimal]:
     """Fixed cost and labour of making ``qty`` units: ``(fixed, labour)``.
 
-    Every figure that says what a quantity costs adds these to the
+    Both scale with the batches the quantity amounts to (amount of one batch
+    times batches), the way a run records them. Every figure that says what a quantity costs adds these to the
     ingredients, so they all agree with the recipe page. Unrounded: each
     caller rounds the part it prints into its total.
     """

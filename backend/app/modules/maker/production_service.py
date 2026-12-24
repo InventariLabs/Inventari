@@ -786,11 +786,13 @@ async def _explode_planned_consumption(
     (``recipe_service.log_recipe_change``).
 
     The order's own recipe is exploded, and nested sub-assemblies use their
-    default recipe. An intermediate on the shelf is taken from the *pool* first.
+    default recipe. An intermediate on the shelf is taken from the *pool* first,
+    and only the part its stock does not cover is exploded through its recipe.
 
-    Quantities come back **in each ingredient's stock unit**: the ledger knows
-    nothing about units, so 500 g against stock kept in kilograms would take
-    500 kg off the shelf.
+    Quantities come back **in each ingredient's stock unit**, converted here so
+    that consumption, cost and order lines agree. The ledger knows nothing about
+    units: a 500 g line against stock kept in kilograms would pass the
+    availability check, which converts, and then take 500 kg.
     """
     flat = await bom_service.explode_in_stock_units(
         db,
@@ -1389,7 +1391,9 @@ async def _take_for_run(
 
     The availability check, the draw and the stock-first split all read one
     resolved scope, so a run is judged on the stock it may actually take:
-    PER_LOCATION its own output shelf, GLOBAL the whole organization.
+    PER_LOCATION its own output shelf, GLOBAL the whole organization. The same
+    pool answers how much of an intermediate the shelf covers, so the plan the
+    check judged is the plan the draw takes.
     """
     from .availability_service import resolve_check_location
 
@@ -1843,8 +1847,9 @@ async def _place_the_rest_of_the_cost(
     rest: the cent a division leaves over lands on the last portion, the one most
     likely to still be on the shelf.
 
-    Returns what could not be placed: the part of units sold or used before the
-    run closed, which left at the cost they had then. Never refuses the finish.
+    Returns the money that could not be placed: only what belongs to units sold
+    or used before the run closed, which left at the cost they had then. Nothing
+    here refuses the finish, whatever else is in the product's cost history.
     """
     rest = quantise(rest)
     weights = [
@@ -2063,7 +2068,7 @@ async def finish_production(
     put on the shelf now and carries the part of the cost the portions did not.
     Omitted, it is what the portions add up to or, with no portion, what was
     planned. The run's cost is what the start took plus its fixed costs and
-    labour, divided by everything that came out.
+    labour; only the unit cost divides it by everything that came out.
 
     ``best_before`` dates the closing quantity, else the shelf life does.
     ``used`` brings what the start took to what the ingredients really used

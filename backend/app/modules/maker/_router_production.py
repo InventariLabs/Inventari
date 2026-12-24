@@ -485,7 +485,7 @@ async def record_made_production(
     records hold too little of does not refuse the run: what they hold is
     consumed, the rest is the line's ``shortfall_qty``, and the ingredient is
     put up for a count in To do. 422 ``insufficient_stock`` only for a line
-    whose unit cannot be converted to its stock's, and ``empty_bom`` for a
+    whose measure cannot be compared with its stock, and ``empty_bom`` for a
     recipe with no ingredients.
     """
     try:
@@ -518,7 +518,10 @@ async def preview_production(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> ProductionPreviewResponse:
-    """Dry-run: cost breakdown, shortages and cost per unit, touching no stock."""
+    """Dry-run: cost breakdown, shortages and cost per unit, touching no stock.
+
+    No consume, no output item, no stock movement.
+    """
     preview = await production_service.preview_production(db, org_id, data)
     preview.shelf_life_days = await output_batch.get_shelf_life_async(
         db, org_id, data.output_template_id
@@ -734,7 +737,8 @@ async def tick_production_step(
 @router.post(
     '/orders/{order_id}/cancel',
     response_model=ProductionOrderRead,
-    # Running a batch is anyone's work; taking one back is the manager's call.
+    # The person running the batch executes it; taking a run back is the
+    # manager's call, as with executing and cancelling a warehouse document.
     dependencies=[require_permission('maker:manage')],
 )
 @map_service_errors

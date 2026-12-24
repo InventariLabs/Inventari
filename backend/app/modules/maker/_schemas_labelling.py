@@ -48,7 +48,8 @@ class LabelIngredientRef(BaseModel):
 
 
 class LabelAllergen(BaseModel):
-    """One allergen of a made product, and the ingredients that bring it."""
+    """One allergen of a made product: the ingredients that bring it, and
+    whether the product's own card declares it."""
 
     allergen: AllergenKey
     sources: list[LabelIngredientRef]
@@ -59,8 +60,10 @@ class LabelFactsRead(BaseModel):
     """What a product's card says for its label, and what its recipe adds.
 
     ``suggested_allergens`` is what the product's name suggests, for a person
-    to confirm. ``derived_*`` come from the product's default recipe; a batch
-    made by another recipe is labelled from that one.
+    to confirm. ``derived_*`` come from the product's default recipe when it is
+    made (``recipe_id``, ``recipe_name``), each with the ingredients that bring
+    it. A product may have several recipes, and a batch made by another is
+    labelled from that one.
     """
 
     product_template_id: UUID

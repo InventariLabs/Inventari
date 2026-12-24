@@ -360,8 +360,9 @@ class ProductionStockMoveRead(BaseModel):
     # consumption goes from a shelf into the run, output arrives out of it.
     from_location_name: str | None = None
     to_location_name: str | None = None
-    # The path an end had when the run touched it, set only when the shelf or a
-    # place above it has moved since. Null means today's path is the one.
+    # The path an end had when the run touched it, set only where it is not the
+    # path today because the shelf, or a place above it, physically moved since.
+    # Null means today's path is the one it had.
     from_location_path: str | None = None
     to_location_path: str | None = None
     quantity: Decimal
@@ -371,7 +372,10 @@ class ProductionStockMoveRead(BaseModel):
 
 
 class ProductionOrderCancel(BaseModel):
-    """Optional request body for POST /orders/{id}/cancel."""
+    """Optional request body for POST /orders/{id}/cancel.
+
+    ``reason`` is stored on the order and mirrored to the audit log.
+    """
 
     reason: str | None = Field(None, max_length=500)
 

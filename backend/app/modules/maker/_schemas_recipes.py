@@ -176,7 +176,12 @@ class IngredientPriceRead(BaseModel):
 
 
 class BoMLineCreateForRecipe(BaseModel):
-    """Input for POST /recipes/{id}/bom-lines: add an ingredient."""
+    """Input for POST /recipes/{id}/bom-lines: add an ingredient.
+
+    The parent comes from the recipe in the path, so there is no
+    ``parent_template_id``: a product with several formulas cannot land a line
+    in the wrong one.
+    """
 
     child_template_id: UUID
     qty_per_batch: Decimal = Field(gt=0, max_digits=12, decimal_places=4)
@@ -185,8 +190,8 @@ class BoMLineCreateForRecipe(BaseModel):
     yield_loss_pct: Decimal = Field(
         Decimal('0'), ge=0, le=100, max_digits=5, decimal_places=2
     )
-    #: An ingredient with a recipe of its own is made fresh on every run instead
-    #: of being taken from stock first.
+    #: An ingredient with a recipe of its own is made fresh on every run and
+    #: never taken from its stock. The default takes stock first.
     make_fresh: bool = False
     #: The class the line stands for ("Meat class I"), which a run started
     #: from its ingredients may fill with any product; blank for none.

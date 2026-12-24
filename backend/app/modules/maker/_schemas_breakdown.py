@@ -16,7 +16,8 @@ RecipeState = Literal['no_recipe', 'empty', 'has_lines']
 class CostBreakdownPlannedDraw(BaseModel):
     """One shelf a planned draw would take from, and how much of it.
 
-    The same plan completion draws by, shown while the run can still be changed.
+    The same plan completion draws by, read before anything leaves stock, while
+    the run can still be changed. It moves no stock.
     """
 
     location_id: UUID

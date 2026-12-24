@@ -21,7 +21,10 @@ class IngredientLotChoice(BaseModel):
 
 
 class OutputBatchHold(BaseModel):
-    """Input for POST /production/orders/{id}/hold: why the batch is held."""
+    """Input for POST /production/orders/{id}/hold: why the batch is held.
+
+    A reason of spaces says nothing; the batch's history keeps it trimmed.
+    """
 
     reason: str = Field(min_length=1, max_length=500, pattern=r'\S')
 

@@ -92,8 +92,9 @@ def first_default_lock_key(organization_id: UUID, output_template_id: UUID) -> s
 
     Every path that inserts a recipe whose default-ness depends on what already
     exists holds this lock per (org, template). Otherwise two concurrent first
-    recipes could both claim default, and the partial unique index would answer
-    with a 500.
+    recipes could both claim default, which the partial unique index answers
+    with a 500, and a default-less template could not stay default-less behind
+    the caller's back.
     """
     return f'maker-recipe:{organization_id}:{output_template_id}'
 
@@ -150,10 +151,11 @@ async def get_or_create_default_recipe(
     has other recipes and none is default.
 
     The find and the insert run under the lock ``POST /recipes`` holds
-    (:func:`first_default_lock_key`): two concurrent inserts would carry the
-    same name and die on ``uq_recipe_org_template_name``. The template's name is
-    cut to what a recipe name holds, since the reader can rename it and refusing
-    over it would be worse.
+    (:func:`first_default_lock_key`). Without it two concurrent inserts, both
+    carrying the template's name, would die on ``uq_recipe_org_template_name``:
+    the partial default index cannot reject them while no default exists. The
+    template's name is cut to what a recipe name holds, since the reader can
+    rename it and refusing over it would be worse.
     """
     from app.core.db_utils import acquire_advisory_lock
 
@@ -854,8 +856,10 @@ def whole_pieces(
     pieces, so two halves on two lines are one; what is added goes on the last
     of them, in that line's unit.
 
-    A line written in a measure (grams, millilitres) is a share of the pack and
-    is not rounded. An ingredient with a line that cannot be read in its stock
+    A line written in a measure (grams, millilitres) is a share of the pack,
+    read through what the product says one pack weighs or holds. The recipe
+    divides that pack, so the share is taken and not rounded to a whole one.
+    An ingredient with a line that cannot be read in its stock
     unit is left as written: the availability check refuses it. *uoms* must hold
     the stock units and the lines' own.
 

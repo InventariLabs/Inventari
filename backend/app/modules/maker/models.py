@@ -121,7 +121,8 @@ class MakerRecipe(Base):
     )
     #: Whether somebody gave ``batch_yield_qty`` (typed it, or took it from a
     #: kitchen recipe's servings or the runs' average). A recipe without one
-    #: makes what its batch weighs and follows its ingredients.
+    #: makes what its batch weighs and follows its ingredients until a yield is
+    #: given or a loss stated (``processing_loss``).
     yield_stated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default='true'
     )
@@ -364,8 +365,8 @@ class ProductionOrder(Base):
     # Every run's output is a batch, so that a recall of an ingredient can
     # follow the run to the goods it made.
     output_lot_name: Mapped[str | None] = mapped_column(String(100))
-    #: The batch the output went into, the first one for a run filled in
-    #: portions.
+    #: The batch the output first went into, set when output is filed; a run
+    #: filled in portions keeps the first one.
     output_lot_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('stock_lots.id', ondelete='SET NULL'),
         nullable=True,

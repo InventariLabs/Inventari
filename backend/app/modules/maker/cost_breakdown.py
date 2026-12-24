@@ -1,4 +1,8 @@
-"""Cost breakdown: per-ingredient cost contribution to a production run."""
+"""Cost breakdown: per-ingredient cost contribution to a production run.
+
+``missing_cost_lines`` names the ingredients with no shared estimate: no priced
+layer and no usable supplier offer.
+"""
 
 from __future__ import annotations
 

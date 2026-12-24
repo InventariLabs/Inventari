@@ -134,7 +134,11 @@ async def facts_async(
 async def set_facts_async(
     db: AsyncSession, organization_id: UUID, template_id: UUID, facts: LabelFacts
 ) -> LabelFacts:
-    """Keep what the product's card says for its label; nothing said clears it."""
+    """Keep what the product's card says for its label; nothing said clears it.
+
+    The product must be one the organization can see; the row is the
+    organization's own either way.
+    """
     template = await core_api.product_templates.get_async(
         db, organization_id, template_id
     )
@@ -147,8 +151,8 @@ async def set_facts_async(
         else ordered_allergens(facts.allergens),
         may_contain=ordered_allergens(facts.may_contain),
     )
-    # Without a row yet there is nothing to lock: two people saving the card at
-    # once queue here.
+    # Two people saving the card at once is a lost update. This lock serialises
+    # them, the first insert included.
     await acquire_advisory_lock(
         db, f'maker_label_facts:{organization_id}:{template_id}'
     )

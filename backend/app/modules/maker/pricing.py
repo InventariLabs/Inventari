@@ -1,6 +1,7 @@
 """Pricing: a suggested sale price from cost and a target gross margin.
 
     sale_price_per_unit = cost_per_unit / (1 - margin/100)
+    margin              = (sale - cost) / sale
 
 The margin is kept in ``ProductTemplate.meta_data['maker']['target_margin_pct']``,
 not in a column, because Core stays domain-neutral. The caller owns the
@@ -128,8 +129,9 @@ async def compute_pricing(
     those quantities, as the form's preview does, not on the formula scaled to
     *produced_qty*. Without *recipe_id* the product's default formula answers.
 
-    A margin of 100% or more is refused. A unit cost of zero may mean an empty
-    formula or one nobody has priced; ``ingredient_count`` tells which.
+    A product the organization does not have, and a margin of 100% or more, are
+    refused. A unit cost of zero may mean an empty formula or one nobody has
+    priced; ``ingredient_count`` tells which.
     """
     template = await core_api.product_templates.get_async(
         db, organization_id, template_id

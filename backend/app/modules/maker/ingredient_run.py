@@ -416,8 +416,9 @@ def class_split(
     """Each class's share of the classes' weight, in the recipe and put in.
 
     *rows* are (class, product, grams one batch of the recipe takes, grams
-    put in). If any class cannot be weighed there is no split: the shares of the
-    others would add up to a false whole.
+    put in). A class the recipe cannot weigh leaves no split: the shares of the
+    others would add up to a false whole. When only a weight put in is missing,
+    the recipe's shares stand and every ``percent`` is None.
     """
     rows = list(rows)
     if not rows or any(recipe_g is None for _c, _p, recipe_g, _g in rows):
@@ -455,8 +456,8 @@ def _weights_in_output_unit(
 ) -> list[Decimal] | None:
     """Each line's quantity in the output's own unit, in order.
 
-    None when the output or any line put in has no weight. A line put in as 0
-    weighs nothing.
+    None when the output or any line put in has no weight, as with an output
+    counted in pieces. A line put in as 0 weighs nothing.
     """
     per_output = units.grams(Decimal('1'), output.uom_id if output else None, output)
     if per_output is None or per_output <= 0:
@@ -1047,7 +1048,7 @@ async def recipe_yields(
 
     Only runs started from what went in are measurements: a run planned by its
     output consumes the formula's own quantities, so its yield would hand the
-    recipe its guess back.
+    recipe its guess back. Reversed and cancelled runs are not counted.
     """
     recipe = await recipe_service.get_recipe(db, organization_id, recipe_id)
     if recipe is None:

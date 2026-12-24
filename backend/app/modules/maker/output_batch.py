@@ -1,10 +1,11 @@
 """The batch a run files its output under: its name, its dates, its hold.
 
 Every run puts its output in a batch. One nobody named gets the run's day and
-a counter, unique among the product's batches (``20261115-1``). The batch and
-the output record carry the same best-before, by default the run's day plus the
-product card's ``shelf_life_days``, so FEFO and the expiry views read made
-goods like received ones.
+a counter, unique among the product's batches (``20261115-1``). The run's day
+is the batch's production date. The batch and the output record carry the same
+best-before, by default the run's day plus the product card's
+``shelf_life_days``, so FEFO and the expiry views read made goods like received
+ones.
 
 A module that dates its output another way opens the batch first, through
 ``core_api.stock.get_or_create_lot_async``: an open batch keeps its own dates.
@@ -162,6 +163,7 @@ async def hold_output_async(
     """Put every batch of the run's output on hold, through Core's quarantine.
 
     A held batch stays on its shelf and no draw takes it until it is released.
+    The run's own batch comes first in the answer.
     """
     order = await _order_with_output_or_refuse(db, organization_id, order_id)
     held: list[StockLotDTO] = []

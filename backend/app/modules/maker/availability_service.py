@@ -450,8 +450,10 @@ async def compute_availability(
     Parameters
     ----------
     batches
-        Number of batches to check. With neither this nor ``planned_qty``, only
-        ``max_batches`` and the stock are answered (``needed=0``).
+        Number of batches to check, taken as ``batches`` times
+        ``recipe.batch_yield_qty`` and exploded at that quantity. With neither
+        this nor ``planned_qty``, only ``max_batches`` and the stock are
+        answered (``needed=0``).
     planned_qty
         The output quantity to check, instead of ``batches``. Exploded as it is:
         converting 5 of a yield of 3 to 5 / 3 batches first would ask a
@@ -462,8 +464,9 @@ async def compute_availability(
         What a run from ingredients takes (``ingredient_run.entered_formula``);
         the plan is exploded from it instead of from the recipe's lines.
     used
-        What each ingredient really used, in its stock unit. It replaces what
-        the recipe takes, as it does when the run closes.
+        What was really used, per ingredient, in its stock unit. An ingredient
+        named here is measured at that quantity, as when the run closes; the
+        others at what the recipe takes.
     """
     recipe = await recipe_service.get_recipe(db, organization_id, recipe_id)
     if recipe is None:
@@ -538,6 +541,7 @@ async def compute_availability(
             )
         return uom_cache[uom_id]
 
+    # In batches: a query per ingredient would grow with the recipe.
     template_cache: dict[UUID, ProductTemplateDTO | None] = dict(
         await core_api.product_templates.get_many_async(
             db, organization_id, list(measured_needs)
@@ -1074,7 +1078,8 @@ def _resolve_scope(
       location), or everywhere when there is none;
     - ``GLOBAL`` (default) sums stock across locations.
 
-    The single-order check and the page batch both decide through this.
+    Every reader of the availability scope decides through this, so
+    PER_LOCATION cannot come to mean two things.
     """
     if requested_location_id is not None:
         return requested_location_id

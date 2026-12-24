@@ -35,7 +35,8 @@ class StockPool:
     """Available stock per intermediate, spent as the explosion takes from it.
 
     *location_id* is the scope the availability check judges a run under: the
-    run's own shelf under PER_LOCATION, everything (None) under GLOBAL.
+    run's own shelf under PER_LOCATION, everything (None) under GLOBAL, so the
+    pool and the draw that follows read the same stock.
     """
 
     def __init__(
@@ -117,7 +118,8 @@ class StockPool:
     ) -> Decimal:
         """Take up to *qty* (in the line's unit) from the shelf; return what was taken.
 
-        A line whose unit cannot be converted to the stock's takes nothing, so
+        The return is in the line's unit too, for the caller to subtract from
+        the line's need. A line whose unit cannot be converted to the stock's takes nothing, so
         the run makes the whole quantity.
         """
         if qty <= 0:

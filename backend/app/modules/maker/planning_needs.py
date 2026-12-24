@@ -6,8 +6,9 @@ have taken their share; open purchase orders count with their dates.
 The list reads the same walk of the queue as the plan's coverage
 (``planning_service.walk_plan``), so the two cannot disagree about a run. It
 stops at the first level of each formula: an ingredient with a recipe of its
-own is something to *make*, proposed as a planned run and never as a purchase,
-and its raw materials belong to that run.
+own is something to *make*. What neither the shelf nor a run of it planned in
+time covers is proposed as a planned run, never as a purchase, and its raw
+materials belong to that run.
 
 Purchasing is another module. With it off ``on_order`` is ``None``, not zero,
 and ordering is refused; the shelf and the shopping list still work.
@@ -67,8 +68,8 @@ class NeedRow:
     expected: list[ExpectedDelivery]
     missing: Decimal
     #: What draft runs of the ingredient itself make in time for the runs that
-    #: ask for it, beyond what the shelf gave them. A planned sub-assembly is
-    #: not missing.
+    #: ask for it (on their planned day or before), beyond what the shelf gave
+    #: them. A planned sub-assembly is not missing.
     planned: Decimal
     #: ``make`` for an ingredient that has a recipe of its own.
     action: NeedAction
@@ -82,8 +83,8 @@ class NeedsView:
     rows: list[NeedRow] = field(default_factory=list)
     purchasing: bool = False
     run_count: int = 0
-    #: Ingredients whose unit cannot be converted to their stock unit: left out
-    #: of the figures and named here.
+    #: Ingredients whose measure cannot be compared with their stock unit: left
+    #: out of the figures and named here.
     unmeasured: list[str] = field(default_factory=list)
 
 
@@ -341,8 +342,9 @@ async def order_missing(
 
     Each missing ingredient goes to the supplier with the lowest price per
     stock unit, in that supplier's unit, the organization's own currency first.
-    One nobody offers goes to the shopping list; one with a recipe of its own
-    is returned as something to make.
+    A supplier quoting in two currencies gets one order for each. One nobody
+    offers goes to the shopping list; one with a recipe of its own is returned
+    as something to make. Nothing missing, nothing created.
     """
     from app.modules.purchase_orders.purchase_orders_api import (
         SupplierOffer,

@@ -2,8 +2,9 @@
 
 A draft's own availability check reads the shelf as if it were the only run
 there, so two drafts that need six of ten flour each both read as covered.
-Planning reads the drafts as a queue instead: each run counts only what the
-runs before it left.
+Planning reads the drafts as a queue instead, by planned day, then by creation:
+each run counts only what the runs before it left. A run with no planned day
+waits behind every dated one.
 
 The queue is walked once (:func:`walk_plan`), for the coverage here and for the
 list of needs in ``planning_needs``, so the two cannot disagree. A run asks for
@@ -130,7 +131,7 @@ def _status(
     """Covered, partly covered, or short, from the ingredients that fall short.
 
     Partial means some of what the run needs is there: an ingredient fully
-    met, or one short but not at nothing.
+    met, or one short but not at nothing. Short means none of it is.
     """
     if not shortages:
         return 'covered'

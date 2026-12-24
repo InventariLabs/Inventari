@@ -210,8 +210,8 @@ async def yield_what_goes_in(
 ) -> None:
     """Give a recipe that states neither its yield nor its loss what its batch weighs.
 
-    No loss is assumed: five kilograms of meat and ninety grams of salt make
-    5.09 kg. A recipe with no ingredients, or whose output is counted, keeps
+    No loss is assumed until one, or a yield, is stated: five kilograms of meat
+    and ninety grams of salt make 5.09 kg. A recipe with no ingredients, or whose output is counted, keeps
     the yield it has. An ingredient nothing weighs is refused by name, since the
     figure would leave it out of what a run plans.
     """

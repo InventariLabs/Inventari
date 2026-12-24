@@ -88,7 +88,8 @@ class UnitOption(BaseModel):
 class EstimateIngredientRead(BaseModel):
     """One ingredient of the recipe: what one batch takes of it.
 
-    ``batch_qty`` includes the line's yield loss and is rounded to the unit's step.
+    ``batch_qty`` includes the line's yield loss and is rounded up to the unit's
+    step.
     """
 
     template_id: UUID
@@ -139,7 +140,8 @@ class EstimateRead(BaseModel):
     weight_in_g: Decimal | None = None
     batch_weight_g: Decimal | None = None
     #: What the stated ingredients weigh, in the output's own unit: the most
-    #: the run can give. Null when the output or a line put in cannot be weighed.
+    #: the run can give. Null when the output or a line put in cannot be
+    #: weighed; a recipe counted in pieces gives no such bound.
     put_in_qty: Decimal | None = None
     limiting_template_id: UUID | None = None
     limiting_name: str | None = None
@@ -149,7 +151,7 @@ class EstimateRead(BaseModel):
     mismatched: list[str] = Field(default_factory=list)
     fractional: list[str] = Field(default_factory=list)
     #: Each class's share in the recipe and in what is put in: a hint, never a
-    #: refusal. Empty when the recipe has no classes or they cannot be weighed.
+    #: refusal. Empty when the recipe has no classes or cannot weigh one of them.
     class_split: list[ClassShare] = Field(default_factory=list)
 
 
@@ -177,17 +179,19 @@ class IngredientRunRead(BaseModel):
 
     ``recipe_yield_qty`` is what one batch of the recipe gave when the run was
     estimated. Once the run is closed, ``batch_yield_qty`` is what a batch's
-    worth of these ingredients gave, and ``loss_percent`` and ``loss_cost``
-    are what fell short of ``batches`` times ``recipe_yield_qty`` (unrounded,
-    unlike the order's ``planned_qty``). Both are negative when more came out;
-    ``loss_cost`` is null when the run carries no cost.
+    worth of these ingredients gave, and ``loss_percent`` and ``loss_cost`` are
+    what fell short of ``batches`` times ``recipe_yield_qty``, in percent and in
+    money. That product is not rounded to the output's step, as the order's
+    ``planned_qty`` is. Both are negative when more came out; ``loss_cost`` is
+    null when the run carries no cost.
     """
 
     method: EstimateMethod
     batches: Decimal
     ingredients: list[RunIngredientRead] = Field(default_factory=list)
     #: What went in, in the output's own unit: the most the run can give. Null
-    #: when the output or a line put in cannot be weighed.
+    #: when the output or a line put in cannot be weighed; a run of counted
+    #: pieces has no such bound.
     put_in_qty: Decimal | None = None
     recipe_yield_qty: Decimal
     batch_yield_qty: Decimal | None = None
