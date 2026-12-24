@@ -24,7 +24,10 @@ import {
   makeTDynamic,
 } from "@/lib/i18nHelpers";
 import { computeFieldDefinitions } from "@/modules/inventory/hooks/computeFieldDefinitions";
-import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
+import {
+  getLabel,
+  storedFileName,
+} from "@/modules/inventory/components/FieldRenderers/helpers";
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useProductTemplateStock } from "@/modules/inventory/hooks/useProductTemplateStock";
@@ -33,7 +36,7 @@ import {
   usePartialPackage,
 } from "@/modules/shared/hooks/usePartialPackage";
 import { getStorageLocationPath } from "@/utils/helpers";
-import { useAtPartnerName } from "@/module-sdk";
+import { AttachmentLink, useAtPartnerName } from "@/module-sdk";
 import { formatDate, toAmount } from "@/utils/formatters";
 import { removalStrategyLabel } from "@/modules/inventory/lib/removalStrategy";
 import type { TranslateFn } from "@/types/i18n";
@@ -117,14 +120,22 @@ function FieldAnswers({
   }).filter((f) => f.is_custom && f.visible !== false);
   return (
     <>
-      {fields.map((field) => (
-        <Field key={field.key} label={getLabel(field, tDyn)}>
-          {answerText(field, item.metadata?.[field.key], [
-            t("items:fieldOptions.yes"),
-            t("items:fieldOptions.no"),
-          ])}
-        </Field>
-      ))}
+      {fields.map((field) => {
+        const value = item.metadata?.[field.key];
+        const fileName = field.type === "file" ? storedFileName(value) : null;
+        return (
+          <Field key={field.key} label={getLabel(field, tDyn)}>
+            {fileName ? (
+              <AttachmentLink href={String(value)} name={fileName} />
+            ) : (
+              answerText(field, value, [
+                t("items:fieldOptions.yes"),
+                t("items:fieldOptions.no"),
+              ])
+            )}
+          </Field>
+        );
+      })}
     </>
   );
 }

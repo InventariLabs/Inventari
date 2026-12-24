@@ -198,6 +198,9 @@ export type { AttentionItem } from "@/components/ui/AttentionCard";
 // The figures at the top of an overview: one ruled strip, label above number.
 export { StatStrip } from "@/components/ui/StatStrip";
 export type { StatItem, StatTone } from "@/components/ui/StatStrip";
+// An attached file's name as the link that opens it, marked when the browser
+// can only download it.
+export { AttachmentLink } from "@/components/ui/AttachmentLink";
 export { BreakableEmail } from "@/components/ui/BreakableEmail";
 export { Button, buttonVariants } from "@/components/ui/Button";
 export { Checkbox } from "@/components/ui/Checkbox";
