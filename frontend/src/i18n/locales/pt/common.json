@@ -397,7 +397,7 @@
         "apiKeys": "Chaves de API",
         "key": "Chave de API",
         "system": "Sistema",
-        "customerLink": "Ligação do cliente"
+        "customerLink": "Link do cliente"
       },
       "actions": {
         "CREATE": "Criação",
@@ -870,7 +870,7 @@
         "label": "Etiqueta",
         "ai_connection": "Conexão de IA",
         "rental_kit": "Conjunto",
-        "order_link": "Ligação de encomendas"
+        "order_link": "Link de pedidos"
       },
       "columns": {
         "timestamp": "Quando",
@@ -1017,12 +1017,12 @@
         "remove_row": "Preço removido"
       },
       "orderLinkActions": {
-        "issued": "Ligação emitida",
-        "replaced": "Ligação substituída",
-        "switched_off": "Ligação desativada",
-        "sent": "Ligação enviada",
-        "order_received": "Encomenda recebida",
-        "order_withdrawn": "Encomenda retirada"
+        "issued": "Link emitido",
+        "replaced": "Link substituído",
+        "switched_off": "Link desativado",
+        "sent": "Link enviado",
+        "order_received": "Pedido recebido",
+        "order_withdrawn": "Pedido retirado"
       },
       "loadFailed": "Não foi possível carregar o registo de auditoria.",
       "filtersLoadFailed": "Não foi possível carregar as listas de utilizadores e tipos de registo, por isso os filtros podem não ter todas as opções.",
