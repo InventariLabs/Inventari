@@ -408,27 +408,25 @@ test.describe("Receiving on a phone", () => {
 
     await startCounting(page);
     const dialog = session(page);
-    // No order to speak of: the card starts at zero, and nothing calls the
-    // count the sheet was typed at expected.
+    // No order to speak of: the card starts at the count typed on the sheet,
+    // and nothing calls it expected.
     const riceCard = dialog.getByRole("spinbutton", {
       name: `How many of ${rice.name} arrived`,
     });
-    await expect(riceCard).toHaveValue("0");
+    await expect(riceCard).toHaveValue("3");
     await expect(dialog.getByText(/^Expected /)).toHaveCount(0);
     await expect(dialog.getByText(/^Still due /)).toHaveCount(0);
     // The card asks for the label once it knows where the goods go.
     await expect(
       dialog.getByText("Scan the location to confirm"),
     ).toBeVisible();
-    await countField(page, rice.name).fill("3");
     await scanShelf(page, shelf.code);
     await dialog.getByRole("button", { name: "Correct, next" }).click();
     const beanCard = dialog.getByRole("spinbutton", {
       name: `How many of ${beans.name} arrived`,
     });
-    await expect(beanCard).toHaveValue("0");
+    await expect(beanCard).toHaveValue("1");
     await expect(dialog.getByText(/^Expected /)).toHaveCount(0);
-    await countField(page, beans.name).fill("1");
     await dialog
       .getByRole("button", { name: "Correct, finish receiving" })
       .click();

@@ -11,10 +11,13 @@ import { formatDate } from "@/utils/formatters";
 import WmsReceivingView from "./WmsReceivingView";
 import type {
   WmsReceiveLine,
+  WmsReceiveScanResult,
   WmsReceiveSession,
 } from "@/modules/warehouse/api/documents_receiving";
 import { gate, nextTurn, settle, turns } from "@/test/time";
 import {
+  openedCounts,
+  rememberOpenedCounts,
   rememberPendingCamera,
   rememberPendingFirstCount,
   rememberPendingScan,
@@ -726,6 +729,217 @@ describe("WmsReceivingView on a phone", () => {
       else expect(note).not.toBeInTheDocument();
     },
   );
+
+  describe("goods counted on the sheet", () => {
+    const typed = (id: string, name: string, quantity: number) =>
+      line(id, name, {
+        expected_quantity: quantity,
+        from_order: false,
+        expected_is_count: true,
+      });
+    const countOf = (name: string) =>
+      screen.getByRole("spinbutton", { name: `How many of ${name} arrived` });
+    const listed = () =>
+      within(screen.getByRole("list", { name: "Lines" })).getAllByRole(
+        "listitem",
+      );
+    /** Serves the lines, a scan that counts one sugar, and any count. */
+    const serve = (lines: WmsReceiveLine[]) => {
+      const counts: unknown[] = [];
+      let scanned = 0;
+      serveDocument();
+      server.use(
+        http.post(`${BASE}/start`, () => HttpResponse.json(session(lines))),
+        http.post(`${BASE}/session-1/scan`, () => {
+          scanned += 1;
+          return HttpResponse.json({
+            status: "received",
+            line_id: "sugar",
+            product_name: "Sugar",
+            received_quantity: scanned,
+            expected_quantity: 5,
+            uom_symbol: "pcs",
+            message: "",
+            session_complete: false,
+          });
+        }),
+        http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+          const asked = (await request.json()) as WmsReceiveScanResult;
+          counts.push(asked.received_quantity);
+          return HttpResponse.json({
+            status: "short_receive_confirmed",
+            line_id: asked.line_id,
+            product_name: "Sugar",
+            received_quantity: asked.received_quantity,
+            expected_quantity: 5,
+            uom_symbol: "pcs",
+            message: "",
+            session_complete: false,
+          });
+        }),
+      );
+      return counts;
+    };
+
+    it("receives the count typed there when it is confirmed untouched", async () => {
+      const counts = serve([
+        typed("sugar", "Sugar", 5),
+        typed("tea", "Tea", 2),
+      ]);
+      const user = userEvent.setup();
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+      await screen.findByRole("region", { name: "Sugar" });
+      expect(countOf("Sugar")).toHaveValue(5);
+      // One figure: nobody expected these goods.
+      expect(listed()[0]).toHaveTextContent(/^Sugar5 pcs\.$/);
+      await user.click(screen.getByRole("button", { name: "Correct, next" }));
+
+      await screen.findByRole("region", { name: "Tea" });
+      expect(countOf("Tea")).toHaveValue(2);
+      expect(counts).toEqual([5]);
+    });
+
+    it("keeps a count confirmed at nothing at nothing", async () => {
+      serve([
+        { ...typed("sugar", "Sugar", 5), status: "short" },
+        typed("tea", "Tea", 2),
+      ]);
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+      await screen.findByRole("region", { name: "Tea" });
+      expect(listed()[0]).toHaveTextContent(/^Sugar0 pcs\.$/);
+    });
+
+    it("does not lower the count when the product is scanned to find its card", async () => {
+      serve([typed("tea", "Tea", 2), typed("sugar", "Sugar", 5)]);
+      const user = userEvent.setup();
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+      await screen.findByRole("region", { name: "Tea" });
+
+      scanIntoField(
+        "SUGAR",
+        screen.getByRole("textbox", { name: "Scan any product" }),
+      );
+      const card = await screen.findByRole("region", { name: "Sugar" });
+      expect(countOf("Sugar")).toHaveValue(5);
+      expect(within(card).queryByText(/counted so far/)).toBeNull();
+
+      // Corrected down, then scanned again: the correction stands.
+      await user.click(within(card).getByRole("button", { name: "Decrease" }));
+      pauseBeforeScan(400);
+      scanIntoField(
+        "SUGAR",
+        screen.getByRole("textbox", { name: "Scan any product" }),
+      );
+      await screen.findByText("Scanned");
+      expect(countOf("Sugar")).toHaveValue(4);
+    });
+
+    it("keeps a count corrected before the receipt was made", async () => {
+      rememberOpenedCounts(DOC, [3, null]);
+      serve([typed("sugar", "Sugar", 5), typed("tea", "Tea", 2)]);
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+      await screen.findByRole("region", { name: "Sugar" });
+      expect(countOf("Sugar")).toHaveValue(3);
+      expect(listed()[1]).toHaveTextContent(/^Tea2 pcs\.$/);
+      expect(openedCounts(DOC)).toEqual([]);
+    });
+  });
+
+  describe("finishing without the rest beside a card with an unsaved count", () => {
+    const extra = () =>
+      line("sugar", "Sugar", {
+        expected_quantity: 5,
+        from_order: false,
+        expected_is_count: true,
+      });
+    const serve = (lines: WmsReceiveLine[]) => {
+      const posted: Array<[unknown, unknown]> = [];
+      let cancelled = false;
+      serveDocument();
+      server.use(
+        http.post(`${BASE}/start`, () => HttpResponse.json(session(lines))),
+        http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+          const asked = (await request.json()) as WmsReceiveScanResult;
+          posted.push([asked.line_id, asked.received_quantity]);
+          return HttpResponse.json({
+            status: "short_receive_confirmed",
+            session_complete: false,
+          });
+        }),
+        http.get(`${BASE}/session-1`, () =>
+          HttpResponse.json(
+            session(
+              lines.map((ln) =>
+                posted.some(([id]) => id === ln.id)
+                  ? { ...ln, status: "short" }
+                  : ln,
+              ),
+            ),
+          ),
+        ),
+        http.post(`${BASE}/session-1/cancel`, () => {
+          cancelled = true;
+          return HttpResponse.json({ status: "cancelled" });
+        }),
+      );
+      return { posted, cancelled: () => cancelled };
+    };
+    const finishRest = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(
+        screen.getByRole("button", { name: "The rest did not come — finish" }),
+      );
+      const ask = await screen.findByRole("alertdialog");
+      expect(ask).toHaveTextContent(
+        "1 line is not confirmed. What was scanned of it is received; the rest stays expected on the order. 1 line with a count not confirmed yet stays open for you to confirm.",
+      );
+      await user.click(
+        within(ask).getByRole("button", { name: "Finish receiving" }),
+      );
+    };
+
+    it("leaves goods counted on the sheet open, and puts nothing away", async () => {
+      const asked = serve([line("plums", "Damson Plums"), extra()]);
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      render(<WmsReceivingView documentId={DOC} onClose={onClose} />);
+      await screen.findByRole("region", { name: "Damson Plums" });
+
+      await finishRest(user);
+
+      const card = await screen.findByRole("region", { name: "Sugar" });
+      expect(within(card).getByRole("spinbutton")).toHaveValue(5);
+      expect(asked.posted).toEqual([["plums", 0]]);
+      expect(asked.cancelled()).toBe(false);
+      expect(onClose).not.toHaveBeenCalled();
+      // Nothing is left that was waited for.
+      expect(
+        screen.queryByRole("button", { name: /The rest did not come/ }),
+      ).toBeNull();
+    });
+
+    it("leaves an ordered line open while its count is only on the card", async () => {
+      const asked = serve([
+        line("plums", "Damson Plums"),
+        line("gouda", "Gouda Cheese"),
+      ]);
+      const user = userEvent.setup();
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+      const card = await screen.findByRole("region", { name: "Damson Plums" });
+      await user.click(within(card).getByRole("button", { name: "Increase" }));
+
+      await finishRest(user);
+
+      await waitFor(() => expect(asked.posted).toEqual([["gouda", 0]]));
+      expect(
+        within(screen.getByRole("region", { name: "Damson Plums" })).getByRole(
+          "spinbutton",
+        ),
+      ).toHaveValue(1);
+    });
+  });
 
   it("brings back a count typed and not confirmed after Back and resume", async () => {
     serveDocument();

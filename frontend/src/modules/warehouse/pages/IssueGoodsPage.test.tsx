@@ -538,11 +538,15 @@ describe("IssueGoodsPage", () => {
     await waitFor(() =>
       expect(screen.queryByText(/^\d+ lines?$/)).not.toBeInTheDocument(),
     );
-    await user.click(
-      screen.getByRole("button", { name: "Issue to the customer" }),
-    );
-    expect(screen.getByText("No lines added yet")).toBeInTheDocument();
-    expect(postMutate).not.toHaveBeenCalled();
+    // Nothing to post: the phone's bar offers the two ways to add goods.
+    expect(
+      screen.queryByRole("button", { name: "Issue to the customer" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Enter a name" }));
+    expect(
+      screen.getByRole("textbox", { name: /Scan or type a name/ }),
+    ).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Scan" })).toBeInTheDocument();
   });
 
   it("keeps a row with only a quantity typed in when the screen narrows to a phone", async () => {

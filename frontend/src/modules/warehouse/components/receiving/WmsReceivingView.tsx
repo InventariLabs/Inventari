@@ -923,10 +923,10 @@ export default function WmsReceivingView({
               tracking,
             )
           }
-          onFinishWithoutRest={() =>
-            void (nothingCounted(state.lines)
+          onFinishWithoutRest={(keepOpen) =>
+            void (keepOpen.size === 0 && nothingCounted(state.lines)
               ? handleCancel(t("receiving.toast.nothing_received"))
-              : finishWithoutRest())
+              : finishWithoutRest(keepOpen))
           }
           onReportHeld={heldFromCard.open}
           onSplitLots={(line, quantity, tracking) =>

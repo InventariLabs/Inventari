@@ -132,6 +132,29 @@ describe("useWmsReceiving.finishWithoutRest", () => {
     ]);
   });
 
+  it("leaves open the lines it is told to keep", async () => {
+    const utils = await started([
+      line("kept", "pending", 0),
+      line("missing", "pending", 0),
+    ]);
+    getSessionMock.mockResolvedValue(
+      session([line("kept", "pending", 0), line("missing", "short", 0)]),
+    );
+
+    await act(async () => {
+      await utils.result.current.finishWithoutRest(new Set(["kept"]));
+    });
+
+    expect(shortReceiveMock).toHaveBeenCalledTimes(1);
+    expect(shortReceiveMock).toHaveBeenCalledWith(
+      "doc-1",
+      "session-1",
+      "missing",
+      0,
+    );
+    expect(utils.result.current.state.phase).toBe("active");
+  });
+
   it("shows the server's state after a refusal halfway, not the screen's guess", async () => {
     const utils = await started([
       line("first", "pending", 0),

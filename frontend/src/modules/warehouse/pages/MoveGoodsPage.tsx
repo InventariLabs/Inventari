@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -19,6 +19,7 @@ import { ActionFooter } from "@/modules/warehouse/components/actions/ActionFoote
 import { LocationField } from "@/modules/warehouse/components/LocationField";
 import { onHandOfRecord } from "@/modules/shared/components/OnHandNote";
 import { ActionLines } from "@/modules/warehouse/components/actions/ActionLines";
+import type { LineEntryHandle } from "@/modules/warehouse/components/actions/PhoneLineByLine";
 import { PostedActionResult } from "@/modules/warehouse/components/actions/PostedActionResult";
 import type { ReceiptDraftLine } from "@/modules/warehouse/components/documentFormShared";
 import { useActionDraft } from "@/modules/warehouse/hooks/useActionDraft";
@@ -62,6 +63,7 @@ function MoveForm({
   const draft = useActionDraft("INT");
   const { workspace, errors } = draft;
   const [loadingShelf, setLoadingShelf] = useState(false);
+  const entry = useRef<LineEntryHandle>(null);
   const { byId: sourcePlace } = useLocationsById([workspace.sourceLocationId]);
   const nameOf = (id: string) => sourcePlace.get(id)?.name ?? "";
   // "Everything in" reads the records standing on the source itself. A
@@ -170,6 +172,7 @@ function MoveForm({
         <ActionLines
           draft={draft}
           phone={phone}
+          entry={entry}
           wholeRecord
           onLocationScanned={(id, name) => {
             // The shelf the goods come from is scanned first, the one they
@@ -186,6 +189,7 @@ function MoveForm({
       </section>
 
       <ActionFooter
+        entry={phone ? entry : undefined}
         count={draft.lineCount}
         error={draft.postError}
         pending={draft.isPosting}

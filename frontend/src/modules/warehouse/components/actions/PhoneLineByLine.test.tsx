@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createRef, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
@@ -16,7 +16,7 @@ import { onePage } from "@/test/mocks/page";
 import { findPhoneScanner, mockPhoneViewport } from "@/test/viewport";
 import type { ReceiptDraftLine } from "@/modules/warehouse/components/documentFormShared";
 import { formatDate } from "@/utils/formatters";
-import { PhoneLineByLine } from "./PhoneLineByLine";
+import { PhoneLineByLine, type LineEntryHandle } from "./PhoneLineByLine";
 
 // The phone's line names the warehouse record, which may be an opened
 // package; its field takes the fraction below one.
@@ -79,8 +79,11 @@ function renderEntry(
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  // What the screen's pinned bar holds on to.
+  const entry = createRef<LineEntryHandle>();
   render(
     <PhoneLineByLine
+      entry={entry}
       lines={lines}
       stockLocationId={null}
       merge={merge}
@@ -99,7 +102,7 @@ function renderEntry(
       ),
     },
   );
-  return { onAdd };
+  return { onAdd, entry };
 }
 
 describe("PhoneLineByLine", () => {
@@ -131,8 +134,8 @@ describe("PhoneLineByLine", () => {
       action: "show_quick_actions",
       item: { id: "item-1", name: "Lean Quark", uom_id: "uom-pcs" },
     });
-    const { onAdd } = renderEntry();
-    fireEvent.click(screen.getByRole("button", { name: "Scan" }));
+    const { onAdd, entry } = renderEntry();
+    act(() => entry.current?.scan());
     const scanner = await findPhoneScanner();
 
     act(() => camera.onCode("5901234123457"));
@@ -145,6 +148,39 @@ describe("PhoneLineByLine", () => {
 
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(await findPhoneScanner()).toBe(scanner);
+  });
+
+  it("shows the list once the camera is closed", async () => {
+    mockPhoneViewport("(max-width: 639px)");
+    const shown: Element[] = [];
+    HTMLElement.prototype.scrollIntoView = function () {
+      shown.push(this);
+    };
+    const { entry } = renderEntry([
+      {
+        _key: "line-1",
+        item_id: "item-1",
+        name: "Lean Quark",
+        quantity: 1,
+        uom_id: "uom-pcs",
+        batch_number: "",
+        expiry_date: "",
+        notes: "",
+        unit_price: "",
+        tax_rate: "",
+      },
+    ]);
+    act(() => entry.current?.scan());
+    const scanner = await findPhoneScanner();
+    expect(shown).toHaveLength(0);
+
+    fireEvent.click(
+      within(scanner).getByRole("button", { name: "Close camera view" }),
+    );
+
+    await waitFor(() => expect(shown).toHaveLength(1));
+    expect(shown[0]).toHaveTextContent("Lean Quark");
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   });
 
   it("proposes two pieces when one product is read twice during its lookup", async () => {

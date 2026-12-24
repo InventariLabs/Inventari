@@ -1459,6 +1459,8 @@
       "restTitle": "Finish without the rest?",
       "restMessage_one": "1 line is not confirmed. What was scanned of it is received; the rest stays expected on the order.",
       "restMessage_other": "{{count}} lines are not confirmed. What was scanned of them is received; the rest stays expected on the order.",
+      "restKept_one": "1 line with a count not confirmed yet stays open for you to confirm.",
+      "restKept_other": "{{count}} lines with counts not confirmed yet stay open for you to confirm.",
       "restConfirm": "Finish receiving",
       "restKeep": "Keep receiving",
       "allCounted": "Every line is counted.",

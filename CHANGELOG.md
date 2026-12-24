@@ -2368,6 +2368,15 @@ says what the release does rather than what changed since them.
   one is shown with its quantity, lot and date to correct, and a new product, a
   carton or a lot that cannot be read is settled there too. What was scanned
   then stands above the form, and the bar receives it.
+- *Issue goods* and *Move* on a phone keep **Scan** in the same bottom bar,
+  beside **Enter a name** while the list is empty and beside the button that
+  posts it after. Closing the camera shows the list.
+- Receiving goods without an order on a phone no longer asks for the same count
+  twice. The card that says where each product goes starts at the quantity
+  already set on *Receive goods*, still open to correction, and scanning the
+  product there does not lower it. Goods from an order are still counted from
+  zero. *The rest did not come* leaves open a line whose card shows a count not
+  confirmed yet, and says so before it finishes.
 - The module store shows new version numbers. Rentals, Partners, Shopping Lists
   and Statistics are at 0.6.0, where the new Sales and Order link start too;
   Stock Takes is at 0.7.0, Approvals and Production at 0.8.0, and Label

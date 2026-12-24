@@ -40,8 +40,12 @@ import { buzzRefusal } from "../refusalBuzz";
 import { useScanRefusal } from "@/modules/warehouse/hooks/useScanRefusal";
 import { receivingRefusal } from "./announceScanResult";
 import {
+  cardCountsKeyOf,
+  dropOpenedCounts,
   dropPendingCamera,
+  openedCounts,
   pendingCameraCode,
+  readCardCounts,
   takePendingScans,
 } from "./pendingFirstCount";
 import {
@@ -79,8 +83,9 @@ interface Props {
     /** Why the count is short, when the card asked. */
     answer?: GapAnswer,
   ) => Promise<void>;
-  /** Close every line not yet confirmed with what arrived of it. */
-  onFinishWithoutRest: () => void;
+  /** Close every line not yet confirmed with what arrived of it, but those
+   *  in `keepOpen`: their cards hold a count that is not saved yet. */
+  onFinishWithoutRest: (keepOpen: ReadonlySet<string>) => void;
   /** Part of the count on the card is damaged or on hold: the sheet that
    *  records which part, and why, opens with the count already set. */
   onReportHeld: (
@@ -186,15 +191,79 @@ function GapReasonFields({
   );
 }
 
-/** A saved scan is the server's total: a count typed before it is dropped. */
-function withoutCount(
+/** The count a line shows: the one set on its card, else what is saved of it.
+ *  An open line whose figure was typed on the sheet starts at that figure. */
+function shownCount(
+  line: WmsReceiveLine,
   counts: Record<string, number>,
-  lineId: string,
+): number {
+  if (line.id in counts) return counts[line.id];
+  return line.expected_is_count && line.status === "pending"
+    ? Math.max(line.expected_quantity, line.received_quantity)
+    : line.received_quantity;
+}
+
+/** What "the rest did not come" may close. It books what is saved of a line,
+ *  so a line whose card shows another count stays open for the worker to
+ *  confirm. Before the receipt exists nothing is saved, and closing would
+ *  put the whole delivery away: not offered while a card holds a count. */
+function restOfDelivery(
+  open: WmsReceiveLine[],
+  counts: Record<string, number>,
+  receiptMade: boolean,
+) {
+  const unsaved = new Set(
+    open
+      .filter((ln) => shownCount(ln, counts) !== ln.received_quantity)
+      .map((ln) => ln.id),
+  );
+  // "The rest" is said of goods somebody was waiting for. A line with no
+  // order behind it, carrying only a count the sheet typed, was never owed:
+  // its stepper goes to zero instead.
+  const awaited = open.some(
+    (ln) => !unsaved.has(ln.id) && (ln.from_order || !ln.expected_is_count),
+  );
+  return {
+    unsaved,
+    closing: open.length - unsaved.size,
+    offered: awaited && (receiptMade || unsaved.size === 0),
+  };
+}
+
+/** A saved scan is the server's total: a count typed before it is dropped.
+ *  Goods already counted on the sheet are scanned to find their card, so
+ *  there the scan only raises the count once it passes it. */
+function countsAfterScan(
+  counts: Record<string, number>,
+  line: WmsReceiveLine,
+  total: number,
 ): Record<string, number> {
-  if (!(lineId in counts)) return counts;
+  if (!(line.id in counts)) return counts;
+  if (line.expected_is_count) {
+    return { ...counts, [line.id]: Math.max(counts[line.id], total) };
+  }
   const next = { ...counts };
-  delete next[lineId];
+  delete next[line.id];
   return next;
+}
+
+/** The counts this tab holds for the session, over those set on the cards
+ *  before its receipt was made. */
+function startingCounts(
+  sessionId: string,
+  documentId: string | undefined,
+  lines: WmsReceiveLine[],
+): Record<string, number> {
+  const opened = documentId ? openedCounts(documentId) : [];
+  return {
+    ...Object.fromEntries(
+      lines.flatMap((line, index) => {
+        const count = opened[index];
+        return typeof count === "number" ? [[line.id, count]] : [];
+      }),
+    ),
+    ...readCardCounts(sessionId),
+  };
 }
 
 /** Every line the delivery expects, in its order, with what is counted. */
@@ -215,7 +284,7 @@ function ExpectedLines({
       className="max-h-[20dvh] space-y-0.5 overflow-y-auto pt-0.5"
     >
       {lines.map((ln) => {
-        const counted = counts[ln.id] ?? ln.received_quantity;
+        const counted = formatQuantityValue(shownCount(ln, counts));
         return (
           <li
             key={ln.id}
@@ -229,8 +298,9 @@ function ExpectedLines({
               <ProductCode code={ln.product_code} />
             </span>
             <span className="shrink-0 tabular-nums">
-              {formatQuantityValue(counted)}/
-              {formatQuantityValue(ln.expected_quantity)}{" "}
+              {ln.expected_is_count
+                ? counted
+                : `${counted}/${formatQuantityValue(ln.expected_quantity)}`}{" "}
               {unitLabel(t, ln.uom_symbol)}
             </span>
           </li>
@@ -256,16 +326,6 @@ function currentLine(
     lines.find((ln) => ln.status === "pending") ??
     null
   );
-}
-
-/** Only finite numbers come back from storage: anything else is dropped. */
-function keptCounts(stored: unknown): Record<string, number> {
-  if (!stored || typeof stored !== "object") return {};
-  return Object.fromEntries(
-    Object.entries(stored).filter(
-      ([, value]) => typeof value === "number" && Number.isFinite(value),
-    ),
-  ) as Record<string, number>;
 }
 
 /** A lot and date as the card's two fields hold them. */
@@ -465,8 +525,10 @@ function lineFigures(
   t: (key: string, options?: Record<string, unknown>) => string,
   line: WmsReceiveLine,
 ): string {
+  // On a line counted on the sheet the stepper already holds more than the
+  // scans saved so far, so their sum would contradict it.
   const counted =
-    line.received_quantity > 0
+    line.received_quantity > 0 && !line.expected_is_count
       ? t("receiving.phone.countedSoFar", {
           quantity: formatQuantityLocalized(
             t,
@@ -1034,9 +1096,9 @@ export default function WmsReceivingPhone({
   // and comes back to this one — and, in this tab, across Back and resume:
   // the header says the sheet saves as it goes, and a count typed but not
   // yet confirmed lives nowhere else.
-  const countsKey = `wms-receiving-counts:${session.id}`;
+  const countsKey = cardCountsKeyOf(session.id);
   const [counts, setCounts] = useState<Record<string, number>>(() =>
-    keptCounts(readSessionJson<unknown>(countsKey, {})),
+    startingCounts(session.id, documentId, lines),
   );
   useEffect(() => {
     writeSessionJson(countsKey, counts);
@@ -1054,7 +1116,9 @@ export default function WmsReceivingPhone({
   );
   const [cameraOpen, setCameraOpen] = useState(alreadyRead !== null);
   useEffect(() => {
-    if (documentId) dropPendingCamera(documentId);
+    if (!documentId) return;
+    dropPendingCamera(documentId);
+    dropOpenedCounts(documentId);
   }, [documentId]);
   const cameraFillsScreen = useCameraFillsScreen();
   // Scans wait here in the order they were read and go to the server one at
@@ -1079,14 +1143,9 @@ export default function WmsReceivingPhone({
       Number(ln.held_quantity) > 0,
   );
   const done = lines.length - open.length;
-  // "The rest did not come" is said of goods somebody was waiting for. A
-  // line with no order behind it, carrying only a count the sheet typed,
-  // was never owed: its stepper goes to zero instead.
-  const somethingAwaited = open.some(
-    (ln) => ln.from_order || !ln.expected_is_count,
-  );
+  const rest = restOfDelivery(open, counts, documentId !== undefined);
   const percent = lines.length ? Math.round((done / lines.length) * 100) : 0;
-  const quantity = line ? (counts[line.id] ?? line.received_quantity) : 0;
+  const quantity = line ? shownCount(line, counts) : 0;
   const isLast = open.length === 1;
   const progress = t("receiving.phone.progress", {
     count: done,
@@ -1116,18 +1175,21 @@ export default function WmsReceivingPhone({
       const refused = receivingRefusal(t, result, code);
       setRefusal(refused);
       if (refused) buzzRefusal();
-      if (
-        result?.line_id &&
-        latest.current.lines.some((ln) => ln.id === result.line_id)
-      ) {
-        const lineId = result.line_id;
-        setChosenId(lineId);
+      const scanned = latest.current.lines.find(
+        (ln) => ln.id === result?.line_id,
+      );
+      if (result && scanned) {
+        setChosenId(scanned.id);
         // A refused scan says why beside the field and counts nothing. Any
         // other one is booked, at once or once its question is answered, so
         // the server's total replaces a count typed before it.
-        if (!refused) setCounts((prev) => withoutCount(prev, lineId));
+        if (!refused) {
+          setCounts((prev) =>
+            countsAfterScan(prev, scanned, result.received_quantity),
+          );
+        }
         // Only a scan that recorded something marks the line as scanned.
-        if (result.status === "received") setScannedId(lineId);
+        if (result.status === "received") setScannedId(scanned.id);
       }
     });
   };
@@ -1270,7 +1332,7 @@ export default function WmsReceivingPhone({
           setElsewhereFor(open ? (line?.id ?? null) : null)
         }
         onTargetChange={(ln, target) => void onTargetChange(ln, target)}
-        somethingAwaited={somethingAwaited}
+        somethingAwaited={rest.offered}
         onRest={() => setAskRest(true)}
         heldLines={heldLines}
         reason={reason}
@@ -1300,12 +1362,18 @@ export default function WmsReceivingPhone({
       <ConfirmDialog
         open={askRest}
         title={t("receiving.phone.restTitle")}
-        message={t("receiving.phone.restMessage", { count: open.length })}
+        message={[
+          t("receiving.phone.restMessage", { count: rest.closing }),
+          rest.unsaved.size > 0 &&
+            t("receiving.phone.restKept", { count: rest.unsaved.size }),
+        ]
+          .filter(Boolean)
+          .join(" ")}
         confirmLabel={t("receiving.phone.restConfirm")}
         cancelLabel={t("receiving.phone.restKeep")}
         onConfirm={() => {
           setAskRest(false);
-          onFinishWithoutRest();
+          onFinishWithoutRest(rest.unsaved);
         }}
         onCancel={() => setAskRest(false)}
       />
