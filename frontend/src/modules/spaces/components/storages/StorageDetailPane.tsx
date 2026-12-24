@@ -94,7 +94,11 @@ export function StorageDetailPane({
   const renameInputRef = useRef<HTMLInputElement>(null);
   const renameMutation = useUpdateStorage();
   const isPhone = useMediaQuery(PHONE_QUERY);
-  const printer = useSendToPrinter({ storageIds: [storage.id] });
+  const {
+    agents: printers,
+    send: sendToPrinter,
+    isPending: isSending,
+  } = useSendToPrinter({ storageIds: [storage.id] });
   // Where no module reads the movement ledger the tab would open blank.
   const showMoves = recordsMovements(useEnabledModulesOptional());
 
@@ -182,17 +186,26 @@ export function StorageDetailPane({
       onSelect: () => onMove([storage.id]),
     },
   ].filter((action) => action !== false);
-  // On a phone the printers are rows of the same menu, one for each.
-  const printerActions: PageAction[] = storage.short_code
-    ? printer.agents.map((agent) => ({
-        id: `print-${agent.id}`,
-        label: t("labels:printQueue.send"),
-        description: printer.agents.length > 1 ? agent.name : undefined,
-        icon: <Printer size={16} />,
-        isLoading: printer.isPending,
-        onSelect: () => void printer.send(agent),
-      }))
-    : [];
+  // On a phone the printers are rows of the same menu, one for each. None is
+  // known while the list is loading or could not be read: no row, as the
+  // button has it.
+  const printerActions: PageAction[] =
+    storage.short_code && printers
+      ? printers.map((agent) => ({
+          id: `print-${agent.id}`,
+          ...(printers.length > 1
+            ? {
+                label: `${t("labels:printQueue.send")} · ${agent.name}`,
+                description: agent.online
+                  ? t("labels:printQueue.online")
+                  : t("labels:printQueue.offline"),
+              }
+            : { label: t("labels:printQueue.send") }),
+          icon: <Printer size={16} />,
+          isLoading: isSending,
+          onSelect: () => void sendToPrinter(agent),
+        }))
+      : [];
 
   return (
     <div className="min-w-0 space-y-5">

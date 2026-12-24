@@ -49,12 +49,12 @@ beforeEach(() => {
     http.get("/api/v1/locations", () =>
       HttpResponse.json({ items: [], total: 0, limit: 50, offset: 0 }),
     ),
-    http.get("/api/v1/print/agents", () => HttpResponse.json([])),
   );
 });
 
 afterEach(() => {
   signOut();
+  enabledModulesMock.mockReturnValue([]);
 });
 
 function renderPane(shown: StorageLocation = storage) {
@@ -249,6 +249,59 @@ describe("StorageDetailPane — the header's actions", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Move to…" }));
     expect(props.onMove).toHaveBeenCalledWith(["shelf-a"]);
+  });
+
+  it("lists each printer behind the three dots on a phone", async () => {
+    enabledModulesMock.mockReturnValue(["printing"]);
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    server.use(
+      http.get("/api/v1/printing/agents", () =>
+        HttpResponse.json({
+          items: [
+            { id: "p-1", name: "Counter", online: true },
+            { id: "p-2", name: "Cold store", online: false },
+          ],
+          total: 2,
+          limit: 50,
+          offset: 0,
+        }),
+      ),
+    );
+    renderPane();
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    for (const printer of ["Counter", "Cold store"]) {
+      expect(
+        await screen.findByRole("button", {
+          name: `Send to printer · ${printer}`,
+        }),
+      ).toBeEnabled();
+    }
+    expect(screen.getByText("offline")).toBeInTheDocument();
+  });
+
+  it("offers no printer on a phone when their list could not be read", async () => {
+    enabledModulesMock.mockReturnValue(["printing"]);
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    const asked = vi.fn();
+    server.use(
+      http.get("/api/v1/printing/agents", () => {
+        asked();
+        return HttpResponse.json({ detail: "down" }, { status: 503 });
+      }),
+    );
+    renderPane();
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(
+      screen.getByRole("button", { name: "Download label" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Send to printer/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens the new product form on this location from the menu", async () => {

@@ -42,7 +42,7 @@ export function SendToPrinterButton({
 
   // No printer known — none registered, or the list could not be read — is
   // no button: the label pool's printer panel is where a failed read is said.
-  if (agents.length === 0) return null;
+  if (!agents || agents.length === 0) return null;
 
   const choose = (agent: PrintAgent) => {
     setChoosing(false);

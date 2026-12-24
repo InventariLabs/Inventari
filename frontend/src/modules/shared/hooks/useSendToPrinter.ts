@@ -13,14 +13,17 @@ function printsBars(target: PrintTarget, options?: PrintOptions): boolean {
   return "storageIds" in target && Boolean(options?.bars);
 }
 
-/** The organization's printers, and queueing the labels for one of them. */
+/**
+ * The organization's printers, and queueing the labels for one of them.
+ * `agents` is undefined while the list is loading and when it could not be read.
+ */
 export function useSendToPrinter(
   target: PrintTarget | null,
   options?: PrintOptions,
   onSent?: () => void,
 ) {
   const { t } = useTranslation("labels");
-  const agents = usePrintAgents().data ?? [];
+  const agents = usePrintAgents().data;
   const queue = useQueuePrintJob();
 
   const send = async (agent: PrintAgent) => {

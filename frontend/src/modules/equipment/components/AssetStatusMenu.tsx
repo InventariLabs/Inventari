@@ -51,15 +51,6 @@ const VARIANT_DOT: Record<
   secondary: "bg-gray-400",
 };
 
-/**
- * Compact status changer rendered in the asset detail header.
- *
- * A ghost icon-button (RefreshCw, matching the list-page bulk "Status" action)
- * opens a small dropdown and passes the selected status to the parent. The
- * current status is always listed, even when it is one the menu cannot set,
- * so the reader can see where they stand. The dropdown is a popover so that
- * it stays on screen wherever the header wraps its button to.
- */
 /** The rows of both presentations, and what an open checkout says. */
 function StatusOptions({
   currentStatus,
@@ -130,6 +121,16 @@ function StatusOptions({
   );
 }
 
+/**
+ * Compact status changer rendered in the asset detail header.
+ *
+ * A ghost icon-button (RefreshCw, matching the list-page bulk "Status" action)
+ * opens a small dropdown and passes the selected status to the parent. The
+ * current status is always listed, even when it is one the menu cannot set,
+ * so the reader can see where they stand. The dropdown is a popover so that
+ * it stays on screen wherever the header wraps its button to. A phone has
+ * `AssetStatusSheet` instead.
+ */
 export function AssetStatusMenu({
   currentStatus,
   onChangeStatus,
@@ -140,26 +141,18 @@ export function AssetStatusMenu({
   const { t } = useTranslation("equipment");
   const [open, setOpen] = useState(false);
 
-  // A popover, not a box hung from the button's right edge: on a phone the
-  // button can sit near the left of the screen, and a menu has to move to
-  // stay inside it.
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
       <PopoverPrimitive.Trigger asChild>
         <Button
           variant="ghost"
           size="icon"
-          className="w-auto px-3 text-xs md:w-10 md:px-2"
           disabled={disabled}
           title={t("actions.change_status", "Change status")}
           aria-haspopup="menu"
           aria-label={t("actions.change_status", "Change status")}
         >
           <RefreshCw size={16} />
-          {/* A thumb gets no tooltip, so a phone reads the word. */}
-          <span className="md:hidden">
-            {t("actions.change_status", "Change status")}
-          </span>
         </Button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
