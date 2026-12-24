@@ -28,7 +28,7 @@ export function BrandLogo({ subtitleKey, className }: BrandLogoProps) {
         // dark that follows the active profile's palette. The raw steps could
         // not do it — 600 measured 3.7:1 on white, and 500 is the profile's
         // own in dark (4.05:1 under the blue palette).
-        "flex items-center gap-2 text-base font-semibold text-on-primary",
+        "flex min-w-0 items-center gap-2 text-base font-semibold text-on-primary",
         className,
       )}
     >

@@ -94,3 +94,65 @@ test.describe("the header's module name stays in its own box", () => {
     });
   }
 });
+
+/**
+ * A screen outside every module shows the product's wordmark in the same place,
+ * with the profile's subtitle. Where the two do not fit beside the actions, the
+ * subtitle is cut with an ellipsis inside the wordmark's link.
+ */
+test.describe("the header's wordmark stays clear of the actions", () => {
+  for (const language of ["de", "fr"]) {
+    test(`320px: the ${language} wordmark ends before the search button`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      void authenticatedPage;
+      await page.route("**/api/v1/auth/me", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), preferred_language: language },
+        });
+      });
+      // The profile with the longest subtitle, whatever the stack was set to.
+      await page.route("**/api/v1/organizations/my", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: {
+            ...(await response.json()),
+            active_profile_id: "equipment_wms",
+          },
+        });
+      });
+
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto("/settings");
+
+      const header = page.locator("header").first();
+      const wordmark = header.getByRole("link", { name: /^Inventari / });
+      await expect(wordmark).toContainText(
+        language === "de" ? "für Unternehmen" : "pour les entreprises",
+        { timeout: 15000 },
+      );
+      await page.evaluate(() => document.fonts.ready);
+      const search = header.locator("button[aria-keyshortcuts]:visible");
+      await expect(search).toBeVisible();
+
+      const wordmarkBox = (await wordmark.boundingBox())!;
+      const searchBox = (await search.boundingBox())!;
+      expect(wordmarkBox.x + wordmarkBox.width).toBeLessThanOrEqual(
+        searchBox.x + 0.5,
+      );
+      // The link's box alone would hold while its text ran past it.
+      expect(
+        await wordmark.evaluate((link) => {
+          const right = link.getBoundingClientRect().right;
+          return Array.from(link.querySelectorAll("span")).every(
+            (part) => part.getBoundingClientRect().right <= right + 0.5,
+          );
+        }),
+      ).toBe(true);
+    });
+  }
+});

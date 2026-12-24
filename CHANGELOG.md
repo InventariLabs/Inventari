@@ -61,6 +61,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- On a narrow phone, the Inventari wordmark in the top bar of the settings
+  and other screens outside a module no longer runs into the search button.
+  A subtitle that does not fit ends in an ellipsis.
 - The first setup opens in your browser's language after an installation from
   a terminal that names no language, as most servers' do. It opened in English,
   whatever language the sign-in page was in.
