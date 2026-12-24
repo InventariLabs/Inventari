@@ -2811,9 +2811,9 @@ can:
 
 - **Order.** **Offer** lists the products with their price, what a larger
   quantity costs and whether they are available. A product that is not in stock
-  is **on order**, with the day it can come from when a planned production run
-  or an open purchase still has some that nobody was promised. The customer
-  types quantities, chooses a **Wanted day**, may add **Your order number** and
+  is **on order**, with the day it can come from when a planned batch or an
+  open purchase still has some that nobody was promised. The customer types
+  quantities, chooses a **Wanted day**, may add **Your order number** and
   **Notes**, and presses **Send order**. The page answers with the order's
   number.
 - **Repeat an order** with **Same as last time**, which fills in the products
@@ -2821,9 +2821,9 @@ can:
 - **Follow it** under **Your orders**: whether it waits, was confirmed, sent
   out or refused, what you changed when you confirmed, and what is left to pay
   and by when. The page takes no payments.
-- **Download the documents**: **Confirmation (PDF)** once you confirmed the
-  order, and **Packing slip (PDF)** for each shipment that went out in packages
-  (your own note on the order is left out of their confirmation).
+- **Download the documents**: the **Confirmation** (PDF) once you confirmed
+  the order, and a **Packing slip** (PDF) for each shipment that went out in
+  packages (your own note on the order is left out of their confirmation).
 - **Change their mind** while the order waits for you. **Change order** puts it
   back into the form, and nothing changes until they press **Send the changed
   order**, which sends it under a new number in place of the waiting one.

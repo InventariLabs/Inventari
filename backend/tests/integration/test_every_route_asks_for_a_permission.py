@@ -103,6 +103,12 @@ _OPEN = {
     'GET /public/order-link/page': 'the token is the authority',
     'POST /public/order-link/basket': 'the token is the authority',
     'POST /public/order-link/orders': 'the token is the authority',
+    'GET /public/order-link/orders/{order_id}/confirmation': (
+        'the token is the authority'
+    ),
+    'GET /public/order-link/orders/{order_id}/packing-lists/{document_id}': (
+        'the token is the authority'
+    ),
     'POST /public/order-link/orders/{order_id}/withdraw': 'the token is the authority',
     'POST /public/order-link/resend': 'the token is the authority',
     # About the caller alone: their account, notifications and membership.

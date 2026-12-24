@@ -15,9 +15,9 @@ says what the release does rather than what changed since them.
 ### Added
 
 - The customer's page behind an Order link says from which day a product that
-  is not in stock can come: the first planned production run or open purchase
-  that nobody was promised yet. Without one it stays "on order". A confirmed
-  line that waits for goods says when they are due.
+  is not in stock can come: the first planned batch or open purchase that
+  nobody was promised yet. Without one it stays "on order". A confirmed line
+  that waits for goods says when they are due.
 - The customer downloads the order confirmation from their page once the order
   is confirmed, and a packing slip for each shipment sent out in packages. A
   note you wrote on the order stays off their copy of the confirmation.
