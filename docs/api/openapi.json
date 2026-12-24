@@ -37041,7 +37041,7 @@
           "Stock Takes"
         ],
         "summary": "Create Stock Take",
-        "description": "Create new inventory.\n\nStarts new inventory for selected storage location.\nAutomatically creates items for all products in that location.",
+        "description": "Open a stock take of a location.\n\nA row is created automatically for every item in the location and in the\nlocations below it, holding the quantity on record at that moment.",
         "operationId": "create_stock_take_api_v1_stock_takes_post",
         "security": [
           {
@@ -37089,7 +37089,7 @@
           "Stock Takes"
         ],
         "summary": "Get Stock Takes",
-        "description": "List of all user's inventories.\n\nSupports filtering by storage location and status.",
+        "description": "List stock takes, newest first, optionally of one location or status.",
         "operationId": "get_stock_takes_api_v1_stock_takes_get",
         "security": [
           {
@@ -37515,7 +37515,7 @@
           "Stock Takes"
         ],
         "summary": "Get Location Count States",
-        "description": "When each location was last counted, and which are being counted now.\n\nOnly locations with something to say are listed: one never counted and\nnot being counted is absent.",
+        "description": "When each location was last counted, and which are being counted now.\n\nA location never counted and not being counted is left out.",
         "operationId": "get_location_count_states_api_v1_stock_takes_locations_get",
         "security": [
           {
@@ -37924,7 +37924,7 @@
           "Stock Takes"
         ],
         "summary": "Add Surplus Stock Take Item",
-        "description": "Add a surplus item to a stock take.\n\nUsed when an item is found during counting that was not in the original list.\nThe item must exist in the organization. Without a counted quantity the\nrow joins the list and waits for the counter: the record's unit, batch\nand quantity say what is there, and the number is still to be typed.",
+        "description": "Add an item found during counting that the stock take does not list.\n\nThe item must stand in the counted location or below it. Without a counted\nquantity its row joins the list and waits to be counted.",
         "operationId": "add_surplus_stock_take_item_api_v1_stock_takes__stock_take_id__items_post",
         "security": [
           {
@@ -38128,7 +38128,7 @@
           "Stock Takes"
         ],
         "summary": "Request Recount",
-        "description": "Send one row back to be counted again.\n\nThe first answer to a difference nobody expected is to count it a second\ntime, not to approve it \u2014 that is what SAP's recount document and the\nsecond recording on a Dynamics inventory order are for, and what a WMS\ndoes on its own once a variance crosses its threshold. The count stays\nopen, the number already recorded stays where it is, and the row will not\npost until somebody has looked again.",
+        "description": "Send one row back to be counted again.\n\nThe recorded number stays and the stock take stays open. Its adjustments\ncannot be posted until the row is counted again.",
         "operationId": "request_recount_api_v1_stock_takes__stock_take_id__items__item_id__recount_post",
         "security": [
           {
@@ -38190,7 +38190,7 @@
           "Stock Takes"
         ],
         "summary": "Close Stock Take Location",
-        "description": "Close one shelf of the count: what nobody counted on it is counted as 0.\n\nA shelf with nothing on it is confirmed as empty. Shelves nobody closed\nkeep their uncounted rows waiting.",
+        "description": "Close one shelf of the count: what nobody counted on it is counted as 0.\n\nA shelf with nothing on it is confirmed as empty. Uncounted rows on other\nshelves keep waiting.",
         "operationId": "close_stock_take_location_api_v1_stock_takes__stock_take_id__locations__location_id__close_post",
         "security": [
           {
@@ -58978,7 +58978,7 @@
           "closed_at"
         ],
         "title": "ClosedLocation",
-        "description": "A shelf the counter closed, and who closed it.\n\n``empty`` says nothing was on it \u2014 no row, or every row counted as none \u2014\nwhich is how a shelf found empty is confirmed as counted."
+        "description": "A shelf the counter closed, and who closed it.\n\n``empty`` says it had no row, or every row on it was counted as zero."
       },
       "ComingDemandRead": {
         "properties": {
@@ -75460,7 +75460,7 @@
           "location_id"
         ],
         "title": "LocationCountState",
-        "description": "Where a location stands as a thing to count.\n\n``last_counted_at`` is when the latest closed count that counted it\nclosed (empty: never counted); ``stock_take_id`` names the open count\ncovering it, when one is under way."
+        "description": "When a location was last counted, and the open count covering it.\n\n``last_counted_at`` is when the latest count of it closed, empty if it was\nnever counted; ``stock_take_id`` is empty when no count is under way."
       },
       "LocationLabelExport": {
         "properties": {
@@ -103721,7 +103721,7 @@
           "counted_as_zero"
         ],
         "title": "ShelfClosed",
-        "description": "The answer to closing a shelf: how many rows it counted as none."
+        "description": "The answer to closing a shelf: how many rows it counted as zero."
       },
       "ShipmentCreate": {
         "properties": {
@@ -106794,7 +106794,7 @@
           "OTHER"
         ],
         "title": "StockTakeDiscrepancyCode",
-        "description": "Why a counted quantity differs from what the system held.\n\nFree text answers \"what happened on this shelf\" and nothing else. It\ncannot answer the question a warehouse asks after every count \u2014 how much\nof the loss is breakage, how much is theft, how much is somebody putting\nthe goods on the wrong shelf \u2014 because twenty spellings of \"broken\" do\nnot add up. So the difference carries a code from this list, and a note\nfor what the list cannot say.\n\nThe vocabulary is the one warehouse systems settled on for shrink\ncategories: damage, expiry, loss, a miscount, goods found in the wrong\nplace, a unit that was read wrong, and a movement that never reached the\nrecords. OTHER is the escape hatch, and the note stops being optional\nwhenever it is chosen \u2014 otherwise the escape hatch is the answer nobody\ncan read."
+        "description": "Why a counted quantity differs from what the system held.\n\nA code rather than free text, so losses can be added up by cause. OTHER\nrequires a note."
       },
       "StockTakeItemCountUpdate": {
         "properties": {

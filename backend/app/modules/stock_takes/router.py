@@ -85,11 +85,10 @@ async def create_stock_take(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> StockTakeResponse:
-    """
-    Create new inventory.
+    """Open a stock take of a location.
 
-    Starts new inventory for selected storage location.
-    Automatically creates items for all products in that location.
+    A row is created automatically for every item in the location and in the
+    locations below it, holding the quantity on record at that moment.
     """
     org_id = require_org(current_user)
     if not await storage_exists(db, org_id, stock_take_in.location_id):
@@ -123,11 +122,7 @@ async def get_stock_takes(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> PaginatedResponse[StockTakeResponse]:
-    """
-    List of all user's inventories.
-
-    Supports filtering by storage location and status.
-    """
+    """List stock takes, newest first, optionally of one location or status."""
     org_id = require_org(current_user)
     stock_takes, total = await list_stock_takes_filtered(
         db,
@@ -154,12 +149,11 @@ async def get_location_count_states(
 ) -> PaginatedResponse[LocationCountState]:
     """When each location was last counted, and which are being counted now.
 
-    Only locations with something to say are listed: one never counted and
-    not being counted is absent.
+    A location never counted and not being counted is left out.
     """
     org_id = require_org(current_user)
-    # Only the locations the counts speak of, and those below an open count:
-    # the rest have nothing to say, so the organization's locations are not read.
+    # Reads only the locations that counts speak of and those below an open
+    # count, not the whole organization's.
     last_counted = await last_counted_everywhere(db, org_id)
     roots = await open_counts_by_root(db, org_id)
     under_way: dict[UUID, UUID] = dict(roots)
@@ -339,12 +333,10 @@ async def add_surplus_stock_take_item(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> StockTakeItem:
-    """Add a surplus item to a stock take.
+    """Add an item found during counting that the stock take does not list.
 
-    Used when an item is found during counting that was not in the original list.
-    The item must exist in the organization. Without a counted quantity the
-    row joins the list and waits for the counter: the record's unit, batch
-    and quantity say what is there, and the number is still to be typed.
+    The item must stand in the counted location or below it. Without a counted
+    quantity its row joins the list and waits to be counted.
     """
     lang = get_current_lang()
     org_id = require_org(current_user)
@@ -414,8 +406,8 @@ async def close_stock_take_location(
 ) -> ShelfClosed:
     """Close one shelf of the count: what nobody counted on it is counted as 0.
 
-    A shelf with nothing on it is confirmed as empty. Shelves nobody closed
-    keep their uncounted rows waiting.
+    A shelf with nothing on it is confirmed as empty. Uncounted rows on other
+    shelves keep waiting.
     """
     stock_take = await get_stock_take_or_404(stock_take_id, current_user, db)
 
@@ -436,12 +428,8 @@ async def request_recount(
 ) -> StockTakeItem:
     """Send one row back to be counted again.
 
-    The first answer to a difference nobody expected is to count it a second
-    time, not to approve it — that is what SAP's recount document and the
-    second recording on a Dynamics inventory order are for, and what a WMS
-    does on its own once a variance crosses its threshold. The count stays
-    open, the number already recorded stays where it is, and the row will not
-    post until somebody has looked again.
+    The recorded number stays and the stock take stays open. Its adjustments
+    cannot be posted until the row is counted again.
     """
     stock_take = await get_stock_take_or_404(stock_take_id, current_user, db)
 
@@ -452,8 +440,6 @@ async def request_recount(
         db, stock_take_id, item_id, org_id=current_user.organization_id
     )
     stock_take_item.recount_requested = True
-    # A recount is a doubt somebody raised about a recorded number —
-    # exactly what the log exists to keep.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=stock_take.organization_id,
@@ -512,14 +498,9 @@ async def complete_stock_take(
 ) -> StockTakeReport | JSONResponse:
     """Finalizes inventory and optionally applies corrections."""
     org_id = require_org(current_user)
-    # Accepting a difference the organization's own tolerance calls too large
-    # is the one decision on this screen that is not the counter's to make.
-    # Checked here rather than in the service: who somebody is belongs to the
-    # request, and the service already has enough to answer for.
-    #
-    # The growth cap is the larger claim of the two — a count many times the
-    # system quantity — and it asked for nothing beyond the permission to
-    # count, while its neighbour asked for this one.
+    # Accepting a difference past the tolerance or the growth cap is not the
+    # counter's decision. Checked here because who somebody is belongs to the
+    # request, not to the service.
     accepting = complete_data.force_over_tolerance or complete_data.force_over_cap
     if accepting and not current_user.has_permission('stock_takes:approve'):
         raise catalogue_status_refusal(
@@ -535,10 +516,9 @@ async def complete_stock_take(
     except ConflictException as refusal:
         detail = refusal.detail
         if isinstance(detail, dict) and detail.get('code') == 'STOCK_TAKE_STOCK_MOVED':
-            # The refusal's whole point is the rows it sent back to be
-            # counted again. Raising would roll them back with the rest, so
-            # the 409 is returned instead and the session commits as for any
-            # answer; the body is the one the raise would have produced.
+            # Returned, not raised: a raise would roll back the recount marks
+            # this refusal exists to leave. The session commits as for any
+            # answer, and the body is the one the raise would have produced.
             return JSONResponse(
                 status_code=refusal.status_code, content={'detail': detail}
             )

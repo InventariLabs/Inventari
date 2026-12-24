@@ -26,14 +26,11 @@ async def get_storage_tree(
 ) -> tuple[list[UUID], list[UUID], dict[UUID, str]]:
     """Return (snapshot ids, family ids, {id: name path}) for a location.
 
-    Recursive stock take: a stock take of a parent location covers
-    products in every descendant (``snapshot_ids`` = the location plus its
-    descendants). Locks and active-stock-take checks use ``family_ids`` —
-    the location, its descendants AND its ancestors — so an active stock
-    take of a rack blocks a shelf stock take and vice versa (full tree
-    locks). The path is the chain of location names
-    from the top down (``"Rack A / Shelf 1"``), used as a fallback for
-    ``location_in_storage`` when the item has no shelf code of its own.
+    Snapshot ids are the location and its descendants: what a count covers.
+    Family ids add the ancestors, for locks and open-count checks, so a count of
+    a rack blocks one of its shelf and the other way round. A path reads from
+    the top down (``"Rack A / Shelf 1"``) and stands in for ``shelf_location``
+    on an item without one.
 
     Returns ``([], [], {})`` when the location does not exist.
     """

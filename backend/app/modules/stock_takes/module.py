@@ -5,12 +5,7 @@ from app.modules.stock_takes.router import router
 
 
 def _purge_blocker_interceptor() -> Any:
-    """The stock_takes purge veto.
-
-    Registered via ``interceptors=`` so the shared ``_wire_interceptors``
-    path attaches it to the item pipeline at startup — the module never
-    touches Core's pipeline directly.
-    """
+    """The module's purge veto, which ``interceptors=`` wires into the item pipeline."""
     from app.modules.stock_takes.interceptors import StockTakesPurgeBlocker
 
     return StockTakesPurgeBlocker()
@@ -19,9 +14,9 @@ def _purge_blocker_interceptor() -> Any:
 def _register_work_item_provider() -> None:
     """Put the counts that have fallen due into To do.
 
-    Registered at import, like the other cross-module providers, so the list
-    does not depend on which organisation started first; the warehouse module
-    only calls it while this module is enabled for the organisation asking.
+    Called at import, so the list does not depend on which organization started
+    first; the warehouse module asks only while this module is enabled for the
+    organization asking.
     """
     from app.modules.stock_takes.stock_takes_api import stock_takes_api
     from app.modules.warehouse.warehouse_api import warehouse_api
@@ -34,9 +29,8 @@ def _register_work_item_provider() -> None:
 _register_work_item_provider()
 
 
-# Counting by age: with a number of days set, every location that holds
-# stock comes up in To do that long after its last count. Off (0) by default:
-# a home pantry has no use for it, and a business turns it on when it wants it.
+# Off (0) by default: a home has no use for counting by age, and a business
+# turns it on when it wants it.
 _SETTINGS_SCHEMA = {
     'type': 'object',
     'properties': {

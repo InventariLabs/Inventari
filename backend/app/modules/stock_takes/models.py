@@ -31,19 +31,8 @@ if TYPE_CHECKING:
 class StockTakeDiscrepancyCode(StrEnum):
     """Why a counted quantity differs from what the system held.
 
-    Free text answers "what happened on this shelf" and nothing else. It
-    cannot answer the question a warehouse asks after every count — how much
-    of the loss is breakage, how much is theft, how much is somebody putting
-    the goods on the wrong shelf — because twenty spellings of "broken" do
-    not add up. So the difference carries a code from this list, and a note
-    for what the list cannot say.
-
-    The vocabulary is the one warehouse systems settled on for shrink
-    categories: damage, expiry, loss, a miscount, goods found in the wrong
-    place, a unit that was read wrong, and a movement that never reached the
-    records. OTHER is the escape hatch, and the note stops being optional
-    whenever it is chosen — otherwise the escape hatch is the answer nobody
-    can read.
+    A code rather than free text, so losses can be added up by cause. OTHER
+    requires a note.
     """
 
     DAMAGE = 'DAMAGE'
@@ -70,10 +59,7 @@ class StockTakeStatus(StrEnum):
 
 
 class StockTake(Base):
-    """
-    Inventory session for a specific storage location.
-    Represents a single inventory (e.g. "Freezer inventory - January 2026").
-    """
+    """One count of a storage location and every location below it."""
 
     __tablename__ = 'stock_takes'
     __table_args__ = {'extend_existing': True}
@@ -89,13 +75,10 @@ class StockTake(Base):
     storage_location_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('storage_locations.id', ondelete='CASCADE')
     )
-    #: The name the API and the contract DTOs give this column: a client
-    #: meets a location, the table keeps its storage_location spelling.
+    #: The name the API and the contract DTOs give this column.
     location_id: Mapped[uuid.UUID] = synonym('storage_location_id')
 
-    name: Mapped[str] = mapped_column(
-        String(255)
-    )  # e.g. "Freezer inventory - January 2026"
+    name: Mapped[str] = mapped_column(String(255))
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[StockTakeStatus] = mapped_column(
         Enum(
@@ -114,7 +97,7 @@ class StockTake(Base):
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    notes: Mapped[str | None] = mapped_column(Text)  # general inventory notes
+    notes: Mapped[str | None] = mapped_column(Text)
     blind_mode: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False
     )  # hide system_quantity during counting
@@ -125,16 +108,16 @@ class StockTake(Base):
         Numeric(5, 2), nullable=True
     )  # ignore differences up to this percent
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # The recurring schedule that generated this count, when one did: how To do
-    # tells a due count that is under way, or finished today, from one not begun.
+    # Set when a schedule generated the count: To do reads it to tell a due
+    # count under way, or finished today, from one not begun.
     schedule_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('cycle_count_schedules.id', ondelete='SET NULL'),
         nullable=True,
         index=True,
     )
-    # The stock adjustment closing this count wrote to the documents register,
-    # when it changed anything and that module is on. A plain id: the
-    # document is another module's, and the count must not depend on it.
+    # The stock adjustment closing this count wrote to the register, if any. A
+    # plain id: the document is another module's, and the count must not depend
+    # on it.
     adjustment_document_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
@@ -173,10 +156,7 @@ class StockTake(Base):
 
 
 class StockTakeItem(Base):
-    """
-    Single item in inventory.
-    Stores actual count (counted_quantity) and compares with system (system_quantity).
-    """
+    """One counted record: what the system held beside what was counted."""
 
     __tablename__ = 'stock_take_items'
     __table_args__ = {'extend_existing': True}
@@ -203,43 +183,32 @@ class StockTakeItem(Base):
         ForeignKey('stock_lots.id'), nullable=True
     )  # lot tracked during counting
 
-    # The snapshot of items.quantity, so it carries the width that column
-    # carries: a narrower row could not hold what the shelf held, and opening
-    # a count anywhere near 9,999,999.999 of something answered 500 on the
-    # INSERT instead of a stock take.
+    # A snapshot of items.quantity, so it needs that column's width: a narrower
+    # one overflows on the INSERT that opens the count.
     system_quantity: Mapped[Decimal | None] = mapped_column(
         Numeric(QUANTITY_MAX_DIGITS, QUANTITY_SCALE)
-    )  # system quantity before inventory
-    counted_quantity: Mapped[Decimal | None] = mapped_column(
-        Numeric(10, 3)
-    )  # quantity counted during inventory
+    )
+    counted_quantity: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
 
-    #: The shelf this row counts: where its record stood when the count
-    #: opened, or the shelf a counter scanned and found the goods on. The
-    #: count walks a tree shelf by shelf, and a quantity is only a statement
-    #: about the shelf it was counted on — free text beside it could not say
-    #: which one that was.
+    #: The shelf this row counts: where its record stood when the count opened,
+    #: or the shelf a counter found the goods on.
     storage_location_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('storage_locations.id', ondelete='SET NULL'), nullable=True
     )
-    #: Where the row's record stands, on a row counted somewhere else: a unit
-    #: that owns its identity (a serial number, or no product card) cannot be
-    #: split into a record per shelf, so its one row moves to the shelf it was
-    #: found on and remembers this one. Closing the count moves the record
-    #: there, and the report shows the shortage here beside the surplus there.
-    #: Empty on every row counted where its record stands.
+    #: Where the row's record stands, when the row was counted somewhere else;
+    #: empty otherwise. A unit that owns its identity (a serial number, or no
+    #: product card) cannot be split into a record per shelf, so its one row
+    #: moves and remembers this shelf. Closing the count moves the record.
     expected_location_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('storage_locations.id', ondelete='SET NULL'), nullable=True
     )
     location_in_storage: Mapped[str | None] = mapped_column(
         String(255)
     )  # the shelf's code or path, as the counter reads it
-    #: The names the API gives these two columns: the shelf a client meets
-    #: is a location, and the code read off it its shelf location, as on a
-    #: record.
+    #: The names the API gives these two columns.
     location_id: Mapped[uuid.UUID | None] = synonym('storage_location_id')
     shelf_location: Mapped[str | None] = synonym('location_in_storage')
-    notes: Mapped[str | None] = mapped_column(Text)  # item notes
+    notes: Mapped[str | None] = mapped_column(Text)
 
     recount_requested: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False
@@ -292,18 +261,9 @@ class StockTakeItem(Base):
 class StockTakeCount(Base):
     """One pass of counting over one row.
 
-    A recount does not overwrite the first number. Two people walking the
-    same shelf and arriving at the same figure is what makes a correction
-    believable, and a disagreement between them is information of its own —
-    somebody counted under pressure, or two people read a different shelf.
-    Overwritten, both facts are gone and the row says only what the last
-    person thought.
-
-    A pass per row rather than two columns, because that is what the systems
-    our users arrive from do: SAP raises a fresh physical inventory document
-    for a recount and keeps the original, Dynamics hangs many recordings off
-    one inventory order and compares them. A third pass is a real thing that
-    happens when the first two disagree.
+    A recount adds a pass and keeps the first number: two passes that agree make
+    a correction believable, and a disagreement is information of its own. A
+    row per pass, not two columns, because a disagreement can need a third.
     """
 
     __tablename__ = 'stock_take_counts'
@@ -330,13 +290,9 @@ class StockTakeCount(Base):
 
 
 class StockTakeClosedLocation(Base):
-    """A shelf the counter closed: done with it, whatever it held.
+    """A shelf the counter closed, which counts its uncounted rows as zero.
 
-    Closing counts every row of the shelf nobody counted as none, so a shelf
-    whose goods are gone is one statement and not a zero typed per row. A
-    shelf found empty leaves this row as the trace that somebody looked —
-    a count result as much as any number. Rows on a shelf nobody closed are
-    left waiting, as they always were.
+    For a shelf found empty, this row is the only trace that somebody looked.
     """
 
     __tablename__ = 'stock_take_closed_locations'
@@ -356,8 +312,7 @@ class StockTakeClosedLocation(Base):
     storage_location_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('storage_locations.id', ondelete='SET NULL'), nullable=True
     )
-    #: The name the API and the contract DTOs give this column: a client
-    #: meets a location, the table keeps its storage_location spelling.
+    #: The name the API and the contract DTOs give this column.
     location_id: Mapped[uuid.UUID | None] = synonym('storage_location_id')
     #: The shelf's path when it was closed: the report outlives the tree.
     path: Mapped[str] = mapped_column(Text, nullable=False)
@@ -405,8 +360,8 @@ class CycleCountSchedule(Base):
         index=True,
     )
     name: Mapped[str] = mapped_column(String(255))
-    # The module's enum rule (see backend/AGENTS.md): the column is text with
-    # a CHECK over the StrEnum VALUES — never a native PostgreSQL enum type.
+    # Text with a CHECK over the StrEnum values, never a native PostgreSQL enum
+    # (backend/AGENTS.md).
     frequency: Mapped[CycleCountFrequency] = mapped_column(
         Enum(
             CycleCountFrequency,
