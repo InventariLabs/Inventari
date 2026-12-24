@@ -38,6 +38,15 @@ vi.mock("@/modules/warehouse/hooks/useDocumentScanSession", () => ({
   useDocumentScanSession: vi.fn(),
 }));
 
+/** The step reads only these fields of the picking session's query. */
+function mockSession(data: object | null | undefined, isError = false) {
+  vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
+    data,
+    isPending: false,
+    isError,
+  } as unknown as ReturnType<typeof scanSessionHooks.useDocumentScanSession>);
+}
+
 const BASE = "/api/v1/warehouse/documents/doc-1";
 
 /** A picked dispatch: 4 of 4 bolts and 2 of 3 nuts came off the shelf. */
@@ -282,10 +291,7 @@ describe("DocumentPackingStep", () => {
 
   beforeEach(() => {
     downloadBlob.mockClear();
-    vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
-      data: null,
-      isPending: false,
-    } as unknown as ReturnType<typeof scanSessionHooks.useDocumentScanSession>);
+    mockSession(null);
   });
 
   describe("is offered only between picking and completion", () => {
@@ -314,12 +320,7 @@ describe("DocumentPackingStep", () => {
     it("not while a picking session is still open over it", () => {
       packingServer();
       const getPacking = vi.spyOn(packingApi, "get");
-      vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
-        data: { kind: "picking", id: "s1", status: "active" },
-        isPending: false,
-      } as unknown as ReturnType<
-        typeof scanSessionHooks.useDocumentScanSession
-      >);
+      mockSession({ kind: "picking", id: "s1", status: "active" });
       renderStep();
       expect(screen.queryByText("Packing")).not.toBeInTheDocument();
       // Not the absence of a query still in flight: the packing view is
@@ -331,12 +332,7 @@ describe("DocumentPackingStep", () => {
 
     it("once the picking session over it has finished", async () => {
       packingServer();
-      vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
-        data: { kind: "picking", id: "s1", status: "finished" },
-        isPending: false,
-      } as unknown as ReturnType<
-        typeof scanSessionHooks.useDocumentScanSession
-      >);
+      mockSession({ kind: "picking", id: "s1", status: "finished" });
       renderStep();
       expect(await screen.findByText("Packing")).toBeInTheDocument();
     });
@@ -723,13 +719,7 @@ describe("DocumentPackingStep", () => {
     "keeps completing out of a phone's bar while %s",
     async (_, data, isError) => {
       mockPhoneViewport();
-      vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
-        data,
-        isPending: false,
-        isError,
-      } as unknown as ReturnType<
-        typeof scanSessionHooks.useDocumentScanSession
-      >);
+      mockSession(data, isError);
       packingServer();
       renderStep();
 
