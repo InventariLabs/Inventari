@@ -36,7 +36,7 @@ function PageHeaderHost() {
 // The quick actions are gated on these: writing asks `items:write`, and
 // deleting asks the narrower `items:delete` the endpoint checks.
 beforeEach(() => {
-  signInWith(["items:read", "items:write", "items:delete"]);
+  signInWith(["items:read", "items:write", "items:delete", "locations:read"]);
 });
 
 afterEach(() => signOut());

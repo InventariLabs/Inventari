@@ -321,6 +321,31 @@ describe("ItemsPage — the phone's actions sheet", () => {
   });
 });
 
+describe("ItemsPage — a card's menu and the list of locations", () => {
+  beforeEach(() => desktop(false));
+  afterEach(signOut);
+
+  it.each([
+    { keys: [], moves: 0 },
+    { keys: ["locations:read"], moves: 1 },
+  ])("offers Move $moves time(s) to a writer holding $keys", async (role) => {
+    signInWith(["items:read", "items:write", ...role.keys]);
+    const user = userEvent.setup();
+    renderWithHeader();
+
+    await user.click(
+      (
+        await screen.findAllByRole("button", { name: /^Product actions: / })
+      )[0]!,
+    );
+    const menu = within(await screen.findByRole("dialog"));
+    expect(menu.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(menu.queryAllByRole("button", { name: "Move" })).toHaveLength(
+      role.moves,
+    );
+  });
+});
+
 /** The settings lead here with `?import=1`, and the import asks to write only. */
 describe("ItemsPage — a role that adds products without reading them", () => {
   beforeEach(() => {

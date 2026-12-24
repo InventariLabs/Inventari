@@ -39,16 +39,24 @@ export function useCanManage(moduleName: string): boolean {
 }
 
 /**
- * True when the account may add a product. A product is filed in a location,
- * so the write alone is not enough: the form also needs one of the keys that
- * open the list of locations (`GET /locations`).
+ * True when the account holds one of the keys that open the list of locations
+ * (`GET /locations`). Without one a location field has nothing to offer.
  */
-export function useCanAddProduct(): boolean {
-  const canWrite = useCanWrite("items");
+export function useCanReadLocations(): boolean {
   const readsLocations = useHasPermission("locations:read");
   const readsWarehouse = useHasPermission("warehouse:read");
   const readsEquipment = useHasPermission("equipment:read");
-  return canWrite && (readsLocations || readsWarehouse || readsEquipment);
+  return readsLocations || readsWarehouse || readsEquipment;
+}
+
+/**
+ * True when the account may add a product. A product is filed in a location,
+ * so the write alone is not enough: the form also needs the list of locations.
+ */
+export function useCanAddProduct(): boolean {
+  const canWrite = useCanWrite("items");
+  const readsLocations = useCanReadLocations();
+  return canWrite && readsLocations;
 }
 
 /**

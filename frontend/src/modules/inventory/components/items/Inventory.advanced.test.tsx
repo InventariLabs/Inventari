@@ -6,12 +6,13 @@ import {
   type RenderOptions,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import ItemMobileCard from "./ItemMobileCard";
 import ItemTable from "./ItemTable";
 import BulkEditModal from "./BulkEditModal";
 import type { CategoryDTO, Item, StorageLocation } from "@/types";
 import { makeStorageSummary } from "@/test/factories/storage";
+import { signInWith, signOut } from "@/test/auth";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { buildCategory } from "@/test/factories/category";
@@ -251,9 +252,12 @@ describe("BulkEditModal", () => {
   const onClose = vi.fn();
   const onSuccess = vi.fn();
 
+  afterEach(signOut);
+
   beforeEach(() => {
     onClose.mockClear();
     onSuccess.mockClear();
+    signInWith(["items:read", "items:write", "locations:read"]);
     inventoryValue.shown = true;
   });
 

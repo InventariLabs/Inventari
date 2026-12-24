@@ -2,7 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CircleMinus, Move, Package, RotateCcw, Trash2 } from "lucide-react";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import { useCanReadLocations, useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useStockExit } from "./useStockExit";
 import { useBringBackItem } from "./useBringBackItem";
@@ -75,6 +75,7 @@ export function useItemQuickActions(
   // record, switched on or not. An asset's one key asks for it itself.
   const { t } = useTranslation(["labels", "common", "items"]);
   const canWrite = useCanWrite("items");
+  const canReadLocations = useCanReadLocations();
   const canDelete = useHasPermission("items:delete");
   const isEquipmentItem = isEquipmentRecord(item);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
@@ -173,7 +174,8 @@ export function useItemQuickActions(
               onClick: () => addOne(item.id, onDone),
               isLoading: isAdding,
             },
-          {
+          // A move is a choice of location.
+          canReadLocations && {
             id: "move",
             label: t("items:quickActions.move"),
             icon: Move,

@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { render } from "@/test/utils";
+import { signInWith, signOut } from "@/test/auth";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import BulkEditModal from "./BulkEditModal";
 import { buildCategory } from "@/test/factories/category";
@@ -97,8 +98,11 @@ function lastOptions(): MutateOptions {
  * that still sends a request writes nothing and says it did.
  */
 describe("BulkEditModal — what the apply sends", () => {
+  afterEach(() => signOut());
+
   beforeEach(() => {
     vi.clearAllMocks();
+    signInWith(["items:read", "items:write", "locations:read"]);
     inventoryValue.shown = true;
     places.clear();
     vi.mocked(useScopedCategories).mockReturnValue({
@@ -120,6 +124,16 @@ describe("BulkEditModal — what the apply sends", () => {
     );
     return { onClose, onSuccess };
   }
+
+  it("offers no location to a role that cannot read locations", () => {
+    signInWith(["items:read", "items:write"]);
+    open();
+
+    expect(
+      screen.queryByRole("checkbox", { name: /Location/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /Brand/ })).toBeInTheDocument();
+  });
 
   it("offers no apply until a field is ticked", async () => {
     const user = userEvent.setup();

@@ -225,6 +225,119 @@ These are found and not fixed in this release.
   nor its completion takes a record below it, and confirming says what is left
   waiting. With purchase orders on, one step writes a draft purchase order for
   a short line, to the supplier with the best price, and promises the line from
+- The settings no longer offer *Export* to a role that may not read products,
+  nor a search over a member list the role may not see.
+- A role that may add products but not see locations is no longer offered *Add
+  product*, whose form it could not save. Opened by its address, or from a
+  scanned code, the form names the missing permission. The same goes for adding
+  equipment and for receiving, issuing and moving goods. A new recipe asks for
+  the rights to write and manage recipes; a role that may not read them returns
+  to the screen it came from after saving.
+- A role that may change products but not see locations is no longer offered
+  *Move* on a product, or a new location in the bulk edit: both led to a
+  location field with nothing to choose from.
+- A print template whose document type the module does not know no longer
+  shows the stored code, such as "DEFAULT", under its name. It reads "Unknown
+  document type", the editor offers it under those words, and renaming such an
+  equipment template saves instead of being refused.
+- The stock reconciliation page says when it was last checked instead of
+  "just now", counts plain differences instead of "product-location pairs",
+  and says under the table that its total mixes units.
+- The product search on *Sales prices* looks like the other searches, with a
+  magnifier and its name inside the box instead of a label above it. In
+  Polish, the choice to dispatch from the warehouse's default place reads
+  “Domyślne miejsce magazynu”.
+- The line above a list that leaves module records out says they belong to
+  modules and that showing them is turned off, without naming a setting the
+  reader may never have opened. The Grocy import says where the file is in two
+  sentences, without Docker paths; the user guide keeps those.
+- The places on the inventory overview and the location lists count a change
+  at once: a product added, deleted or restored, or stock received. They could
+  keep the earlier number, and say "In order" for an emptied place, until a
+  reload.
+- The stock take in the demo data no longer counts fewer than nothing: a shelf
+  holding one of a product could be shown as counted at -1.
+- Long names, amounts and labels stay whole on narrow screens. The value tiles
+  on Equipment and in the sales report move to the next row before an amount
+  loses its currency, *Safety stock* in the reorder rules and the MCP Server
+  address no longer break inside a word, and a production ingredient that is
+  short says so across the card. A long shopping list or place name wraps
+  inside its card or window, and a place's name stops at 100 characters while
+  you type it. The roles list shows every area a role works with.
+- On a phone, a place opens on its contents. *Add location inside* stays a
+  button, and adding a product, the label and moving the place are in the menu
+  beside it. Ingredients without a product are a list of cards, each with the
+  recipe's name and a **Link to product** button in words.
+- The sales order list has the search field and status filter of the other
+  lists, and the privacy notice reads in a wide column of its own instead of a
+  narrow one beside a picture.
+- For a module: `@/module-sdk` exports `ListControlBar`, the bar with a list's
+  search and filters.
+- Statistics no longer says the stock looks good while a product is running
+  low. With no other alert, *Analytics* names how many products are low on
+  stock and links to them.
+- The inventory overview says "No products" when there are none, where it
+  showed a green "All under control", and a place that holds nothing says the
+  same instead of "In order". A module that draws `AttentionCard` can ask for
+  this line without the green check with `quiet.neutral`.
+- The settings page of a module that is not enabled says so and links to the
+  Modules page, where it can be enabled. It said the module had no settings.
+  An address with an unknown module is titled "Module settings", not with the
+  word from the address.
+- The question before showing only one module gives its reasons in the reader's
+  language and with the names the app shows, such as "The “Order link” module
+  does not work without “Sales”." It listed English sentences with technical
+  names. The focus preview in the API returns the same as `cascade_reasons`,
+  which maps such a module to the one it requires.
+- The audit log says in words what happened to rental kits, service blocks and
+  buffer rules. A kit lists its equipment by name where it printed raw data, a
+  rule is titled by its model or category where it showed part of an
+  identifier, and an edit shows the old value beside the new one. Saving
+  without a change no longer adds an entry. Entries already in the log keep
+  what was written; a category or a place they hold only the identifier of is
+  now shown by its name.
+- A greyed-out button says what it waits for. Adding a product, saving a
+  location, finishing a batch and renaming a recipe tag name the field still
+  to fill in, or ask for a quantity greater than zero. A product form marks an
+  emptied name and a negative quantity at the field while you type. An asset's
+  page prints why Retire and Archive are unavailable on a wide screen too, not
+  only on a phone.
+- *Codes and labels* no longer says there are no locations above a list that
+  shows one. A top-level location with nothing inside is named, with why the
+  template gives it no number. A shelf with nothing inside, which can take a
+  number, gets *Renumber by template* instead of that message.
+- Inviting an address that already has an unused invitation renews that
+  invitation instead of adding a second one beside it. The link stays the same,
+  the role is the one chosen last, and the seven days start again.
+- Counts of stock are named the same way on every screen that shows them. The
+  products list, the places, the search and the notice about hidden rows say
+  "position" instead of "record", and the products list explains the two
+  numbers it shows: "161 positions · 78 different products". A place names its
+  positions beside its products when the two differ, so its header agrees with
+  the number in the tree. The product import, its refusals and the exported
+  workbook say "position" too, and the workbook's column with the identifier is
+  headed "Position ID". In French and Spanish the line under the products
+  list no longer calls its positions products.
+- A shipment picked together with others in one session counts only its own
+  lines in the notice about the open picking. It counted the lines of the whole
+  session, so a one-line shipment read "0/2". Skipped and short lines of the
+  other shipments no longer show up on it either, and discarding the scans now
+  says that the other documents lose theirs.
+- On a phone, a row of status filters or tabs that does not fit shows an arrow
+  at the edge, and a tap on it brings the rest into view. The last options were
+  cut off there and looked missing. The filter button beside the row stays in
+  place, and the Statistics tabs keep to one line, level with the settings gear.
+- On a phone, the line above the list of labels says "Select all" beside its
+  checkbox, where it said only "labels".
+- The exported item sheet heads the column of an opened package **Opened**, in
+  the reader's language, as the screens name it. It was headed "Custom:
+  opened", as if it were a field a person had added.
+- Undo no longer says a document was already reversed when a return or a
+  correction that is not posted yet holds what is left of it. It names that
+  document and says what to do with it, and no longer offers “Correct”, which
+  had nothing to take off.
+- The unit price box on *Receive goods* is wider, so an amount such as
+  4200000.00 is no longer cut off behind the currency and unit written inside
   it.
 - A new customer can be added where one is picked: on a new sales order, on a
   customer's prices and in the order link dialog, for an account that may add
