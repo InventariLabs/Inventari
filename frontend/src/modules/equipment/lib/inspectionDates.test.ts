@@ -3,10 +3,10 @@ import { addMonths, costShares, recordKey } from "./inspectionDates";
 
 describe("inspection dates and shares", () => {
   it("counts months on, holding to the end of a shorter month", () => {
-    expect(addMonths("2026-03-15", 12)).toBe("2027-03-15");
-    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
-    expect(addMonths("2028-02-29", 12)).toBe("2029-02-28");
-    expect(addMonths("2026-11-30", 3)).toBe("2027-02-28");
+    expect(addMonths("2025-03-15", 12)).toBe("2026-03-15");
+    expect(addMonths("2025-01-31", 1)).toBe("2025-02-28");
+    expect(addMonths("2024-02-29", 12)).toBe("2025-02-28");
+    expect(addMonths("2025-11-30", 3)).toBe("2026-02-28");
   });
 
   it("splits a visit's cost into shares that add up to it", () => {

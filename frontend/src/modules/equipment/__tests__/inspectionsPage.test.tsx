@@ -29,6 +29,7 @@ function term(id: string, over: Record<string, unknown> = {}) {
     plan_name: "Boiler service",
     plan_category_id: "cat-1",
     plan_category_name: "Heating",
+    plan_category_code: null,
     interval_months: 12,
     usual_performer: "Ace Heating",
     item_id: id,

@@ -45,7 +45,7 @@ function TermTable({
 
   return (
     <Card className="overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <Table caption={t("inspections.title")} className="min-w-[760px]">
           <thead>
             <tr>

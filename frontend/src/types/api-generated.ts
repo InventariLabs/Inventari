@@ -20354,6 +20354,8 @@ export interface components {
             category_id: string | null;
             /** Category Name */
             category_name: string | null;
+            /** Category Code */
+            category_code: string | null;
             /** Item Id */
             item_id: string | null;
             /** Item Name */
@@ -20400,6 +20402,8 @@ export interface components {
             plan_category_id: string | null;
             /** Plan Category Name */
             plan_category_name: string | null;
+            /** Plan Category Code */
+            plan_category_code: string | null;
             /** Interval Months */
             interval_months: number;
             /** Usual Performer */

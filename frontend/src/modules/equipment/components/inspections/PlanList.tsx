@@ -7,8 +7,8 @@ import { Table, Th } from "@/module-sdk";
 import { TableOrCards } from "@/module-sdk";
 import { formatDate } from "@/utils/helpers";
 import type { InspectionPlan } from "@/modules/equipment/api/equipment_inspections";
+import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
 import { DueBadge } from "./DueBadge";
-import { usePlanCategory } from "./usePlanCategory";
 
 interface PlanListProps {
   plans: readonly InspectionPlan[];
@@ -19,7 +19,6 @@ interface PlanListProps {
 /** What the plan covers: a category and how many assets, or one asset. */
 function AppliesTo({ plan }: { plan: InspectionPlan }) {
   const { t } = useTranslation("equipment");
-  const categoryLabel = usePlanCategory();
   const Icon = plan.category_id ? Tag : Monitor;
   return (
     <span className="flex min-w-0 items-start gap-2">
@@ -28,7 +27,10 @@ function AppliesTo({ plan }: { plan: InspectionPlan }) {
         {plan.category_id ? (
           <>
             {t("inspections.applies_category", {
-              name: categoryLabel(plan.category_id, plan.category_name),
+              name: getCategoryLabel(t, {
+                code: plan.category_code,
+                name: plan.category_name ?? "",
+              }),
             })}
             <span className="text-on-muted">
               {" · "}
@@ -66,11 +68,16 @@ function NextDue({ plan }: { plan: InspectionPlan }) {
   );
 }
 
+function Reminder({ plan: { reminder_days: days } }: { plan: InspectionPlan }) {
+  const { t } = useTranslation("equipment");
+  return <>{t("inspections.days_before", { count: days })}</>;
+}
+
 function PlanTable({ plans, canWrite, onEdit }: PlanListProps) {
   const { t } = useTranslation(["equipment", "common"]);
   return (
     <Card className="overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <Table caption={t("inspections.plans_tab")} className="min-w-[860px]">
           <thead>
             <tr>
@@ -105,7 +112,7 @@ function PlanTable({ plans, canWrite, onEdit }: PlanListProps) {
                   })}
                 </td>
                 <td className="px-4 py-2 text-on-secondary">
-                  {t("inspections.days_before", { count: plan.reminder_days })}
+                  <Reminder plan={plan} />
                 </td>
                 <td className="px-4 py-2 text-on-secondary">
                   {plan.usual_performer ?? "—"}

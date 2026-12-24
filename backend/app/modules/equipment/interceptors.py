@@ -43,16 +43,17 @@ def _incoming_status(changes: Mapping[str, object]) -> str | None:
     return str(value) if value else None
 
 
-def _with_status(changes: dict[str, Any], status: str) -> dict[str, Any]:
+def _with_status(changes: Mapping[str, object], status: str) -> dict[str, object]:
     """*changes* writing *status*, whatever else they write."""
     key = 'metadata' if 'metadata' in changes else 'meta_data'
-    meta_data = dict(changes.get(key) or {})
+    incoming = changes.get(key)
+    meta_data = incoming if isinstance(incoming, dict) else {}
     namespace = meta_data.get('equipment')
-    meta_data['equipment'] = {
+    equipment_ns = {
         **(namespace if isinstance(namespace, dict) else {}),
         'equipment_status': status,
     }
-    return {**changes, key: meta_data}
+    return {**changes, key: {**meta_data, 'equipment': equipment_ns}}
 
 
 def _refusal(key: str) -> InterceptorError:

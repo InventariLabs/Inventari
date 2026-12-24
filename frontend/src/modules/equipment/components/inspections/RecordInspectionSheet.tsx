@@ -92,10 +92,7 @@ function Refused({
     return term ? `${term.item_name} · ${term.plan_name}` : error.item_id;
   };
   return (
-    <div
-      role="alert"
-      className="rounded-xl bg-red-50 px-4 py-3 dark:bg-red-900/20"
-    >
+    <div role="alert" className="rounded-xl bg-red-50 px-4 py-3">
       <p className="text-sm font-semibold text-on-danger">
         {t("list.bulk_done", { count: saved })},{" "}
         {t("list.bulk_failed", { count: errors.length })}
@@ -241,8 +238,7 @@ export function RecordInspectionSheet({
               {
                 id: "FAILED",
                 label: t("inspections.failed"),
-                selectedClassName:
-                  "border-red-500 bg-red-50 text-on-danger dark:bg-red-900/30",
+                selectedClassName: "border-current bg-red-50 text-on-danger",
               },
             ]}
           />

@@ -47,7 +47,7 @@ const VARIANT_DOT: Record<
   success: "bg-success-500",
   info: "bg-blue-500",
   warning: "bg-amber-500",
-  danger: "bg-red-500",
+  danger: "bg-current text-on-danger",
   secondary: "bg-gray-400",
 };
 

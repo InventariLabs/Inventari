@@ -70357,6 +70357,17 @@
             ],
             "title": "Category Name"
           },
+          "category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Code"
+          },
           "item_id": {
             "anyOf": [
               {
@@ -70453,6 +70464,7 @@
           "name",
           "category_id",
           "category_name",
+          "category_code",
           "item_id",
           "item_name",
           "item_serial_number",
@@ -70521,6 +70533,17 @@
               }
             ],
             "title": "Plan Category Name"
+          },
+          "plan_category_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Category Code"
           },
           "interval_months": {
             "type": "integer",
@@ -70611,6 +70634,7 @@
           "plan_name",
           "plan_category_id",
           "plan_category_name",
+          "plan_category_code",
           "interval_months",
           "usual_performer",
           "item_id",

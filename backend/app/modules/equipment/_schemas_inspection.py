@@ -30,6 +30,7 @@ class InspectionPlanRow(BaseModel):
     name: str
     category_id: UUID | None
     category_name: str | None
+    category_code: str | None
     item_id: UUID | None
     item_name: str | None
     item_serial_number: str | None
@@ -50,6 +51,7 @@ class InspectionTerm(BaseModel):
     #: The category a category plan covers; null for a plan of one asset.
     plan_category_id: UUID | None
     plan_category_name: str | None
+    plan_category_code: str | None
     interval_months: int
     usual_performer: str | None
     item_id: UUID

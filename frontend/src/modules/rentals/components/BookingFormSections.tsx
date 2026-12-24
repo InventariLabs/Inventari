@@ -625,22 +625,6 @@ function LinePicker({
   );
 }
 
-/** Holds the register's own status puts on a unit: what each says and opens. */
-const REGISTER_HOLDS: Partial<
-  Record<string, { text: string; open: string; openNamed: string }>
-> = {
-  maintenance: {
-    text: "form.inMaintenance",
-    open: "form.openRepair",
-    openNamed: "form.openRepairNamed",
-  },
-  out_of_use: {
-    text: "form.outOfUse",
-    open: "form.openInspections",
-    openNamed: "form.openInspectionsNamed",
-  },
-};
-
 function LineConflict({
   line,
   check,
@@ -682,10 +666,18 @@ function LineConflict({
           .slice(0, 6)
           .map((conflict, conflictIndex) => {
             let text: string;
-            const held = REGISTER_HOLDS[conflict.kind];
-            if (held) {
-              // A hold nobody gave an end: there is no date to name.
-              text = t(held.text);
+            const outOfUse = conflict.kind === "out_of_use";
+            // What the register's own status holds, nobody gave an end: there
+            // is no date to name.
+            const heldByStatus = outOfUse || conflict.kind === "maintenance";
+            const unitName = conflict.item_name
+              ? units.label(conflict.item_id ?? "", {
+                  name: conflict.item_name,
+                  serial_number: conflict.item_serial_number,
+                })
+              : null;
+            if (heldByStatus) {
+              text = outOfUse ? t("form.outOfUse") : t("form.inMaintenance");
             } else if (conflict.kind === "block") {
               text = t("form.blocked", {
                 reason: conflict.reason ?? conflict.label,
@@ -715,29 +707,27 @@ function LineConflict({
             }
             return (
               <li key={`${conflict.kind}-${conflictIndex}`}>
-                {conflict.item_name
-                  ? `${units.label(conflict.item_id ?? "", {
-                      name: conflict.item_name,
-                      serial_number: conflict.item_serial_number,
-                    })}: `
-                  : ""}
+                {unitName ? `${unitName}: ` : ""}
                 {text}
-                {held && conflict.item_id ? (
+                {heldByStatus && conflict.item_id ? (
                   <>
                     {" "}
                     <Link
                       to={`/equipment/${conflict.item_id}?tab=maintenance`}
-                      aria-label={t(held.openNamed, {
-                        name: conflict.item_name
-                          ? units.label(conflict.item_id, {
-                              name: conflict.item_name,
-                              serial_number: conflict.item_serial_number,
+                      aria-label={
+                        outOfUse
+                          ? t("form.openInspectionsNamed", {
+                              name: unitName ?? conflict.label,
                             })
-                          : conflict.label,
-                      })}
+                          : t("form.openRepairNamed", {
+                              name: unitName ?? conflict.label,
+                            })
+                      }
                       className="font-medium underline underline-offset-2"
                     >
-                      {t(held.open)}
+                      {outOfUse
+                        ? t("form.openInspections")
+                        : t("form.openRepair")}
                     </Link>
                   </>
                 ) : null}

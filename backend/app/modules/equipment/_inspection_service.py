@@ -1,7 +1,7 @@
 """Inspection plans, the due list and the recording of inspections."""
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import AuditAction, AuditTargetType
+from app.core.contracts import AuditAction, AuditTargetType, CategoryDTO
 from app.core.db_utils import acquire_advisory_lock, get_org_owned_or_404_async
 from app.core.exceptions import NotFoundException, ServiceRejectionError
 from app.core.interceptors import InterceptorError
@@ -50,30 +50,31 @@ class UploadedPaper:
     content_type: str
 
 
-async def _category_names(
-    db: AsyncSession, org_id: UUID, category_ids: set[UUID]
-) -> dict[UUID, str]:
-    names: dict[UUID, str] = {}
-    for category_id in category_ids:
+async def _plan_categories(
+    db: AsyncSession, org_id: UUID, plans: Iterable[EquipmentInspectionPlan]
+) -> dict[UUID, CategoryDTO]:
+    """The categories the plans cover, by id."""
+    found: dict[UUID, CategoryDTO] = {}
+    for category_id in {p.category_id for p in plans if p.category_id}:
         category = await core_api.categories.get_by_id_async(db, org_id, category_id)
         if category is not None:
-            names[category_id] = category.name
-    return names
+            found[category_id] = category
+    return found
 
 
 def _term_schema(
-    term: Term, today: date, category_names: dict[UUID, str]
+    term: Term, today: date, categories: dict[UUID, CategoryDTO]
 ) -> InspectionTerm:
     item, plan, holder = term.item, term.plan, term.holder
     place = holder if holder is not None and holder.kind == PLACE else None
     home = item.storage_location
+    category = categories.get(plan.category_id) if plan.category_id else None
     return InspectionTerm(
         plan_id=plan.id,
         plan_name=plan.name,
         plan_category_id=plan.category_id,
-        plan_category_name=(
-            category_names.get(plan.category_id) if plan.category_id else None
-        ),
+        plan_category_name=category.name if category else None,
+        plan_category_code=category.code if category else None,
         interval_months=plan.interval_months,
         usual_performer=plan.usual_performer,
         item_id=item.id,
@@ -122,11 +123,9 @@ async def list_terms_async(
     if bucket is not None:
         terms = [t for t in terms if bucket_of(t, today) == bucket]
     page = terms[offset : offset + limit]
-    names = await _category_names(
-        db, org_id, {t.plan.category_id for t in page if t.plan.category_id}
-    )
+    categories = await _plan_categories(db, org_id, (t.plan for t in page))
     return InspectionTermPage(
-        items=[_term_schema(t, today, names) for t in page],
+        items=[_term_schema(t, today, categories) for t in page],
         total=len(terms),
         limit=limit,
         offset=offset,
@@ -143,13 +142,12 @@ async def _plan_rows(
     by_plan: dict[UUID, list[Term]] = {}
     for term in terms:
         by_plan.setdefault(term.plan.id, []).append(term)
-    names = await _category_names(
-        db, org_id, {p.category_id for p in plans if p.category_id}
-    )
+    categories = await _plan_categories(db, org_id, plans)
     rows: list[InspectionPlanRow] = []
     for plan in plans:
         # ``load_terms_async`` sorts soonest first.
         mine = by_plan.get(plan.id, [])
+        category = categories.get(plan.category_id) if plan.category_id else None
         item = (
             await get_asset_async(db, org_id, plan.item_id, include_archived=True)
             if plan.item_id
@@ -160,9 +158,8 @@ async def _plan_rows(
                 id=plan.id,
                 name=plan.name,
                 category_id=plan.category_id,
-                category_name=(
-                    names.get(plan.category_id) if plan.category_id else None
-                ),
+                category_name=category.name if category else None,
+                category_code=category.code if category else None,
                 item_id=plan.item_id,
                 item_name=item.name if item else None,
                 item_serial_number=unit_identifiers(item)[0],

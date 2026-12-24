@@ -19,7 +19,7 @@ export function OutOfUse({
       {failed && (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900/50 dark:bg-red-900/20"
+          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3"
         >
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-on-danger" />
           <div className="min-w-0">

@@ -10,11 +10,11 @@ import { Table, TableOrCards, Th } from "@/module-sdk";
 import { formatDate } from "@/utils/helpers";
 import type { InspectionTerm } from "@/modules/equipment/api/equipment_inspections";
 import { useInspectionTerms } from "@/modules/equipment/hooks/useInspections";
+import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
 import { DueBadge } from "./DueBadge";
 import { InspectionPlanSheet } from "./InspectionPlanSheet";
 import { RecordInspectionSheet } from "./RecordInspectionSheet";
 import { termKey } from "./termKey";
-import { usePlanCategory } from "./usePlanCategory";
 
 interface AssetPlansProps {
   item: { id: string; name: string };
@@ -32,13 +32,15 @@ interface TermListProps {
 /** How often a plan comes round, and where the asset has it from. */
 function useRule() {
   const { t } = useTranslation("equipment");
-  const categoryName = usePlanCategory();
   return (term: InspectionTerm) =>
     [
       t("inspections.every_months", { count: term.interval_months }),
       term.plan_category_id
         ? t("inspections.from_category", {
-            name: categoryName(term.plan_category_id, term.plan_category_name),
+            name: getCategoryLabel(t, {
+              code: term.plan_category_code,
+              name: term.plan_category_name ?? "",
+            }),
           })
         : t("inspections.this_asset_only"),
     ].join(" · ");
@@ -49,7 +51,7 @@ function PlanTable({ terms, canWrite, onRecord }: TermListProps) {
   const rule = useRule();
   return (
     <Card className="overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <Table caption={t("inspections.asset_plans")} className="min-w-[640px]">
           <thead>
             <tr>

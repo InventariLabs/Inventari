@@ -36,7 +36,9 @@ const TERMS = [
     plan_id: "plan-1",
     plan_name: "Boiler service",
     plan_category_id: "cat-1",
-    plan_category_name: "Heating",
+    // The name on the screen comes from the code, not from the stored literal.
+    plan_category_name: "Stored name",
+    plan_category_code: "OTHER_EQUIPMENT",
     due_date: "2026-03-04",
     days_left: -3,
     failed: true,
@@ -47,8 +49,9 @@ const TERMS = [
     plan_name: "Flue check",
     plan_category_id: null,
     plan_category_name: null,
+    plan_category_code: null,
     interval_months: 6,
-    due_date: "2027-01-10",
+    due_date: "2026-09-23",
     days_left: 200,
     failed: false,
   },
@@ -162,7 +165,9 @@ describe("an asset's card — inspections", () => {
     renderCard();
 
     expect(
-      await screen.findByText("every 12 months · from category Heating"),
+      await screen.findByText(
+        "every 12 months · from category Other Equipment",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText("every 6 months · this asset only"),

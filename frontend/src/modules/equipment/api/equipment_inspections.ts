@@ -1,17 +1,16 @@
 import type { components } from "@/types/api-generated";
 import { api } from "@/lib/api/client";
 
-type Schemas = components["schemas"];
-
-export type InspectionTerm = Schemas["InspectionTerm"];
-export type InspectionTermPage = Schemas["InspectionTermPage"];
-export type InspectionPlan = Schemas["InspectionPlanRow"];
+export type InspectionTerm = components["schemas"]["InspectionTerm"];
+export type InspectionTermPage = components["schemas"]["InspectionTermPage"];
+export type InspectionPlan = components["schemas"]["InspectionPlanRow"];
 export type InspectionPlanPage =
-  Schemas["PaginatedResponse_InspectionPlanRow_"];
-export type InspectionPlanInput = Schemas["InspectionPlanInput"];
-export type InspectionRecordResult = Schemas["InspectionRecordResult"];
+  components["schemas"]["PaginatedResponse_InspectionPlanRow_"];
+export type InspectionPlanInput = components["schemas"]["InspectionPlanInput"];
+export type InspectionRecordResult =
+  components["schemas"]["InspectionRecordResult"];
 export type InspectionResult =
-  Schemas["Body_record_inspection_api_v1_equipment_inspections_records_post"]["result"];
+  components["schemas"]["Body_record_inspection_api_v1_equipment_inspections_records_post"]["result"];
 export type InspectionBucket = "overdue" | "soon" | "later";
 
 export interface InspectionTermQuery {

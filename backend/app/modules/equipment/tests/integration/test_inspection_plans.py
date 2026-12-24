@@ -152,6 +152,7 @@ class TestTerms:
         plan = _plan(client, eq_auth_headers, category_id=str(eq_category.id))
         assert plan['asset_count'] == 1
         assert plan['category_name'] == 'Laptop'
+        assert plan['category_code'] == eq_category.code is not None
 
         frozen_clock.shift(timedelta(minutes=1))
         later = _asset(
@@ -165,6 +166,7 @@ class TestTerms:
         # It did not exist on the first date, so it is not overdue since then.
         assert terms[str(later.id)]['due_date'] == str(date.today())
         assert terms[str(later.id)]['plan_category_name'] == 'Laptop'
+        assert terms[str(later.id)]['plan_category_code'] == eq_category.code
         assert terms[str(later.id)]['location_name'] == 'Server Room A'
 
     def test_the_chips_count_over_the_search_and_a_retired_asset_has_no_term(
