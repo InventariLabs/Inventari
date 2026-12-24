@@ -1690,6 +1690,7 @@
   },
   "scannerHint": "A barcode scanner can be used on this screen",
   "settingsSave": {
+    "region": "Save the changes on this page",
     "unsaved": "You have unsaved changes"
   },
   "productDefinition": {

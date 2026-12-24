@@ -541,7 +541,7 @@ export default function CookingMode({
       aria-modal="true"
       aria-label={recipeName}
       tabIndex={-1}
-      className="fixed inset-0 z-[var(--z-fullscreen)] bg-surface flex flex-col outline-none pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
+      className="fixed inset-0 z-[var(--z-fullscreen)] bg-surface flex flex-col outline-none pt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
     >
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface-card flex-shrink-0">

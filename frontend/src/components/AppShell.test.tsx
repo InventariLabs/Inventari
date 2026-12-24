@@ -953,10 +953,19 @@ describe("AppShell — the scanner takes the room left under the page title", ()
 
     const shellContent = container.querySelector("main > div:last-child");
     expect(shellContent?.className).toContain(
-      "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))]",
+      "lg:h-[calc(100dvh-var(--app-bar-height)-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))]",
     );
     expect(shellContent?.className).toContain("lg:flex");
     expect(shellContent?.className).toContain("lg:flex-col");
+  });
+
+  it("keeps the top bar's controls below a phone's status bar", () => {
+    const { container } = renderScanRoute();
+
+    expect(container.querySelector("header")).toHaveClass(
+      "h-[var(--app-bar-height)]",
+      "pt-[env(safe-area-inset-top,0px)]",
+    );
   });
 
   it("lets the module's content grow into what is left, without shrinking", () => {
@@ -974,9 +983,11 @@ describe("AppShell — the scanner takes the room left under the page title", ()
 
     const shellContent = container.querySelector("main > div:last-child");
     expect(shellContent?.className).toContain(
-      "md:min-h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom,0px))]",
+      "md:min-h-[calc(100dvh-var(--app-bar-height)-env(safe-area-inset-bottom,0px))]",
     );
-    expect(shellContent?.className).not.toContain("lg:h-[calc(100dvh-3.5rem");
+    expect(shellContent?.className).not.toContain(
+      "lg:h-[calc(100dvh-var(--app-bar-height)",
+    );
   });
 });
 

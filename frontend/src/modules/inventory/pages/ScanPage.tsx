@@ -464,7 +464,7 @@ export default function ScanPage() {
           module bar, so it belongs under that bar — the More sheet grows
           upward over the page area. At the app bar's layer it painted over the
           sheet and a tap on More looked like it did nothing. */}
-      <div className="fixed inset-x-0 top-14 bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] z-[calc(var(--z-module-nav)-1)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:flex-1 lg:min-h-0 overflow-hidden lg:rounded-2xl lg:shadow-lg">
+      <div className="fixed inset-x-0 top-[var(--app-bar-height)] bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] z-[calc(var(--z-module-nav)-1)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:flex-1 lg:min-h-0 overflow-hidden lg:rounded-2xl lg:shadow-lg">
         {/* No storages warning banner. The notices stand above the camera
             view, not over it: its full-screen states paint over anything laid
             on top of them. */}

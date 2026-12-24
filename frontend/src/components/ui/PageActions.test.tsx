@@ -136,6 +136,31 @@ describe("PageActions on a phone", () => {
     expect(within(menu).getByText("Pack")).toBeInTheDocument();
   });
 
+  it("keeps the focus on a step that moves from second to due", () => {
+    const scan = action("scan", "Scan", { role: "next" });
+    const page = (actions: PageAction[]) => (
+      <MemoryRouter>
+        <PageHeader
+          title="OUT/2026/010"
+          actions={<PageActions actions={actions} />}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(page([scan]));
+    const button = screen.getByRole("button", { name: "Scan" });
+    button.focus();
+
+    rerender(
+      page([
+        { ...scan, role: "second" },
+        action("finish", "Finish", { role: "next" }),
+      ]),
+    );
+
+    expect(screen.getByRole("button", { name: "Scan" })).toBe(button);
+    expect(button).toHaveFocus();
+  });
+
   it("leaves out what exists on a wide screen alone", () => {
     renderPage([
       action("pdf", "Download PDF"),
@@ -182,6 +207,33 @@ describe("ActionBar", () => {
     rerender(<ActionBar {...buttons} pinnedOnPhone={false} />);
     expect(bar()).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+  });
+
+  it("gives both buttons one height, whatever their words", () => {
+    mockPhoneViewport();
+    render(
+      <ActionBar
+        second={{ label: "Pack", onClick: vi.fn() }}
+        next={{ label: "Complete and post stock", onClick: vi.fn() }}
+      />,
+    );
+    // A minimum height would let the longer label grow its button.
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toHaveClass("h-12");
+      expect(button.className).not.toContain("min-h-");
+    }
+  });
+
+  it("is a named region from md up when it is given a name", () => {
+    render(
+      <ActionBar
+        label="Save the changes on this page"
+        next={{ label: "Save", onClick: vi.fn() }}
+      />,
+    );
+    expect(
+      screen.getByRole("region", { name: "Save the changes on this page" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps one button's element when it changes places in the bar", () => {

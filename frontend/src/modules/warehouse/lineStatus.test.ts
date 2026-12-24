@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getDocumentLineStatus } from "./lineStatus";
+import { getDocumentLineStatus, linesProgress } from "./lineStatus";
 
 describe("getDocumentLineStatus", () => {
   it("reads wire quantities numerically, not lexicographically", () => {
@@ -23,5 +23,33 @@ describe("getDocumentLineStatus", () => {
     } as unknown as Parameters<typeof getDocumentLineStatus>[0];
 
     expect(getDocumentLineStatus(line, "COMPLETED")).toBe("DONE");
+  });
+});
+
+describe("linesProgress", () => {
+  const t = ((key: string, options?: Record<string, unknown>) =>
+    `${key} ${JSON.stringify(options)}`) as unknown as Parameters<
+    typeof linesProgress
+  >[0];
+  const receipt = (...statuses: string[]) =>
+    ({
+      type: "IN",
+      status: "COMPLETED",
+      lines: statuses.map((line_status) => ({ line_status, quantity: "1" })),
+    }) as unknown as Parameters<typeof linesProgress>[1];
+
+  it("counts what was received while nothing has a discrepancy", () => {
+    expect(linesProgress(t, receipt("DONE", "PENDING"))).toBe(
+      'warehouse:detail.linesReceived {"count":1,"total":2}',
+    );
+  });
+
+  it("counts a line closed with a discrepancy as handled, not received", () => {
+    const progress = linesProgress(t, receipt("EXCEPTION", "EXCEPTION"));
+    expect(progress).toContain(
+      'executionSummaryLines {"handledLines":2,"totalLines":2}',
+    );
+    expect(progress).toContain('summaryExceptions {"count":2}');
+    expect(progress).not.toContain("linesReceived");
   });
 });

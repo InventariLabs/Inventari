@@ -1690,6 +1690,7 @@
   },
   "scannerHint": "Auf diesem Bildschirm können Sie einen Barcode-Scanner verwenden",
   "settingsSave": {
+    "region": "Änderungen auf dieser Seite speichern",
     "unsaved": "Sie haben ungespeicherte Änderungen"
   },
   "productDefinition": {

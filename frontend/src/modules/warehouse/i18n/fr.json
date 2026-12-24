@@ -1626,7 +1626,7 @@
     "answerSkipped": "Répondre aux lignes sautées",
     "nothingCountedTitle": "Rien n'a été réceptionné. Terminer la réception ?",
     "nothingCountedMessage": "Rien ne sera comptabilisé : chaque ligne devient un manquant. Les marchandises sans commande passent en reliquat ; une quantité commandée reste attendue sur sa commande.",
-    "complete": "Terminer et comptabiliser le stock",
+    "complete": "Terminer et comptabiliser",
     "leftOpen": "En pause — tout ce qui a été scanné est conservé. N'importe qui peut la poursuivre, ou terminer le document avec ce qui a été scanné.",
     "receivingOpen": "La réception de ce document est en cours, lignes reçues : {{done}}/{{total}}. Les scans sont conservés — reprenez-la.",
     "pickingOpen": "La préparation de ce document est en cours, lignes préparées : {{done}}/{{total}}. Les scans sont conservés — reprenez-la.",

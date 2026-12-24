@@ -275,7 +275,7 @@ describe("ScanPage", () => {
     );
     await screen.findByTestId("scan-instructions");
     const root = container.querySelector("div > div") as HTMLElement | null;
-    expect(root).toHaveClass("fixed", "top-14");
+    expect(root).toHaveClass("fixed", "top-[var(--app-bar-height)]");
     expect(root?.className).not.toContain("100dvh-7.5rem");
   });
 

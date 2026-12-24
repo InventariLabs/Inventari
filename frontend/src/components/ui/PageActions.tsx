@@ -95,6 +95,7 @@ function PhoneActions({ actions }: { actions: PageAction[] }) {
     (action) => ![next, second, create].includes(action),
   );
   const toBar = (action: PageAction): ActionBarButton => ({
+    id: action.id,
     label: action.label,
     onClick: () => run(action),
     disabled: action.disabled,

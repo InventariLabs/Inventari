@@ -362,7 +362,7 @@ export function FinishedScreen({
         aria-labelledby="cooking-finished-title"
         tabIndex={-1}
         className={cn(
-          "fixed inset-0 z-[var(--z-fullscreen)] bg-surface flex flex-col outline-none pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] animate-in fade-in duration-300 motion-reduce:animate-none",
+          "fixed inset-0 z-[var(--z-fullscreen)] bg-surface flex flex-col outline-none pt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] animate-in fade-in duration-300 motion-reduce:animate-none",
           puttingAway && "invisible",
         )}
       >

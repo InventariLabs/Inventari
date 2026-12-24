@@ -2368,9 +2368,9 @@ says what the release does rather than what changed since them.
   stays beside the title. Wider screens keep their buttons. For a module:
   `PageActions` and `ActionBar` in `@/module-sdk` give its screens the same
   header and bar, and `actions` still takes any element.
-- On an iPhone the bar at the bottom, sheets and the full-screen camera keep
-  clear of the home indicator, and of the notch when the phone is held
-  sideways.
+- On an iPhone the top bar, the bar at the bottom, sheets and full screens
+  such as the camera and cooking mode keep clear of the status bar, the notch
+  and the home indicator, also when the phone is held sideways.
 - On a phone every camera that scans into a screen now fills the screen, as the
   scanner of *Inventory* does, and closes back onto that screen with everything
   typed still there: receiving, picking, counting, stock takes, equipment and

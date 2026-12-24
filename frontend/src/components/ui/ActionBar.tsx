@@ -32,6 +32,8 @@ interface BarContent {
   second?: ActionBarButton;
   /** What stands over the buttons: a count, why the last press failed. */
   children?: ReactNode;
+  /** Names the bar as a landmark when it holds more than a page's actions. */
+  label?: string;
 }
 
 /** Keeps a root variable at the height of the box while it is on screen. */
@@ -70,14 +72,14 @@ function usePublishedHeight(
  * Drawn outside the page: an ancestor with a transform would otherwise become
  * the box it is fixed to.
  */
-export function PhoneActionBar({ next, second, children }: BarContent) {
+export function PhoneActionBar({ next, second, children, label }: BarContent) {
   const { t } = useTranslation("common");
   const row = useRef<HTMLDivElement>(null);
   usePublishedHeight(row, "--mobile-nav-height", 0);
   return createPortal(
     <div
       role="region"
-      aria-label={t("actions.title")}
+      aria-label={label ?? t("actions.title")}
       data-testid="action-bar"
       className="fixed inset-x-0 bottom-0 z-[var(--z-module-nav)] border-t border-border bg-surface-card pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] print:hidden"
     >
@@ -107,8 +109,8 @@ function BarButton({
       type="button"
       variant={variant}
       size="content"
-      // Two lines of a long label fit; only a third makes the bar taller.
-      className="min-h-12 min-w-0 flex-1 px-2 py-1 leading-tight"
+      // One height whatever the words: two lines of a long label fit in it.
+      className="h-12 min-w-0 flex-1 px-2 leading-tight"
       disabled={button.disabled}
       isLoading={button.isLoading}
       onClick={button.onClick}
@@ -137,6 +139,7 @@ export function ActionBar({
   next,
   second,
   children,
+  label,
   pinnedOnPhone = true,
   inline = false,
   className,
@@ -152,7 +155,7 @@ export function ActionBar({
 
   if (pinned) {
     return (
-      <PhoneActionBar next={next} second={second}>
+      <PhoneActionBar next={next} second={second} label={label}>
         {children}
       </PhoneActionBar>
     );
@@ -181,6 +184,8 @@ export function ActionBar({
     <Card
       ref={card}
       data-testid="action-bar"
+      role={label ? "region" : undefined}
+      aria-label={label}
       className={cn(
         "flex flex-wrap items-center gap-3 p-4 shadow-lg",
         floats && "sticky bottom-2 z-[var(--z-sticky)]",

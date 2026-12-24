@@ -224,7 +224,7 @@ export default function DocumentApprovalsPage() {
     <div className="space-y-3">
       {parkedSection}
       {selected.size > 0 && (
-        <div className="sticky top-[calc(3.5rem+var(--app-notice-height,0px)+0.5rem)] md:top-[calc(3.5rem+2.75rem+var(--app-notice-height,0px)+0.5rem)] z-[var(--z-sticky)] flex items-center justify-between gap-3 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 backdrop-blur dark:border-primary-800 dark:bg-primary-950/80">
+        <div className="sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px)+0.5rem)] md:top-[calc(var(--app-bar-height)+2.75rem+var(--app-notice-height,0px)+0.5rem)] z-[var(--z-sticky)] flex items-center justify-between gap-3 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 backdrop-blur dark:border-primary-800 dark:bg-primary-950/80">
           <span className="text-sm font-medium text-primary-900 dark:text-primary-100">
             {t("approvalsQueue.selectedCount", { count: selected.size })}
           </span>

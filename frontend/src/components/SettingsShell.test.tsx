@@ -326,7 +326,7 @@ describe("SettingsShell access", () => {
     const bar = screen.getByRole("button", { name: "General" })
       .parentElement as HTMLElement;
     expect(bar.className).toContain(
-      "top-[calc(3.5rem+var(--app-notice-height,0px))]",
+      "top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))]",
     );
     expect(bar.className).toContain("z-[var(--z-module-nav)]");
     expect(bar.className).not.toMatch(/\bz-\d+\b/);

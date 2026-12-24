@@ -109,10 +109,6 @@
       "reason": "SearchableCombobox grows to show a long chosen value whole, so it is taller than the button beside it."
     },
     {
-      "match": "@320: wrapped: button \"actions.postNowReceive\"",
-      "reason": "The German label is longer than half of a 320 px phone's action bar. It takes a second line inside the button, which has room for two, and is read in full."
-    },
-    {
       "match": "/equipment/:asset @320: header:",
       "reason": "This screen still draws its header actions itself, and on a phone they take a second row. It goes when the screen lists them with PageActions."
     },

@@ -367,7 +367,7 @@ export default function AppShell() {
       </a>
       {/* ── Top Bar ────────────────────────────────────────────────── */}
       <header
-        className="fixed top-0 left-0 right-0 z-[var(--z-app-bar)] h-14 bg-surface-card border-b border-border flex items-center pl-[calc(0.75rem+env(safe-area-inset-left,0px))] pr-[calc(0.75rem+env(safe-area-inset-right,0px))] lg:px-4 gap-1 sm:gap-2"
+        className="fixed top-0 left-0 right-0 z-[var(--z-app-bar)] h-[var(--app-bar-height)] pt-[env(safe-area-inset-top,0px)] bg-surface-card border-b border-border flex items-center pl-[calc(0.75rem+env(safe-area-inset-left,0px))] pr-[calc(0.75rem+env(safe-area-inset-right,0px))] lg:px-4 gap-1 sm:gap-2"
         onClickCapture={guardClick}
       >
         {/* ── Left: Logo + module breadcrumb ── */}
@@ -510,7 +510,7 @@ export default function AppShell() {
       >
         <div
           ref={noticeStripRef}
-          className="sticky max-md:static top-14 z-[var(--z-module-nav)]"
+          className="sticky max-md:static top-[var(--app-bar-height)] z-[var(--z-module-nav)]"
         >
           <DemoNotice />
           <Slot name="global_notifications" />
@@ -525,13 +525,13 @@ export default function AppShell() {
             // bottom past the fold and grew a scrollbar the height of the
             // stack. On the window's height, the panel takes what is left.
             isNopad &&
-              "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))] lg:min-h-[calc(100dvh-3.5rem-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))] lg:flex lg:flex-col",
+              "lg:h-[calc(100dvh-var(--app-bar-height)-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))] lg:min-h-[calc(100dvh-var(--app-bar-height)-var(--app-notice-height,0px)-env(safe-area-inset-bottom,0px))] lg:flex lg:flex-col",
             // The screen below the app bar — and above the bottom bar, whose
             // room `main` already pads in: counted twice, every short page
             // on a phone scrolled by the bar's height.
             hasBottomBar
-              ? "min-h-[calc(100dvh-3.5rem-var(--mobile-nav-height)-env(safe-area-inset-bottom,0px))] md:min-h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom,0px))]"
-              : "min-h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom,0px))]",
+              ? "min-h-[calc(100dvh-var(--app-bar-height)-var(--mobile-nav-height)-env(safe-area-inset-bottom,0px))] md:min-h-[calc(100dvh-var(--app-bar-height)-env(safe-area-inset-bottom,0px))]"
+              : "min-h-[calc(100dvh-var(--app-bar-height)-env(safe-area-inset-bottom,0px))]",
           )}
         >
           {/* The list of enabled modules is the map of what this organization

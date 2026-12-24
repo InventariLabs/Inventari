@@ -39,6 +39,7 @@ export function SettingsSaveBar({
 
   return (
     <ActionBar
+      label={t("settingsSave.region")}
       next={{
         label: t("actions.save"),
         isLoading: saving,

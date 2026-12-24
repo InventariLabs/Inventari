@@ -167,7 +167,7 @@ export function ScanModeSection({
       {scanMode && (
         <div className="space-y-3">
           {/* On a phone the bar pins under the app bar (56 px). */}
-          <div className="sticky top-16 z-10 -mx-1 rounded-xl border border-border bg-surface-card/95 p-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-surface-card/85 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
+          <div className="sticky top-[calc(var(--app-bar-height)+0.5rem)] z-10 -mx-1 rounded-xl border border-border bg-surface-card/95 p-3 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-surface-card/85 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <Input
                 id="document-execution-scan"

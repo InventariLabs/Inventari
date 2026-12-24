@@ -118,7 +118,7 @@ export function RecipeBulkBar({
       {/* The bar sits above the phone's module nav, not over it, and stays
           one row: below `md` the actions are icon-only, so the bars of text
           that wrapped into three rows and covered the nav are gone. */}
-      <div className="fixed left-0 right-0 z-[var(--z-modal)] px-4 bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] md:bottom-0 md:pb-4">
+      <div className="fixed left-0 right-0 z-[var(--z-modal)] pl-[calc(1rem+env(safe-area-inset-left,0px))] pr-[calc(1rem+env(safe-area-inset-right,0px))] bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] md:bottom-0 md:pb-4">
         <div
           role="toolbar"
           aria-label={t("recipes:bulk.toolbar_label", { count: selectedCount })}

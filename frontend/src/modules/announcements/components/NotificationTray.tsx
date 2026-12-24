@@ -107,7 +107,7 @@ export default function NotificationTray() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="notification-tray-title"
-              className="relative w-full max-w-md bg-surface-card h-full pb-[env(safe-area-inset-bottom,0px)] pr-[env(safe-area-inset-right,0px)] shadow-lg flex flex-col animate-in slide-in-from-right duration-500 ease-out"
+              className="relative w-full max-w-md bg-surface-card h-full pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pr-[env(safe-area-inset-right,0px)] shadow-lg flex flex-col animate-in slide-in-from-right duration-500 ease-out"
             >
               <div className="p-6 border-b flex items-center justify-between bg-surface-card sticky top-0 z-10">
                 <div className="flex items-center gap-3">

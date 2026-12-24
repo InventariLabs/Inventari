@@ -1693,6 +1693,7 @@
   },
   "scannerHint": "Vous pouvez utiliser un lecteur de codes-barres sur cet écran",
   "settingsSave": {
+    "region": "Enregistrer les modifications de cette page",
     "unsaved": "Vous avez des modifications non enregistrées"
   },
   "productDefinition": {

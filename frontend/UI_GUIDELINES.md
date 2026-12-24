@@ -60,30 +60,30 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 
 ### 0.2 Quick decision matrix
 
-| "I need to..."                    | Use this                                                   |
-| --------------------------------- | ---------------------------------------------------------- |
-| State what a page offers          | `<PageActions actions={[…]}>` in the header (§11.4)        |
-| Show a clickable action           | `<Button variant="..." size="...">`                        |
-| Wrap content in a box             | `<Card>` + `CardHeader/Content/Footer`                     |
-| Show status text                  | `<Badge variant="...">`                                    |
-| Collect text input                | `<Input label="..." error={...}>`                          |
-| Choose from a list                | `<Select>` (few items) or `<SearchableCombobox>` (many)    |
-| Display an icon                   | Lucide import or `<DynamicIcon name="...">`                |
-| Confirm a destructive action      | `<ConfirmDialog>` from `components/ui/`                    |
-| Show a full-screen loading state  | `<LoadingSpinner>`                                         |
-| Layout 2 fields side by side      | `grid grid-cols-1 md:grid-cols-2 gap-4`                    |
-| Start a new list/dashboard page   | Copy the canonical layout from §11.1                       |
-| Write a page title                | `text-lg md:text-xl font-semibold text-on` (§11.2)         |
-| Add a "Create" CTA to page header | `PageActions`, the action with `role: "create"` (§11.4)    |
-| Add search + filters bar          | Follow toolbar pattern from §11.6                          |
-| Show an empty list state          | `<EmptyState>` (§11.7, §13.4)                              |
-| Create a detail page with "back"  | Follow detail header pattern from §11.8                    |
-| Create a new modal/sheet          | `<Sheet>` from `components/ui/` (§13.3)                    |
-| Show an entity status             | `<StatusBadge status={...}>` (§13.2)                       |
-| Run one-off action + toast        | `runWithToast(fn, {...})` (§13.1)                          |
-| Render loading/error/data states  | `<QueryResult query={...}>` (§13.4)                        |
-| Resize or reposition a component  | A variant, or `wrapperClassName` — not `className` (§2.0)  |
-| Add an action row to a modal      | `<SheetFooter>` + `<SheetActions>` (§4.3)                  |
+| "I need to..."                    | Use this                                                  |
+| --------------------------------- | --------------------------------------------------------- |
+| State what a page offers          | `<PageActions actions={[…]}>` in the header (§11.4)       |
+| Show a clickable action           | `<Button variant="..." size="...">`                       |
+| Wrap content in a box             | `<Card>` + `CardHeader/Content/Footer`                    |
+| Show status text                  | `<Badge variant="...">`                                   |
+| Collect text input                | `<Input label="..." error={...}>`                         |
+| Choose from a list                | `<Select>` (few items) or `<SearchableCombobox>` (many)   |
+| Display an icon                   | Lucide import or `<DynamicIcon name="...">`               |
+| Confirm a destructive action      | `<ConfirmDialog>` from `components/ui/`                   |
+| Show a full-screen loading state  | `<LoadingSpinner>`                                        |
+| Layout 2 fields side by side      | `grid grid-cols-1 md:grid-cols-2 gap-4`                   |
+| Start a new list/dashboard page   | Copy the canonical layout from §11.1                      |
+| Write a page title                | `text-lg md:text-xl font-semibold text-on` (§11.2)        |
+| Add a "Create" CTA to page header | `PageActions`, the action with `role: "create"` (§11.4)   |
+| Add search + filters bar          | Follow toolbar pattern from §11.6                         |
+| Show an empty list state          | `<EmptyState>` (§11.7, §13.4)                             |
+| Create a detail page with "back"  | Follow detail header pattern from §11.8                   |
+| Create a new modal/sheet          | `<Sheet>` from `components/ui/` (§13.3)                   |
+| Show an entity status             | `<StatusBadge status={...}>` (§13.2)                      |
+| Run one-off action + toast        | `runWithToast(fn, {...})` (§13.1)                         |
+| Render loading/error/data states  | `<QueryResult query={...}>` (§13.4)                       |
+| Resize or reposition a component  | A variant, or `wrapperClassName` — not `className` (§2.0) |
+| Add an action row to a modal      | `<SheetFooter>` + `<SheetActions>` (§4.3)                 |
 
 ---
 
@@ -249,16 +249,16 @@ custom field (`DynamicFieldsCard`, any other) matches it rather than writing its
 
 ### 1.3 Spacing Scale
 
-| Use case           | Standard values                                                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Inline gaps        | `gap-1.5` (xs), `gap-2` (sm), `gap-3` (md)                                                                                |
-| Section gaps       | `gap-4` (lg), `gap-6` (xl)                                                                                                |
-| Card padding       | `p-6`                                                                                                                     |
-| Modal padding      | `p-5` header, `px-5 pt-3` footer (`SheetHeader`/`SheetFooter`); `p-5` body, by the caller (`SheetBody` sets none)          |
-| Page container     | `p-3 lg:p-4 2xl:p-6 3xl:p-8`                                                                                              |
-| Form section space | `space-y-4` or `space-y-5`                                                                                                |
-| Form field space   | `space-y-1.5` (label-to-input)                                                                                            |
-| Section divider    | `border-t border-border mt-4 pt-4`                                                                                        |
+| Use case           | Standard values                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Inline gaps        | `gap-1.5` (xs), `gap-2` (sm), `gap-3` (md)                                                                        |
+| Section gaps       | `gap-4` (lg), `gap-6` (xl)                                                                                        |
+| Card padding       | `p-6`                                                                                                             |
+| Modal padding      | `p-5` header, `px-5 pt-3` footer (`SheetHeader`/`SheetFooter`); `p-5` body, by the caller (`SheetBody` sets none) |
+| Page container     | `p-3 lg:p-4 2xl:p-6 3xl:p-8`                                                                                      |
+| Form section space | `space-y-4` or `space-y-5`                                                                                        |
+| Form field space   | `space-y-1.5` (label-to-input)                                                                                    |
+| Section divider    | `border-t border-border mt-4 pt-4`                                                                                |
 
 A divider separates **sections of a form**. A list card is not a form: its
 header and its action row are already told apart by spacing and by the
@@ -703,16 +703,16 @@ role in §1.2); `check-type-scale.mjs` fails on a smaller one.
 Controls that do the same job must **look** like they do the same job. Every form control — `Input`, `Textarea`, `NativeSelect`, `Select`, `DateInput`,
 `SearchableCombobox` — uses one scale:
 
-| Property        | Value                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| Height          | `h-11 md:h-10` (44px touch target, 40px desktop density); `Textarea` is `min-h-24 resize-y`       |
-| Radius          | `rounded-lg` (8px)                                                                                |
-| Border          | `border border-border` (1px, in every context)                                                    |
-| Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator                                              |
-| Text            | `text-sm`                                                                                         |
-| Label → control | `space-y-1.5` (6px), owned by the control's own wrapper                                           |
-| Label display   | `block` — an inline label inherits the wrapper's line-height                                      |
-| Error message   | `text-xs text-red-600 font-medium`, below the control (`Select` shows it inside its trigger)     |
+| Property        | Value                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| Height          | `h-11 md:h-10` (44px touch target, 40px desktop density); `Textarea` is `min-h-24 resize-y`  |
+| Radius          | `rounded-lg` (8px)                                                                           |
+| Border          | `border border-border` (1px, in every context)                                               |
+| Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator                                         |
+| Text            | `text-sm`                                                                                    |
+| Label → control | `space-y-1.5` (6px), owned by the control's own wrapper                                      |
+| Label display   | `block` — an inline label inherits the wrapper's line-height                                 |
+| Error message   | `text-xs text-red-600 font-medium`, below the control (`Select` shows it inside its trigger) |
 
 - **Pass `label` to the control; never hand-roll a `<label>` beside it** — the wrapper owns the
   gap, and only the prop puts the name in the accessibility tree. `lint:ui` (`label-without-field`)
@@ -960,7 +960,7 @@ Every new page outside `ModuleShell` MUST use `<PageContainer>` (wraps `max-w-sc
 
 > **Module pages** (inside `ModuleShell`) are an exception: they must NOT wrap in `<PageContainer>` because the shell already provides sizing and padding. Return `<div className="space-y-6">` directly.
 
-> **Shell height tokens**: AppShell top bar = `h-14` (56px, `top-0`). ModuleShell nav bar = `h-11` (44px, `sticky`, below the top bar and any app notice: `top-[calc(3.5rem+var(--app-notice-height,0px))]`). The mobile bottom nav (`MobileModuleNav`, rendered by AppShell) is `fixed bottom-0` at `--mobile-nav-height` (4rem, 64px). A screen with a step that is due shows its action bar there instead (§11.4), and the bar sets the same variable to its own height. AppShell pads `<main>` by that height and the safe-area inset on phones, so a page adds no bottom padding for either.
+> **Shell height tokens**: AppShell top bar = `var(--app-bar-height)` (56px plus the status bar's inset, `top-0`); whatever stands under it takes its offset from that variable, never from `3.5rem`. ModuleShell nav bar = `h-11` (44px, `sticky`, below the top bar and any app notice: `top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))]`). The mobile bottom nav (`MobileModuleNav`, rendered by AppShell) is `fixed bottom-0` at `--mobile-nav-height` (3.25rem, 52px). A screen with a step that is due shows its action bar there instead (§11.4), and the bar sets the same variable to its own height. AppShell pads `<main>` by that height and the safe-area inset on phones, so a page adds no bottom padding for either. The page reaches the screen's edges (`viewport-fit=cover`): `body` pads the top and side insets for what is in the flow, and anything `fixed` to an edge of the screen pads that edge's `env(safe-area-inset-*)` itself (`Sheet` and `ModalShell` already do).
 
 The widths are the two tiers of §3.2a — `<PageContainer>` (1536px) and `<PageContainer wide>`
 (1920px) — and `PageContainer` sets them; a page root never writes `max-w-*` itself.
@@ -1463,6 +1463,9 @@ setHeader({
 | `"second"` | The outline button on the left of that bar, of the same width; at most one, and never without a `next`  |
 | `"create"` | In the header row, right of the three dots; its icon alone when its words do not fit beside the title   |
 | none       | In the sheet behind the three dots, icon and label per row; a `destructive` one last, red, after a line |
+
+Both buttons of the bar are 48 px high whatever their words, so a label of the bar fits two lines at 320 px
+in every maintained language.
 
 - **`next` is the step that is due in the record's current state**, so it changes with the state: a draft
   is posted, a confirmed dispatch is picked, a picked one is sent out. An action that waits for something

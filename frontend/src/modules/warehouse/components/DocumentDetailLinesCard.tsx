@@ -82,7 +82,9 @@ export function DocumentDetailLinesCard({
           )}
         </h2>
         {progress && (
-          <span className="shrink-0 text-xs text-on-muted">{progress}</span>
+          <span className="min-w-0 text-right text-xs text-on-muted">
+            {progress}
+          </span>
         )}
       </div>
 

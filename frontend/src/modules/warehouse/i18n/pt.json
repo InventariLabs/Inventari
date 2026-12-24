@@ -247,7 +247,7 @@
     "correct": "Corrigir",
     "viewReversal": "Ver estorno",
     "undoScrap": "Desfazer baixa",
-    "postNowRecordOnly": "Registrar — o estoque já foi alterado",
+    "postNowRecordOnly": "Registrar (estoque já alterado)",
     "scanSessionActiveHint": "Há uma sessão de digitalização em andamento neste documento — continue-a ou descarte as digitalizações antes de usar o formulário manual."
   },
   "confirmDialog": {

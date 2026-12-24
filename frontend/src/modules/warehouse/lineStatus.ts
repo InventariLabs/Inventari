@@ -120,9 +120,16 @@ export function linesProgress(
   const isPicked = ["OUT", "INTERNAL_OUT", "INT"].includes(document.type);
   if (!(isReceipt || isPicked) || !documentHasExecution(document)) return null;
   const total = document.lines.length;
-  const count = document.lines.filter(
-    (line) => getDocumentLineStatus(line, document.status) === "DONE",
-  ).length;
+  const statuses = document.lines.map((line) =>
+    getDocumentLineStatus(line, document.status),
+  );
+  const count = statuses.filter(isHandledLineStatus).length;
+  const exceptions = statuses.filter((status) => status === "EXCEPTION").length;
+  // A line closed with a discrepancy was handled, but nobody can say its
+  // goods were received or picked.
+  if (exceptions > 0) {
+    return handledLinesSummary(t, count, total, exceptions);
+  }
   return isReceipt
     ? t("warehouse:detail.linesReceived", { count, total })
     : t("warehouse:detail.linesPicked", { count, total });
