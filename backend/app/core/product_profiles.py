@@ -158,6 +158,10 @@ class ProductProfile(BaseModel):
     # application without being asked anything about modules. It is also why
     # no profile is obliged to offer anything — a preset that fits its reader
     # has nothing to ask.
+    #
+    # Whatever an offered module requires is in one of these two lists or
+    # always on: ticking it ticks the rest, and setup refuses a name outside
+    # the offer.
     suggested_modules: list[str] = Field(default_factory=list)
     # How a new location's code is made when its warehouse names no template
     # of its own (``services/storage/_codes.py``). A business reads the shelf
@@ -338,9 +342,17 @@ PRODUCT_PROFILES: dict[str, ProductProfile] = {
         ],
         seed_profile='equipment_wms',
         icon='Monitor',
-        # Production is the gap this profile leaves widest: a warehouse
+        # Selling comes first: goods that are received and issued are mostly
+        # goods somebody orders. Production is the other gap: a warehouse
         # that assembles anything needs it, and no profile enables it.
-        suggested_modules=['maker', 'vision', 'api_keys', 'webhooks'],
+        suggested_modules=[
+            'sales',
+            'order_link',
+            'maker',
+            'vision',
+            'api_keys',
+            'webhooks',
+        ],
         document_preset='Full Value',
         # IT procurement cycles are slow — warn earlier than the module
         # defaults. Value tracking is turned on via ``document_preset`` so a

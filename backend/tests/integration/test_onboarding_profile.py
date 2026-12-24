@@ -741,6 +741,82 @@ class TestOnboardingSelection:
 
         assert ALWAYS_ON_MODULES <= set(result.enabled_modules)
 
+    async def test_a_ticked_module_brings_what_it_requires(
+        self,
+        real_async_db_session: AsyncSession,
+        monkeypatch: pytest.MonkeyPatch,
+    ):
+        """Order link needs Sales, and Sales needs Warehouse and Partners. The
+        whole chain is on, and each enable hook runs after those of the
+        modules it may lean on."""
+        from app.core.module_registry import module_registry
+        from app.core.module_safety import ALWAYS_ON_MODULES
+
+        hooks: list[str] = []
+        for name in ('order_link', 'sales', 'warehouse'):
+            module = module_registry.get(name)
+            assert module is not None
+            monkeypatch.setattr(
+                module,
+                'on_enable',
+                lambda organization_id, context, name=name: hooks.append(name),
+            )
+        org = await self._fresh_org(real_async_db_session)
+
+        result = await apply_onboarding_profile_async(
+            real_async_db_session,
+            org,
+            'equipment_wms',
+            modules=['order_link'],
+            user=await _onboarder(real_async_db_session, org),
+        )
+
+        assert set(result.enabled_modules) == ALWAYS_ON_MODULES | {
+            'order_link',
+            'sales',
+            'warehouse',
+            'partners',
+        }
+        assert hooks == ['warehouse', 'sales', 'order_link']
+
+    async def test_purchase_orders_do_not_start_without_the_warehouse(
+        self,
+        real_async_db_session: AsyncSession,
+    ):
+        org = await self._fresh_org(real_async_db_session)
+
+        result = await apply_onboarding_profile_async(
+            real_async_db_session,
+            org,
+            'equipment_wms',
+            modules=['purchase_orders'],
+            user=await _onboarder(real_async_db_session, org),
+        )
+
+        assert 'warehouse' in result.enabled_modules
+        assert 'equipment' not in result.enabled_modules
+
+    async def test_a_module_switched_on_by_hand_keeps_what_it_requires(
+        self,
+        real_async_db_session: AsyncSession,
+    ):
+        """Rentals is no part of the offer, so the step cannot untick it; the
+        Equipment it stands on stays with it."""
+        org = await self._fresh_org(real_async_db_session)
+        org.enabled_modules = ['core', 'equipment', 'rentals']
+        org.pre_onboarding_manual_modules = ['rentals']
+        await real_async_db_session.flush()
+
+        result = await apply_onboarding_profile_async(
+            real_async_db_session,
+            org,
+            'equipment_wms',
+            modules=[],
+            user=await _onboarder(real_async_db_session, org),
+        )
+
+        assert {'rentals', 'equipment'} <= set(result.enabled_modules)
+
     async def test_a_module_outside_the_offer_is_refused(
         self,
         real_async_db_session: AsyncSession,

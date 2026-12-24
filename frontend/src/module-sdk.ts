@@ -106,6 +106,8 @@ export { useHasPermission } from "@/hooks/useHasPermission";
 export { useHasRole } from "@/hooks/useHasRole";
 // A module's name and description in the reader's language.
 export { useModuleLabels } from "@/hooks/useModuleLabels";
+// What else has to be switched on with a module, from the `requires` of each.
+export { missingRequirements } from "@/lib/moduleRequirements";
 // Whether archived records may be deleted for good: the organization's policy
 // and the account's `items:purge` right, which a screen offering the button
 // asks together.

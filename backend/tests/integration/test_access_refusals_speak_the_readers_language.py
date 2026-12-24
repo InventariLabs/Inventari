@@ -386,11 +386,11 @@ class TestProfileSwitchPlanner:
     def test_a_cycle_is_refused_in_polish(self, polish):
         from app.services.profile_switch_planner import (
             ProfileSwitchError,
-            _topological_order,
+            topological_order,
         )
 
         with pytest.raises(ProfileSwitchError) as refused:
-            _topological_order({'a', 'b'}, {'a': ['b'], 'b': ['a']})
+            topological_order({'a', 'b'}, {'a': ['b'], 'b': ['a']})
 
         assert refused.value.code == 'dependency_cycle'
         assert str(refused.value) == (
@@ -400,11 +400,11 @@ class TestProfileSwitchPlanner:
     def test_a_requirement_nobody_registered_is_refused_in_polish(self, polish):
         from app.services.profile_switch_planner import (
             ProfileSwitchError,
-            _dependency_closure,
+            dependency_closure,
         )
 
         with pytest.raises(ProfileSwitchError) as refused:
-            _dependency_closure({'a'}, {'a': ['ghost']})
+            dependency_closure({'a'}, {'a': ['ghost']})
 
         assert refused.value.code == 'dependency_closure'
         assert str(refused.value) == (

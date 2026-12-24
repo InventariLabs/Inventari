@@ -1258,7 +1258,7 @@ A module built over several releases lands on `dev` step by step, and a release 
 
 What the field does depends on one setting, `ALLOW_UNRELEASED_MODULES`, whose default is off:
 
-- **Off (a production instance).** The module is absent from the module list. No path switches it on — the modules toggle, a product-profile switch, onboarding, focus mode, an always-on grant or the default of an organization that stored no choice — and its routes answer `403` as for any module that is off. An organization that already has it enabled finds it off and hidden; its stored data and its entry in `enabled_modules` stay as they were.
+- **Off (a production instance).** The module is absent from the module list. No path switches it on — the modules toggle, a product-profile switch, onboarding, focus mode, an always-on grant or the default of an organization that stored no choice — and its routes answer `403` as for any module that is off. An organization that already has it enabled finds it off and hidden; its stored data and its entry in `enabled_modules` stay as they were. A module that lists it in `requires` is kept off the same way, because it cannot run without it.
 - **On (a development or test stack).** The module behaves as one without the field, so it is built and tested, end-to-end specs included. `docker-compose.yml` and the CI workflow turn it on; the production compose does not set it, and `.env.example` documents it.
 
 Changes the module needs in the core (a new door, a warehouse rule) are ordinary core changes: they carry no mark and ship in the release that contains them.

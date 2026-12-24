@@ -393,6 +393,44 @@ class TestSuggestedModules:
                 f'{sorted(overlap)}'
             )
 
+    def test_an_offer_holds_what_its_modules_require(self):
+        """Ticking a module ticks what it requires, and setup refuses a name
+        outside the offer: a requirement left out would end in that refusal."""
+        from app.core.module_registry import module_registry
+        from app.core.module_safety import ALWAYS_ON_MODULES
+        from app.core.product_profiles import get_all_profiles
+        from app.services.profile_switch_planner import (
+            dependency_closure,
+            module_requires_map,
+        )
+
+        requires_map = module_requires_map(module_registry.get_all())
+        assert 'sales' in requires_map['order_link']
+        for profile in get_all_profiles():
+            offer = (
+                set(profile.default_modules)
+                | set(profile.suggested_modules)
+                | ALWAYS_ON_MODULES
+            )
+            assert dependency_closure(offer, requires_map) == offer, profile.id
+
+    def test_the_business_mode_leads_its_offer_with_selling(self):
+        from app.core.product_profiles import get_profile
+
+        business = get_profile('equipment_wms')
+        custom = get_profile('clean_core')
+        assert business is not None and custom is not None
+        assert business.suggested_modules == [
+            'sales',
+            'order_link',
+            'maker',
+            'vision',
+            'api_keys',
+            'webhooks',
+        ]
+        assert not {'sales', 'order_link'} & set(business.default_modules)
+        assert not {'sales', 'order_link'} & set(custom.suggested_modules)
+
     def test_the_household_is_asked_nothing(self):
         """The reason this profile exists. Someone who came to know what is in
         the fridge and what they can cook gets a working application without a
