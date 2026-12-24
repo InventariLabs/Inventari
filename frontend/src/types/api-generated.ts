@@ -35416,12 +35416,8 @@ export interface components {
             email: string;
             /** Full Name */
             full_name?: string | null;
-            /**
-             * Preferred Language
-             * @default en
-             * @enum {string}
-             */
-            preferred_language: "en" | "pl" | "de" | "fr" | "es" | "pt" | "ru";
+            /** Preferred Language */
+            preferred_language?: ("en" | "pl" | "de" | "fr" | "es" | "pt" | "ru") | null;
             /**
              * Id
              * Format: uuid

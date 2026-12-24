@@ -114,6 +114,34 @@ describe("authStore", () => {
     expect(i18n.language).toBe("de");
   });
 
+  it("keeps and saves the browser's language when the account has none", async () => {
+    const { server } = await import("../test/mocks/server");
+    const { http, HttpResponse } = await import("msw");
+    server.use(
+      http.get("/api/v1/auth/me", () =>
+        HttpResponse.json({
+          id: "1",
+          email: "test@example.com",
+          full_name: "Test User",
+          preferred_language: null,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }),
+      ),
+    );
+    const { authApi } = await import("../lib/api/auth");
+    const spy = vi.spyOn(authApi, "updateLanguage");
+    await i18n.changeLanguage("pl");
+
+    await act(async () => {
+      await useAuthStore.getState().login("test@example.com", "password");
+    });
+
+    expect(i18n.language).toBe("pl");
+    expect(spy).toHaveBeenCalledWith("pl");
+    spy.mockRestore();
+  });
+
   it("sends the UI language with a registration request", async () => {
     // the request form has no language picker — the language the UI
     // already speaks is the choice, otherwise the account defaults to en/USD.

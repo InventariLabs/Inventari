@@ -27,8 +27,25 @@ says what the release does rather than what changed since them.
   in the customer's name. Another module adds its own block to the printout
   with `sales_api.register_confirmation_print_block`.
 
+### Changed
+
+- `manage.py user create-admin` without `--lang` no longer pins a new account
+  to English: while `DEFAULT_LANGUAGE` is `en`, the account takes the language
+  of the browser that first signs in. `--lang en` keeps English, and any other
+  `DEFAULT_LANGUAGE` is given to the account as before. Until that sign-in,
+  `preferred_language` in the API's answers about the account is `null`.
+
 ### Fixed
 
+- The first setup opens in your browser's language after an installation from
+  a terminal that names no language, as most servers' do. It opened in English,
+  whatever language the sign-in page was in.
+- A home installation without Tailscale no longer ends at a `.local` address no
+  other device can open. When nothing on the computer announces the name to the
+  home network, the installer says so and offers to install Avahi, which does;
+  without a terminal it names the command.
+- The installer and its `update` no longer end with *cannot open /dev/tty* when
+  they run without a terminal, from a script or over `ssh` without `-t`.
 - A file you download stays available until you save the next one. It used to
   be withdrawn right after the press, too early for a phone browser that asks
   first, such as Safari on an iPhone.

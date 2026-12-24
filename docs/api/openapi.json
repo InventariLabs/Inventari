@@ -112282,18 +112282,24 @@
             "title": "Full Name"
           },
           "preferred_language": {
-            "type": "string",
-            "enum": [
-              "en",
-              "pl",
-              "de",
-              "fr",
-              "es",
-              "pt",
-              "ru"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "pl",
+                  "de",
+                  "fr",
+                  "es",
+                  "pt",
+                  "ru"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Preferred Language",
-            "default": "en"
+            "title": "Preferred Language"
           },
           "id": {
             "type": "string",

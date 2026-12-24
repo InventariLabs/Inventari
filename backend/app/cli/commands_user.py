@@ -220,7 +220,9 @@ def create_admin(
         '--lang',
         help=(
             'Interface language of the account (en, pl, de, fr, es, pt); '
-            'omitted: the instance default for a new account, unchanged for an existing one'
+            'omitted: unchanged for an existing account; a new one takes '
+            'DEFAULT_LANGUAGE, or with that at en the language of the browser that '
+            'first signs in'
         ),
     ),
     allow_weak_password: bool = typer.Option(
@@ -263,7 +265,7 @@ def provision_admin(
     import app.modules.warehouse.models  # noqa: F401 - resolve Document mapper
     from app.database import SessionLocal
     from app.models.organization import Organization
-    from app.models.user import User
+    from app.models.user import User, get_default_language
     from app.services.auth_service import (
         default_organization_name,
         get_password_hash,
@@ -320,6 +322,11 @@ def provision_admin(
             user.preferred_language = lang
         db.add(user)
         db.flush()
+        # `en` is what DEFAULT_LANGUAGE holds when nobody set it, so it names
+        # no choice. Cleared after the insert, which fills a None from the
+        # column's default.
+        if lang is None and get_default_language() == 'en':
+            user.preferred_language = None
 
         # Named in the account's language, as a self-registered one is: the
         # first screen of a Polish install read "My Organization".
