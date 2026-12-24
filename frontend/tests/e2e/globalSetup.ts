@@ -47,6 +47,19 @@ async function globalSetup() {
       allow_permanent_delete: true,
     });
 
+    // 2d. Sessions do not ask for the shelf's label unless a spec says so.
+    // The rule is stored for the organisation: a run that could not put it
+    // back (a killed run, an error from the server during teardown) leaves
+    // it on, and every receiving walk after it then waits for a label it
+    // never scans. Specs that read and restore it would keep it on.
+    const rule = await context.put("/api/v1/warehouse/profile", {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { confirm_shelf_by_scan: false },
+    });
+    if (!rule.ok()) {
+      throw new Error(`Could not reset the shelf scan: ${await rule.text()}`);
+    }
+
     // 3. Clean up any leftover E2E data from previous runs (idempotent setup)
     console.log("Cleaning up leftover E2E data...");
 
