@@ -559,7 +559,7 @@ export default function ScanPage() {
       )}
       {showArchivedInfo && scannedLabelData?.item && (
         <ArchivedItemSheet
-          canWrite={canWrite}
+          canAddProduct={canAddProduct}
           item={scannedLabelData.item!}
           labelCode={scannedLabelData.label_code}
           onClose={() => {
@@ -583,6 +583,7 @@ export default function ScanPage() {
       {showStockActions && scannedLabelData && (
         <StockActionSheet
           canWrite={canWrite}
+          canAddProduct={canAddProduct}
           data={scannedLabelData}
           onClose={() => {
             setShowStockActions(false);

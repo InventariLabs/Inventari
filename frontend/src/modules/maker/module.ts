@@ -92,7 +92,13 @@ moduleRegistry.register({
   readPermission: ["maker:read"],
   routes: [
     { path: "/maker", component: RecipeCatalogPage },
-    { path: "/maker/recipes/new", component: RecipeNewPage },
+    // Saving a recipe asks for the rights to write and manage, not to read;
+    // a reader is told so by the page.
+    {
+      path: "/maker/recipes/new",
+      component: RecipeNewPage,
+      readPermission: ["maker:manage", "maker:read"],
+    },
     { path: "/maker/recipes/:recipeId", component: RecipeDetailPage },
     { path: "/maker/production", component: ProductionListPage },
     { path: "/maker/production/plan", component: ProductionPlanPage },

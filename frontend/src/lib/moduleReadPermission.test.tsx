@@ -54,6 +54,7 @@ describe("the read each module screen asks for", () => {
     ["/equipment/locations/archived", "locations:read"],
     ["/equipment/settings", "admin:access"],
     ["/recipes/settings", "admin:access"],
+    ["/maker/recipes/new", "maker:manage"],
     ["/sales/import", "sales:write"],
     ["/sales/report", "sales:margin"],
   ])("opens %s to a role holding only %s", (path, permission) => {
@@ -68,7 +69,6 @@ describe("the read each module screen asks for", () => {
     ["/equipment/locations/archived", "equipment:read"],
     ["/inventory/locations", "warehouse:read"],
     // The forms read the module's own lists, which the write alone does not open.
-    ["/maker/recipes/new", "maker:manage"],
     ["/warehouse/receive", "warehouse:write"],
     ["/warehouse/issue", "warehouse:write"],
     ["/warehouse/move", "warehouse:write"],

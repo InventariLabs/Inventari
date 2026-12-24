@@ -6,8 +6,13 @@ import axios from "axios";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { useFormGuard } from "@/module-sdk";
-import { useCanManage } from "@/hooks/useCanWrite";
+import {
+  AccessRefused,
+  hasHistoryToPop,
+  useFormGuard,
+  useHasPermission,
+} from "@/module-sdk";
+import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -301,6 +306,47 @@ function ProductFieldNote({
   );
 }
 
+/** Saving a new recipe asks for the module's write and its manage right. */
+function useCanSaveRecipe(): boolean {
+  const canWrite = useCanWrite("maker");
+  const canManage = useCanManage("maker");
+  return canWrite && canManage;
+}
+
+/**
+ * The page is only a form: whoever lacks the manage right is told so and
+ * offered the recipes to read, and a manager without the write is told that.
+ */
+function CannotSaveRecipe() {
+  const { t } = useTranslation("maker");
+  const canManage = useCanManage("maker");
+  if (canManage) return <AccessRefused permission="maker:write" />;
+  return (
+    <ReadOnlyNotice
+      module="maker"
+      right="manage"
+      instead={{ to: "/maker", label: t("navigation.catalog") }}
+    />
+  );
+}
+
+/**
+ * The ways out of the form. A role that may not read recipes would meet a
+ * refusal on every screen of theirs, so it returns to the one it came from.
+ */
+function useWayOut(canRead: boolean) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  return {
+    backTo: canRead ? "/maker" : "/",
+    leaveFor: (recipes: string) => {
+      if (canRead) navigate(recipes);
+      else if (hasHistoryToPop(location)) navigate(-1);
+      else navigate("/", { replace: true });
+    },
+  };
+}
+
 /**
  * A new recipe, written the way a cook writes one: what it makes, what goes
  * in, how it is done, and — only at the end, and only if known — how much it
@@ -315,15 +361,19 @@ function ProductFieldNote({
  */
 export default function RecipeNewPage() {
   const { t } = useTranslation("maker");
-  const navigate = useNavigate();
   const location = useLocation();
   const { setHeader } = useModulePageHeader();
-  const canManage = useCanManage("maker");
+  const canSave = useCanSaveRecipe();
+  // A role may write recipes without reading them: the list of products that
+  // have one is then not asked for, and the server's refusal of a taken name
+  // asks for another.
+  const canRead = useHasPermission("maker:read");
+  const { backTo, leaveFor } = useWayOut(canRead);
   const createMutation = useCreateMakerRecipe();
   const flatUoms = useFlatUoms();
   const uoms = flatUoms.data ?? [];
   const { data: categories } = useUoms();
-  const recipeProducts = useTemplateIdsWithBom(true);
+  const recipeProducts = useTemplateIdsWithBom(canRead);
   const withRecipe = recipeProducts.data ?? [];
 
   const [product, setProduct] = useState<ProductOption | null>(
@@ -352,9 +402,9 @@ export default function RecipeNewPage() {
     setHeader({
       title: t("newRecipe.title"),
       subtitle: t("newRecipe.subtitle"),
-      backTo: "/maker",
+      backTo,
     });
-  }, [t, setHeader]);
+  }, [t, setHeader, backTo]);
 
   const dirty =
     product !== null ||
@@ -445,7 +495,7 @@ export default function RecipeNewPage() {
       {
         onSuccess: (recipe) => {
           toast.success(t("createRecipe.success"));
-          navigate(`/maker/recipes/${recipe.id}`);
+          leaveFor(`/maker/recipes/${recipe.id}`);
         },
         onError: (err) => {
           if (axios.isAxiosError(err) && err.response?.status === 409) {
@@ -469,19 +519,7 @@ export default function RecipeNewPage() {
     );
   }
 
-  // Writing a recipe is maker:manage work; anyone else would fill the page
-  // in for a save that is refused.
-  // Writing a recipe needs the manage right, and the page is only that form:
-  // whoever lacks it is told so and offered the recipes to read.
-  if (!canManage) {
-    return (
-      <ReadOnlyNotice
-        module="maker"
-        right="manage"
-        instead={{ to: "/maker", label: t("navigation.catalog") }}
-      />
-    );
-  }
+  if (!canSave) return <CannotSaveRecipe />;
 
   return (
     <div className="space-y-6">
@@ -543,7 +581,7 @@ export default function RecipeNewPage() {
               onQueryChange={setTypedProduct}
               placeholder={t("newRecipe.makingPlaceholder")}
               testId="maker-new-recipe-product-search"
-              formulaBadge
+              formulaBadge={canRead}
             />
           </div>
         )}
@@ -604,7 +642,7 @@ export default function RecipeNewPage() {
       )}
 
       <div className="flex items-center justify-end gap-3">
-        <Button variant="ghost" onClick={() => navigate("/maker")}>
+        <Button variant="ghost" onClick={() => leaveFor("/maker")}>
           {t("create.cancel")}
         </Button>
         <Button

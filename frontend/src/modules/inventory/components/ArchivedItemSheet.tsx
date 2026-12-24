@@ -13,8 +13,8 @@ interface Props {
   labelCode: string;
   onClose: () => void;
   onReuse: () => void;
-  /** Whether to offer freeing the label — that unassigns it, which is a write. */
-  canWrite?: boolean;
+  /** Whether to offer reusing the label: that frees it and adds a product. */
+  canAddProduct?: boolean;
 }
 
 export default function ArchivedItemSheet({
@@ -22,7 +22,7 @@ export default function ArchivedItemSheet({
   labelCode,
   onClose,
   onReuse,
-  canWrite = true,
+  canAddProduct = true,
 }: Props) {
   const { t } = useTranslation(["labels", "common", "inventory", "items"]);
   const unassignMutation = useUnassignLabel();
@@ -99,7 +99,7 @@ export default function ArchivedItemSheet({
         </div>
 
         <div className="space-y-3">
-          {canWrite && (
+          {canAddProduct && (
             <Button
               onClick={() => handleUnassign()}
               disabled={unassignMutation.isPending}

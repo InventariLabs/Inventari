@@ -19,7 +19,9 @@ says what the release does rather than what changed since them.
 - A role that may add products but not see locations is no longer offered *Add
   product*, whose form it could not save. Opened by its address, or from a
   scanned code, the form names the missing permission. The same goes for adding
-  equipment, a new recipe, and receiving, issuing and moving goods.
+  equipment and for receiving, issuing and moving goods. A new recipe asks for
+  the rights to write and manage recipes; a role that may not read them returns
+  to the screen it came from after saving.
 - A print template whose document type the module does not know no longer
   shows the stored code, such as "DEFAULT", under its name. It reads "Unknown
   document type", the editor offers it under those words, and renaming such an
