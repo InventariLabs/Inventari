@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { buttonVariants } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { QueryFailure } from "@/components/ui/QueryResult";
+import { QueryFailure, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { StatStrip, useBackToScreen, type StatItem } from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useCanWrite } from "@/hooks/useCanWrite";
@@ -144,7 +144,7 @@ export default function OccupancyPage() {
   const level = (levelId && byId.get(levelId)) || null;
   useOccupancyHeader(level, byId);
 
-  if (isError) {
+  if (isError && !overview) {
     return (
       <QueryFailure
         error={error}
@@ -154,20 +154,35 @@ export default function OccupancyPage() {
     );
   }
   if (!overview) return <LoadingSpinner />;
+  // A failed refresh leaves the level, and the limits open over it, in place.
+  const stale = (
+    <StaleRecordNotice error={error} onRetry={() => void refetch()} />
+  );
   if (nodes.length === 0) {
     return (
-      <EmptyState
-        title={t("occupancy.empty_state.title")}
-        description={t("occupancy.empty_state.description")}
-      />
+      <>
+        {stale}
+        <EmptyState
+          title={t("occupancy.empty_state.title")}
+          description={t("occupancy.empty_state.description")}
+        />
+      </>
     );
   }
-  if (levelId && !level) return <LocationNotFound />;
+  if (levelId && !level) {
+    return (
+      <>
+        {stale}
+        <LocationNotFound />
+      </>
+    );
+  }
 
   const floor = { nodes, byId, narrowing };
   return (
     <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="warehouse" />
+      {stale}
       {(wide || !locationId) && <FloorSummary totals={overview.totals} />}
       {wide ? (
         <WholeFloor {...floor} />

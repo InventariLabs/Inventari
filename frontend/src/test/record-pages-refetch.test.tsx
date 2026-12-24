@@ -38,7 +38,9 @@ import BookingDetailPage from "@/modules/rentals/pages/BookingDetailPage";
 import PickupPage from "@/modules/rentals/pages/PickupPage";
 import StockTakeCountingPage from "@/modules/stock_takes/pages/StockTakeCountingPage";
 import StockTakeReportPage from "@/modules/stock_takes/pages/StockTakeReportPage";
+import OccupancyPage from "@/modules/warehouse/pages/OccupancyPage";
 import { signInWith, signOut } from "./auth";
+import { entry, floor, shelfNode } from "./factories/occupancy";
 import { onePage } from "./mocks/page";
 import { server } from "./mocks/server";
 
@@ -487,6 +489,39 @@ const CASES: Case[] = [
       ],
     },
     shows: "Cellar",
+  },
+  {
+    page: "OccupancyPage (a phone's level)",
+    element: <OccupancyPage />,
+    path: "/warehouse/occupancy/:locationId",
+    serves: {
+      "warehouse/putaway/occupancy": {
+        totals: floor.totals,
+        nodes: [
+          {
+            ...shelfNode("Bay", "", 0, 10, [entry("Gouda", "48", "40")]),
+            location_id: ID,
+          },
+        ],
+      },
+    },
+    shows: "Gouda",
+  },
+  {
+    page: "OccupancyPage (a level that is gone)",
+    element: <OccupancyPage />,
+    path: "/warehouse/occupancy/:locationId",
+    serves: { "warehouse/putaway/occupancy": floor },
+    shows: "Location not found",
+  },
+  {
+    page: "OccupancyPage (an empty warehouse)",
+    element: <OccupancyPage />,
+    path: "/warehouse/occupancy",
+    serves: {
+      "warehouse/putaway/occupancy": { totals: floor.totals, nodes: [] },
+    },
+    shows: "No locations yet",
   },
   {
     page: "AttestationPublicPage",
