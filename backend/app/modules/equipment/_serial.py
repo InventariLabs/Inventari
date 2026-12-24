@@ -1,14 +1,8 @@
 """Where an asset's serial number lives, and how to read it.
 
-An asset is identified by its serial number, which lives in the core
-``Item.serial_number`` column, so core search, which the command palette asks,
-can find every asset by it.
-
-Every write path fills that column. It is a system
-column the core already owns, it is indexable, and core search can reach it
-without knowing this module exists. The namespace is read here as a
-fallback so rows written before the consolidation keep showing their number
-even where the data migration has not run yet.
+Every write path fills the core ``Item.serial_number`` column, where core search
+finds it. The equipment namespace is only a read fallback for older rows that
+keep the number there.
 """
 
 from collections.abc import Mapping
@@ -21,7 +15,7 @@ if TYPE_CHECKING:
 
 
 def serial_of(item: ItemDTO | Item | None) -> str | None:
-    """Serial number of *item*, column first, legacy namespace second."""
+    """Serial number of *item*: the column, then the namespace."""
     column = getattr(item, 'serial_number', None)
     if column:
         return str(column)
@@ -38,9 +32,9 @@ def serial_from_meta(meta: Mapping[str, object] | None) -> str | None:
 
 
 def without_serial(equipment_meta: Mapping[str, object]) -> dict[str, object]:
-    """The equipment namespace with the serial number taken out.
+    """The equipment namespace without the serial number.
 
-    Write paths call this before persisting: the number goes to the column,
-    and leaving a copy behind would let the two drift apart on the next edit.
+    Write paths call this before persisting: a copy beside the column would
+    drift from it on the next edit.
     """
     return {k: v for k, v in equipment_meta.items() if k != 'serial_number'}

@@ -1,9 +1,4 @@
-"""
-Equipment module business logic.
-
-Handles check-out/check-in, maintenance logs, and bulk item creation.
-Services only — no HTTP concerns here.
-"""
+"""Equipment module business logic: assignments, maintenance logs, bulk creation."""
 
 from uuid import UUID
 
@@ -131,11 +126,8 @@ async def _log_item_history(
 async def _update_equipment_status(
     db: AsyncSession, item_id: UUID, org_id: UUID, status_value: str
 ) -> None:
-    # Enforce the status state machine on every write path
-    # (checkout/checkin/maintenance). The new status is written only through
-    # ``validate_transition``, which refuses an illegal move such as RETIRED →
-    # DEPLOYED reached through a stale code path. The caller is expected to
-    # catch ``ValueError`` and translate it into an HTTP 400.
+    # Every write path sets the status here, so ``validate_transition`` can
+    # refuse an illegal move such as RETIRED → DEPLOYED.
     from app.core.public_api import core_api
 
     from .status_machine import validate_transition

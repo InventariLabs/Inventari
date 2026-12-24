@@ -1,19 +1,9 @@
-"""Static template data for equipment handover/return protocols.
+"""Placeholders, labels and the built-in HTML of the handover and return protocols.
 
-Extracted from protocol_service.py to keep it under the 400 LOC quality
-gate. Pure data: available placeholders, i18n labels, and the default
-built-in HTML templates for checkout/checkin protocols.
-
-A checkout to a location is a placement, not a handover: whether the
-other side of the document is a person or a shelf decides the number of
-signature lines. That is a condition inside the CHECKOUT template, not a
-third document type — the editor already offers exactly two types, and a
-third would demand its own built-in, its own settings key and its own
-screen support before the first placement could print, while every
-organization with a saved checkout copy would additionally have to author
-the new type's layout. The person-versus-location fact is one
-``{% if checkout_location_name %}``, stated exactly where the signature
-block is drawn.
+A checkout to a location is a placement, and only its signature lines differ, so
+it is one ``{% if checkout_location_name %}`` in the CHECKOUT template and not a
+third document type: that would need a built-in, a settings key and an editor
+screen of its own, and every organization would have to author it.
 """
 
 AVAILABLE_PLACEHOLDERS: list[dict[str, str]] = [

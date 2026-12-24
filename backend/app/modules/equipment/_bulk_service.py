@@ -28,8 +28,7 @@ async def bulk_create_items(
         lang = get_current_lang()
         raise PermissionError(get_error_message('organization_required', lang))
 
-    # Fail fast with a clear per-row error when the target location does not
-    # exist — without this check every row would fail with an FK violation.
+    # Without this check every row would fail with an FK violation.
     if data.location_id:
         loc = await core_api.locations.get_async(db, org_id, data.location_id)
         if not loc:
@@ -72,9 +71,8 @@ async def bulk_create_items(
         equipment_meta: dict[str, Any] = without_serial(
             dict(data.metadata.get('equipment', {}))
         )
-        # An inventory number names one unit. Shared metadata would stamp the
-        # same number on every row of the batch, so only the entry's own value
-        # may travel.
+        # An inventory number names one unit, so only the entry's own value is
+        # used; shared metadata would stamp one number on the whole batch.
         equipment_meta.pop('asset_tag', None)
         if entry.asset_tag:
             equipment_meta['asset_tag'] = entry.asset_tag

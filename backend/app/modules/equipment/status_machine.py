@@ -1,9 +1,4 @@
-"""
-Equipment status state machine.
-
-Defines allowed transitions between equipment statuses.
-Status is stored in meta_data['equipment']['equipment_status'].
-"""
+"""Allowed transitions of ``meta_data['equipment']['equipment_status']``."""
 
 from app.core.exceptions import ServiceRejectionError
 
@@ -18,32 +13,20 @@ _ALLOWED_TRANSITIONS: dict[str, set[str]] = {
 
 VALID_STATUSES = set(_ALLOWED_TRANSITIONS.keys())
 
-#: What the metadata reader writes where an asset has no status yet. It is
-#: an absence, not a state: it is not in ``VALID_STATUSES``, every read of
-#: a previous status walks past it, and it must never reach a screen as if
-#: it were a name.
+#: What the metadata reader writes where an asset has no status yet: an
+#: absence, not a state. It must never reach a screen.
 UNKNOWN_STATUS = 'UNKNOWN'
 
 
 def resolve_previous_status(value: str | None) -> str | None:
-    """A previous status as the interface may show it.
-
-    ``UNKNOWN`` and empty both mean "there was no status" and read as
-    ``None`` — the caller renders its own nothing — while a real state
-    passes through untouched.
-    """
+    """A previous status as the interface may show it; None when there was none."""
     if not value or value == UNKNOWN_STATUS:
         return None
     return value
 
 
 def validate_transition(old_status: str | None, new_status: str) -> None:
-    """Validate that a status transition is allowed.
-
-    Raises a keyed ``ServiceRejectionError``: the sentence is the catalogue's
-    in the language of the request (or of the bulk row's caller), and the
-    refusal carries its machine code.
-    """
+    """Raise a ``ServiceRejectionError`` unless the transition is allowed."""
     if new_status not in VALID_STATUSES:
         raise ServiceRejectionError('equipment_status_invalid', status=new_status)
 

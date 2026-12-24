@@ -10,13 +10,8 @@ from app.i18n.service import get_current_lang
 
 from .schemas import EquipmentModelSchema
 
-#: Where a model's category is kept.
-#:
-#: ``ProductTemplate`` is a Core table and carries no category column — a
-#: model is a catalogue entry, and what a *thing* is filed under is the
-#: item's business (AGENTS.md §4). The module's own answer therefore lives
-#: in the module's own corner of ``meta_data``, beside the rest of what an
-#: equipment model knows about itself.
+#: Where a model's category is kept: in this module's ``meta_data``, because
+#: ``ProductTemplate`` is a Core table without a category column (AGENTS.md §4).
 _CATEGORY_KEY = 'category_id'
 
 
@@ -59,8 +54,7 @@ async def list_equipment_models(
     templates = await core_api.product_templates.list_for_org_async(
         db, org_id, limit=10_000
     )
-    # One read for the whole list: the category's name is the only thing a
-    # card can show, so every model's category name is loaded here in one read.
+    # One read for all the models' category names.
     names = await _category_names(db, org_id)
 
     results = []
@@ -120,8 +114,8 @@ async def create_equipment_model(
         brand=tpl.brand,
         image_url=tpl.image_url,
         description=tpl.description,
-        # Read back from what was stored, never echoed from the request, so the
-        # response confirms only a category that a row carries.
+        # Read back from the stored row, so the response confirms only what was
+        # saved.
         category_id=saved_category,
         category_name=names.get(saved_category) if saved_category else None,
         equipment_meta=saved,
@@ -148,10 +142,8 @@ async def update_equipment_model(
         raise NotFoundException('template', get_current_lang())
 
     existing_equipment = (existing.meta_data or {}).get('equipment', {})
-    # The category travels inside the module's metadata, so a request that
-    # changes only the category still has to write that block — otherwise
-    # `meta_data=None` means "leave it" and the change is dropped in silence,
-    # which is the defect this closes.
+    # The category lives inside this block, so it is written even when only the
+    # category changes: `meta_data=None` would leave the old one in place.
     base = equipment_meta if equipment_meta is not None else existing_equipment
     stored_meta = _with_category(base, category_id)
     meta = {**(existing.meta_data or {}), 'equipment': stored_meta}

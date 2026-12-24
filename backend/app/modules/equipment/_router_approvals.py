@@ -19,19 +19,17 @@ from .schemas import (
 
 router = APIRouter()
 
-# The approvals target for an equipment asset. The frontend treats the item id
-# as the approval target (see AssetDetailPage useApprovalStatus(id)).
+# The approval target is the item id itself.
 _TARGET_TYPE = 'equipment_checkout'
 
 
 async def _require_item(
     db: AsyncSession, org_id: UUID, item_id: UUID, *, include_archived: bool = False
 ) -> None:
-    """Validate the item is one of the register's assets, else raise NotFoundException.
+    """Raise NotFoundException unless the item is one of the register's assets.
 
-    ``include_archived`` is for the status read — the card renders for an
-    archived asset too. Requesting approval stays live-only: the ask is a
-    write about an asset in service, and an archived one is not.
+    ``include_archived`` is for the status read, since an archived asset's card
+    still renders. An approval is requested only for a live asset.
     """
     item = await get_asset_async(db, org_id, item_id, include_archived=include_archived)
     if item is None:
@@ -48,8 +46,8 @@ async def get_approval_status(
     await _require_item(db, org_id, item_id, include_archived=True)
 
     workflow = await approvals_api.get_active_workflow(db, org_id, _TARGET_TYPE)
-    # A workflow that does not hold this person's checkouts is, for them, no
-    # workflow: the screen offers the checkout instead of a request.
+    # A workflow that exempts this person counts as none: the screen then
+    # offers the checkout instead of a request.
     has_workflow = workflow is not None and not await approvals_api.requester_exempt(
         db, org_id, _TARGET_TYPE, current_user.id
     )
@@ -65,8 +63,8 @@ async def get_approval_status(
             latest = requests[0]
             request_id = latest.id
             status = latest.status
-            # APPROVED and spent is not the same as APPROVED and waiting: the
-            # first opens a checkout, the second already opened one.
+            # An approved request that is not consumed opens a checkout; a
+            # consumed one already did.
             consumed = latest.status == 'APPROVED' and latest.consumed_at is not None
 
     return EquipmentApprovalStatus(
@@ -86,10 +84,9 @@ async def request_approval(
 ) -> ApprovalActionResponse:
     """Ask for one checkout of the asset.
 
-    ``ask`` is the checkout the approval is for — who gets the asset and
-    until when — so the approver does not decide blind and the approval
-    covers that checkout only. Without it the request names nobody and
-    covers the next checkout, as requests raised elsewhere do.
+    ``ask`` names who gets the asset and until when; the approver sees it, and
+    the approval covers a checkout to that holder only. Without it the approval
+    covers the next checkout, whoever it is for.
     """
     org_id = require_org(current_user)
     await _require_item(db, org_id, item_id)

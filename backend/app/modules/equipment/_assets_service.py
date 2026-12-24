@@ -3,11 +3,8 @@
 
 """Server-side filtering for the equipment asset list.
 
-Core ``GET /items`` cannot filter by ``meta_data.equipment.equipment_status``
-nor by "has an open assignment", which made the Overview tile (counts open
-``EquipmentAssignment`` rows) and the asset list (client-side filter over one
-page) disagree. This module-level endpoint adds both filters; the
-assignment table is the source of truth for "checked out".
+Core ``GET /items`` cannot filter by equipment status or by an open assignment,
+and the assignment table is the source of truth for "checked out".
 """
 
 from collections.abc import Collection
@@ -28,19 +25,16 @@ from app.models.item import Item
 from ._holder import Holder, holder_of_assignment
 from .models import EquipmentAssignment
 
-# sortable keys for the asset list. `warranty_until` lives in the
-# equipment meta_data namespace; `location` orders by the storage location
-# name and requires an outerjoin, so it is handled separately.
+# `location` needs an outer join, so it is ordered separately below.
 _SORT_KEYS = ('name', 'created_at', 'purchase_price', 'warranty_until', 'location')
 
 
 def open_placements(org_id: UUID) -> Select[tuple[UUID, UUID | None]]:
-    """The org's assets checked out to a place, and the place, while it lasts.
+    """The org's assets checked out to a place, with that place.
 
-    Registered with Core (``register_record_placement``), so the list, its
-    location filter and sort, and the locations screen's counts all say an
-    asset stands where the Location column says it does. One row per asset:
-    an asset has at most one open assignment.
+    Registered with Core (``register_record_placement``), so every location
+    count and filter agrees with the list. One row per asset: an asset has at
+    most one open assignment.
     """
     return select(
         EquipmentAssignment.item_id, EquipmentAssignment.checkout_location_id
@@ -63,13 +57,9 @@ def _asset_filters(
 ) -> list[ColumnElement[bool]]:
     """The WHERE clauses of the asset list, shared with the bulk-by-filter path.
 
-    "Is this record equipment" is asked of the core, in the same predicate
-    that lists this module's locations and counts the assets standing in
-    them. This list answers it the same way, so the two answers agree in both
-    directions: a location row promising one asset opens a list with that
-    asset, and a location holding an asset the list shows has its count and
-    its link. Both are promises the reader can check against each other, so
-    there is one answer to check.
+    Core's own predicate says which records are equipment. It also lists this
+    module's locations and counts their assets, so a location's count always
+    matches the list it opens.
     """
     clauses: list[ColumnElement[bool]] = [
         Item.organization_id == org_id,
@@ -77,9 +67,8 @@ def _asset_filters(
         claimed_by_module('equipment', get_context_tags_of('equipment')),
     ]
     if storage_id is not None:
-        # Where the list says an asset is: the place it is checked out to
-        # while it stands there, its own location otherwise — so a place's
-        # filter finds what the rows say stands in it.
+        # Where the asset stands now: the place it is checked out to, or its
+        # own location otherwise.
         clauses.append(standing_location('equipment', org_id) == storage_id)
     if category_id is not None:
         clauses.append(Item.category_id == category_id)
@@ -90,9 +79,8 @@ def _asset_filters(
             | Item.brand.ilike(pattern)
             | Item.barcode.ilike(pattern)
             | Item.label_code.ilike(pattern)
-            # Serial number / asset tag live in the
-            # equipment meta_data namespace (plus the core column filled
-            # by other paths) — the most common lookup in this domain.
+            # Older rows keep the serial in the namespace; the asset tag lives
+            # only there.
             | Item.serial_number.ilike(pattern)
             | Item.meta_data['equipment']['serial_number'].astext.ilike(pattern)
             | Item.meta_data['equipment']['asset_tag'].astext.ilike(pattern)
@@ -106,8 +94,7 @@ def _asset_filters(
     if checked_out:
         clauses.append(Item.id.in_(held))
     if hide_retired:
-        # The fleet's own rule: a retired asset is out of it unless somebody
-        # still holds it, and a held one counts as issued.
+        # A retired asset is out of the fleet unless somebody still holds it.
         clauses.append(
             Item.meta_data['equipment']['equipment_status'].astext.is_distinct_from(
                 'RETIRED'
@@ -128,11 +115,10 @@ async def list_matching_asset_ids_async(
     checked_out: bool = False,
     hide_retired: bool = False,
 ) -> list[UUID]:
-    """Every asset id the list's filters match — the scope of a bulk action.
+    """Every asset id the list's filters match: the scope of a bulk action.
 
-    Ids only, without a page: the caller decides whether the count is one it
-    is willing to walk in a single request. The keywords are the list's
-    filters as the request names them (``AssetFilter``).
+    Not paged, so the caller must check the count is one it can walk in a single
+    request. The keywords are the fields of ``AssetFilter``.
     """
     clauses = _asset_filters(
         org_id,
@@ -163,12 +149,7 @@ async def list_equipment_assets_async(
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[Item], int, dict[UUID, Holder]]:
-    """List the org's equipment assets.
-
-    Mirrors the Core listing semantics (non-deleted, eager-loaded relations,
-    ILIKE search over name/brand/barcode/label_code, ``created_at`` desc)
-    plus the two filters CoreAPI cannot express.
-    """
+    """List the org's equipment assets, with the total and each one's holder."""
     clauses = _asset_filters(
         org_id,
         search=search,
@@ -194,10 +175,8 @@ async def list_equipment_assets_async(
     if sort not in _SORT_KEYS or sort is None:
         query = query.order_by(Item.created_at.desc())
     elif sort == 'location':
-        # By the name the Location column prints — the place an asset is
-        # checked out to while it stands there, not the home it returns to.
-        # Nullable for safety: an asset without a location sorts last in
-        # both directions rather than disappearing between the two ends.
+        # By the place the asset stands in now, not its home. The outer join
+        # keeps an asset without a location, sorted last in both directions.
         location = Item.storage_location.property.mapper.class_
         ordering = (
             location.name.asc().nulls_last()
@@ -224,11 +203,8 @@ async def list_equipment_assets_async(
     rows, total = await paginate_async(db, query, limit=limit, offset=offset)
     items = list(rows)
 
-    # one batched query for open assignments (never one per row); the place
-    # a deployment stands in rides the row's selectin relationship, so the
-    # holder is resolved here, once. The map is returned alongside the page —
-    # the router attaches it to the payload DTOs, so no ORM rows are mutated
-    # after the select.
+    # One query for all the open assignments of the page. The holders are
+    # returned beside the rows, so no ORM row is changed after the select.
     assigned: dict[UUID, Holder] = {}
     if items:
         assign_rows = (
@@ -257,17 +233,12 @@ async def get_asset_async(
 ) -> ItemDTO | None:
     """The record *item_id* names, when it is one of the register's assets.
 
-    Every route of the register that addresses one record by id reads it
-    here. It answers only for the register's own records, so a role holding only
-    ``equipment:read`` cannot open the valuation (name, serial, purchase price),
-    the papers, the histories or the approval state of an ordinary product, and
-    a retire or an archive cannot write the register's status into one. The
-    question is the list's own (:func:`claimed_by_module`): a record the
-    register does not list is one its routes do not know — ``None``, which
-    each caller answers with the 404 it gives an id that names nothing.
+    Every route of the register that takes one id reads it here. Without that
+    check ``equipment:read`` would open the valuation, papers and histories of
+    an ordinary product, and a retire or an archive would write a status into
+    one. None when the register does not list the record; callers answer 404.
 
-    ``include_archived`` keeps an archived asset: the card's reads outlive
-    the archive, while a write about an asset in service asks for a live one.
+    ``include_archived`` is for the card's reads; a write asks for a live asset.
     """
     claimed = await db.scalar(
         select(Item.id).where(

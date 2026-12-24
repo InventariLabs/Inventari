@@ -27,18 +27,15 @@ from .schemas import (
     WarrantyAlert,
 )
 
-# Hard cap for dashboard aggregation — dashboards aggregate org-wide,
-# pagination does not apply; 10k covers all realistic equipment deployments.
+# A cap, not a page: the dashboard aggregates the whole organization, and 10k
+# covers all realistic equipment deployments.
 _MAX_EQUIPMENT_ITEMS = 10000
 
 
 def _claimed_equipment() -> ColumnElement[bool]:
-    """The one answer to "is this record equipment", as a SQL predicate.
+    """The asset list's own predicate for "is this record equipment".
 
-    Every reader here — the tiles, the assignment count — asks the same core
-    predicate the asset list asks; a reader that answered from the category
-    column alone disagreed with the list about an asset filed under no
-    category, which the equipment form never required.
+    The category alone would miss an asset filed under none.
     """
     return claimed_by_module('equipment', get_context_tags_of('equipment'))
 
@@ -48,10 +45,8 @@ async def _get_equipment_items_and_categories_async(
 ) -> tuple[list[ItemDTO], dict[UUID, CategoryDTO]]:
     categories = await core_api.categories.list_async(db, org_id)
     cat_by_id = {c.id: c for c in categories}
-    # the cap has to apply to equipment, not to the organisation's
-    # items as a whole. Fetching a page of everything and filtering it down
-    # afterwards left a fleet sitting behind enough newer non-equipment items
-    # entirely absent — "0 Total Assets" beside "7 Checked Out".
+    # Filtered in the query, so the cap applies to equipment only: filtering a
+    # page of all items would lose a fleet behind newer items of other kinds.
     equipment_items = await core_api.items.list_async(
         db, org_id, context_tag='equipment', limit=_MAX_EQUIPMENT_ITEMS
     )
@@ -61,14 +56,10 @@ async def _get_equipment_items_and_categories_async(
 async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
     eq_items, cat_by_id = await _get_equipment_items_and_categories_async(db, org_id)
 
-    # Counted, not measured off the fetched page: the assignment count below is
-    # a COUNT with no cap, and the two tiles have to answer for the same
-    # population or they contradict each other on a fleet past the cap.
-    #
-    # Scoped through Item.organization_id, exactly as the assignment count
-    # below is. CoreAPI's count reaches the organisation through an inner join
-    # on StorageLocation instead; `items.storage_location_id` is NOT NULL, so
-    # the two agree today, but only by way of a column neither tile is about.
+    # Counted in the database, not from the capped page, and scoped through
+    # Item.organization_id like the assignment count below, so the two tiles
+    # describe the same assets. CoreAPI's count scopes through the storage
+    # location instead.
     total_assets = (
         await db.scalar(
             select(func.count())
@@ -83,9 +74,8 @@ async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
     by_status: dict[str, int] = {}
     by_category: dict[str, int] = {}
 
-    # An asset with an open assignment is counted once —
-    # as issued. Without this, a maintenance entry on a checked-out asset
-    # made the MAINTENANCE and "checked out" tiles overlap.
+    # An asset with an open assignment counts once, as issued, so the tiles do
+    # not overlap.
     open_item_ids = set(
         (
             await db.execute(
@@ -102,9 +92,7 @@ async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
     for item in eq_items:
         eq_ns = (item.meta_data or {}).get('equipment', {})
         status_val = eq_ns.get('equipment_status', 'UNKNOWN')
-        # RETIRED joins MAINTENANCE here: retiring a checked-out asset is
-        # refused since, but rows written before that guard existed
-        # would otherwise be counted in two tiles at once.
+        # A held asset cannot be retired, but older rows may say both.
         if status_val in ('MAINTENANCE', 'RETIRED') and item.id in open_item_ids:
             status_val = 'DEPLOYED'
         by_status[status_val] = by_status.get(status_val, 0) + 1
@@ -113,9 +101,8 @@ async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
         cat_code = cat.code if cat and cat.code else 'UNKNOWN'
         by_category[cat_code] = by_category.get(cat_code, 0) + 1
 
-    # Assignment counts and the recent list must only
-    # consider assignments of live equipment items — soft-deleted assets
-    # (or assets outside the module's claim) left ghost rows behind.
+    # Only live equipment: a soft-deleted asset may still have an open
+    # assignment.
     live_assignment_filter = (
         EquipmentAssignment.organization_id == org_id,
         EquipmentAssignment.checked_in_at.is_(None),
@@ -193,12 +180,10 @@ def _warranty_date(item: ItemDTO) -> date | None:
 async def _assignees_for(
     db: AsyncSession, org_id: UUID, item_ids: list[UUID]
 ) -> dict[UUID, str]:
-    """Open-assignment holder per item id — one batch for the whole section.
+    """Open-assignment holder per item id, in one batch.
 
-    The placeholder next to a warranty date answers "who or what holds it",
-    the same question the overdue row asks, so it reads the module's one
-    definition: a person's name, or the place a deployment stands in. The
-    item relationship is not loaded — nothing here names the asset itself.
+    The holder is a person or the place a deployment stands in. The item
+    relationship is not loaded: nothing here names the asset itself.
     """
     if not item_ids:
         return {}
@@ -253,12 +238,9 @@ async def get_warranty_alerts(
     items: list[ItemDTO] | None = None,
     cat_by_id: dict[UUID, CategoryDTO] | None = None,
 ) -> list[WarrantyAlert]:
-    """Items with warranty expiring within ``days`` and their active assignee.
+    """Warranties expiring within ``days``, soonest first, with each asset's holder.
 
-       ``items``/``cat_by_id`` may be passed by callers that already fetched
-       the fleet (e.g. :func:`get_dashboard`) so the list is not fetched twice.
-       Assignments are resolved with a single batch query instead of one query
-    per candidate.
+    A caller that already loaded the fleet passes ``items`` and ``cat_by_id``.
     """
     today = await core_api.organizations.today_async(db, org_id)
     window = today + timedelta(days=days)
@@ -291,15 +273,9 @@ async def get_expired_warranty_alerts(
     items: list[ItemDTO] | None = None,
     cat_by_id: dict[UUID, CategoryDTO] | None = None,
 ) -> list[WarrantyAlert]:
-    """Warranties that already lapsed.
+    """Warranties that already lapsed, oldest expiry first.
 
-       Sorted oldest expiry first — for an IT manager, "already without
-       warranty" matters more than "expires in 21 days".
-
-       Takes the same prefetch/batch route as :func:`get_warranty_alerts`: the
-       caller can hand over the fleet it already loaded, and holders come from
-       one query for the whole section rather than one per expired asset
-    (follow-up, audit 2026-08-16).
+    Takes a loaded fleet like :func:`get_warranty_alerts`.
     """
     today = await core_api.organizations.today_async(db, org_id)
 

@@ -72,9 +72,7 @@ _COMMON_EQUIPMENT_TAIL = [
         'visible': True,
         'required': False,
         'options': ['AVAILABLE', 'DEPLOYED', 'MAINTENANCE', 'RETIRED'],
-        # This module already names the four states for its own screens, so
-        # the core form is pointed at the same keys. Two spellings of one
-        # status on two screens is the defect the naming rules exist to stop.
+        # The same keys this module's own screens use, so a status has one name.
         'options_i18n': {
             'AVAILABLE': 'equipment:status.available',
             'DEPLOYED': 'equipment:status.deployed',
@@ -84,9 +82,8 @@ _COMMON_EQUIPMENT_TAIL = [
     },
 ]
 
-# Depreciation period per asset, with a sensible default
-# per category — a server must not amortize at the same 5-year rate as a
-# cordless drill. The asset-level meta value wins over this default.
+# The default depreciation period of each category: a server does not amortize
+# like a cordless drill. The asset's own value wins.
 _USEFUL_LIFE_YEARS_DEFAULT: dict[str, int] = {
     'LAPTOP': 5,
     'DESKTOP': 5,
@@ -364,19 +361,14 @@ def build_equipment_metadata() -> ModuleMetadata:
                 },
             ),
         ],
-        # Default locations are declared rather than written in
-        # ``on_enable``: ``system_on_enable`` seeds them on every enable path.
-        # A neutral warehouse for goods shared with every module, and one
-        # neutral store for the equipment itself. The module serves a
-        # workshop, an office and a home, so it seeds no trade's rooms: an IT
-        # department adds its server room from the storage-type catalogue like
-        # any other place.
+        # Declared, not written in ``on_enable``: ``system_on_enable`` seeds them
+        # on every enable path. One place shared with every module and one for the
+        # equipment, both neutral: the module serves a workshop, an office and a
+        # home.
         default_storage_locations=[
-            # Untagged on purpose: the document picker offers unclaimed
-            # locations only, and a fresh install whose every room carries
-            # the equipment tag had nowhere to land a receipt. Once goods
-            # stand here, the module's own screens still see the location —
-            # module_scope counts the ones holding its records.
+            # Untagged on purpose: the document picker offers unclaimed locations
+            # only, so a fresh install with every room tagged could not land a
+            # receipt. module_scope still lists it here once it holds equipment.
             StorageLocationDeclaration(
                 code='MAIN_WAREHOUSE',
                 name='Main Warehouse',
@@ -405,9 +397,7 @@ def build_equipment_metadata() -> ModuleMetadata:
                     ),
                 },
             ),
-            # The module's own place, tagged for its pickers. Neutral on
-            # purpose: a workshop, an office and a server room all keep their
-            # equipment here, and none of them is the other's guess.
+            # The module's own place, tagged for its pickers.
             StorageLocationDeclaration(
                 code='EQUIPMENT_STORE',
                 name='Equipment Store',

@@ -17,14 +17,13 @@ async def held_by_clause(
 ) -> ColumnElement[bool]:
     """The assignments *user_email* holds, as one condition for every reader.
 
-    The address on the row names the holder, and so does a partner carrying
-    that address. "My assets" and an asset's own history both ask here, so the
-    two screens agree on whose the thing is.
+    A row matches by its own address or by a partner carrying that address.
+    "My assets" and an asset's history both ask here, so they agree.
     """
     from app.core.public_api import core_api
 
     partners = await core_api.partners.list_by_email_async(db, org_id, user_email)
-    # legacy rows may carry mixed-case emails — compare lowercase.
+    # Stored addresses may be mixed-case, so compare lowercase.
     by_address = func.lower(EquipmentAssignment.assigned_to_email) == user_email.lower()
     if not partners:
         return by_address
@@ -53,9 +52,8 @@ async def get_my_active_assets(
     assignments = result_rows.scalars().all()
 
     result: list[HeldAsset] = []
-    # A unit created from a model has no picture of its own — a batch is
-    # created in one call with nowhere to upload one photo per unit — so it
-    # borrows the model's. Cached per call: a fleet is usually a few models.
+    # A unit created from a model may have no picture of its own, so it borrows
+    # the model's. Cached per call: a fleet is usually a few models.
     model_images: dict[str, str | None] = {}
 
     async def _model_image(model_id: str | None) -> str | None:
@@ -123,10 +121,8 @@ async def get_my_assignment_history(
 
     result: list[ReturnedAsset] = []
     for a in assignments:
-        # The history is exactly the record of what was: an asset archived
-        # after its return still answers the row it left behind. The
-        # live-only read emptied the name and dead-ended the link into a
-        # card the reader could not open.
+        # The history also names an asset archived after its return; a live-only
+        # read would empty the name.
         item = await core_api.items.get_any_async(db, org_id, a.item_id)
         item_name = item.name if item else ''
         result.append(

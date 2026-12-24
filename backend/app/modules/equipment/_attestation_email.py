@@ -131,16 +131,11 @@ def _build_email_html(
 ) -> str:
     from datetime import datetime
 
-    # A deadline is a day on the organization's calendar (create_campaign
-    # pins the end of that day in the org's zone before storing). The stored
-    # value is a UTC instant, so printing it bare answers with UTC's date —
-    # the next day for an organization west of Greenwich, which is how the
-    # invitation mail said "26" while the screen said "25". astimezone reads
-    # the instant through the organization's clock first; the date printed is
-    # then the day the org picked.
+    # The deadline is a UTC instant at the end of a day on the organization's
+    # calendar; read in UTC it would print the next day west of Greenwich.
     if isinstance(deadline, datetime) and deadline_tz is not None:
         deadline = deadline.astimezone(deadline_tz)
-    # Written the way the screens of this organization write it in *lang*.
+    # Spelled the way the organization's screens spell it in *lang*.
     deadline_str = (
         format_date_for(lang, deadline.date(), country=country)
         if isinstance(deadline, datetime)
@@ -149,11 +144,10 @@ def _build_email_html(
     safe_name = markupsafe.escape(assignee_name)
     safe_item = markupsafe.escape(item_name)
     if custom_body is not None:
-        # Admin-provided body — escape so any HTML they paste is rendered
-        # as inert text rather than live markup in the recipient's inbox.
+        # Written by an administrator: escaped, so pasted HTML stays inert.
         body_paragraph: Any = markupsafe.escape(custom_body)
     elif item_names and len(item_names) > 1:
-        # one email per person lists every asset in one place.
+        # One e-mail per person lists every asset.
         items_html = ''.join(
             f'<li>{markupsafe.escape(name)}</li>' for name in item_names
         )

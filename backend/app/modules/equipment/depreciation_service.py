@@ -25,12 +25,10 @@ DEFAULT_USEFUL_LIFE_YEARS = 5
 ZERO = Decimal('0')
 HUNDRED = Decimal('100')
 
-# Fleet valuation is an org-wide aggregate — staleness of up to a minute is
-# acceptable and the dashboard recomputes it on every entry otherwise.
+# An org-wide aggregate; a minute of staleness is acceptable.
 _VALUATION_CACHE_TTL_SECONDS = 60
 
-# Hard cap for the fleet fetch — mirrors the dashboard aggregation cap;
-# 10k covers all realistic equipment deployments.
+# The same cap as the dashboard's; 10k covers all realistic deployments.
 _MAX_EQUIPMENT_ITEMS = 10000
 
 
@@ -47,12 +45,9 @@ def compute_book_value(
 ) -> BookValue:
     """Straight-line book value of one asset as at *as_of*.
 
-    *as_of* is required on purpose: a default of ``date.today()`` would be the
-    server's day, and an organization a day ahead of the server would see a
-    month of depreciation start late, with nothing on the screen naming the
-    clock it reads. The callers pass the organization's own day
-    (``core_api.organizations.today_async``), so the fallback has no honest
-    value left to hold.
+    *as_of* is the organization's own day (``core_api.organizations.today_async``).
+    It has no default: ``date.today()`` is the server's day, which can start a
+    month of depreciation late.
     """
     if not purchase_price or purchase_price <= ZERO:
         return {
@@ -66,12 +61,10 @@ def compute_book_value(
     if isinstance(purchase_date, str):
         purchase_date = parse_iso_date(purchase_date)
 
-    # A purchase date and a positive life are the configuration. Without
-    # either there is nothing to depreciate from: the asset answers with the
-    # price it was bought for and claims no book value, rather than being
-    # read as fully depreciated (a zero life meant 100% on day one) or as
-    # never depreciated at full price. The interface hides book value and
-    # depreciation for it entirely.
+    # Without a purchase date and a positive life there is nothing to depreciate
+    # from. The asset answers with its price and is flagged as not depreciable,
+    # not read as fully depreciated or as never losing value; the interface then
+    # hides book value and depreciation.
     if not purchase_date or useful_life_years <= 0:
         return {
             'purchase_price': purchase_price,
@@ -101,8 +94,8 @@ def compute_book_value(
     return {
         'purchase_price': purchase_price,
         'book_value': book_value,
-        # Not money.quantise: a percentage of elapsed life is not an amount,
-        # and one decimal is what the card shows.
+        # Not money.quantise: a percentage is not an amount, and the card shows
+        # one decimal.
         'depreciation_pct': depreciation_pct.quantize(Decimal('0.1')),
         'useful_life_years': useful_life_years,
         'is_depreciable': True,
@@ -114,12 +107,7 @@ def _resolve_useful_life_years(
     category_field_defs: Sequence[Mapping[str, object]] | None,
     module_settings: Mapping[str, object],
 ) -> int:
-    """Asset meta → category default → module setting.
-
-    A server must not amortize at the same 5-year rate as a drill; the
-    per-asset value wins, the category declaration provides the sensible
-    default, and the module setting is the last fallback.
-    """
+    """The asset's own value, else its category's default, else the module setting."""
     candidates = [eq_meta.get('useful_life_years')]
     candidates += [
         field.get('default')
@@ -139,8 +127,7 @@ def _resolve_useful_life_years(
 async def get_asset_valuation_async(
     db: AsyncSession, org_id: UUID, item_id: UUID
 ) -> AssetBookValue | None:
-    # Reads for the card's Info tab survive the archive. The asset's book
-    # value stays a fact about the record an archived asset still is.
+    # An archived asset keeps its valuation: the card's Info tab still reads it.
     item = await get_asset_async(db, org_id, item_id, include_archived=True)
     if not item:
         return None
@@ -168,15 +155,11 @@ async def get_asset_valuation_async(
 
 
 async def get_fleet_valuation_async(db: AsyncSession, org_id: UUID) -> FleetValuation:
-    """Org-wide fleet valuation, cached for 60 seconds.
+    """Org-wide fleet valuation, cached for ``_VALUATION_CACHE_TTL_SECONDS``.
 
-       One ``context_tag='equipment'`` items fetch instead of a loop over
-       categories; ``compute_book_value`` stays the per-asset unit and the
-    aggregation remains in Python. The currency guard still applies —
-       only the organization's currency is summed; assets without a
-       purchase price, in a foreign currency, or retired are reported via
-       ``excluded_count`` and the count for each reason, so the counts here can be reconciled with the
-       categories catalogue's.
+    Only the organization's currency is summed. Assets that are retired, have no
+    purchase price or are priced in another currency are left out and counted by
+    reason, so the figures reconcile with the categories catalogue's.
     """
 
     async def _factory() -> FleetValuation:
@@ -197,15 +180,13 @@ async def _compute_fleet_valuation_async(
         db, org_id, context_tag='equipment', limit=_MAX_EQUIPMENT_ITEMS
     )
 
-    # The fleet value is a single number, so only the
-    # organization's currency may be summed — mixing USD and PLN would be
-    # dishonest arithmetic. Foreign-currency assets are reported, not added.
+    # A single number can sum only one currency; assets in another are counted,
+    # not added.
     organization = await core_api.organizations.get_async(db, org_id)
     org_currency = organization.currency if organization else None
 
-    # One day for the whole fleet, taken from the organization's clock rather
-    # than the server's — otherwise two assets in the same valuation could be
-    # depreciated as at different days once the loop crossed midnight.
+    # Read once, on the organization's clock: a loop crossing midnight must not
+    # depreciate two assets as at different days.
     today = await core_api.organizations.today_async(db, org_id)
 
     module_settings = await core_api.settings.get_async(db, org_id, 'equipment') or {}
@@ -229,10 +210,8 @@ async def _compute_fleet_valuation_async(
         eq_meta = (item.meta_data or {}).get('equipment', {})
         status = resolve_previous_status(eq_meta.get('equipment_status'))
         if status == 'RETIRED':
-            # Retired is out of the valuation by decision, not by accident —
-            # but the register still holds the asset, and a count that loses
-            # it silently leaves the reader no way to reconcile this number
-            # against the categories catalogue's.
+            # Counted, so the reader can reconcile this figure with the
+            # categories catalogue's, which still includes the asset.
             retired_count += 1
             continue
 
@@ -242,10 +221,7 @@ async def _compute_fleet_valuation_async(
             else None
         )
         if not purchase_price:
-            # An asset without a price is in the register but
-            # cannot be summed. Falling out here without a trace let the
-            # fleet value sit lower than the register while excluded_count
-            # claimed nothing was skipped.
+            # In the register but not summable, so counted as excluded.
             unpriced_count += 1
             continue
 
@@ -271,13 +247,10 @@ async def _compute_fleet_valuation_async(
             purchase_price, purchase_date, useful_life, as_of=today
         )
 
-        # Purchase value is a fact for every priced asset; book value and
-        # depreciation are facts only for the assets configured with a
-        # purchase date and a useful life. An unconfigured asset contributes
-        # its purchase price and nothing else — no invented zero, and no
-        # assumed "not depreciated" full price either. ``depreciable_count``
-        # is what the interface reads to decide whether the financial
-        # columns have anything to stand on at all.
+        # Every priced asset has a purchase value; book value and depreciation
+        # exist only with a purchase date and a useful life. Without them the
+        # asset adds its price alone, and ``depreciable_count`` tells the
+        # interface whether the financial columns stand on anything.
         total_purchase += purchase_price
         valued_count += 1
         if val['is_depreciable']:
@@ -285,7 +258,7 @@ async def _compute_fleet_valuation_async(
             total_book += val['book_value']
             total_depreciation += purchase_price - val['book_value']
 
-        # No name for no category: the word for it is the reader's, not ours.
+        # No name for no category: the interface words it.
         cat_name = getattr(item.category, 'name', None)
         cat_code = getattr(item.category, 'code', None)
         if cat_name not in by_category:

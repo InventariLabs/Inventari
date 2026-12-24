@@ -1,8 +1,7 @@
 """Notification copy for this module, one entry per supported language.
 
-A notification row is stored as text and read months later, so the language it
-is written in is the language it keeps — the recipient's ``preferred_language``
-picks the entry at the moment the row is created.
+A notification is stored as text, so the recipient's ``preferred_language`` picks
+the entry when the row is created, and the row keeps it.
 """
 
 from __future__ import annotations
@@ -35,8 +34,8 @@ WARRANTY_SERIAL: dict[str, str] = {
     'pt': ' (número de série {serial})',
 }
 
-#: A count of days with its noun. Every language here has one word for one day
-#: and one for any other number, in the case the sentences below ask for.
+#: A count of days with its noun, in the case the sentences below need. Every
+#: language here has one form for one day and one for any other number.
 DAYS_ONE: dict[str, str] = {
     'en': '{count} day',
     'pl': '{count} dzień',
@@ -77,8 +76,7 @@ OVERDUE_CONTENT: dict[str, str] = {
     'es': '{item}, asignado a {holder}, debía volver hace {days}.',
     'pt': '{item}, atribuído a {holder}, deveria ter sido devolvido há {days}.',
 }
-#: A deployment's overdue sentence: the holder is a place, and "assigned to"
-#: would claim a person the record does not have.
+#: For an asset deployed to a place: "assigned to" would claim a person.
 OVERDUE_CONTENT_LOCATION: dict[str, str] = {
     'en': '{item}, standing in {holder}, was due back {days} ago.',
     'pl': '{item}, stojący w {holder}, miał wrócić {days} temu.',
@@ -115,9 +113,8 @@ UNKNOWN_ITEM: dict[str, str] = {
     'pt': 'Equipamento desconhecido',
 }
 
-#: When a legacy row names neither a person nor a place. Current paths
-#: cannot write one, but a notification must never format an empty holder
-#: into the sentence.
+#: When a legacy row names neither a person nor a place: the sentence must
+#: never carry an empty holder.
 UNKNOWN_HOLDER: dict[str, str] = {
     'en': 'an unnamed holder',
     'pl': 'nieznany posiadacz',
@@ -127,8 +124,7 @@ UNKNOWN_HOLDER: dict[str, str] = {
     'pt': 'um responsável desconhecido',
 }
 
-#: An attestation answered with a problem. The problem is stored on the
-#: response, and the administrators are told about it.
+#: Sent to the administrators when an attestation is answered with a problem.
 DISPUTE_TITLE: dict[str, str] = {
     'en': 'Problem reported: {item}',
     'pl': 'Zgłoszono problem: {item}',

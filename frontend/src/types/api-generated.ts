@@ -1369,11 +1369,7 @@ export interface paths {
         };
         /**
          * Get Asset Timeline
-         * @description The asset's timeline, assembled server-side.
-         *
-         *     One read for the tab: the register's history is the spine (status
-         *     changes live only there), and the handover and maintenance records come
-         *     along for the details only they carry.
+         * @description The asset's timeline: status changes, record edits, handovers and maintenance.
          */
         get: operations["get_asset_timeline_api_v1_equipment_assets__item_id__timeline_get"];
         put?: never;
@@ -1631,7 +1627,7 @@ export interface paths {
          * Response Link
          * @description One person's attestation link, to hand over where no e-mail goes.
          *
-         *     Behind the write permission: the link answers on the holder's behalf.
+         *     Needs the write permission, because the link answers on the holder's behalf.
          */
         get: operations["response_link_api_v1_equipment_campaigns__campaign_id__responses__response_id__link_get"];
         put?: never;
@@ -2041,9 +2037,7 @@ export interface paths {
          * Refresh Builtin Copy
          * @description Copy the current built-in next to an organization's older copy.
          *
-         *     Alongside, not over: whatever the organization has edited into its own
-         *     protocol stays, the new copy does not become the default, and which of
-         *     the two prints remains a decision somebody makes.
+         *     The older copy keeps its edits, and the new one does not become the default.
          */
         post: operations["refresh_builtin_copy_api_v1_equipment_templates__template_id__refresh_copy_post"];
         delete?: never;
@@ -2065,9 +2059,8 @@ export interface paths {
          * Reset Template To Built In
          * @description Put a copy back as the built-in it came from, in place.
          *
-         *     Whatever was written into the copy is gone; its name, its place among
-         *     the defaults and everything that points at it stay. A template that was
-         *     not copied from a built-in has nothing to go back to: 404.
+         *     The copy's edits are lost; its id, name and default flag stay. A template
+         *     that was not copied from a built-in answers 404.
          */
         post: operations["reset_template_to_built_in_api_v1_equipment_templates__template_id__reset_post"];
         delete?: never;
@@ -2175,10 +2168,9 @@ export interface paths {
          * Request Approval
          * @description Ask for one checkout of the asset.
          *
-         *     ``ask`` is the checkout the approval is for — who gets the asset and
-         *     until when — so the approver does not decide blind and the approval
-         *     covers that checkout only. Without it the request names nobody and
-         *     covers the next checkout, as requests raised elsewhere do.
+         *     ``ask`` names who gets the asset and until when; the approver sees it, and
+         *     the approval covers a checkout to that holder only. Without it the approval
+         *     covers the next checkout, whoever it is for.
          */
         post: operations["request_approval_api_v1_equipment__item_id__request_approval_post"];
         delete?: never;
@@ -2196,14 +2188,11 @@ export interface paths {
         };
         /**
          * Asset Valuation
-         * @description One asset's purchase price and book value, for its own card.
+         * @description One asset's purchase price and book value.
          *
-         *     Not held to the finance roles of the fleet total above, deliberately: the
-         *     total is the organization's finances added up, while one asset's price is
-         *     a fact on its card — the Info tab prints it from the record itself to
-         *     whoever reads the register, and the overview says a member still sees the
-         *     value of one asset on its own page. What bounds this read is the asset:
-         *     a record the register does not list is 404 here.
+         *     Open to everyone who may read the register, unlike the fleet total: the
+         *     asset's own page shows its price to all of them. An id that is not one of
+         *     the register's assets answers 404.
          */
         get: operations["asset_valuation_api_v1_equipment__item_id__valuation_get"];
         put?: never;
@@ -14253,8 +14242,7 @@ export interface components {
          * AssetFilter
          * @description The asset list's filters, as the scope of a bulk action.
          *
-         *     The filters ``GET /equipment/assets`` takes, so "everything
-         *     that matches" means exactly what the reader is looking at.
+         *     The same filters ``GET /equipment/assets`` takes.
          */
         AssetFilter: {
             /** Search */
@@ -14300,14 +14288,11 @@ export interface components {
         };
         /**
          * AssetTimelineEvent
-         * @description One entry of the asset timeline, assembled server-side.
+         * @description One entry of the asset timeline.
          *
-         *     Which fields an entry uses depends on ``kind``: a handover names the
-         *     holder (and, on the way back, who actually checked the return in), a
-         *     maintenance entry carries the service record's own columns, a status
-         *     change names the two states. Optional per kind — one model carries the
-         *     union without a discriminator, and the reader-facing labels live in the
-         *     interface, not here.
+         *     Which fields are set depends on ``kind``: a handover names the holder, and a
+         *     return also who checked it in; a maintenance entry carries the service
+         *     record; a status change names the two states.
          */
         AssetTimelineEvent: {
             /**
@@ -15862,11 +15847,9 @@ export interface components {
          * BulkPurgeError
          * @description One row a bulk purge refused, with the reason the caller can act on.
          *
-         *     ``code`` and ``blocks`` mirror what the single-item purge publishes in its
-         *     409 envelope, so a batch does not force the client back to parsing
-         *     ``error`` prose to tell a document block from a stock-take one. Both stay
-         *     optional: rejections that are not an interceptor veto (not found, purge
-         *     disabled for the organization) carry the message alone.
+         *     ``code`` and ``blocks`` match the single-item purge's 409 envelope. Both are
+         *     optional: a rejection that is not an interceptor veto may carry the message
+         *     alone.
          */
         BulkPurgeError: {
             /** Item Id */
@@ -16652,12 +16635,10 @@ export interface components {
         };
         /**
          * CheckoutApprovalAsk
-         * @description The checkout an approval request asks for, from the checkout dialog.
+         * @description The checkout an approval request asks for.
          *
-         *     The approver decides about a hand-out to somebody until some day, and the
-         *     approval covers that hand-out: a checkout to a different holder needs a
-         *     request of its own. The fields are the dialog's, as the checkout itself
-         *     takes them.
+         *     The approval covers a checkout to this holder only; another holder needs a
+         *     request of its own.
          */
         CheckoutApprovalAsk: {
             /** Assigned To Name */
@@ -18676,11 +18657,8 @@ export interface components {
          * EquipmentAssetItem
          * @description Core Item payload extended with the equipment list columns.
          *
-         *     ``location_name`` and the open assignment's holder are filled by
-         *     the module list endpoint — they stay out of the core Item schema, which
-         *     must remain vertical-agnostic. The holder travels as a name plus its
-         *     kind (``person`` / ``location``): a deployment names the place, and the
-         *     reader words the two differently.
+         *     They stay out of the core Item schema, which serves every vertical.
+         *     ``holder_kind`` says whether the holder is a person or a place.
          */
         EquipmentAssetItem: {
             /** Name */
@@ -32161,9 +32139,7 @@ export interface components {
         };
         /**
          * ScopePreview
-         * @description What a scope holds before a campaign exists: the numbers the picker
-         *     and the launch confirmation both owe the reader, and the holders' names
-         *     a draft shows so the audience is more than a count.
+         * @description What a scope holds before a campaign exists: the counts and the holders' names.
          */
         ScopePreview: {
             /**

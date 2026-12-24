@@ -13,11 +13,9 @@ from ._module_declarations import build_equipment_metadata
 
 
 def _register_export_enricher() -> None:
-    """Register the XLSX export enrichment (Assigned To) with Core's registry.
+    """Register the "Assigned To" column of the XLSX export with Core's registry.
 
-    Core must not import a feature module (architecture lint), so
-    the equipment module registers itself here at import time — the same
-    pattern as ``warehouse`` and ``app.core.period_guard``.
+    Registered from here because Core must not import a feature module.
     """
     from app.core.export_enrichers import register_export_enricher
 
@@ -30,9 +28,8 @@ _register_export_enricher()
 
 
 def _register_record_placement() -> None:
-    """Tell Core where a checked-out asset stands: the place it was checked
-    out to, while it is there. Core's location counts and the module's own
-    list, filter and sort then read one answer."""
+    """Tell Core that a checked-out asset stands in the place it was checked out to,
+    so Core's location counts and this module's list agree."""
     from app.core.module_ownership import register_record_placement
 
     from ._assets_service import open_placements
@@ -46,11 +43,8 @@ _register_record_placement()
 def _register_approval_target_summaries() -> None:
     """Describe an equipment checkout to the approvals queue.
 
-    The queue rendered a checkout as eight characters of a UUID — no asset
-    name, no serial, no way through to the equipment page — on the screen
-    whose only job is deciding whether to allow the checkout. Registered at
-    import, like the warehouse and purchase_orders modules do, so enrichment
-    does not depend on which organisation happened to start first.
+    Registered at import, so the queue does not depend on which organization
+    starts first.
     """
     from app.modules.approvals.approvals_api import approvals_api
 
@@ -60,8 +54,8 @@ def _register_approval_target_summaries() -> None:
         'equipment_checkout', get_target_summaries_by_ids_async
     )
 
-    # The card names the asset, so the queue's search finds it by that name
-    # (or its serial) — the asset list's own search, the same matches.
+    # The queue's search finds a checkout by whatever the asset list's own
+    # search matches.
     from ._assets_service import list_matching_asset_ids_async
 
     async def _search(db: AsyncSession, org_id: UUID, text: str) -> list[UUID]:
@@ -76,10 +70,8 @@ _register_approval_target_summaries()
 def _register_approval_scope_provider() -> None:
     """Tell the approvals screen that a checkout workflow holds every checkout.
 
-    Equipment has no settings that filter checkouts: the assignment gate asks
-    approvals whenever a checkout workflow is active (``_assignment_service``,
-    ``bulk_service``), so the switch-on dialog has to say "every checkout of
-    every asset" — whatever the organization configured.
+    Equipment has no setting that narrows it: the checkout gate asks approvals
+    whenever a checkout workflow is active.
     """
     from app.modules.approvals.approvals_api import WorkflowScope, approvals_api
 
@@ -95,10 +87,9 @@ _register_approval_scope_provider()
 def _register_document_outflow_guard() -> None:
     """Stop a document from taking a checked-out asset off the register.
 
-    The warehouse asks every module's pre-post check before a document moves
-    its stock, and the item interceptors never see that door. Registered with
-    the contributions, once every module is discovered, and only where the
-    warehouse is installed: the engine runs without it.
+    The item interceptors do not see a warehouse document's stock moves; its
+    pre-post check does. Registered with the contributions, once every module
+    is discovered, and only where the warehouse is installed.
     """
     if importlib.util.find_spec('app.modules.warehouse') is None:
         return
@@ -118,8 +109,8 @@ def register_event_payloads() -> None:
         EquipmentCheckoutPayload,
     )
 
-    # Ownership claims ahead of the planned move of these classes out of
-    # the core table — no-ops while the core table still lists them.
+    # No-ops while the core table still lists these classes; they claim
+    # ownership for this module.
     core_api.events.register_payload(
         'equipment.checkout', EquipmentCheckoutPayload, 'event.equipment.checkout'
     )
@@ -164,8 +155,7 @@ class EquipmentModule(BaseModule):
                         'How many days before scheduled maintenance an alert is raised.'
                     ),
                 },
-                # Fallback depreciation period for
-                # categories that declare no default of their own.
+                # For categories that declare no default of their own.
                 'default_useful_life_years': {
                     'type': 'integer',
                     'default': 5,

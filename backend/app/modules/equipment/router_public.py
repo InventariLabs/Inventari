@@ -1,8 +1,7 @@
-"""Public attestation router — zero-login token-based confirm/dispute flow.
+"""Public attestation router: confirm or dispute by token, without a login.
 
-These endpoints are intentionally unauthenticated: each unique token
-grants access to exactly one assignment response, and names the organization
-whose module switch the endpoint honours.
+Unauthenticated on purpose: a token grants access to exactly one response, and
+names the organization whose module switch the endpoint honours.
 """
 
 from typing import NoReturn
@@ -28,8 +27,8 @@ from .schemas import AuditResponseSchema, DisputeForm
 
 logger = get_logger(__name__)
 
-# Mounted under ``/public/equipment/``; the page that calls it keeps the
-# address the e-mails carry, ``/public/attestation/<token>``.
+# Mounted under ``/public/equipment/``. The page that calls it stays at
+# ``/public/attestation/<token>``, the address the e-mails carry.
 router_public = APIRouter(prefix='/attestation', tags=['Asset Attestation (Public)'])
 
 
@@ -40,11 +39,8 @@ def _client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
-# Every refusal the response service raises is a reason token from its closed
-# vocabulary. This table is that whole vocabulary, each token with its
-# catalogue key; ``_refuse`` answers anything else through the catalogue as
-# well, so a token added in the service one day can never reach the public
-# page raw.
+# Every refusal token the response service raises, with its catalogue key.
+# ``_refuse`` gives a token missing here a generic refusal, never the raw token.
 _REFUSALS: dict[str, str] = {
     'not_found': 'attestation_not_found',
     'expired': 'attestation_expired',
@@ -53,9 +49,8 @@ _REFUSALS: dict[str, str] = {
     'assignment_required': 'attestation_assignment_required',
     'assignment_not_found': 'attestation_not_found',
 }
-# The status of each token that is not a plain 400. A table of its own
-# rather than (status, key) pairs, so the error-code page can read every key
-# this door answers with straight from the table above.
+# The status of each token that is not a plain 400. A separate table because the
+# error-code page reads its keys straight from the one above.
 _STATUSES: dict[str, int] = {
     'not_found': 404,
     'expired': 410,
@@ -65,10 +60,9 @@ _STATUSES: dict[str, int] = {
 
 
 def _refuse(exc: ValueError) -> NoReturn:
-    """Turn a service reason into an HTTP refusal that speaks the catalogue.
+    """Turn a service reason into a refusal from the catalogue.
 
-    An unmapped reason is a bug in the service vocabulary, not a message to
-    hand the reader: it is logged whole and answered with a named refusal.
+    An unmapped reason is a bug: it is logged and answered generically.
     """
     reason = str(exc)
     key = _REFUSALS.get(reason)
@@ -81,9 +75,8 @@ def _refuse(exc: ValueError) -> NoReturn:
 async def _require_equipment(db: AsyncSession, token: str) -> None:
     """Answer "not found" where the token's organization has equipment off.
 
-    The same answer as for a token nobody was issued, so a switched-off module
-    says nothing about who once asked. A token that names no response goes on
-    to the lookup that refuses it.
+    The same answer as for an unknown token, so it reveals nothing. A token
+    that names no response passes here and is refused by the lookup after it.
     """
     response = await get_response_by_token(db, token)
     if (

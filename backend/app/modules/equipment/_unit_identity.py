@@ -1,14 +1,8 @@
-"""What tells two units of the same model apart.
+"""What tells two units of the same model apart: the serial and the asset tag.
 
-A fleet is ten models and sixty units. Naming a row by its model alone —
-"PowerEdge R650", four times in a row — asks the reader to collect one of
-four identical things. The serial and the asset tag are what the label on
-the case says, and the asset list has shown them in one column for as long
-as it has existed; the dashboard just never asked for them.
-
-A leaf module on purpose: the assignment service and the overdue service
-both need this, and the latter stays clear of the former to avoid a circular
-import during app startup.
+A leaf module on purpose: the assignment and overdue services both need it, and
+the overdue service must not import the assignment one (circular import at
+startup).
 """
 
 from __future__ import annotations
@@ -26,9 +20,8 @@ if TYPE_CHECKING:
 def unit_identifiers(item: ItemDTO | Item | None) -> tuple[str | None, str | None]:
     """Return ``(serial_number, asset_tag)`` for an item row, or ``(None, None)``.
 
-    The serial lives in the core column — the one place every write path
-    fills. The module namespace is read after it, for rows written before
-    that was true, which is the same order the asset table reads them in.
+    The serial is read from the core column first, then from the module
+    namespace, where older rows keep it.
     """
     if item is None:
         return None, None
@@ -38,12 +31,9 @@ def unit_identifiers(item: ItemDTO | Item | None) -> tuple[str | None, str | Non
 
 
 def audit_identity(item: ItemDTO | Item | None) -> AuditIdentity:
-    """How an asset is named in the organization log: name **and** serial.
+    """How an asset is named in the organization log: name and serial.
 
-    ``target_id`` alone sends the reader back into the app to find out which
-    laptop the row is about, and a name alone is worse than that on a fleet —
-    "ThinkPad T14" four times over is a row you cannot act on. The serial is
-    what the label on the case says.
+    A fleet has many units of one name, so a name alone does not say which.
     """
     serial, _asset_tag = unit_identifiers(item)
     return {'name': getattr(item, 'name', None), 'serial_number': serial}

@@ -1,10 +1,7 @@
-"""The names the screens give the stored statuses, for sentences the backend writes.
+"""The screens' names for the stored statuses, for sentences the backend writes.
 
-A refusal that interpolates ``MAINTENANCE`` or ``COMPLETED`` shows the reader
-the stored enum, while every screen says "Maintenance" and "Closed". These
-tables carry the screens' own words (the frontend catalogues' ``status`` and
-``attestation.status`` blocks), one entry per language, so a sentence names a
-state the way the page next to it does.
+Keep them equal to the ``status`` and ``attestation.status`` blocks of the
+frontend catalogues, so a refusal names a state as the page next to it does.
 """
 
 from __future__ import annotations

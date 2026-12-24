@@ -46,11 +46,8 @@ def _built_ins(lang: Language) -> list[tuple[str, str, str]]:
 def _built_ins_under_every_name() -> list[tuple[str, str, str]]:
     """The same layouts under each name they could have been seeded with.
 
-    A copy is matched to its built-in by the name it was made under, and this
-    module names its built-ins in the seeding language — so a protocol copied
-    in Polish and read in English matched nothing, and the screen said the
-    layout was current when it was not. Same body under five names; whichever
-    one the copy carries, the checksum compared is the right one.
+    A copy is matched to its built-in by name, in the language it was seeded
+    in, so one language's names would miss a copy made in another.
     """
     from app.i18n.service import SUPPORTED_LANGUAGES
 
@@ -65,9 +62,7 @@ async def list_document_templates(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> PaginatedResponse[DocumentTemplateSchema]:
-    # Without the built-ins `source_outdated` is never computed and comes back
-    # False for everything, so an equipment protocol copied from a layout that
-    # has since moved on never said so — the one thing a copy cannot know.
+    # Without the built-ins ``source_outdated`` comes back False for every copy.
     templates = await core_api.templates.list_async(
         db, org_id, module='equipment', built_ins=_built_ins_under_every_name()
     )
@@ -84,8 +79,8 @@ async def list_template_placeholders(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> list[PlaceholderInfo]:
-    # The editor's hint: the shared catalogue plus the custom fields this
-    # organization's categories actually define.
+    # The shared catalogue plus the custom fields this organization's categories
+    # define.
     from .protocol_service import protocol_placeholders_async
 
     return await protocol_placeholders_async(db, org_id)
@@ -126,9 +121,7 @@ async def refresh_builtin_copy(
 ) -> DocumentTemplateSchema:
     """Copy the current built-in next to an organization's older copy.
 
-    Alongside, not over: whatever the organization has edited into its own
-    protocol stays, the new copy does not become the default, and which of
-    the two prints remains a decision somebody makes.
+    The older copy keeps its edits, and the new one does not become the default.
     """
     return await core_api.templates.copy_builtin_alongside_async(
         db=db,
@@ -150,9 +143,8 @@ async def reset_template_to_built_in(
 ) -> DocumentTemplateSchema:
     """Put a copy back as the built-in it came from, in place.
 
-    Whatever was written into the copy is gone; its name, its place among
-    the defaults and everything that points at it stay. A template that was
-    not copied from a built-in has nothing to go back to: 404.
+    The copy's edits are lost; its id, name and default flag stay. A template
+    that was not copied from a built-in answers 404.
     """
     return await core_api.templates.reset_to_builtin_async(
         db=db,

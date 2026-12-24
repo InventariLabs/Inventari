@@ -103,14 +103,12 @@ class EquipmentAssignment(Base):
     assigned_to_name: Mapped[str] = mapped_column(String(255))
     assigned_to_email: Mapped[str | None] = mapped_column(String(255))
 
-    # Timeline
     checked_out_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
     expected_return_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     checked_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    # Operators
     checked_out_by: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('users.id', ondelete='SET NULL')
     )
@@ -118,7 +116,6 @@ class EquipmentAssignment(Base):
         ForeignKey('users.id', ondelete='SET NULL')
     )
 
-    # Notes
     checkout_notes: Mapped[str | None] = mapped_column(Text)
     checkin_notes: Mapped[str | None] = mapped_column(Text)
     checkin_condition: Mapped[str | None] = mapped_column(
@@ -129,7 +126,6 @@ class EquipmentAssignment(Base):
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
-    # Relationships
     item: Mapped['Item'] = relationship(lazy='selectin')
     assignee_partner: Mapped['Partner | None'] = relationship(lazy='selectin')
     checkout_location: Mapped['StorageLocation | None'] = relationship(lazy='selectin')
@@ -154,18 +150,15 @@ class EquipmentMaintenanceLog(Base):
         index=True,
     )
 
-    # Type and description
     maintenance_type: Mapped[str] = mapped_column(
         String(30)
     )  # REPAIR | CLEANING | UPGRADE | INSPECTION | OTHER
     title: Mapped[str] = mapped_column(String(255))
     description: Mapped[str | None] = mapped_column(Text)
 
-    # Cost
     cost: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     currency: Mapped[str | None] = mapped_column(String(3))
 
-    # Who and when
     performed_at: Mapped[date] = mapped_column(Date)
     performed_by: Mapped[str | None] = mapped_column(String(255))
     service_partner_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -174,7 +167,6 @@ class EquipmentMaintenanceLog(Base):
     )
     next_maintenance_at: Mapped[date | None] = mapped_column(Date)
 
-    # Audit
     created_by: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('users.id', ondelete='SET NULL')
     )
@@ -187,7 +179,6 @@ class EquipmentMaintenanceLog(Base):
         onupdate=lambda: datetime.now(UTC),
     )
 
-    # Relationships
     item: Mapped['Item'] = relationship(lazy='selectin')
 
 
@@ -213,14 +204,10 @@ class AuditCampaign(Base):
     scope_type: Mapped[str] = mapped_column(String(20), default='ALL')
     scope_filter_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
 
-    # Timeline
     launched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # `deadline` is a DAY, not a moment. Nobody ever shows the clock
-    # half — the scheduler counts whole days, the e-mail prints the date, and
-    # a client that sent midnight would expire every token the moment the day
-    # began. `create_campaign` pins the contract on write: the stored value is
-    # the end of the deadline's own day, in the deadline's own timezone
-    # (23:59:59.999999). Read it as "last day to answer", never as a time.
+    # A day, not a moment: ``create_campaign`` stores the last microsecond of the
+    # deadline's day on the organization's clock. Read it as "last day to
+    # answer", never as a time.
     deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     reminder_days_before: Mapped[int] = mapped_column(default=3)
     last_reminder_sent_at: Mapped[datetime | None] = mapped_column(
@@ -229,12 +216,10 @@ class AuditCampaign(Base):
 
     # Status: DRAFT | ACTIVE | COMPLETED | CANCELLED
     status: Mapped[str] = mapped_column(String(20), default='DRAFT')
-    # When the campaign was completed or cancelled. It dates the record: an
-    # asset returned up to this moment is part of what the campaign recorded,
-    # one returned afterwards is a later custody move.
+    # When the campaign was completed or cancelled: a return up to this moment is
+    # part of its record, a later one is not.
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    # Custom email content
     email_subject: Mapped[str | None] = mapped_column(String(255))
     email_body: Mapped[str | None] = mapped_column(Text)
 
@@ -257,10 +242,9 @@ class AuditCampaign(Base):
     def counts_return(self, checked_in_at: datetime | None) -> bool:
         """Whether a return at ``checked_in_at`` belongs to this campaign's record.
 
-        On a live campaign every return does. A closed one keeps the record as
-        it was when it closed: a return before the close counts, one after it
-        does not. A closed campaign with no close time (closed before the time
-        was kept) counts none, so its record does not move.
+        On a live campaign every return does; on a closed one, only a return
+        before the close. A closed campaign without a close time counts none, so
+        its record does not move.
         """
         if checked_in_at is None:
             return False
@@ -307,11 +291,9 @@ class AuditResponse(Base):
     # MISSING | DAMAGED | WRONG_ITEM | OTHER
     dispute_type: Mapped[str | None] = mapped_column(String(30))
 
-    # Audit trail
     response_ip: Mapped[str | None] = mapped_column(String(45))
     response_user_agent: Mapped[str | None] = mapped_column(String(500))
 
-    # Notification tracking
     email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -329,11 +311,8 @@ class AuditResponse(Base):
 
     @property
     def item_name(self) -> str:
-        # Expose the asset name on the response so Pydantic's
-        # ``from_attributes=True`` picks it up via the schema field of the
-        # same name. Walks assignment.item (both lazy='selectin' so no
-        # extra round-trip in the common case); grouped envelopes
-        # fall back to the first item row.
+        # Read by the response schema through ``from_attributes``. A grouped
+        # response has no single assignment and answers with its first item.
         assignment = self.assignment
         if assignment is None:
             return self.items[0].item_name if self.items else ''
@@ -346,10 +325,8 @@ class AuditResponse(Base):
     def assets_returned(self) -> bool:
         """Every asset this response asks about is back from its holder.
 
-        Nothing is left to attest, whichever door the return came through
-        (a check-in, a bulk return): the question is closed by the assets, not
-        by the person, so it is read here rather than written by each of them.
-        A closed campaign counts only the returns made before it closed.
+        Read from the assignments, so every way of returning an asset counts. A
+        closed campaign counts only the returns made before it closed.
         """
         assignments = [item.assignment for item in self.items] or [self.assignment]
         campaign = self.campaign
@@ -375,12 +352,7 @@ class AuditResponse(Base):
 
 
 class AuditResponseItem(Base):
-    """One asset within a per-person attestation response.
-
-    A campaign creates one ``AuditResponse`` per person (grouped by email), and
-    each asset is an item row here, so the public page confirms everything at
-    once and can dispute a specific asset.
-    """
+    """One asset within a person's attestation response, which can be disputed alone."""
 
     __tablename__ = 'audit_response_items'
     __table_args__ = ({'keep_existing': True},)
@@ -399,8 +371,7 @@ class AuditResponseItem(Base):
         index=True,
     )
 
-    # Denormalized snapshot — the public page must render the list without
-    # walking live item rows that may be edited later.
+    # Snapshots: the public page must not depend on item rows edited later.
     item_name: Mapped[str] = mapped_column(String(255))
     serial_number: Mapped[str | None] = mapped_column(String(100))
 
@@ -408,8 +379,8 @@ class AuditResponseItem(Base):
     status: Mapped[str] = mapped_column(String(20), default='PENDING')
     dispute_type: Mapped[str | None] = mapped_column(String(30))
     dispute_reason: Mapped[str | None] = mapped_column(Text)
-    # When this asset was answered. The envelope's ``responded_at`` is set
-    # only once every asset has an answer, so it cannot date a single report.
+    # The response's ``responded_at`` is set only once every asset has an answer,
+    # so it cannot date a single report.
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     created_at: Mapped[datetime] = mapped_column(
@@ -425,9 +396,8 @@ class AuditResponseItem(Base):
     def returned(self) -> bool:
         """The asset came back before it was answered.
 
-        An answered item keeps its answer, and a closed campaign keeps the
-        record as it was when it closed: a return before the close counts, a
-        return afterwards is a custody move, not a change to who confirmed what.
+        An answered item keeps its answer, and a closed campaign ignores returns
+        made after it closed.
         """
         campaign = self.response.campaign
         return (
