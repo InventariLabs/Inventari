@@ -1,8 +1,8 @@
 # module_writes: StockTake, StockTakeItem
-"""Opening, reporting and finalizing a stock take.
+"""Core stock take logic: create, summary, report and finalize.
 
-The router's queries and row writes live in ``_stock_take_crud.py`` and are
-re-exported here.
+Other CRUD and query helpers for the router's handlers live in
+``_stock_take_crud.py`` and are re-exported here.
 """
 
 from collections.abc import Sequence

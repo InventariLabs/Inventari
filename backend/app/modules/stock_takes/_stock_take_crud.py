@@ -1,4 +1,4 @@
-"""Queries and row writes behind the stock take router.
+"""CRUD and query helpers for the stock take router's handlers.
 
 The writers flush and leave the commit to the request, those named
 ``_and_commit`` too. Core tables are reached through ``core_api`` only.
