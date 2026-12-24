@@ -26,7 +26,11 @@ vi.mock("sonner", () => ({
 
 // The camera is a live device; the screen is what these tests read.
 const camera = vi.hoisted(() => ({
-  options: {} as { alreadyRead?: string | null; open?: boolean },
+  options: {} as {
+    alreadyRead?: string | null;
+    open?: boolean;
+    onCodeScanned?: (code: string) => void;
+  },
 }));
 vi.mock("@/hooks/useScanCamera", () => ({
   useTorchAvailable: () => false,
@@ -2166,6 +2170,30 @@ describe("a scan the delivery does not take, on a phone", () => {
     expect(
       screen.queryByText("Too many requests. Try again later."),
     ).not.toBeInTheDocument();
+  });
+
+  it("says over the camera that a scan never reached the server", async () => {
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(session([line("plums", "Damson Plums")])),
+      ),
+      http.post(`${BASE}/session-1/scan`, () => HttpResponse.error()),
+    );
+    rememberPendingCamera(DOC, "PLUMS");
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const scanner = await screen.findByRole("dialog", { name: "Scanner" });
+
+    await act(async () => camera.options.onCodeScanned?.("999"));
+
+    // Beside the notice naming the code to scan again, the reason it failed.
+    await waitFor(() =>
+      expect(
+        within(scanner)
+          .getAllByRole("alert")
+          .map((alert) => alert.textContent),
+      ).toContain("Cannot reach the server"),
+    );
   });
 
   it("says how much of an already received line came", async () => {

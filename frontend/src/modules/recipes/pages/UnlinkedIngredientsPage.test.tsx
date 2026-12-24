@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
@@ -8,6 +8,7 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { signInWith, signOut } from "@/test/auth";
 import { server } from "@/test/mocks/server";
+import { mockPhoneViewport } from "@/test/viewport";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import UnlinkedIngredientsPage from "./UnlinkedIngredientsPage";
 
@@ -139,6 +140,68 @@ describe("UnlinkedIngredientsPage", () => {
       links: [{ ingredient_id: "ing-1", template_id: "tpl-1" }],
     });
     expect(toast.success).toHaveBeenCalledWith("1 ingredient linked");
+  });
+
+  it("lists each ingredient as a card on a phone, with its button in words", async () => {
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport();
+    const linkBodies: unknown[] = [];
+    server.use(
+      http.get(UNLINKED_URL, () => HttpResponse.json(unlinkedPayload)),
+      http.post(PROPOSALS_URL, () =>
+        HttpResponse.json({
+          proposals: [
+            {
+              ingredient_id: "ing-1",
+              template_id: "tpl-1",
+              template_name: "Onion Powder",
+            },
+          ],
+          considered: 2,
+        }),
+      ),
+      http.post(LINK_URL, async ({ request }) => {
+        linkBodies.push(await request.json());
+        return HttpResponse.json({ linked: 1, recipe_ids: ["rec-a"] });
+      }),
+    );
+    try {
+      const user = userEvent.setup();
+      render(<UnlinkedIngredientsPage />, { wrapper: createWrapper() });
+
+      const card = (await screen.findByText("Onion")).closest("li")!;
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      expect(
+        within(card).getByRole("link", { name: "Recipe A" }),
+      ).toHaveAttribute("href", "/recipes/rec-a");
+      expect(within(card).getByText("Link to product")).not.toHaveClass(
+        "hidden",
+      );
+      // Nothing to tick until there is a proposal.
+      const allName = "Select all proposals";
+      expect(
+        screen.queryByRole("checkbox", { name: allName }),
+      ).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Find matches" }));
+      expect(await within(card).findByText("Onion Powder")).toBeInTheDocument();
+      const all = screen.getByRole("checkbox", { name: allName });
+      await user.click(all);
+      expect(
+        within(card).getByRole("checkbox", {
+          name: "Select the proposal for Onion",
+        }),
+      ).not.toBeChecked();
+      await user.click(all);
+      await user.click(screen.getByRole("button", { name: /Link selected/ }));
+      await waitFor(() =>
+        expect(linkBodies).toEqual([
+          { links: [{ ingredient_id: "ing-1", template_id: "tpl-1" }] },
+        ]),
+      );
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
   });
 
   it("does not claim a match was looked for before matching has run", async () => {

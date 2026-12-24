@@ -4,10 +4,16 @@ import { useTranslation } from "react-i18next";
 import { PackageSearch } from "lucide-react";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { cn } from "@/lib/utils";
 
 interface AuthLayoutProps {
   /** What the screen is for, in the language on screen — the tab's title. */
   title: string;
+  /**
+   * A page of text rather than a form: one column of a readable width, with
+   * no brand panel beside it.
+   */
+  reading?: boolean;
   children: ReactNode;
 }
 
@@ -15,13 +21,17 @@ interface AuthLayoutProps {
  * Shared layout for authentication pages (login, register, forgot, reset).
  *
  * Left panel: branding (bg-accent-800, AA for the white h1 and the tagline) —
- * hidden on mobile.
+ * hidden on mobile, and at every width on a `reading` page.
  * Right panel: centered form slot with LanguageSelector, and a footer with
  * the privacy link and the copyright line.
  *
  * Replaces 4 copies of the same layout markup across auth pages.
  */
-export function AuthLayout({ title, children }: AuthLayoutProps) {
+export function AuthLayout({
+  title,
+  reading = false,
+  children,
+}: AuthLayoutProps) {
   const { t } = useTranslation("auth");
   useDocumentTitle(title);
 
@@ -33,7 +43,12 @@ export function AuthLayout({ title, children }: AuthLayoutProps) {
           at 3.77:1 (too dim for the 20px tagline). accent-800 is not remapped
           (6 95 70 in both themes): white h1 7.7:1, tagline 7.3:1 light and
           7.7:1 dark (accent-50 flips dark in dark mode, hence dark:text-white). */}
-      <div className="hidden lg:flex lg:w-1/2 bg-accent-800 relative overflow-hidden flex-col items-center justify-center p-12">
+      <div
+        className={cn(
+          "hidden lg:w-1/2 bg-accent-800 relative overflow-hidden flex-col items-center justify-center p-12",
+          !reading && "lg:flex",
+        )}
+      >
         <div className="absolute inset-0 opacity-20">
           <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-surface-card rounded-full blur-[120px]" />
           <div className="absolute bottom-[-20%] right-[-10%] w-[70%] h-[70%] bg-accent-400 rounded-full blur-[100px]" />
@@ -77,9 +92,14 @@ export function AuthLayout({ title, children }: AuthLayoutProps) {
           <LanguageSelector align="right" />
         </div>
 
-        <div className="w-full max-w-sm animate-in fade-in slide-in-from-bottom-4 duration-700 [overflow-wrap:anywhere]">
-          {/* Mobile logo */}
-          <div className="lg:hidden text-center mb-12">
+        <div
+          className={cn(
+            "w-full animate-in fade-in slide-in-from-bottom-4 duration-700 [overflow-wrap:anywhere]",
+            reading ? "max-w-2xl" : "max-w-sm",
+          )}
+        >
+          {/* The logo where no brand panel shows */}
+          <div className={cn("text-center mb-12", !reading && "lg:hidden")}>
             <div className="w-20 h-20 bg-accent-600 rounded-3xl flex items-center justify-center mx-auto mb-4 shadow-md">
               <PackageSearch
                 className="text-white"

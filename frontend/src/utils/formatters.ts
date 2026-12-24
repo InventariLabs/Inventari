@@ -373,10 +373,10 @@ export function formatMoney(
     return `${new Intl.NumberFormat(resolvedLocale, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(n)} ?`;
+    }).format(n)}\u00a0?`;
   } catch {
     const fallback = n.toFixed(2);
-    return currency ? `${fallback} ${currency}` : `${fallback} ?`;
+    return currency ? `${fallback} ${currency}` : `${fallback}\u00a0?`;
   }
 }
 
@@ -418,7 +418,7 @@ export function formatUnitPrice(
     return `${new Intl.NumberFormat(resolvedLocale, {
       minimumFractionDigits: 2,
       maximumFractionDigits: belowOne ? 6 : 2,
-    }).format(n)} ?`;
+    }).format(n)}\u00a0?`;
   try {
     const own = currencyPlaces(currency, resolvedLocale);
     return new Intl.NumberFormat(resolvedLocale, {

@@ -108,10 +108,12 @@ describe("RolesPage", () => {
 
     const table = await screen.findByTestId("roles-table");
     const row = within(table).getByText("Warehouse operator").closest("tr")!;
-    expect(within(row).getByText(/General, Warehouse/)).toBeInTheDocument();
-    // Four areas, three named and the rest counted.
-    expect(within(row).getByText(/\+1$/)).toBeInTheDocument();
+    const areas = "General, Warehouse, Stock Takes, Production";
+    expect(within(row).getByText(areas)).toBeInTheDocument();
     expect(within(row).getByText("4")).toBeInTheDocument();
+    // A phone's card names them all as well.
+    const cards = screen.getByTestId("roles-cards");
+    expect(within(cards).getByText(areas)).toBeInTheDocument();
   });
 
   it("names a module that has no translation by its manifest, not its identifier", async () => {

@@ -71,7 +71,9 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
           className={cn(
             // 44px touch target below `md:`, desktop density above it.
             "w-full h-11 md:h-10 pl-3 pr-10 rounded-lg",
-            "appearance-none",
+            // A chosen option longer than the field ends in an ellipsis, not
+            // in half a letter; the open list shows it whole.
+            "appearance-none truncate",
             "border border-border bg-surface-card",
             "text-sm text-on",
             "focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500",

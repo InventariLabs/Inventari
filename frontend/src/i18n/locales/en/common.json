@@ -1070,7 +1070,6 @@
       "saveError": "Failed to update role.",
       "saveSuccess": "Role updated.",
       "scopeColumn": "Can work with",
-      "scopeMore": "{{areas}} +{{n}}",
       "searchPermissions": "Find a permission…",
       "subtitle": "What each role in this organization may do.",
       "systemGroup": "General",

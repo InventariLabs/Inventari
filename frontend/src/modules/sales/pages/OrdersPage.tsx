@@ -5,7 +5,7 @@ import { ClipboardList, Plus, SearchX } from "lucide-react";
 
 import {
   EmptyState,
-  Input,
+  ListControlBar,
   NativeSelect,
   Pagination,
   QueryResult,
@@ -81,19 +81,17 @@ export default function OrdersPage() {
   return (
     <div className="flex flex-col gap-5">
       <ReadOnlyNotice module="sales" />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1 basis-64">
-          <Input
-            type="search"
-            label={t("orders.search")}
-            value={search}
-            maxLength={100}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
-        <div className="w-52">
+      <ListControlBar
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: t("orders.search"),
+          maxLength: 100,
+        }}
+        primaryAction={
           <NativeSelect
-            label={t("orders.status")}
+            wrapperClassName="w-fit max-w-xs"
+            aria-label={t("orders.status")}
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
@@ -104,8 +102,8 @@ export default function OrdersPage() {
               </option>
             ))}
           </NativeSelect>
-        </div>
-      </div>
+        }
+      />
 
       <QueryResult query={orders}>
         {(page) => (

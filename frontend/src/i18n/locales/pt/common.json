@@ -1069,7 +1069,6 @@
       "saveError": "Não foi possível atualizar a função.",
       "saveSuccess": "Função atualizada.",
       "scopeColumn": "Pode trabalhar com",
-      "scopeMore": "{{areas}} +{{n}}",
       "searchPermissions": "Buscar uma permissão…",
       "subtitle": "O que cada função desta organização pode fazer.",
       "systemGroup": "Geral",
