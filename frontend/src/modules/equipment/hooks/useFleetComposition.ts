@@ -9,7 +9,7 @@ import { getEquipmentMeta } from "@/modules/equipment/components/assetUtils";
 
 /**
  * The parts of one category's bar, each asset counted in exactly one: issued,
- * then in service, and of what stands on the shelf, the assets whose warranty
+ * then in service or out of use, and of what stands on the shelf, the assets whose warranty
  * is about to end. Where an asset is comes first, so "11 checked out" under a
  * row is every checked-out asset in it; a held asset's ending warranty is on
  * the attention card, not in the bar.
@@ -18,6 +18,8 @@ export interface FleetSegments {
   warn: number;
   issued: number;
   service: number;
+  /** Failed an inspection and waits to pass one. */
+  out: number;
   ok: number;
 }
 
@@ -43,6 +45,7 @@ function segmentOf(
   if (held) return "issued";
   if (status === "RETIRED") return null;
   if (status === "MAINTENANCE") return "service";
+  if (status === "OUT_OF_USE") return "out";
   if (warrantyEnding.has(asset.id)) return "warn";
   return "ok";
 }
@@ -69,7 +72,7 @@ export function bucketFleet(
         key,
         category: asset.category ?? null,
         count: 0,
-        segments: { warn: 0, issued: 0, service: 0, ok: 0 },
+        segments: { warn: 0, issued: 0, service: 0, out: 0, ok: 0 },
       };
       rows.set(key, row);
     }

@@ -336,6 +336,9 @@ class AuditTargetType(StrEnum):
     EQUIPMENT_ASSET = 'equipment_asset'
     EQUIPMENT_MAINTENANCE = 'equipment_maintenance'
     EQUIPMENT_ATTESTATION = 'equipment_attestation'
+    # The rule a recurring inspection follows: it decides when an asset is due
+    # and so when it is reminded about.
+    EQUIPMENT_INSPECTION_PLAN = 'equipment_inspection_plan'
 
     # Lending
     #: A promise of equipment for a window, the block that keeps a unit off

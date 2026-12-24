@@ -272,16 +272,26 @@ class TestRunNotificationCheckAsync:
         mock_core.organizations.is_module_enabled_async = AsyncMock(return_value=True)
         mock_core.settings.get_async = AsyncMock(return_value=None)
         db = AsyncMock()
-        with patch(
-            'app.modules.equipment.notification_worker._check_warranty_async',
-        ) as mock_warranty:
+        with (
+            patch(
+                'app.modules.equipment.notification_worker._check_warranty_async',
+            ) as mock_warranty,
+            patch(
+                'app.modules.equipment.notification_worker._check_inspections',
+            ) as mock_inspections,
+        ):
             await run_equipment_notification_check_async(db)
+            mock_inspections.assert_called_once_with(db, org.id, country=org.country)
             mock_warranty.assert_called_once_with(
                 db, org.id, days=30, country=org.country
             )
             mock_overdue.assert_called_once_with(db, org.id)
             mock_maintenance.assert_called_once_with(
-                db, org.id, days=7, country=org.country
+                db,
+                org.id,
+                days=7,
+                country=org.country,
+                planned=mock_inspections.return_value,
             )
             db.commit.assert_awaited_once()
 

@@ -16,6 +16,8 @@ import { CheckoutModal } from "@/modules/equipment/components/CheckoutModal";
 import { CheckinModal } from "@/modules/equipment/components/CheckinModal";
 import { MaintenanceLogModal } from "@/modules/equipment/components/MaintenanceLogModal";
 import { queryKeys } from "@/hooks/queries/keys";
+import { OutOfUse } from "@/modules/equipment/components/inspections/OutOfUse";
+import { useOutOfUse } from "@/modules/equipment/hooks/useOutOfUse";
 import { AssetTimeline } from "@/modules/equipment/components/AssetTimeline";
 import { InfoTab } from "@/modules/equipment/components/AssetInfoTab";
 import { AssignmentsTab } from "@/modules/equipment/components/AssetAssignmentsTab";
@@ -128,6 +130,7 @@ export default function AssetDetailPage() {
   // retired (status) and archived (soft-deleted) are distinct —
   // restore/purge apply to archived assets only.
   const isArchived = Boolean(item?.is_deleted);
+  const outOfUse = useOutOfUse(knownId, item);
 
   useEffect(() => {
     if (!item) return;
@@ -149,6 +152,7 @@ export default function AssetDetailPage() {
           bulkEditPending={isBulkEditing}
           onCheckout={() => setShowCheckout(true)}
           onCheckin={(assignment) => setCheckinTarget(assignment)}
+          onRecordInspection={outOfUse.record}
           onRestore={() => setShowRestoreConfirm(true)}
           onPurge={() => setShowPurgeConfirm(true)}
           canPurge={canPurge}
@@ -173,6 +177,7 @@ export default function AssetDetailPage() {
     canPurge,
     handleChangeStatus,
     isBulkEditing,
+    outOfUse.record,
   ]);
 
   // Each of these is a confirm dialog's `onConfirm`, and each returns its
@@ -263,6 +268,7 @@ export default function AssetDetailPage() {
     <div className="space-y-6">
       <ReadOnlyNotice module="equipment" permission="equipment:write" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
+      <OutOfUse {...outOfUse} />
       <Tabs defaultValue={initialTab}>
         <TabsList className="w-full mb-5">
           {TABS.map((tab) => (
@@ -332,7 +338,10 @@ export default function AssetDetailPage() {
       )}
       {checkinTarget && (
         <CheckinModal
-          assignment={checkinTarget}
+          assignment={{
+            ...checkinTarget,
+            equipment_status: getEquipmentMeta(item).status,
+          }}
           homeLocationId={item.location_id}
           onClose={() => setCheckinTarget(null)}
         />

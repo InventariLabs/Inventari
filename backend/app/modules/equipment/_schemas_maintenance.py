@@ -34,6 +34,12 @@ class MaintenanceLogUpdate(BaseModel):
     next_maintenance_at: date | None = None
 
 
+class MaintenanceAttachment(BaseModel):
+    id: UUID
+    original_name: str
+    url: str
+
+
 class MaintenanceLogSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -49,5 +55,9 @@ class MaintenanceLogSchema(BaseModel):
     performed_by: str | None
     service_partner_id: UUID | None
     next_maintenance_at: date | None
+    #: Set on an entry that records a planned inspection.
+    plan_id: UUID | None = None
+    inspection_result: str | None = None
+    attachment: MaintenanceAttachment | None = None
     created_by: UUID
     created_at: datetime

@@ -23,10 +23,11 @@ from app.core.logging import get_logger
 from app.i18n.service import get_current_lang, get_error_message
 
 from ._assets_service import get_asset_async
+from ._inspection_state import has_open_failure_async
 from ._org_day import org_day, pin_org_day_end
 from ._unit_identity import audit_identity
 from .models import EquipmentAssignment
-from .status_machine import resolve_previous_status, validate_transition
+from .status_machine import OUT_OF_USE, resolve_previous_status, validate_transition
 
 logger = get_logger(__name__)
 
@@ -37,6 +38,7 @@ logger = get_logger(__name__)
 CHECKOUT_REFUSALS: dict[str, str] = {
     'RETIRED': 'equipment_cannot_checkout_retired',
     'MAINTENANCE': 'equipment_cannot_checkout_in_maintenance',
+    'OUT_OF_USE': 'equipment_cannot_checkout_out_of_use',
 }
 
 
@@ -187,6 +189,14 @@ async def _change_status(
     target_status_str = str(new_status)
     active = await _active_assignment(db, org_id, item_id)
     _guard_status_assignment_consistency(target_status_str, active)
+
+    if (
+        old_status == 'RETIRED'
+        and target_status_str == 'AVAILABLE'
+        and await has_open_failure_async(db, org_id, item_id)
+    ):
+        # Coming back from retirement does not make it fit to use.
+        new_status = target_status_str = OUT_OF_USE
 
     # A retired asset must not keep an open checkout.
     produced: _PendingEvent | None = None

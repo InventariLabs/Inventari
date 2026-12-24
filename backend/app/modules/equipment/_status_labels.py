@@ -14,36 +14,42 @@ EQUIPMENT_STATUS_LABELS: dict[str, dict[str, str]] = {
         'DEPLOYED': 'Checked Out',
         'MAINTENANCE': 'Maintenance',
         'RETIRED': 'Retired',
+        'OUT_OF_USE': 'Out of Use',
     },
     'pl': {
         'AVAILABLE': 'Dostępny',
         'DEPLOYED': 'Wydany',
         'MAINTENANCE': 'W serwisie',
         'RETIRED': 'Wycofany',
+        'OUT_OF_USE': 'Wyłączony z użytku',
     },
     'de': {
         'AVAILABLE': 'Verfügbar',
         'DEPLOYED': 'Ausgeliehen',
         'MAINTENANCE': 'Wartung',
         'RETIRED': 'Ausgemustert',
+        'OUT_OF_USE': 'Außer Betrieb',
     },
     'fr': {
         'AVAILABLE': 'Disponible',
         'DEPLOYED': 'Emprunté',
         'MAINTENANCE': 'Maintenance',
         'RETIRED': 'Retiré',
+        'OUT_OF_USE': 'Hors service',
     },
     'es': {
         'AVAILABLE': 'Disponible',
         'DEPLOYED': 'Prestado',
         'MAINTENANCE': 'Mantenimiento',
         'RETIRED': 'Retirado',
+        'OUT_OF_USE': 'Fuera de servicio',
     },
     'pt': {
         'AVAILABLE': 'Disponível',
         'DEPLOYED': 'Entregue',
         'MAINTENANCE': 'Manutenção',
         'RETIRED': 'Baixado',
+        'OUT_OF_USE': 'Fora de uso',
     },
 }
 

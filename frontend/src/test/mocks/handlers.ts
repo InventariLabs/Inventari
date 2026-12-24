@@ -1504,6 +1504,12 @@ export const handlers = [
   http.get("/api/v1/equipment/warranty-alerts", () => {
     return HttpResponse.json(onePage([]));
   }),
+  http.get("/api/v1/equipment/inspections/terms", () => {
+    return HttpResponse.json({
+      ...onePage([]),
+      counts: { all: 0, overdue: 0, soon: 0, later: 0 },
+    });
+  }),
   http.post("/api/v1/equipment/maintenance", async ({ request }) => {
     const data = (await request.json()) as Record<string, unknown>;
     return HttpResponse.json({ id: "maint-1", ...data });

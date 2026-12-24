@@ -47,6 +47,7 @@ const LEGEND_KEYS: Record<string, string> = {
   returned: "calendar.legend.returned",
   block: "calendar.legend.block",
   maintenance: "calendar.legend.maintenance",
+  out_of_use: "calendar.legend.outOfUse",
   buffer: "calendar.legend.buffer",
 };
 
@@ -61,6 +62,8 @@ const BAR_STYLES: Record<string, string> = {
   block: `${HATCHED} text-on-secondary`,
   // Out of service like a block, but with no end anybody has set.
   maintenance: `${HATCHED} text-on-warning`,
+  // Failed its inspection: unusable until it passes one, not away for service.
+  out_of_use: `${HATCHED} text-on-danger`,
   buffer:
     "border-primary-200 bg-[repeating-linear-gradient(135deg,rgb(var(--color-primary-100))_0_3px,rgb(var(--surface-card))_3px_6px)] text-on-secondary",
 };
@@ -232,6 +235,7 @@ export default function CalendarPage() {
               "returned",
               "block",
               "maintenance",
+              "out_of_use",
               "buffer",
             ] as const
           ).map((kind) => (
@@ -499,7 +503,9 @@ function Row({
                 ? `${t("calendar.legend.block")} · ${bar.label}`
                 : bar.kind === "maintenance"
                   ? t("form.inMaintenance")
-                  : bar.label;
+                  : bar.kind === "out_of_use"
+                    ? t("form.outOfUse")
+                    : bar.label;
           return (
             <div
               key={`${bar.kind}-${index}`}

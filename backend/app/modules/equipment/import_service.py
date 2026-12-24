@@ -40,7 +40,7 @@ from app.core.module_sdk import PRICE_MAX, refused_rows_file
 from ._import_dedup_service import find_item_by_serial_async
 from ._serial import serial_of, without_serial
 from ._types import ImportAnalysis, ImportOutcome
-from .status_machine import validate_transition
+from .status_machine import OUT_OF_USE, validate_transition
 
 if TYPE_CHECKING:
     from app.models.item import Item
@@ -281,6 +281,14 @@ _STATUS_WORDS: dict[str, list[str]] = {
         'выведено из эксплуатации',
         'archived',
         'lost/stolen',
+    ],
+    'OUT_OF_USE': [
+        'out of use',
+        'wyłączony z użytku',
+        'außer betrieb',
+        'hors service',
+        'fuera de servicio',
+        'fora de uso',
     ],
 }
 
@@ -605,7 +613,9 @@ def _read_row_cells(
         # The same gate as the other write paths: an unknown status would reach
         # the list and the card as a badge spelling the raw cell.
         try:
-            validate_transition(None, status)
+            # An export names an asset that is out of use; whether this row may
+            # keep that is the write's question.
+            validate_transition(OUT_OF_USE if status == OUT_OF_USE else None, status)
         except ServiceRejectionError as exc:
             refusals.append(exc)
         else:

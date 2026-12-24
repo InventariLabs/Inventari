@@ -21,6 +21,7 @@ function barSegments(s: FleetSegments): CompositionSegment[] {
   return [
     { key: "issued", count: s.issued, tone: "active" },
     { key: "service", count: s.service, tone: "info" },
+    { key: "out", count: s.out, tone: "danger" },
     // Beside the rest of the shelf it is part of.
     { key: "warn", count: s.warn, tone: "warning" },
     { key: "ok", count: s.ok, tone: "ok" },
@@ -32,6 +33,7 @@ function whereabouts(t: TFunction, s: FleetSegments) {
   return [
     s.issued > 0 && t("dashboard.summary.issued", { count: s.issued }),
     s.service > 0 && t("dashboard.fleet.in_service", { count: s.service }),
+    s.out > 0 && t("dashboard.fleet.out_of_use", { count: s.out }),
   ].filter((p): p is string => Boolean(p));
 }
 
@@ -150,6 +152,11 @@ export function FleetCompositionCard({
                 key: "service",
                 tone: "info",
                 label: t("dashboard.legend.service"),
+              },
+              {
+                key: "out",
+                tone: "danger",
+                label: t("dashboard.legend.outOfUse"),
               },
             ]}
             bars={shown.map((r) => barSegments(r.segments))}

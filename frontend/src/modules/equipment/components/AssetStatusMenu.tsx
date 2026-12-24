@@ -41,12 +41,13 @@ interface AssetStatusMenuProps {
  */
 
 const VARIANT_DOT: Record<
-  "success" | "info" | "warning" | "secondary",
+  "success" | "info" | "warning" | "danger" | "secondary",
   string
 > = {
   success: "bg-success-500",
   info: "bg-blue-500",
   warning: "bg-amber-500",
+  danger: "bg-red-500",
   secondary: "bg-gray-400",
 };
 
@@ -69,7 +70,9 @@ export function AssetStatusMenu({
   const { t } = useTranslation("equipment");
   const [open, setOpen] = useState(false);
 
-  const selectable = handedOut ? [] : SELECTABLE_STATUSES;
+  // A failed asset comes back by passing an inspection, not by being set.
+  const outOfUse = currentStatus === "OUT_OF_USE";
+  const selectable = handedOut || outOfUse ? [] : SELECTABLE_STATUSES;
 
   // The current status is always listed, even when it is one the menu
   // cannot set, so the reader can see where they stand — unless there is
@@ -152,7 +155,12 @@ export function AssetStatusMenu({
           })}
           {/* The missing rows explain themselves, the way the retire action
               does: they wait on the return. */}
-          {handedOut && (
+          {outOfUse && (
+            <p className="mt-1 border-t border-border px-3 pb-1 pt-2 text-xs text-on-muted">
+              {t("detail.cannot_change_status_out_of_use")}
+            </p>
+          )}
+          {handedOut && !outOfUse && (
             <p className="mt-1 border-t border-border px-3 pb-1 pt-2 text-xs text-on-muted">
               {heldByViewer
                 ? t("detail.cannot_change_status_deployed_holder")

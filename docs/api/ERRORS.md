@@ -451,10 +451,18 @@ apart.
 | `EQUIPMENT_ASSIGNMENT_NEEDS_PERSON_OR_LOCATION` | Name the person receiving the asset or the location it is deployed to, not both |
 | `EQUIPMENT_BULK_ITEM_FAILED` | This asset could not be changed. |
 | `EQUIPMENT_CANNOT_CHECKOUT_IN_MAINTENANCE` | Cannot check out an asset that is in maintenance; set it to Available first |
+| `EQUIPMENT_CANNOT_CHECKOUT_OUT_OF_USE` | This asset is out of use after a failed inspection. Record a passing inspection to bring it back. |
 | `EQUIPMENT_CANNOT_CHECKOUT_RETIRED` | Cannot check out a retired asset |
 | `EQUIPMENT_DEPLOY_REQUIRES_CHECKOUT` | An asset becomes deployed by checking it out to someone. Check it out instead of setting the status. |
+| `EQUIPMENT_INSPECTION_DATE_IN_FUTURE` | The date of an inspection cannot be in the future |
+| `EQUIPMENT_INSPECTION_ENTRY_INVALID` | The selected rows could not be read. Refresh the list and select them again. |
+| `EQUIPMENT_INSPECTION_NO_TERM` | {asset}: this plan no longer covers the asset, or the asset is retired |
+| `EQUIPMENT_INSPECTION_PLAN_TARGET` | Choose either a category or one asset |
+| `EQUIPMENT_INSPECTION_TOO_MANY` | Record at most {limit} assets at once |
 | `EQUIPMENT_MODULE_UNAVAILABLE` | The equipment module is switched off, so nothing can be handed out |
 | `EQUIPMENT_STATUS_INVALID` | Invalid status: {status} |
+| `EQUIPMENT_STATUS_OUT_OF_USE` | An asset out of use after a failed inspection can only be retired. Record a passing inspection to bring it back. |
+| `EQUIPMENT_STATUS_OUT_OF_USE_BY_INSPECTION` | Only a failed inspection takes an asset out of use. Record the inspection instead. |
 | `EQUIPMENT_STATUS_TRANSITION_DENIED` | Cannot change status from {old} to {new} |
 | `EQUIPMENT_STATUS_TRANSITION_FROM_RETIRED` | Cannot change status from {old} to {new}. Retired assets must be explicitly unretired first. |
 | `EQUIPMENT_STILL_ASSIGNED` | The asset is still checked out. Return it on the asset's page first. |

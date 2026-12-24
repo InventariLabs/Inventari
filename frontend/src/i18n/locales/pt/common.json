@@ -855,6 +855,7 @@
         "stock_lot": "Lote",
         "equipment_assignment": "Retirada de equipamento",
         "equipment_asset": "Patrimônio",
+        "equipment_inspection_plan": "Plano de revisões",
         "equipment_maintenance": "Registro de manutenção",
         "product_template": "Modelo de produto",
         "equipment_attestation": "Atestado",

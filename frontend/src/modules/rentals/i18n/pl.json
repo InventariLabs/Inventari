@@ -93,6 +93,7 @@
       "returned": "Zwrócone",
       "block": "Serwis (blokada)",
       "maintenance": "W serwisie (bez daty)",
+      "outOfUse": "Wyłączony z użytku",
       "buffer": "Czas buforowy",
       "now": "Teraz"
     },
@@ -162,6 +163,7 @@
     "doesNotFit": "W tym czasie wolne są tylko {{available}} z {{requested}}",
     "blocked": "W serwisie do {{date}} · {{reason}}",
     "inMaintenance": "W naprawie, bez daty powrotu",
+    "outOfUse": "Wyłączony z użytku: niezaliczony przegląd",
     "heldOpen": "{{name}}, od {{from}} do czasu zwrotu",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Zmniejsz do {{count}} sztuki",
@@ -191,6 +193,8 @@
     "bookAgainHint": "Skopiowano z rezerwacji {{name}}. Wybierz nowe daty i sprawdź pozycje przed zapisaniem.",
     "openRepair": "Otwórz naprawę",
     "openRepairNamed": "Otwórz naprawę: {{name}}",
+    "openInspections": "Otwórz przeglądy",
+    "openInspectionsNamed": "Otwórz przeglądy: {{name}}",
     "needLine": "Wybierz, co jest wypożyczane"
   },
   "detail": {

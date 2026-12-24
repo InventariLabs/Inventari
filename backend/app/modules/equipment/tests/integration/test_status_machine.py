@@ -131,4 +131,10 @@ class TestValidateTransition:
         )
 
     def test_valid_statuses_set(self) -> None:
-        assert VALID_STATUSES == {'AVAILABLE', 'DEPLOYED', 'MAINTENANCE', 'RETIRED'}
+        assert VALID_STATUSES == {
+            'AVAILABLE',
+            'DEPLOYED',
+            'MAINTENANCE',
+            'RETIRED',
+            'OUT_OF_USE',
+        }

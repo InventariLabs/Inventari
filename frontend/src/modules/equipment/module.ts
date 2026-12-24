@@ -8,6 +8,7 @@ import {
   FileText,
   User,
   Settings,
+  CalendarClock,
 } from "lucide-react";
 import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 import type { SearchResult } from "@/lib/moduleRegistry";
@@ -42,6 +43,7 @@ const ArchivedLocationsPage = lazy(() =>
 const AuditCampaignsPage = lazy(() => import("./pages/AuditCampaignsPage"));
 const CampaignDetailPage = lazy(() => import("./pages/CampaignDetailPage"));
 const MyAssetsPage = lazy(() => import("./pages/MyAssetsPage"));
+const InspectionsPage = lazy(() => import("./pages/InspectionsPage"));
 const ItemHolderNotice = lazy(() => import("./components/ItemHolderNotice"));
 
 moduleRegistry.register({
@@ -79,6 +81,13 @@ moduleRegistry.register({
         // are the assets screen's work, so the bar underlines Zasoby there,
         // not the overview.
         matchPaths: ["/equipment/add", "/equipment/:id", "/equipment/:id/edit"],
+      },
+      {
+        path: "/equipment/inspections",
+        icon: CalendarClock,
+        labelKey: "equipment:nav.inspections",
+        titleKey: "equipment:inspections.title",
+        order: 22,
       },
       {
         path: "/equipment/my",
@@ -152,6 +161,10 @@ moduleRegistry.register({
     {
       path: "/equipment/my",
       component: MyAssetsPage,
+    },
+    {
+      path: "/equipment/inspections",
+      component: InspectionsPage,
     },
     // Core's own registers, opened by every key their endpoints accept.
     {

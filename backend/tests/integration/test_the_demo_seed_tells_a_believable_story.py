@@ -46,7 +46,10 @@ from app.models.stock_move import StockMove, StockMoveReferenceType
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.user import User
-from app.modules.equipment.models import EquipmentMaintenanceLog
+from app.modules.equipment.models import (
+    EquipmentInspectionPlan,
+    EquipmentMaintenanceLog,
+)
 from app.modules.maker.models import (
     BoMLine,
     MakerLabelFacts,
@@ -343,6 +346,7 @@ class TestTheFleetHasAHistory:
             .filter(
                 EquipmentMaintenanceLog.organization_id == seeded,
                 EquipmentMaintenanceLog.next_maintenance_at.is_(None),
+                EquipmentMaintenanceLog.inspection_result.is_(None),
             )
             .all()
         )
@@ -350,6 +354,32 @@ class TestTheFleetHasAHistory:
         for job in open_jobs:
             item = db_session.get(Item, job.item_id)
             assert item.meta_data['equipment']['equipment_status'] == 'MAINTENANCE'
+
+    def test_inspections_show_every_state(
+        self, db_session: Session, seeded: uuid.UUID
+    ) -> None:
+        """Overdue, coming up, passed, failed and the asset it took out of use."""
+        plans = (
+            db_session.query(EquipmentInspectionPlan)
+            .filter(EquipmentInspectionPlan.organization_id == seeded)
+            .all()
+        )
+        assert any(plan.first_due_date < TODAY for plan in plans)
+        assert any(plan.first_due_date > TODAY for plan in plans)
+
+        records = (
+            db_session.query(EquipmentMaintenanceLog)
+            .filter(
+                EquipmentMaintenanceLog.organization_id == seeded,
+                EquipmentMaintenanceLog.inspection_result.is_not(None),
+            )
+            .all()
+        )
+        assert {record.inspection_result for record in records} == {'PASSED', 'FAILED'}
+        for record in records:
+            item = db_session.get(Item, record.item_id)
+            status = item.meta_data['equipment']['equipment_status']
+            assert (status == 'OUT_OF_USE') == (record.inspection_result == 'FAILED')
 
 
 class TestTheKitchenHasSomethingToDecide:

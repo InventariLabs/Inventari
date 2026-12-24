@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Equipment has **Inspections**: plans that repeat every few months, for one
+  asset or a whole category, a list of what is overdue and coming up, and a
+  record of each inspection with its result, cost, performer, note and file.
+  Several assets can be recorded from one visit. A failed inspection takes the
+  asset **Out of Use**: it cannot be checked out or booked until a passing one
+  is recorded. Administrators are reminded ahead of a date and when it is
+  overdue.
 - The customer's page behind an Order link says from which day a product that
   is not in stock can come: the first planned batch or open purchase that
   nobody was promised yet. Without one it stays "on order". A confirmed line

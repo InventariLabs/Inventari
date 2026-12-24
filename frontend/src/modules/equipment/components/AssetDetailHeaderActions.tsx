@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   LogOut,
   LogIn,
+  ClipboardCheck,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -65,6 +66,8 @@ interface AssetDetailHeaderActionsProps {
   bulkEditPending: boolean;
   onCheckout: () => void;
   onCheckin: (assignment: EquipmentAssignment) => void;
+  /** Given while a failed inspection holds the asset out of use. */
+  onRecordInspection?: () => void;
   onRestore: () => void;
   onPurge: () => void;
   /** False hides Delete Permanently: the organization or the account does not allow it. */
@@ -84,6 +87,7 @@ export function AssetDetailHeaderActions({
   bulkEditPending,
   onCheckout,
   onCheckin,
+  onRecordInspection,
   onRestore,
   onPurge,
   canPurge,
@@ -155,6 +159,14 @@ export function AssetDetailHeaderActions({
 
   return (
     <div className="flex flex-wrap items-center gap-1">
+      {onRecordInspection && (
+        <Button
+          leftIcon={<ClipboardCheck size={16} />}
+          onClick={onRecordInspection}
+        >
+          {t("inspections.record")}
+        </Button>
+      )}
       {checkoutOfferable(status) && !activeAssignment && (
         <Button leftIcon={<LogOut size={16} />} onClick={onCheckout}>
           {t("actions.checkout")}

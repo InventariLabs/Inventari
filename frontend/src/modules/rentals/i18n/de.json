@@ -87,6 +87,7 @@
       "returned": "Zurückgenommen",
       "block": "Service (Sperre)",
       "maintenance": "Wartung (ohne Datum)",
+      "outOfUse": "Außer Betrieb",
       "buffer": "Pufferzeit",
       "now": "Jetzt"
     },
@@ -148,6 +149,7 @@
     "doesNotFit": "In diesem Zeitraum sind nur {{available}} von {{requested}} frei",
     "blocked": "Im Service bis {{date}} · {{reason}}",
     "inMaintenance": "In Reparatur, kein Rückgabedatum",
+    "outOfUse": "Außer Betrieb: Prüfung nicht bestanden",
     "heldOpen": "{{name}}, ab {{from}} bis zur Rückgabe",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Auf {{count}} Gerät reduzieren",
@@ -173,6 +175,8 @@
     "bookAgainHint": "Aus der Buchung von {{name}} kopiert. Wählen Sie neue Daten und prüfen Sie die Positionen vor dem Speichern.",
     "openRepair": "Reparatur öffnen",
     "openRepairNamed": "Reparatur öffnen: {{name}}",
+    "openInspections": "Prüfungen öffnen",
+    "openInspectionsNamed": "Prüfungen öffnen: {{name}}",
     "needLine": "Wählen Sie, was verliehen wird"
   },
   "detail": {

@@ -308,13 +308,16 @@ export function MaintenanceLogModal({
             />
           </div>
 
-          <div>
-            <DateInput
-              label={t("maintenance.next_maintenance")}
-              value={form.next_maintenance_at}
-              onChange={(e) => set("next_maintenance_at", e)}
-            />
-          </div>
+          {/* An inspection's next date comes from its plan. */}
+          {!log?.inspection_result && (
+            <div>
+              <DateInput
+                label={t("maintenance.next_maintenance")}
+                value={form.next_maintenance_at}
+                onChange={(e) => set("next_maintenance_at", e)}
+              />
+            </div>
+          )}
 
           <Textarea
             label={t("maintenance.description_label", "Description")}

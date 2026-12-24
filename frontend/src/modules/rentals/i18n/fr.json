@@ -87,6 +87,7 @@
       "returned": "Rendu",
       "block": "Service (blocage)",
       "maintenance": "Maintenance (sans date)",
+      "outOfUse": "Hors service",
       "buffer": "Temps tampon",
       "now": "Maintenant"
     },
@@ -148,6 +149,7 @@
     "doesNotFit": "Seuls {{available}} sur {{requested}} sont libres sur cette période",
     "blocked": "En service jusqu’au {{date}} · {{reason}}",
     "inMaintenance": "En réparation, sans date de retour",
+    "outOfUse": "Hors service : contrôle non réussi",
     "heldOpen": "{{name}}, depuis le {{from}} jusqu'au retour",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Réduire à {{count}} bien",
@@ -173,6 +175,8 @@
     "bookAgainHint": "Copié depuis la réservation de {{name}}. Choisissez de nouvelles dates et vérifiez les lignes avant d'enregistrer.",
     "openRepair": "Ouvrir la réparation",
     "openRepairNamed": "Ouvrir la réparation : {{name}}",
+    "openInspections": "Ouvrir les contrôles",
+    "openInspectionsNamed": "Ouvrir les contrôles : {{name}}",
     "needLine": "Choisissez ce qui est prêté"
   },
   "detail": {

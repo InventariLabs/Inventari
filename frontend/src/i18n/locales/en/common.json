@@ -855,6 +855,7 @@
         "stock_lot": "Batch",
         "equipment_assignment": "Equipment checkout",
         "equipment_asset": "Asset",
+        "equipment_inspection_plan": "Inspection plan",
         "equipment_maintenance": "Maintenance log",
         "product_template": "Product template",
         "equipment_attestation": "Attestation",

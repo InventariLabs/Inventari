@@ -855,6 +855,7 @@
         "stock_lot": "Lot",
         "equipment_assignment": "Prêt de matériel",
         "equipment_asset": "Actif",
+        "equipment_inspection_plan": "Plan de contrôle",
         "equipment_maintenance": "Journal de maintenance",
         "product_template": "Modèle de produit",
         "equipment_attestation": "Attestation",

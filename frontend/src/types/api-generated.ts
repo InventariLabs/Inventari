@@ -1674,6 +1674,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/equipment/inspections/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Inspection Plans */
+        get: operations["list_inspection_plans_api_v1_equipment_inspections_plans_get"];
+        put?: never;
+        /** Add Inspection Plan */
+        post: operations["add_inspection_plan_api_v1_equipment_inspections_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment/inspections/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Inspection Plan */
+        put: operations["edit_inspection_plan_api_v1_equipment_inspections_plans__plan_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment/inspections/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Inspection */
+        post: operations["record_inspection_api_v1_equipment_inspections_records_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment/inspections/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Inspection Terms */
+        get: operations["list_inspection_terms_api_v1_equipment_inspections_terms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/equipment/items/bulk": {
         parameters: {
             query?: never;
@@ -15315,6 +15384,36 @@ export interface components {
             /** Create Stubs For Unmatched */
             create_stubs_for_unmatched?: boolean;
         };
+        /** Body_record_inspection_api_v1_equipment_inspections_records_post */
+        Body_record_inspection_api_v1_equipment_inspections_records_post: {
+            /** Entries */
+            entries: string[];
+            /** File */
+            file?: string | null;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "PASSED" | "FAILED";
+            /**
+             * Performed At
+             * Format: date
+             */
+            performed_at: string;
+            /**
+             * Record Key
+             * Format: uuid
+             */
+            record_key: string;
+            /** Cost */
+            cost?: number | string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Performed By */
+            performed_by?: string | null;
+            /** Note */
+            note?: string | null;
+        };
         /** Body_upload_attachment_api_v1_equipment__item_id__attachments_post */
         Body_upload_attachment_api_v1_equipment__item_id__attachments_post: {
             /** File */
@@ -15857,7 +15956,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reserved" | "out" | "late" | "returned" | "block" | "maintenance" | "buffer";
+            kind: "reserved" | "out" | "late" | "returned" | "block" | "maintenance" | "out_of_use" | "buffer";
             /**
              * Starts At
              * Format: date-time
@@ -15912,7 +16011,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reserved" | "out" | "late" | "returned" | "block" | "maintenance" | "buffer";
+            kind: "reserved" | "out" | "late" | "returned" | "block" | "maintenance" | "out_of_use" | "buffer";
             /** Label */
             label: string;
             /**
@@ -20202,6 +20301,167 @@ export interface components {
              */
             log_retention_days: number;
         };
+        /** InspectionEntryError */
+        InspectionEntryError: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Error */
+            error: string;
+            /** Code */
+            code?: string | null;
+        };
+        /**
+         * InspectionPlanInput
+         * @description A plan as the form sends it: exactly one of the category and the asset.
+         */
+        InspectionPlanInput: {
+            /** Name */
+            name: string;
+            /** Category Id */
+            category_id?: string | null;
+            /** Item Id */
+            item_id?: string | null;
+            /** Interval Months */
+            interval_months: number;
+            /**
+             * First Due Date
+             * Format: date
+             */
+            first_due_date: string;
+            /** Reminder Days */
+            reminder_days?: number;
+            /** Usual Performer */
+            usual_performer?: string | null;
+        };
+        /** InspectionPlanRow */
+        InspectionPlanRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Item Id */
+            item_id: string | null;
+            /** Item Name */
+            item_name: string | null;
+            /** Item Serial Number */
+            item_serial_number: string | null;
+            /** Interval Months */
+            interval_months: number;
+            /**
+             * First Due Date
+             * Format: date
+             */
+            first_due_date: string;
+            /** Reminder Days */
+            reminder_days: number;
+            /** Usual Performer */
+            usual_performer: string | null;
+            /** Asset Count */
+            asset_count: number;
+            /** Next Due Date */
+            next_due_date: string | null;
+            /** Next Days Left */
+            next_days_left: number | null;
+            /** Next Failed */
+            next_failed: boolean;
+        };
+        /** InspectionRecordResult */
+        InspectionRecordResult: {
+            /** Success Count */
+            success_count: number;
+            /** Errors */
+            errors: components["schemas"]["InspectionEntryError"][];
+        };
+        /** InspectionTerm */
+        InspectionTerm: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Plan Category Id */
+            plan_category_id: string | null;
+            /** Plan Category Name */
+            plan_category_name: string | null;
+            /** Interval Months */
+            interval_months: number;
+            /** Usual Performer */
+            usual_performer: string | null;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Item Name */
+            item_name: string;
+            /** Serial Number */
+            serial_number: string | null;
+            /** Status */
+            status: string | null;
+            /** Location Id */
+            location_id: string | null;
+            /** Location Name */
+            location_name: string | null;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Days Left */
+            days_left: number;
+            /** Failed */
+            failed: boolean;
+        };
+        /**
+         * InspectionTermCounts
+         * @description Counted over the search and filters, before the chosen chip.
+         */
+        InspectionTermCounts: {
+            /** All */
+            all: number;
+            /** Overdue */
+            overdue: number;
+            /** Soon */
+            soon: number;
+            /** Later */
+            later: number;
+        };
+        /** InspectionTermPage */
+        InspectionTermPage: {
+            /** Items */
+            items: components["schemas"]["InspectionTerm"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+            counts: components["schemas"]["InspectionTermCounts"];
+        };
         /** InventoryPeriodCreate */
         InventoryPeriodCreate: {
             /** Year */
@@ -22402,6 +22662,18 @@ export interface components {
             /** Uom Symbol */
             uom_symbol?: string | null;
         };
+        /** MaintenanceAttachment */
+        MaintenanceAttachment: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Original Name */
+            original_name: string;
+            /** Url */
+            url: string;
+        };
         /** MaintenanceLogCreate */
         MaintenanceLogCreate: {
             /**
@@ -22466,6 +22738,11 @@ export interface components {
             service_partner_id: string | null;
             /** Next Maintenance At */
             next_maintenance_at: string | null;
+            /** Plan Id */
+            plan_id?: string | null;
+            /** Inspection Result */
+            inspection_result?: string | null;
+            attachment?: components["schemas"]["MaintenanceAttachment"] | null;
             /**
              * Created By
              * Format: uuid
@@ -25054,6 +25331,24 @@ export interface components {
         PaginatedResponse_IngredientDefaultSchema_: {
             /** Items */
             items: components["schemas"]["IngredientDefaultSchema"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * Total Capped
+             * @default false
+             */
+            total_capped: boolean;
+        };
+        /** PaginatedResponse[InspectionPlanRow] */
+        PaginatedResponse_InspectionPlanRow_: {
+            /** Items */
+            items: components["schemas"]["InspectionPlanRow"][];
             /** Total */
             total: number;
             /** Limit */
@@ -39363,7 +39658,7 @@ export interface operations {
                 category_id?: string | null;
                 /** @description Filter by location */
                 location_id?: string | null;
-                /** @description Filter by meta_data.equipment.equipment_status (AVAILABLE / DEPLOYED / MAINTENANCE / RETIRED) */
+                /** @description Filter by meta_data.equipment.equipment_status (AVAILABLE / DEPLOYED / MAINTENANCE / OUT_OF_USE / RETIRED) */
                 status?: string | null;
                 /** @description Only assets with an open EquipmentAssignment (source of truth for "checked out") */
                 checked_out?: boolean;
@@ -40165,6 +40460,177 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportExecuteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_inspection_plans_api_v1_equipment_inspections_plans_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                category_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_InspectionPlanRow_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_inspection_plan_api_v1_equipment_inspections_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionPlanRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_inspection_plan_api_v1_equipment_inspections_plans__plan_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionPlanRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_inspection_api_v1_equipment_inspections_records_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_record_inspection_api_v1_equipment_inspections_records_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionRecordResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_inspection_terms_api_v1_equipment_inspections_terms_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                category_id?: string | null;
+                item_id?: string | null;
+                bucket?: ("overdue" | "soon" | "later") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionTermPage"];
                 };
             };
             /** @description Validation Error */

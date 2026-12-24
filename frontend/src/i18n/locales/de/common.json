@@ -855,6 +855,7 @@
         "stock_lot": "Charge",
         "equipment_assignment": "Geräteausgabe",
         "equipment_asset": "Gerät",
+        "equipment_inspection_plan": "Prüfplan",
         "equipment_maintenance": "Wartungsprotokoll",
         "product_template": "Produktvorlage",
         "equipment_attestation": "Attestierung",

@@ -857,6 +857,7 @@
         "stock_lot": "Partia",
         "equipment_assignment": "Wydanie sprzętu",
         "equipment_asset": "Zasób",
+        "equipment_inspection_plan": "Plan przeglądów",
         "equipment_maintenance": "Wpis serwisowy",
         "product_template": "Szablon produktu",
         "equipment_attestation": "Atestacja",

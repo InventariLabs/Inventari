@@ -625,6 +625,22 @@ function LinePicker({
   );
 }
 
+/** Holds the register's own status puts on a unit: what each says and opens. */
+const REGISTER_HOLDS: Partial<
+  Record<string, { text: string; open: string; openNamed: string }>
+> = {
+  maintenance: {
+    text: "form.inMaintenance",
+    open: "form.openRepair",
+    openNamed: "form.openRepairNamed",
+  },
+  out_of_use: {
+    text: "form.outOfUse",
+    open: "form.openInspections",
+    openNamed: "form.openInspectionsNamed",
+  },
+};
+
 function LineConflict({
   line,
   check,
@@ -666,9 +682,10 @@ function LineConflict({
           .slice(0, 6)
           .map((conflict, conflictIndex) => {
             let text: string;
-            if (conflict.kind === "maintenance") {
-              // A repair nobody gave an end: there is no date to name.
-              text = t("form.inMaintenance");
+            const held = REGISTER_HOLDS[conflict.kind];
+            if (held) {
+              // A hold nobody gave an end: there is no date to name.
+              text = t(held.text);
             } else if (conflict.kind === "block") {
               text = t("form.blocked", {
                 reason: conflict.reason ?? conflict.label,
@@ -705,12 +722,12 @@ function LineConflict({
                     })}: `
                   : ""}
                 {text}
-                {conflict.kind === "maintenance" && conflict.item_id ? (
+                {held && conflict.item_id ? (
                   <>
                     {" "}
                     <Link
                       to={`/equipment/${conflict.item_id}?tab=maintenance`}
-                      aria-label={t("form.openRepairNamed", {
+                      aria-label={t(held.openNamed, {
                         name: conflict.item_name
                           ? units.label(conflict.item_id, {
                               name: conflict.item_name,
@@ -720,7 +737,7 @@ function LineConflict({
                       })}
                       className="font-medium underline underline-offset-2"
                     >
-                      {t("form.openRepair")}
+                      {t(held.open)}
                     </Link>
                   </>
                 ) : null}

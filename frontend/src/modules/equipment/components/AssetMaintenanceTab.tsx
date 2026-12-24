@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, Pencil, Plus, Trash2, Wrench } from "lucide-react";
+import {
+  CheckCircle2,
+  Paperclip,
+  Pencil,
+  Plus,
+  Trash2,
+  Wrench,
+} from "lucide-react";
 import { MaintenanceLogModal } from "@/modules/equipment/components/MaintenanceLogModal";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -20,6 +27,8 @@ import type { Item } from "@/types";
 import type { MaintenanceLog } from "@/modules/equipment/api/equipment";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryFailure } from "@/components/ui/QueryResult";
+import { AssetPlans } from "@/modules/equipment/components/inspections/AssetPlans";
+import { attachmentHrefOrNull } from "@/modules/equipment/lib/attachmentHref";
 
 const MAINTENANCE_TYPE_ICONS: Record<string, React.ReactNode> = {
   REPAIR: <Wrench size={14} className="text-red-500" />,
@@ -28,6 +37,33 @@ const MAINTENANCE_TYPE_ICONS: Record<string, React.ReactNode> = {
   INSPECTION: <Wrench size={14} className="text-amber-500" />,
   OTHER: <Wrench size={14} className="text-on-muted" />,
 };
+
+/** What an inspection entry came to, and the file filed with it. */
+function InspectionOutcome({ result }: { result: string | null | undefined }) {
+  const { t } = useTranslation("equipment");
+  if (!result) return null;
+  return result === "FAILED" ? (
+    <Badge variant="danger">{t("inspections.failed")}</Badge>
+  ) : (
+    <Badge variant="success">{t("inspections.passed")}</Badge>
+  );
+}
+
+function EntryAttachment({ file }: { file: MaintenanceLog["attachment"] }) {
+  const href = file ? attachmentHrefOrNull(file.url) : null;
+  if (!file || !href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-w-0 items-center gap-1 text-primary-700 hover:underline dark:text-primary-300"
+    >
+      <Paperclip size={12} className="shrink-0" />
+      <span className="break-all">{file.original_name}</span>
+    </a>
+  );
+}
 
 interface MaintenanceTabProps {
   item: Item;
@@ -138,20 +174,31 @@ export function MaintenanceTab({
         </div>
       )}
 
+      {!archived && (
+        <AssetPlans
+          item={item}
+          canWrite={canWrite}
+          retired={getEquipmentMeta(item).status === "RETIRED"}
+        />
+      )}
+
       <div className="flex items-center justify-between gap-3">
-        {hasCosts ? (
-          <span
-            className="text-sm text-on-secondary"
-            data-testid="maintenance-total-cost"
-          >
-            {t("maintenance.total_cost")}:{" "}
-            <span className="font-medium text-on">
-              {formatMoney(totalCost, orgCurrency, lang)}
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <h2 className="text-base font-semibold text-on">
+            {t("inspections.history")}
+          </h2>
+          {hasCosts && (
+            <span
+              className="text-sm text-on-secondary"
+              data-testid="maintenance-total-cost"
+            >
+              {t("maintenance.total_cost")}:{" "}
+              <span className="font-medium text-on">
+                {formatMoney(totalCost, orgCurrency, lang)}
+              </span>
             </span>
-          </span>
-        ) : (
-          <span />
-        )}
+          )}
+        </div>
         {canWrite && !archived && (
           <Button
             size="sm"
@@ -197,6 +244,7 @@ export function MaintenanceTab({
                         `maintenance.type_${log.maintenance_type.toLowerCase()}`,
                       )}
                     </Badge>
+                    <InspectionOutcome result={log.inspection_result} />
                   </div>
                   {log.description && (
                     <p className="mt-1 text-xs text-on-muted line-clamp-2">
@@ -226,6 +274,7 @@ export function MaintenanceTab({
                         )}
                       </span>
                     )}
+                    <EntryAttachment file={log.attachment} />
                   </div>
                   {log.next_maintenance_at && (
                     <div className="mt-1 text-xs text-amber-600 dark:text-amber-400">
