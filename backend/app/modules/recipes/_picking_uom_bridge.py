@@ -1,10 +1,8 @@
 """Put the recipe's measure and the shelf's measure on one scale, or refuse.
 
-The recipe asks in its own unit; the shelf is counted in the item's. Picking
-decrements the item, so the amount it takes must be expressed in the item's
-unit — and when nothing records how the two units relate, there is no honest
-number to take. This module answers with ``None`` in that case instead of
-comparing raw digits, which is what let "500 g" swallow a whole piece.
+Picking takes an amount in the item's own unit. When nothing records how that unit
+relates to the recipe's, the answer is ``None``: comparing raw digits would let "500
+g" swallow a whole piece.
 """
 
 from __future__ import annotations
@@ -44,8 +42,8 @@ class UnitBridge:
         self.needed_in_item_uom = needed_in_item_uom
         self.required_uom_symbol = required_uom_symbol
         self.available_uom_symbol = available_uom_symbol
-        #: The recipe's own unit, carried through so the caller can restate
-        #: progress in it without loading the unit table a second time.
+        #: The recipe's own unit, so the caller can restate progress in it without
+        #: loading the unit table again.
         self.required_uom = required_uom
 
     @property
@@ -63,9 +61,8 @@ async def bridge_needed_quantity(
 ) -> UnitBridge:
     """Express *needed* (the ingredient's unit) in the scanned item's unit.
 
-    Falls back to a straight pass-through only when neither side names a
-    unit at all — two bare numbers were always compared as bare numbers, and
-    changing that would block picking for every product that predates units.
+    Two bare numbers pass straight through when neither side names a unit; refusing
+    them would block picking for every product without one.
     """
     if uoms is None:
         uoms = {
@@ -83,10 +80,8 @@ async def bridge_needed_quantity(
 
     converted = convert_qty_for_template(needed, source, target, template, uoms)
     if converted is None and source is not None:
-        # A line written in a household measure has no factor that reaches
-        # the shelf's unit. The conversion table knows what one tablespoon of
-        # this ingredient is, so the draw is taken in the amount the table
-        # states rather than refused as incomparable.
+        # No factor reaches the shelf's unit from a household measure; the conversion
+        # table knows what one tablespoon of this ingredient is.
         rows = await list_conversions(db, org_id, get_current_lang())
         household = conversion_for_line(
             index_conversions(rows), ingredient.name, source.symbol
@@ -103,13 +98,9 @@ async def bridge_needed_quantity(
                 uoms_by_symbol={uom.symbol: uom for uom in uoms.values()},
             )
     return UnitBridge(
-        # The item unit's own step deliberately does not apply here. This is
-        # what comes off the shelf, and an opened package holds a fraction of
-        # a piece: 500 g taken from a piece that weighs a kilogram is half of
-        # it, and rounding that up to a whole piece would take twice what the
-        # recipe asked for. Only the quantity columns' scale applies — that
-        # is what ``uom=None`` asks for. The unit's step governs what is asked
-        # of a person, not what a conversion reads off stock.
+        # ``uom=None``: only the quantity column's scale applies, not the item unit's
+        # step. An opened package holds a fraction of a piece, and rounding half a
+        # one-kilogram piece up to a whole would take twice what the recipe asks for.
         needed_in_item_uom=core_api.uoms.quantize(converted, None)
         if converted is not None
         else None,

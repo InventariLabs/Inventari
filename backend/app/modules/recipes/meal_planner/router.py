@@ -1,4 +1,4 @@
-"""Meal Planner sub-router — all /meal-plans endpoints."""
+"""Meal planner endpoints, mounted under /meal-plans."""
 
 from datetime import date
 from uuid import UUID
@@ -59,12 +59,6 @@ from app.modules.recipes.schemas import (
 router = APIRouter(dependencies=[Depends(require_module('recipes'))])
 
 
-# ── Plan CRUD ──────────────────────────────────────────────────────────────────
-
-
-# ── Shopping Exclusions ────────────────────────────────────────────────────────
-
-
 @router.get('/exclusions', response_model=PaginatedResponse[ShoppingExclusionSchema])
 async def list_exclusions(
     limit: int = Query(default=50, ge=1, le=200),
@@ -121,8 +115,8 @@ async def create_exclusion(
     await ensure_references_visible(db, org_id, template_ids=[data.template_id])
     name_normalized = match_key(data.name)
 
-    # TOCTOU guard: lock the (org, name) slot so concurrent requests
-    # don't both see "no existing" and double-insert.
+    # Lock the (org, name) slot so concurrent requests don't both see "no existing"
+    # and double-insert.
     await acquire_advisory_lock(db, f'recipes.exclusion:{org_id}:{name_normalized}')
 
     existing = await db.scalar(
@@ -276,9 +270,6 @@ async def copy_plan_to_week(
     return CopyPlanResponse(plan=schema, copied=copied, skipped=skipped)
 
 
-# ── Entries ────────────────────────────────────────────────────────────────────
-
-
 @router.post(
     '/{plan_id}/entries',
     response_model=MealPlanEntrySchema,
@@ -331,9 +322,6 @@ async def bulk_save_plan_entries(
 ) -> MealPlanSchema:
     org_id = require_org(current_user)
     return await bulk_save_entries_async(db, plan_id, data, org_id)
-
-
-# ── Shopping List Generation ───────────────────────────────────────────────────
 
 
 @router.post(

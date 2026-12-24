@@ -1,11 +1,7 @@
 """Recipe scraper primitives.
 
-The only live scraper is the Jina+LLM one
-(:func:`app.modules.recipes.scrapers.jina_llm.scrape_with_jina_llm_async`),
-which is registry-backed. The historical tiered pipeline (community
-recipe-scrapers library, then JSON-LD) had no live callers and was removed:
-both tiers fetched by hostname after a validate-then-fetch guard, which is
-exactly the DNS-rebinding window the cover fetcher had to stop having.
+The only scraper is ``jina_llm``. One that fetches the page itself by hostname after
+validating the address would open a DNS-rebinding window.
 """
 
 from __future__ import annotations
@@ -23,9 +19,9 @@ class ScrapedRecipe:
     servings: int = 1
     image_url: str | None = None
     prep_time_minutes: int | None = None
-    # Set to True when title/instructions were already translated by an LLM
-    # (e.g. Jina+LLM path) so we skip the post-scraping translation step.
+    # True when an LLM already translated title and instructions, so the translation
+    # step after scraping is skipped.
     translated: bool = False
-    # BCP-47 language code detected from the source page (e.g. 'fr', 'de').
-    # None means unknown. Translation is skipped when already in target lang.
+    # BCP-47 code of the source page's language, None when unknown. A page already in
+    # the target language is not translated.
     source_language: str | None = None

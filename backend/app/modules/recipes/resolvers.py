@@ -1,8 +1,5 @@
-"""Recipes module upload path resolver.
-
-Registers an :class:`UploadPathResolver` so the core ``/uploads/{path}``
-serving route can verify ownership of recipe cover images, which are recorded
-only on ``Recipe.image_url`` (no attachment row).
+"""Lets the core ``/uploads/{path}`` route verify who owns a recipe cover, which is
+recorded only on ``Recipe.image_url`` (no attachment row).
 """
 
 from uuid import UUID
@@ -24,19 +21,12 @@ _EXT_TO_MIME: dict[str, str] = {
 
 
 class RecipeCoverResolver(UploadPathResolver):
-    """Resolve ``<org_id>/recipes/<recipe_id>/cover.<digest>.<ext>`` — the recipe cover
-    image.
+    """Resolve ``<org_id>/recipes/<recipe_id>/cover.<digest>.<ext>``, the recipe
+    cover.
 
-    Ownership is verified by finding the recipe's id in the asking
-    organization: one query per picture, not the recipe with its ingredients.
-    The ``<org>`` segment is checked hard: a path whose first segment is not
-    the asking organization's id is never resolved here.
-
-    A cover URL stored before the org-scoped move lacks that segment
-    (``recipes/<recipe_id>/cover.<digest>.<ext>``) and is deliberately unresolved: the
-    record is not migrated — development and demo stores are reset — so the
-    screen shows no cover rather than this route reaching for a path outside
-    the caller's namespace.
+    The first segment must be the asking organization's id, and the recipe must be its
+    own. A URL without that segment (``recipes/<recipe_id>/...``) is deliberately not
+    resolved: it points outside the caller's namespace, so the screen shows no cover.
     """
 
     async def resolve(
@@ -46,7 +36,6 @@ class RecipeCoverResolver(UploadPathResolver):
         organization_id: UUID,
     ) -> OwnedFileMeta | None:
         parts = file_path.split('/')
-        # Expected shape: <org_id>/recipes/<recipe_id>/cover.<digest>.<ext>
         if len(parts) != 4 or parts[0] != str(organization_id) or parts[1] != 'recipes':
             return None
         try:

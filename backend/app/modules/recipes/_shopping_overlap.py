@@ -1,10 +1,8 @@
 """Say which freshly written shopping lines another open list already carries.
 
-Two doors write a list of their own — a recipe's "add what is missing" and a
-meal plan's "generate shopping list" — and a cook who used both had the same
-flour on two lists with nothing on either screen saying so. Merging would
-change a list somebody may be shopping from, so the lists stay as written and
-the answer names the overlap: which goods, on which list.
+A recipe's "add what is missing" and a meal plan's "generate shopping list" each write
+their own list, so the same flour can land on two. Merging would change a list
+somebody may be shopping from, so the answer names the overlap instead.
 """
 
 from __future__ import annotations
@@ -35,9 +33,8 @@ async def lines_listed_elsewhere(
 ) -> list[ListedElsewhere]:
     """The *written* lines that a list other than *list_id* still has to buy.
 
-    A line matches on name and on what its unit measures (``goods_key``), so
-    1 kg of flour here meets 300 g of it on another list. A line ticked off
-    elsewhere is bought and is no overlap.
+    Lines match on name and on what the unit measures (``goods_key``), so 1 kg of
+    flour meets 300 g of it. A line ticked off elsewhere is no overlap.
     """
     wanted = {
         goods_key(line.name, line.uom_id, uoms_by_id): line.name for line in written

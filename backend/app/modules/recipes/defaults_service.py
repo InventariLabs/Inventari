@@ -1,12 +1,5 @@
-"""Service for ingredient nutrition defaults.
-
-Handles system defaults (seeded from JSON, organization_id=NULL)
-and per-organisation overrides (organization_id=UUID).
-
-Lookup hierarchy (``lookup_default``): the name is matched in every language,
-because nutrition data depends on the ingredient, not on the interface
-language. Among the matches an org override beats a system default, and
-within each of those the entry in the current language beats the others.
+"""Ingredient nutrition defaults: system rows (organization_id=NULL, seeded from JSON)
+and per-organization overrides.
 """
 
 from __future__ import annotations
@@ -37,23 +30,17 @@ from .models import IngredientNutritionDefault
 log = get_logger(__name__)
 
 
-# ---------------------------------------------------------------------------
-# Lookup
-# ---------------------------------------------------------------------------
-
-
 async def lookup_default(
     db: AsyncSession,
     name: str,
     lang: str = 'en',
     org_id: uuid.UUID | None = None,
 ) -> IngredientNutritionDefault | None:
-    """Return the best matching default for *name*.
+    """Return the best matching default for *name*, or None.
 
-       Priority: org override > system default; within each group the current
-    language wins and other languages act as a fallback — nutrition
-       data must not depend on the UI language, only on the ingredient name.
-       Returns None when no match is found.
+    An org override beats a system default; within each, the current language wins and
+    the others are a fallback, because nutrition depends on the ingredient and not on
+    the UI language.
     """
     return (await lookup_defaults(db, [name], lang, org_id)).get(name)
 
@@ -83,8 +70,6 @@ async def lookup_defaults(
     )
 
     # Org overrides first; within each group prefer the current language.
-    # A single-language user is unaffected (their language still wins), the
-    # lookup simply stops going dark after a UI language switch.
     rows = sorted(
         result.scalars().all(),
         key=lambda row: (row.organization_id != org_id, row.lang != lang),
@@ -93,11 +78,6 @@ async def lookup_defaults(
     for row in rows:
         best.setdefault(row.name_normalized, row)
     return {name: best[key] for name, key in normalized.items() if key in best}
-
-
-# ---------------------------------------------------------------------------
-# List / search
-# ---------------------------------------------------------------------------
 
 
 async def list_defaults(
@@ -117,8 +97,7 @@ async def list_defaults(
         ),
     )
     if q:
-        # normalize_name only lowercases, transliterates to ASCII and strips
-        # the outer whitespace — `%` and `_` pass through untouched.
+        # normalize_name leaves `%` and `_` in, so they are escaped here.
         pattern = f'%{escape_ilike(normalize_name(q))}%'
         stmt = stmt.where(IngredientNutritionDefault.name_normalized.like(pattern))
 
@@ -130,11 +109,6 @@ async def list_defaults(
     )
 
 
-# ---------------------------------------------------------------------------
-# Upsert / delete
-# ---------------------------------------------------------------------------
-
-
 async def upsert_org_default(
     db: AsyncSession,
     org_id: uuid.UUID,
@@ -144,8 +118,8 @@ async def upsert_org_default(
     lang = data.get('lang', 'en')
     normalized = normalize_name(data['name'])
 
-    # TOCTOU guard: lock the (org, lang, name) slot so concurrent requests
-    # don't both see "no existing" and double-insert.
+    # Lock the (org, lang, name) slot so concurrent requests don't both see "no
+    # existing" and double-insert.
     await acquire_advisory_lock(db, f'recipes.defaults:{org_id}:{lang}:{normalized}')
 
     result = await db.execute(
@@ -225,11 +199,6 @@ async def delete_org_default(
     await db.flush()
 
 
-# ---------------------------------------------------------------------------
-# Import / export
-# ---------------------------------------------------------------------------
-
-
 _NUTRIENT_FIELDS = (
     'calories_kcal',
     'protein_g',
@@ -256,18 +225,10 @@ def _same_numbers(row: IngredientNutritionDefault, item: dict[str, Any]) -> bool
 def read_defaults_csv(content: bytes, filename: str) -> list[dict[str, Any]]:
     """A CSV sheet as the row dicts :func:`import_defaults` validates.
 
-    Read through the shared reader, the one place that knows how the file a
-    user actually has writes itself — a BOM, the local codepage, and the
-    semicolon most European locales put between columns. A door with a
-    reader of its own took a semicolon sheet for one unreadable column, and
-    decoded cp1250 with ``errors='replace'``: the Polish letters reached the
-    column as '�' under a 200.
-
-    A nutrient cell is read as the number it names by the same reader every
-    other import door uses (:class:`SheetColumns`): "1 289,5" is 1289.5 and
-    "1.234,5" is 1234.5, and a lone dot is read by what the rest of its
-    column says. A cell the reader cannot read stays as it came, and the
-    row's validation counts it as an error.
+    Goes through the shared reader, which handles a BOM, the local codepage and the
+    semicolon most European locales put between columns. Numbers go through
+    :class:`SheetColumns`: "1 289,5" is 1289.5, and a lone dot is read by what the
+    rest of its column says.
     """
     frame = read_sheet(content, filename)
     sheet = SheetColumns(frame)
@@ -283,8 +244,8 @@ def read_defaults_csv(content: bytes, filename: str) -> list[dict[str, Any]]:
             try:
                 row[field] = sheet.number(value, field)
             except ValueError:
-                # Left as it came: the row's validation refuses it and the
-                # import counts the row as an error.
+                # Left as it came: the row's validation refuses it and the import
+                # counts an error.
                 pass
         items.append(row)
     return items
@@ -298,12 +259,10 @@ async def import_defaults(
 ) -> dict[str, int]:
     """Read a sheet of ingredients back into the organization's overrides.
 
-    The sheet is the organization's own export more often than not: system
-    rows and overrides side by side. A row that says what already applies
-    (the override if there is one, else the system row) changes nothing —
-    writing an override for every system row doubled the dictionary. A row
-    that differs updates its override, or founds one over the system row, or
-    is a new ingredient when no row carries the name.
+    The sheet is often the organization's own export, system rows and overrides side
+    by side. A row that says what already applies changes nothing; otherwise every
+    system row would gain an override. A row that differs updates its override, founds
+    one over the system row, or adds a new ingredient.
 
     Returns a summary: created / overridden / updated / unchanged / errors.
     """
@@ -321,10 +280,9 @@ async def import_defaults(
                 # A CSV cell left empty is "no value", not the number ''.
                 if item.get(field) == '':
                     item[field] = None
-            # The import is the form's second door and writes what the form
-            # writes, so it validates through the same schema: a blank or an
-            # over-long name is a counted row error, not an INSERT the
-            # database refuses after the rest of the file is in the session.
+            # The form's schema, so a blank or over-long name is a counted row error
+            # and not an INSERT the database refuses after the rest of the file is in
+            # the session.
             validated = IngredientDefaultCreate.model_validate(item)
             item.update(validated.model_dump(exclude_unset=True))
             normalized = normalize_name(item['name'])
@@ -341,17 +299,14 @@ async def import_defaults(
             rows = list(result.scalars().all())
             override = next((r for r in rows if r.organization_id == org_id), None)
             system = next((r for r in rows if r.organization_id is None), None)
-            # The export flags the system's copy; measured against the system
-            # row it is either untouched or an edit the reader made on it. A
-            # row without the flag is measured against what applies.
+            # The export flags the system's copy, so such a row is measured against
+            # the system row. One without the flag is measured against what applies.
             reference = system if _says_system(item) else (override or system)
             if reference is not None and _same_numbers(reference, item):
                 summary['unchanged'] += 1
                 continue
-            # A row the database still refuses (a number wider than its
-            # column, a constraint) rolls back alone: without the savepoint
-            # the failed INSERT left the session rolled back, and the commit
-            # of the good rows raised 500.
+            # A row the database still refuses rolls back alone; without the savepoint
+            # it would take the good rows with it.
             async with db.begin_nested():
                 await upsert_org_default(db, org_id, item)
             if override is not None:
@@ -372,7 +327,7 @@ async def export_defaults(
     lang: str = 'en',
     fmt: str = 'json',
 ) -> str:
-    """Export all defaults visible to *org_id* as JSON or CSV string."""
+    """Export all defaults visible to *org_id* as a JSON or CSV string."""
     items, _ = await list_defaults(db, org_id, lang=lang, limit=10_000)
     fields = [
         'name',
@@ -399,11 +354,6 @@ async def export_defaults(
         ensure_ascii=False,
         indent=2,
     )
-
-
-# ---------------------------------------------------------------------------
-# Private helpers
-# ---------------------------------------------------------------------------
 
 
 def _opt_decimal(value: object) -> Decimal | None:

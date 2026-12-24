@@ -1,4 +1,4 @@
-"""Async schema helpers for meal plan services (split from _meal_plan)."""
+"""Turning meal plan rows into response schemas."""
 
 from __future__ import annotations
 
@@ -28,8 +28,7 @@ from .schemas import (
     MealPlanSchema,
 )
 
-#: The order the meals of a day are served in; neither the enum's declaration
-#: order nor its names sort into it, since DINNER precedes LUNCH alphabetically.
+#: The order the meals of a day are served in; DINNER precedes LUNCH alphabetically.
 _MEAL_SLOT_ORDER = {
     MealSlot.BREAKFAST: 0,
     MealSlot.LUNCH: 1,
@@ -59,14 +58,12 @@ async def _prefetch_completed_sessions_async(
     """Which finished cooking session completes which entry: {entry_id: session_id}.
 
     A session started from a plan entry completes that entry, whatever day it
-    finished. Any other session (started from the recipe page) completes one
-    entry of its recipe dated the day it finished, in the organization's own
-    zone, and only one the plan already held when that cook started: a meal
-    added afterwards does not read as cooked. Entries are taken in the order
-    they are served, breakfast first. It never completes the earliest entry on
-    or before that day: a recipe cooked on Saturday must not tick off
-    Thursday's dinner, or the week would read a meal as cooked that nobody had
-    made.
+    finished. Any other session completes one entry of its recipe dated the day it
+    finished (in the organization's zone), and only one the plan already held when
+    that cook started. Entries are taken in serving order.
+
+    It never falls back to an earlier day: a recipe cooked on Saturday must not tick
+    off Thursday's dinner, which nobody made.
     """
     recipe_ids = list({e.recipe_id for e in entries if e.recipe_id})
     if not recipe_ids:
@@ -108,10 +105,9 @@ async def _prefetch_completed_sessions_async(
                 (session.created_at, session.id)
             )
 
-    # (date, slot, order) is unique within a plan, and two slots of one day
-    # ordinarily share order 0, so the slot comes before the order: the tie
-    # falls to the meal's place in the day, not to the input order, which
-    # differs between the plan read and a one-entry read.
+    # Two slots of one day ordinarily share order 0, so the slot comes before the
+    # order. A tie would otherwise fall to the input order, which differs between the
+    # plan read and a one-entry read.
     for entry in sorted(
         entries, key=lambda e: (e.date, _MEAL_SLOT_ORDER[e.slot], e.order)
     ):
@@ -137,9 +133,8 @@ async def _open_picking_entries_async(
 ) -> set[UUID]:
     """Which entries have a picking session still open on them.
 
-    A session started from a plan entry belongs to that entry. One started from
-    the recipe page belongs to the first meal of its recipe not yet cooked on
-    the day it started, the way a finished one completes a meal.
+    A session started from the recipe page belongs to the first meal of its recipe not
+    yet cooked on the day it started.
     """
     recipe_ids = list({e.recipe_id for e in entries if e.recipe_id})
     if not recipe_ids:
@@ -187,8 +182,8 @@ async def _entry_to_schema_async(
     completed_lookup: dict[UUID, UUID] | None = None,
     open_ids: set[UUID] | None = None,
 ) -> MealPlanEntrySchema:
-    # Read against the whole plan, so a recipe planned twice on one day
-    # answers here as it does on the plan itself.
+    # Read against the whole plan, so a recipe planned twice on one day answers here
+    # as it does on the plan itself.
     whole_plan = [*(e for e in plan.entries if e.id != entry.id), entry]
     if completed_lookup is None:
         completed_lookup = await _prefetch_completed_sessions_async(
@@ -221,31 +216,18 @@ async def _build_daily_nutrition_async(
 ) -> list[DailyNutritionSummary]:
     """Aggregate per-date nutrition totals across all plan entries.
 
-    Uses the recipe nutrition pipeline per entry, summed by date. Each entry
-    counts one serving, not the servings planned for it: the table reads as
-    what one person eats that day. One banana bread planned for 8 servings
-    adds one slice, not 4210 kcal, to the day it is baked on.
+    Each entry counts one serving, not the servings planned: the table reads as what
+    one person eats that day.
 
-    A nutrient nothing contributed to stays ``None``, not 0.0. The two say
-    opposite things and the table renders them differently — "0 g" is a
-    measurement, "–" is the absence of one. A plan of recipes whose
-    ingredients carry no nutrition data must not read "0 g · 0 g · 0 g ·
-    0 kcal", one screen away from "nutrition data for 0% of ingredients".
+    A nutrient nothing contributed to stays ``None``, not 0.0: the table renders "0 g"
+    as a measurement and "–" as the absence of one. A recipe contributes only when it
+    knows all four, because half a profile summed into a day reads as a fact.
 
-    A recipe contributes only when it knows all four. Half a profile summed
-    into a day reads as a fact: "Carbs –, Protein –, Fat 162 g, Calories
-    2136 kcal" is a calorie count for a day the application elsewhere says it
-    has no data for, and the two empty columns look like zeroes rather than
-    like the same missing source. Either the row describes the food or it
-    says nothing about it.
-
-    The day also carries ``coverage``, the share of its non-negligible
-    ingredients that had a value for the least-measured nutrient — what the
-    recipe page's coverage line states, counted per nutrient so that an
-    ingredient with calories only does not vouch for the macros. A sum over a partial set is not zero where the missing
-    ingredients were the only source of that nutrient (pasta is the carbs of
-    a spaghetti dinner), so a 0 in a day that is not fully covered is
-    reported as unknown, not as a measurement.
+    ``coverage`` is the share of the day's non-negligible ingredients that had a value
+    for the least-measured nutrient, so an ingredient with calories only does not
+    vouch for the macros. A 0 in a day not fully covered is reported as unknown: the
+    missing ingredient may be that nutrient's only source (pasta is the carbs of a
+    spaghetti dinner).
     """
     keys = ('calories_kcal', 'protein_g', 'fat_g', 'carbs_g')
     totals: dict[date, dict[str, float | None]] = {}
@@ -284,8 +266,8 @@ async def _build_daily_nutrition_async(
             row[key] = round((row[key] or 0.0) + value, 2)
     days = []
     for day in sorted(totals):
-        # The day is only as covered as its worst-measured nutrient: pasta with
-        # calories but no macros leaves protein, fat and carbs partial.
+        # Only as covered as the worst-measured nutrient: pasta with calories but no
+        # macros leaves protein, fat and carbs partial.
         coverage = (
             min(measured_by_key[day].values()) / seen[day] if seen.get(day) else 1.0
         )
@@ -295,8 +277,8 @@ async def _build_daily_nutrition_async(
             else value
             for key, value in totals[day].items()
         }
-        # Two decimals must not round a partial day up to "complete": 200 of 201
-        # ingredients measured is 0.995, and 1.0 would hide the missing dish.
+        # Rounding must not turn a partial day into "complete": 200 of 201 ingredients
+        # is 0.995, and 1.0 would hide the missing one.
         coverage = 1.0 if coverage == 1.0 else min(round(coverage, 2), 0.99)
         days.append(
             DailyNutritionSummary(

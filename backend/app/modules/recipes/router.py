@@ -47,10 +47,8 @@ from .unit_conversion_service import (
     update_conversion,
 )
 
-# The module gate alone let every member of an organization write everything
-# here, which produced a rule nobody would choose: a read-only account could
-# not cook a recipe — that consumes stock, and `recipes:consume` guards it —
-# but could delete one. Both neighbours of this module already mount the pair.
+# The pair guards every write. `recipes:consume` alone covers only cooking, so without
+# it a read-only account could not cook a recipe but could delete one.
 router = APIRouter(
     dependencies=[
         Depends(require_module('recipes')),
@@ -207,8 +205,8 @@ async def delete_unit_conversion_endpoint(
         )
 
 
-# Static collection routes MUST be registered before the dynamic
-# /{recipe_id} routes, otherwise FastAPI would shadow them.
+# Before the dynamic /{recipe_id} routes, which would otherwise shadow the static
+# ones.
 register_collection_routes(router)
 register_crud_routes(router)
 register_picking_routes(router)
@@ -242,7 +240,7 @@ async def list_recipe_planned_meals_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> PaginatedResponse[RecipePlannedMeal]:
-    """The plan meals that hold this recipe, which deleting it would empty."""
+    """The planned meals that hold this recipe; deleting it would empty them."""
     if not await get_recipe(db, recipe_id, org_id):
         raise catalogue_status_refusal('recipe_not_found', status.HTTP_404_NOT_FOUND)
     meals = await list_recipe_planned_meals_async(db, recipe_id, org_id)

@@ -1,9 +1,4 @@
-"""Seeding and deduplication for ingredient nutrition defaults.
-
-Extracted from defaults_service.py to keep it under the 400 LOC quality
-gate. Handles idempotent system-default seeding from JSON files and
-stale name_normalized deduplication.
-"""
+"""Seeding and deduplication for ingredient nutrition defaults."""
 
 from __future__ import annotations
 
@@ -27,8 +22,8 @@ log = get_logger(__name__)
 
 _DATA_DIR = Path(__file__).parent / 'data'
 
-#: Every file the module ships, keyed by the language its name carries
-#: (``defaults_<lang>.json``): a language gets its defaults by having a file.
+#: Every file the module ships, keyed by its language: a language gets its defaults by
+#: having a ``defaults_<lang>.json``.
 _SEED_FILES: dict[str, Path] = {
     path.stem.removeprefix('defaults_'): path
     for path in sorted(_DATA_DIR.glob('defaults_*.json'))
@@ -36,10 +31,10 @@ _SEED_FILES: dict[str, Path] = {
 
 
 async def seed_system_defaults(db: AsyncSession) -> int:
-    """Idempotent seed of system defaults from JSON files.
+    """Insert the system defaults that are missing, matched by lang and
+    name_normalized; safe to repeat.
 
-    Inserts rows only if they don't already exist (based on lang + name_normalized).
-    Returns the number of newly inserted rows.
+    Returns the number of inserted rows.
     """
     new_objects: list[IngredientNutritionDefault] = []
     for lang, path in _SEED_FILES.items():
@@ -89,19 +84,10 @@ async def seed_system_defaults(db: AsyncSession) -> int:
 async def deduplicate_defaults(db: AsyncSession) -> int:
     """Fix stale ``name_normalized`` values and remove duplicate rows.
 
-    Historically the normalization function had an optional transliteration
-    dependency; when it was absent the fallback preserved diacritics, producing
-    rows like ``bakłażan`` alongside correct rows like ``baklazan``.  The
-    dependency is hard now and the fallback is gone, but rows written before
-    that are still out there, and this is also the repair path if the
-    transliteration table ever shifts under a dependency upgrade.  This
-    function:
-
-    1. Re-normalises every row's ``name_normalized`` using the current
-       (always diacritic-free) implementation.
-    2. Deduplicates: within each ``(organization_id, lang, name_normalized)``
-       group keeps the row that already had the correct normalisation (or the
-       first one if all were wrong) and deletes the rest.
+    Repairs rows stored with diacritics (``bakłażan`` beside ``baklazan``), and any
+    left stale if the transliteration table shifts under a dependency upgrade. Within
+    one ``(organization_id, lang, name_normalized)`` the row that already had the
+    right key is kept.
 
     Returns the number of deleted rows.
     """

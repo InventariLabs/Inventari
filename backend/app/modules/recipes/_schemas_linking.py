@@ -1,9 +1,4 @@
-"""Schemas for the global ingredient-linking screen.
-
-One view of every recipe ingredient the organization has not linked to a
-product (``template_id IS NULL``), the match proposals the LLM returns for
-them, and the bulk write that applies the approved subset.
-"""
+"""Schemas for the screen that links ingredients to products across all recipes."""
 
 from decimal import Decimal
 from uuid import UUID
@@ -20,16 +15,16 @@ class UnlinkedIngredient(BaseModel):
     recipe_id: UUID
     recipe_name: str
     name: str
-    #: What the matcher reads — the group name when the parser stored one,
-    #: the display name otherwise. Same choice the import pipeline makes.
+    #: The name the matcher reads: the group name when the parser stored one, else the
+    #: display name, as in the import.
     match_name: str
     quantity: Decimal
     uom_symbol: str | None = None
 
 
 class UnlinkedIngredientsResponse(PaginatedResponse[UnlinkedIngredient]):
-    #: Every ingredient of the organization's recipes, linked or not — what
-    #: tells "everything is linked" apart from "there are no ingredients".
+    #: Every ingredient, linked or not: tells "everything is linked" apart from "there
+    #: are no ingredients".
     ingredient_total: int = 0
 
 
@@ -40,8 +35,7 @@ class IngredientMatchProposal(BaseModel):
 
 
 class IngredientMatchProposalsResponse(BaseModel):
-    #: Only the rows a product was proposed for. Everything else in the
-    #: backlog stays for a manual link or the next pass.
+    #: Only the rows a product was proposed for.
     proposals: list[IngredientMatchProposal]
     #: How many unlinked ingredients the matcher looked at.
     considered: int
@@ -58,6 +52,5 @@ class BulkLinkIngredientsRequest(BaseModel):
 
 class BulkLinkIngredientsResponse(BaseModel):
     linked: int
-    #: Recipes the write touched, so a caller can refresh exactly those
-    #: detail caches instead of guessing.
+    #: Recipes the write touched, so a caller can refresh just those.
     recipe_ids: list[UUID]

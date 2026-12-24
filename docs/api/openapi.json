@@ -24866,7 +24866,7 @@
           "Recipes"
         ],
         "summary": "List Ingredient Defaults",
-        "description": "List ingredient nutrition defaults (system + org overrides).",
+        "description": "List nutrition defaults: the system's and the organization's own.",
         "operationId": "list_ingredient_defaults_api_v1_recipes_ingredient_defaults_get",
         "security": [
           {
@@ -24959,7 +24959,7 @@
           "Recipes"
         ],
         "summary": "Create Ingredient Default",
-        "description": "Create or update an org-level nutrition override.",
+        "description": "Create or update the organization's own nutrition values for an ingredient.",
         "operationId": "create_ingredient_default_api_v1_recipes_ingredient_defaults_post",
         "security": [
           {
@@ -25202,7 +25202,7 @@
           "Recipes"
         ],
         "summary": "Delete Ingredient Default",
-        "description": "Delete an org override. Cannot delete system defaults.",
+        "description": "Delete the organization's own values. System defaults cannot be deleted.",
         "operationId": "delete_ingredient_default_api_v1_recipes_ingredient_defaults__default_id__delete",
         "security": [
           {
@@ -26290,7 +26290,7 @@
           "Recipes"
         ],
         "summary": "Add From Recipes To Shopping List",
-        "description": "Add what several recipes still need to one shopping list.\n\nSame stock check and merge as the single-recipe button; goods two\nrecipes share are bought once.",
+        "description": "Add what several recipes still need to one shopping list.\n\nChecks stock and merges like the single-recipe endpoint; goods two recipes\nshare are bought once.",
         "operationId": "add_from_recipes_to_shopping_list_api_v1_recipes_shopping_list_add_from_recipes_post",
         "requestBody": {
           "content": {
@@ -27659,7 +27659,7 @@
           "Recipes"
         ],
         "summary": "Link Ingredient Template",
-        "description": "Link a recipe ingredient to a ProductTemplate.\n\nAvailability, cost and picking only work for ingredients with a\ntemplate \u2014 this endpoint lets the user fix that from the recipe\ndetail view without editing the whole recipe.\n\nDeliberately not gated on an active picking session. The gate in\n``update_recipe`` guards against the ingredient *list* changing under\na running session; naming the product an ingredient already stands\nfor changes nothing the session counted, and the sheet re-reads the\nsession afterwards.",
+        "description": "Link a recipe ingredient to a product.\n\nAvailability, cost and picking work best for linked ingredients. Allowed while\na picking session is open: the link changes nothing the session counted.",
         "operationId": "link_ingredient_template_api_v1_recipes__recipe_id__ingredients__ingredient_id__link_template_post",
         "security": [
           {
@@ -27874,7 +27874,7 @@
           "Recipes"
         ],
         "summary": "Read Picking Endpoint",
-        "description": "Re-read an active session with the shelf resolved again.\n\nThe sheet asks for this after linking an ingredient mid-session, so\na correction made at the shelf costs a round trip instead of the\nwhole session.",
+        "description": "Read an active session again, with the current stock.\n\nUse it after linking an ingredient mid-session: the session carries on.",
         "operationId": "read_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__get",
         "security": [
           {
@@ -28049,7 +28049,7 @@
           "Recipes"
         ],
         "summary": "Put Leftovers Away Endpoint",
-        "description": "Put what is left of a finished cook into stock as the dish's product.\n\nThe record is dated by the product's shelf life unless a date is sent,\nand costs the share of the ingredients its portions are. The recipe\nremembers the product. ``Idempotency-Key`` names the request: sent\nagain after a lost answer, it puts nothing away twice.",
+        "description": "Put what is left of a finished cook into stock as the dish's product.\n\nThe record is dated by the product's shelf life unless a date is sent, and\ncosts its portions' share of the ingredients. The recipe remembers the\nproduct. A repeated ``Idempotency-Key`` puts nothing away twice.",
         "operationId": "put_leftovers_away_endpoint_api_v1_recipes__recipe_id__picking__session_id__leftovers_post",
         "security": [
           {
@@ -28139,7 +28139,7 @@
           "Recipes"
         ],
         "summary": "Scan Picking Endpoint",
-        "description": "Take what one scan, or one tap on the checklist, names.\n\n``Idempotency-Key`` names the scan: sent again after a lost answer, it\nis answered with the first answer instead of being picked again.",
+        "description": "Pick what one scan, or one tap on the checklist, names.\n\nA repeated ``Idempotency-Key`` gets the first answer back and picks nothing\nagain.",
         "operationId": "scan_picking_endpoint_api_v1_recipes__recipe_id__picking__session_id__scan_post",
         "security": [
           {
@@ -28300,7 +28300,7 @@
           "Recipes"
         ],
         "summary": "List Recipe Planned Meals Endpoint",
-        "description": "The plan meals that hold this recipe, which deleting it would empty.",
+        "description": "The planned meals that hold this recipe; deleting it would empty them.",
         "operationId": "list_recipe_planned_meals_endpoint_api_v1_recipes__recipe_id__planned_get",
         "security": [
           {
@@ -50026,7 +50026,7 @@
           "recipe_ids"
         ],
         "title": "AddFromRecipesRequest",
-        "description": "Several recipes onto one list \u2014 the shopping list's own entry point."
+        "description": "Add the ingredients of several recipes to one shopping list."
       },
       "AddToShoppingListRequest": {
         "properties": {
@@ -67841,7 +67841,7 @@
           "errors"
         ],
         "title": "ImportDefaultsResult",
-        "description": "What an import did, row by row: a new ingredient, an override founded\nover a system row, an existing override changed, or nothing."
+        "description": "What an import did, counted by row.\n\n``created`` is a new ingredient, ``overridden`` a new value over a system one,\n``updated`` a changed value of the organization's own."
       },
       "ImportExecuteResult": {
         "properties": {
@@ -68772,7 +68772,7 @@
           "calories_kcal"
         ],
         "title": "IngredientDefaultCreate",
-        "description": "A row the form or the import writes.\n\nThe same schema validates both doors. The name is what the row is keyed\nby, and the column holds 255 characters: a blank name normalizes to ''\nand matches every other nameless row, while a longer one fails the\nINSERT, as does a language code over 5 characters. A nutrition value is\nnever negative. Refusing all of this here keeps the write away from the\ndatabase. The response schema stays permissive, because rows written\nbefore these rules still have to be listed."
+        "description": "An ingredient's nutrition values, entered in the form or imported.\n\nThe name is the key: it cannot be blank and holds up to 255 characters. Nutrition\nvalues are never negative."
       },
       "IngredientDefaultLookupResponse": {
         "properties": {
@@ -99603,7 +99603,7 @@
           "created_at"
         ],
         "title": "RecipeList",
-        "description": "Recipe in list view \u2014 lightweight, with availability badge."
+        "description": "A recipe in list view, with its availability."
       },
       "RecipeNutrition": {
         "properties": {
@@ -99705,7 +99705,7 @@
           "slot"
         ],
         "title": "RecipePlannedMeal",
-        "description": "One meal of one plan that holds a recipe \u2014 what deleting it would empty."
+        "description": "One planned meal that uses the recipe and would go with it if deleted."
       },
       "RecipePreview": {
         "properties": {
@@ -100278,7 +100278,7 @@
         },
         "type": "object",
         "title": "RecordCookingRequest",
-        "description": "A step-by-step cook opens no picking session \u2014 nothing came off the\nshelf. Recording it is what gives the cook its own entry (its own date\nand servings) instead of lending the rating to whatever closed last.\n\n``session_id`` is how a cook says it is not a new one: the step-by-step\nscreen opened after a picking run for the same dinner continues that\nsession instead of writing a second entry for one meal."
+        "description": "Record a step-by-step cook, which takes nothing from stock.\n\nIt gets its own history entry. Pass ``session_id`` to continue the picking session\nof the same meal instead of writing a second entry."
       },
       "RecurringProduct": {
         "properties": {
@@ -104022,7 +104022,7 @@
           "to_buy_count"
         ],
         "title": "ShoppingListGenerationResult",
-        "description": "The result of generating a shopping list from a meal plan.\n\nThe outcome of an action: the list that was written and the counts that\nexplain it, with ``items`` the lines it just received. Not a collection\na client pages \u2014 the list itself is read from the shopping-list endpoints."
+        "description": "The shopping list generated from a meal plan, and the counts behind it.\n\n``items`` holds only the lines this run wrote; read the whole list from the\nshopping-list endpoints."
       },
       "ShoppingListItem": {
         "properties": {
@@ -110401,7 +110401,7 @@
         },
         "type": "object",
         "title": "TagColorRequest",
-        "description": "A tag's colour, or ``null`` for no colour at all.\n\n``null`` is a value here, not a missing field: the tag manager has offered\na \"clear colour\" button since it was written, and with ``color: str`` the\nonly reply that button could ever get was a 422. The column has always\nbeen nullable \u2014 it was the API that refused."
+        "description": "A tag's colour, or ``null`` to clear it."
       },
       "TagColorResponse": {
         "properties": {
@@ -111457,7 +111457,7 @@
           "source_unit_symbol": {
             "type": "string",
             "title": "Source Unit Symbol",
-            "description": "The catalogue symbol this row's unit is, whatever spelling it holds.\n\nRows seeded before the source unit was folded onto the catalogue\nsymbol still say \"tablespoon\"; a recipe line's picker stores \"tbsp\".\nThe client matches the two on this field, so the seeded table and an\norganization's own row offer the same unit without a migration of\nevery row ever typed.",
+            "description": "The catalogue symbol of the row's unit, whatever spelling it is stored in\n(\"tablespoon\" gives \"tbsp\"). Match a recipe line's unit on this field.",
             "readOnly": true
           }
         },
@@ -111558,7 +111558,7 @@
         },
         "type": "object",
         "title": "UnitConversionUpdate",
-        "description": "An edit holds the create's rules for every value it sends."
+        "description": "Every value sent follows the same rules as on create."
       },
       "UnitMismatch": {
         "properties": {
@@ -111601,7 +111601,7 @@
           "available_uom"
         ],
         "title": "UnitMismatch",
-        "description": "Both readings, when the recipe's measure and the shelf's cannot meet.\n\nHanded over instead of a consumed quantity: with nothing recording how\nthe two units relate, any number picking took would be invented."
+        "description": "Both readings, when the recipe's measure and the shelf's cannot meet.\n\nNothing records how the two units relate, so nothing is picked."
       },
       "UnitOption": {
         "properties": {

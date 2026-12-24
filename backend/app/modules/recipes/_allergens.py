@@ -1,7 +1,7 @@
-"""EU Regulation 1169/2011 allergens — keys, inference, validation.
+"""EU Regulation 1169/2011 allergens: keys, inference, validation.
 
-The 14 allergens list is closed by law; keys are stable identifiers used
-in the model, API, UI and exports.
+The list of 14 is closed by law, and the keys are stable identifiers in the model,
+API, UI and exports.
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ ALLERGEN_KEYS: tuple[str, ...] = (
 
 ALLERGEN_SET: frozenset[str] = frozenset(ALLERGEN_KEYS)
 
-# Keyword → allergens. Substring match on the normalized (lowercase,
-# diacritics-stripped) ingredient name. PL + EN keywords.
+# Substring match on the normalized (lowercase, no diacritics) name, Polish and
+# English.
 _ALLERGEN_NAME_MAP: dict[str, set[str]] = {
     # gluten: wheat, rye, barley, oats and their derivatives
     'maka': {'gluten'},
@@ -200,20 +200,19 @@ _SORTED_KEYWORDS: list[str] = sorted(_ALLERGEN_NAME_MAP, key=len, reverse=True)
 
 _WS_RE = re.compile(r'\s+')
 
-# "Coconut milk" is no dairy: the plant word stays (so almond milk still reads
-# as nuts, soy milk as soy), the milk or cream word it qualifies goes. Only an
-# unambiguous phrase is rewritten: "cream" only after a plant whose cream is a
-# plant product (hazelnut or almond cream, rice cream may well be dairy), and
-# nothing when a further noun follows ("almond milk chocolate", "pea cream
-# soup") - a missed milk is the unsafe error, a false one the safe error.
+# "Coconut milk" is no dairy: the plant word stays (almond milk still reads as nuts),
+# the milk or cream word goes. Only an unambiguous phrase is rewritten: "cream" only
+# after a plant whose cream is a plant product (hazelnut or rice cream may be dairy),
+# and nothing when a further noun follows ("almond milk chocolate"). A missed milk is
+# the unsafe error, a false one the safe error.
 _PLANT_MILK_EN_RE = re.compile(
     r'\b(?:(coconut|almond|soy|soya|oats?|rice|cashew|hazelnut|hemp|pea|plant'
     r'|walnut|pistachio|macadamia|peanut)[ -]milk'
     r'|(coconut|soy|soya|oats?|cashew|plant)[ -]cream'
     r'|cream of (coconut))\b(?!\s+[a-z])'
 )
-# Butter that is no dairy: the nut or fat it is made of stays, the dairy word
-# goes. "Masło orzechowe" is peanut butter, so it becomes the peanut keyword.
+# Butter that is no dairy: the nut or fat it is made of stays, the dairy word goes.
+# "Masło orzechowe" becomes the peanut keyword.
 _NON_DAIRY_BUTTER_EN_RE = re.compile(
     r'\b(peanut|almond|cashew|hazelnut|walnut|pistachio|macadamia|sesame|coconut'
     r'|sunflower|apple|cocoa|cacao|shea|nut)(?:[ -]seed)?[ -]butter\b(?!\s+[a-z])'
@@ -222,15 +221,15 @@ _NON_DAIRY_BUTTER_PL_RE = re.compile(
     r'\bmaslo (orzechowe|kakaowe|shea|migdalowe|sezamowe|kokosowe'
     r'|z orzechow \w+|z orzeszki ziemne)\b(?!\s+[a-z])'
 )
-# Both Polish spellings of a peanut ("orzeszki ziemne", "orzechy ziemne") are
-# one keyword; the second would otherwise read "orzech" as a tree nut. The
-# adjective is matched by its endings, not "ziemn\w*", which would also take
-# "ziemniak" (potato) and drop the tree nuts of "orzechy ziemniaki".
+# Both Polish spellings of a peanut become one keyword; "orzechy ziemne" would
+# otherwise read "orzech" as a tree nut. The adjective is matched by its endings,
+# because "ziemn\w*" would also take "ziemniak" (potato) and drop the tree nuts of
+# "orzechy ziemniaki".
 _PL_PEANUT_RE = re.compile(r'\b(?:orzech|orzesz)\w* ziemn(?:e|a|y|ego|ej|ych|ym|ymi)\b')
 # "Groundnut" and "ground nuts" are British English for peanuts.
 _GROUNDNUT_RE = re.compile(r'\bground[ -]?nuts?\b')
-# Bare "nut"/"nuts" as a word: the substring sits in coconut, donut and nutmeg,
-# and "nuts" also closes peanuts, so it cannot be a plain keyword.
+# Bare "nut"/"nuts" as a word: as a substring it sits in coconut, donut, nutmeg and
+# peanuts.
 _NUT_WORD_RE = re.compile(r'\bnuts?\b')
 _PL_MILK_PLANT = (
     r'(kokosow\w*|sojow\w*|migdalow\w*|owsian\w*|ryzow\w*|orzechow\w*|roslinn\w*)'
@@ -265,10 +264,8 @@ def _without_plant_milk(normalized: str) -> str:
 
 
 def infer_allergens(name: str) -> list[str]:
-    """Infer EU allergens for an ingredient from its name (PL/EN).
-
-    Returns keys ordered by :data:`ALLERGEN_KEYS`. Empty list when nothing
-    matches — the user can still set allergens manually.
+    """Infer EU allergens for an ingredient from its name (PL/EN), ordered by
+    :data:`ALLERGEN_KEYS`.
     """
     normalized = normalize_name(name)
     if not normalized:

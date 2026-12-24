@@ -1,8 +1,7 @@
 """Putting leftovers away: portions of the dish go back into stock.
 
-A finished cook took its ingredients off the shelf. What nobody ate becomes a
-record of the dish's product, at any location, dated like any other record of
-that product and valued at its share of what the ingredients cost.
+They become a record of the dish's product, valued at its share of what the
+ingredients cost.
 """
 
 from __future__ import annotations
@@ -36,8 +35,8 @@ async def put_leftovers_away(
 ) -> LeftoversResponse:
     """Open a record of the dish's product for the portions left of one cook.
 
-    The session's row is locked for the whole of it, so two requests cannot
-    both put away the same last portion.
+    The session's row stays locked throughout, so two requests cannot both put away
+    the same last portion.
     """
     from .services import get_recipe
 
@@ -125,8 +124,8 @@ def _unit_cost(
 ) -> Decimal | None:
     """What one unit of the leftovers cost: their share of the ingredients.
 
-    ``None`` when nothing the cook took carried a price — the stock is then
-    posted as unpriced, not as worth nothing.
+    ``None`` when nothing the cook took carried a price: the stock is then posted as
+    unpriced, not as worth nothing.
     """
     total = sum(
         (row.consumed_cost or Decimal('0') for row in session.items),
@@ -192,7 +191,7 @@ async def _receive(
     session_id: UUID,
     recipe_name: str,
 ) -> UUID:
-    """The record, its movement and its cost layer, in one transaction."""
+    """Create the record, its movement and its cost layer in one transaction."""
     await core_api.stock.lock_async(db, org_id, keys=[(product.id, location_id)])
     item = await core_api.items.create_async(
         db,

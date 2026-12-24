@@ -1,10 +1,7 @@
-"""Global ingredient routes: the mass-matching screen.
+"""Routes of the screen that links ingredients to products across all recipes.
 
-One view of every ingredient no recipe in the organization has linked yet,
-LLM proposals to approve, and one write applying the approved subset. The
-paths are two static segments under ``/ingredients``, so they cannot be
-shadowed by the dynamic ``/{recipe_id}`` routes; they are still registered
-with the other static route groups (see ``router.py``).
+Two static segments under ``/ingredients``, so ``/{recipe_id}`` cannot shadow them;
+registered with the static route groups all the same (see ``router.py``).
 """
 
 from uuid import UUID

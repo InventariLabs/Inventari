@@ -1,13 +1,8 @@
-"""Picking session lifecycle: terminate sessions with stock restoration.
+"""Ends a picking session and puts its stock back: on cancel, on recipe delete and on
+a recipe edit.
 
-Extracts the shared terminate logic used by:
-- Cancel (cancel_picking_session)
-- Recipe delete (delete_recipe)
-- Recipe edit guard (update_recipe)
-
-Starting a session is not on this list any more: an unfinished session is
-handed back to be finished, because throwing it away puts the ingredients of
-a meal that was already cooked back on the shelf.
+Starting a session is not a reason: an unfinished one is handed back to be finished,
+because ending it would return the ingredients of a cooked meal to the shelf.
 """
 
 from __future__ import annotations
@@ -33,21 +28,10 @@ async def terminate_session(
     session: PickingSession,
     reason: Literal['cancel', 'recipe_delete', 'recipe_edit'],
 ) -> None:
-    """Terminate a picking session and restore all consumed stock.
+    """Terminate a picking session and restore all the stock it consumed.
 
-    Loads every ``PickingSessionItem`` with ``status='picked'`` for the
-    session, calls ``_restore_consumption`` on each, resets the item state,
-    and marks the session as terminal.  The caller owns the commit.
-
-    Parameters
-    ----------
-    db:
-        Async database session.
-    session:
-        The ``PickingSession`` to terminate.  Must be attached to *db*.
-    reason:
-        Why the session is being terminated.  Logged per item in its history
-        and into the application log — never into the user's note.
+    The caller owns the commit. ``reason`` goes into each item's history and the
+    application log, never into the user's note.
     """
     if reason not in _TERMINAL_REASONS:
         raise ServiceRejectionError('picking_terminate_reason_invalid', reason=reason)
@@ -81,10 +65,8 @@ async def terminate_session(
         item.chosen_quantity = None
         item.consumed_cost = None
 
-    # The reason travels in the item history (``terminated`` above) and in
-    # the log line below — the cook's own note field is the user's, and
-    # ``terminated: cancel`` glued to "came out thin, less milk next time"
-    # read as part of what they wrote.
+    # The reason stays out of the session's note: that field holds the cook's own
+    # words.
     session.status = 'cancelled'
 
     logger.info(

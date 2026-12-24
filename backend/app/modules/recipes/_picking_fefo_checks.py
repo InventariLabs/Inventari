@@ -1,8 +1,4 @@
-"""Picking FEFO checks — disambiguation and recommendation.
-
-Extracted from _picking_scan.py to keep the orchestrator under the
-400-LOC module guideline.
-"""
+"""Picking FEFO checks: disambiguation and recommendation."""
 
 from __future__ import annotations
 
@@ -38,11 +34,11 @@ async def check_fefo_ambiguity(
     item_id: UUID | None,
     from_checklist: bool = False,
 ) -> PickingScanResponse | None:
-    """If a barcode scan resolves to multiple physical locations, return disambiguation.
+    """Ask which pack is meant when a barcode resolves to several locations.
 
-    A tap on the checklist row sends the recommended record's id, which is not
-    a choice: it is asked about an open pack beside an earlier sealed one, but
-    not about locations, since the recommendation already names one.
+    A tap on the checklist row sends the recommended record's id, which is not a
+    choice: it is asked about an open pack beside an earlier sealed one, but not about
+    locations, since the recommendation names one.
     """
     chosen = bool(item_id) and not from_checklist
     if chosen or not scanned_item.template_id:
@@ -74,13 +70,10 @@ async def check_fefo_recommendation(
     matched_ingredient: RecipeIngredient,
     item_id: UUID | None,
 ) -> PickingScanResponse | None:
-    """If a different item would be a better FEFO pick, return a fefo_mismatch response.
+    """Return ``fefo_mismatch`` when a different item should be used first.
 
-    The gate is whether the ingredient resolves to stock at all, not whether
-    it carries a template_id. Keyed on the link, this warning could never
-    fire for an ingredient typed by hand — which is most of them — so a
-    picker could take the fresher jar and leave the one about to expire
-    without the module saying a word.
+    The gate is whether the ingredient resolves to stock, not whether it has a
+    ``template_id``: most ingredients are typed by hand and carry none.
     """
     if item_id:
         return None

@@ -1,23 +1,14 @@
-"""
-One-time migration for the recipes reader key.
+"""Startup migration of the recipes reader key into the AI Connections registry, as a
+``jina`` connection bound to ``recipes.url_fetch``.
 
-The key's homes, newest first:
+The older homes it empties:
 
-- the AI Connections registry — a ``jina`` connection bound to
-  ``recipes.url_fetch``. Since 2026-09-28 a credential
-  for an external provider lives where the administrator rotates and
-  tests it, not on the screen a cook opens.
-- ``module:recipes.jina.api_key`` — the module-settings schema home the
-  registry replaces.
-- ``modules.recipes.jina.api_key`` — the legacy plaintext path predating
-  the schema, written straight through ``PATCH /organizations``.
+- ``module:recipes.jina.api_key``, a module setting
+- ``modules.recipes.jina.api_key``, a plaintext path written straight through ``PATCH
+  /organizations``
 
-This migrator moves a value found in either older home into the registry
-— binding the organization's existing reader connection when one already
-serves, creating one otherwise — and always deletes the older subtrees:
-a value already living in the registry is a reason to drop the stale
-copies, not to keep them. Idempotent: with nothing in the old homes and
-a binding present, there is nothing to do.
+A connection that already serves the purpose is bound instead of creating another. The
+older copies are deleted even then. Idempotent.
 """
 
 from __future__ import annotations
@@ -39,9 +30,9 @@ _PURPOSE_KEY = 'recipes.url_fetch'
 async def migrate_all_orgs_recipes_jina_key_async(db: AsyncSession) -> int:
     """Move every organization's reader key into the connections registry.
 
-    Owns its transaction (startup migrator, no request scope — see the
-    transaction-owner allowlist): one commit for the whole sweep, so a
-    failure re-runs cleanly from the homes that still hold a key.
+    Owns its transaction (startup migrator, see the transaction-owner allowlist): one
+    commit for the whole sweep, so a failure re-runs cleanly from the homes that still
+    hold a key.
     """
     from app.core.public_api import core_api
 
@@ -58,7 +49,7 @@ async def migrate_all_orgs_recipes_jina_key_async(db: AsyncSession) -> int:
 async def _migrate_org_async(
     db: AsyncSession, org_id: UUID, settings: dict[str, Any]
 ) -> bool:
-    """One organization: move the key, drop the old homes. True when changed."""
+    """Move one organization's key and drop the old homes. True when changed."""
     import copy
 
     from app.core.public_api import core_api
@@ -68,8 +59,7 @@ async def _migrate_org_async(
     if not namespaced and not legacy_plain:
         return False
 
-    # The key is decrypted through the settings door the schema owned —
-    # the one read path that already speaks both its stored shapes.
+    # The settings API reads both stored shapes of the key.
     plaintext = None
     if namespaced:
         plaintext = await core_api.settings.get_decrypted_async(
@@ -78,16 +68,14 @@ async def _migrate_org_async(
     elif legacy_plain:
         plaintext = legacy_plain
 
-    # Deep copy: nested dicts are shared with the ORM-tracked value, and
-    # the single write below has to compare unequal to what it replaced —
-    # a shallow copy that mutates them in place records no change.
+    # Deep copy: nested dicts are shared with the ORM-tracked value, and mutating them
+    # in place would record no change.
     new_settings = copy.deepcopy(settings)
     _drop_path(new_settings, (_NAMESPACED_KEY, 'jina'))
     _drop_path(new_settings, _LEGACY_PLAIN_PATH[:-1])
 
-    # The binding is written into the same dict and persisted by the same
-    # call as the dropped homes: a second write that re-reads settings
-    # would race this one and erase it.
+    # The binding goes into the same dict and the same write as the dropped homes: a
+    # second write that re-reads settings would race this one and erase it.
     if plaintext:
         bound_id = await _ensure_reader_connection_async(db, org_id, plaintext)
         if bound_id is not None:
@@ -102,13 +90,10 @@ async def _migrate_org_async(
 async def _ensure_reader_connection_async(
     db: AsyncSession, org_id: UUID, plaintext: str
 ) -> UUID | None:
-    """The org's reader connection — the serving one when it exists, a new
-    row carrying the key otherwise.
+    """The organization's reader connection, created with the key when none serves.
 
-    The connection is created through CoreAPI like every other write to a
-    core table; the name is what the registry screen shows. A failure
-    propagates: the org's old homes are dropped only after this returns,
-    so a failed sweep leaves the key where the next start can retry from.
+    A failure propagates: the old homes are dropped only after this returns, so the
+    next start can retry from them.
     """
     from app.core.contracts import AiConnectionCreateDTO
     from app.core.public_api import core_api

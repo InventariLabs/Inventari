@@ -1,4 +1,4 @@
-"""Async variants of meal plan CRUD / entries / shopping / suggestions."""
+"""Meal plans: CRUD, entries and copying."""
 
 from __future__ import annotations
 
@@ -54,14 +54,12 @@ from .schemas import (
     RecipePlannedMeal,
 )
 
-# ── CRUD ───────────────────────────────────────────────────────────────────────
-
 
 async def _free_plan_name_async(db: AsyncSession, org_id: UUID, base: str) -> str:
     """*base*, numbered when a plan of this organization already carries it.
 
-    A default name is made of the dates alone, and a picker shows a plan by its
-    name and dates: two plans for the same days would read as one.
+    A default name is made of the dates alone, so two plans for the same days would
+    read as one in a picker.
     """
     taken = set(
         await db.scalars(
@@ -131,8 +129,7 @@ async def list_recipe_planned_meals_async(
 ) -> list[RecipePlannedMeal]:
     """The meals of this organization's plans that hold *recipe_id*, in time order.
 
-    Deleting a recipe removes these entries with it; the delete confirmation
-    names them.
+    Deleting a recipe removes them too, so the delete confirmation names them.
     """
     rows = (
         await db.execute(
@@ -233,9 +230,7 @@ async def update_meal_plan_async(
         old_slot_values = set(plan.enabled_slots)
         disabled_slots = old_slot_values - new_slot_values
         if disabled_slots:
-            # report only the slots that actually hold entries, in a
-            # deterministic order, with per-slot counts, not every disabled slot
-            # (even empty ones) in set order.
+            # Report only the slots that hold entries, in a fixed order, with counts.
             counts = {
                 row[0]: row[1]
                 for row in (
@@ -303,8 +298,7 @@ async def update_meal_plan_async(
 
     if data.name is not None:
         plan.name = data.name
-    # Explicit null clears the plan-wide default; an absent field leaves it
-    # alone. Without the distinction the field could be set and never unset.
+    # Explicit null clears the plan-wide default; an absent field leaves it alone.
     if 'default_servings' in data.model_fields_set:
         plan.default_servings = data.default_servings
     if data.notes is not None:
@@ -312,9 +306,7 @@ async def update_meal_plan_async(
 
     await db.flush()
     if removed_conflicting_entries:
-        # the session keeps the pre-delete entries collection
-        # loaded on the identity-map plan — expire so the re-fetch below
-        # sees the rows we just removed.
+        # Expire the plan, or the re-fetch below serves the entries just deleted.
         db.expire(plan)
     plan = await _require_plan_async(db, plan_id, org_id)
     return await _plan_to_schema_async(plan, db, org_id)
@@ -330,11 +322,9 @@ async def delete_meal_plan_async(
     )
     if plan is None:
         return False
-    # The plan is gone for good once the request commits — its entries cascade with
-    # it — so the deletion takes a row in the organization journal, and the
-    # name rides in the snapshot (see ``AuditTargetType``; the plan's own
-    # edits and additions deliberately write nothing). One transaction with
-    # the delete: ``log_action_async`` flushes, the caller commits.
+    # The plan and its entries are gone for good on commit, so the deletion is
+    # journalled with the name (see ``AuditTargetType``; edits write nothing). Same
+    # transaction as the delete: ``log_action_async`` flushes, the caller commits.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -349,9 +339,6 @@ async def delete_meal_plan_async(
     return True
 
 
-# ── Entries ────────────────────────────────────────────────────────────────────
-
-
 _ORDER_RETRIES = 3
 
 
@@ -360,11 +347,9 @@ async def _insert_entry_at_a_free_position_async(
 ) -> None:
     """Write the entry, stepping past a position another request just took.
 
-    Two people filling the same meal both read the same free position and both
-    try to write it; the loser must not leave the API with a bare
-    ``IntegrityError``, which is a 500 for something the plan allows. The
-    insert runs inside a SAVEPOINT so the outer transaction survives the
-    collision, and the position is recomputed before trying again.
+    Two people filling the same meal can both read the same free position. The
+    SAVEPOINT keeps the outer transaction alive through the collision, and the
+    position is recomputed before the next try.
     """
     for attempt in range(_ORDER_RETRIES):
         try:
@@ -462,8 +447,8 @@ async def update_entry_async(
 
         moved_to_same_cell = (new_date, new_slot) == (entry.date, entry.slot)
         if not moved_to_same_cell:
-            # Avoid a (date, slot, order) collision with an existing entry:
-            # place the moved entry at the end of the target cell instead.
+            # (date, slot, order) is unique, so on a collision the moved entry goes to
+            # the end of the target cell.
             collision = await db.scalar(
                 select(MealPlanEntry.id).where(
                     MealPlanEntry.meal_plan_id == plan_id,
@@ -481,10 +466,9 @@ async def update_entry_async(
         entry.slot = new_slot
 
     await db.flush()
-    # Reload fresh state: the same-session identity map would otherwise serve
-    # the pre-update `recipe` relationship (stale recipe_name) —.
-    # populate_existing() expires only instances returned by THIS query, so
-    # the plan object stays loaded and no greenlet-unsafe lazy load follows.
+    # The identity map would serve the old `recipe` relationship, and so a stale
+    # recipe_name. populate_existing() refreshes only what THIS query returns, so the
+    # plan stays loaded and no greenlet-unsafe lazy load follows.
     entry = await db.scalar(
         select(MealPlanEntry)
         .options(joinedload(MealPlanEntry.recipe))
@@ -544,10 +528,8 @@ async def bulk_save_entries_async(
         )
         db.add(entry)
     await db.flush()
-    # Reload fresh state: the same-session identity map would otherwise serve
-    # the pre-replacement `entries` collection in the returned schema —.
-    # Expire only the collection so the plan's columns stay loaded and the
-    # re-fetch below repopulates entries via joinedload.
+    # The identity map would serve the replaced `entries`. Expire only that
+    # collection, so the plan's columns stay loaded.
     db.expire(plan, ['entries'])
 
     plan = await _require_plan_async(db, plan_id, org_id)
@@ -564,14 +546,12 @@ async def copy_plan_to_week_async(
 ) -> tuple[MealPlanSchema, int, int]:
     """Clone the plan's entries into a NEW plan covering the target range.
 
-    Entries are shifted by the day delta between the source start date and the
-    target start date; entries that would fall outside the target range are
-    skipped. The source plan is left untouched. Returns (schema, copied, skipped).
+    Entries shift by the days between the two start dates; those that fall outside the
+    target range are skipped. Returns (schema, copied, skipped).
     """
     plan = await _require_plan_async(db, plan_id, org_id)
-    # Lock the source plan row so a concurrent entry edit mid-copy cannot
-    # produce a half-updated clone (also keeps the TOCTOU linter satisfied —
-    # the copy itself writes only to a brand-new plan).
+    # Lock the source plan row so a concurrent entry edit mid-copy cannot produce a
+    # half-updated clone (the TOCTOU linter asks for it too).
     await db.execute(
         select(MealPlan.id).where(MealPlan.id == plan_id).with_for_update()
     )
@@ -580,8 +560,8 @@ async def copy_plan_to_week_async(
         raise ServiceRejectionError('meal_plan_end_before_start')
     if _plan_is_too_long(data.start_date, data.end_date):
         raise ServiceRejectionError('meal_plan_too_long', days=_MAX_PLAN_DAYS)
-    # "The past" is the organization's today: west of Greenwich the server
-    # is already on tomorrow while the plan's first day is still today there.
+    # The organization's today: west of Greenwich the server is already on tomorrow
+    # while the plan's first day is still today there.
     if data.start_date < await core_api.organizations.today_async(db, org_id):
         raise ServiceRejectionError('meal_plan_start_in_past')
 
@@ -628,8 +608,8 @@ async def copy_plan_to_week_async(
         copied += 1
 
     await db.flush()
-    # Expire so the identity map doesn't serve the stale entries collection
-    # (the session keeps the pre-copy relationship loaded).
+    # Expire, or the identity map serves the entries collection as it was before the
+    # copy.
     db.expire(new_plan)
     new_plan = await _require_plan_async(db, new_plan_id, org_id)
     schema = await _plan_to_schema_async(new_plan, db, org_id)

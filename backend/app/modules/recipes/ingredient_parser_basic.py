@@ -87,8 +87,8 @@ def _parse_single_basic(text: str) -> ParsedIngredient:
                 rem = rem[m.end() :].strip()
                 has_number = True
 
-    # Strip trailing " - note" BEFORE unit detection so a name followed by a
-    # dash-note (e.g. '3 eggs - large') is not mistaken for an unrecognized unit.
+    # Strip a trailing " - note" before looking for a unit, or '3 eggs - large' reads
+    # as an unrecognized one.
     m = _DASH_NOTE_RE.search(rem)
     if m:
         rem = rem[: m.start()].strip()
@@ -98,11 +98,9 @@ def _parse_single_basic(text: str) -> ParsedIngredient:
         unit_symbol = words[0].lower().rstrip('.,')
         rem = ' '.join(words[1:]).strip()
     elif has_number and len(words) >= 2:
-        # Unrecognized unit token right after the quantity (e.g. 'łyżka',
-        # 'szklanka'): preserve it so downstream normalization/LLM can recover
-        # the original unit. The token is NOT consumed from the name — a regex
-        # parser cannot reliably tell a unit ('łyżka') from a modifier ('large'),
-        # so keeping it avoids data loss.
+        # Possibly an unrecognized unit ('łyżka', 'szklanka'): kept so later
+        # normalization or the LLM can recover it. It also stays in the name, because
+        # a regex cannot tell a unit from a modifier ('large').
         original_unit_text = words[0]
 
     return ParsedIngredient(

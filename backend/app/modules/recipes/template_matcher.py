@@ -1,8 +1,4 @@
-"""LLM-assisted batch matching of parsed recipe ingredients to ProductTemplates.
-
-Sends ONE LLM call per recipe with all ingredient group_names and the org's
-product catalog, returning a mapping of ingredient-index -> template_id.
-"""
+"""LLM matching of recipe ingredients to products, one call per batch of names."""
 
 from __future__ import annotations
 
@@ -59,10 +55,8 @@ Available inventory products (ID: name):
 Return ONLY valid JSON, e.g.: {{"matches": [{{"index": 0, "template_id": "uuid-here"}}, {{"index": 1, "template_id": null}}]}}
 No explanation."""
 
-# Output shape for structured output, matching the list-of-entries contract
-# described above. The open-keyed object shape is avoided because
-# ``additionalProperties`` / ``patternProperties`` are outside Google's
-# OpenAPI subset.
+# A list of entries, not an object keyed by index: ``additionalProperties`` and
+# ``patternProperties`` are outside Google's OpenAPI subset.
 _MATCH_SCHEMA: dict[str, Any] = {
     'type': 'object',
     'properties': {
@@ -87,12 +81,9 @@ async def match_identical_names_async(
 ) -> dict[str, ProductTemplateCandidateDTO]:
     """The products whose name *is* the ingredient's name, keyed by that name.
 
-    "Rice" against a product called "Rice" is not a guess, and leaving it to
-    the model — or to nobody, where no AI connection is set up — sent an
-    import's four exact names to the review screen as "Not matched" and to
-    the recipe as "Similar". Compared after folding case, diacritics and word
-    order (:func:`match_key`), so "frozen peas" is "Frozen peas". A name two
-    visible products share is ambiguous and stays unmatched: the reader picks.
+    Needs no AI connection. Compared after folding case, diacritics and word order
+    (:func:`match_key`). A name two visible products share is ambiguous and stays
+    unmatched: the reader picks.
     """
     wanted = [name for name in names if name and name.strip()]
     if not wanted:
@@ -115,8 +106,6 @@ async def match_identical_names_async(
 
 @dataclass
 class TemplateMatchResult:
-    """Result of template matching for a single ingredient."""
-
     ingredient_index: int
     template_id: UUID | None
 
@@ -129,20 +118,9 @@ async def match_templates(
 ) -> list[TemplateMatchResult]:
     """Match *group_names* to ProductTemplate IDs using a single LLM call.
 
-    Returns one :class:`TemplateMatchResult` per input name (same order).
-    Any LLM failure results in all template_ids being None — import still succeeds
-    through the ILIKE fuzzy fallback set in ``ingredient_group_name``. The one
-    exception is :class:`LlmPurposeUnboundError`: an organization with no AI
-    connection configured gets that refusal by name, not an empty match.
-
-    Args:
-        db: SQLAlchemy session (read-only usage).
-        org_id: Organization to scope template lookup.
-        group_names: List of short ingredient names from :class:`ParsedIngredient.group_name`.
-        usage_ctx: Optional AI usage tracking context.
-
-    Returns:
-        List of TemplateMatchResult in the same order as *group_names*.
+    Returns one result per name, in the same order. An LLM failure leaves every
+    ``template_id`` None, and the import falls back to fuzzy name matching. The
+    exception is :class:`LlmPurposeUnboundError`, which is raised.
     """
     null_result = [TemplateMatchResult(i, None) for i in range(len(group_names))]
 
@@ -182,8 +160,7 @@ async def match_templates(
             if isinstance(matches, list):
                 entries = matches
         elif isinstance(data, list):
-            # Prompt-only clients may drop the wrapper and answer with a bare
-            # list; tolerate it so graceful degradation still matches.
+            # Prompt-only clients may drop the wrapper and answer with a bare list.
             entries = data
         else:
             raise LlmContractError(f'Expected JSON object, got {type(data).__name__}')
@@ -225,11 +202,8 @@ async def match_templates(
         return results
 
     except LlmPurposeUnboundError:
-        # A configuration gap, not a matching failure: "nothing bound for
-        # recipes.text_parse" must not read as "the model found no product".
-        # It travels on to the 503 the exception mapper has for it — the
-        # callers that have already parsed (import) never reach this line
-        # unbound, and the mass-matching screen needs to say "set it up".
+        # A configuration gap must not read as "the model found no product": the
+        # exception mapper turns it into a 503 that says to set a connection up.
         raise
     except (
         json.JSONDecodeError,

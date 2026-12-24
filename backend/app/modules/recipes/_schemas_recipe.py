@@ -9,12 +9,12 @@ from app.i18n.service import stated_quantity
 
 from ._allergens import ALLERGEN_KEYS, ALLERGEN_SET
 
-#: The largest amount ``recipe_ingredients.quantity`` and ``original_quantity``
-#: hold, and a picking session's ``required_quantity``: all numeric(10, 3).
+#: numeric(10, 3): ``recipe_ingredients.quantity`` and ``original_quantity``, and a
+#: picking session's ``required_quantity``.
 INGREDIENT_QUANTITY_MAX = Decimal('9999999.999')
 
-#: The largest size each numeric ingredient column holds: ``price`` is
-#: numeric(12, 4), the calories numeric(8, 2).
+#: The largest size each column holds: ``price`` is numeric(12, 4), the calories
+#: numeric(8, 2).
 _COLUMN_CEILINGS = {
     'quantity': INGREDIENT_QUANTITY_MAX,
     'original_quantity': INGREDIENT_QUANTITY_MAX,
@@ -27,8 +27,6 @@ _CEILING_REFUSALS = {
     'price': 'recipe_ingredient_price_above_ceiling',
     'calories_kcal_per_100g': 'recipe_ingredient_calories_above_ceiling',
 }
-
-# === RecipeIngredient ===
 
 
 class RecipeIngredientBase(BaseModel):
@@ -78,15 +76,12 @@ class RecipeIngredientCreate(RecipeIngredientBase):
     the whole ingredient list — which is what keeps picking sessions attached
     to what they actually consumed. Omit it and the ingredient is created."""
 
-    # On the write schema only: a response fills the same fields from a stored
-    # row, which is answered as it is. A stored negative figure is not a
-    # measurement, but it must still load; the nutrition and cost services
-    # leave it out of their totals.
+    # On the write schema only: a stored negative figure must still load, and the
+    # nutrition and cost services leave it out of their totals.
     calories_kcal_per_100g: Decimal | None = Field(default=None, ge=0)
     price: Decimal | None = Field(default=None, ge=0)
 
-    # On the write schema only: a response fills the same fields from a stored
-    # row, which is answered as it is.
+    # On the write schema only: a stored row is returned as it is.
     @field_validator(*_COLUMN_CEILINGS)
     @classmethod
     def _fits_the_column(
@@ -111,12 +106,9 @@ class RecipeIngredient(RecipeIngredientBase):
 
     # Enriched at read time
     uom_symbol: str | None = None
-    #: The linked product's name, even when the line itself was renamed — the
-    #: product whose stock and cost still answer for this ingredient.
+    #: The linked product's name, even when the line itself was renamed: its stock and
+    #: cost answer for this ingredient.
     template_name: str | None = None
-
-
-# === Recipe ===
 
 
 class RecipeBase(BaseModel):
@@ -149,12 +141,9 @@ class RecipeCreate(RecipeBase):
     ingredients: list[RecipeIngredientCreate] = Field(
         default_factory=list, max_length=100
     )
-    #: Where a picture for this recipe can be fetched from — an address on
-    #: somebody else's server, supplied by an import. The server downloads it
-    #: and sets ``image_url`` to its own copy; the address itself is never
-    #: what the app shows, so that what a reader sees does not depend on what
-    #: that server serves today, and opening a recipe does not announce the
-    #: reader to a host they never chose.
+    #: Address of a picture on another server, supplied by an import. The server
+    #: downloads it and sets ``image_url`` to its own copy; the app never shows this
+    #: address, so opening a recipe does not announce the reader to that host.
     image_source_url: str | None = None
 
     @field_validator('image_source_url')
@@ -167,10 +156,10 @@ class RecipeCreate(RecipeBase):
     @field_validator('source_url')
     @classmethod
     def validate_source_url(cls, v: str | None) -> str | None:
-        """Only real web links — the frontend renders this straight into href.
+        """Only real web links: the frontend renders this straight into href.
 
-        Validated on the way in rather than on ``RecipeBase``: rows written
-        before this check must keep loading on read.
+        Not on ``RecipeBase``, because stored rows that break the rule must keep
+        loading.
         """
         if v is not None and not v.startswith(('http://', 'https://')):
             raise ValueError('source_url must be an http(s) URL')
@@ -192,9 +181,6 @@ class RecipeBulkTagRequest(BaseModel):
 
 class RecipeBulkTagResponse(BaseModel):
     updated: int
-
-
-# === Recipe collections ===
 
 
 class RecipeCollectionCreate(BaseModel):
@@ -260,20 +246,19 @@ class Recipe(RecipeBase):
     #: The product this dish's leftovers are put into stock as, once named.
     dish_template_id: UUID | None = None
     ingredients: list[RecipeIngredient] = []
-    # Computed at read time as the union of ingredient allergens
+    # The union of the ingredients' allergens, computed on read.
     allergens: list[str] = []
 
 
 class RecipeDetail(Recipe):
     """One recipe as its own page reads it."""
 
-    #: A picking session is still open for it: stock may already be partly
-    #: taken.
+    #: A picking session is still open for it, so stock may already be partly taken.
     picking_open: bool = False
 
 
 class RecipeList(BaseModel):
-    """Recipe in list view — lightweight, with availability badge."""
+    """A recipe in list view, with its availability."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -288,16 +273,14 @@ class RecipeList(BaseModel):
     created_at: datetime
     source_url: str | None = None
 
-    # Availability summary (filled by availability service)
+    # Filled by the availability service.
     ingredients_total: int = 0
     ingredients_linked: int = 0
     ingredients_available: int = 0
-    # Required lines whose measure could not be compared with the shelf's —
-    # counted out of both "have" and "missing", so the card can name them
-    # instead of letting "0 of 1" read as an empty shelf.
+    # Required lines whose measure cannot be compared with the shelf's. Counted in
+    # neither "have" nor "missing", so that "0 of 1" does not read as an empty shelf.
     ingredients_incomparable: int = 0
-    #: The names of those lines, so the card says which ingredient could not
-    #: be compared and not only how many.
+    #: The names of those lines.
     incomparable_names: list[str] = []
     missing_names: list[str] = []
     match_percentage: float | None = None

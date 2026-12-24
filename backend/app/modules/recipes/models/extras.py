@@ -21,7 +21,7 @@ from app.database import Base
 
 
 class RecipeTagConfig(Base):
-    """Per-organisation tag configuration — stores display color per tag name."""
+    """Display color per tag name, per organization."""
 
     __tablename__ = 'recipe_tag_configs'
     __table_args__ = (
@@ -46,23 +46,13 @@ class RecipeTagConfig(Base):
 class IngredientNutritionDefault(Base):
     """Per-language ingredient nutrition defaults.
 
-    organization_id = NULL  -> system defaults (seeded, read-only for users)
-    organization_id = <uuid> -> org override (user-managed)
+    ``organization_id`` NULL marks a system default (seeded, read-only for users); an
+    organization's own row wins over it.
 
-    Lookup order: org override wins over system default.
-
-    Not the same thing as ``item.meta_data['nutrition']``, and deliberately not
-    connected to it. This table answers "roughly what is in wheat flour",
-    keyed by an ingredient *name*, for recipe lines that carry a name and no
-    linked product. ``meta_data`` answers "what the label on this product
-    says", and it is authoritative for that product — a specific flour differs
-    from the generic entry, and a value read off a packet must never be
-    overwritten by an averaged one.
-
-    Consequence: a product with no nutrition of its own stays without it, even
-    when a same-named row exists here. Offering the generic figures as a
-    prefill in the manual form is a reasonable future step; adopting them
-    silently is not.
+    Deliberately not connected to ``item.meta_data['nutrition']``. This table says
+    roughly what is in wheat flour, by ingredient *name*, for recipe lines with no
+    linked product. ``meta_data`` holds what the label of one product says, is
+    authoritative for it, and must never be filled or overwritten from here silently.
     """
 
     __tablename__ = 'ingredient_nutrition_defaults'
@@ -116,10 +106,8 @@ class IngredientNutritionDefault(Base):
 class UnitConversion(Base):
     """Culinary-to-metric unit conversion reference.
 
-    organization_id = NULL  -> system defaults (seeded, read-only for users)
-    organization_id = <uuid> -> org override (user-managed)
-
-    Lookup order: org override wins over system default.
+    ``organization_id`` NULL marks a system default (seeded, read-only for users); an
+    organization's own row wins over it.
     """
 
     __tablename__ = 'unit_conversions'

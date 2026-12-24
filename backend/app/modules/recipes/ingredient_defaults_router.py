@@ -57,7 +57,7 @@ async def list_ingredient_defaults(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> PaginatedResponse[IngredientDefaultSchema]:
-    """List ingredient nutrition defaults (system + org overrides)."""
+    """List nutrition defaults: the system's and the organization's own."""
     org_id = require_org(current_user)
     items, total = await list_defaults(
         db, org_id, lang=lang, q=q, limit=limit, offset=offset
@@ -139,7 +139,7 @@ async def create_ingredient_default(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> IngredientDefaultSchema:
-    """Create or update an org-level nutrition override."""
+    """Create or update the organization's own nutrition values for an ingredient."""
     org_id = require_org(current_user)
     row = await upsert_org_default(db, org_id, data.model_dump())
     return IngredientDefaultSchema.model_validate(row)
@@ -152,7 +152,7 @@ async def delete_ingredient_default(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> None:
-    """Delete an org override. Cannot delete system defaults."""
+    """Delete the organization's own values. System defaults cannot be deleted."""
     org_id = require_org(current_user)
     await delete_org_default(db, org_id, default_id)
 
@@ -180,9 +180,8 @@ async def import_ingredient_defaults(
             code=refusal_code(exc, 'FILE_TOO_LARGE'),
             message=refusal_text(exc),
         ) from exc
-    # 'utf-8-sig' drops the byte order mark a file saved with one opens with.
-    # It is the JSON branch's decode: a CSV goes through the shared reader,
-    # which names the encoding itself (BOM, codepage and all).
+    # For the JSON branch; a CSV goes through the shared reader, which detects the
+    # encoding itself. 'utf-8-sig' drops a byte order mark.
     content = raw.decode('utf-8-sig', errors='replace')
     filename = (file.filename or '').lower()
 
@@ -203,8 +202,7 @@ async def import_ingredient_defaults(
 
     result = await import_defaults(db, org_id, lang, items)
     if not any(result[tally] for tally in _USABLE_ROW_TALLIES):
-        # An empty sheet, a renamed photo, a bank statement: nothing in the
-        # file was an ingredient row. Say what the import takes rather than
-        # tick a green box over a row of zeros.
+        # Nothing in the file was an ingredient row: say what the import takes rather
+        # than report success over a row of zeros.
         raise catalogue_refusal('ingredient_defaults_unreadable_file')
     return ImportDefaultsResult(**result)

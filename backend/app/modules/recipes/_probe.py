@@ -1,10 +1,8 @@
 """The contract probe for ``recipes.text_parse``.
 
-What the connection test sends to a text connection: a handful of ingredient
-lines, in the prompt, schema and sampling the recipe import uses, judged by
-the parser the import uses. A model that answers outside that shape is the
-one whose import would quietly drop to the basic parser — no translation, no
-original units — so this is where it should show.
+The connection test sends the recipe import's own prompt, schema and sampling and
+reads the answer with the import's parser. A model that fails here is one whose import
+would quietly drop to the basic parser, without translation or original units.
 """
 
 from __future__ import annotations
@@ -20,8 +18,8 @@ from .ingredient_parser_llm import (
     _parse_ingredients_payload,
 )
 
-# Ordinary lines in the shapes the parser meets most: a metric weight, a
-# bare count and a volume measure to convert.
+# The shapes the parser meets most: a metric weight, a bare count and a volume to
+# convert.
 _LINES = [
     '200 g wheat flour',
     '2 eggs',
@@ -30,7 +28,6 @@ _LINES = [
 
 
 def build_probe_request() -> LlmRequest:
-    """The import's ingredient request, over the probe's lines."""
     prompt = _INGREDIENT_PROMPT.format(
         lines='\n'.join(_LINES),
         target_language='English',
@@ -42,10 +39,9 @@ def build_probe_request() -> LlmRequest:
 def validate(content: str) -> list[ParsedIngredient]:
     """The import's reading of the answer.
 
-    An answer it gets no ingredient out of is one the import replaces with
-    the basic parser's, so it fails the contract here. The code is never a
-    refusal: the connection test catches it, asks once more, and reports
-    the verdict with the model's answer beside it.
+    An answer with no ingredient in it fails here, because the import would replace it
+    with the basic parser's. The connection test catches the ``ValueError``, asks once
+    more, and reports the verdict with the model's answer beside it.
     """
     items = _parse_ingredients_payload(extract_json(content))
     if not items:

@@ -1,10 +1,9 @@
 """The product and unit ids a request body may put on this module's rows.
 
-The scoped session does not look at a foreign key a client writes, and what
-is stored there is read back with the row's name and values. Core's reads
-answer for the organization's own rows and the shared ones (built-in units,
-products of no organization); another organization's id is absent from the
-answer exactly as an unknown one is.
+The scoped session does not check a foreign key a client writes, and a stored one is
+read back with that row's name and values. Core's reads answer for the organization's
+own rows and the shared ones; another organization's id is as absent as an unknown
+one.
 """
 
 from __future__ import annotations

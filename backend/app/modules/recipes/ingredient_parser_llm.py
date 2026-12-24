@@ -1,16 +1,4 @@
-"""LLM batch parser for ingredient lines.
-
-Two entry points:
-
-* :func:`parse_ingredients_llm_async` — preferred. Resolves the LLM
-  client through the Core AI registry (``recipes.text_parse`` purpose)
-  and returns parsed ingredients. Caller must have a DB session and
-  an organisation id.
-
-* :func:`parse_ingredients_llm` — legacy. Still works with the
-  ``llm_cfg`` dict shape for unit-test / backwards compatibility
-  purposes; new code MUST use the async variant.
-"""
+"""LLM batch parser for ingredient lines, bound to the ``recipes.text_parse`` purpose."""
 
 from __future__ import annotations
 
@@ -129,8 +117,7 @@ Ingredient lines:
 
 Return ONLY a valid JSON array. No explanation, no markdown fences."""
 
-# Output shape for structured output. Mirrors the field names the prompt
-# asks for and :func:`_parse_ingredients_payload` reads. Kept flat (no
+# The field names :func:`_parse_ingredients_payload` reads back. Kept flat (no
 # ``anyOf`` / ``additionalProperties``) so Google's OpenAPI subset accepts it.
 _INGREDIENT_SCHEMA: dict[str, Any] = {
     'type': 'object',
@@ -157,10 +144,7 @@ _INGREDIENT_SCHEMA: dict[str, Any] = {
 
 
 def _parse_ingredients_payload(parsed: Any) -> list[ParsedIngredient]:
-    """Convert the LLM's JSON payload into ParsedIngredient rows.
-
-    Pure function on the parsed JSON shape — no LLM / network involved.
-    """
+    """Convert the LLM's JSON payload into ParsedIngredient rows."""
     if isinstance(parsed, dict):
         for key in ('ingredients', 'items', 'data'):
             if isinstance(parsed.get(key), list):
@@ -232,7 +216,7 @@ def _parse_ingredients_payload(parsed: Any) -> list[ParsedIngredient]:
 
 @dataclass
 class IngredientParseOutcome:
-    """Result of the LLM ingredient parse, including fallback diagnostics."""
+    """The parsed ingredients, and whether the basic parser had to stand in."""
 
     items: list[ParsedIngredient] = field(default_factory=list)
     used_fallback: bool = False
@@ -246,9 +230,13 @@ async def parse_ingredients_llm_with_status_async(
     usage_ctx: UsageContext | None = None,
     conversion_table: str | None = None,
 ) -> IngredientParseOutcome:
-    """Like :func:`parse_ingredients_llm_async` but reports whether the
-    basic regex fallback was used, so callers can warn the user that the
-    import preview is degraded (no translation, no original units)."""
+    """Parse ingredient lines, saying whether the basic regex parser stood in.
+
+    The fallback covers any failure (no AI connection, provider error, malformed
+    JSON). Its rows have no translation and no original units, so callers warn the
+    user that the preview is degraded. *conversion_table* replaces the built-in
+    English one.
+    """
     if not lines:
         return IngredientParseOutcome()
 
@@ -312,24 +300,8 @@ async def parse_ingredients_llm_async(
     usage_ctx: UsageContext | None = None,
     conversion_table: str | None = None,
 ) -> list[ParsedIngredient]:
-    """Async, registry-backed ingredient parser.
-
-    Resolves the LLM through :func:`app.core.llm.registry.get_client_for_purpose`
-    with the ``recipes.text_parse`` purpose. On any failure (no binding,
-    provider error, malformed JSON) falls back to
-    :func:`parse_ingredients_basic`.
-
-    Args:
-        db: Async SQLAlchemy session.
-        org_id: Organization that owns the bound AI connection.
-        lines: Raw ingredient lines from the imported recipe.
-        usage_ctx: Optional AI-usage tracking context (``user_id``,
-            ``organization_id`` keys).
-        conversion_table: Optional pre-rendered metric conversion table.
-            If omitted, the built-in English conversion table is used.
-
-    Returns:
-        List of parsed ingredients. Empty input returns ``[]``.
+    """:func:`parse_ingredients_llm_with_status_async` without the fallback
+    diagnostics.
     """
     outcome = await parse_ingredients_llm_with_status_async(
         db,

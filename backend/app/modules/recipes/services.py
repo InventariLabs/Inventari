@@ -1,20 +1,6 @@
-"""RecipeService — CRUD + availability checking with fuzzy ingredient matching.
+"""Facade over the recipe services: CRUD and availability with ingredient matching.
 
-Ingredient matching logic:
-  1. The ingredient's own template, when it has stock  -> status 'available'
-  2. Best catalogue name matching the ingredient       -> status 'available_approx'
-  3. Less of it on the shelf than asked for            -> status 'insufficient'
-  4. Nothing on the shelf at all                       -> status 'missing'
-  5. An ingredient whose name identifies nothing       -> status 'unknown'
-
-This module is a thin facade. Implementation lives in:
-  - ._crud         — create/get/list/update/delete
-  - ._availability  — get_recipe_availability, _find_available_items,
-                      _check_ingredient_availability, get_available_recipes,
-                      build_stock_context
-  - ._helpers       — FEFO/sort/serialization (private)
-  - ._ingredient_matching — the lookup key and the catalogue matcher
-  - ._uom_helpers  — UOM conversion (private; tests import _convert_qty_to_uom)
+``_availability`` describes the availability statuses.
 """
 
 from __future__ import annotations

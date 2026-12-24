@@ -30,19 +30,11 @@ async def record_cooking_session(
     servings: int | None,
     session_id: UUID | None = None,
 ) -> PickingSession:
-    """Record a finished cook, or close the one it continues.
+    """Record a finished step-by-step cook, or close the one it continues.
 
-    The step-by-step mode never touches the shelf, so it appears in the cooking
-    history like any other cook. A rating asked for on the "Bon appétit" screen
-    belongs to that cook, not to whichever session closed last. Finishing a cook
-    records its own entry — its own date, its own servings, nothing picked.
-
-    One dinner is one entry, though. Picking the ingredients and then
-    cooking them step by step is one meal, and the screen says which
-    session it continues: given a ``session_id`` this closes that run
-    instead of opening a second entry beside it — which would leave the
-    picked one unrated and hang the note on an entry reading "nothing
-    picked", the very shape this task exists to remove.
+    A step-by-step cook takes nothing from the shelf but gets its own history entry,
+    so its rating does not land on another cook. Given a ``session_id`` it closes that
+    picking run instead: one dinner is one entry.
     """
     from .services import get_recipe
 
@@ -58,10 +50,8 @@ async def record_cooking_session(
         )
         if continued is None:
             raise NotFoundException('picking_session', lang)
-        # The entry is dated by the cook, not by the shelf: a run closed in
-        # the morning and cooked in the evening reads as the evening's dinner,
-        # on the day the meal plan buckets it under. The run's own start stays
-        # as it was.
+        # Dated by the cook, not by the shelf: picked in the morning and cooked in the
+        # evening is the evening's dinner in the meal plan.
         continued.status = 'completed'
         continued.completed_at = finished_at
         if servings is not None:
@@ -94,16 +84,9 @@ async def _session_to_continue(
 ) -> PickingSession | None:
     """The run this cook says it continues, when it is this cook's to close.
 
-    Scoped to the organization, the recipe and the person cooking: an id
-    from another kitchen names nothing here, and a shared recipe does not
-    let one member write a rating onto another member's dinner.
-
-    And scoped in time to one dinner: a run that already carries a rating or
-    a note is a finished meal, not a thread to keep pulling. Without that,
-    cooking the same recipe a second time named the same run again and the
-    second rating overwrote the first evening's — one entry where there were
-    two meals, and the earlier note gone for good. Offered such a run, this
-    names nothing, and the cook opens an entry of its own.
+    It must belong to the same organization, recipe and person, so one member cannot
+    rate another's dinner. A run that already carries a rating or a note is a finished
+    meal: continuing it would overwrite the first evening's notes.
     """
     result = await db.execute(
         select(PickingSession).where(
@@ -143,17 +126,13 @@ async def start_picking_session(
     )
     unfinished = list(result.scalars().all())
 
-    # An unfinished session is work someone did, and cancelling it puts every
-    # ingredient back on the shelf. Doing that on sight meant a meal that had
-    # been cooked came back into stock the next time anyone opened this
-    # dialog — nothing on screen said so, and the only trace was two rows in
-    # the item history that cancel each other out. So the session is handed
-    # back to be finished; cancelling it is a thing the reader asks for, with
-    # a button that says what it does.
+    # An unfinished session is handed back, never cancelled on sight: cancelling
+    # returns every ingredient to the shelf, also those of a meal already cooked. Only
+    # the reader may ask for that.
     if unfinished:
         if meal_plan_entry_id is not None:
-            # Cook Now on a card means this card, even when the cook in hand
-            # was begun from its sibling.
+            # Cook Now on a card means this card, even when the cook in hand began
+            # from another card of the same recipe.
             unfinished[0].meal_plan_entry_id = meal_plan_entry_id
         resumed = await read_picking_session(db, unfinished[0].id, org_id)
         return resumed.model_copy(update={'resumed': True})
@@ -167,10 +146,8 @@ async def start_picking_session(
     requested_servings = servings or recipe.servings
     multiplier = resolve_multiplier(recipe.servings, servings, scale)
 
-    # A scale session keeps the whole count the fraction stands on: the
-    # multiplier lives in its own column, so a session of 1.4 is stored as
-    # 1.4 — not folded into the integer ``servings``, where it could only
-    # land rounded.
+    # A scale is stored in its own column; folded into the integer ``servings`` it
+    # would be rounded.
     session = PickingSession(
         id=uuid.uuid4(),
         organization_id=org_id,
@@ -194,9 +171,7 @@ async def start_picking_session(
         items_to_pick.append(item)
 
     for ing, todo in zip(recipe.ingredients, items_to_pick, strict=True):
-        # The sheet already put this on the ingredient unit's step; asking
-        # for the same step again keeps the snapshot and the sheet reading
-        # the same number.
+        # The same step the sheet was rounded to, so both show one number.
         required = core_api.uoms.round_up(
             Decimal(str(todo.quantity_to_pick)),
             uoms_by_id.get(ing.uom_id) if ing.uom_id else None,
@@ -213,8 +188,8 @@ async def start_picking_session(
                 id=uuid.uuid4(),
                 session_id=session.id,
                 ingredient_id=todo.ingredient_id,
-                # Snapshot taken here, not on consume: the session must stay
-                # readable even if the recipe drops the ingredient afterwards.
+                # Snapshot taken here, not on consume: the session must stay readable
+                # even if the recipe drops the ingredient afterwards.
                 ingredient_name=todo.name,
                 required_quantity=required,
                 required_uom_symbol=todo.uom_symbol,

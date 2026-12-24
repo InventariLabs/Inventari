@@ -44,10 +44,8 @@ from .schemas import (
 )
 from .services import get_recipe, get_recipe_availability, set_recipe_image_url
 
-# Explicit image whitelist — startswith('image/') accepted image/svg+xml
-# (script injection), image/jpg (non-standard), image/heic (unsupported), etc.
-# The list and the storing live in `_recipe_cover`, beside the import path
-# that has to obey the same rules.
+# Cover uploads use the explicit image whitelist in `_recipe_cover`, shared with the
+# import path: `startswith('image/')` would accept image/svg+xml (script injection).
 
 
 def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route registration, one block per endpoint
@@ -65,9 +63,8 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
         if not recipe:
             raise NotFoundException('recipe', lang)
         srv = resolve_servings_request(recipe.servings, servings, scale)
-        # The exclusions ride along so the card's "Add missing" door opens
-        # exactly when the list rule behind it would add a line — the flag
-        # is what the door's frontend mirror reads.
+        # The card's "Add missing" button reads the exclusion flag, so it opens
+        # exactly when the list would add a line.
         exclusions = await load_exclusions(db, org_id)
         return await get_recipe_availability(
             db, recipe, org_id, srv, exclusions=exclusions
@@ -104,17 +101,10 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> RecipeSchema:
-        """Link a recipe ingredient to a ProductTemplate.
+        """Link a recipe ingredient to a product.
 
-        Availability, cost and picking only work for ingredients with a
-        template — this endpoint lets the user fix that from the recipe
-        detail view without editing the whole recipe.
-
-        Deliberately not gated on an active picking session. The gate in
-        ``update_recipe`` guards against the ingredient *list* changing under
-        a running session; naming the product an ingredient already stands
-        for changes nothing the session counted, and the sheet re-reads the
-        session afterwards.
+        Availability, cost and picking work best for linked ingredients. Allowed while
+        a picking session is open: the link changes nothing the session counted.
         """
         lang = get_current_lang()
         recipe = await get_recipe(db, recipe_id, org_id)
@@ -149,8 +139,8 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
     ) -> AddToShoppingListResponse:
         """Add what several recipes still need to one shopping list.
 
-        Same stock check and merge as the single-recipe button; goods two
-        recipes share are bought once.
+        Checks stock and merges like the single-recipe endpoint; goods two recipes
+        share are bought once.
         """
         return await add_recipes_to_shopping_list(
             db,
@@ -203,45 +193,38 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
             not image.content_type
             or image.content_type not in ALLOWED_RECIPE_IMAGE_MIMES
         ):
-            # Refusals on this route carry the same shape as the other image
-            # doors — {code, message} — so a client that reads the code reads
-            # this one too, instead of matching on the sentence.
+            # {code, message}, like the other image endpoints, so clients read the
+            # code and not the sentence.
             raise catalogue_refusal('only_image_files_allowed')
 
-        # Capped while reading, like the core's image doors: `await
-        # image.read()` copies the whole body into memory first, so a body far
-        # over the limit is already there by the time the limit refuses it.
+        # Capped while reading: `await image.read()` would copy a body far over the
+        # limit into memory before refusing it.
         try:
             content = await read_capped_upload(image, lang, MAX_COVER_BYTES)
         except ValueError as exc:
             raise AppException(
                 status_code=413,
                 code='FILE_TOO_LARGE',
-                # The shared key is parameterized ({limit}) — every caller
-                # has to hand it the number, or the template reaches the
-                # reader with the placeholder still in it.
+                # The shared message has a {limit} placeholder every caller must fill.
                 message=get_error_message(
                     'image_too_large', lang, limit=format_size_limit(MAX_COVER_BYTES)
                 ),
             ) from exc
-        # Verify magic bytes match the declared image type
         validate_signature(content, image.content_type)
 
-        # Re-encoded on the way in, like an imported one: the same
-        # normalising, and EXIF — which on a phone photograph carries where it
-        # was taken — does not survive the trip.
+        # Re-encoded like an imported cover, which also drops EXIF: a phone photograph
+        # carries where it was taken.
         try:
             stored_key = await store_cover(
                 org_id, recipe_id, content, image.content_type
             )
         except CoverUnreadableError as exc:
-            # A right magic number on the front of a file the decoder cannot
-            # finish reading is refused, not stored and served back as a broken
-            # frame.
+            # A right magic number on a file the decoder cannot finish: refused, not
+            # stored and served back as a broken frame.
             raise catalogue_refusal('image_unreadable') from exc
 
-        # The row keeps the storage key; the address the client is handed is
-        # built from it, so switching backends changes no row.
+        # The row keeps the storage key and the client gets an address built from it,
+        # so switching backends changes no row.
         await set_recipe_image_url(db, recipe, stored_key)
         return RecipeImageResponse(image_url=served_url(stored_key))
 
@@ -258,11 +241,10 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
             raise NotFoundException('recipe', lang)
 
         if recipe.image_url:
-            # The row is writable through the recipe form, so it never names
-            # the object this deletes: another recipe's cover in the same
-            # organization would otherwise be picked. Only the cover's file
-            # name is read, and the key is rebuilt from this organization and
-            # this recipe — the facade owns the ``<org>/recipes/`` prefix.
+            # The stored address is writable through the recipe form, so it could name
+            # another recipe's cover. Only its file name is read, and the key is
+            # rebuilt from this organization and this recipe (the facade adds
+            # ``<org>/recipes/``).
             leaf = cover_leaf_of(recipe.image_url)
             if leaf:
                 try:

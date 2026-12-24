@@ -1,9 +1,7 @@
 """Reading an active picking session again, with the shelf re-checked.
 
-A session is a list of decisions the user has already made ("this one is in
-the basket") laid over a reading of the shelf that ages the moment it is
-taken. Linking an ingredient to a product mid-session re-reads the shelf and
-keeps the session, so the user's decisions survive the link.
+The user's decisions ("this one is in the basket") survive the re-reading, for example
+when an ingredient is linked to a product mid-session.
 """
 
 from __future__ import annotations
@@ -30,9 +28,8 @@ async def read_picking_session(
 ) -> PickingStartResponse:
     """Return the session's checklist, recomputed for the rows still open.
 
-    Rows the user has already acted on keep their stored status — a pick is
-    a fact about the basket, not about the shelf, and re-deriving it would
-    undo work. Everything else is resolved afresh, so a product linked or
+    Rows the user acted on keep their stored status: a pick is a fact about the
+    basket, not about the shelf. The rest are resolved afresh, so a product linked or
     restocked a minute ago shows up.
     """
     from .services import get_recipe
@@ -54,8 +51,7 @@ async def read_picking_session(
     items_to_pick = []
     for ingredient in recipe.ingredients:
         row = stored.get(ingredient.id)
-        # What the pick already took, so a resumed sheet reads "250 of
-        # 375 g" rather than the full requirement beside a tick.
+        # What the pick already took, so a resumed sheet reads "250 of 375 g".
         item = await _ingredient_to_checklist_item(
             ingredient,
             multiplier,
@@ -69,8 +65,8 @@ async def read_picking_session(
         if row is not None and row.status in _USER_DECIDED:
             item.status = row.status
         elif row is not None and row.status != item.status:
-            # Keep the stored checklist in step with what the sheet now shows,
-            # so completing the session does not act on a stale reading.
+            # Keep the stored checklist in step with the sheet, so completing the
+            # session does not act on a stale reading.
             row.status = item.status
         items_to_pick.append(item)
 

@@ -121,7 +121,7 @@ def register_collection_routes(router: APIRouter) -> None:
         org_id: UUID = Depends(require_org),
     ) -> RecipeCollectionMemberResponse:
         await add_recipe_to_collection_async(db, org_id, collection_id, data.recipe_id)
-        # Idempotent: already a member returns the same mapping.
+        # Adding a recipe that is already a member returns the same mapping.
         return RecipeCollectionMemberResponse(
             collection_id=collection_id, recipe_id=data.recipe_id
         )

@@ -1,5 +1,3 @@
-"""Recipe CRUD: create, read, list, update, delete."""
-
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -34,8 +32,7 @@ from .schemas import RecipeCreate, RecipeIngredientCreate, RecipeUpdate
 def _attach_allergens(recipe: Recipe) -> None:
     """Set the computed ``allergens`` union (canonical order) on the ORM row.
 
-    Called before a Recipe is serialized with ``Recipe`` (response) schema —
-    the value is derived from the ingredients, not stored on the recipe.
+    It is not stored, so call this before serializing a Recipe for a response.
     """
     found: set[str] = set()
     for ingredient in recipe.ingredients:
@@ -46,10 +43,8 @@ def _attach_allergens(recipe: Recipe) -> None:
 def _attach_uom_symbols(recipe: Recipe) -> None:
     """Fill the read-time ``uom_symbol`` on each ingredient.
 
-    The response schema declares ``uom_symbol`` as "Enriched at read time" —
-    the model stores only ``uom_id``. Print views and countable-unit
-    detection (clean-servings hint) read this field, so it must be populated
-    alongside allergens before serialization.
+    The model stores only ``uom_id``; print views and the clean-servings hint read the
+    symbol, so call this before serializing.
     """
     for ingredient in recipe.ingredients:
         ingredient.uom_symbol = ingredient.uom.symbol if ingredient.uom else None  # type: ignore[attr-defined]
@@ -60,11 +55,9 @@ def refuse_lines_without_a_unit(
 ) -> None:
     """Refuse a named ingredient line that names no unit.
 
-    "Salt 2" could not be weighed against the shelf and reached the shopping
-    list as "Salt 2 —". The recipe form refuses it; this is the same refusal
-    for every other client of the create and update doors. Rows stored before
-    the check stay readable — only a write carrying such a line is refused,
-    and a copy of a recipe holding one is a write.
+    "Salt 2" cannot be weighed against the shelf and would reach the shopping list as
+    "Salt 2 —". Stored rows without a unit stay readable; only a write is refused,
+    copying a recipe included.
     """
     for ing in ingredients:
         if ing.uom_id is None:
@@ -165,9 +158,7 @@ async def list_recipes(
 ) -> tuple[list[Recipe], int]:
     """List recipes with pagination.
 
-       Returns ``(items, total)`` — the total is computed independently of
-       ``offset``/``limit`` so the client can render the result count and the
-    real last page instead of guessing from the page size.
+    Returns ``(items, total)``; the total ignores ``offset``/``limit``.
     """
     stmt = (
         select(Recipe)
@@ -197,9 +188,8 @@ def _ingredient_values(
 ) -> dict[str, object]:
     """The writable columns of one ingredient, for both insert and update.
 
-    A price that names no currency is in the organization's, which is what the
-    editor shows beside the field: ``NULL`` would let a later currency change
-    relabel the stored number.
+    A price that names no currency is stored in the organization's: ``NULL`` would let
+    a later currency change relabel the number.
     """
     return {
         'template_id': ing_data.template_id,
@@ -216,13 +206,11 @@ def _ingredient_values(
         'original_quantity': ing_data.original_quantity,
         'original_unit_text': ing_data.original_unit_text,
         'price': ing_data.price,
-        # A price is quoted in a unit: the one the form names, else the
-        # line's own, so that writing the line in another unit later never
-        # reads the same number per a different unit.
+        # A price is per unit: the one the form names, else the line's own. Without
+        # it, rewriting the line in another unit would change what the number means.
         'price_uom_id': ing_data.price_uom_id
         or (ing_data.uom_id if ing_data.price is not None else None),
-        # The currency belongs to the amount: a line with no price names
-        # none, and a cleared price clears it.
+        # A line with no price names no currency, and a cleared price clears it.
         'price_currency': (
             (ing_data.price_currency or org_currency)
             if ing_data.price is not None
@@ -238,19 +226,18 @@ async def _apply_ingredient_changes(
     incoming: list[RecipeIngredientCreate],
     org_currency: str | None,
 ) -> None:
-    """Update the ingredient list in place — never delete-then-recreate.
+    """Update the ingredient list in place, never delete-then-recreate.
 
-    Picking sessions point at ``recipe_ingredients`` rows, so replacing the
-    whole list on every save wiped the consumption trace of sessions that were
-    already finished. Rows the client sends back with their ``id`` are updated,
-    rows it stops sending are deleted, and only genuinely new ones are inserted.
+    Picking sessions point at ``recipe_ingredients`` rows, so replacing them would
+    wipe the consumption trace of finished sessions. Rows sent back with their ``id``
+    are updated, rows not sent are deleted, the rest inserted.
     """
     existing_result = await db.execute(
         select(RecipeIngredient)
         .where(RecipeIngredient.recipe_id == recipe.id)
-        # Two concurrent saves would otherwise each read the list before the
-        # other wrote it, and the loser's rows would be deleted as rows the
-        # payload left out — taking their picking trace out of reach with them.
+        # Two concurrent saves would each read the list before the other wrote it, and
+        # one would delete the other's rows as left out of its payload, detaching
+        # their picking trace.
         .with_for_update()
     )
     existing = {row.id: row for row in existing_result.scalars().all()}
@@ -268,8 +255,8 @@ async def _apply_ingredient_changes(
 
     removed = [row_id for row_id in existing if row_id not in kept]
     if removed:
-        # ON DELETE SET NULL on picking_session_items.ingredient_id detaches
-        # the trace; its snapshot columns keep it readable.
+        # ON DELETE SET NULL on picking_session_items.ingredient_id detaches the
+        # trace; its snapshot columns keep it readable.
         await db.execute(
             delete(RecipeIngredient).where(RecipeIngredient.id.in_(removed))
         )
@@ -278,10 +265,8 @@ async def _apply_ingredient_changes(
 async def update_recipe(
     db: AsyncSession, recipe: Recipe, data: RecipeUpdate
 ) -> Recipe | None:
-    # Reject ingredient edits while a picking session is active.
-    # Changing ingredients mid-pick would invalidate the session's checklist
-    # and create inconsistent state. The caller must cancel or complete the
-    # session first.
+    # Changing ingredients mid-pick would invalidate the session's checklist, so the
+    # caller must cancel or complete the session first.
     if data.ingredients is not None:
         refuse_lines_without_a_unit(data.ingredients)
         await _ensure_ingredient_references(
@@ -321,9 +306,7 @@ async def update_recipe(
     recipe_id = recipe.id
     org_id = recipe.organization_id
     await db.flush()
-    # Expire the instance so the identity map doesn't serve stale
-    # relationship data (the session keeps the old ingredient
-    # collection after delete + add).
+    # Expire the instance, or the identity map serves the old ingredient collection.
     db.expire(recipe)
     refreshed = await get_recipe(db, recipe_id, org_id)
     return refreshed or recipe
@@ -334,12 +317,9 @@ async def _log_recipe_deletion(
 ) -> None:
     """Write the journal row for one recipe that is about to go.
 
-    Deleting is the only act on a recipe the organization log carries — see
-    the rule in ``AuditTargetType``: the row cannot be rebuilt from anything
-    else, while its edits are its author's own work and would be noise. The
-    name rides in the snapshot because after the delete there is nothing
-    left to look it up from. Flushes inside the caller's transaction; the
-    caller owns the commit.
+    Deletion is the only act on a recipe the organization log carries (see
+    ``AuditTargetType``). The name goes in the snapshot, because after the delete
+    there is nothing to look it up from. Does not commit.
     """
     await core_api.audit_log.log_action_async(
         db,
@@ -354,8 +334,8 @@ async def _log_recipe_deletion(
 
 
 async def delete_recipe(db: AsyncSession, recipe: Recipe, user_id: UUID) -> None:
-    # Terminate any active picking sessions to restore consumed stock
-    # before the CASCADE delete removes the session records.
+    # Terminating an active picking session restores its consumed stock; the CASCADE
+    # delete below only removes the record.
     active_sessions = await db.execute(
         select(PickingSession)
         .where(
@@ -382,9 +362,8 @@ async def duplicate_recipe(
 ) -> Recipe | None:
     """Deep-copy a recipe as a starting point for variants.
 
-    Copies name (suffixed with the reader's word for a copy), description,
-    instructions, servings, prep time, tags and all ingredients. The copy
-    starts fresh: no image_url, no source_url and is_favorite=False.
+    The name gets the reader's word for a copy. The copy has no image and no
+    source_url, and is not a favorite.
     """
     result = await db.execute(
         select(Recipe)
@@ -446,11 +425,9 @@ async def bulk_delete_recipes(
 ) -> int:
     """Delete multiple recipes (org-scoped). Returns the number deleted.
 
-    Active picking sessions are terminated first (restores consumed stock),
-    matching the single-recipe delete path. Each recipe gets its own journal
-    row, flagged ``meta_data.bulk`` — the same deletion made one at a time
-    leaves the same rows, so the trace does not depend on which button was
-    pressed (docs/subsystems/AUDIT.md).
+    Active picking sessions are terminated first, which restores their consumed stock.
+    Each recipe gets its own journal row, as in a single delete, flagged
+    ``meta_data.bulk`` (docs/subsystems/AUDIT.md).
     """
     if not recipe_ids:
         return 0
