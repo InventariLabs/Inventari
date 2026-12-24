@@ -26,6 +26,13 @@ says what the release does rather than what changed since them.
   because it travels with the parcel. Whoever holds the confirmation can order
   in the customer's name. Another module adds its own block to the printout
   with `sales_api.register_confirmation_print_block`.
+- The public demo has a **Write to us** window, opened from the strip above
+  every screen. It gives contact@inventari.app with a button that copies it,
+  says what to write so that we can help, and opens your mail program; the app
+  itself sends and stores nothing. The strip's two links to GitHub Discussions
+  are now one.
+- The installer names where to write when something is unclear or does not
+  work, at the end of an installation and of an update.
 
 ### Changed
 
