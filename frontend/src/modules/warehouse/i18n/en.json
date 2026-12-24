@@ -2270,6 +2270,14 @@
       "setLimits": "Set limits for this location",
       "inside_one": "{{count}} of them in locations inside",
       "inside_other": "{{count}} of them in locations inside"
+    },
+    "level": {
+      "here": "Directly here",
+      "notFound": {
+        "title": "Location not found",
+        "description": "It may have been archived, or the address is wrong.",
+        "action": "Show all locations"
+      }
     }
   },
   "receive": {

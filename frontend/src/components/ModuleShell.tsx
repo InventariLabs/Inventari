@@ -230,6 +230,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
           headerData.subtitleOnPhone ?? exactItem?.subtitleOnPhone
         }
         backTo={headerData.backTo}
+        parent={headerData.parent}
         statusBadge={headerData.statusBadge}
         // No horizontal padding below `md`: AppShell already pads the page, and
         // the second layer cost 24px of a 390px phone screen before the first

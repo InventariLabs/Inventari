@@ -117,6 +117,8 @@ moduleRegistry.register({
     { path: "/warehouse/putaway-rules", component: PutawayRulesPage },
     { path: "/warehouse/location-settings", component: DocumentsLocationsPage },
     { path: "/warehouse/occupancy", component: OccupancyPage },
+    // One location's level, where a phone goes through the warehouse.
+    { path: "/warehouse/occupancy/:locationId", component: OccupancyPage },
     // Configuration keeps the address the settings screen has always had:
     // the tab is renamed, the old bookmark keeps landing on it.
     { path: "/warehouse/settings", component: DocumentProfileSettingsPage },
@@ -190,7 +192,10 @@ moduleRegistry.register({
         labelKey: "warehouse:navigation.configuration",
         titleKey: "warehouse:settings.moduleTitle",
         subtitleKey: "warehouse:settings.moduleSubtitle",
-        matchPaths: ["/warehouse/occupancy"],
+        matchPaths: [
+          "/warehouse/occupancy",
+          "/warehouse/occupancy/:locationId",
+        ],
         // Configuration sits last in the module bar (UI_GUIDELINES §2.14a).
         order: 90,
         mobileOrder: 90,

@@ -397,6 +397,7 @@ export default function SettingsShell() {
             subtitleOnPhone={headerData.subtitleOnPhone}
             actions={headerData.actions}
             backTo={headerData.backTo}
+            parent={headerData.parent}
             statusBadge={headerData.statusBadge}
             className="sm:px-4 lg:px-6 pt-6 pb-2"
           />

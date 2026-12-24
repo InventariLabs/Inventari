@@ -46,6 +46,15 @@ says what the release does rather than what changed since them.
   stays beside the title. Wider screens keep their buttons. For a module:
   `PageActions` and `ActionBar` in `@/module-sdk` give its screens the same
   header and bar, and `actions` still takes any element.
+- **Occupancy** in the warehouse shows one level at a time on a phone. It
+  starts with the top-level locations; tap one to see the locations inside it
+  and what stands directly on it, and tap a shelf for its products and its
+  limits. The link above the name and the phone's back button both go one
+  level up, and a reload stays where you were. A search or a filter lists the
+  matching shelves of the whole warehouse, each with its path. Wider screens
+  keep the tree and the map. A shelf without any limit no longer says that a
+  part of it is not counted. For a module: a page's header takes `parent`, a
+  link naming the screen one level up.
 - On an iPhone the top bar, the bar at the bottom, sheets and full screens
   such as the camera and cooking mode keep clear of the status bar, the notch
   and the home indicator, also when the phone is held sideways.

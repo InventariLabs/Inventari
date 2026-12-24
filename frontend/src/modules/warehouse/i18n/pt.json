@@ -2270,6 +2270,14 @@
       "setLimits": "Definir limites para este local",
       "inside_one": "{{count}} deles em locais internos",
       "inside_other": "{{count}} deles em locais internos"
+    },
+    "level": {
+      "here": "Aqui mesmo",
+      "notFound": {
+        "title": "Local não encontrado",
+        "description": "Ele pode ter sido arquivado, ou o endereço está errado.",
+        "action": "Mostrar todos os locais"
+      }
     }
   },
   "receive": {
