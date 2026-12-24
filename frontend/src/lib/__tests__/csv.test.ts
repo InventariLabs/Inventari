@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { csvCell, toCsv, downloadCsv } from "../csv";
+import { withLanguage } from "@/test/mocks/i18n";
 
 describe("csvCell", () => {
   it("leaves an ordinary value alone", () => {
@@ -36,6 +37,36 @@ describe("toCsv", () => {
         ["Herbata, zielona", 1],
       ]),
     ).toBe('name,qty\nKawa,2\n"Herbata, zielona",1');
+  });
+});
+
+describe("in a language that writes a decimal comma", () => {
+  it.each(["de", "pl"] as const)(
+    "separates the columns with semicolons (%s)",
+    async (language) => {
+      await withLanguage(language, () => {
+        expect(
+          toCsv([
+            ["name", "qty", "total"],
+            ["Kawa, mielona", "2,5", "-12,50"],
+            ["Mąka; Öl", 3, ""],
+          ]),
+        ).toBe('name;qty;total\nKawa, mielona;2,5;-12,50\n"Mąka; Öl";3;');
+      });
+    },
+  );
+});
+
+describe("a cell a spreadsheet would run", () => {
+  it.each(["=1+1", "+cmd", "-see the note", "@SUM(A1)", "  =1+1"])(
+    "is defused: %s",
+    (text) => {
+      expect(csvCell(text)).toBe(`\t${text}`);
+    },
+  );
+
+  it.each(["-12.5", "-12,5", "+3", -2])("stays a number: %s", (value) => {
+    expect(csvCell(value)).not.toContain("\t");
   });
 });
 

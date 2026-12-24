@@ -1972,7 +1972,7 @@
     "shippedAt": "Versendet",
     "shippedBy": "Versendet von",
     "linksTitle": "Sendungsverfolgung",
-    "linksHint": "Fügen Sie die Verfolgungsseiten Ihrer Versanddienste hinzu, dann öffnet die Sendungsnummer die Verfolgung. InPost, DHL, DPD, GLS, Poczta Polska, UPS und FedEx sind ohne Eintrag hier verlinkt.",
+    "linksHint": "Fügen Sie die Verfolgungsseiten Ihrer Versanddienste hinzu, dann öffnet die Sendungsnummer die Verfolgung. InPost, DHL, DPD, GLS, Hermes, Poczta Polska, UPS und FedEx sind ohne Eintrag hier verlinkt.",
     "linksNone": "Noch keine eigenen Links",
     "linkTemplate": "Verfolgungslink",
     "linkRemove": "Link für {{carrier}} entfernen",

@@ -687,12 +687,13 @@ async def get_register_csv(
                 row.frozen_partner or partner_names.get(row.partner_id) or '',
                 location_names.get(row.source_location_id) or '',
                 location_names.get(row.target_location_id) or '',
-                words.amount(row.total_net),
-                words.amount(row.total_tax),
-                words.amount(row.total_gross),
+                row.total_net,
+                row.total_tax,
+                row.total_gross,
                 row.currency or '',
                 status_word(row.status),
             )
             for row in result
         ),
+        for_reader=True,
     )

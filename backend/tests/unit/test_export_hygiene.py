@@ -1,11 +1,13 @@
 """Unit tests for spreadsheet formula neutralisation."""
 
 import io
+from decimal import Decimal
 
 import pytest
 from openpyxl import Workbook, load_workbook
 
 from app.core.export_hygiene import defuse, defuse_worksheet, is_formula_like
+from app.i18n.service import get_current_lang, set_current_lang
 
 
 class TestIsFormulaLike:
@@ -70,3 +72,43 @@ def test_rows_to_csv_defuses_data_cells_and_leaves_the_header_alone():
     assert lines[0] == 'Name,Qty'
     assert lines[1].startswith("\t=cmd|'/c calc'!A1,")
     assert lines[2] == 'Milk,'
+
+
+@pytest.fixture
+def read_in():
+    """Set the request's language for one test."""
+    previous = get_current_lang()
+    yield set_current_lang
+    set_current_lang(previous)
+
+
+@pytest.mark.parametrize('lang', ['de', 'pl', 'fr'])
+def test_a_file_for_a_reader_of_a_decimal_comma_opens_in_columns(read_in, lang):
+    from app.core.csv_export import rows_to_csv
+
+    read_in(lang)
+
+    text = rows_to_csv(
+        ['name', 'net', 'count'],
+        [['Müller; Łódź', Decimal('-83.70'), 3], ['=1+1', 2.5, None]],
+        for_reader=True,
+    )
+
+    assert text == (
+        '\ufeffname;net;count\r\n"Müller; Łódź";-83,70;3\r\n\t=1+1;2,5;\r\n'
+    )
+
+
+@pytest.mark.parametrize(('lang', 'for_reader'), [('en', True), ('de', False)])
+def test_the_form_with_commas_stays_for_english_and_for_programs(
+    read_in, lang, for_reader
+):
+    from app.core.csv_export import rows_to_csv
+
+    read_in(lang)
+
+    text = rows_to_csv(
+        ['name', 'net'], [['Milk', Decimal('-83.70')]], for_reader=for_reader
+    )
+
+    assert text == 'name,net\r\nMilk,-83.70\r\n'

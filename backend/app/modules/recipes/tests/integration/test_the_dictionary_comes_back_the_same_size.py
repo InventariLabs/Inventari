@@ -15,11 +15,14 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.i18n.service import Language, get_current_lang, set_current_lang
 from app.models.user import User
+from app.modules.recipes._name_matching import normalize_name
 from app.modules.recipes.defaults_service import (
     export_defaults,
     import_defaults,
     list_defaults,
+    read_defaults_csv,
 )
 from app.modules.recipes.models import IngredientNutritionDefault
 
@@ -114,6 +117,46 @@ class TestTheDictionaryComesBackTheSameSize:
         second = await _round_trip(db, org_id, bump_again)
         assert second['updated'] == 1 and second['overridden'] == 0
         assert await _size(db, org_id) == before + 1
+
+    @pytest.mark.parametrize(
+        ('reader', 'first_line'),
+        [
+            ('en', 'name,lang,calories_kcal,'),
+            ('de', '\ufeffname;lang;calories_kcal;'),
+            ('pl', '\ufeffname;lang;calories_kcal;'),
+        ],
+    )
+    async def test_the_sheet_comes_back_in_the_form_the_reader_got_it(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user: User,
+        reader: Language,
+        first_line: str,
+    ) -> None:
+        db = real_async_db_session
+        org_id = async_test_user.organization_id
+        assert org_id is not None
+        names = ['=Milk', 'Käse, gerieben', 'Mąka; żytnia']
+        for name in names:
+            row = _row(name, '1234.50', org_id)
+            row.name_normalized = normalize_name(name)
+            db.add(row)
+        await db.commit()
+
+        previous = get_current_lang()
+        set_current_lang(reader)
+        try:
+            sheet = await export_defaults(db, org_id, 'en', 'csv')
+        finally:
+            set_current_lang(previous)
+        assert sheet.startswith(first_line)
+
+        items = read_defaults_csv(sheet.encode(), 'defaults.csv')
+        assert sorted(item['name'].strip() for item in items) == sorted(names)
+        assert {item['calories_kcal'] for item in items} == {Decimal('1234.50')}
+        summary = await import_defaults(db, org_id, 'en', items)
+        assert summary['unchanged'] == 3
+        assert await _size(db, org_id) == 3
 
     async def test_a_new_name_is_a_new_ingredient(
         self, real_async_db_session: AsyncSession, async_test_user: User

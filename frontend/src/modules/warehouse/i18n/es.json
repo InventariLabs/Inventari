@@ -1972,7 +1972,7 @@
     "shippedAt": "Enviado",
     "shippedBy": "Enviado por",
     "linksTitle": "Enlaces de seguimiento",
-    "linksHint": "Añada las páginas de seguimiento de sus transportistas y el número de un envío abrirá su seguimiento. InPost, DHL, DPD, GLS, Poczta Polska, UPS y FedEx tienen enlace sin una entrada aquí.",
+    "linksHint": "Añada las páginas de seguimiento de sus transportistas y el número de un envío abrirá su seguimiento. InPost, DHL, DPD, GLS, Hermes, Poczta Polska, UPS y FedEx tienen enlace sin una entrada aquí.",
     "linksNone": "Aún no hay enlaces propios",
     "linkTemplate": "Enlace de seguimiento",
     "linkRemove": "Quitar el enlace de {{carrier}}",

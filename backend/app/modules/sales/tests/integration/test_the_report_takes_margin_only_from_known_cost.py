@@ -194,6 +194,22 @@ class TestTheReportTakesMarginOnlyFromKnownCost:
         assert lines['Delivery']['is_service'] == 'true'
         assert lines['Delivery']['margin'] == ''
 
+        german = client.get(
+            f'{API}/report.csv',
+            headers={**manager, 'Accept-Language': 'de'},
+            params=_period(order),
+        )
+        lines = {
+            row['description']: row
+            for row in csv.DictReader(
+                io.StringIO(german.content.decode('utf-8-sig')), delimiter=';'
+            )
+        }
+        assert lines['Costed jam']['quantity'] == '10,000'
+        assert lines['Costed jam']['sales_net'] == '120,00'
+        assert lines['Costed jam']['margin'] == '40,00'
+        assert lines['Imported tea']['margin'] == ''
+
     def test_an_order_in_other_money_is_counted_through_its_rate(
         self,
         client: TestClient,

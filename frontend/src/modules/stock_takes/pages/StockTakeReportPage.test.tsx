@@ -730,6 +730,49 @@ describe("StockTakeReportPage — quantities carry their unit, the file its proo
     }
   });
 
+  it("writes a Polish file in columns, with the decimal comma", async () => {
+    const user = userEvent.setup();
+    let captured = "";
+    class BlobSpy extends Blob {
+      constructor(parts: BlobPart[], options?: BlobPropertyBag) {
+        super(parts, options);
+        if (options?.type?.includes("text/csv")) {
+          captured += parts.map(String).join("");
+        }
+      }
+    }
+    vi.stubGlobal("Blob", BlobSpy);
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, {
+        createObjectURL: vi.fn(() => "blob:report"),
+        revokeObjectURL: vi.fn(),
+      }),
+    );
+
+    try {
+      await withLanguage("pl", async () => {
+        renderPage();
+        await waitFor(() => {
+          expect(screen.getByText("Bananas")).toBeInTheDocument();
+        });
+        await user.click(screen.getByRole("button", { name: /CSV/ }));
+      });
+      const bananas = captured
+        .split("\n")
+        .find((line) => line.includes("Bananas"));
+      expect(bananas?.split(";").slice(0, 5)).toEqual([
+        "Bananas",
+        "2,3",
+        "2,1",
+        "kg",
+        "-0,2",
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("writes the file's quantities as plain numbers, its unit in the reader's word and the reason note, under two different location headings", async () => {
     const user = userEvent.setup();
     const flour = {

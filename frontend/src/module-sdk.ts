@@ -364,6 +364,8 @@ export { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
 // A category as the reader's language names it, keyed by its catalogue code.
 export { categoryLabel } from "@/lib/i18nHelpers";
 export { formatDateTime, formatDateInZone } from "@/utils/formatters";
+// A CSV a screen writes itself, in the columns the reader's spreadsheet expects.
+export { csvDelimiter, toCsv } from "@/lib/csv";
 // A record page tells a failed read from a record that is not there, and a
 // failed read offers a retry; a missing one sends the reader back.
 export { RecordNotFound } from "@/components/ui/RecordNotFound";

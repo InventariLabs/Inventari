@@ -1972,7 +1972,7 @@
     "shippedAt": "Shipped",
     "shippedBy": "Shipped by",
     "linksTitle": "Tracking links",
-    "linksHint": "Add your carriers' tracking pages and a parcel's number opens its tracking. InPost, DHL, DPD, GLS, Poczta Polska, UPS and FedEx are linked without an entry here.",
+    "linksHint": "Add your carriers' tracking pages and a parcel's number opens its tracking. InPost, DHL, DPD, GLS, Hermes, Poczta Polska, UPS and FedEx are linked without an entry here.",
     "linksNone": "No links of your own yet",
     "linkTemplate": "Tracking link",
     "linkRemove": "Remove the link for {{carrier}}",

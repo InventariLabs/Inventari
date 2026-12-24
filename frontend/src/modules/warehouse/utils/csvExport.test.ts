@@ -28,10 +28,10 @@ describe("exportDocumentsCsv", () => {
       i18n.t.bind(i18n),
     ).split("\n");
 
-    expect(header.split(",").at(-1)).toBe("Waluta");
-    expect(row).toContain("Korekta (KOR),Zakończone");
-    expect(row).toContain(`"${formatDateTime(correction.created_at)}"`);
-    expect(row).toContain(`"-83,70",PLN`);
+    expect(header.split(";").at(-1)).toBe("Waluta");
+    expect(row).toContain("Korekta (KOR);Zakończone");
+    expect(row).toContain(`;${formatDateTime(correction.created_at)};`);
+    expect(row).toContain(";-83,70;PLN");
     await i18n.changeLanguage("en");
   });
 });

@@ -1972,7 +1972,7 @@
     "shippedAt": "Expedido em",
     "shippedBy": "Expedido por",
     "linksTitle": "Links de rastreamento",
-    "linksHint": "Adicione as páginas de rastreamento das suas transportadoras e o número de um pacote abrirá o rastreamento. InPost, DHL, DPD, GLS, Poczta Polska, UPS e FedEx têm link sem precisar de uma entrada aqui.",
+    "linksHint": "Adicione as páginas de rastreamento das suas transportadoras e o número de um pacote abrirá o rastreamento. InPost, DHL, DPD, GLS, Hermes, Poczta Polska, UPS e FedEx têm link sem precisar de uma entrada aqui.",
     "linksNone": "Nenhum link próprio ainda",
     "linkTemplate": "Link de rastreamento",
     "linkRemove": "Remover o link de {{carrier}}",

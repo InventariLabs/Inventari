@@ -219,6 +219,33 @@ class TestADispatchShipsOnCompletion:
         assert event.package_count == 2
         assert done.json()['shipment']['package_count'] == 2
 
+    def test_a_dpd_link_follows_the_organizations_country(
+        self,
+        client: TestClient,
+        db_session: Session,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        dispatch_id: str,
+    ) -> None:
+        doc_org.country = 'DE'
+        db_session.commit()
+        received: list[Any] = []
+        core_api.events.subscribe('document.shipped', received.append)
+
+        done = client.patch(
+            f'{_DOCS}/{dispatch_id}/complete',
+            headers=doc_auth_headers,
+            json={
+                'complete_as_planned': True,
+                'shipment': {'carrier': 'DPD', 'tracking_number': '0123'},
+            },
+        )
+
+        assert done.status_code == status.HTTP_200_OK, done.text
+        link = 'https://my.dpd.de/redirect.aspx?action=1&parcelno=0123'
+        assert done.json()['shipment']['tracking_url'] == link
+        assert received[0].tracking_url == link
+
     def test_completion_without_a_shipment_records_none_and_announces_none(
         self,
         client: TestClient,

@@ -4505,6 +4505,11 @@
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "rows",
           "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "for_reader",
+          "required": false
         }
       ]
     },

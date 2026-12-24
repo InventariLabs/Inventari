@@ -460,6 +460,13 @@ class TestARecordLeavesAsAFile:
         assert rows[0]['customer_tax_id'] == 'PL5252525252'
         assert 'Raspberry syrup' in record['text']
         assert record['record']['shipment'] in record['text']
+
+        # A program reads it, so a German request gets the same bytes.
+        german = client.get(
+            f'{RECORDS}/{record["id"]}/csv',
+            headers={**headers, 'Accept-Language': 'de'},
+        )
+        assert german.content == response.content
         # The record replaced the order-wide export.
         for gone in ('invoice-data', 'invoice-data.csv'):
             old = client.get(f'{API}/orders/{order["id"]}/{gone}', headers=headers)

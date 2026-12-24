@@ -1972,7 +1972,7 @@
     "shippedAt": "Expédié le",
     "shippedBy": "Expédié par",
     "linksTitle": "Liens de suivi",
-    "linksHint": "Ajoutez les pages de suivi de vos transporteurs et le numéro d'un colis ouvrira son suivi. InPost, DHL, DPD, GLS, Poczta Polska, UPS et FedEx ont leur lien sans entrée ici.",
+    "linksHint": "Ajoutez les pages de suivi de vos transporteurs et le numéro d'un colis ouvrira son suivi. InPost, DHL, DPD, GLS, Hermes, Poczta Polska, UPS et FedEx ont leur lien sans entrée ici.",
     "linksNone": "Aucun lien personnalisé pour l'instant",
     "linkTemplate": "Lien de suivi",
     "linkRemove": "Supprimer le lien de {{carrier}}",

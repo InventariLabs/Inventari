@@ -344,9 +344,12 @@ async def export_defaults(
     ]
 
     if fmt == 'csv':
-        # Names and sources are user text; rows_to_csv defuses a leading '='.
+        # The organization's sheet to correct in a spreadsheet and upload again:
+        # :func:`read_defaults_csv` takes either form back.
         return rows_to_csv(
-            fields, ([getattr(row, f, None) for f in fields] for row in items)
+            fields,
+            ([getattr(row, f, None) for f in fields] for row in items),
+            for_reader=True,
         )
 
     return json.dumps(

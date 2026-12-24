@@ -10,7 +10,8 @@ document keeps its statuses.
 A tracking link is resolved on read, not stored: the organization's own
 templates (``DocumentProfile.tracking_url_templates``) first, then the
 built-in ones below, matched on the carrier name as the operator typed it.
-A carrier neither names gets no link, and the number is shown as it is.
+DPD's built-in page also depends on the organization's country. A carrier
+neither names gets no link, and the number is shown as it is.
 """
 
 from __future__ import annotations
@@ -44,7 +45,16 @@ BUILT_IN_TRACKING_URLS: dict[str, str] = {
     'poczta polska': 'https://emonitoring.poczta-polska.pl/?numer={tracking_number}',
     'ups': 'https://www.ups.com/track?tracknum={tracking_number}',
     'fedex': 'https://www.fedex.com/fedextrack/?trknbr={tracking_number}',
+    'hermes': 'https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation#{tracking_number}',
 }
+
+#: DPD runs a company per country and the 'dpd' address above is DPD Polska's,
+#: which an organization in Poland, or one that names no country, gets. The
+#: others get DPD Germany's, in German at home and in English elsewhere.
+_DPD_GERMANY = 'https://my.dpd.de/redirect.aspx?action=1&parcelno={tracking_number}'
+_DPD_ABROAD = (
+    'https://my.dpd.de/redirect.aspx?action=1&locale=en_EN&parcelno={tracking_number}'
+)
 
 #: How many carriers the suggestions offer.
 _SUGGESTION_LIMIT = 20
@@ -69,17 +79,24 @@ def _carrier_key(carrier: str) -> str:
     return ' '.join(carrier.casefold().split())
 
 
+def _built_in_template(key: str, country: str | None) -> str | None:
+    if key == 'dpd' and country not in (None, 'PL'):
+        return _DPD_GERMANY if country == 'DE' else _DPD_ABROAD
+    return BUILT_IN_TRACKING_URLS.get(key)
+
+
 def tracking_url(
     carrier: str,
     tracking_number: str | None,
     org_templates: dict[str, str] | None = None,
+    country: str | None = None,
 ) -> str | None:
     """The carrier's tracking page for *tracking_number*, or ``None``."""
     if not tracking_number:
         return None
     key = _carrier_key(carrier)
     own = {_carrier_key(name): url for name, url in (org_templates or {}).items()}
-    template = own.get(key) or BUILT_IN_TRACKING_URLS.get(key)
+    template = own.get(key) or _built_in_template(key, country)
     if template is None:
         return None
     return template.replace('{tracking_number}', _percent_encode(tracking_number))
@@ -108,12 +125,17 @@ async def record_shipment_async(
     return shipment
 
 
-async def _org_templates_async(db: AsyncSession, org_id: UUID) -> dict[str, str] | None:
-    return await db.scalar(
+async def _link_settings_async(
+    db: AsyncSession, org_id: UUID
+) -> tuple[dict[str, str] | None, str | None]:
+    """What a tracking link depends on: the own templates and the country."""
+    templates = await db.scalar(
         select(DocumentProfile.tracking_url_templates).where(
             DocumentProfile.organization_id == org_id
         )
     )
+    org = await core_api.organizations.get_async(db, org_id)
+    return templates, org.country if org else None
 
 
 async def _package_counts_async(
@@ -132,9 +154,8 @@ async def attach_shipments_async(
 ) -> None:
     """Populate the transient ``shipment`` of each dispatch that has one.
 
-    Three queries for any number of documents: the shipments, the package
-    counts, and — only when there is a shipment — the organization's
-    templates.
+    The same few queries for any number of documents, and the organization's
+    link settings are read only when there is a shipment.
     """
     doc_ids = [doc.id for doc in docs if dt.is_dispatch(doc.type)]
     if not doc_ids:
@@ -150,7 +171,7 @@ async def attach_shipments_async(
     }
     if not shipments:
         return
-    templates = await _org_templates_async(db, org_id)
+    templates, country = await _link_settings_async(db, org_id)
     packages = await _package_counts_async(db, list(shipments))
     names = await _shipper_names_async(db, org_id, list(shipments.values()))
     for doc in docs:
@@ -161,6 +182,7 @@ async def attach_shipments_async(
                 templates,
                 packages.get(doc.id, 0),
                 names.get(shipment.shipped_by),
+                country,
             )
 
 
@@ -180,12 +202,13 @@ def _shipment_out(
     templates: dict[str, str] | None,
     package_count: int,
     shipped_by_name: str | None = None,
+    country: str | None = None,
 ) -> DocumentShipmentSchema:
     return DocumentShipmentSchema(
         carrier=shipment.carrier,
         tracking_number=shipment.tracking_number,
         tracking_url=tracking_url(
-            shipment.carrier, shipment.tracking_number, templates
+            shipment.carrier, shipment.tracking_number, templates, country
         ),
         shipped_at=shipment.shipped_at,
         shipped_by=shipment.shipped_by,
@@ -200,7 +223,7 @@ async def emit_shipped_async(
 ) -> None:
     """Publish ``document.shipped`` on the completion's transaction."""
     package_count = (await _package_counts_async(db, [doc.id])).get(doc.id, 0)
-    templates = await _org_templates_async(db, org_id)
+    templates, country = await _link_settings_async(db, org_id)
     await emit_transactional_safe(
         db,
         DocumentEvent.SHIPPED,
@@ -212,7 +235,7 @@ async def emit_shipped_async(
             'carrier': shipment.carrier,
             'tracking_number': shipment.tracking_number,
             'tracking_url': tracking_url(
-                shipment.carrier, shipment.tracking_number, templates
+                shipment.carrier, shipment.tracking_number, templates, country
             ),
             'package_count': package_count,
             'shipped_at': shipment.shipped_at.isoformat(),

@@ -733,7 +733,7 @@ export function moneyForInput(
   return `${whole}${mark}${decimals.padEnd(2, "0")}`;
 }
 
-function readsDecimalComma(): boolean {
+export function readsDecimalComma(): boolean {
   return new Intl.NumberFormat(i18next.language ?? "en")
     .format(1.5)
     .includes(",");
