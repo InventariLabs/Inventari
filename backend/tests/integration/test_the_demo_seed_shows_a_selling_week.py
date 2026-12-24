@@ -171,7 +171,6 @@ class TestTheSellingWeek:
         seeded: uuid.UUID,
         seller: dict[str, str],
     ) -> None:
-
         for price in db_session.query(SalesBasePrice).filter(
             SalesBasePrice.organization_id == seeded
         ):

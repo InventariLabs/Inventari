@@ -541,10 +541,12 @@ function Availability({
   if (available >= quantity) {
     return (
       <span className="text-on-muted">
-        {t(placeKnown ? "supply.onShelf" : "supply.noPlace", {
-          available: shownQty(available),
-          quantity: shownQty(quantity),
-        })}
+        {placeKnown
+          ? t("supply.onShelf", {
+              available: shownQty(available),
+              quantity: shownQty(quantity),
+            })
+          : t("supply.noPlace", { available: shownQty(available) })}
       </span>
     );
   }
