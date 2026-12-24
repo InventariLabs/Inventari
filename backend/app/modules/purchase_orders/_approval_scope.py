@@ -1,10 +1,7 @@
-"""What an active purchase-order workflow holds — the settings rule, told in advance.
+"""What a purchase-order workflow holds, shown before an administrator enables it.
 
-A purchase-order workflow carries out what the order settings ask for and
-holds nothing on its own: ``_service_workflow._is_approval_required`` reads
-the settings, never the workflow. The approvals screen shows this before an
-administrator switches a workflow on, so the answer comes from here, next to
-the rule it describes.
+The workflow itself holds nothing: ``_service_workflow._is_approval_required``
+reads the order settings, so the answer is computed from those.
 """
 
 from __future__ import annotations

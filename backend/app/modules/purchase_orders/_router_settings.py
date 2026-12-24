@@ -1,17 +1,10 @@
 """PO settings REST endpoints (approval config).
 
-Mounted at:
-- GET /api/v1/purchase-orders/settings
-- PUT /api/v1/purchase-orders/settings
-
-Registered BEFORE ``register_po_routes``: ``/settings`` (single segment)
-would otherwise be captured by ``GET /{po_id}`` and fail UUID validation.
-
-Reading answers to the module router's ``purchase_orders:read``: anyone who
-works with orders sees the threshold in the confirm dialog. Writing answers
-to ``purchase_orders:manage`` on top of the router's ``:write`` — whether an
-order needs approval is not a buyer's own call, or a member could lower the
-control meant to stop their orders.
+Registered before ``register_po_routes``, or ``GET /{po_id}`` captures
+``/settings``. Reading needs only ``purchase_orders:read``: whoever works with
+orders sees the threshold in the confirm dialog. Writing needs
+``purchase_orders:manage`` on top of the router's ``:write``: otherwise a buyer
+could lower the control meant to stop their own orders.
 """
 
 from __future__ import annotations
@@ -61,17 +54,11 @@ def register_settings_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> POSettingsSchema:
-        # The payload answers two ways about the threshold: naming the
-        # field with null clears it, omitting the field leaves it alone —
-        # and those are different instructions the service must tell
-        # apart.
-        # §2b: approval_required backs a NOT NULL column, so naming it
-        # with null is refused by name. The threshold above stays
-        # tri-state: absent = leave, null = clear, value = set.
+        # The threshold is tri-state: absent leaves it, null clears it, a value
+        # sets it. approval_required is NOT NULL, so a named null is refused (§2b).
         refuse_named_nulls(data, {'approval_required'})
         sent = data.model_fields_set
-        # Copy the before-side before the write: the upsert mutates this
-        # same row, and a live reference would read the after-values.
+        # Copy the before-side before the write: the upsert mutates this same row.
         before = {
             key: value
             for key, value in record_settings(
@@ -87,8 +74,7 @@ def register_settings_routes(router: APIRouter) -> None:
             ),
             approval_required=data.approval_required,
         )
-        # Whether a purchase order needs anyone's approval is the sharpest
-        # switch this module owns, and every change to it is journaled.
+        # Whether orders need approval is journaled on every change.
         await journal_config_change(
             db,
             org_id,

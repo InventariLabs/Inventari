@@ -1,11 +1,4 @@
-"""Public API for the purchase_orders module.
-
-Exposes stable read/write access to reorder rules + supplier pricelist
-so other modules (documents, equipment, recipes) can decide whether
-to trigger a PO or compute a fallback price without importing
-internal models.  Follows the ``approvals_api`` / ``warehouse_api``
-singleton pattern.
-"""
+"""Public API of purchase_orders, the only thing other modules may import."""
 
 from __future__ import annotations
 
@@ -85,21 +78,13 @@ def best_offer(
 ) -> SupplierOffer | None:
     """The cheapest supplier price, compared per stock unit, stated in its own unit.
 
-    Prices are only comparable within one currency, and no rate is held: an
-    offer in the organization's own currency comes first, and when nothing is
-    quoted in it one other currency is chosen whole (alphabetically), so a
-    4.00 in euros never beats 5.00 in zloty on the strength of the number.
-
-    A volume price the shortage does not reach is no price for it: it is
-    passed over for the cheapest offer the shortage does reach, and taken
-    only when the whole order it forces costs less than that one (or when
-    no offer is reached, then the cheapest order in total).
-
-    A supplier sells in its own unit (a 25 kg sack), and the quantity to order
-    is the missing quantity expressed in it, put up to a whole step of that
-    unit and to the supplier's minimum. An offer in a unit that has no bridge
-    to the product's stock unit cannot be compared or ordered and is passed
-    over.
+    No rate is held, so one currency is taken whole: the organization's, else
+    the alphabetically first. A volume price the shortage does not reach is
+    taken only if the order it forces costs less in total than the best reached
+    offer; if no offer is reached, the cheapest order in total wins. The
+    quantity is in the offer's unit, rounded up to its step and to the
+    supplier's minimum. An offer in a unit with no bridge to the stock unit is
+    passed over.
     """
     stock_uom = uoms.get(template.uom_id) if template.uom_id else None
     offers: list[SupplierOffer] = []
@@ -209,14 +194,7 @@ class PurchaseOrdersAPI:
         active_on: date | None = None,
         product_template_id: UUID | None = None,
     ) -> list[PartnerPricelistDTO]:
-        """Return all supplier offers for one partner (optionally filtered).
-
-        Args:
-            organization_id: Org scope.
-            partner_id: Supplier partner id.
-            active_on: If set, only entries valid on that date.
-            product_template_id: Optional template filter.
-        """
+        """All supplier offers for one partner, optionally filtered."""
 
         entries = await list_for_partner_async(
             db,
@@ -238,9 +216,8 @@ class PurchaseOrdersAPI:
     ) -> PartnerPricelistDTO | None:
         """The supplier's offer that prices an order of *quantity* today.
 
-        Valid today on the organization's clock, a minimum the quantity has
-        met, the organization's own currency before any other; ``None`` when
-        the supplier quotes nothing the order can get.
+        Today is the organization's day; a minimum must be met and its own
+        currency comes first. ``None`` when no offer qualifies.
         """
 
         entry = await get_best_price_async(
@@ -260,11 +237,8 @@ class PurchaseOrdersAPI:
         *,
         active_on: date | None = None,
     ) -> list[PartnerPricelistDTO]:
-        """Return all supplier offers for one product (price comparison).
-
-        Ordered the way ``pick_offer`` chooses: the organization's own
-        currency first, then each other currency whole, cheapest first
-        within a currency — never one list sorted across currencies.
+        """All supplier offers for one product, ordered as ``pick_offer``
+        chooses: never one list sorted across currencies.
         """
 
         entries = await list_for_template_async(
@@ -277,18 +251,7 @@ class PurchaseOrdersAPI:
         db: AsyncSession,
         organization_id: UUID,
     ) -> list[ReplenishmentAlertDTO]:
-        """Return stock-shortage alerts for every ReorderRule below its threshold.
-
-        Each alert is a typed ``ReplenishmentAlertDTO`` (reorder_rule_id,
-        product_template_id, product_name, sku, storage_location_id,
-        available_quantity, min_quantity, max_quantity, safety_stock,
-        shortage, suggested_reorder_quantity, reserve_available_quantity,
-        proposed_move_quantity, remaining_to_buy).
-
-        Used by the documents dashboard to surface re-order needs
-        without requiring callers to import the internal
-        ``replenishment_service``.
-        """
+        """Stock-shortage alerts for every ReorderRule below its threshold."""
 
         return await get_replenishment_alerts(db, organization_id)
 
@@ -300,10 +263,8 @@ class PurchaseOrdersAPI:
     ) -> ReplenishmentProposalDTO | None:
         """The reserve move an alert proposes, with its lines prepared.
 
-        ``None`` when the rule does not belong to the organisation. A rule
-        whose shortage is gone, or that reserve cannot cover at all, answers
-        with an empty plan — the caller decides what an expired proposal
-        means to its screen.
+        ``None`` when the rule is not the organization's. A shortage that is
+        gone, or that reserve cannot cover at all, gives an empty plan.
         """
 
         rule = await reorder_service.get_async(db, organization_id, rule_id)
@@ -318,11 +279,10 @@ class PurchaseOrdersAPI:
         data: PurchaseOrderCreateInput,
         user_id: UUID,
     ) -> PurchaseOrderDTO:
-        """Create a DRAFT Purchase Order from another module (e.g. shopping_lists).
+        """Create a DRAFT Purchase Order for another module.
 
-        Delegates to the internal CRUD service (number generation, partner and
-        template validation, audit log). Does NOT commit — the caller owns the
-        transaction. Raises ``ValueError`` on invalid partner/template refs.
+        Does NOT commit: the caller owns the transaction. Raises ``ValueError``
+        on invalid partner or template references.
         """
 
         internal = PurchaseOrderCreate(
@@ -354,9 +314,8 @@ class PurchaseOrdersAPI:
     ) -> list[IncomingSupplyDTO]:
         """The lines of confirmed orders still waiting for these products.
 
-        By product and expected day, undated orders last; quantities in the
-        product's stock unit. A line whose unit cannot be converted to it is
-        left out: what it would bring is not known.
+        By product and expected day, undated last, in the product's stock unit.
+        A line whose unit cannot be converted to it is left out.
         """
         if not template_ids:
             return []
@@ -378,12 +337,11 @@ class PurchaseOrdersAPI:
     ) -> list[IncomingSupplyDTO]:
         """What became of these order lines, in any state.
 
-        For a module that counts on a delivery and heard its order was
-        confirmed, cancelled, completed or received short
-        (``purchase_order.confirmed``, ``.cancelled``, ``.completed``,
-        ``.received_short``). An order not confirmed yet is ``open`` here, as a
-        delivery a module raised itself is still to come. Lines of other
-        organizations are absent. A draft that is edited gets new line ids.
+        For a module counting on a delivery that heard
+        ``purchase_order.confirmed``, ``.cancelled``, ``.completed`` or
+        ``.received_short``. An unconfirmed order is ``open``: a delivery a
+        module raised is still to come. Other organizations' lines are absent.
+        Editing a draft gives new line ids.
         """
         conditions = []
         if order_ids is not None:
@@ -400,15 +358,11 @@ class PurchaseOrdersAPI:
         org_id: UUID,
         query: WorkItemQueryDTO,
     ) -> tuple[list[WorkItemDTO], int]:
-        """This module's tasks: orders waiting for goods, and reserve moves.
+        """To do's provider: orders waiting for goods, and reserve moves.
 
-        To do's provider. An order is expected while it is confirmed and one
-        of its lines has arrived short of what was ordered; one with no date
-        counts as due now, since nothing says it can wait. A reorder rule
-        below its threshold whose reserve shelf can cover part of the
-        shortage contributes the internal move that fills the location first.
-        Oldest first. ``count`` is the number of lines still outstanding, or
-        the quantity a reserve move would carry.
+        A confirmed order with lines still short, an undated one due now; and,
+        for a rule below threshold, the move its reserve shelf can cover.
+        ``count`` is the lines still outstanding, or the quantity to move.
         """
 
         being_received = select(PurchaseOrderLine.purchase_order_id).where(
@@ -461,10 +415,8 @@ class PurchaseOrdersAPI:
             )
         ).all()
 
-        # Reserve moves are tasks too: an alert whose reserve shelf can cover
-        # part of the shortage proposes the carry before anything is bought.
-        # They are derived here, on the same read, and disappear with the
-        # shortage that raised them.
+        # A reserve move is a task too, derived on this read, so it disappears
+        # with the shortage that raised it.
         replenishment = await replenishment_work_items_async(db, org_id)
         items = [
             WorkItemDTO(
@@ -494,14 +446,10 @@ class PurchaseOrdersAPI:
         org_id: UUID,
         target_ids: list[UUID],
     ) -> dict[UUID, Any]:
-        """Lightweight purchase order summaries for the approvals queue.
+        """Purchase order summaries for the approvals queue, by id.
 
-               Returns ``{po_id: PurchaseOrderTargetSummaryDTO}``; ids outside this
-               organisation, or unknown, are omitted rather than raising. Registered
-        as this module's target-summary provider at startup.
-
-               One IN-query; ``lines`` and ``partner`` are eager (``lazy='selectin'``)
-               so the totals and the supplier name cost no extra round trips.
+        Unknown ids and other organizations' are omitted. One query: ``lines``
+        and ``partner`` are selectin-loaded.
         """
 
         if not target_ids:
@@ -519,9 +467,8 @@ class PurchaseOrdersAPI:
                 id=po.id,
                 number=po.number,
                 partner_name=getattr(po.partner, 'name', None),
-                # The same figure the approval threshold compares against —
-                # ``None`` where it cannot be known, like the rule that raised
-                # the request (see ``po_net_total``).
+                # The figure the approval threshold compares against, ``None``
+                # where it cannot be known.
                 total_value=po_net_total(po),
                 currency=po.currency,
                 lines_count=len(po.lines),
@@ -545,11 +492,9 @@ class PurchaseOrdersAPI:
     ) -> dict[UUID, str | None]:
         """``{po_line_id: currency}`` for lines of this organization.
 
-        A receipt that names order lines carries the order's prices
-        digit for digit; stamping the document with the organization's
-        currency would show those numbers under another sign, unconverted.
-        The caller decides what to do when the answer is not one currency.
-        Ids that are unknown, or belong to somebody else, are absent.
+        A receipt naming order lines carries their prices unconverted, so the
+        organization's currency would relabel them. The caller decides what to
+        do with more than one. Unknown or foreign ids are absent.
         """
 
         if not po_line_ids:
@@ -578,12 +523,11 @@ class PurchaseOrdersAPI:
     ) -> None:
         """Refuse order-line ids that name no line of this organization's orders.
 
-        An order line carries no organization of its own; its order does.
-        ``source_po_line_id`` reaches a document line from the request body,
-        so the write door must ask before storing it: another organization's
-        line is refused as ``po_line_not_found``, exactly as an id no order
-        line has. The refusal names the id the caller sent and says nothing
-        about whether it exists elsewhere.
+        A line has no organization of its own, and ``source_po_line_id`` comes
+        from the request body, so the write door asks before storing it.
+        Another organization's id is refused as ``po_line_not_found``, like an
+        unknown one: the refusal names the id sent and says nothing about
+        whether it exists elsewhere.
         """
 
         await ensure_org_visible_ids_async(
@@ -604,21 +548,15 @@ class PurchaseOrdersAPI:
         org_id: UUID,
         po_line_ids: list[UUID],
     ) -> dict[UUID, Decimal]:
-        """``{po_line_id: quantity ordered}`` for lines of this organization.
+        """``{po_line_id: quantity ordered}`` in the product's stock unit.
 
-        What a receipt naming an order line is allowed to add up to, **in the
-        product's stock unit** — the order may be written in grams and the
-        receipt in kilograms, and a ceiling compared in whatever unit each
-        side happened to use let 20 kg through against 10000 g. Ids that are
-        unknown, or belong to somebody else, are simply absent — a consumer
-        that cannot find the order it names has nothing to check against,
-        which is also the answer when this module is disabled.
+        The ceiling for receipts naming an order line: compared as written,
+        20 kg would pass against 10000 g. Unknown or foreign ids are absent:
+        nothing to check against, as when this module is disabled.
 
-        The rows are locked (``FOR UPDATE``) until the caller's transaction
-        ends: the answer is a ceiling the caller is about to spend, and two
-        receipts confirmed in the same instant each read the order line
-        before the other had written against it. Held in order-line order,
-        so two callers naming the same lines cannot deadlock on them.
+        The rows stay locked (``FOR UPDATE``) until the caller's transaction
+        ends, so two receipts cannot spend the same ceiling; they are locked in
+        order-line order to avoid deadlock.
         """
 
         if not po_line_ids:
@@ -654,16 +592,12 @@ class PurchaseOrdersAPI:
         org_id: UUID,
         po_line_ids: list[UUID],
     ) -> dict[UUID, Decimal]:
-        """``{po_line_id: quantity ordered}`` as the order line states it.
+        """``{po_line_id: quantity ordered}`` in the order line's own unit.
 
-        What a receipt prints as *ordered* beside what this delivery brought.
-        The quantity stays in the order line's own unit — a receipt line copies
-        that unit when it names the line, so the two print under one symbol
-        without a conversion. Read-only and unlocked: a printout must not hold
-        an order line against a confirmation, and it spends nothing against a
-        ceiling (that is :meth:`get_ordered_quantities_async`, which converts
-        to the stock unit and locks). Ids that are unknown, or belong to
-        somebody else, are absent.
+        For a receipt to print beside what arrived: a receipt line copies the
+        order line's unit, so both print under one symbol, unconverted.
+        Unlocked: a printout must not hold a line against a confirmation. For a
+        ceiling use :meth:`get_ordered_quantities_async`.
         """
 
         if not po_line_ids:
@@ -688,13 +622,10 @@ class PurchaseOrdersAPI:
         org_id: UUID,
         po_line_ids: list[UUID],
     ) -> dict[UUID, UUID | None]:
-        """``{po_line_id: uom_id}`` — the unit each order line is stated in.
+        """``{po_line_id: uom_id}``; ``None`` means the product's stock unit.
 
-        A line that names no unit is kept in the product's stock unit, so its
-        value is ``None`` and a caller converts to the stock unit instead. A
-        reader adding receipt quantities to ``quantity_ordered`` or
-        ``quantity_received`` needs this: those columns are numbers in the
-        order line's own unit, while a receipt line may name another.
+        ``quantity_ordered`` and ``quantity_received`` are in this unit, while
+        a receipt line may name another.
         """
 
         if not po_line_ids:
@@ -722,13 +653,9 @@ class PurchaseOrdersAPI:
     ) -> dict[UUID, Decimal]:
         """What open orders still expect of each product, in stock units.
 
-        A DRAFT, a parked or a CONFIRMED order has not fully arrived, so its
-        outstanding quantity is already being bought and a caller computing a
-        shortage must not order it again. Cancelled and completed orders
-        answer nothing. ``quantity_received`` is taken off: what has arrived
-        is stock already, and counting the whole line would count it twice.
-        Lines written in another unit are converted to the product's stock
-        unit, the unit a formula's shortage is stated in.
+        DRAFT, PENDING_APPROVAL and CONFIRMED orders are already being bought,
+        so a shortage must not be ordered again. What has arrived is taken off,
+        being stock already.
         """
 
         if not product_template_ids:
@@ -770,13 +697,8 @@ class PurchaseOrdersAPI:
         org_id: UUID,
         product_template_ids: list[UUID],
     ) -> list[OpenOrderLineDTO]:
-        """The open order lines that still expect these products, soonest first.
-
-        The lines :meth:`outstanding_ordered_quantities_async` adds up, one by
-        one and with their order's number and expected date: a draft, a parked
-        or a confirmed order, what has not arrived yet, in the product's stock
-        unit. Lines with nothing outstanding are left out; an order with no
-        date comes last.
+        """The lines :meth:`outstanding_ordered_quantities_async` adds up, one
+        by one, soonest expected first and undated last.
         """
 
         if not product_template_ids:
@@ -840,11 +762,8 @@ class PurchaseOrdersAPI:
         org_id: UUID,
         po_line_ids: list[UUID],
     ) -> dict[UUID, tuple[str, int]]:
-        """``{po_line_id: (order number, line number)}`` for this organization.
-
-        How a sentence names an order line to a reader — the order's number
-        and the line's position on it, as the order's own screen lists it.
-        Ids that are unknown, or belong to somebody else, are absent.
+        """``{po_line_id: (order number, line number)}``, to name a line to a
+        reader. Unknown or foreign ids are absent.
         """
 
         if not po_line_ids:
@@ -871,11 +790,9 @@ class PurchaseOrdersAPI:
         org_id: UUID,
         po_line_ids: list[UUID],
     ) -> list[tuple[UUID, str]]:
-        """``[(order id, order number)]`` the given lines belong to, by number.
+        """``[(order id, order number)]`` of the given lines, each order once.
 
-        How a receipt names the orders it was received against, so its page
-        can lead back to each one. Each order is named once; ids that are
-        unknown, or belong to somebody else, name nothing.
+        For a receipt's page to link back. Unknown or foreign ids name nothing.
         """
 
         if not po_line_ids:
@@ -903,12 +820,9 @@ class PurchaseOrdersAPI:
     ) -> None:
         """Give order lines typed by hand the product their receipt arrived as.
 
-        ``products`` is ``{po_line_id: product_template_id}`` as a completing
-        receipt states it. An order line typed by hand names no product; the
-        person receiving it says which product it is, and that answer stays
-        on the order line so the rest of it arrives without asking again.
-        A line that already names a product keeps it, and only the lines of
-        this organization's orders are touched. Does NOT commit.
+        ``products`` is ``{po_line_id: product_template_id}``. A line that
+        already names a product keeps it, and only this organization's orders
+        are touched. Does NOT commit.
         """
 
         if not products:
@@ -935,16 +849,11 @@ class PurchaseOrdersAPI:
     ) -> None:
         """Bring the named order lines up to what completed receipts brought.
 
-        Called by a receipt as it completes, in its own transaction, so the
-        order answers with the goods the moment the receipt is posted. The
-        ``document.completed`` subscription runs the same count once the
-        event is delivered; it finds nothing left to change. Moves an order
-        whose every line is now in to COMPLETED. Does NOT commit — the
-        caller owns the transaction.
+        Called by a completing receipt in its own transaction, so the order is
+        current once it is posted; the later ``document.completed`` count finds
+        nothing to change. Completes a fully received order. Does NOT commit.
 
-        An order line carries no organization of its own, and the id comes
-        from a field the client fills in: only the lines of this
-        organization's orders are counted.
+        The line ids are client-supplied: only this organization's lines count.
         """
 
         own = list(await self.get_currencies_for_lines_async(db, org_id, po_line_ids))

@@ -184,11 +184,7 @@ _svc = _PoPdfService()
 
 
 def get_po_labels(lang: str) -> dict[str, str]:
-    """PO-specific template labels for *lang* (i18n-lite, English fallback).
-
-       Shared by the PDF generator and the HTML preview endpoint so both render
-    the same labels.
-    """
+    """PO template labels for *lang*, shared by the PDF and the HTML preview."""
     return _svc.get_labels(lang)
 
 
@@ -198,14 +194,11 @@ async def generate_po_pdf(
     db: AsyncSession | None = None,
     org_id: uuid.UUID | None = None,
 ) -> bytes:
-    # The single context builder shared with the HTML preview endpoint
-    # (_po_render_context.build_po_context), so the two cannot drift apart.
-    # Lazy import: _po_render_context imports get_po_labels
-    # from this module, so a module-level import here would be circular.
+    # Imported here to avoid a cycle: _po_render_context imports get_po_labels
+    # from this module.
     from ._po_render_context import build_po_context
 
-    # The letterhead the shared header prints: the same issuer identity a
-    # warehouse document prints.
+    # The same issuer identity a warehouse document prints.
     issuer = await build_issuer_context(po.organization, lang)
     context = build_po_context(po, lang, issuer)
 
@@ -222,16 +215,14 @@ async def generate_po_pdf(
         html_content = _svc.render_filesystem_template('po_standard.html', context)
         logger.debug('Generating PDF for PO %s using filesystem template', po.id)
 
-    # The paper the organization prints on — stated after the body, so
-    # whatever a template said about page size loses to it. Read through
-    # the column query: ``po.organization`` may be an instance whose
-    # deferred page-size column was never loaded.
+    # The organization's paper size goes after the body, so it beats a
+    # template's. Read by column query: ``po.organization``'s deferred page-size
+    # column may never have been loaded.
     if db is not None and org_id is not None:
         page_size = await resolve_page_size_async(db, org_id)
     else:
         page_size = page_size_of(po.organization)
     page = apply_page_size(html_content, page_size)
-    # WeasyPrint is synchronous and CPU-bound: keep it off the event loop.
-    # (to_thread carries the request's context variables along, like the
-    # core helper the modules may not import.)
+    # WeasyPrint is CPU-bound, so keep it off the event loop. ``to_thread``
+    # carries context variables, as the core helper (not importable) does.
     return await asyncio.to_thread(_svc.render_to_pdf, page)

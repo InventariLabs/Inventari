@@ -132,9 +132,8 @@ class PurchaseOrderLine(Base):
 
     notes: Mapped[str | None] = mapped_column(Text)
 
-    # Provenance for alert-driven drafts: the reorder rule whose alert
-    # created this line. One draft PO groups several rules under a
-    # supplier, so the reference lives on the line, not the header.
+    # The reorder rule whose alert created this line. One draft groups several
+    # rules under a supplier, so it lives on the line, not the header.
     source_reorder_rule_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('po_reorder_rules.id', ondelete='SET NULL'),
         nullable=True,
@@ -154,20 +153,10 @@ class PurchaseOrderLine(Base):
 class ReorderRule(Base):
     """Per-location reorder thresholds.
 
-    Each row says: "for product P at location L, trigger a reorder when
-    available stock drops below ``min_quantity``, target ``max_quantity``
-    on replenishment, and never go below ``safety_stock`` (used by the
-    PO generator as a hard floor).
-
-    Lives in the ``purchase_orders`` module because:
-      - Replenishment is a procurement decision (when/what to buy).
-      - Draft-PO generation from alerts reads these rules directly
-        (``replenishment_service.create_draft_pos_from_alerts_async``).
-      - Per-location granularity is the main value-add over the flat
-        ``ProductTemplate.min_quantity`` field, which is org-global.
-
-    Kept module-local (no Core model leak) per the module-ownership
-    rules in AGENTS.md.
+    An alert fires when available stock is below ``min_quantity`` or
+    ``safety_stock``, whichever is higher, and replenishment aims at
+    ``max_quantity``. Unlike the org-global ``ProductTemplate.min_quantity``, a
+    rule is per location.
     """
 
     __tablename__ = 'po_reorder_rules'
@@ -245,19 +234,15 @@ class ReorderRule(Base):
     def preferred_partner_name(self) -> str | None:
         """The preferred supplier's name, ``None`` when the rule names none.
 
-        The relationship is selectin-loaded, so the list of rules carries the
-        names without a read per supplier.
+        The relationship is selectin-loaded: no read per supplier.
         """
         return self.preferred_partner.name if self.preferred_partner else None
 
     @property
     def uom_id(self) -> uuid.UUID | None:
-        """Unit of the product this rule replenishes.
+        """Unit of the product, so edit mode can show it on the thresholds.
 
-               Edit mode needs it so the threshold fields show the product's unit
-        instead of dropping it. The template relationship is
-               selectin-loaded; its ``uom_id`` is a plain column, so this never
-               triggers an extra query.
+        A plain column of the selectin-loaded template: no extra query.
         """
         return self.product_template.uom_id if self.product_template else None
 
@@ -278,22 +263,8 @@ class ReorderRule(Base):
 
 
 class PartnerPricelist(Base):
-    """Per-supplier price list entry.
-
-    Each row says: "supplier P charges ``unit_price`` per ``uom_id`` for
-    product T, with tier ``min_quantity`` threshold, valid between
-    ``valid_from`` and ``valid_to``."
-
-    Lives in the ``purchase_orders`` module because:
-      - Supplier pricing is a procurement concept (alongside ReorderRule).
-      - The recipes cost estimate reads supplier price as the
-        fallback before the static ``Item.purchase_price``.
-      - Procurement UI compares offers for the same product across
-        suppliers.
-
-    Module-local table — no Core model leak. Reads exposed via
-    ``core_api.purchase_orders.list_pricelist_*_async``.
-    """
+    """A supplier's price per ``uom_id`` for a product, from a ``min_quantity``
+    tier, valid between ``valid_from`` and ``valid_to``."""
 
     __tablename__ = 'po_partner_pricelist'
     __table_args__ = (
@@ -375,12 +346,10 @@ class PartnerPricelist(Base):
 
 
 class POSettings(Base):
-    """Per-org purchase order settings (approval config).
+    """Per-org purchase order approval settings.
 
-    ``approval_threshold``: POs with net total above this amount require
-    approval before they can be confirmed (``None`` = no threshold).
-    ``approval_required``: when true, every PO confirmation parks the
-    PO in PENDING_APPROVAL (threshold ignored).
+    A net total above ``approval_threshold`` needs approval (``None`` = no
+    threshold); ``approval_required`` parks every confirmation regardless.
     """
 
     __tablename__ = 'po_settings'

@@ -1,10 +1,7 @@
 """Notification copy for this module, one entry per supported language.
 
-A notification row is stored as text and read months later, so the language it
-is written in is the language it keeps. Writing English into a table that also
-holds Polish is how the tray ended up mixing the two: the recipient's
-``preferred_language`` picks the entry at the moment the row is created — see
-``core_api.notifications.localize``.
+A notification is stored as text, so the recipient's ``preferred_language``
+picks the entry when the row is created (``core_api.notifications.localize``).
 """
 
 from __future__ import annotations

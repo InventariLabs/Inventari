@@ -1,11 +1,8 @@
-"""The journal entry for an act on a purchase order that is not its creation.
+"""Journal entries for acts on a purchase order other than create and confirm.
 
-Create and confirm write their own entries where they happen. Everything
-else that changes an order or says something about it — an edit, a cancel,
-an e-mail to the supplier, a line import, the three approval acts — goes
-through here, so the entries share one shape: an UPDATE on the order whose
-``before``/``after`` name only what moved, beside the order's number and,
-when the act is not a field change, a word for what happened.
+Each is an UPDATE on the order whose ``before``/``after`` name only what moved,
+beside the order's number and, for an act that is not a field change, a word
+for what happened.
 """
 
 from __future__ import annotations
@@ -25,10 +22,10 @@ from .models import PurchaseOrder, ReorderRule
 
 
 def _plain(value: Decimal) -> str:
-    """A number without trailing zeros and never in exponent form.
+    """A number without trailing zeros, never in exponent form.
 
-    ``Decimal('10').normalize()`` is ``1E+1`` and is stored as that; the
-    reader prints what is stored, so a round quantity must be written as 10.
+    ``normalize()`` alone turns 10 into ``1E+1``, and the reader prints what
+    is stored.
     """
     return format(value.normalize(), 'f')
 
@@ -36,12 +33,10 @@ def _plain(value: Decimal) -> str:
 def _line_state(line: Any, rule_shelves: dict[UUID, str | None]) -> dict[str, Any]:
     """One line with everything an edit can set on it, as data.
 
-    The reader words it in their own language, so the entry holds the parts
-    and no sentence: name and quantity always, the rest only when the line
-    has it, so a line changed in any one of its fields prints differently and
-    the edit is not mistaken for no edit. A reference is written by what it
-    reads as — the product's name, the unit's symbol, the shelf the reorder
-    rule watches — never by the id behind it.
+    Parts, not a sentence, so the reader words it in their own language: name
+    and quantity always, the rest only when the line has it, so a change to any
+    one field prints differently. References are written by name (product, unit
+    symbol, the reorder rule's shelf), never by id.
     """
     state: dict[str, Any] = {
         'name': line.name,
@@ -87,8 +82,8 @@ async def _rule_shelves(
 def not_delivered_state(po: PurchaseOrder) -> list[dict[str, str]]:
     """What each line still owes when an order is closed, as data.
 
-    Lines already received in full are left out: only the quantities that
-    will not arrive are named, each with its order unit when it has one.
+    Lines received in full are left out; an entry names the line's order unit
+    when it has one.
     """
     missing: list[dict[str, str]] = []
     for line in po.lines:
@@ -110,8 +105,8 @@ async def edit_state(
 ) -> dict[str, Any]:
     """What an edit can move, as the journal will print it.
 
-    The supplier is written with its name, read in the same transaction, so
-    a partner renamed next week does not rewrite this entry.
+    The supplier's name is read in this transaction and stored, so renaming
+    the partner later does not rewrite the entry.
     """
     partner = (
         await core_api.partners.get_async(db, org_id, po.partner_id)
@@ -142,18 +137,15 @@ async def journal_order_act(
 ) -> None:
     """Write one UPDATE entry on *po* for an act in the caller's transaction.
 
-    ``before`` and ``after`` hold the same keys read on both sides of the
-    act; the entry carries only the keys whose value moved. ``act`` names an
-    act that moves nothing on the order (an e-mail sent, a stage approved) —
-    such an act is the fact, so it is written even when no field moved. An
-    edit that changed nothing writes no entry: a journal records changes,
-    not keystrokes.
+    ``before`` and ``after`` hold the same keys; only those whose value moved
+    are written. ``act`` names an act that moves nothing (an e-mail, a stage
+    approval) and is written even then. An edit that changed nothing writes no
+    entry.
     """
     before = before or {}
     after = after or {}
-    # The same comparison every journalled configuration write asks: a number
-    # as a number, an empty text as an unfilled one. No secret lives on an
-    # order, so nothing is masked.
+    # The comparison every journalled configuration write uses: numbers as
+    # numbers, empty text as unfilled. No secret lives on an order to mask.
     moved = changed_settings_snapshot(before, after, frozenset())
     if moved is None and not act:
         return
@@ -208,10 +200,9 @@ async def journal_pricelist_change(
     before: dict[str, Any] | None,
     after: dict[str, Any] | None,
 ) -> None:
-    """A price a supplier offers steers every later order: journalled.
+    """Journal a supplier price change; it steers every later order.
 
-    Supplier and product are the entry's identity, so they ride beside the
-    price on every entry, with the names they have now.
+    Supplier and product identify the entry, so every entry names both.
     """
     await journal_config_change(
         db,
@@ -251,10 +242,9 @@ async def journal_reorder_rule_change(
     before: dict[str, Any] | None,
     after: dict[str, Any] | None,
 ) -> None:
-    """A reorder rule decides what the next replenishment asks for: journalled.
+    """Journal a reorder rule change; it decides the next replenishment.
 
-    The shelf and the product are the rule's identity, so they ride beside
-    the thresholds on every entry, with the names they have now.
+    Shelf and product identify the rule, so every entry names both.
     """
     await journal_config_change(
         db,

@@ -1,15 +1,6 @@
-"""Partner pricelist service — CRUD + procurement queries.
+"""Partner pricelist CRUD and procurement queries.
 
-All functions are async and use ``db.flush()`` only (no commit) for
-writes — the caller commits. Reads return ORM rows; the public API
-wraps them in DTOs.
-
-Key queries:
-- ``list_for_partner_async`` — all offers from a supplier
-- ``list_for_template_async`` — all suppliers for a product (price
-  comparison)
-- ``get_best_price_async`` — the offer that prices a template at a given
-  date and quantity (``pick_offer`` decides among the valid entries)
+Writes flush and do not commit; the caller commits.
 """
 
 from __future__ import annotations
@@ -43,15 +34,10 @@ async def _reject_a_second_price_for_the_same_offer(
 ) -> None:
     """Refuse a second price for one supplier's one offer of one product.
 
-    Two rows differing only in price answered the same question two ways, and
-    ``get_best_price_async`` quietly took the cheaper one. So a buyer who
-    corrected 62.62 to 55.00 kept getting 29.85 on the order, with nothing on
-    the screen to say why. Refused rather than overwritten: which of the two
-    is right is a fact about the supplier, not something this code can know.
-
-    Only an exact match is refused — same validity window, same minimum
-    quantity. Overlapping windows and different quantity tiers are how a real
-    price list is written.
+    ``get_best_price_async`` would silently take the cheaper, hiding a buyer's
+    correction; which row is right is not for this code to guess. Only an exact
+    match (validity window and minimum quantity) is refused: overlapping
+    windows and quantity tiers are how price lists are written.
     """
     query = select(PartnerPricelist.id).where(
         PartnerPricelist.organization_id == organization_id,
@@ -99,14 +85,10 @@ def pick_offer(
 ) -> PartnerPricelist | None:
     """The entry that prices an order of *quantity*, or ``None``.
 
-    Only entries the quantity reaches are candidates — no minimum, or a
-    minimum the quantity has met; a volume price an order is too small for is
-    not a price it can get. Of those, the house currency comes first, so a
-    4.00 in euros never beats 5.00 in the organization's own money on the
-    strength of the number; when nothing is quoted in it, one other currency
-    is chosen whole (alphabetically, as no rate is held), never a mix. Within
-    a currency the lowest unit price wins. ``quantity=None`` considers every
-    entry — an indicative quote with no order in mind.
+    Only entries whose ``min_quantity`` the quantity meets are candidates;
+    ``quantity=None`` considers all, for an indicative quote. The house
+    currency wins over any other number; without it, one other currency is
+    taken whole (alphabetically, as no rate is held). Then lowest price.
     """
     reached = [
         e
@@ -132,12 +114,7 @@ async def create_async(
     valid_to: date | None = None,
     notes: str | None = None,
 ) -> PartnerPricelist:
-    """Create a new price list entry. Raises ValueError on invalid input.
-
-    ``currency`` defaults to the organization's own currency — the
-       previous ``'USD'`` default was invisible in the form and followed the price
-       all the way onto a purchase order line.
-    """
+    """Create a price list entry, in the organization's currency by default."""
     if unit_price <= 0:
         raise ServiceRejectionError(
             'pricelist_unit_price_not_positive', unit_price=unit_price
@@ -220,12 +197,7 @@ async def list_for_partner_async(
     active_on: date | None = None,
     product_template_id: UUID | None = None,
 ) -> list[PartnerPricelist]:
-    """All pricelist entries for one supplier.
-
-    Args:
-        active_on: If set, only include entries valid on that date.
-        product_template_id: Optional template filter.
-    """
+    """All pricelist entries for one supplier."""
     stmt = (
         select(PartnerPricelist)
         .options(
@@ -261,15 +233,9 @@ async def list_for_template_async(
     *,
     active_on: date | None = None,
 ) -> list[PartnerPricelist]:
-    """All supplier offers for one product (price comparison view).
+    """All supplier offers for one product, ordered as ``pick_offer`` chooses.
 
-    Ordered the way ``pick_offer`` chooses: the organization's own currency
-    first, then any other currency whole, the lowest unit price first within
-    each. Unit prices in different currencies are not comparable as numbers,
-    and no rate is held to make them so.
-
-    Args:
-        active_on: If set, only include entries valid on that date.
+    Prices in different currencies are not comparable as numbers.
     """
     stmt = (
         select(PartnerPricelist)
@@ -303,12 +269,9 @@ async def cheapest_offers_async(
 ) -> dict[tuple[UUID, Decimal], PartnerPricelist]:
     """The offer that prices each wanted ``(product, quantity)`` pair.
 
-    One query for the whole set, for callers that need a supplier per
-    product (the replenishment alerts) and would otherwise ask once per
-    row. A pair nobody quotes at that quantity is simply absent from the
-    result. An offer of a deactivated supplier never counts: an order to it
-    is refused when it is confirmed, so the next offer wins. Which offer
-    wins is ``pick_offer``'s call.
+    One query for the whole set. A pair nobody quotes at that quantity is
+    absent. A deactivated supplier's offer never counts, since an order to it
+    is refused on confirm. ``pick_offer`` chooses.
     """
     quantities_by_product: dict[UUID, set[Decimal]] = {}
     for product_id, quantity in wanted:
@@ -351,16 +314,11 @@ async def get_best_price_async(
 ) -> PartnerPricelist | None:
     """Return the best currently valid offer for a template, or ``None``.
 
-    Used for procurement's current quote. Indicative costs use the registered
-    batch provider, which normalizes units and filters to house currency.
+    For procurement's current quote; indicative costs use the registered batch
+    provider, which normalizes units and keeps only house currency.
 
-    Args:
-        on_date: Reference date (defaults to the organization's own day —
-            validity windows cut on the org's clock, not the server's).
-        quantity: If set, only entries it reaches count (no ``min_quantity``,
-            or a minimum it has met); with none reached the answer is
-            ``None``. See ``pick_offer`` for the choice among them.
-        partner_id: If set, only that supplier's entries are considered.
+    ``on_date`` defaults to the organization's own day, not the server's. With
+    ``quantity``, only entries it reaches count (see ``pick_offer``).
     """
     if on_date is not None:
         reference = on_date
@@ -407,14 +365,11 @@ async def update_async(
     valid_to: date | None | _Unset = UNSET,
     notes: str | None | _Unset = UNSET,
 ) -> PartnerPricelist | None:
-    """Patch an existing entry. Returns the updated row or None if missing.
+    """Patch an entry; ``None`` if it is missing.
 
-    The clearable columns (uom_id, min_quantity, valid_to, notes — the
-    nullable ones) answer three ways: UNSET leaves the column alone,
-    ``None`` clears it, a value sets it. An entry with an end date has to
-    be able to become open-ended again, and a value read only when not
-    None made that impossible. unit_price, currency and valid_from are
-    NOT NULL — they keep the two-way reading.
+    ``uom_id``, ``min_quantity``, ``valid_to`` and ``notes`` are nullable:
+    UNSET leaves them, ``None`` clears, a value sets. For the NOT NULL
+    ``unit_price``, ``currency`` and ``valid_from``, ``None`` leaves them.
     """
     entry = await db.scalar(
         select(PartnerPricelist).where(
@@ -456,8 +411,7 @@ async def update_async(
             valid_from=entry.valid_from,
         )
 
-    # An edit can walk an entry onto another one's dates just as easily as a
-    # create can land on them.
+    # An edit can land on another entry's offer as easily as a create.
     await _reject_a_second_price_for_the_same_offer(
         db,
         organization_id=organization_id,

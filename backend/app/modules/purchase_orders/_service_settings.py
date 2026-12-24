@@ -35,13 +35,9 @@ async def get_or_create_po_settings(
 ) -> POSettings:
     """Return the org's PO settings, creating a defaults row if absent.
 
-    Defaults: no approval threshold, no forced approval.
-
-    Two first reads of one organization can both find no row and both
-    arrive at the insert. A plain ``db.add`` made the second one fail on
-    ``uq_po_settings_org`` — a 500 for whoever opened the order list first.
-    ``ON CONFLICT DO NOTHING`` waits for the other transaction's row and
-    leaves it alone, and the read after it returns whichever row stands.
+    Two first reads can both reach the insert; ``ON CONFLICT DO NOTHING`` waits
+    for the other's row instead of failing on ``uq_po_settings_org``, and the
+    read after it returns whichever row stands.
     """
     settings = await get_po_settings(db, org_id)
     if settings is None:
@@ -59,10 +55,7 @@ async def get_or_create_po_settings(
 class _Unset:
     """Sentinel for "the payload did not name this field".
 
-    ``None`` is a real answer here — an emptied threshold field means "no
-    threshold", which is a state the organization must be able to return
-    to. Reading that ``None`` as "leave unchanged" made the threshold
-    un-removable once set.
+    ``None`` is a real value: an emptied threshold means "no threshold".
     """
 
 
@@ -78,11 +71,9 @@ async def upsert_po_settings(
 ) -> POSettings:
     """Get-or-create the org's PO settings and apply the given fields.
 
-    The threshold answers three ways: absent (``UNSET`` — leave as is),
-    present and ``None`` (clear it — no threshold), present with a value
-    (set it; 0.00 names a threshold and is not the cleared state).
-    ``approval_required`` keeps its old two-way reading: ``None`` leaves
-    it unchanged.
+    The threshold: ``UNSET`` leaves it, ``None`` clears it, a value sets it
+    (0.00 is a threshold, not cleared). ``approval_required=None`` leaves it
+    unchanged. Flushes, does not commit.
     """
     settings = await get_or_create_po_settings(db, org_id)
     if not isinstance(approval_threshold, _Unset):

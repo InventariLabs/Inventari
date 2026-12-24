@@ -1,12 +1,7 @@
 """Workflow operations for Purchase Orders: confirm, cancel, receipt creation.
 
-Split out from the original service for the 400-line quality gate; this
-half has since grown past it again, and the gate has the file on its list
-rather than in its rules.
-
-Workflow operations write their events to the outbox in the caller's
-transaction; the relay publishes them once it commits, so listeners only see
-committed state.
+Events are written to the outbox in the caller's transaction, so listeners only
+see committed state.
 """
 
 from datetime import UTC, datetime
@@ -41,10 +36,7 @@ from . import _notification_labels as _labels
 from ._journal import journal_order_act, not_delivered_state
 from ._service_crud import get_purchase_order
 
-# Re-export: ``recalculate_po_quantities`` was moved to
-# ``_service_po_completion`` to keep this file under the 400 LOC limit, but
-# ``module.py`` imports it from here — keep the re-export so callers don't
-# need to know about the move.
+# Re-export.
 from ._service_po_completion import recalculate_po_quantities  # noqa: F401
 from ._service_settings import get_po_settings
 from .events import PurchaseOrderEvent
@@ -56,16 +48,14 @@ logger = get_logger(__name__)
 # canonical supplier role set lives in Core (app/schemas/partner.py).
 _SUPPLIER_PARTNER_TYPES = SUPPLIER_ROLE_TYPES
 
-# Receipt statuses that block PO cancellation (active, not terminal). A receipt
-# in any of these states has reserved PO-line capacity and must be resolved first.
+# Active receipts reserve order-line capacity; they block cancel and close.
 _OPEN_RECEIPT_STATUSES = frozenset({'DRAFT', 'PENDING_APPROVAL', 'CONFIRMED'})
 
 
 class POHasOpenReceiptsError(ValueError):
-    """Raised when cancelling a PO that still has active (non-terminal) receipts.
+    """Cancel or close refused because of open receipts.
 
-    Distinct from a plain ``ValueError`` so the router can map it to HTTP 409
-    (state conflict) instead of the default 400 validation error.
+    Its own class so the router answers 409, not the 400 of a ``ValueError``.
     """
 
     def __init__(self, message: str, receipt_numbers: list[str]) -> None:
@@ -77,11 +67,8 @@ def _po_line_remaining(
     po_line: PurchaseOrderLine,
     pending: dict[UUID, Decimal],
 ) -> Decimal:
-    """Return how much can still be received on a PO line.
-
-    Subtracts already-received (COMPLETED receipts, via ``quantity_received``)
-    and quantities reserved by active receipts (DRAFT/PENDING_APPROVAL/CONFIRMED).
-    """
+    """What can still be received: ordered, less received and less what open
+    receipts reserve."""
     received = po_line.quantity_received or Decimal('0')
     reserved = pending.get(po_line.id, Decimal('0'))
     return po_line.quantity_ordered - received - reserved
@@ -90,20 +77,10 @@ def _po_line_remaining(
 def po_net_total(po: PurchaseOrder) -> Decimal | None:
     """Net total of the order's lines, or ``None`` where it cannot be known.
 
-    ``unit_price`` is nullable, and a line with no price counts as unknown,
-    not zero, so an order whose worth nobody has written down is not waved
-    through under every threshold. Zero and unknown are not the same answer: a
-    price of 0.00 is a price, and a missing one is a total that cannot be
-    compared with anything. The warehouse module keeps the same distinction
-    for its own threshold.
-
-    The one figure both readers of an order's worth work from: the approval
-    threshold compares against it, and the approvals-queue card
-    (``PurchaseOrderTargetSummaryDTO.total_value``) shows it. A second
-    computation of "what is this order worth" is how the card came to show a
-    partial sum about an order the rule refused to call below the limit.
-    Each line's net is rounded as the order states it, so the limit and the
-    card compare the same figure.
+    A line with no price is unknown, not zero (0.00 is a price), so an unpriced
+    order is not waved through under every threshold. The approval rule and the
+    approvals-queue card (``total_value``) both use this, so they agree; each
+    line's net is rounded as the order states it.
     """
     total: Decimal = Decimal('0')
     for line in po.lines:
@@ -123,29 +100,14 @@ async def _is_approval_required(
 ) -> bool:
     """Decide whether this PO must go through approval before confirmation.
 
-    The workflow names whose orders it holds, and that is asked first: an
-    order confirmed by somebody it does not name needs no approval, whatever
-    the settings ask of everybody else's. Inside the scope the settings
-    decide, as below.
+    A requester the workflow does not name needs no approval, whatever the
+    settings say. The threshold is in the organization's currency and there is
+    no FX, so another currency always goes to approval (fail closed), as does a
+    total nobody can state.
 
-    The threshold is denominated in the organization's currency and the
-    system has no FX conversion. A PO in any other currency is always routed
-    to approval instead of comparing numbers across currencies — a silent
-    1:1 comparison would let uncontrolled spend through (same fail-closed
-    logic as the missing-workflow gate in ``confirm_purchase_order``).
-
-    A stored 0.00 is a threshold like any other — every order with a net
-    total above it goes to approval, which at a zero threshold means every
-    positively priced order; the comparison is ``>``, matching the screen's
-    "above this net total", so a non-positive net total (an order priced at
-    or below zero — a state the API should not produce) passes without
-    approval rather than being silently swallowed. The column is read with
-    ``is not None``, never with truthiness: ``Decimal('0.00')`` is falsy,
-    and a truthiness read turned the zero threshold into the same thing as
-    no threshold while the settings screen kept promising that orders above
-    zero are controlled.
-    The warehouse module reads its own threshold the same way
-    (``approval_service.is_approval_required``).
+    A 0.00 threshold is a threshold: test ``is not None``, never truthiness.
+    The comparison is ``>`` ("above this net total"), so a non-positive total
+    passes. The warehouse threshold reads the same way.
     """
     if settings is None:
         return False
@@ -162,8 +124,7 @@ async def _is_approval_required(
     if po_currency != org_currency:
         return True
     total = po_net_total(po)
-    # A total nobody can state is not a total below the limit. The way out
-    # is the same in both directions: price the lines, or get the approval.
+    # An unknown total is not below the limit.
     if total is None:
         return True
     return total > threshold
@@ -172,17 +133,13 @@ async def _is_approval_required(
 async def confirm_approval_requirement(
     db: AsyncSession, org_id: UUID, po: PurchaseOrder, requester_id: UUID
 ) -> PurchaseOrderApprovalRequirement:
-    """What confirming this order would do, and asking for approval, before the click.
+    """What confirming or asking for approval would do, shown before the click.
 
-    The rule is the one ``confirm_purchase_order`` obeys and the verdict the
-    parked request would carry, so the dialog can neither promise a queue the
-    request will never reach nor warn of one the order will not enter. The
-    verdict does not wait for the rule: Request approval parks an order the
-    rule would let through, and its dialog reads the same answer. So does an
-    order parked with nothing pending on it (its request was withdrawn): asking
-    again lands on the same stages, and that dialog owes the same warning. It
-    is not confirmed from there, so no rule is asked. Any other order has
-    nothing left to ask about.
+    Uses the rule ``confirm_purchase_order`` obeys and the verdict the parked
+    request would carry. A DRAFT gets the verdict even when the rule lets it
+    through, since Request approval parks it anyway. So does a
+    PENDING_APPROVAL order with no active request (withdrawn), with no rule
+    asked, as it is not confirmed from there. Other orders have nothing to ask.
     """
     required = False
     if po.status == 'DRAFT':
@@ -210,14 +167,9 @@ async def confirm_approval_requirement(
 async def _refuse_unusable_supplier(
     db: AsyncSession, org_id: UUID, po: PurchaseOrder
 ) -> Any:
-    """The supplier control every road to CONFIRMED performs.
+    """The supplier control every road to CONFIRMED performs, approval included.
 
-    Returns the partner row the caller may name further on (the audit
-    snapshot names the supplier as the create entry names them).
-
-    The supplier is required wherever the order can still be filled in. The
-    approval road runs this control too, so an order with a missing, inactive
-    or non-supplier partner cannot reach Confirmed.
+    Returns the partner, for the audit snapshot to name.
     """
     if not po.partner_id:
         raise ServiceRejectionError('po_supplier_required')
@@ -240,11 +192,7 @@ async def _confirm_po_after_approval(
     po: PurchaseOrder,
     user_id: UUID,
 ) -> None:
-    """Flip PENDING_APPROVAL → CONFIRMED after approval is granted.
-
-    The approving user is recorded as ``confirmed_by`` (informative:
-    they are the one who released the PO).
-    """
+    """Flip PENDING_APPROVAL → CONFIRMED; the approver is ``confirmed_by``."""
     if po.status == 'PENDING_APPROVAL':
         await _refuse_unusable_supplier(db, po.organization_id, po)
         po.status = 'CONFIRMED'
@@ -270,13 +218,8 @@ async def confirm_purchase_order(
 
     partner = await _refuse_unusable_supplier(db, org_id, po)
 
-    # Approval gate: per-org settings decide whether this PO must be
-    # parked in PENDING_APPROVAL before it can become CONFIRMED. With no
-    # workflow for target_type "purchase_order" the request would have
-    # nowhere to go. Confirming anyway would turn the whole setting into an
-    # ornament: the manager who switched it on would believe purchases were
-    # controlled while every PO sailed through. Refusing names the missing
-    # piece instead.
+    # Without a workflow an approval request has nowhere to go. Refuse, naming
+    # the missing piece: confirming anyway would make the setting an ornament.
     settings = await get_po_settings(db, org_id)
     approval_required = await _is_approval_required(
         db, org_id, settings, po, requester_id=user_id
@@ -345,8 +288,7 @@ async def confirm_purchase_order(
             'number': po.number,
             'new_status': po.status,
             'partner_id': str(po.partner_id) if po.partner_id else None,
-            # The supplier, named as the create entry names them — the row was
-            # read above to check it is an active supplier.
+            # Named as in the create entry.
             'partner_name': partner.name if partner else None,
         },
     )
@@ -388,9 +330,8 @@ async def cancel_purchase_order(
         if has_received:
             raise ServiceRejectionError('po_cancel_received_quantities')
 
-        # Block cancel when any active (non-terminal) receipt still references
-        # this PO, DRAFT and CONFIRMED alike: a CONFIRMED receipt left open would
-        # let the PO cancel and later "resurrect" quantity_received on it.
+        # A receipt left open, DRAFT or CONFIRMED, would let the order cancel
+        # and later revive its quantity_received.
         linked_receipts = await list_linked_receipts(db, po.id, org_id)
         open_receipts = [
             r
@@ -416,8 +357,7 @@ async def cancel_purchase_order(
     po.cancelled_by = user_id
     po.cancelled_at = datetime.now(UTC)
 
-    # Best-effort cancel of any active approval request so the queue
-    # does not show a PENDING/IN_PROGRESS request for a CANCELLED PO.
+    # Best effort: a cancelled order should leave no active approval request.
     try:
         # A savepoint, so that a database error undoes the cleanup alone and
         # leaves the transaction the cancel commits in usable.
@@ -464,11 +404,9 @@ async def close_purchase_order(
 ) -> PurchaseOrder:
     """Close a confirmed order with what arrived; the rest will not come.
 
-    Posted receipts stay, and the order stops expecting its outstanding
-    quantities, so they leave the deliveries to do and what is on its way.
-    Refused while receipts are still open, as a cancel is, and for any order
-    that is not confirmed. The journal records who closed it and each line's
-    quantity that will not arrive.
+    Posted receipts stay and outstanding quantities stop being expected.
+    Refused while receipts are open. The journal records each line's quantity
+    that will not arrive.
     """
     po = await get_purchase_order(db, org_id, po_id, for_update=True)
     if not po:
@@ -512,8 +450,7 @@ async def close_purchase_order(
         act={'not_delivered': not_delivered} if not_delivered else None,
     )
 
-    # Listeners that follow what an order still owes hear an ending, as they
-    # do when an order is cancelled.
+    # An ending, as a cancel is: listeners that follow what is owed must hear it.
     payload_obj = PurchaseOrderCancelledPayload(
         po_id=str(po.id),
         po_number=po.number,
@@ -534,14 +471,10 @@ async def _name_products_of_typed_lines(
 ) -> None:
     """Give each order line typed by hand the product its receiver named.
 
-    A receipt takes only products into stock, and the receipt built from an
-    order commits as it is created. An order line typed by hand is the buyer
-    naming what they ordered; which product on the list that is — or whether
-    it is a new one, with which unit — is for whoever receives it to say,
-    not for the receipt to guess from the name. Their answer stays on the
-    order line, so the rest of it arrives without asking again; a line with
-    no answer, or one naming another organization's product, is refused by
-    its number and name before anything is written.
+    A receipt takes only products into stock, and which product a typed line
+    is (or a new one, with which unit) is for the receiver to say, not to be
+    guessed from the name. The answer stays on the order line. A line without
+    a valid one is refused, by number and name, before anything is written.
     """
     unnamed: list[PurchaseOrderLine] = []
     for po_line in po_lines:
@@ -590,18 +523,16 @@ async def create_receipt_from_po(
 
     po_lines_map = {str(po_line.id): po_line for po_line in po.lines}
 
-    # count quantities already reserved by active (non-terminal)
-    # receipts so two receipts created before the first completes cannot
-    # over-receive. quantity_received only reflects COMPLETED receipts.
+    # Open receipts count as taken, so two of them cannot over-receive:
+    # quantity_received only reflects COMPLETED ones.
     pending = await warehouse_api.get_pending_receipt_quantities_async(
         db, org_id, [po_line.id for po_line in po.lines]
     )
 
     chosen: dict[str, UUID] = {}
     if lines is not None:
-        # aggregate duplicate po_line_id entries in a single request
-        # so their quantities are summed before validation (otherwise each
-        # entry would be validated independently against the same remaining).
+        # Sum duplicate po_line_id entries, or each would be checked against
+        # the same remaining.
         aggregated: dict[str, Decimal] = {}
         for line_data in lines:
             po_line_id_str = str(line_data['po_line_id'])
@@ -660,8 +591,8 @@ async def create_receipt_from_po(
             )
         )
 
-    # The PO number prints in the receipt's own reference row, in the
-    # document's language; only the PO's own notes travel with it.
+    # The PO number has its own reference row in the receipt, so only the
+    # order's notes travel.
     po_notes = po.notes or ''
 
     doc = await warehouse_api.create_receipt_from_po_async(
@@ -677,9 +608,8 @@ async def create_receipt_from_po(
         currency=po.currency,
     )
 
-    # quantity_received is NOT incremented here — it is recalculated
-    # when the receipt document is COMPLETED (via DOCUMENT_COMPLETED event).
-    # The PO transitions to COMPLETED in recalculate_po_quantities.
+    # quantity_received is not incremented here: it is recalculated when the
+    # receipt completes (DOCUMENT_COMPLETED).
 
     # the event rides this transaction through the outbox
     payload_obj = ReceiptCreatedFromPOPayload(
@@ -716,9 +646,8 @@ async def list_linked_receipts(
 ) -> list[LinkedReceiptSchema]:
     """Every document with a line taken from this order, newest first.
 
-    Each says whether it holds goods the order still owes
-    (``holds_owed_goods``): a receipt with a line that still expects goods
-    on an order line not yet received in full.
+    ``holds_owed_goods``: a receipt still expecting goods on an order line not
+    yet received in full.
     """
     result = await db.execute(
         select(

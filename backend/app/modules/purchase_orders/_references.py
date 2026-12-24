@@ -1,9 +1,9 @@
 """The ids a request body may put on this module's rows.
 
-The scoped session does not look at a foreign key a client writes, and what
-is stored there is read back with the row's name. Core's reads answer for the
-organization's own rows and the shared ones (built-in units, products of no
-organization); another organization's id is refused as an unknown one is.
+The scoped session does not check a client-written foreign key, and a stored
+one is read back with the row's name. Organization-owned and shared rows
+(built-in units, products of no organization) pass; another organization's id
+is refused like an unknown one.
 """
 
 from __future__ import annotations

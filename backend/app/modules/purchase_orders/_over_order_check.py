@@ -1,23 +1,16 @@
 """A receipt naming an order line cannot take it past what was ordered.
 
-The guard runs for every receipt, whichever endpoint posts it.
-``source_po_line_id`` is a field the client fills in, so a receipt posted
-straight to the documents endpoint, naming any order line and any quantity,
-must not go round it. Without the guard the order would hold
-``quantity_received`` above ``quantity_ordered`` and complete itself on that
-figure.
+``source_po_line_id`` is client-supplied and any receipt endpoint can set it,
+so the rule is a warehouse pre-post check, asked when a document is confirmed
+and when it is completed, whichever endpoint posts it. Without it the order
+would complete itself on ``quantity_received`` above ``quantity_ordered``.
 
-So the rule is asked of the document, at the two moments its numbers become
-real — when it is confirmed and when it is completed — whichever door it
-came in by. It is this module's: the warehouse asks every module's pre-post
-check, and ours answers for the orders. What was ordered is ours; the
-document figures, the tolerance and the permission are the warehouse's, asked
-through ``warehouse_api``. With this module off, nobody asks and a receipt
-that names an order line is a receipt like any other.
+The ordered figures are this module's; the other documents' figures, the
+tolerance and the permission come from ``warehouse_api``. With this module
+off, nobody asks and such a receipt is like any other.
 
-Every figure is compared in the product's stock unit. The order may say
-10000 g and the receipt 20 kg; compared as written, twenty is less than ten
-thousand and twice the order walked in.
+Every figure is compared in the product's stock unit: as written, a 20 kg
+receipt would look smaller than a 10000 g order.
 """
 
 from __future__ import annotations
@@ -42,11 +35,9 @@ async def refuse_receipt_past_order_async(
 ) -> None:
     """The pre-post check: refuse a document that overdraws an order line.
 
-    *stage* picks which of the document's own figures counts: what it expects
-    to bring while it is being confirmed, what it actually brought once it is
-    being completed. Past what is left on the order line the over-receipt
-    tolerance applies; past it the document needs the person carrying it out
-    to hold ``warehouse:receive_over_tolerance``.
+    ``document.stage`` picks the figure: expected quantity at confirmation,
+    done quantity at completion. A surplus over what is left on the line needs,
+    past the over-receipt tolerance, ``warehouse:receive_over_tolerance``.
     """
     executed = document.stage == 'post'
     mine: dict[UUID, Decimal] = {}
@@ -70,8 +61,7 @@ async def refuse_receipt_past_order_async(
         return
 
     order_line_ids = list(mine)
-    # An order line this organization does not have is one there is nothing
-    # to check against.
+    # An order line this organization does not have has nothing to check.
     ordered = await purchase_orders_api.get_ordered_quantities_async(
         db, org_id, order_line_ids
     )
@@ -82,9 +72,8 @@ async def refuse_receipt_past_order_async(
     )
     labels = await purchase_orders_api.get_line_labels_async(db, org_id, order_line_ids)
 
-    # Every surplus is gathered before anything is refused: a holder's yes
-    # lifts the tolerance for the whole receipt, so the question has to
-    # name each surplus that yes will let in, not only the first one met.
+    # Gather every surplus before refusing: a holder's yes lifts the tolerance
+    # for the whole receipt, so the question must name each one.
     refusals: list[str] = []
     questions: list[str] = []
     for order_line_id, quantity in mine.items():

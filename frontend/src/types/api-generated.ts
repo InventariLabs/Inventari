@@ -6391,10 +6391,9 @@ export interface paths {
          * Post Replenishment Proposal
          * @description Carry the proposal off the reserve shelf: one INT document, posted.
          *
-         *     The proposal is re-derived from live stock — a task rendered minutes
-         *     ago is a hint, not the quantity to move. A query parameter rather
-         *     than a body, so the To do action can post an empty form when the
-         *     organization does not ask for a shelf scan.
+         *     The proposal is re-derived from live stock, so it may differ from what a
+         *     task showed. ``scanned_code`` is a query parameter so the To do action
+         *     can post an empty form when no shelf scan is required.
          */
         post: operations["post_replenishment_proposal_api_v1_purchase_orders_replenishment_proposals__rule_id__move_post"];
         delete?: never;
@@ -6467,11 +6466,9 @@ export interface paths {
         put?: never;
         /**
          * Preview Template
-         * @description What this layout prints, on an order made up for the purpose.
+         * @description What this layout prints, on a made-up order.
          *
-         *     The same render the PDF goes through, on the context ``build_po_context``
-         *     builds, so the preview cannot describe a document the printer would not
-         *     produce.
+         *     Rendered the same way as the PDF, so the preview matches the print.
          */
         post: operations["preview_template_api_v1_purchase_orders_templates_preview_post"];
         delete?: never;
@@ -6529,9 +6526,8 @@ export interface paths {
          * Refresh Builtin Copy
          * @description Copy the current built-in next to an organization's older copy.
          *
-         *     Alongside, not over: whatever the organization has edited into its own
-         *     template stays, the new copy does not become the default, and which of
-         *     the two prints remains a decision somebody makes.
+         *     The older copy and its edits stay, and the new one does not become the
+         *     default.
          */
         post: operations["refresh_builtin_copy_api_v1_purchase_orders_templates__template_id__refresh_copy_post"];
         delete?: never;
@@ -6553,9 +6549,8 @@ export interface paths {
          * Reset Template To Built In
          * @description Put a copy back as the built-in it came from, in place.
          *
-         *     Whatever was written into the copy is gone; its name, its place among
-         *     the defaults and everything that points at it stay. A template that was
-         *     not copied from a built-in has nothing to go back to: 404.
+         *     Edits are lost; the name, default status and references stay. A template
+         *     not copied from a built-in answers 404.
          */
         post: operations["reset_template_to_built_in_api_v1_purchase_orders_templates__template_id__reset_post"];
         delete?: never;
@@ -6744,13 +6739,12 @@ export interface paths {
         };
         /**
          * Get Pending Quantities
-         * @description Return ``{po_line_id: pending_qty}`` for quantities reserved on
-         *     active (DRAFT/CONFIRMED) receipts of this PO.
+         * @description Return ``{po_line_id: pending_qty}`` reserved on this PO's open receipts.
          *
-         *     Used by the Create Receipt panel to surface an
-         *     "in transit / open receipts" indicator so the operator does not
-         *     over-receive before the first receipt completes. Quantities are
-         *     returned as strings (Decimal-safe) keyed by str(po_line_id).
+         *     Open means neither completed nor cancelled; the Create Receipt panel
+         *     shows these so nobody over-receives before the first receipt completes.
+         *     Quantities are in each order line's own unit, as strings to keep decimal
+         *     precision.
          */
         get: operations["get_pending_quantities_api_v1_purchase_orders__po_id__pending_quantities_get"];
         put?: never;
@@ -28878,9 +28872,9 @@ export interface components {
          *
          *     ``approval_required`` says whether confirming goes to approval.
          *     ``approval_solvable`` is ``False`` where a request raised now, by confirming
-         *     or by asking for approval directly, would wait at a stage nobody could
-         *     decide for them, whether or not the rules require one; the two fields after
-         *     it say why, in the approvals module's stable codes, and which stage.
+         *     or directly, would wait at a stage nobody could decide for them, required
+         *     by the rules or not. ``undecidable_reason`` (a stable code of the approvals
+         *     module) and ``undecidable_stage`` say why and where.
          */
         PurchaseOrderApprovalRequirement: {
             /** Approval Required */
@@ -28998,12 +28992,8 @@ export interface components {
          * PurchaseOrderListRowSchema
          * @description An order as the list shows it: its lines counted and summed.
          *
-         *     ``lines`` is empty unless the list was asked ``with_lines`` — the receive
-         *     screen, choosing which open order's lines to receive. The list itself
-         *     prints a count, the receipt progress per unit and the totals, summed in
-         *     the database: carried whole, the lines made a page of fifty orders
-         *     400 KB, and built only to be dropped, they stalled a page every few
-         *     requests.
+         *     ``lines`` is empty unless the list is asked ``with_lines``, which keeps a
+         *     page of orders small.
          */
         PurchaseOrderListRowSchema: {
             /**
@@ -29891,9 +29881,6 @@ export interface components {
         /**
          * ReceiptFromPOSchema
          * @description Document created from a Purchase Order.
-         *
-         *     PO-local response schema — avoids importing ``DocumentSchema``
-         *     from the warehouse module.
          */
         ReceiptFromPOSchema: {
             /**
@@ -31371,10 +31358,8 @@ export interface components {
          * ReorderRuleCreate
          * @description Create a reorder rule for one (product, location) pair.
          *
-         *     ``min_quantity`` is the threshold that makes the rule fire; ``max_quantity``
-         *     is only the level to reach once it has. ``min_quantity`` is required, and
-         *     the engine skips a rule at 0 outright, so a rule must set it above zero to
-         *     ever produce an alert.
+         *     ``min_quantity`` is the threshold that makes the rule fire, so it must be
+         *     above zero; ``max_quantity`` is the level to reach once it has.
          */
         ReorderRuleCreate: {
             /**
@@ -31545,10 +31530,8 @@ export interface components {
         };
         /**
          * ReplenishmentDraftPosCreate
-         * @description Request body for draft-PO creation from replenishment alerts.
-         *
-         *     The reorder rules whose current alerts should become draft purchase
-         *     orders — one DRAFT PO per distinct preferred supplier among them.
+         * @description Reorder rules whose current alerts should become draft purchase orders,
+         *     one per supplier and currency.
          */
         ReplenishmentDraftPosCreate: {
             /** Reorder Rule Ids */
@@ -31569,15 +31552,13 @@ export interface components {
          * ReplenishmentDraftSkipped
          * @description A requested rule that did not become a PO line, with the reason.
          *
-         *     ``reason`` is a stable machine code the UI translates:
-         *     ``not_found`` (no such rule in this org), ``not_alerting`` (stock is
-         *     at or above the minimum right now), ``covered_by_reserve`` (the
-         *     proposed internal move covers the whole shortage, so there is nothing
-         *     to buy), ``already_on_order`` (open purchase orders already expect
-         *     what reserve does not cover), ``no_supplier`` (neither the rule nor the
-         *     price list names a supplier; reported, never turned into an empty
-         *     order), ``made_here`` (the product has a recipe: it is produced, not
-         *     bought).
+         *     ``reason`` is a stable code the UI translates: ``not_found`` (not in this
+         *     organization), ``not_alerting`` (stock is not short now),
+         *     ``covered_by_reserve`` (the proposed internal move covers the whole
+         *     shortage, so there is nothing to buy), ``already_on_order`` (open orders
+         *     cover what reserve does not), ``no_supplier`` (neither rule nor price list
+         *     names one; reported, never turned into an empty order), ``made_here`` (it
+         *     has a recipe, so it is produced).
          */
         ReplenishmentDraftSkipped: {
             /**

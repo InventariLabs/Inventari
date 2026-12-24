@@ -69,10 +69,10 @@ def _parse_quantity(raw: Any, column: str, sheet: SheetColumns) -> Decimal:
 def _optional_decimal(
     raw: Any, column: str, sheet: SheetColumns, *, money: bool = False
 ) -> Decimal | None:
-    """Money and tax are optional: a blank cell is no price.
+    """Money and tax are optional: a blank cell is no value.
 
-    A cell that holds something else than a number refuses the row and names
-    the cell; it does not import as a line with no price.
+    Any other non-number refuses the row and names the cell, rather than
+    importing the line without it.
     """
     if cell_text(raw) is None:
         return None
