@@ -83,8 +83,9 @@ interface Props {
     /** Why the count is short, when the card asked. */
     answer?: GapAnswer,
   ) => Promise<void>;
-  /** Close every line not yet confirmed with what arrived of it. */
-  onFinishWithoutRest: () => void;
+  /** Close every line not yet confirmed with what arrived of it, but those
+   *  in `keepOpen`: their cards hold a count that is not saved yet. */
+  onFinishWithoutRest: (keepOpen: ReadonlySet<string>) => void;
   /** Part of the count on the card is damaged or on hold: the sheet that
    *  records which part, and why, opens with the count already set. */
   onReportHeld: (
@@ -200,6 +201,33 @@ function shownCount(
   return line.expected_is_count && line.status === "pending"
     ? Math.max(line.expected_quantity, line.received_quantity)
     : line.received_quantity;
+}
+
+/** What "the rest did not come" may close. It books what is saved of a line,
+ *  so a line whose card shows another count stays open for the worker to
+ *  confirm. Before the receipt exists nothing is saved, and closing would
+ *  put the whole delivery away: not offered while a card holds a count. */
+function restOfDelivery(
+  open: WmsReceiveLine[],
+  counts: Record<string, number>,
+  receiptMade: boolean,
+) {
+  const unsaved = new Set(
+    open
+      .filter((ln) => shownCount(ln, counts) !== ln.received_quantity)
+      .map((ln) => ln.id),
+  );
+  // "The rest" is said of goods somebody was waiting for. A line with no
+  // order behind it, carrying only a count the sheet typed, was never owed:
+  // its stepper goes to zero instead.
+  const awaited = open.some(
+    (ln) => !unsaved.has(ln.id) && (ln.from_order || !ln.expected_is_count),
+  );
+  return {
+    unsaved,
+    closing: open.length - unsaved.size,
+    offered: awaited && (receiptMade || unsaved.size === 0),
+  };
 }
 
 /** A saved scan is the server's total: a count typed before it is dropped.
@@ -1115,12 +1143,7 @@ export default function WmsReceivingPhone({
       Number(ln.held_quantity) > 0,
   );
   const done = lines.length - open.length;
-  // "The rest did not come" is said of goods somebody was waiting for. A
-  // line with no order behind it, carrying only a count the sheet typed,
-  // was never owed: its stepper goes to zero instead.
-  const somethingAwaited = open.some(
-    (ln) => ln.from_order || !ln.expected_is_count,
-  );
+  const rest = restOfDelivery(open, counts, documentId !== undefined);
   const percent = lines.length ? Math.round((done / lines.length) * 100) : 0;
   const quantity = line ? shownCount(line, counts) : 0;
   const isLast = open.length === 1;
@@ -1309,7 +1332,7 @@ export default function WmsReceivingPhone({
           setElsewhereFor(open ? (line?.id ?? null) : null)
         }
         onTargetChange={(ln, target) => void onTargetChange(ln, target)}
-        somethingAwaited={somethingAwaited}
+        somethingAwaited={rest.offered}
         onRest={() => setAskRest(true)}
         heldLines={heldLines}
         reason={reason}
@@ -1339,12 +1362,18 @@ export default function WmsReceivingPhone({
       <ConfirmDialog
         open={askRest}
         title={t("receiving.phone.restTitle")}
-        message={t("receiving.phone.restMessage", { count: open.length })}
+        message={[
+          t("receiving.phone.restMessage", { count: rest.closing }),
+          rest.unsaved.size > 0 &&
+            t("receiving.phone.restKept", { count: rest.unsaved.size }),
+        ]
+          .filter(Boolean)
+          .join(" ")}
         confirmLabel={t("receiving.phone.restConfirm")}
         cancelLabel={t("receiving.phone.restKeep")}
         onConfirm={() => {
           setAskRest(false);
-          onFinishWithoutRest();
+          onFinishWithoutRest(rest.unsaved);
         }}
         onCancel={() => setAskRest(false)}
       />

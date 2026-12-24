@@ -712,6 +712,24 @@ describe("WmsReceivingPending", () => {
     },
   );
 
+  it("does not offer to finish without the rest while a card holds a count", async () => {
+    const ordered = draft({
+      key: "ordered",
+      name: "Flour",
+      sourcePoLineId: "po-line-1",
+    });
+    const view = renderPending([ordered]);
+    await screen.findByRole("region", { name: "Flour" });
+    const finish = { name: /The rest did not come/ };
+    expect(screen.getByRole("button", finish)).toBeInTheDocument();
+    view.unmount();
+
+    // Beside goods counted on the sheet, closing would put those away too.
+    renderPending([ordered, draft()]);
+    await screen.findByRole("region", { name: "Flour" });
+    expect(screen.queryByRole("button", finish)).toBeNull();
+  });
+
   it("starts a line an order stands behind at zero", async () => {
     renderPending([draft({ sourcePoLineId: "po-line-1" })]);
     const card = await screen.findByRole("region", { name: "Rice" });

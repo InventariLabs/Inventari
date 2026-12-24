@@ -844,6 +844,99 @@ describe("WmsReceivingView on a phone", () => {
     });
   });
 
+  describe("finishing without the rest beside a card with an unsaved count", () => {
+    const extra = () =>
+      line("sugar", "Sugar", {
+        expected_quantity: 5,
+        from_order: false,
+        expected_is_count: true,
+      });
+    const serve = (lines: WmsReceiveLine[]) => {
+      const posted: Array<[unknown, unknown]> = [];
+      let cancelled = false;
+      serveDocument();
+      server.use(
+        http.post(`${BASE}/start`, () => HttpResponse.json(session(lines))),
+        http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+          const asked = (await request.json()) as WmsReceiveScanResult;
+          posted.push([asked.line_id, asked.received_quantity]);
+          return HttpResponse.json({
+            status: "short_receive_confirmed",
+            session_complete: false,
+          });
+        }),
+        http.get(`${BASE}/session-1`, () =>
+          HttpResponse.json(
+            session(
+              lines.map((ln) =>
+                posted.some(([id]) => id === ln.id)
+                  ? { ...ln, status: "short" }
+                  : ln,
+              ),
+            ),
+          ),
+        ),
+        http.post(`${BASE}/session-1/cancel`, () => {
+          cancelled = true;
+          return HttpResponse.json({ status: "cancelled" });
+        }),
+      );
+      return { posted, cancelled: () => cancelled };
+    };
+    const finishRest = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(
+        screen.getByRole("button", { name: "The rest did not come — finish" }),
+      );
+      const ask = await screen.findByRole("alertdialog");
+      expect(ask).toHaveTextContent(
+        "1 line is not confirmed. What was scanned of it is received; the rest stays expected on the order. 1 line with a count not confirmed yet stays open for you to confirm.",
+      );
+      await user.click(
+        within(ask).getByRole("button", { name: "Finish receiving" }),
+      );
+    };
+
+    it("leaves goods counted on the sheet open, and puts nothing away", async () => {
+      const asked = serve([line("plums", "Damson Plums"), extra()]);
+      const onClose = vi.fn();
+      const user = userEvent.setup();
+      render(<WmsReceivingView documentId={DOC} onClose={onClose} />);
+      await screen.findByRole("region", { name: "Damson Plums" });
+
+      await finishRest(user);
+
+      const card = await screen.findByRole("region", { name: "Sugar" });
+      expect(within(card).getByRole("spinbutton")).toHaveValue(5);
+      expect(asked.posted).toEqual([["plums", 0]]);
+      expect(asked.cancelled()).toBe(false);
+      expect(onClose).not.toHaveBeenCalled();
+      // Nothing is left that was waited for.
+      expect(
+        screen.queryByRole("button", { name: /The rest did not come/ }),
+      ).toBeNull();
+    });
+
+    it("leaves an ordered line open while its count is only on the card", async () => {
+      const asked = serve([
+        line("plums", "Damson Plums"),
+        line("gouda", "Gouda Cheese"),
+      ]);
+      const user = userEvent.setup();
+      render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+      const card = await screen.findByRole("region", { name: "Damson Plums" });
+      await user.click(within(card).getByRole("button", { name: "Increase" }));
+
+      await finishRest(user);
+
+      await waitFor(() => expect(asked.posted).toEqual([["gouda", 0]]));
+      expect(
+        within(screen.getByRole("region", { name: "Damson Plums" })).getByRole(
+          "spinbutton",
+        ),
+      ).toHaveValue(1);
+    });
+  });
+
   it("brings back a count typed and not confirmed after Back and resume", async () => {
     serveDocument();
     server.use(http.post(`${BASE}/start`, () => HttpResponse.json(reopened())));

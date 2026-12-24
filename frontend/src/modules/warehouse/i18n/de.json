@@ -1459,6 +1459,8 @@
       "restTitle": "Ohne den Rest abschließen?",
       "restMessage_one": "1 Position ist nicht bestätigt. Was davon gescannt wurde, wird eingebucht; der Rest bleibt in der Bestellung erwartet.",
       "restMessage_other": "{{count}} Positionen sind nicht bestätigt. Was davon gescannt wurde, wird eingebucht; der Rest bleibt in der Bestellung erwartet.",
+      "restKept_one": "1 Position mit noch nicht bestätigter Menge bleibt zum Bestätigen offen.",
+      "restKept_other": "{{count}} Positionen mit noch nicht bestätigter Menge bleiben zum Bestätigen offen.",
       "restConfirm": "Eingang abschließen",
       "restKeep": "Weiter annehmen",
       "allCounted": "Alle Positionen sind gezählt.",
