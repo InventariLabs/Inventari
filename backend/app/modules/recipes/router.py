@@ -47,8 +47,8 @@ from .unit_conversion_service import (
     update_conversion,
 )
 
-# The pair guards every write. `recipes:consume` alone covers only cooking, so without
-# it a read-only account could not cook a recipe but could delete one.
+# The read/write pair guards every write. With the module gate alone a read-only account
+# could delete a recipe, yet not cook one, which `recipes:consume` guards.
 router = APIRouter(
     dependencies=[
         Depends(require_module('recipes')),

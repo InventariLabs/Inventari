@@ -54,8 +54,8 @@ class IngredientAvailability(BaseModel):
     available_quantity: float | None = None
     available_uom: str | None = None
     #: What the shelf lacks, in the recipe's own unit: the whole requirement when
-    #: 'missing', the difference when 'insufficient', else null. The shopping list
-    #: buys this same number.
+    #: 'missing', the difference when 'insufficient', else null. The UI's "missing"
+    #: sentence names this number and the shopping list buys it, so they agree.
     short_quantity: float | None = None
     # Whether the ingredient points at a product template, whatever its stock or its
     # match by name. Offer to link the ingredient on this field alone.
@@ -139,8 +139,9 @@ class PickingStartResponse(BaseModel):
     picking_session_id: UUID
     recipe_name: str
     servings: int
-    # The multiplier the session was started with. None means one started by servings,
-    # whose multiplier follows from ``servings``.
+    # The multiplier the session was started with, so that a restart re-derives the
+    # same sheet. None means one started by servings, whose multiplier follows from
+    # ``servings``.
     scale: Decimal | None = None
     items_to_pick: list[PickingItemSchema]
     # True when this session was already open. Starting never cancels an unfinished

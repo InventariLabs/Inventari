@@ -1,7 +1,8 @@
 """URL import of a recipe: scrape, translate, parse ingredients, match products.
 
 ``_parse_import_url`` returns the recipe to save, ``_preview_import_url`` the review
-data.
+data. The two must share the same scraping, translation and parsing stages, so a
+change to one of those belongs in both.
 """
 
 import re

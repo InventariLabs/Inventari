@@ -78,7 +78,8 @@ async def collect_shopping_items(
     alike, and the list would ask for 50 g where 250 g are short.
 
     Goods asked in two units of one measure (200 g and 0.3 kg) form one line, in the
-    unit of the first recipe that asked.
+    unit of the first recipe that asked. Each need and each shelf reading is converted
+    into it, so the shelf is netted once against 500 g and not once per unit.
 
     A line the shelf covers stays, with a zero shortfall: a list already carrying
     other recipes' need for the goods may still be short. Left out are lines marked
@@ -346,6 +347,9 @@ async def _put_on_list(
 
     A recipe line that records no ``needs`` names its recipes only: they count as
     covered, and its quantity stands for their need.
+
+    The lines may be in other units of the goods' measure: every quantity they carry
+    is converted into *wanted*'s unit before it is weighed.
     """
 
     def restated(qty: Decimal, line: ShoppingListItemDTO) -> Decimal:
@@ -467,8 +471,8 @@ async def add_recipes_to_shopping_list(
         )
         list_id = shopping_list.id
 
-    # Rounding reads each unit's step. One query for the whole list, whatever the
-    # number of merged lines.
+    # Rounding reads each unit's step, so the units are resolved before any line is
+    # rounded: in one query, whatever the number of merged lines.
     uoms_by_id = {
         uom.id: uom for uom in await core_api.uoms.list_for_org_async(db, org_id)
     }

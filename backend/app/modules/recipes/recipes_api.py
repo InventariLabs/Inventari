@@ -29,7 +29,8 @@ from .template_matcher import match_identical_names_async
 class RecipeSnapshotIngredient:
     """One culinary ingredient mapped to a product (maker bridge).
 
-    ``template_id`` is ``None`` for an unlinked ingredient, which maker skips.
+    ``quantity`` is in the unit ``uom_id`` names. ``template_id`` is ``None`` for an
+    unlinked ingredient, which maker skips.
     """
 
     template_id: UUID | None
@@ -62,8 +63,8 @@ class RecipesAPI:
         """The product each name means, for a caller that turns free text into lines.
 
         A product of exactly that name, else the only product the name fits. A name
-        that fits several or none is absent. Reads only the Core catalogue, so it
-        works with this module off.
+        that fits several or none is absent, so that the caller asks its reader. Reads
+        only the Core catalogue, so it works with this module off.
         """
         same = await match_identical_names_async(db, org_id, names)
         found = {name: product.id for name, product in same.items()}

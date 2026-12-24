@@ -76,8 +76,8 @@ class RecipeIngredientCreate(RecipeIngredientBase):
     the whole ingredient list — which is what keeps picking sessions attached
     to what they actually consumed. Omit it and the ingredient is created."""
 
-    # On the write schema only: a stored negative figure must still load, and the
-    # nutrition and cost services leave it out of their totals.
+    # New writes reject negatives. The response schema loads a stored negative figure
+    # as it is, and the nutrition and cost services leave it out of their totals.
     calories_kcal_per_100g: Decimal | None = Field(default=None, ge=0)
     price: Decimal | None = Field(default=None, ge=0)
 

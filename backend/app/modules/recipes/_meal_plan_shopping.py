@@ -72,9 +72,9 @@ _LIST_NAME_LABELS: dict[str, str] = {
 }
 
 
-# For goods whose measure on the shelf cannot be compared with the recipe's: the full
-# amount is bought and the note says so. The composed fallback in `notes`; the
-# interface re-renders it in its own language from `note_data`.
+# For goods whose measure on the shelf cannot be compared with the recipe's: buying the
+# full amount and saying so beats a deficit computed across incompatible units. This is
+# the composed fallback in `notes`; the interface renders its own from `note_data`.
 _CHECK_STOCK_LABELS: dict[str, str] = {
     'en': 'Check stock: {available} in stock, recipe needs {required}',
     'pl': 'Sprawdź stan: {available} na stanie, przepis wymaga {required}',

@@ -92,9 +92,10 @@ async def takes_for_pick(
 ) -> list[tuple[ItemDTO, Decimal]]:
     """The records a pick is taken from, and how much from each, in order.
 
-    Taking 200 g out of a 2 kg bag opens that bag, so the sealed ones beside it stay
-    sealed. 1.25 bags is one whole bag and a quarter of a newly opened one; whole
-    units open nothing.
+    Taking 200 g out of a 2 kg bag opens that bag the way Use partially does, so the
+    stock records when it was opened and the sealed ones beside it stay sealed. 1.25
+    bags is one whole bag and a quarter of a newly opened one; whole units open
+    nothing.
     """
     taken = min(needed, Decimal(str(scanned_item.quantity)))
     whole = taken.to_integral_value(rounding=ROUND_FLOOR)

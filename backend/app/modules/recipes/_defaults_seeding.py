@@ -86,8 +86,9 @@ async def deduplicate_defaults(db: AsyncSession) -> int:
 
     Repairs rows stored with diacritics (``bakłażan`` beside ``baklazan``), and any
     left stale if the transliteration table shifts under a dependency upgrade. Within
-    one ``(organization_id, lang, name_normalized)`` the row that already had the
-    right key is kept.
+    one ``(organization_id, lang, name_normalized)`` the row that already has the
+    right key is kept; when all are stale, the first one read is kept and gets it.
+    Only the kept row's nutrition values survive.
 
     Returns the number of deleted rows.
     """

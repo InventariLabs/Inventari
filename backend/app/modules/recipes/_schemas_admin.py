@@ -148,6 +148,7 @@ class IngredientDefaultCreate(IngredientDefaultBase):
         return value
 
 
+# No write-side checks here: stored rows that break those rules still have to be listed.
 class IngredientDefaultSchema(IngredientDefaultBase):
     model_config = ConfigDict(from_attributes=True)
 

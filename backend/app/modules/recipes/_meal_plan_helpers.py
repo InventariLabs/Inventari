@@ -30,8 +30,9 @@ def _get_effective_servings(
 ) -> int:
     """How many servings this entry stands for.
 
-    The entry decides, then the plan, then the recipe itself; the constant is the last
-    resort.
+    The entry decides, then the plan, then the recipe itself. The constant 2 is the
+    last resort: ahead of the recipe it would make the shopping list ask for twice the
+    ingredients of a one-serving recipe, which nobody agreed to.
     """
     if entry.servings:
         return entry.servings

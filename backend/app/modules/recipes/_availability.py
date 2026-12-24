@@ -278,8 +278,9 @@ async def get_recipe_availability(
                 household_uom=ingredient_uom,
                 original_quantity=scaled_orig_qty,
                 unrounded_quantity=unrounded_reported,
-                # The rule `collect_shopping_items` skips a line by. Read from the
-                # ingredient's own link, not the matched stock, as it does.
+                # The rule by which `collect_shopping_items` skips a line: by the
+                # ingredient's product link first, by its name otherwise. Both come
+                # from the recipe row, not from the matched stock.
                 excluded=(
                     exclusions.excludes(ingredient.name, ingredient.template_id)
                     if exclusions is not None

@@ -226,9 +226,10 @@ async def _build_daily_nutrition_async(
 
     ``coverage`` is the share of the day's non-negligible ingredients that had a value
     for the least-measured nutrient, so an ingredient with calories only does not
-    vouch for the macros. A 0 for a nutrient not measured on every ingredient is
-    reported as unknown: the missing ingredient may be its only source (pasta is the
-    carbs of a spaghetti dinner).
+    vouch for the macros. It must match what the recipe page's coverage line states.
+    A 0 for a nutrient not measured on every ingredient is reported as unknown: the
+    missing ingredient may be its only source (pasta is the carbs of a spaghetti
+    dinner).
     """
     keys = ('calories_kcal', 'protein_g', 'fat_g', 'carbs_g')
     totals: dict[date, dict[str, float | None]] = {}

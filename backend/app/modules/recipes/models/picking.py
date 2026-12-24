@@ -39,7 +39,8 @@ class PickingSession(Base):
     servings: Mapped[int] = mapped_column(Integer, default=1)
     # How much of the recipe this session cooks, as a multiplier. It wins over
     # ``servings`` on every read; NULL means the multiplier is derived from
-    # ``servings``.
+    # ``servings``, so rows stored before this column stay readable without a
+    # backfill.
     scale: Mapped[Decimal | None] = mapped_column(Numeric(10, 3), nullable=True)
     status: Mapped[str] = mapped_column(
         String(20), default='active'

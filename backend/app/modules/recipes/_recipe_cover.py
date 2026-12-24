@@ -4,9 +4,10 @@ A picture on somebody else's server can change or refuse to load, and opening th
 recipe would send the reader's address there. An imported cover is therefore fetched
 once and kept, or the recipe has no cover.
 
-The bytes are re-encoded, which normalises odd files and drops EXIF (a phone
-photograph carries the place it was taken). The image is *not* cropped: the header,
-meal-plan cards and suggestion tiles each show it at their own shape.
+The bytes are re-encoded, which normalises what scrapers find (a JPEG that is really a
+PNG, a progressive file some viewers cannot decode) and drops EXIF (a phone photograph
+carries the place it was taken). The image is *not* cropped: the header, meal-plan
+cards and suggestion tiles each show it at their own shape.
 """
 
 import io

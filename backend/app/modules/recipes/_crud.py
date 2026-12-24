@@ -334,8 +334,8 @@ async def _log_recipe_deletion(
 
 
 async def delete_recipe(db: AsyncSession, recipe: Recipe, user_id: UUID) -> None:
-    # Terminating an active picking session restores its consumed stock; the CASCADE
-    # delete below only removes the record.
+    # Terminate active picking sessions first: the CASCADE delete below takes their
+    # records, and restoring the consumed stock reads them.
     active_sessions = await db.execute(
         select(PickingSession)
         .where(
@@ -425,7 +425,8 @@ async def bulk_delete_recipes(
 ) -> int:
     """Delete multiple recipes (org-scoped). Returns the number deleted.
 
-    Active picking sessions are terminated first, which restores their consumed stock.
+    Active picking sessions are terminated first: restoring their consumed stock reads
+    records that the CASCADE delete removes.
     Each recipe gets its own journal row, as in a single delete, flagged
     ``meta_data.bulk`` (docs/subsystems/AUDIT.md).
     """

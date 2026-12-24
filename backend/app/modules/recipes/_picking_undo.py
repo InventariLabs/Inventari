@@ -131,9 +131,9 @@ async def _restore_consumption(
 ) -> None:
     """Restore consumed quantity and valuation for a picked session item.
 
-    No-op when nothing was consumed. Does not reset ``session_item`` and does not
-    commit: the caller does both, and locks the stock first
-    (:func:`lock_stock_to_restore`).
+    No-op when nothing was consumed. Never mutates ``session_item``: the caller reads
+    ``quantity_consumed`` from it afterwards and resets it. Does not commit. The
+    caller locks the stock first (:func:`lock_stock_to_restore`).
     """
     for item_id, quantity in _taken_from(session_item):
         await _restore_single_item(

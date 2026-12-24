@@ -51,7 +51,8 @@ async def record_cooking_session(
         if continued is None:
             raise NotFoundException('picking_session', lang)
         # Dated by the cook, not by the shelf: picked in the morning and cooked in the
-        # evening is the evening's dinner in the meal plan.
+        # evening is the evening's dinner in the meal plan. Only ``completed_at``
+        # moves; ``created_at`` stays the start of the picking.
         continued.status = 'completed'
         continued.completed_at = finished_at
         if servings is not None:

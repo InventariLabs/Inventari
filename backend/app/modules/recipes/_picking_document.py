@@ -49,6 +49,7 @@ def _ingredient_label(
 def _picked_stock_quantity(item: PickingSessionItem) -> Decimal | None:
     """How much this ingredient took off the shelf, in the records' own unit.
 
+    Read from the ``picked_items`` breakdown that picking writes for undo;
     ``quantity_consumed`` states the same consumption in the recipe's unit. ``None``
     without a breakdown: the caller then keeps the stored rate as it is.
     """

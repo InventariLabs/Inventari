@@ -38,8 +38,8 @@ def build_text_request(
     # provider's default temperature of 1.0 lets the model alter ingredient names and
     # quantities. Recipe text is ambiguous ("szklanka" is 200 or 250 ml), hence a
     # little above vision. A recipe of 30+ ingredients takes 3-4k tokens of JSON.
-    # Reasoning tokens count towards the limit, so a reasoning model could spend it
-    # all and return empty content.
+    # Reasoning tokens count towards completion_tokens, so a reasoning model could
+    # spend all of max_tokens on them and return empty content.
     return LlmRequest(
         prompt=prompt,
         temperature=0.4,
@@ -76,6 +76,8 @@ async def call_llm_async(
         db, org_id, _RECIPES_PURPOSE
     )
     if client is None:
+        # Typed, with the purpose key as data, so the answer can say "configure it"
+        # without echoing the raw key back at the reader.
         raise LlmPurposeUnboundError(_RECIPES_PURPOSE)
 
     request = build_text_request(prompt, json_schema=json_schema)
