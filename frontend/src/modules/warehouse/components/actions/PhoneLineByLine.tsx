@@ -276,9 +276,10 @@ export function PhoneLineByLine({
   const { data: uoms } = useFlatUoms();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [query, setQuery] = useState("");
-  // The listed line whose quantity is being typed. A fraction half typed
-  // ("12.") reads as no number, so the line holds zero meanwhile; the
-  // sentence asking for a quantity waits until the field is left.
+  // The listed line whose quantity is being typed, from the first change: a
+  // refused press puts the focus in the field, and its sentence stays. A
+  // fraction half typed ("12.") reads as no number, so the line holds zero
+  // meanwhile; the sentence asking for a quantity waits until the field is left.
   const [typingLine, setTypingLine] = useState<string | null>(null);
   const candidateRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLUListElement>(null);
@@ -528,7 +529,7 @@ export function PhoneLineByLine({
                       oneRecord={!merge}
                     />
                     <div
-                      onFocus={() => setTypingLine(line._key)}
+                      onChange={() => setTypingLine(line._key)}
                       onBlur={(event) => {
                         if (!event.currentTarget.contains(event.relatedTarget))
                           setTypingLine(null);

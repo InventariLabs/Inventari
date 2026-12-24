@@ -466,6 +466,8 @@ describe("MoveGoodsPage", () => {
     await user.click(screen.getByRole("button", { name: "Move" }));
 
     expect(postMutate).not.toHaveBeenCalled();
+    // The refusal sends the focus back to the field, which still says why.
+    await waitFor(() => expect(field).toHaveFocus());
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).not.toHaveValue(12);
     expect(
