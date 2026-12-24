@@ -44,12 +44,19 @@ ConfirmationBlock = Callable[
 ]
 
 _BLOCKS: dict[str, ConfirmationBlock] = {}
+_PRINT_BLOCKS: dict[str, ConfirmationBlock] = {}
 
 
 def register_confirmation_block(module: str, provider: ConfirmationBlock) -> None:
     """Claim one module's block of the confirmation; a second claim replaces it."""
 
     _BLOCKS[module] = provider
+
+
+def register_confirmation_print_block(module: str, provider: ConfirmationBlock) -> None:
+    """As ``register_confirmation_block``, for the printed confirmation."""
+
+    _PRINT_BLOCKS[module] = provider
 
 
 _EN = {
@@ -317,9 +324,17 @@ def confirmation_changes(
 
 
 async def order_pdf(
-    db: AsyncSession, org_id: UUID, order: SalesOrder, lang: str | None = None
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    lang: str | None = None,
+    *,
+    for_customer: bool = False,
 ) -> bytes:
-    """The confirmation (an offer prints as an offer) with the lines and the gross total."""
+    """The confirmation (an offer prints as an offer) with the lines and the gross total.
+
+    *for_customer* prints the note the customer sent in place of the seller's own.
+    """
 
     lang = lang or _customer_language(order) or await _language(db, org_id)
     labels = _svc.get_labels(lang)
@@ -362,6 +377,8 @@ async def order_pdf(
         else None,
         'currency': order.currency or (org.currency if org else '') or '',
         'changes': confirmation_changes(order, lang, country),
+        'note': (order.asked or {}).get('note') if for_customer else order.note,
+        'added': await _module_blocks(db, org_id, order, lang, _PRINT_BLOCKS),
         'lines': [
             {
                 'number': line.line_number,
@@ -501,15 +518,21 @@ def _changes_html(title: str, changes: list[_Change]) -> str:
 
 
 async def _module_blocks(
-    db: AsyncSession, org_id: UUID, order: SalesOrder, lang: str
+    db: AsyncSession,
+    org_id: UUID,
+    order: SalesOrder,
+    lang: str,
+    providers: dict[str, ConfirmationBlock],
 ) -> str:
-    if order.partner_id is None:
+    """What other modules add to a confirmation; an offer and a waiting order get nothing."""
+
+    if order.partner_id is None or order.status not in {'CONFIRMED', 'CLOSED'}:
         return ''
     asked = ConfirmationOrder(
         id=order.id, number=order.number, partner_id=order.partner_id
     )
     blocks = []
-    for module, provider in _BLOCKS.items():
+    for module, provider in providers.items():
         if not await core_api.organizations.is_module_enabled_async(db, org_id, module):
             continue
         try:
@@ -551,11 +574,7 @@ async def _order_mail(
         for key, value in _EMAIL.get(lang, _EMAIL['en']).items()
     }
     changes = confirmation_changes(order, lang, org.country if org else None)
-    added = (
-        await _module_blocks(db, org_id, order, lang)
-        if order.status in {'CONFIRMED', 'CLOSED'}
-        else ''
-    )
+    added = await _module_blocks(db, org_id, order, lang, _BLOCKS)
     return {
         'to_email': to,
         'subject': text['subject'],

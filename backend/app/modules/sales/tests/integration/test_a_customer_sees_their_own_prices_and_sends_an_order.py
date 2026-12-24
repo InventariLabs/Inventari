@@ -422,6 +422,7 @@ class TestSendingAndReadingBack:
             'note',
             'reason',
             'lines',
+            'packing_lists',
         }
         assert set(answer['lines'][0]) == {
             'product_template_id',
@@ -430,6 +431,7 @@ class TestSendingAndReadingBack:
             'asked_quantity',
             'unit_price',
             'line_gross',
+            'expected_on',
         }
         assert answer['state'] == 'waiting'
         assert answer['note'] == 'Before nine, please'

@@ -2,14 +2,14 @@
 
 Not ``Authorization``: the limiter and the API-key check read a bearer value
 there as a session or a key. The token is in no address, so no access log holds
-it. Every answer is a model listing its own fields.
+it. Every answer is a model listing its own fields, or a PDF.
 """
 
 from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.module_sdk import (
@@ -86,6 +86,35 @@ async def withdraw_order(
     return PageMessage(
         message=get_error_message('order_link_withdrawn', get_current_lang())
     )
+
+
+@router_public.get('/orders/{order_id}/confirmation', response_class=Response)
+@limiter.limit('10/minute')
+async def download_confirmation(
+    order_id: UUID,
+    request: Request,
+    token: str | None = Header(None, alias=LINK_HEADER),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> Response:
+    pdf = await _visit.confirmation(db, token, order_id, get_current_lang())
+    return Response(pdf, media_type='application/pdf')
+
+
+@router_public.get(
+    '/orders/{order_id}/packing-lists/{document_id}', response_class=Response
+)
+@limiter.limit('10/minute')
+async def download_packing_list(
+    order_id: UUID,
+    document_id: UUID,
+    request: Request,
+    token: str | None = Header(None, alias=LINK_HEADER),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> Response:
+    pdf = await _visit.packing_list(
+        db, token, order_id, document_id, get_current_lang()
+    )
+    return Response(pdf, media_type='application/pdf')
 
 
 @router_public.post('/resend', response_model=PageMessage)

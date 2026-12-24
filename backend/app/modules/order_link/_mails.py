@@ -445,3 +445,16 @@ def confirmation_footer(url: str, lang: str) -> str:
         + _call_to_action(url, text['footer_button'], text)
         + _paragraph(text['footer_keep'])
     )
+
+
+def confirmation_code(url: str, lang: str) -> str:
+    """What the printed confirmation ends with: the same way, to scan."""
+
+    text = words(lang)
+    code = core_api.pdf.generate_qr_base64(url)
+    return (
+        '<div style="display: flex; align-items: center; gap: 5mm;">'
+        f'<img src="{code}" alt="" style="width: 28mm; height: 28mm;" />'
+        f'<div>{html.escape(text["footer_next"].rstrip(" :\u00a0\u202f"))}.<br />'
+        f'{html.escape(text["footer_keep"])}</div></div>'
+    )

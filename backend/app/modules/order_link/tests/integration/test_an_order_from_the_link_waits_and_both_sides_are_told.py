@@ -784,6 +784,7 @@ class TestPublicAnswersListTheirFields:
             'breaks',
             'in_stock',
             'free_quantity',
+            'available_from',
         }
         assert set(content['orders'][0]) == {
             'id',
@@ -807,6 +808,7 @@ class TestPublicAnswersListTheirFields:
             'note',
             'reason',
             'lines',
+            'packing_lists',
         }
         assert set(content['orders'][0]['lines'][0]) == {
             'product_id',
@@ -815,6 +817,7 @@ class TestPublicAnswersListTheirFields:
             'quantity',
             'asked_quantity',
             'line_gross',
+            'expected_on',
         }
         assert set(content['last_order']) == {'number', 'day', 'note', 'lines'}
         assert content['last_order']['note'] is None

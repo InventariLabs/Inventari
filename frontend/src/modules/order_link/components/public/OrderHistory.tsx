@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 
 import {
   Badge,
@@ -11,7 +11,11 @@ import {
 } from "@/module-public-sdk";
 
 import type { PageOrder } from "../../api/publicOrder";
-import { useRefusalText, useWithdrawOrder } from "../../hooks/usePublicOrder";
+import {
+  useDownload,
+  useRefusalText,
+  useWithdrawOrder,
+} from "../../hooks/usePublicOrder";
 import { formatDay, formatMoney, formatStamp } from "../../lib/format";
 
 const STATES = {
@@ -36,9 +40,9 @@ const STATE_COLOURS = {
   cancelled: "secondary",
 } as const;
 
-// Two lines on a narrow screen, one row of four columns on a wide one.
+// Two lines on a narrow screen, one row of five columns on a wide one.
 const COLUMNS =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]";
+  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_15rem]";
 
 // Only an order the seller took on was answered; one that waits, or was
 // withdrawn or refused, holds nothing to compare with what was asked.
@@ -189,6 +193,79 @@ function Payment({ order, seller }: { order: PageOrder; seller: string }) {
   );
 }
 
+/** One document of the order, saved as a file; a refusal is read under it. */
+function DocumentButton({
+  token,
+  orderId,
+  path,
+  name,
+  number,
+}: {
+  token: string;
+  orderId: string;
+  path: string;
+  name: string;
+  number: string;
+}) {
+  const download = useDownload(token, orderId);
+  const refusal = useRefusalText();
+  const label = `${name} (PDF)`;
+
+  return (
+    <div className="flex flex-col gap-1">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        leftIcon={<Download size={14} />}
+        aria-label={`${label}, ${number}`}
+        isLoading={download.isPending}
+        onClick={() =>
+          download.mutate({
+            path,
+            filename: `${name} ${number.replace(/[^\p{L}\p{N}]+/gu, "-")}.pdf`,
+          })
+        }
+      >
+        {label}
+      </Button>
+      {download.error ? (
+        <p role="alert" className="m-0 text-sm text-on-danger">
+          {refusal(download.error)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The confirmation, and a packing list for each shipment sent in packages. */
+function Documents({ token, order }: { token: string; order: PageOrder }) {
+  const { t } = useTranslation("order_link");
+  if (!CONFIRMED.includes(order.state)) return null;
+
+  return (
+    <div className="col-span-2 flex flex-wrap gap-2 py-1 lg:col-span-1 lg:col-start-5 lg:row-start-1 lg:flex-col lg:py-0">
+      <DocumentButton
+        token={token}
+        orderId={order.id}
+        path="confirmation"
+        name={t("orders.confirmation")}
+        number={order.number}
+      />
+      {order.packing_lists.map((packed) => (
+        <DocumentButton
+          key={packed.document_id}
+          token={token}
+          orderId={order.id}
+          path={`packing-lists/${packed.document_id}`}
+          name={t("orders.packingList")}
+          number={packed.number}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** The order's lines with their amounts, then its day, notes and total. */
 export function OrderLines({ order }: { order: PageOrder }) {
   const { t, i18n } = useTranslation("order_link");
@@ -207,6 +284,13 @@ export function OrderLines({ order }: { order: PageOrder }) {
             <span className="min-w-0 break-words">
               {formatQuantityLocalized(t, line.quantity, line.unit)} ×{" "}
               {line.name}
+              {line.expected_on ? (
+                <span className="block text-xs text-on-warning">
+                  {t("orders.waitingForGoods", {
+                    day: formatDay(line.expected_on, i18n.language),
+                  })}
+                </span>
+              ) : null}
             </span>
             {line.line_gross !== null ? (
               <span className="shrink-0">{money(line.line_gross)}</span>
@@ -462,6 +546,7 @@ export function OrderHistory({
                     value
                   )}
                 </span>
+                <Documents token={token} order={order} />
               </div>
               <div className="text-sm tabular-nums empty:hidden">
                 <Payment order={order} seller={seller} />

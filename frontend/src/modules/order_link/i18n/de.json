@@ -29,6 +29,7 @@
     "free": "verfügbar: {{quantity}}",
     "inStock": "sofort verfügbar",
     "onOrder": "auf Bestellung",
+    "from": "ab {{day}}",
     "short": "Nicht alles sofort. Wir bestätigen den Tag.",
     "lineSum": "{{quantity}} × {{price}} netto · {{gross}} brutto",
     "lineSumPlain": "{{quantity}} × {{price}} = {{gross}}",
@@ -140,6 +141,9 @@
     "reason": "„{{reason}}“",
     "changed": "Bei der Bestätigung geändert",
     "details": "Positionen",
+    "confirmation": "Bestätigung",
+    "packingList": "Packliste",
+    "waitingForGoods": "Wartet auf Ware: ab {{day}}",
     "columns": {
       "number": "Nummer",
       "day": "Termin",

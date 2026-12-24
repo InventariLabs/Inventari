@@ -29,6 +29,7 @@
     "free": "disponibles: {{quantity}}",
     "inStock": "disponible ahora",
     "onOrder": "por encargo",
+    "from": "desde el {{day}}",
     "short": "No todo de una vez. Confirmaremos el día.",
     "lineSum": "{{quantity}} × {{price}} neto · {{gross}} con impuestos",
     "lineSumPlain": "{{quantity}} × {{price}} = {{gross}}",
@@ -141,6 +142,9 @@
     "reason": "«{{reason}}»",
     "changed": "Cambiado al confirmar",
     "details": "Artículos",
+    "confirmation": "Confirmación",
+    "packingList": "Lista de embalaje",
+    "waitingForGoods": "A la espera de mercancía: desde el {{day}}",
     "columns": {
       "number": "Número",
       "day": "Día",

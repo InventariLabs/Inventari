@@ -81,14 +81,14 @@ async def is_on(db: AsyncSession, org_id: UUID, module: str) -> bool:
 
 
 async def _open_supply(
-    db: AsyncSession, org_id: UUID, template_id: UUID
+    db: AsyncSession, org_id: UUID, template_ids: list[UUID]
 ) -> list[tuple[str, IncomingSupplyDTO]]:
     found: list[tuple[str, IncomingSupplyDTO]] = []
     if await is_on(db, org_id, 'maker'):
-        runs = await maker_api.planned_output_by_day_async(db, org_id, [template_id])
+        runs = await maker_api.planned_output_by_day_async(db, org_id, template_ids)
         found += [('run', run) for run in runs]
     if await is_on(db, org_id, 'purchase_orders'):
-        lines = await purchase_orders_api.open_supply_async(db, org_id, [template_id])
+        lines = await purchase_orders_api.open_supply_async(db, org_id, template_ids)
         found += [('purchase', line) for line in lines]
     return found
 
@@ -124,6 +124,50 @@ async def _promised(
     return dict(rows.tuples().all())
 
 
+async def _dated_supply(
+    db: AsyncSession, org_id: UUID, template_ids: list[UUID]
+) -> list[tuple[date, str, IncomingSupplyDTO, Decimal]]:
+    """By day, the open sources a promise can be made from, with what each has free."""
+
+    found = [
+        (source.day, kind, source)
+        for kind, source in await _open_supply(db, org_id, template_ids)
+        if source.day is not None and source.expected > ZERO
+    ]
+    taken = await _promised(db, org_id, [source.source_id for _, _, source in found])
+    dated = [
+        (day, kind, source, source.expected - taken.get(source.source_id, ZERO))
+        for day, kind, source in found
+    ]
+    return sorted(
+        (row for row in dated if row[3] > ZERO),
+        key=lambda row: (row[0], row[2].number or ''),
+    )
+
+
+async def first_days(
+    db: AsyncSession, org_id: UUID, least: dict[UUID, Decimal]
+) -> dict[UUID, date]:
+    """From which day each product can be promised in at least the quantity given.
+
+    A product nothing dated covers is left out, and so is a day already past.
+    """
+
+    if not least:
+        return {}
+    today = await core_api.organizations.today_async(db, org_id)
+    coming = dict.fromkeys(least, ZERO)
+    days: dict[UUID, date] = {}
+    for day, _, source, free in await _dated_supply(db, org_id, list(least)):
+        product_id = source.product_template_id
+        if day < today or product_id in days:
+            continue
+        coming[product_id] += free
+        if coming[product_id] >= least[product_id]:
+            days[product_id] = day
+    return days
+
+
 async def supply_for(
     db: AsyncSession,
     org_id: UUID,
@@ -150,24 +194,16 @@ async def supply_for(
         any_owner=False,
         expires_from=await expires_from(db, org_id, partner_id, template_id, wanted_on),
     )
-    found = [
-        (kind, source)
-        for kind, source in await _open_supply(db, org_id, template_id)
-        if source.day is not None and source.expected > ZERO
-    ]
-    taken = await _promised(db, org_id, [source.source_id for _, source in found])
     sources = [
         SupplySourceOut(
             source_type=kind,
             source_id=source.source_id,
             group_id=source.group_id,
             number=source.number,
-            day=source.day,
-            free=source.expected - taken.get(source.source_id, ZERO),
+            day=day,
+            free=free,
         )
-        for kind, source in found
-        if source.day is not None
-        and source.expected > taken.get(source.source_id, ZERO)
+        for day, kind, source, free in await _dated_supply(db, org_id, [template_id])
     ]
     can_plan = False
     if may_plan_runs and await is_on(db, org_id, 'maker'):
@@ -180,7 +216,7 @@ async def supply_for(
     return SupplyOut(
         unit=names.get(template_id, ('', None))[1],
         available=sum((part.consumed for part in plan), ZERO),
-        sources=sorted(sources, key=lambda source: (source.day, source.number or '')),
+        sources=sources,
         can_plan_run=can_plan,
     )
 

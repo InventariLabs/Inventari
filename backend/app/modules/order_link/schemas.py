@@ -180,6 +180,8 @@ class PageProduct(BaseModel):
     in_stock: bool
     #: Only where the seller shows exact quantities.
     free_quantity: Qty | None
+    #: With nothing in stock, the first day goods on their way can cover it.
+    available_from: date | None
 
 
 class PageOrderLine(BaseModel):
@@ -190,6 +192,13 @@ class PageOrderLine(BaseModel):
     quantity: Qty
     asked_quantity: Qty | None
     line_gross: Money | None
+    #: When the goods the line still waits for are due.
+    expected_on: date | None
+
+
+class PagePackingList(BaseModel):
+    document_id: UUID
+    number: str
 
 
 class PageOrder(BaseModel):
@@ -224,6 +233,8 @@ class PageOrder(BaseModel):
     note: str | None
     reason: str | None
     lines: list[PageOrderLine]
+    #: One per shipment that left in packages.
+    packing_lists: list[PagePackingList]
 
 
 class PageLastLine(BaseModel):

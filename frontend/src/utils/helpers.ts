@@ -1,16 +1,4 @@
-/**
- * Downloads a Blob as a file by creating a temporary anchor element.
- */
-export const downloadBlob = (blob: Blob, filename: string): void => {
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.URL.revokeObjectURL(url);
-};
+export { downloadBlob } from "@/utils/downloadBlob";
 
 /**
  * How many days from today until the day this value names.

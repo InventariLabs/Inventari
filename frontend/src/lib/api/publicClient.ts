@@ -1,6 +1,8 @@
 import axios from "axios";
 import i18next from "i18next";
 
+import { readFileRefusal } from "./fileRefusal";
+
 /**
  * The HTTP client of a page without an account: no token, no refresh, no
  * redirect to the sign-in screen, and paths as the server has them
@@ -14,4 +16,9 @@ export const publicApi = axios.create({ baseURL: "/" });
 publicApi.interceptors.request.use((config) => {
   config.headers["Accept-Language"] = i18next.language || "en";
   return config;
+});
+
+publicApi.interceptors.response.use(undefined, async (error: unknown) => {
+  await readFileRefusal(error);
+  throw error;
 });

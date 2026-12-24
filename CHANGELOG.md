@@ -12,8 +12,26 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Added
+
+- The customer's page behind an Order link says from which day a product that
+  is not in stock can come: the first planned production run or open purchase
+  that nobody was promised yet. Without one it stays "on order". A confirmed
+  line that waits for goods says when they are due.
+- The customer downloads the order confirmation from their page once the order
+  is confirmed, and a packing slip for each shipment sent out in packages. A
+  note you wrote on the order stays off their copy of the confirmation.
+- The printed order confirmation carries the customer's Order link as a QR
+  code, so the paper leads back to their page. A packing slip never does,
+  because it travels with the parcel. Whoever holds the confirmation can order
+  in the customer's name. Another module adds its own block to the printout
+  with `sales_api.register_confirmation_print_block`.
+
 ### Fixed
 
+- A file you download stays available until you save the next one. It used to
+  be withdrawn right after the press, too early for a phone browser that asks
+  first, such as Safari on an iPhone.
 - A print template whose document type the module does not know no longer
   shows the stored code, such as "DEFAULT", under its name. It reads "Unknown
   document type", the editor offers it under those words, and renaming such an

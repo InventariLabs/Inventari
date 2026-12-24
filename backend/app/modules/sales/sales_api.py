@@ -17,7 +17,11 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import _customer, _workflow
-from ._documents import ConfirmationBlock, register_confirmation_block
+from ._documents import (
+    ConfirmationBlock,
+    register_confirmation_block,
+    register_confirmation_print_block,
+)
 from .schemas import (
     Asked,
     Basket,
@@ -138,6 +142,39 @@ class SalesApi:
 
         return await _customer.partner_orders(db, org_id, partner_id, limit=limit)
 
+    async def customer_confirmation_pdf_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        order_id: UUID,
+        *,
+        partner_id: UUID,
+        lang: str,
+    ) -> bytes:
+        """The confirmation of this customer's order as a PDF.
+
+        Another customer's order is answered as one that does not exist, and an
+        order the seller has not confirmed is refused.
+        """
+
+        return await _customer.confirmation_pdf(db, org_id, partner_id, order_id, lang)
+
+    async def customer_packing_list_pdf_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        order_id: UUID,
+        document_id: UUID,
+        *,
+        partner_id: UUID,
+        lang: str,
+    ) -> bytes:
+        """One of the packing lists ``partner_orders_async`` names, as a PDF."""
+
+        return await _customer.packing_list_pdf(
+            db, org_id, partner_id, order_id, document_id, lang
+        )
+
     async def last_confirmed_lines_async(
         self, db: AsyncSession, org_id: UUID, partner_id: UUID
     ) -> list[CustomerLastLine]:
@@ -173,6 +210,17 @@ class SalesApi:
         """
 
         register_confirmation_block(module, provider)
+
+    def register_confirmation_print_block(
+        self, module: str, provider: ConfirmationBlock
+    ) -> None:
+        """Add a block at the end of the printed order confirmation.
+
+        The provider and the rules are ``register_confirmation_block``'s. An offer,
+        an order not confirmed yet and the packing list never carry it.
+        """
+
+        register_confirmation_print_block(module, provider)
 
 
 sales_api = SalesApi()

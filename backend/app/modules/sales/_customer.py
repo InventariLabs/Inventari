@@ -25,12 +25,14 @@ from app.core.module_sdk import (
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
+from ._documents import order_pdf
 from ._orders import (
     build_line,
     create_order,
     customer_terms,
     format_address,
     load_order,
+    refuse_unless,
 )
 from ._pricing import (
     PriceBook,
@@ -40,6 +42,7 @@ from ._pricing import (
     discounted_unit_price,
     price_book,
 )
+from ._promises import first_days
 from ._reserve import dispatch_place
 from ._state import line_totals, order_money, shipping_state
 from .models import SalesOrder
@@ -53,6 +56,7 @@ from .schemas import (
     CustomerOrder,
     CustomerOrderLine,
     CustomerOrderState,
+    CustomerPackingList,
     HistoryKind,
     OfferBreak,
     OfferProduct,
@@ -200,6 +204,17 @@ async def customer_offer(
         for pid, (start, first, breaks) in priced.items()
         for rate in (rates.get(pid),)
     ]
+    days = await first_days(
+        db,
+        org_id,
+        {
+            product.product_template_id: product.min_quantity or ZERO
+            for product in offer
+            if product.free_quantity <= ZERO
+        },
+    )
+    for product in offer:
+        product.available_from = days.get(product.product_template_id)
     offer.sort(key=lambda product: (product.name.casefold(), product.name))
     return CustomerOffer(
         currency=currency,
@@ -450,7 +465,20 @@ def customer_state(order: SalesOrder, today: date) -> CustomerOrderState:
     return 'partly_shipped' if state == 'partly_shipped' else 'confirmed'
 
 
-def _customer_lines(order: SalesOrder, asked: Asked | None) -> list[CustomerOrderLine]:
+def _expected_on(order: SalesOrder, line_id: UUID, today: date) -> date | None:
+    """When the last goods promised to the line are due; none if not known, or gone by."""
+
+    days = [
+        promise.expected_date or date.min
+        for promise in order.promises
+        if promise.line_id == line_id and promise.status == 'open'
+    ]
+    return max(days) if days and min(days) >= today else None
+
+
+def _customer_lines(
+    order: SalesOrder, asked: Asked | None, today: date
+) -> list[CustomerOrderLine]:
     sent = {line.line_id: line for line in asked.lines} if asked else {}
     lines = []
     for line in order.lines:
@@ -463,6 +491,7 @@ def _customer_lines(order: SalesOrder, asked: Asked | None) -> list[CustomerOrde
                 asked_quantity=was.quantity if was else None,
                 unit_price=line.unit_price,
                 line_gross=line.line_gross,
+                expected_on=_expected_on(order, line.id, today),
             )
         )
     lines += [
@@ -479,7 +508,9 @@ def _customer_lines(order: SalesOrder, asked: Asked | None) -> list[CustomerOrde
     return lines
 
 
-def _customer_order(order: SalesOrder, today: date) -> CustomerOrder:
+def _customer_order(
+    order: SalesOrder, today: date, packing_lists: list[CustomerPackingList]
+) -> CustomerOrder:
     asked = asked_of(order)
     state = customer_state(order, today)
     # A reason is written for the customer only where the customer sent the order.
@@ -506,7 +537,8 @@ def _customer_order(order: SalesOrder, today: date) -> CustomerOrder:
         customer_reference=order.customer_reference,
         note=asked.note if asked else None,
         reason=order.ended_reason if told else None,
-        lines=_customer_lines(order, asked),
+        lines=_customer_lines(order, asked, today),
+        packing_lists=packing_lists,
     )
 
 
@@ -515,23 +547,82 @@ async def partner_orders(
 ) -> list[CustomerOrder]:
     """The customer's orders, newest first; no offer, and none dropped as an offer."""
 
-    orders = await db.scalars(
-        select(SalesOrder)
-        .where(
-            SalesOrder.organization_id == org_id,
-            SalesOrder.partner_id == partner_id,
-            SalesOrder.status != 'OFFER',
-            or_(
-                SalesOrder.status != 'CANCELLED',
-                SalesOrder.confirmed_at.is_not(None),
-                SalesOrder.asked.is_not(None),
-            ),
+    orders = (
+        await db.scalars(
+            select(SalesOrder)
+            .where(
+                SalesOrder.organization_id == org_id,
+                SalesOrder.partner_id == partner_id,
+                SalesOrder.status != 'OFFER',
+                or_(
+                    SalesOrder.status != 'CANCELLED',
+                    SalesOrder.confirmed_at.is_not(None),
+                    SalesOrder.asked.is_not(None),
+                ),
+            )
+            .order_by(SalesOrder.created_at.desc())
+            .limit(limit)
         )
-        .order_by(SalesOrder.created_at.desc())
-        .limit(limit)
-    )
+    ).all()
     today = await core_api.organizations.today_async(db, org_id)
-    return [_customer_order(order, today) for order in orders]
+    packed = await _packing_lists(db, org_id, orders)
+    return [_customer_order(order, today, packed[order.id]) for order in orders]
+
+
+async def _packing_lists(
+    db: AsyncSession, org_id: UUID, orders: Sequence[SalesOrder]
+) -> dict[UUID, list[CustomerPackingList]]:
+    """Each order's shipments that left in packages; one still packed is not final."""
+
+    shipments = await warehouse_api.packed_shipments_async(
+        db, org_id, [link.document_id for order in orders for link in order.documents]
+    )
+    return {
+        order.id: [
+            CustomerPackingList(
+                document_id=link.document_id, number=shipments[link.document_id]
+            )
+            for link in order.documents
+            if link.document_id in shipments
+        ]
+        for order in orders
+    }
+
+
+async def _own_order(
+    db: AsyncSession, org_id: UUID, partner_id: UUID, order_id: UUID
+) -> SalesOrder:
+    order = await load_order(db, org_id, order_id)
+    if order.partner_id != partner_id:
+        raise EntityNotFoundError('sales_order')
+    return order
+
+
+async def confirmation_pdf(
+    db: AsyncSession, org_id: UUID, partner_id: UUID, order_id: UUID, lang: str
+) -> bytes:
+    """The confirmation of the customer's own order, once the seller confirmed it."""
+
+    order = await _own_order(db, org_id, partner_id, order_id)
+    refuse_unless(order, 'CONFIRMED', 'CLOSED')
+    return await order_pdf(db, org_id, order, lang, for_customer=True)
+
+
+async def packing_list_pdf(
+    db: AsyncSession,
+    org_id: UUID,
+    partner_id: UUID,
+    order_id: UUID,
+    document_id: UUID,
+    lang: str,
+) -> bytes:
+    """The packing list of one shipment of the customer's own order."""
+
+    order = await _own_order(db, org_id, partner_id, order_id)
+    listed = (await _packing_lists(db, org_id, [order]))[order.id]
+    if document_id not in {packed.document_id for packed in listed}:
+        raise EntityNotFoundError('document')
+    return await warehouse_api.packing_slip_pdf_async(db, org_id, document_id, lang)
 
 
 async def last_confirmed_lines(

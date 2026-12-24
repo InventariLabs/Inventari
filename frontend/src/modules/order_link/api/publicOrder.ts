@@ -51,6 +51,15 @@ export const publicOrderApi = {
     );
   },
 
+  /** One of the order's documents: `path` is what follows the order's address. */
+  document: async (token: string, orderId: string, path: string) =>
+    (
+      await publicApi.get<Blob>(`${ROOT}/orders/${orderId}/${path}`, {
+        ...bearer(token),
+        responseType: "blob",
+      })
+    ).data,
+
   resend: async (token: string): Promise<void> => {
     await publicApi.post(`${ROOT}/resend`, undefined, bearer(token));
   },

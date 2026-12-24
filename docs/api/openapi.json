@@ -49663,6 +49663,122 @@
         }
       }
     },
+    "/public/order-link/orders/{order_id}/confirmation": {
+      "get": {
+        "tags": [
+          "Order link",
+          "Order link (Public)"
+        ],
+        "summary": "Download Confirmation",
+        "operationId": "download_confirmation_public_order_link_orders__order_id__confirmation_get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "X-Order-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Order-Link"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/order-link/orders/{order_id}/packing-lists/{document_id}": {
+      "get": {
+        "tags": [
+          "Order link",
+          "Order link (Public)"
+        ],
+        "summary": "Download Packing List",
+        "operationId": "download_packing_list_public_order_link_orders__order_id__packing_lists__document_id__get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "X-Order-Link",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Order-Link"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/public/order-link/orders/{order_id}/withdraw": {
       "post": {
         "tags": [
@@ -82283,6 +82399,13 @@
             },
             "type": "array",
             "title": "Lines"
+          },
+          "packing_lists": {
+            "items": {
+              "$ref": "#/components/schemas/PagePackingList"
+            },
+            "type": "array",
+            "title": "Packing Lists"
           }
         },
         "type": "object",
@@ -82307,7 +82430,8 @@
           "customer_reference",
           "note",
           "reason",
-          "lines"
+          "lines",
+          "packing_lists"
         ],
         "title": "PageOrder"
       },
@@ -82365,6 +82489,18 @@
               }
             ],
             "title": "Line Gross"
+          },
+          "expected_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected On"
           }
         },
         "type": "object",
@@ -82374,9 +82510,29 @@
           "unit",
           "quantity",
           "asked_quantity",
-          "line_gross"
+          "line_gross",
+          "expected_on"
         ],
         "title": "PageOrderLine"
+      },
+      "PagePackingList": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "number"
+        ],
+        "title": "PagePackingList"
       },
       "PageProduct": {
         "properties": {
@@ -82462,6 +82618,18 @@
               }
             ],
             "title": "Free Quantity"
+          },
+          "available_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
           }
         },
         "type": "object",
@@ -82476,7 +82644,8 @@
           "min_quantity",
           "breaks",
           "in_stock",
-          "free_quantity"
+          "free_quantity",
+          "available_from"
         ],
         "title": "PageProduct"
       },

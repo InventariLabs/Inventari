@@ -18,7 +18,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import PartnerDTO
-from app.core.module_sdk import catalogue_status_refusal, product_profile_theme
+from app.core.module_sdk import (
+    EntityNotFoundError,
+    ServiceRejectionError,
+    catalogue_status_refusal,
+    product_profile_theme,
+)
 from app.core.public_api import core_api
 from app.modules.sales.sales_api import sales_api
 from app.modules.sales.schemas import (
@@ -54,6 +59,7 @@ from .schemas import (
     PageLastOrder,
     PageOrder,
     PageOrderLine,
+    PagePackingList,
     PageProduct,
     PageSeller,
     WantedLine,
@@ -161,6 +167,7 @@ def _order(
                 'paid',
                 'owed_now',
                 'balance_to_return',
+                'packing_lists',
             },
         ),
         paid=order.paid,
@@ -179,8 +186,13 @@ def _order(
                 quantity=line.quantity,
                 asked_quantity=line.asked_quantity,
                 line_gross=line.line_gross,
+                expected_on=line.expected_on,
             )
             for line in order.lines
+        ],
+        packing_lists=[
+            PagePackingList(document_id=packed.document_id, number=packed.number)
+            for packed in order.packing_lists
         ],
     )
 
@@ -229,6 +241,7 @@ async def _products(
                 ],
                 in_stock=product.free_quantity > 0,
                 free_quantity=product.free_quantity if exact else None,
+                available_from=product.available_from,
             )
         )
     # By category, the unfiled last; the offer's own order by name stands within.
@@ -403,6 +416,39 @@ async def basket(
         total_tax=priced.total_tax,
         total_gross=priced.total_gross,
     )
+
+
+async def confirmation(
+    db: AsyncSession, token: str | None, order_id: UUID, lang: str
+) -> bytes:
+    """The confirmation of this customer's order, as the seller prints it."""
+
+    found = await live_visit(db, token)
+    try:
+        return await sales_api.customer_confirmation_pdf_async(
+            db, found.org_id, order_id, partner_id=found.partner.id, lang=lang
+        )
+    except (EntityNotFoundError, ServiceRejectionError):
+        raise catalogue_status_refusal('order_link_order_not_found', 404) from None
+
+
+async def packing_list(
+    db: AsyncSession, token: str | None, order_id: UUID, document_id: UUID, lang: str
+) -> bytes:
+    """The packing list of one shipment of this customer's order."""
+
+    found = await live_visit(db, token)
+    try:
+        return await sales_api.customer_packing_list_pdf_async(
+            db,
+            found.org_id,
+            order_id,
+            document_id,
+            partner_id=found.partner.id,
+            lang=lang,
+        )
+    except EntityNotFoundError:
+        raise catalogue_status_refusal('order_link_order_not_found', 404) from None
 
 
 async def resend(db: AsyncSession, token: str | None, lang: str) -> None:
