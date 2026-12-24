@@ -9846,7 +9846,8 @@ export interface paths {
          * Create Stock Take
          * @description Open a stock take of a location.
          *
-         *     It lists every item in the location and in the locations below it.
+         *     A row is created automatically for every item in the location and in the
+         *     locations below it, holding the quantity on record at that moment.
          */
         post: operations["create_stock_take_api_v1_stock_takes_post"];
         delete?: never;

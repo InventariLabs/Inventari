@@ -15,7 +15,8 @@ def _register_work_item_provider() -> None:
     """Put the counts that have fallen due into To do.
 
     Called at import, so the list does not depend on which organization started
-    first; the warehouse module asks only while this module is enabled.
+    first; the warehouse module asks only while this module is enabled for the
+    organization asking.
     """
     from app.modules.stock_takes.stock_takes_api import stock_takes_api
     from app.modules.warehouse.warehouse_api import warehouse_api

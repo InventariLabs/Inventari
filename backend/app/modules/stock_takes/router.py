@@ -87,7 +87,8 @@ async def create_stock_take(
 ) -> StockTakeResponse:
     """Open a stock take of a location.
 
-    It lists every item in the location and in the locations below it.
+    A row is created automatically for every item in the location and in the
+    locations below it, holding the quantity on record at that moment.
     """
     org_id = require_org(current_user)
     if not await storage_exists(db, org_id, stock_take_in.location_id):
@@ -516,7 +517,8 @@ async def complete_stock_take(
         detail = refusal.detail
         if isinstance(detail, dict) and detail.get('code') == 'STOCK_TAKE_STOCK_MOVED':
             # Returned, not raised: a raise would roll back the recount marks
-            # this refusal exists to leave.
+            # this refusal exists to leave. The session commits as for any
+            # answer, and the body is the one the raise would have produced.
             return JSONResponse(
                 status_code=refusal.status_code, content={'detail': detail}
             )

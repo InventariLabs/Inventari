@@ -28,7 +28,8 @@ from .models import (
 #: The largest value the numeric(10, 3) count columns hold, narrower than the
 #: items table's QUANTITY_MAX. It is the ``le=`` of the input schemas only,
 #: never of StockTakeItemBase, which the responses share: a read must not
-#: refuse. Writers check it too (``refuse_a_count_the_column_cannot_hold``).
+#: refuse. The writers that take a caller's count check it too
+#: (``refuse_a_count_the_column_cannot_hold``).
 COUNTED_QUANTITY_MAX = Decimal('9999999.999')
 
 
@@ -302,8 +303,9 @@ class StockTakeComplete(BaseModel):
         default=True, description='Whether to apply inventory adjustments'
     )
     notes: str | None = None
-    # Both need the ``stock_takes:approve`` permission. Without its flag, a count
-    # past the tolerance or the growth cap is refused (409), never clamped.
+    # Both need the ``stock_takes:approve`` permission. With apply_adjustments, a
+    # count past the tolerance or the growth cap is refused (409) without its
+    # flag, never clamped; a close that posts nothing checks neither.
     force_over_tolerance: bool = Field(
         default=False,
         description='Accept differences beyond the stock take tolerance',

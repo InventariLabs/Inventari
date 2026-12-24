@@ -346,7 +346,8 @@ async def counts_under_way_by_location(
 ) -> dict[UUID, UUID]:
     """The open count covering each of ``storages``, by stock take id.
 
-    ``claim_location_for_counting`` allows one open count per tree.
+    ``claim_location_for_counting`` allows one open count per tree; should there
+    ever be more, the nearest wins.
     """
     return _nearest_covering(storages, await open_counts_by_root(db, org_id))
 

@@ -13,6 +13,7 @@ from app.i18n.service import get_current_lang, get_error_message
 class StockTakesPurgeBlocker(ItemInterceptor):
     """Veto purges of items on a stock-take line, which is counting evidence.
 
+    The refusal lists the stock takes in ``details['blocks']``.
     With the module disabled nothing vetoes, and the foreign key's ``SET NULL``
     keeps the row with its denormalized ``item_name``.
     """

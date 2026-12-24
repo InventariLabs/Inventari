@@ -1,4 +1,8 @@
-"""Public cross-module API of stock_takes: counts due, and last-counted dates."""
+"""Public cross-module API of stock_takes: counts due, and last-counted dates.
+
+Other modules read these here instead of importing the schedule and stock take
+models. With nothing to report, the answer is empty.
+"""
 
 from __future__ import annotations
 
@@ -52,8 +56,9 @@ class StockTakesAPI:
 
         To do's provider for this module. A schedule's count is due one period
         after its last run, or after its creation if it never ran. The count it
-        generated makes the task ``in_progress`` while open, and ``done`` when
-        completed at or after ``query.done_since``. Most overdue first.
+        generated makes the task ``in_progress`` while open, with ``action_href``
+        opening it, and ``done`` when completed at or after ``query.done_since``.
+        Most overdue first. A schedule's ``subject`` is its name.
         """
         schedules = (
             (
@@ -157,9 +162,10 @@ async def _due_location_counts(
     A location holding stock is due once N whole days have passed since its last
     count, and one never counted is due today. Due dates are laid onto the
     reader's today (``query.date_to``), not onto a UTC calendar. A location
-    under an open count is ``in_progress``; one counted since
-    ``query.done_since`` and not due again is ``done``. ``count`` is the days
-    since the last count.
+    under an open count is ``in_progress`` and ``action_href`` opens that count;
+    one counted since ``query.done_since`` and not due again is ``done``.
+    ``subject`` is the location's path, and ``count`` the days since its last
+    count, None when it was never counted.
     """
     every = await core_api.settings.get_async(
         db, organization_id, 'stock_takes', COUNT_EVERY_DAYS, default=0
@@ -195,8 +201,9 @@ async def _due_location_counts(
         ):
             continue
         counted_at = last_counted.get(storage.id)
-        # Whole days elapsed, laid onto the reader's today: by UTC date, a count
-        # made tonight east of UTC would fall on yesterday and be due at once.
+        # Whole days elapsed, as the count screen measures them, laid onto the
+        # reader's today: by UTC date, a count made tonight east of UTC would fall
+        # on yesterday and be due at once.
         age = (now - counted_at) // timedelta(days=1) if counted_at else None
         due_on = query.date_to + timedelta(days=every - age if age is not None else 0)
         state: Literal['todo', 'in_progress', 'done'] = 'todo'

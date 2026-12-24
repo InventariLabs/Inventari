@@ -111,9 +111,10 @@ def apply_item_count(
 ) -> None:
     """Update counted quantity and derive discrepancy flag. Does NOT commit.
 
-    Differences within *tolerance_percent* of system_quantity are not flagged.
-    The column's ceiling is checked by the writers that own the column, not
-    here: ``count_item_and_commit``, its bulk twin and ``add_surplus_item``.
+    *tolerance_percent* is a percentage of system_quantity: a difference within
+    it is not flagged. The column's ceiling is checked by the writers that own
+    the column, not here: ``count_item_and_commit``, its bulk twin and
+    ``add_surplus_item``.
     """
     # An absent key is not a decision: the shelf, note and reason already on
     # the row survive a save that did not mention them.
@@ -410,8 +411,9 @@ async def refuse_a_count_the_unit_cannot_hold(
 def refuse_a_count_the_column_cannot_hold(quantity: Decimal | None) -> None:
     """Refuse a count above COUNTED_QUANTITY_MAX before the driver overflows.
 
-    Called by every writer of the numeric(10, 3) columns, so a count built in
-    code is covered as well as one from a request.
+    The writers that take a caller's count call it (``count_item_and_commit``,
+    its bulk twin, ``add_surplus_item``), so a count passed in by code is
+    covered as well as one from a request; ``apply_item_count`` does not.
     """
     if quantity is None or quantity <= COUNTED_QUANTITY_MAX:
         return
@@ -506,8 +508,9 @@ async def count_item_and_commit(
         assignee_id=sent_or_unset(count_data, 'assignee_id'),
         lot_id=sent_or_unset(count_data, 'lot_id'),
     )
-    # Names only what the save changed, so a save of a reason alone does not
-    # read as a count that went from 3 to 3.
+    # The row and its count are always named; the replaced number, the reason and
+    # the notes only when they changed, so a save of a reason alone does not read
+    # as a count that went from 3 to 3.
     snapshot: dict[str, Any] = {
         'name': stock_take_name,
         'item_name': stock_take_item.item_name,
@@ -615,8 +618,8 @@ async def close_location(
     The zero is the closer's own count, so the report shows a shortage and
     finalization posts it. With no row, or every row at zero, the shelf is
     confirmed empty. The closure is kept so the report can say who looked at
-    which shelf; closing again restates it. Shelves below are not included:
-    each is closed on its own.
+    which shelf; a shelf counted further after being closed is closed by the
+    later look. Shelves below are not included: each is closed on its own.
     """
     lang = get_current_lang()
     _tree_ids, _family_ids, paths = await get_storage_tree(
@@ -773,9 +776,10 @@ async def add_surplus_item(
                 location=paths[stock_take.storage_location_id],
             ),
         )
-    # Goods with a card are counted onto a record of them on the counter's
-    # shelf. A unit that owns its identity has no second record to be counted
-    # onto, so its own row is counted where the counter stands.
+    # The find is counted on the record's own shelf unless the counter stands at
+    # another. Then goods with a card are counted onto a record of them there; a
+    # unit that owns its identity has no second record, so its row is counted
+    # where the counter stands.
     counted_on = item.location_id
     owns_its_identity = item.template_id is None or bool(item.serial_number)
     if storage_location_id is not None and user_id is not None:
@@ -862,8 +866,9 @@ def _count_on(
     """Place *row* on *shelf_id*, and count it there when a number is given.
 
     A unit counted away from its record's shelf is a discrepancy even when the
-    quantity agrees; back on its own shelf it is an ordinary row again. Without
-    a number the row waits for the counter, which is not a count of zero.
+    quantity agrees, and the counter explains it as any other difference; back on
+    its own shelf it is an ordinary row again. Without a number the row waits for
+    the counter, which is not a count of zero.
     """
     at_home = shelf_id == record.location_id
     row.storage_location_id = shelf_id

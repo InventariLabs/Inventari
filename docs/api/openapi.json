@@ -37041,7 +37041,7 @@
           "Stock Takes"
         ],
         "summary": "Create Stock Take",
-        "description": "Open a stock take of a location.\n\nIt lists every item in the location and in the locations below it.",
+        "description": "Open a stock take of a location.\n\nA row is created automatically for every item in the location and in the\nlocations below it, holding the quantity on record at that moment.",
         "operationId": "create_stock_take_api_v1_stock_takes_post",
         "security": [
           {

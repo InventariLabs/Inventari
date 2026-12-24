@@ -1,7 +1,8 @@
 # module_writes: StockTake, StockTakeItem
 """Opening, reporting and finalizing a stock take.
 
-Queries and row writes live in ``_stock_take_crud.py``, re-exported here.
+The router's queries and row writes live in ``_stock_take_crud.py`` and are
+re-exported here.
 """
 
 from collections.abc import Sequence
@@ -200,8 +201,8 @@ async def _refuse_if_the_stock_moved(
     if not moved:
         return
     # The recount marks must outlive the refusal, and a raise rolls the request
-    # back, so ``complete_stock_take`` returns the 409 instead and they are
-    # committed. Nothing has been posted at this line.
+    # back, so ``complete_stock_take`` returns the 409 instead. Nothing has been
+    # posted at this line: that commit writes the marks and nothing else.
     await db.flush()
     raise ConflictException(
         code='STOCK_TAKE_STOCK_MOVED',
@@ -368,10 +369,11 @@ def _shelf_postings(
 ) -> list[_ShelfPosting]:
     """Totals before and after the count for every shelf it touched.
 
-    Both come from the records, never from the movement ledger: each counted
-    record posts its own delta there, so a mismatch the ledger already carries
-    is neither cured nor widened, and reconciliation still shows it. A shelf
-    with no counted row is left out, since nobody looked at it.
+    Before is the sum of the records; after puts the counter's number in place of
+    each counted record. The movement ledger is never read: each counted record
+    posts its own delta there, so a mismatch it already carries is neither cured
+    nor widened, and reconciliation still shows it. A shelf with no counted row
+    is left out, since nobody looked at it.
     """
     held: dict[tuple[UUID, UUID], Decimal] = {}
     for item in standing.values():
@@ -719,8 +721,9 @@ async def _with_record_marks(
 ) -> list[StockTakeItemWithDetails]:
     """Give each row the expiry and the add moment of the record it counts.
 
-    Nothing else tells apart two rows of one product on one shelf. The counted
-    tree is read in one query per location; a record that has left it, by id.
+    The counting screen tells two rows of one product on one shelf apart by
+    these. The counted tree is read in one query per location; a record that has
+    left it, by id.
     """
     wanted = {row.item_id for row in rows if row.item_id is not None}
     if not wanted:
@@ -756,8 +759,9 @@ async def _as_reported(
 ) -> list[StockTakeItemWithDetails]:
     """The count's rows as the report states them: shelf by shelf.
 
-    A unit counted away from its record's shelf is one row reported twice: a
-    shortage where it was expected, a surplus where it was found.
+    A unit counted away from its record's shelf is one row reported twice: none
+    of it where it was expected (a shortage), all of it where it was found (a
+    surplus).
     """
     rows = await _with_record_marks(
         db,
@@ -944,12 +948,13 @@ async def _refuse_a_count_that_cannot_be_posted(
     complete_data: StockTakeComplete,
     items: list[StockTakeItem],
 ) -> tuple[dict[UUID, ItemDTO], int, int]:
-    """Raise for every reason a count cannot be posted, before any write.
+    """Raise for every reason a count cannot be posted, before stock is written.
 
-    The order matters: the period, rows awaiting a recount, stale rows, and
-    only then each difference's reason, the tolerance and the cap. Returns the
-    shelf as it stands today, and how many rows were accepted past the
-    tolerance and past the cap, for the audit entry.
+    The one write is the recount marks flushed for stale rows. The order
+    matters: the period, rows awaiting a recount, stale rows, and only then each
+    difference's reason, the tolerance and the cap. Returns the shelf as it
+    stands today, and how many rows were accepted past the tolerance and past
+    the cap, for the audit entry.
     """
     # The quantity writes check the period again; asking here gives the 409
     # before any of them. The day is the organization's, not the server's: it
@@ -1127,8 +1132,8 @@ async def finalize_stock_take(
     over_tolerance_accepted = 0
 
     if not complete_data.apply_adjustments:
-        # A close that posts nothing still claims the shelves it covered, so the
-        # report may not say it counted a place holding a record without a row.
+        # A close that posts nothing skips the posting refusals but still claims
+        # the shelves it covered, so a record there without a row stops it.
         standing = await _the_shelf_today(db, organization_id, locked_stock_take)
         await _refuse_if_records_stand_outside_the_list(
             db, organization_id, locked_stock_take, items, standing
@@ -1143,9 +1148,10 @@ async def finalize_stock_take(
             db, organization_id, locked_stock_take, complete_data, items
         )
 
-        # The record writes below post to the ledger themselves, and an
-        # operation that writes more than one group locks them all before its
-        # first write (backend/AGENTS.md, Stock Posting Rules).
+        # Every group this count settles is locked first, in one order (the
+        # groups' anchors): the record writes below post to the ledger
+        # themselves, and an operation writing more than one group locks them all
+        # before its first write (backend/AGENTS.md, Stock Posting Rules).
         standing, postings = await _lock_the_shelf_and_read_it_again(
             db, organization_id, locked_stock_take, items, standing
         )
@@ -1192,8 +1198,8 @@ async def finalize_stock_take(
                 continue
             if item.expected_location_id is None:
                 adjusted_items += 1
-            # Written to the product's own history: it is where a person looks
-            # first when a quantity has moved without a document.
+            # The reason goes into the product's own history too: it is where a
+            # person looks first when a quantity has moved without a document.
             history_changes: dict[str, Any] = {
                 'reason': 'stock_take_adjustment',
                 'stock_take_id': str(locked_stock_take.id),
@@ -1227,8 +1233,8 @@ async def finalize_stock_take(
                 )
                 continue
             # The record left the counted shelf since the snapshot: its
-            # difference is posted where it stands now, and that shelf's holds
-            # give way.
+            # difference is posted where it stands now, and only for a shortage
+            # do that shelf's holds give way.
             moved_away = await core_api.items.get_async(
                 db, organization_id, item.item_id
             )
