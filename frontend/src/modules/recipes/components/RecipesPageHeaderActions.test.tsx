@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { RecipesPageHeaderActions } from "./RecipesPageHeaderActions";
+import { mockPhoneViewport } from "@/test/viewport";
 import en from "@/modules/recipes/i18n/en.json";
 import common from "@/i18n/locales/en/common.json";
 import type { TFunction } from "i18next";
@@ -9,9 +11,9 @@ import type { TFunction } from "i18next";
 const t = ((key: string) => {
   const ns = key.startsWith("common:") ? common : en;
   const path = key.replace(/^(common|recipes):/, "").split(".");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let value: any = ns;
-  for (const part of path) value = value?.[part];
+  let value: unknown = ns;
+  for (const part of path)
+    value = (value as Record<string, unknown> | undefined)?.[part];
   return typeof value === "string" ? value : key;
 }) as unknown as TFunction;
 
@@ -112,52 +114,46 @@ describe("RecipesPageHeaderActions — collections", () => {
 });
 
 describe("RecipesPageHeaderActions — on a phone", () => {
-  /**
-   * Four icons beside one named action left the reader guessing which one
-   * imports and which starts selecting. Below `sm` they collapse into a menu
-   * whose rows carry the names.
-   */
+  const renderOnPhone = (props: Partial<typeof baseProps> = {}) => {
+    mockPhoneViewport();
+    render(
+      <MemoryRouter>
+        <RecipesPageHeaderActions {...baseProps} {...props} />
+      </MemoryRouter>,
+    );
+  };
+
+  const openMenu = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    return within(screen.getByRole("dialog", { name: "More actions" }));
+  };
+
   it("spells out every tool in one menu", async () => {
     const user = userEvent.setup();
     const onToggleImport = vi.fn();
-    render(
-      <RecipesPageHeaderActions
-        {...baseProps}
-        onToggleImport={onToggleImport}
-      />,
-    );
+    renderOnPhone({ onToggleImport });
 
-    await user.click(screen.getByRole("button", { name: "More actions" }));
-    const menu = document.querySelector("[data-radix-popper-content-wrapper]");
-    expect(menu).not.toBeNull();
-    const inMenu = within(menu as HTMLElement);
+    const menu = await openMenu(user);
     for (const name of [
       "Tags",
       "Import recipe",
       "New collection",
       "Select recipes",
     ]) {
-      expect(inMenu.getByRole("button", { name })).toHaveTextContent(name);
+      expect(menu.getByRole("button", { name })).toHaveTextContent(name);
     }
 
-    await user.click(inMenu.getByRole("button", { name: "Import recipe" }));
+    await user.click(menu.getByRole("button", { name: "Import recipe" }));
     expect(onToggleImport).toHaveBeenCalledTimes(1);
   });
 
   it("offers the menu only the tools that apply", async () => {
     const user = userEvent.setup();
-    render(
-      <RecipesPageHeaderActions
-        {...baseProps}
-        hasRecipes={false}
-        hasTags={false}
-      />,
-    );
+    renderOnPhone({ hasRecipes: false, hasTags: false });
 
-    await user.click(screen.getByRole("button", { name: "More actions" }));
-    const menu = document.querySelector(
-      "[data-radix-popper-content-wrapper]",
-    ) as HTMLElement;
-    expect(within(menu).getAllByRole("button")).toHaveLength(1);
+    const menu = await openMenu(user);
+    expect(menu.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Import recipe",
+    ]);
   });
 });

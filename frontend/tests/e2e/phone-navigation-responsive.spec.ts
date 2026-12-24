@@ -396,7 +396,6 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
         page.getByRole("heading", { name: seeded.number }),
       ).toBeVisible();
 
-      await page.getByRole("button", { name: "More actions" }).click();
       await page.getByRole("button", { name: "Receive delivery" }).click();
       await expect(page).toHaveURL(/\/warehouse\/receive\?order=/);
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlaskConical, Plus } from "lucide-react";
+import { Factory, FlaskConical, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { showListControls, useFilteredList } from "@/hooks/useFilteredList";
@@ -9,7 +9,7 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { Pagination } from "@/module-sdk";
+import { Pagination, PageActions } from "@/module-sdk";
 import { QueryResult } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useMakerRecipeCatalog } from "@/modules/maker/hooks/useRecipes";
@@ -78,22 +78,30 @@ export default function RecipeCatalogPage() {
       title: t("catalog.title"),
       subtitle: t("catalog.subtitle"),
       actions: (
-        <div className="ml-auto flex gap-2">
-          <Button
-            onClick={() => navigate("/maker/production")}
-            variant="outline"
-          >
-            {t("catalog.viewProduction")}
-          </Button>
-          {canManage && (
-            <Button
-              onClick={() => navigate("/maker/recipes/new")}
-              leftIcon={<Plus size={16} />}
-            >
-              {t("catalog.newRecipe")}
-            </Button>
-          )}
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "production",
+              label: t("catalog.viewProduction"),
+              menuIcon: <Factory size={16} aria-hidden="true" />,
+              variant: "outline",
+              onSelect: () => navigate("/maker/production"),
+            },
+            ...(canManage
+              ? [
+                  {
+                    id: "new",
+                    label: t("catalog.newRecipe"),
+                    icon: <Plus size={16} aria-hidden="true" />,
+                    role: "create" as const,
+                    variant: "primary" as const,
+                    onSelect: () => navigate("/maker/recipes/new"),
+                  },
+                ]
+              : []),
+          ]}
+        />
       ),
     });
   }, [t, setHeader, navigate, canManage]);

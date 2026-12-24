@@ -20,7 +20,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { Pagination } from "@/module-sdk";
+import { Pagination, PageActions } from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { formatDate } from "@/utils/helpers";
@@ -139,14 +139,19 @@ export default function AuditCampaignsPage() {
   useEffect(() => {
     setHeader({
       actions: canWrite ? (
-        <div className="ml-auto">
-          <Button
-            onClick={() => setShowCreate(true)}
-            leftIcon={<Plus size={16} />}
-          >
-            {t("attestation.newCampaign", "New attestation")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new",
+              label: t("attestation.newCampaign", "New attestation"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setShowCreate(true),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);

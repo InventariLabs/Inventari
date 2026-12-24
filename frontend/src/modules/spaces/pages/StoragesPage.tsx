@@ -24,7 +24,7 @@ import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { HiddenRecordsNotice } from "@/modules/shared/components/HiddenRecordsNotice";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
-import { storageModuleName, useMediaQuery } from "@/module-sdk";
+import { storageModuleName, useMediaQuery, PageActions } from "@/module-sdk";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import {
   useStorage,
@@ -139,17 +139,22 @@ export default function StoragesPage() {
       title: t("locations:title"),
       subtitle: t("locations:masterDetailSubtitle"),
       actions: canWrite ? (
-        <div className="ml-auto">
-          <Button
-            onClick={() => {
-              setWizardParentId(undefined);
-              setIsWizardOpen(true);
-            }}
-            leftIcon={<Plus size={16} />}
-          >
-            {t("locations:actions.openWizard")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "add",
+              label: t("locations:actions.openWizard"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => {
+                setWizardParentId(undefined);
+                setIsWizardOpen(true);
+              },
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [canWrite, setHeader, t]);

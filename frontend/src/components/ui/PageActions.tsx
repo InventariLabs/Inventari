@@ -1,5 +1,6 @@
 import {
   createContext,
+  Fragment,
   useContext,
   useLayoutEffect,
   useRef,
@@ -7,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   PHONE_QUERY,
@@ -25,7 +27,7 @@ import { useActionBarClaim } from "@/store/actionBarStore";
 
 export interface PageAction extends Omit<
   ActionMenuAction,
-  "onSelect" | "className"
+  "onSelect" | "className" | "testId"
 > {
   /** What pressing does; an action with `to` is a link and needs none. */
   onSelect?: () => void;
@@ -34,10 +36,13 @@ export interface PageAction extends Omit<
   /**
    * The action's place on a phone. `next` is the step that is due in the
    * record's current state, `second` one more beside it; both stand in the
-   * bar at the bottom. `create` is a list's create button, which keeps its
-   * place in the header. An action without a role is in the menu.
+   * bar at the bottom. `create` keeps its place in the header: a list's
+   * create button, or the way out of a mode. An action without a role is in
+   * the menu.
    */
   role?: "next" | "second" | "create";
+  /** The icon of its menu row on a phone, for a button that has none. */
+  menuIcon?: ReactNode;
   /** The button's look from `md` up. */
   variant?: ButtonProps["variant"];
   isLoading?: boolean;
@@ -47,6 +52,13 @@ export interface PageAction extends Omit<
   folded?: boolean;
   /** Gives the button to the menu it opens, which a create button may do. */
   opens?: (trigger: ReactElement) => ReactNode;
+  /** From `md` up the icon stands alone, and the label is its name. */
+  iconOnly?: boolean;
+  /** From `md` up, a divider before it: a destructive button beside a safe one. */
+  separated?: boolean;
+  /** The button's extra classes from `md` up. */
+  className?: string;
+  testId?: string;
 }
 
 /**
@@ -62,11 +74,18 @@ export const HeaderMenuContext = createContext<PageAction[]>([]);
  *
  * The list is in the order the buttons have from `md` up.
  */
-export function PageActions({ actions }: { actions: PageAction[] }) {
+export function PageActions({
+  actions,
+  size,
+}: {
+  actions: PageAction[];
+  /** The buttons' size from `md` up: `sm` where the page says nothing. */
+  size?: ButtonProps["size"];
+}) {
   return useMediaQuery(PHONE_QUERY) ? (
     <PhoneActions actions={actions} />
   ) : (
-    <WideActions actions={actions} />
+    <WideActions actions={actions} size={size} />
   );
 }
 
@@ -100,6 +119,7 @@ function PhoneActions({ actions }: { actions: PageAction[] }) {
     onClick: () => run(action),
     disabled: action.disabled,
     isLoading: action.isLoading,
+    testId: action.testId,
   });
 
   return (
@@ -112,10 +132,16 @@ function PhoneActions({ actions }: { actions: PageAction[] }) {
             id: action.id,
             label: action.label,
             description: action.description,
-            icon: action.icon,
+            // As on a button, the spinner takes the icon's place.
+            icon: action.isLoading ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              (action.icon ?? action.menuIcon)
+            ),
             badge: action.badge,
             destructive: action.destructive,
             disabled: action.disabled || action.isLoading,
+            testId: action.testId,
             onSelect: () => run(action),
           }))}
         />
@@ -170,12 +196,14 @@ function CreateButton({
     <Button
       ref={ref}
       size="sm"
+      variant={action.variant}
       className="group/create shrink-0 whitespace-nowrap data-[short]:w-11 data-[short]:px-0"
       leftIcon={action.icon}
       disabled={action.disabled}
       isLoading={action.isLoading}
       onClick={action.opens ? undefined : onPress}
       aria-haspopup={action.opens ? "menu" : undefined}
+      data-testid={action.testId}
     >
       <span className="group-data-[short]/create:sr-only">{label}</span>
     </Button>
@@ -183,56 +211,82 @@ function CreateButton({
   return action.opens ? action.opens(button) : button;
 }
 
-function WideActions({ actions }: { actions: PageAction[] }) {
-  const { t } = useTranslation("common");
-  const run = useRun();
+function WideActions({
+  actions,
+  size,
+}: {
+  actions: PageAction[];
+  size?: ButtonProps["size"];
+}) {
   const offered = actions.filter((action) => action.only !== "phone");
   const folded = offered.filter((action) => action.folded);
   if (offered.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {offered.map((action) => {
         if (action === folded[0]) {
-          return (
-            <ActionMenu
-              key="folded"
-              label={t("actions.more")}
-              actions={folded.map((one) => ({
-                ...one,
-                className: undefined,
-                onSelect: () => run(one),
-              }))}
-            />
-          );
+          return <FoldedMenu key="folded" actions={folded} />;
         }
         if (action.folded) return null;
         return (
-          <WideAction
-            key={action.id}
-            action={action}
-            onPress={() => run(action)}
-          />
+          <Fragment key={action.id}>
+            {action.separated && (
+              <span
+                aria-hidden="true"
+                className="h-5 w-px shrink-0 bg-border"
+              />
+            )}
+            <WideAction action={action} size={size} />
+          </Fragment>
         );
       })}
     </div>
   );
 }
 
+/** The actions that stay in a menu from `md` up too. */
+function FoldedMenu({ actions }: { actions: PageAction[] }) {
+  const { t } = useTranslation("common");
+  const run = useRun();
+  return (
+    <ActionMenu
+      label={t("actions.more")}
+      actions={actions.map((one) => ({
+        ...one,
+        className: undefined,
+        onSelect: () => run(one),
+      }))}
+    />
+  );
+}
+
 function WideAction({
   action,
-  onPress,
+  size,
 }: {
   action: PageAction;
-  onPress: () => void;
+  size?: ButtonProps["size"];
 }) {
+  const name = action.iconOnly ? action.label : undefined;
+  const words = action.iconOnly ? null : action.label;
   if (action.to) {
     return (
       <Link
         to={action.to}
-        className={cn(buttonVariants({ variant: action.variant }), "shrink-0")}
+        className={cn(
+          buttonVariants({
+            variant: action.variant,
+            size: action.iconOnly ? "icon" : size,
+          }),
+          "shrink-0",
+          action.className,
+        )}
+        aria-label={name}
+        title={name}
+        data-testid={action.testId}
       >
         {action.icon}
-        {action.label}
+        {words}
         {action.badge}
       </Link>
     );
@@ -240,14 +294,18 @@ function WideAction({
   const button = (
     <Button
       variant={action.variant}
-      size="sm"
+      size={action.iconOnly ? "icon" : (size ?? "sm")}
+      className={action.className}
       leftIcon={action.icon}
       disabled={action.disabled}
       isLoading={action.isLoading}
-      onClick={action.opens ? undefined : onPress}
+      onClick={action.opens ? undefined : action.onSelect}
       aria-haspopup={action.opens ? "menu" : undefined}
+      aria-label={name}
+      title={name}
+      data-testid={action.testId}
     >
-      {action.label}
+      {words}
       {action.badge}
     </Button>
   );

@@ -23,6 +23,7 @@ export interface ActionBarButton {
   /** The look from `md` up. On a phone the bar decides: the step that is due
    *  is filled, the other one is an outline. */
   variant?: ButtonProps["variant"];
+  testId?: string;
 }
 
 interface BarContent {
@@ -114,6 +115,7 @@ function BarButton({
       disabled={button.disabled}
       isLoading={button.isLoading}
       onClick={button.onClick}
+      data-testid={button.testId}
     >
       {button.label}
     </Button>
@@ -215,6 +217,7 @@ function FlowButton({
       disabled={button.disabled}
       isLoading={button.isLoading}
       onClick={button.onClick}
+      data-testid={button.testId}
     >
       {button.label}
     </Button>

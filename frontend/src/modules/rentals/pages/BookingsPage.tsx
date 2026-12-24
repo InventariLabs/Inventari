@@ -15,6 +15,7 @@ import {
   useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
+  PageActions,
 } from "@/module-sdk";
 
 import { BookingStateBadge } from "../components/BookingStateBadge";
@@ -47,13 +48,19 @@ export default function BookingsPage() {
     setHeader({
       title: t("title"),
       actions: canWrite ? (
-        <Link
-          to="/rentals/bookings/new"
-          className={buttonVariants({ variant: "primary" })}
-        >
-          <Plus className="mr-1.5 h-4 w-4" />
-          {t("today.newBooking")}
-        </Link>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new",
+              label: t("today.newBooking"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              to: "/rentals/bookings/new",
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [setHeader, t, canWrite]);

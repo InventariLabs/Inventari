@@ -140,19 +140,20 @@ function renderPage() {
       </PageHeaderContext.Provider>
     );
   }
+  // The harness stands inside the router, as the shell's header does.
   return render(
-    <HeaderHarness>
-      <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/maker/recipes/rec-1"]}>
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={["/maker/recipes/rec-1"]}>
+        <HeaderHarness>
           <Routes>
             <Route
               path="/maker/recipes/:recipeId"
               element={<RecipeDetailPage />}
             />
           </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </HeaderHarness>,
+        </HeaderHarness>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

@@ -1,8 +1,9 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import { AssetListHeaderActions } from "../components/AssetListHeaderActions";
 import { onePreparedAtATime } from "@/modules/shared/lib/exportProgress";
 
@@ -34,7 +35,6 @@ describe("AssetListHeaderActions", () => {
     const user = userEvent.setup();
     const { onExport, onImport } = renderActions(true);
 
-    // Below `sm:` the visible label is hidden; the accessible name stays.
     await user.click(screen.getByRole("button", { name: "Export" }));
     await user.click(screen.getByRole("button", { name: "Import" }));
     expect(onExport).toHaveBeenCalledTimes(1);
@@ -86,6 +86,7 @@ describe("AssetListHeaderActions", () => {
   });
 
   it("folds Import and Export into one menu at phone width", async () => {
+    mockPhoneViewport();
     const user = userEvent.setup();
     const { onExport, onImport } = renderActions(true);
 
@@ -98,6 +99,16 @@ describe("AssetListHeaderActions", () => {
     sheet = await screen.findByRole("dialog");
     await user.click(within(sheet).getByRole("button", { name: "Export" }));
     expect(onExport).toHaveBeenCalledTimes(1);
+    // Neither has a button of its own beside the menu; Add keeps one.
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Import" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add Asset" }),
+    ).toBeInTheDocument();
   });
 
   it("offers a reader Export alone", () => {

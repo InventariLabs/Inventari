@@ -38,7 +38,6 @@ import { useTracksExpiry } from "@/modules/shared/hooks/useTracksExpiry";
 import ItemsContent from "./ItemsPage/ItemsContent";
 import ItemsModalsContainer from "./ItemsPage/ItemsModalsContainer";
 import { ItemsHeaderActions } from "./ItemsPage/ItemsHeaderActions";
-import { ItemsMobileActionsSheet } from "./ItemsPage/ItemsMobileActionsSheet";
 import { useCanAddProduct, useCanWrite } from "@/hooks/useCanWrite";
 import { isForbiddenError } from "@/lib/errors";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -218,7 +217,6 @@ export default function ItemsPage() {
   const [showImportModal, setShowImportModal] = useState(
     () => canWrite && searchParams.get("import") === "1",
   );
-  const [showMobileActions, setShowMobileActions] = useState(false);
   // The retired stats inventory report grouped by category; the list
   // took that over as a toggle, off by default.
   const [groupByCategory, setGroupByCategory] = useState(false);
@@ -435,7 +433,8 @@ export default function ItemsPage() {
           listFailed={isError}
           refused={refused}
           onExitSelectionMode={exitSelectionMode}
-          onOpenMobileActions={() => setShowMobileActions(true)}
+          onOpenCategories={() => navigate("/inventory/categories")}
+          onSelectItems={() => setSelectionMode(true)}
           onImport={() => setShowImportModal(true)}
           onExport={handleExport}
           onAddProduct={() => navigate("/inventory/items/add")}
@@ -660,19 +659,6 @@ export default function ItemsPage() {
         setSelectedItemIds={setSelectedItemIds}
         showImportModal={showImportModal}
         setShowImportModal={setShowImportModal}
-      />
-
-      <ItemsMobileActionsSheet
-        open={showMobileActions}
-        canWrite={canWrite}
-        hasRows={total > 0}
-        listFailed={isError}
-        refused={refused}
-        onClose={() => setShowMobileActions(false)}
-        onImport={() => setShowImportModal(true)}
-        onExport={handleExport}
-        onOpenCategories={() => navigate("/inventory/categories")}
-        onSelectItems={() => setSelectionMode(true)}
       />
     </div>
   );

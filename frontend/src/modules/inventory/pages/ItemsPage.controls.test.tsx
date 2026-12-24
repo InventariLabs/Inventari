@@ -3,6 +3,7 @@ import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
 import { renderRouted as render, screen, waitFor, within } from "@/test/utils";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
+import { mockPhoneViewport } from "@/test/viewport";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -246,6 +247,7 @@ describe("ItemsPage — the phone's actions sheet", () => {
   beforeEach(() => {
     signInWith(["items:read", "items:write", "items:delete"]);
     desktop(false);
+    mockPhoneViewport();
     mockNavigate.mockClear();
   });
 
@@ -269,24 +271,6 @@ describe("ItemsPage — the phone's actions sheet", () => {
       await screen.findByRole("dialog", { name: /more/i }),
     ).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: /more/i })).toBeNull(),
-    );
-  });
-
-  it("says what the sheet is and offers a way to close it", async () => {
-    const user = userEvent.setup();
-    renderWithHeader();
-    await screen.findAllByText(/Test Item/i);
-    const header = screen.getByTestId("page-header");
-
-    await user.click(within(header).getByRole("button", { name: /more/i }));
-    const sheet = await screen.findByRole("dialog", { name: /more/i });
-    expect(
-      within(sheet).getByRole("heading", { name: /more actions/i }),
-    ).toBeInTheDocument();
-
-    await user.click(within(sheet).getByRole("button", { name: /close/i }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: /more/i })).toBeNull(),
     );

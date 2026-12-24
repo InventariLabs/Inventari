@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { CheckCircle2 } from "lucide-react";
@@ -34,6 +34,7 @@ import {
 } from "@/modules/maker/components/UsedIngredientsFields";
 import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
 import { closingLoss } from "@/modules/maker/lib/closingLoss";
+import type { RunActionHandle } from "@/modules/maker/lib/runActionHandle";
 import { lossFigure } from "@/modules/maker/lib/lossFigure";
 import { sentenceQuantity } from "@/modules/maker/lib/quantityText";
 import { weight } from "@/modules/maker/lib/weight";
@@ -78,7 +79,14 @@ function closingQtyFault(
  * of what each ingredient used are folded away: most batches use what the
  * start took.
  */
-export function FinishRunAction({ order }: { order: ProductionOrder }) {
+export function FinishRunAction({
+  order,
+  handle,
+}: {
+  order: ProductionOrder;
+  /** Given by a caller that offers the step itself: no button is drawn. */
+  handle?: Ref<RunActionHandle>;
+}) {
   const { t } = useTranslation("maker");
   const finish = useFinishProduction();
   const [asking, setAsking] = useState(false);
@@ -170,6 +178,8 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     setAsking(true);
   }
 
+  useImperativeHandle(handle, () => ({ open }));
+
   // The dialog waits for the answer: a refusal stays inside it, with the
   // fields as typed, instead of closing over a toast.
   async function confirm() {
@@ -192,14 +202,16 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
 
   return (
     <>
-      <Button
-        leftIcon={<CheckCircle2 size={16} />}
-        disabled={finish.isPending}
-        onClick={open}
-        data-testid="maker-detail-finish-button"
-      >
-        {t("progress.finish")}
-      </Button>
+      {!handle && (
+        <Button
+          leftIcon={<CheckCircle2 size={16} />}
+          disabled={finish.isPending}
+          onClick={open}
+          data-testid="maker-detail-finish-button"
+        >
+          {t("progress.finish")}
+        </Button>
+      )}
       <ConfirmDialog
         open={asking}
         title={t("progress.finish")}

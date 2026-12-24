@@ -23,7 +23,7 @@ import { ListControlBar, RowLabel } from "@/components/ui/ListControlBar";
 import { Select } from "@/components/ui/Select";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { CategoryAvatar } from "@/components/ui/CategoryAvatar";
-import { Pagination } from "@/module-sdk";
+import { Pagination, PageActions } from "@/module-sdk";
 import { usePagination } from "@/hooks/usePagination";
 import type { CategoryDTO } from "@/types";
 import { toast } from "sonner";
@@ -205,17 +205,22 @@ export default function CategoriesPage() {
       // shell cannot fall back to a nav item's title — the page names itself.
       title: t("title"),
       actions: canWrite ? (
-        <div className="ml-auto">
-          <Button
-            onClick={() => {
-              setEditingCategory(null);
-              setIsModalOpen(true);
-            }}
-            leftIcon={<Plus size={16} />}
-          >
-            {t("addButton")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "add",
+              label: t("addButton"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => {
+                setEditingCategory(null);
+                setIsModalOpen(true);
+              },
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);

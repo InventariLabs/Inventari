@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -9,6 +9,7 @@ import {
 } from "@/hooks/useModulePageHeader";
 import ShoppingListDetailPage from "./ShoppingListDetailPage";
 import { useAuthStore } from "@/store/authStore";
+import { mockPhoneViewport } from "@/test/viewport";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
   useShoppingListDetail,
@@ -277,5 +278,45 @@ describe("ShoppingListDetailPage", () => {
       itemId: "item-1",
       currentStatus: false,
     });
+  });
+
+  it("keeps Add in a phone's header and clearing behind the three dots", async () => {
+    mockPhoneViewport();
+    vi.mocked(useShoppingListDetail).mockReturnValue(
+      makeQueryResult({
+        id: "list-1",
+        name: "Weekly Shopping",
+        items: [
+          {
+            id: "item-1",
+            name: "Bread",
+            quantity: 1,
+            unit: "pcs",
+            is_purchased: true,
+            priority: 0,
+            source: "manual",
+          },
+        ],
+      }),
+    );
+
+    renderWithRouter("list-1");
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /More actions|Więcej akcji/,
+      }),
+    );
+    const sheet = screen.getByRole("dialog", {
+      name: /More actions|Więcej akcji/,
+    });
+    expect(
+      within(sheet).getByRole("button", {
+        name: /Clear purchased|Wyczyść kupione/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^(Product|Add|Dodaj)$/ }),
+    ).toBeInTheDocument();
   });
 });

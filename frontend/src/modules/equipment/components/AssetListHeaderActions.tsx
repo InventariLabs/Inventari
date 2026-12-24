@@ -1,12 +1,15 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Plus, FileDown, FileUp, MoreVertical } from "lucide-react";
+import { Plus, FileDown, FileUp } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
-import { useHasPermission } from "@/module-sdk";
+import {
+  PHONE_QUERY,
+  PageActions,
+  type PageAction,
+  useHasPermission,
+  useMediaQuery,
+} from "@/module-sdk";
 import { useExportPreparing } from "@/modules/shared/lib/exportProgress";
-import { AssetMobileActionsSheet } from "@/modules/equipment/components/AssetMobileActionsSheet";
 
 interface AssetListHeaderActionsProps {
   canWrite: boolean;
@@ -17,10 +20,8 @@ interface AssetListHeaderActionsProps {
 }
 
 /**
- * The asset list's header: Import, Export and "Add asset", the order and the
- * phone shape the product list already uses. Below `sm:` Import and Export
- * fold into one "more" sheet so the header carries one menu and one action
- * instead of two bare icons.
+ * The asset list's header: Import, Export and "Add asset", in the order the
+ * product list already uses. A phone has Import and Export in its menu.
  *
  * Export stays for a reader: it downloads what this account is already
  * reading. Import and Add do not: a reader must not fill either one to the end
@@ -43,25 +44,46 @@ export function AssetListHeaderActions({
       : null;
   const canExport = disabledReason === null;
   const exporting = useExportPreparing("eq-export");
-  const [showMobileActions, setShowMobileActions] = useState(false);
+
+  if (useMediaQuery(PHONE_QUERY)) {
+    const importAsset: PageAction = {
+      id: "import",
+      label: t("import.button", "Import"),
+      icon: <FileUp size={16} />,
+      onSelect: onImport,
+    };
+    const exportRegister: PageAction = {
+      id: "export",
+      label: t("common:actions.export"),
+      icon: <FileDown size={16} />,
+      description: disabledReason ?? undefined,
+      disabled: !canExport,
+      isLoading: exporting,
+      onSelect: onExport,
+    };
+    const add: PageAction = {
+      id: "add",
+      label: t("dashboard.add_asset"),
+      icon: <Plus size={16} aria-hidden="true" />,
+      role: "create",
+      to: "/equipment/add",
+    };
+    return (
+      <PageActions
+        actions={
+          canWrite ? [importAsset, exportRegister, add] : [exportRegister]
+        }
+      />
+    );
+  }
 
   return (
     <div className="flex items-center justify-end gap-2 ml-auto min-w-0">
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => setShowMobileActions(true)}
-        className="sm:hidden"
-        aria-label={t("common:actions.more", { defaultValue: "More" })}
-      >
-        <MoreVertical size={16} />
-      </Button>
       {canWrite && (
         <Button
           variant="outline"
           leftIcon={<FileUp size={16} />}
           onClick={onImport}
-          className="hidden sm:inline-flex"
         >
           {t("import.button", "Import")}
         </Button>
@@ -70,7 +92,7 @@ export function AssetListHeaderActions({
           the wrapper. */}
       <span
         title={disabledReason ?? t("common:actions.export")}
-        className="hidden sm:inline-flex"
+        className="inline-flex"
       >
         <Button
           variant="outline"
@@ -92,25 +114,11 @@ export function AssetListHeaderActions({
         )}
       </span>
       {canWrite && (
-        <Link
-          to="/equipment/add"
-          className={cn(
-            buttonVariants(),
-            "min-w-0 flex-1 gap-2 sm:flex-none sm:w-auto",
-          )}
-        >
+        <Link to="/equipment/add" className={buttonVariants()}>
           <Plus size={16} />
           {t("dashboard.add_asset")}
         </Link>
       )}
-      <AssetMobileActionsSheet
-        open={showMobileActions}
-        canWrite={canWrite}
-        exportDisabledReason={disabledReason}
-        onClose={() => setShowMobileActions(false)}
-        onImport={onImport}
-        onExport={onExport}
-      />
     </div>
   );
 }

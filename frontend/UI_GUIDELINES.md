@@ -1398,8 +1398,7 @@ a page outside any shell writes itself.
 
 **Below `md` the header is one row**: the title, the status badge, then the three-dots menu at the right
 edge, and on a list the create button after it. No action takes a second row; `PageActions` (§11.4) sees to
-that, and `check:layout` fails a screen whose header actions stand on more than one row. Screens that still
-draw their own `actions` are listed in `scripts/screen-layout-exceptions.json`; the list only gets shorter.
+that, and `check:layout` fails a screen whose header actions stand on more than one row.
 From `md` up the actions stand right of the title and drop under it only when they do not fit beside it:
 
 ```tsx
@@ -1457,12 +1456,12 @@ setHeader({
 
 **Below `md`:**
 
-| `role`     | Where it stands on a phone                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------------- |
-| `"next"`   | The filled button, on the right of a bar fixed to the bottom of the screen                              |
-| `"second"` | The outline button on the left of that bar, of the same width; at most one, and never without a `next`  |
-| `"create"` | In the header row, right of the three dots; its icon alone when its words do not fit beside the title   |
-| none       | In the sheet behind the three dots, icon and label per row; a `destructive` one last, red, after a line |
+| `role`     | Where it stands on a phone                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------ |
+| `"next"`   | The filled button, on the right of a bar fixed to the bottom of the screen                                   |
+| `"second"` | The outline button on the left of that bar, of the same width; at most one, and never without a `next`       |
+| `"create"` | A list's create button or the way out of a mode: in the header, right of the three dots; icon alone if tight |
+| none       | In the sheet behind the three dots, icon and label per row; a `destructive` one last, red, after a line      |
 
 Both buttons of the bar are 48 px high whatever their words, so a label of the bar fits two lines at 320 px
 in every maintained language.

@@ -1,9 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { Hammer, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { TypedSlot, StaleRecordNotice } from "@/module-sdk";
+import {
+  PHONE_QUERY,
+  TypedSlot,
+  StaleRecordNotice,
+  useMediaQuery,
+} from "@/module-sdk";
 import { isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
@@ -15,6 +20,8 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Textarea } from "@/components/ui/Textarea";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { ProductionRunActions } from "@/modules/maker/components/ProductionRunActions";
+import { PhoneRunActions } from "@/modules/maker/components/PhoneRunActions";
+import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
 import { RunNotesCard } from "@/modules/maker/components/RunNotesCard";
 import { RunPortions } from "@/modules/maker/components/RunPortions";
 import { RunSteps } from "@/modules/maker/components/RunSteps";
@@ -105,6 +112,33 @@ function OrderStockMoves({ orderId }: { orderId: string | undefined }) {
   );
 }
 
+/** The row above a run's cards. A phone's header has the status and the
+ *  actions, which leaves the row only a run without a number to name. */
+function RunToolbar({
+  isPhone,
+  ...actions
+}: ComponentProps<typeof ProductionRunActions> & { isPhone: boolean }) {
+  const { order } = actions;
+  if (isPhone && order.number) return null;
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* The page title names the product and the batch number. A run
+          without a number is told apart by its id, shortened — the full
+          value stays in the tooltip for anyone tracing a record. */}
+      {order.number ? null : (
+        <div
+          className="flex items-center gap-2 text-on-muted text-xs font-mono"
+          title={order.id}
+        >
+          <Hammer size={14} />
+          {order.id.slice(0, 8)}
+        </div>
+      )}
+      {!isPhone && <ProductionRunActions {...actions} />}
+    </div>
+  );
+}
+
 export default function ProductionDetailPage() {
   const { t } = useTranslation("maker");
   const { orderId } = useParams<{ orderId: string }>();
@@ -144,6 +178,15 @@ export default function ProductionDetailPage() {
     showShortage,
   } = completeRun;
 
+  // Opening the closing dialog reads the form's current defaults, so the
+  // header calls through to the latest one.
+  const openComplete = useRef(() => {});
+  useEffect(() => {
+    openComplete.current = () => setShowCompleteConfirm(true);
+  });
+
+  // A phone has the run's status and actions in the header's one row.
+  const isPhone = useMediaQuery(PHONE_QUERY);
   useEffect(() => {
     const qty =
       order &&
@@ -169,8 +212,24 @@ export default function ProductionDetailPage() {
       // How many pieces the batch is for is said nowhere else on the page.
       subtitleOnPhone: !!order,
       backTo: "/maker/production",
+      statusBadge:
+        isPhone && order ? (
+          <ProductionStatusBadge status={order.status} />
+        ) : undefined,
+      actions:
+        isPhone && order ? (
+          <PhoneRunActions
+            order={order}
+            canManage={canManage}
+            canWrite={canWrite}
+            onEdit={() => setIsEditing((v) => !v)}
+            onCancel={() => setShowCancelConfirm(true)}
+            onComplete={() => openComplete.current()}
+            onShortage={showShortage}
+          />
+        ) : undefined,
     });
-  }, [order, t, setHeader]);
+  }, [order, t, setHeader, isPhone, canManage, canWrite, showShortage]);
 
   // An order that was cancelled away and a request that failed are two
   // different answers: "failed to load" over a deleted order sends the reader
@@ -222,31 +281,18 @@ export default function ProductionDetailPage() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <ReadOnlyNotice module="maker" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        {/* The page title names the product and the batch number. A run
-            without a number is told apart by its id, shortened — the full
-            value stays in the tooltip for anyone tracing a record. */}
-        {order.number ? null : (
-          <div
-            className="flex items-center gap-2 text-on-muted text-xs font-mono"
-            title={order.id}
-          >
-            <Hammer size={14} />
-            {order.id.slice(0, 8)}
-          </div>
-        )}
-        <ProductionRunActions
-          order={order}
-          canManage={canManage}
-          canWrite={canWrite}
-          isDuplicating={isDuplicating}
-          onEdit={() => setIsEditing((v) => !v)}
-          onCancel={() => setShowCancelConfirm(true)}
-          onComplete={() => setShowCompleteConfirm(true)}
-          onDuplicate={() => duplicate(order.id)}
-          onShortage={showShortage}
-        />
-      </div>
+      <RunToolbar
+        isPhone={isPhone}
+        order={order}
+        canManage={canManage}
+        canWrite={canWrite}
+        isDuplicating={isDuplicating}
+        onEdit={() => setIsEditing((v) => !v)}
+        onCancel={() => setShowCancelConfirm(true)}
+        onComplete={() => setShowCompleteConfirm(true)}
+        onDuplicate={() => duplicate(order.id)}
+        onShortage={showShortage}
+      />
 
       {isEditing && isDraft ? (
         <OrderEditForm

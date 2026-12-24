@@ -16,16 +16,9 @@ import type { Recipe } from "../types/core";
 export function CookForStockButton({
   recipe,
   className,
-  labelClassName = "hidden sm:inline",
 }: {
   recipe: Recipe;
   className?: string;
-  /**
-   * in the page header the label collapses to icon-only below sm.
-   * Contexts that only exist on phones (the ⋯ overflow menu) must pass ""
-   * so the menu item keeps a readable label.
-   */
-  labelClassName?: string;
 }) {
   const { t } = useTranslation("recipes");
   const { isModuleEnabled } = useModules();
@@ -40,7 +33,7 @@ export function CookForStockButton({
         data-testid="cook-for-stock-button"
       >
         <Factory size={16} />
-        <span className={labelClassName}>{t("cookForStock.button")}</span>
+        {t("cookForStock.button")}
       </Button>
       <TypedSlot
         name="recipe_cook_for_stock"

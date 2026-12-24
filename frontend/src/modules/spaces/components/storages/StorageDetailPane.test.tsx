@@ -8,6 +8,7 @@ import { signInWith, signOut } from "@/test/auth";
 import { makeStorageSummary } from "@/test/factories/storage";
 import type { StorageLocation } from "@/types";
 import { StorageDetailPane } from "./StorageDetailPane";
+import { mockPhoneViewport } from "@/test/viewport";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -224,43 +225,38 @@ describe("StorageDetailPane — the header's actions", () => {
     expect(button.querySelector(".hidden")).toBeNull();
   });
 
-  it("keeps one action as a button on a phone and the rest in a menu", async () => {
+  it("puts every action behind the three dots on a phone", async () => {
+    mockPhoneViewport();
     const user = userEvent.setup();
     const props = renderPane();
 
-    // jsdom applies no breakpoint, so what a phone hides is read off the class.
     expect(
-      screen.getByRole("button", { name: "Add location inside" }),
-    ).not.toHaveClass("hidden");
-    for (const folded of [
-      screen.getByRole("link", { name: "Add product here" }),
-      screen.getByRole("button", { name: "Download label" }),
-      screen.getByRole("button", { name: "Move to…" }),
-    ]) {
-      expect(folded).toHaveClass("hidden", "sm:inline-flex");
-    }
+      screen.queryByRole("button", { name: "Add location inside" }),
+    ).not.toBeInTheDocument();
 
-    const menu = screen.getByRole("button", { name: "Actions for Shelf A" });
-    expect(menu).toHaveClass("sm:hidden");
-    await user.click(menu);
+    await user.click(screen.getByRole("button", { name: "More actions" }));
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog)
         .getAllByRole("button")
         .map((entry) => entry.textContent),
-    ).toEqual(["Add product here", "Download label", "Move to…"]);
+    ).toEqual([
+      "Add location inside",
+      "Add product here",
+      "Download label",
+      "Move to…",
+    ]);
 
     await user.click(within(dialog).getByRole("button", { name: "Move to…" }));
     expect(props.onMove).toHaveBeenCalledWith(["shelf-a"]);
   });
 
   it("opens the new product form on this location from the menu", async () => {
+    mockPhoneViewport();
     const user = userEvent.setup();
     const { search } = renderPane();
 
-    await user.click(
-      screen.getByRole("button", { name: "Actions for Shelf A" }),
-    );
+    await user.click(screen.getByRole("button", { name: "More actions" }));
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
         name: "Add product here",

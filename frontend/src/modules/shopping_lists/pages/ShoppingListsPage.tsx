@@ -22,6 +22,7 @@ import {
   useUpdateShoppingList,
 } from "../hooks/useShoppingLists";
 import type { ShoppingList } from "@/modules/shopping_lists/types/shopping";
+import { PageActions } from "@/module-sdk";
 
 export default function ShoppingListsPage() {
   const { t } = useTranslation("shopping_lists");
@@ -53,14 +54,18 @@ export default function ShoppingListsPage() {
     setHeader({
       actions:
         canWrite && lists.length > 0 ? (
-          <div className="ml-auto">
-            <Button
-              onClick={() => setShowCreateModal(true)}
-              leftIcon={<Plus size={16} />}
-            >
-              {t("newList")}
-            </Button>
-          </div>
+          <PageActions
+            size="default"
+            actions={[
+              {
+                id: "new-list",
+                role: "create",
+                label: t("newList"),
+                icon: <Plus size={16} aria-hidden="true" />,
+                onSelect: () => setShowCreateModal(true),
+              },
+            ]}
+          />
         ) : undefined,
     });
   }, [t, setHeader, canWrite, lists.length]);

@@ -34,6 +34,14 @@ says what the release does rather than what changed since them.
   first, such as Safari on an iPhone.
 ### Changed
 
+- The other modules' screens follow the same order on a phone. A header is one
+  row, with a three-dots menu and, on a list, the button that adds one. On a
+  single record the step that is due stands in a bar at the bottom of the
+  screen: **Confirm** or **Hand over** on a sales order, **Finish batch** on a
+  production run, **Check out** or **Check in** on a piece of equipment,
+  **Add 1** and **Remove 1** on a product, **Confirm** or **Receive delivery**
+  on a purchase order, **Cook step by step** on a recipe. No action is gone:
+  what is not in the bar is in the menu. Wider screens look as before.
 - The buttons of the warehouse's screens have one order on a phone. A
   document's header is one row: its number, its status and a three-dots menu.
   The step that is due stands in a bar at the bottom of the screen, such as

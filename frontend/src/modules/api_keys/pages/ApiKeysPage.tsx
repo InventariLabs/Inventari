@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { TableOrCards } from "@/module-sdk";
+import { TableOrCards, PageActions } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { KeyRound, Plus, Trash2 } from "lucide-react";
@@ -61,14 +61,18 @@ export default function ApiKeysPage() {
       title: t("title"),
       subtitle: t("subtitle"),
       actions: canWrite ? (
-        <div className="ml-auto">
-          <Button
-            leftIcon={<Plus size={16} />}
-            onClick={() => setModal({ type: "create" })}
-          >
-            {t("generateKey")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "generate-key",
+              role: "create",
+              label: t("generateKey"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              onSelect: () => setModal({ type: "create" }),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);

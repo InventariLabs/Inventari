@@ -2,6 +2,7 @@ import { useHoldsAssignment } from "@/modules/equipment/hooks/useHoldsAssignment
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
   Edit2,
   Archive,
@@ -11,11 +12,21 @@ import {
   ShieldCheck,
   LogOut,
   LogIn,
+  RefreshCw,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { AssetStatusMenu } from "@/modules/equipment/components/AssetStatusMenu";
+import {
+  AssetStatusMenu,
+  AssetStatusSheet,
+} from "@/modules/equipment/components/AssetStatusMenu";
+import {
+  PHONE_QUERY,
+  PageActions,
+  type PageAction,
+  useMediaQuery,
+} from "@/module-sdk";
 import type { EquipmentStatus } from "@/modules/equipment/components/AssetStatusBadge";
 import { checkoutOfferable } from "@/modules/equipment/components/assetUtils";
 import { cn } from "@/lib/utils";
@@ -73,7 +84,115 @@ interface AssetDetailHeaderActionsProps {
   onArchive: () => void;
 }
 
-export function AssetDetailHeaderActions({
+export function AssetDetailHeaderActions(props: AssetDetailHeaderActionsProps) {
+  return useMediaQuery(PHONE_QUERY) ? (
+    <PhoneAssetActions {...props} />
+  ) : (
+    <WideAssetActions {...props} />
+  );
+}
+
+/** Why retiring and archiving are off, where they are. */
+function useRemovalRules(
+  status: string | null,
+  activeAssignment: EquipmentAssignment | null,
+) {
+  const { t } = useTranslation("equipment");
+  const holdsIt = useHoldsAssignment(activeAssignment);
+  const cannotRetire = status === "DEPLOYED" || status === "RETIRED";
+  const retireReason =
+    status === "RETIRED"
+      ? t("detail.cannot_retire_retired")
+      : holdsIt
+        ? t("detail.cannot_retire_deployed_holder")
+        : t("detail.cannot_retire_deployed");
+  // Archiving is a removal, and the register keeps a held asset until it
+  // comes back: the server refuses it, so the button says so before the
+  // confirm instead of letting the reader answer a question that cannot run.
+  const cannotArchive = archiveBlocked(activeAssignment, status);
+  const archiveReason = t("detail.cannot_archive_deployed");
+  return {
+    holdsIt,
+    cannotRetire,
+    retireReason,
+    cannotArchive,
+    archiveReason,
+  };
+}
+
+type Approval = AssetDetailHeaderActionsProps["approvalStatus"];
+
+/** An approval waiting to be used opens the next checkout. */
+function approvedForNext(approval: Approval): boolean {
+  return approval?.status === "APPROVED" && !approval.consumed;
+}
+
+/**
+ * The waiting approval, on a phone's page: its header has no room for it.
+ */
+export function ApprovedNotice({
+  approval,
+  canWrite,
+  archived,
+}: {
+  approval: Approval;
+  canWrite: boolean;
+  archived: boolean;
+}) {
+  const { t } = useTranslation("equipment");
+  const waiting = approval?.has_workflow && approvedForNext(approval);
+  if (!canWrite || archived || !waiting) return null;
+  return (
+    <p className="m-0 md:hidden">
+      <Badge variant="success" className="gap-1">
+        <ShieldCheck size={14} />
+        {t("approvals.approved_next_checkout")}
+      </Badge>
+    </p>
+  );
+}
+
+/** What the request button reads: the state of a request that is open. */
+function approvalLabel(t: TFunction<"equipment">, approval: Approval) {
+  return approval?.status && !approval.consumed
+    ? t(`approvals.status_${approval.status.toLowerCase()}`, approval.status)
+    : t("approvals.request", "Request Approval");
+}
+
+/** The confirm a retired asset asks before it returns to service. */
+function UnretireDialog({
+  status,
+  onConfirm,
+  onCancel,
+}: {
+  status: EquipmentStatus | null;
+  onConfirm: (status: EquipmentStatus) => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("equipment");
+  return (
+    <ConfirmDialog
+      open={status !== null}
+      title={t("detail.confirm_unretire")}
+      message={t("detail.confirm_unretire_msg", {
+        status: status ? t(`status.${status.toLowerCase()}`, status) : "",
+      })}
+      confirmLabel={t("detail.confirm_unretire_action")}
+      cancelLabel={t("common:actions.cancel", "Cancel")}
+      onConfirm={() => {
+        if (status) onConfirm(status);
+        onCancel();
+      }}
+      onCancel={onCancel}
+    />
+  );
+}
+
+/**
+ * On a phone the step that is due is the checkout, or the return of a held
+ * asset; everything else is in the menu.
+ */
+function PhoneAssetActions({
   itemId,
   status,
   isArchived,
@@ -91,22 +210,142 @@ export function AssetDetailHeaderActions({
   onArchive,
 }: AssetDetailHeaderActionsProps) {
   const { t } = useTranslation("equipment");
-  const holdsIt = useHoldsAssignment(activeAssignment);
+  const rules = useRemovalRules(status, activeAssignment);
+  const [choosing, setChoosing] = useState(false);
   const [returnStatus, setReturnStatus] = useState<EquipmentStatus | null>(
     null,
   );
-  const cannotRetire = status === "DEPLOYED" || status === "RETIRED";
-  const retireReason =
-    status === "RETIRED"
-      ? t("detail.cannot_retire_retired")
-      : holdsIt
-        ? t("detail.cannot_retire_deployed_holder")
-        : t("detail.cannot_retire_deployed");
-  // Archiving is a removal, and the register keeps a held asset until it
-  // comes back: the server refuses it, so the button says so before the
-  // confirm instead of letting the reader answer a question that cannot run.
-  const cannotArchive = archiveBlocked(activeAssignment, status);
-  const archiveReason = t("detail.cannot_archive_deployed");
+
+  if (isArchived) {
+    const restore: PageAction = {
+      id: "restore",
+      label: t("actions.restore"),
+      icon: <RotateCcw size={16} />,
+      onSelect: onRestore,
+    };
+    const purge: PageAction = {
+      id: "purge",
+      label: t("actions.purge"),
+      icon: <Trash2 size={16} />,
+      destructive: true,
+      onSelect: onPurge,
+    };
+    return <PageActions actions={canPurge ? [restore, purge] : [restore]} />;
+  }
+
+  const actions: PageAction[] = [];
+  if (checkoutOfferable(status) && !activeAssignment) {
+    actions.push({
+      id: "checkout",
+      label: t("actions.checkout"),
+      icon: <LogOut size={16} />,
+      role: "next",
+      onSelect: onCheckout,
+    });
+  }
+  if (activeAssignment) {
+    actions.push({
+      id: "checkin",
+      label: rules.holdsIt
+        ? t("assignments.checkin_modal.submit_holder")
+        : t("actions.checkin"),
+      icon: <LogIn size={16} />,
+      role: "next",
+      onSelect: () => onCheckin(activeAssignment),
+    });
+  }
+  if (approvalStatus?.has_workflow && !approvedForNext(approvalStatus)) {
+    actions.push({
+      id: "approval",
+      label: approvalLabel(t, approvalStatus),
+      icon: <ShieldCheck size={16} />,
+      role: "second",
+      onSelect: onRequestApproval,
+    });
+  }
+  const handedOut = Boolean(activeAssignment);
+  actions.push(
+    {
+      id: "status",
+      label: t("actions.change_status", "Change status"),
+      icon: <RefreshCw size={16} />,
+      disabled: bulkEditPending || handedOut,
+      description: !handedOut
+        ? undefined
+        : rules.holdsIt
+          ? t("detail.cannot_change_status_deployed_holder")
+          : t("detail.cannot_change_status_deployed"),
+      onSelect: () => setChoosing(true),
+    },
+    {
+      id: "edit",
+      label: t("common:actions.edit"),
+      icon: <Edit2 size={16} />,
+      to: `/equipment/${itemId}/edit`,
+    },
+    {
+      id: "retire",
+      label: t("actions.retire"),
+      icon: <PowerOff size={16} />,
+      disabled: rules.cannotRetire,
+      description: rules.cannotRetire ? rules.retireReason : undefined,
+      onSelect: onRetire,
+    },
+    {
+      id: "archive",
+      label: t("actions.archive", "Archive"),
+      icon: <Archive size={16} />,
+      destructive: true,
+      disabled: rules.cannotArchive,
+      description: rules.cannotArchive ? rules.archiveReason : undefined,
+      onSelect: onArchive,
+    },
+  );
+
+  return (
+    <>
+      <PageActions actions={actions} />
+      <AssetStatusSheet
+        open={choosing}
+        onClose={() => setChoosing(false)}
+        currentStatus={status as EquipmentStatus | null}
+        onChangeStatus={(next) => {
+          if (status === "RETIRED") setReturnStatus(next);
+          else onChangeStatus(next);
+        }}
+      />
+      <UnretireDialog
+        status={returnStatus}
+        onConfirm={onChangeStatus}
+        onCancel={() => setReturnStatus(null)}
+      />
+    </>
+  );
+}
+
+function WideAssetActions({
+  itemId,
+  status,
+  isArchived,
+  activeAssignment,
+  approvalStatus,
+  onRequestApproval,
+  onChangeStatus,
+  bulkEditPending,
+  onCheckout,
+  onCheckin,
+  onRestore,
+  onPurge,
+  canPurge,
+  onRetire,
+  onArchive,
+}: AssetDetailHeaderActionsProps) {
+  const { t } = useTranslation("equipment");
+  const { holdsIt, cannotRetire, retireReason, cannotArchive, archiveReason } =
+    useRemovalRules(status, activeAssignment);
+  const [returnStatus, setReturnStatus] = useState<EquipmentStatus | null>(
+    null,
+  );
   const removalText = removalReason(
     cannotRetire,
     cannotArchive,
@@ -171,7 +410,7 @@ export function AssetDetailHeaderActions({
         </Button>
       )}
       {approvalStatus?.has_workflow &&
-        (approvalStatus.status === "APPROVED" && !approvalStatus.consumed ? (
+        (approvedForNext(approvalStatus) ? (
           // An approval waiting to be used opens the next checkout, so
           // there is nothing to ask for; a used one reads as needing a new
           // request, which is what the button below offers.
@@ -185,12 +424,7 @@ export function AssetDetailHeaderActions({
             leftIcon={<ShieldCheck size={16} />}
             onClick={onRequestApproval}
           >
-            {approvalStatus.status && !approvalStatus.consumed
-              ? t(
-                  `approvals.status_${approvalStatus.status.toLowerCase()}`,
-                  approvalStatus.status,
-                )
-              : t("approvals.request", "Request Approval")}
+            {approvalLabel(t, approvalStatus)}
           </Button>
         ))}
       <AssetStatusMenu
@@ -203,20 +437,9 @@ export function AssetDetailHeaderActions({
         handedOut={Boolean(activeAssignment)}
         heldByViewer={holdsIt}
       />
-      <ConfirmDialog
-        open={returnStatus !== null}
-        title={t("detail.confirm_unretire")}
-        message={t("detail.confirm_unretire_msg", {
-          status: returnStatus
-            ? t(`status.${returnStatus.toLowerCase()}`, returnStatus)
-            : "",
-        })}
-        confirmLabel={t("detail.confirm_unretire_action")}
-        cancelLabel={t("common:actions.cancel", "Cancel")}
-        onConfirm={() => {
-          if (returnStatus) onChangeStatus(returnStatus);
-          setReturnStatus(null);
-        }}
+      <UnretireDialog
+        status={returnStatus}
+        onConfirm={onChangeStatus}
         onCancel={() => setReturnStatus(null)}
       />
       <Link

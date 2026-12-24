@@ -320,9 +320,12 @@ describe("RolesPage", () => {
 
     await screen.findByRole("button", { name: /try again/i });
     const lastHeader = setHeader.mock.calls.at(-1)?.[0] as {
-      actions: { props: { disabled?: boolean } };
+      actions: ReactNode;
     };
-    expect(lastHeader.actions.props.disabled).toBe(true);
+    const header = render(<>{lastHeader.actions}</>);
+    expect(
+      within(header.container).getByRole("button", { name: /create role/i }),
+    ).toBeDisabled();
   });
 
   describe("the create-role sheet", () => {

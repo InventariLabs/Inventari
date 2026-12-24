@@ -6,9 +6,9 @@ import type { Item } from "@/types";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Button } from "@/components/ui/Button";
 import { extractApiError } from "@/lib/errors";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
+import { PageActions } from "@/module-sdk";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useStockTakeCounting } from "../hooks/useStockTakeCounting";
 import { useScanCounting } from "../hooks/useScanCounting";
@@ -22,35 +22,6 @@ import StockTakeFilters from "../components/StockTakeFilters";
 import StockTakeItemsList from "../components/StockTakeItemsList";
 import StockTakeShelfBar from "../components/StockTakeShelfBar";
 import { useCanWrite } from "@/hooks/useCanWrite";
-
-/** Held back while finishing runs and while a saved count is still on its way. */
-function CompleteButton({
-  onClick,
-  completing,
-  failed,
-}: {
-  onClick: () => void;
-  completing: boolean;
-  failed: boolean;
-}) {
-  const { t } = useTranslation(["stock_takes"]);
-  return (
-    <Button
-      size="content"
-      type="button"
-      variant="primary"
-      data-testid="stock-take-complete-btn"
-      onClick={onClick}
-      disabled={completing || failed}
-      className="px-4 py-2"
-    >
-      <CheckCircle size={18} />
-      {completing
-        ? t("stock_takes:actions.completing")
-        : t("stock_takes:actions.complete")}
-    </Button>
-  );
-}
 
 export default function StockTakeCountingPage() {
   const { t } = useTranslation(["stock_takes", "common"]);
@@ -213,36 +184,45 @@ export default function StockTakeCountingPage() {
       return;
     }
 
-    const actions: React.ReactNode[] = [];
-    // Both end the count, so only an account that may write is offered them.
-    if (stockTake.status === "in_progress" && canWrite) {
-      actions.push(
-        <Button
-          size="content"
-          key="cancel"
-          type="button"
-          variant="outline"
-          data-testid="stock-take-cancel-btn"
-          onClick={handleCancel}
-          className="px-4 py-2 border border-red-300 text-red-600 dark:text-red-400 dark:border-red-500/40 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10"
-        >
-          <XCircle size={18} />
-          {t("stock_takes:actions.cancel")}
-        </Button>,
-        <CompleteButton
-          key="complete"
-          onClick={handleComplete}
-          completing={completeMutation.isPending}
-          failed={hasSaveErrors}
-        />,
-      );
-    }
-
     setHeader({
       title: stockTake.name,
       subtitle: stockTake.location_name ?? undefined,
       backTo: "/inventory/stock-takes",
-      actions: actions.length > 0 ? <>{actions}</> : undefined,
+      // Both end the count, so only an account that may write is offered them.
+      actions:
+        stockTake.status === "in_progress" && canWrite ? (
+          <PageActions
+            size="content"
+            actions={[
+              {
+                id: "cancel",
+                label: t("stock_takes:actions.cancel"),
+                icon: <XCircle size={18} aria-hidden="true" />,
+                variant: "outline",
+                destructive: true,
+                className:
+                  "px-4 py-2 border border-red-300 text-red-600 dark:text-red-400 dark:border-red-500/40 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10",
+                testId: "stock-take-cancel-btn",
+                onSelect: handleCancel,
+              },
+              {
+                id: "complete",
+                label: completeMutation.isPending
+                  ? t("stock_takes:actions.completing")
+                  : t("stock_takes:actions.complete"),
+                icon: <CheckCircle size={18} aria-hidden="true" />,
+                role: "next",
+                variant: "primary",
+                className: "px-4 py-2",
+                // Held back while finishing runs and while a saved count
+                // is still on its way.
+                disabled: completeMutation.isPending || hasSaveErrors,
+                testId: "stock-take-complete-btn",
+                onSelect: handleComplete,
+              },
+            ]}
+          />
+        ) : undefined,
     });
   }, [
     stockTake,

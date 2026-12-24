@@ -1,6 +1,8 @@
-import { render, screen } from "@/test/utils";
+import userEvent from "@testing-library/user-event";
+import { render, screen, within } from "@/test/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import { ItemDetailActions } from "./ItemDetailActions";
 import { buildItem } from "@/test/factories/item";
 
@@ -41,30 +43,26 @@ describe("ItemDetailActions", () => {
     ).toEqual(["Remove 1", "Add 1", "Move", "Edit", "Delete"]);
   });
 
-  it("stands the actions in two even columns on a phone", () => {
-    signInWith(["items:read", "items:write", "items:delete"]);
+  it("puts adding and removing in a phone's bar, the rest in its menu", async () => {
+    mockPhoneViewport();
+    signInWith(["items:read", "items:write", "items:delete", "locations:read"]);
+    const user = userEvent.setup();
     renderActions();
 
-    const edit = screen.getByRole("button", { name: "Edit" });
-    expect(edit.parentElement).toHaveClass("grid", "grid-cols-2", "sm:flex");
-    // A longer language takes a second line inside the button.
-    expect(edit).toHaveClass("max-sm:h-auto", "max-sm:min-h-11");
+    const bar = screen.getByRole("region", { name: "Actions" });
     expect(
-      screen.getByRole("button", { name: "Delete" }).parentElement,
-    ).toHaveClass("col-span-2");
-  });
+      within(bar)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Remove 1", "Add 1"]);
 
-  it("gives Delete a line of its own where the row wraps", () => {
-    // jsdom lays nothing out, so the class is what can be asked: on a phone
-    // the group takes the full width and Delete cannot land beside Edit.
-    signInWith(["items:read", "items:write", "items:delete"]);
-    renderActions();
-
-    const group = screen.getByRole("button", { name: "Delete" }).parentElement;
-    expect(group).toHaveClass("basis-full", "justify-end", "sm:basis-auto");
-    expect(group).not.toContainElement(
-      screen.getByRole("button", { name: "Edit" }),
-    );
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    const menu = await screen.findByRole("dialog", { name: "More actions" });
+    expect(
+      within(menu)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Move", "Edit", "Delete"]);
   });
 
   it("offers no move to a writer who cannot read locations", () => {

@@ -241,11 +241,11 @@ test.describe("text in a narrow column", () => {
         heading.boundingBox(),
         tabs.boundingBox(),
       ]);
-      // One row of actions between the name and the contents.
+      // The three dots share the name's row, so the contents follow it.
       expect(to!.y - (from!.y + from!.height)).toBeLessThan(150);
 
       await page
-        .getByRole("button", { name: `Akcje dla E2E-Place-${TAG}` })
+        .getByRole("button", { name: "Więcej akcji", exact: true })
         .filter({ visible: true })
         .click();
       await expect(

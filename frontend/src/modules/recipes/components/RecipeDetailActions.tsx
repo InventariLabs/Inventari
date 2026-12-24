@@ -21,7 +21,13 @@ import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { useModules } from "@/contexts/ModulesContext";
 import { downloadBlob } from "@/utils/helpers";
-import { TypedSlot } from "@/module-sdk";
+import {
+  PageActions,
+  PHONE_QUERY,
+  TypedSlot,
+  useMediaQuery,
+  type PageAction,
+} from "@/module-sdk";
 import { CookForStockButton } from "./CookForStockButton";
 import {
   AddToMealPlanButton,
@@ -53,6 +59,14 @@ interface RecipeDetailActionsProps {
   canConsume?: boolean;
 }
 
+export function RecipeDetailActions(props: RecipeDetailActionsProps) {
+  return useMediaQuery(PHONE_QUERY) ? (
+    <PhoneRecipeActions {...props} />
+  ) : (
+    <WideRecipeActions {...props} />
+  );
+}
+
 /**
  * Header actions of the recipe detail page (rendered by the shell via
  * useModulePageHeader). hierarchy:
@@ -62,12 +76,24 @@ interface RecipeDetailActionsProps {
  *   whether the ingredients come off the stock.
  * - "Take from stock" is secondary — it moves stock right now, and the name
  *   says so before anyone clicks.
- * - Delete, Duplicate and Print sit behind an overflow menu on every screen
- *   size — the destructive action is no longer one misclick away from Edit.
+ * - Delete, Duplicate and Print sit behind an overflow menu — the destructive
+ *   action is not one misclick away from Edit.
  * - The two production/planning actions stay grouped, each describing its
  *   consequence via a native tooltip.
  */
-export function RecipeDetailActions({
+function FavoriteStar({ recipe }: { recipe: Recipe }) {
+  return (
+    <Star
+      size={16}
+      aria-hidden="true"
+      className={
+        recipe.is_favorite ? "text-amber-500 fill-amber-500" : undefined
+      }
+    />
+  );
+}
+
+function WideRecipeActions({
   recipe,
   justCompleted,
   hasInstructions,
@@ -81,13 +107,6 @@ export function RecipeDetailActions({
   canConsume = true,
 }: RecipeDetailActionsProps) {
   const { t } = useTranslation(["recipes", "common"]);
-  const { isModuleEnabled } = useModules();
-  const cookForStock = isModuleEnabled("maker");
-  // The phone's two entries live in the ⋯ menu, but their sheets live here:
-  // a sheet rendered inside the menu is laid out against the menu, and
-  // closing the menu would unmount it.
-  const [sheet, setSheet] = useState<"cook" | "plan" | null>(null);
-
   return (
     <div className="flex items-center gap-1 flex-wrap justify-end">
       {canWrite && (
@@ -99,11 +118,7 @@ export function RecipeDetailActions({
           title={t("common:a11y.favorite")}
           className="text-on-muted hover:text-on-warning hover:bg-amber-50"
         >
-          {recipe.is_favorite ? (
-            <Star size={16} className="text-amber-500 fill-amber-500" />
-          ) : (
-            <Star size={16} />
-          )}
+          <FavoriteStar recipe={recipe} />
         </Button>
       )}
       {canWrite && (
@@ -124,33 +139,13 @@ export function RecipeDetailActions({
         onDuplicate={onDuplicate}
         onDelete={onDelete}
         canWrite={canWrite}
-        onCookForStock={cookForStock ? () => setSheet("cook") : undefined}
-        onAddToMealPlan={() => setSheet("plan")}
       />
-      {canWrite && cookForStock && (
-        <TypedSlot
-          name="recipe_cook_for_stock"
-          data={{
-            open: sheet === "cook",
-            onClose: () => setSheet(null),
-            recipe,
-          }}
-        />
-      )}
-      {canWrite && (
-        <MealPlanPickerModal
-          open={sheet === "plan"}
-          onClose={() => setSheet(null)}
-          recipe={recipe}
-        />
-      )}
 
-      {/* Production/planning pair — grouped; each action names its effect.
- Below sm they live in the overflow menu instead. The frame is a ring, not
- a border: a bordered box with vertical padding stood 6 px taller than the
- 40 px buttons beside it. */}
+      {/* Production/planning pair — grouped; each action names its effect. The
+          frame is a ring, not a border: a bordered box with vertical padding
+          stands 6 px taller than the 40 px buttons beside it. */}
       {canWrite && (
-        <div className="hidden sm:flex items-center gap-1 rounded-lg px-1 bg-surface-card/60 ring-1 ring-inset ring-border">
+        <div className="flex items-center gap-1 rounded-lg px-1 bg-surface-card/60 ring-1 ring-inset ring-border">
           <span title={t("recipes:actions.cook_for_stock_hint")}>
             <CookForStockButton recipe={recipe} className="border-0" />
           </span>
@@ -196,31 +191,12 @@ export function RecipeDetailActions({
   );
 }
 
-/**
- * Overflow "⋯" menu: Delete, Duplicate, Print and the two export actions on
- * every screen size; the production/planning pair joins it below `sm`.
- */
-function OverflowMenu({
-  recipe,
-  onDuplicate,
-  onDelete,
-  canWrite,
-  onCookForStock,
-  onAddToMealPlan,
-}: {
-  recipe: Recipe;
-  onDuplicate: () => void;
-  onDelete: () => void;
-  /** Print and the two exports are reads and stay; the rest are writes. */
-  canWrite: boolean;
-  /** Absent when the maker module is off — the entry is not offered. */
-  onCookForStock?: () => void;
-  onAddToMealPlan: () => void;
-}) {
+/** The recipe's two exports: a JSON file, and Schema.org to the clipboard. */
+function useRecipeExports(recipe: Recipe) {
   const { t } = useTranslation(["recipes", "common"]);
   const exportMutation = useExportRecipe();
 
-  const handleExportJson = async () => {
+  const exportJson = async () => {
     try {
       const data = await exportMutation.mutateAsync({
         id: recipe.id,
@@ -235,7 +211,7 @@ function OverflowMenu({
     }
   };
 
-  const handleExportSchemaOrg = async () => {
+  const exportSchemaOrg = async () => {
     try {
       const data = await exportMutation.mutateAsync({
         id: recipe.id,
@@ -251,38 +227,31 @@ function OverflowMenu({
     }
   };
 
+  return { exportJson, exportSchemaOrg, exporting: exportMutation.isPending };
+}
+
+/** Overflow "⋯" menu: Delete, Duplicate, Print and the two exports. */
+function OverflowMenu({
+  recipe,
+  onDuplicate,
+  onDelete,
+  canWrite,
+}: {
+  recipe: Recipe;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  /** Print and the two exports are reads and stay; the rest are writes. */
+  canWrite: boolean;
+}) {
+  const { t } = useTranslation(["recipes", "common"]);
+  const { exportJson, exportSchemaOrg, exporting } = useRecipeExports(recipe);
+
   return (
     <ActionMenu
       label={t("recipes:meal_planner.more_actions")}
-      // Opens from the trigger's left edge: at 390 the trigger sits left of
-      // centre, and an end-aligned 224 px menu was pushed against the screen
-      // edge, a hand's width away from the button that opened it.
       align="start"
       triggerClassName="hover:bg-primary-50"
       actions={[
-        // From `sm` up these two have buttons of their own in the header.
-        ...(canWrite && onCookForStock
-          ? [
-              {
-                id: "cook-for-stock",
-                label: t("recipes:cookForStock.button"),
-                icon: <Factory size={16} />,
-                className: "sm:hidden",
-                onSelect: onCookForStock,
-              },
-            ]
-          : []),
-        ...(canWrite
-          ? [
-              {
-                id: "add-to-meal-plan",
-                label: t("recipes:meal_planner.add_to_plan"),
-                icon: <CalendarPlus size={16} />,
-                className: "sm:hidden",
-                onSelect: onAddToMealPlan,
-              },
-            ]
-          : []),
         ...(canWrite
           ? [
               {
@@ -303,15 +272,15 @@ function OverflowMenu({
           id: "export-json",
           label: t("recipes:import_export.export_json"),
           icon: <Download size={16} />,
-          disabled: exportMutation.isPending,
-          onSelect: () => void handleExportJson(),
+          disabled: exporting,
+          onSelect: () => void exportJson(),
         },
         {
           id: "export-schema-org",
           label: t("recipes:import_export.export_schema_org"),
           icon: <FileJson size={16} />,
-          disabled: exportMutation.isPending,
-          onSelect: () => void handleExportSchemaOrg(),
+          disabled: exporting,
+          onSelect: () => void exportSchemaOrg(),
         },
         ...(canWrite
           ? [
@@ -326,5 +295,142 @@ function OverflowMenu({
           : []),
       ]}
     />
+  );
+}
+
+/**
+ * The same recipe on a phone: cooking it in the bar with taking from stock
+ * beside it, and everything else behind the three dots. A picking already
+ * open is the step due.
+ */
+function PhoneRecipeActions({
+  recipe,
+  justCompleted,
+  hasInstructions,
+  onToggleFavorite,
+  onDuplicate,
+  onEdit,
+  onDelete,
+  onStartPicking,
+  onStartCooking,
+  canWrite = true,
+  canConsume = true,
+}: RecipeDetailActionsProps) {
+  const { t } = useTranslation(["recipes", "common"]);
+  const { isModuleEnabled } = useModules();
+  const { exportJson, exportSchemaOrg, exporting } = useRecipeExports(recipe);
+  // The sheets live beside the menu: inside it, closing it would unmount them.
+  const [sheet, setSheet] = useState<"cook" | "plan" | null>(null);
+  const cookForStock = canWrite && isModuleEnabled("maker");
+  const consumes = canWrite && canConsume;
+  const cooks = consumes && hasInstructions;
+  const resumes = Boolean(recipe.picking_open);
+  const takesFirst = !justCompleted && (resumes || !cooks);
+  const takingRole = takesFirst ? "next" : "second";
+
+  const offered: (PageAction | false)[] = [
+    cooks && {
+      id: "cook",
+      label: t("cooking_mode.start_cooking"),
+      icon: <ChefHat size={16} aria-hidden="true" />,
+      role: takesFirst ? "second" : "next",
+      onSelect: onStartCooking,
+    },
+    consumes && {
+      id: "take",
+      label: justCompleted
+        ? t("picking.just_completed")
+        : resumes
+          ? t("picking.resume")
+          : t("actions.start_picking"),
+      icon: justCompleted ? (
+        <CheckCircle2 size={16} aria-hidden="true" />
+      ) : (
+        <PackageOpen size={16} aria-hidden="true" />
+      ),
+      role: justCompleted ? undefined : takingRole,
+      disabled: justCompleted,
+      onSelect: onStartPicking,
+    },
+    canWrite && {
+      id: "favorite",
+      label: t("common:a11y.favorite"),
+      icon: <FavoriteStar recipe={recipe} />,
+      onSelect: onToggleFavorite,
+    },
+    canWrite && {
+      id: "edit",
+      label: t("common:a11y.edit"),
+      icon: <Edit2 size={16} aria-hidden="true" />,
+      onSelect: onEdit,
+    },
+    cookForStock && {
+      id: "cook-for-stock",
+      label: t("recipes:cookForStock.button"),
+      icon: <Factory size={16} aria-hidden="true" />,
+      onSelect: () => setSheet("cook"),
+    },
+    canWrite && {
+      id: "add-to-meal-plan",
+      label: t("recipes:meal_planner.add_to_plan"),
+      icon: <CalendarPlus size={16} aria-hidden="true" />,
+      onSelect: () => setSheet("plan"),
+    },
+    canWrite && {
+      id: "duplicate",
+      label: t("recipes:actions.duplicate"),
+      icon: <Copy size={16} aria-hidden="true" />,
+      onSelect: onDuplicate,
+    },
+    {
+      id: "print",
+      label: t("recipes:print.print"),
+      icon: <Printer size={16} aria-hidden="true" />,
+      onSelect: () => window.print(),
+    },
+    {
+      id: "export-json",
+      label: t("recipes:import_export.export_json"),
+      icon: <Download size={16} aria-hidden="true" />,
+      disabled: exporting,
+      onSelect: () => void exportJson(),
+    },
+    {
+      id: "export-schema-org",
+      label: t("recipes:import_export.export_schema_org"),
+      icon: <FileJson size={16} aria-hidden="true" />,
+      disabled: exporting,
+      onSelect: () => void exportSchemaOrg(),
+    },
+    canWrite && {
+      id: "delete",
+      label: t("common:a11y.delete"),
+      icon: <Trash2 size={16} aria-hidden="true" />,
+      destructive: true,
+      onSelect: onDelete,
+    },
+  ];
+
+  return (
+    <>
+      <PageActions actions={offered.filter((action) => action !== false)} />
+      {cookForStock && (
+        <TypedSlot
+          name="recipe_cook_for_stock"
+          data={{
+            open: sheet === "cook",
+            onClose: () => setSheet(null),
+            recipe,
+          }}
+        />
+      )}
+      {canWrite && (
+        <MealPlanPickerModal
+          open={sheet === "plan"}
+          onClose={() => setSheet(null)}
+          recipe={recipe}
+        />
+      )}
+    </>
   );
 }
