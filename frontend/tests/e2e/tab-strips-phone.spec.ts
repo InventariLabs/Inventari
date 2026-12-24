@@ -4,9 +4,8 @@ import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
- * What a 390 px phone shows of a strip of tabs or filters. Stock movements and
- * Document history wrap theirs, so every label is whole. The others stand on
- * one line, and where that line is cut an arrow says so and leads to the rest.
+ * What a 390 px phone shows of a strip of tabs or filters: one line, and where
+ * that line is cut, an arrow says so and leads to the rest.
  */
 const WIDTH = 390;
 
@@ -17,39 +16,6 @@ async function expectNoSidewaysPage(page: Page) {
     ),
     "the page has no sideways overflow",
   ).toBeLessThanOrEqual(0);
-}
-
-async function expectStripInsidePhone(
-  page: Page,
-  strip: Locator,
-  label: string,
-) {
-  await expect(strip, `${label} is visible`).toBeVisible({ timeout: 15000 });
-  expect(
-    await strip.evaluate((el) => getComputedStyle(el).flexWrap),
-    `${label} wraps its tabs`,
-  ).toBe("wrap");
-  expect(
-    await strip.evaluate((el) => el.scrollWidth - el.clientWidth),
-    `${label} hides no tabs sideways`,
-  ).toBeLessThanOrEqual(1);
-
-  const tabs = strip.locator('[role="tab"], a');
-  const count = await tabs.count();
-  expect(count, `${label} has tabs`).toBeGreaterThan(0);
-  for (let i = 0; i < count; i++) {
-    const box = await tabs.nth(i).boundingBox();
-    expect(box, `${label} tab ${i + 1} has a box`).not.toBeNull();
-    expect(
-      box!.x,
-      `${label} tab ${i + 1} starts on screen`,
-    ).toBeGreaterThanOrEqual(0);
-    expect(
-      box!.x + box!.width,
-      `${label} tab ${i + 1} ends on screen`,
-    ).toBeLessThanOrEqual(WIDTH);
-  }
-  await expectNoSidewaysPage(page);
 }
 
 /** Polish labels are longer than English ones, so more strips are cut. */
@@ -107,26 +73,10 @@ test.describe("tab strips on a phone", () => {
     await page.setViewportSize({ width: WIDTH, height: 844 });
   });
 
-  test("show every tab whole where the strip wraps", async ({
-    page,
-    authenticatedPage,
-  }) => {
-    await page.goto("/inventory/moves");
-    await expectStripInsidePhone(
-      page,
-      page.getByRole("tablist"),
-      "Stock movements",
-    );
-
-    await page.goto("/warehouse/history");
-    await expectStripInsidePhone(
-      page,
-      page.getByRole("tablist"),
-      "Document history",
-    );
-  });
-
   for (const path of [
+    "/inventory/moves",
+    "/warehouse/history",
+    "/warehouse/settings",
     "/approvals",
     "/recipes/ingredient-data",
     "/inventory/labels",

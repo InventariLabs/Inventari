@@ -34,6 +34,15 @@ says what the release does rather than what changed since them.
   first, such as Safari on an iPhone.
 ### Changed
 
+- On a phone, Order link moves between **Links** and **Settings** from the bar
+  at the bottom, as other modules do, instead of a row of links above each
+  page. The Rentals bar also holds **Kits**, which stood under **More**.
+- On a phone, a row of tabs stays on one line. Where it does not fit, as on
+  stock movements, the warehouse history and settings, and the document types
+  of the register, it scrolls sideways with an arrow at the cut end. Those rows
+  used to break onto several lines.
+- On a phone, a settings screen names itself once, in the section picker under
+  the top bar, instead of in the picker and again below it.
 - The buttons of the warehouse's screens have one order on a phone. A
   document's header is one row: its number, its status and a three-dots menu.
   The step that is due stands in a bar at the bottom of the screen, such as

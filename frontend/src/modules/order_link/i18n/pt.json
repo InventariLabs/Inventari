@@ -2,7 +2,6 @@
   "description": "Os clientes encomendam a partir da sua página privada",
   "navigation": {
     "title": "Encomendas por ligação",
-    "views": "Vistas de encomendas por ligação",
     "links": "Ligações",
     "settings": "Definições"
   },

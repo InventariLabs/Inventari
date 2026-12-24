@@ -190,13 +190,14 @@ describe("StockMovesPage", () => {
     );
   });
 
-  it("wraps its direction tabs so a phone shows every direction", () => {
+  it("keeps its direction tabs to one line on a phone", () => {
     renderPage();
 
+    // jsdom lays nothing out: the classes are what keep the row to one line
+    // below `md:` and let it wrap from there.
     const list = screen.getByRole("tablist");
-    expect(list.className).toContain("flex-wrap");
-    expect(list.querySelector(".overflow-x-auto")).toBeNull();
-    expect(list.closest(".overflow-x-auto")).toBeNull();
+    expect(list.className.split(/\s+/)).not.toContain("flex-wrap");
+    expect(list.querySelector(".overflow-x-auto")).toHaveClass("md:contents");
   });
 
   it("turns the page by the cursor the page on screen carried, and back", async () => {

@@ -2,7 +2,6 @@
   "description": "Les clients commandent depuis leur propre page privée",
   "navigation": {
     "title": "Commandes par lien",
-    "views": "Vues des commandes par lien",
     "links": "Liens",
     "settings": "Paramètres"
   },

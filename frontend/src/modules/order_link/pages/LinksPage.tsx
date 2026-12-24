@@ -36,7 +36,6 @@ import {
 } from "@/modules/partners/moduleApi";
 
 import type { LinkRow } from "../api/orderLink";
-import { OrderLinkTabs } from "../components/OrderLinkTabs";
 import { useIssueLink, useLinks, usePartnerLink } from "../hooks/useOrderLink";
 import { formatStamp } from "../lib/format";
 
@@ -85,7 +84,6 @@ export default function LinksPage() {
 
   return (
     <div className="space-y-6">
-      <OrderLinkTabs />
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1 basis-64">
           <Input

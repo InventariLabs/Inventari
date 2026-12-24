@@ -285,6 +285,19 @@ describe("SettingsShell access", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("makes the phone picker the page's title, first under the app bar", () => {
+    renderAt("/settings/modules/webhooks", "admin", ["admin:access"]);
+
+    const picker = screen.getByRole("button", { name: "Webhooks" });
+    const title = picker.closest("h1") as HTMLElement;
+    expect(title).toHaveAccessibleName("Webhooks");
+    // Below `md:` the page header draws no second title under it.
+    const [, pageTitle] = screen.getAllByRole("heading", { level: 1 });
+    expect(pageTitle.closest("div.pt-3")?.className).toContain(
+      "max-md:[&_h1]:hidden",
+    );
+  });
+
   it("gives the mobile header's back control a 44px target", () => {
     renderAt("/settings", "admin", ["admin:access"]);
 
@@ -295,7 +308,7 @@ describe("SettingsShell access", () => {
     // It sits immediately before the section picker, which is how the two
     // header bars are told apart here.
     const picker = screen.getByRole("button", { name: "General" });
-    const back = within(picker.parentElement as HTMLElement).getByLabelText(
+    const back = within(picker.closest("div") as HTMLElement).getByLabelText(
       "Back",
     );
 
@@ -309,8 +322,11 @@ describe("SettingsShell access", () => {
     // The app shell already gives the page its 12px phone gutter; another
     // `px-4` on the header put the title and action 16px further in than the
     // cards.
-    const heading = screen.getByRole("heading", { level: 1 });
-    const header = heading.closest("div.pt-6") as HTMLElement;
+    // Two headings carry the name, one per width; this is the page header's.
+    const header = screen
+      .getAllByRole("heading", { level: 1, name: "Webhooks" })
+      .map((heading) => heading.closest("div.pt-3"))
+      .find(Boolean) as HTMLElement;
     const classes = header.className.split(/\s+/);
     expect(classes).toContain("sm:px-4");
     expect(classes).not.toContain("px-4");
@@ -319,8 +335,9 @@ describe("SettingsShell access", () => {
   it("sticks under the notice strip, in a layer from the z-index system", () => {
     renderAt("/settings", "admin", ["admin:access"]);
 
-    const bar = screen.getByRole("button", { name: "General" })
-      .parentElement as HTMLElement;
+    const bar = screen
+      .getByRole("button", { name: "General" })
+      .closest("div") as HTMLElement;
     expect(bar.className).toContain(
       "top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))]",
     );
