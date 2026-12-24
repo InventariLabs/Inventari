@@ -11,14 +11,10 @@ from app.i18n.service import get_current_lang, get_error_message
 
 
 class StockTakesPurgeBlocker(ItemInterceptor):
-    """Veto purges of items that appear on a stock-take line.
+    """Veto purges of items on a stock-take line, which is counting evidence.
 
-    ``StockTakeItem.item_id`` has ``ondelete='CASCADE'``, so purging
-       a counted item silently destroys the counting evidence. The interceptor
-       blocks the purge with a structured blocker list; the FK migration
-       ``002`` switches the constraint to ``SET NULL`` as defense-in-depth for
-       deployments where this module is disabled (no interceptor, but the rows
-       still survive with their denormalized ``item_name``).
+    With the module disabled nothing vetoes, and the foreign key's ``SET NULL``
+    keeps the row with its denormalized ``item_name``.
     """
 
     priority = 50

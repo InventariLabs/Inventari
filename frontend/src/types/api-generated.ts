@@ -9838,18 +9838,15 @@ export interface paths {
         };
         /**
          * Get Stock Takes
-         * @description List of all user's inventories.
-         *
-         *     Supports filtering by storage location and status.
+         * @description List stock takes, newest first, optionally of one location or status.
          */
         get: operations["get_stock_takes_api_v1_stock_takes_get"];
         put?: never;
         /**
          * Create Stock Take
-         * @description Create new inventory.
+         * @description Open a stock take of a location.
          *
-         *     Starts new inventory for selected storage location.
-         *     Automatically creates items for all products in that location.
+         *     It lists every item in the location and in the locations below it.
          */
         post: operations["create_stock_take_api_v1_stock_takes_post"];
         delete?: never;
@@ -9923,8 +9920,7 @@ export interface paths {
          * Get Location Count States
          * @description When each location was last counted, and which are being counted now.
          *
-         *     Only locations with something to say are listed: one never counted and
-         *     not being counted is absent.
+         *     A location never counted and not being counted is left out.
          */
         get: operations["get_location_count_states_api_v1_stock_takes_locations_get"];
         put?: never;
@@ -9998,12 +9994,10 @@ export interface paths {
         put?: never;
         /**
          * Add Surplus Stock Take Item
-         * @description Add a surplus item to a stock take.
+         * @description Add an item found during counting that the stock take does not list.
          *
-         *     Used when an item is found during counting that was not in the original list.
-         *     The item must exist in the organization. Without a counted quantity the
-         *     row joins the list and waits for the counter: the record's unit, batch
-         *     and quantity say what is there, and the number is still to be typed.
+         *     The item must stand in the counted location or below it. Without a counted
+         *     quantity its row joins the list and waits to be counted.
          */
         post: operations["add_surplus_stock_take_item_api_v1_stock_takes__stock_take_id__items_post"];
         delete?: never;
@@ -10065,12 +10059,8 @@ export interface paths {
          * Request Recount
          * @description Send one row back to be counted again.
          *
-         *     The first answer to a difference nobody expected is to count it a second
-         *     time, not to approve it — that is what SAP's recount document and the
-         *     second recording on a Dynamics inventory order are for, and what a WMS
-         *     does on its own once a variance crosses its threshold. The count stays
-         *     open, the number already recorded stays where it is, and the row will not
-         *     post until somebody has looked again.
+         *     The recorded number stays and the stock take stays open. Its adjustments
+         *     cannot be posted until the row is counted again.
          */
         post: operations["request_recount_api_v1_stock_takes__stock_take_id__items__item_id__recount_post"];
         delete?: never;
@@ -10092,8 +10082,8 @@ export interface paths {
          * Close Stock Take Location
          * @description Close one shelf of the count: what nobody counted on it is counted as 0.
          *
-         *     A shelf with nothing on it is confirmed as empty. Shelves nobody closed
-         *     keep their uncounted rows waiting.
+         *     A shelf with nothing on it is confirmed as empty. Uncounted rows on other
+         *     shelves keep waiting.
          */
         post: operations["close_stock_take_location_api_v1_stock_takes__stock_take_id__locations__location_id__close_post"];
         delete?: never;
@@ -16688,8 +16678,7 @@ export interface components {
          * ClosedLocation
          * @description A shelf the counter closed, and who closed it.
          *
-         *     ``empty`` says nothing was on it — no row, or every row counted as none —
-         *     which is how a shelf found empty is confirmed as counted.
+         *     ``empty`` says it had no row, or every row on it was counted as zero.
          */
         ClosedLocation: {
             /** Location Id */
@@ -22202,11 +22191,10 @@ export interface components {
         };
         /**
          * LocationCountState
-         * @description Where a location stands as a thing to count.
+         * @description When a location was last counted, and the open count covering it.
          *
-         *     ``last_counted_at`` is when the latest closed count that counted it
-         *     closed (empty: never counted); ``stock_take_id`` names the open count
-         *     covering it, when one is under way.
+         *     ``last_counted_at`` is when the latest count of it closed, empty if it was
+         *     never counted; ``stock_take_id`` is empty when no count is under way.
          */
         LocationCountState: {
             /**
@@ -32315,7 +32303,7 @@ export interface components {
         };
         /**
          * ShelfClosed
-         * @description The answer to closing a shelf: how many rows it counted as none.
+         * @description The answer to closing a shelf: how many rows it counted as zero.
          */
         ShelfClosed: {
             /** Location Id */
@@ -33518,19 +33506,8 @@ export interface components {
          * StockTakeDiscrepancyCode
          * @description Why a counted quantity differs from what the system held.
          *
-         *     Free text answers "what happened on this shelf" and nothing else. It
-         *     cannot answer the question a warehouse asks after every count — how much
-         *     of the loss is breakage, how much is theft, how much is somebody putting
-         *     the goods on the wrong shelf — because twenty spellings of "broken" do
-         *     not add up. So the difference carries a code from this list, and a note
-         *     for what the list cannot say.
-         *
-         *     The vocabulary is the one warehouse systems settled on for shrink
-         *     categories: damage, expiry, loss, a miscount, goods found in the wrong
-         *     place, a unit that was read wrong, and a movement that never reached the
-         *     records. OTHER is the escape hatch, and the note stops being optional
-         *     whenever it is chosen — otherwise the escape hatch is the answer nobody
-         *     can read.
+         *     A code rather than free text, so losses can be added up by cause. OTHER
+         *     requires a note.
          * @enum {string}
          */
         StockTakeDiscrepancyCode: "DAMAGE" | "EXPIRED" | "LOSS" | "MISCOUNT" | "WRONG_LOCATION" | "WRONG_UNIT" | "SYSTEM_ERROR" | "OTHER";

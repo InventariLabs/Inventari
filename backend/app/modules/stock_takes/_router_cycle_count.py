@@ -98,10 +98,8 @@ async def get_cycle_count_schedule(
     return schedule
 
 
-# The pair this writer's journal keys come from: the endpoint hands the
-# service the update payload's key set, so every field the schedule's journal
-# can name is a field the schema and the model share. The snapshot-key
-# exporter reads this declaration (backend/scripts/export_audit_snapshot_keys.py).
+# Read by backend/scripts/export_audit_snapshot_keys.py: every field the
+# schedule's journal can name is one the update schema and the model share.
 AUDIT_PAYLOAD_SCHEMA = ('CycleCountScheduleUpdate', 'CycleCountSchedule')
 
 
@@ -117,10 +115,8 @@ async def update_cycle_count_schedule(
 ) -> CycleCountSchedule:
     org_id = require_org(current_user)
     updates = data.model_dump(exclude_unset=True)
-    # Clearable is not the same as optional: scope_filter, sample_size and
-    # tolerance_percent back nullable columns, so a named null clears them;
-    # the other fields of the schema back NOT NULL columns and a null
-    # naming one is refused here rather than silently dropped.
+    # These back NOT NULL columns, so a null naming one is refused; a null for
+    # any other field of the schema clears it.
     not_clearable = {'name', 'frequency', 'scope', 'is_active'} & set(updates)
     clear_attempts = sorted(name for name in not_clearable if updates[name] is None)
     if clear_attempts:

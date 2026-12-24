@@ -50,8 +50,6 @@ async def create_schedule(
         created_by=user_id,
     )
     db.add(schedule)
-    # A schedule is the rule future counts follow; the log keeps who set it
-    # and what it says (the target is the count family it serves).
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -91,9 +89,8 @@ async def update_schedule(
     if not schedule:
         raise ServiceRejectionError('cycle_count_schedule_not_found')
 
-    # The router has already refused nulls on NOT NULL columns; a named null
-    # that reaches this loop is a real clearing instruction for a nullable
-    # column, so no blanket `is not None` filter belongs here: it would erase it.
+    # A None here clears a nullable column (the router has refused it for the
+    # others), so it must not be filtered out.
     changed = sorted(kwargs)
     for key, value in kwargs.items():
         if hasattr(schedule, key):
@@ -184,11 +181,9 @@ async def generate_cycle_count(
         raise ServiceRejectionError('cycle_count_scope_location_required')
 
     location_uuid = uuid.UUID(storage_location_id)
-    # The same claim the manual path makes, and for the same reason: the
-    # shelf, not the door. A nightly schedule firing on a shelf somebody is
-    # already counting would post a second set of corrections against one
-    # stock. This also resolves the location, so a missing one is refused
-    # here rather than by a separate lookup.
+    # The same claim as a count opened by hand: a schedule firing on a shelf
+    # already being counted would post a second set of corrections. It also
+    # refuses a location that does not exist.
     tree_ids, _family_ids, location_paths = await claim_location_for_counting(
         db, org_id, location_uuid
     )
@@ -241,9 +236,6 @@ async def generate_cycle_count(
         db.add(st_item)
 
     schedule.last_run_at = datetime.now(UTC)
-    # The generated count is a stock take like the manual one: it claims a
-    # location tree and freezes the records, so it journals too, naming the
-    # schedule that fired.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -266,11 +258,10 @@ async def generate_cycle_count(
 def _nearest_covering[T](
     storages: list[StorageDTO], direct: dict[UUID, T]
 ) -> dict[UUID, T]:
-    """What each location inherits from the counts that cover it.
+    """Each location's own value from ``direct``, else its nearest ancestor's.
 
-    A count covers its location and every location below it. ``direct``
-    holds what the counts say about the location they were opened on; each
-    location takes its own, else its nearest ancestor's.
+    A count covers every location below the one it was opened on, which is the
+    key ``direct`` holds.
     """
     parent = {storage.id: storage.parent_id for storage in storages}
     covered: dict[UUID, T] = {}
@@ -299,17 +290,14 @@ async def last_counted_by_location(
 async def last_counted_everywhere(
     db: AsyncSession, org_id: UUID
 ) -> dict[UUID, datetime]:
-    """When every location the counts speak of was last counted, by location id.
+    """When each location was last counted, by id; never counted are absent.
 
-    A location was counted by a closed count that counted every row it held
-    there, or whose counter closed it as done (an empty shelf has no row to
-    count, and closing it is the trace that somebody looked), or that was
-    opened on it and left no row uncounted (a rack holding nothing of its
-    own is still counted by a full count of it). Closing the
-    count is not that proof by itself: a partial count can close with a shelf
-    untouched, and a shelf added below the counted rack later was never in
-    it. A count made from a schedule dates nothing — the schedule may sample
-    a few records or one category, which says nothing about the rest.
+    A closed count counted a location if it counted every row it held there, if
+    the counter closed the shelf (an empty one has no row), or if it was opened
+    on the location and left no row uncounted (a rack may hold nothing of its
+    own). Closing the count alone proves nothing about the shelves below: one
+    may have been left uncounted, or added later. Scheduled counts are ignored,
+    because they may cover only a sample or one category.
     """
     closed = (
         StockTake.organization_id == org_id,
@@ -358,8 +346,7 @@ async def counts_under_way_by_location(
 ) -> dict[UUID, UUID]:
     """The open count covering each of ``storages``, by stock take id.
 
-    One count per tree at a time (``claim_location_for_counting``), so a
-    location has at most one; the nearest wins should the rule ever bend.
+    ``claim_location_for_counting`` allows one open count per tree.
     """
     return _nearest_covering(storages, await open_counts_by_root(db, org_id))
 

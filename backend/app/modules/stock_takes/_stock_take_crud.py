@@ -1,9 +1,7 @@
-"""CRUD and query helpers for stock take operations.
+"""Queries and row writes behind the stock take router.
 
-Extracted from stock_take_service.py to keep each file under the 400 LOC
-quality gate. These helpers are thin wrappers over the DB session used by
-router handlers; they do not touch Core tables directly (only module-local
-StockTake/StockTakeItem models and CoreAPI for item lookups).
+The writers flush and leave the commit to the request, those named
+``_and_commit`` too. Core tables are reached through ``core_api`` only.
 """
 
 from datetime import UTC, datetime
@@ -51,14 +49,9 @@ from .storage_lookup_service import get_storage_tree
 
 
 class _Unset:
-    """The absence of a key, carried into the service as a value.
+    """A key the payload did not send, as opposed to a ``None`` that clears it.
 
-    A count payload sends only what the caller meant to change, so by the
-    time the service holds the DTO the payload's key set is the only witness
-    of that intent. ``None`` cannot stand for both "clear it" and "you did not
-    send it" — a blanket ``if value is not None`` erases the first (AGENTS.md
-    §2b). A key the payload did not send arrives as ``UNSET`` and never
-    reaches the column.
+    The column of such a key is left alone (backend/AGENTS.md §2b).
     """
 
     __slots__ = ()
@@ -71,8 +64,7 @@ UNSET: Final = _Unset()
 
 
 def sent_or_unset(dto: Any, field: str) -> Any:
-    """*dto*'s ``field`` when the payload carried the key, ``UNSET`` when it
-    did not — the one place presence is read, so no caller re-filters."""
+    """*dto*'s ``field``, or ``UNSET`` when the payload did not carry the key."""
     return getattr(dto, field) if field in dto.model_fields_set else UNSET
 
 
@@ -81,13 +73,11 @@ def record_counting_pass(
     quantity: Decimal | None,
     user_id: UUID | None,
 ) -> None:
-    """Keep this pass over the row, without losing the last one.
+    """Record *quantity* as a new counting pass, or as a correction of the last.
 
-    A new pass is a deliberate second look: the row was sent back to be
-    counted again, or nobody had counted it yet. Saving the same row twice in
-    a row is somebody fixing a typed number, not a second opinion, so it
-    corrects the pass it belongs to — otherwise "counted twice, and they
-    agreed" would mean nothing, being true of every row anybody double-tapped.
+    Only a first count or a requested recount is a new pass. Saving the row
+    again fixes a typed number; as a pass of its own it would make every
+    double-tapped row read as counted twice and agreed.
     """
     if quantity is None:
         return
@@ -121,18 +111,12 @@ def apply_item_count(
 ) -> None:
     """Update counted quantity and derive discrepancy flag. Does NOT commit.
 
-    When tolerance_percent is set, differences within that percentage of
-    system_quantity are not flagged as discrepancies.
-
-    The ceiling does not stand here: this setter is not every door — the
-    surplus row writes the column without it — so the refusal lives on the
-    three writers that own the column (``count_item_and_commit``, its bulk
-    twin, ``add_surplus_item``), every caller's step to the write.
+    Differences within *tolerance_percent* of system_quantity are not flagged.
+    The column's ceiling is checked by the writers that own the column, not
+    here: ``count_item_and_commit``, its bulk twin and ``add_surplus_item``.
     """
-    # The counted quantity is required of every count payload; the rest are
-    # written only when the payload carried them. An absent key is not a
-    # decision — the location badge, the note and the discrepancy reason the
-    # snapshot put there must survive a save that said nothing about them.
+    # An absent key is not a decision: the shelf, note and reason already on
+    # the row survive a save that did not mention them.
     stock_take_item.counted_quantity = counted_quantity
     if not isinstance(location_in_storage, _Unset):
         stock_take_item.location_in_storage = location_in_storage
@@ -154,8 +138,8 @@ def apply_item_count(
             stock_take_item.is_discrepancy = 1 if diff > threshold else 0
         else:
             stock_take_item.is_discrepancy = 1 if diff > 0 else 0
-        # Counted away from where its record stands: a difference of place,
-        # whatever the quantity says.
+        # Counted away from its record's shelf: a difference of place, whatever
+        # the quantity says.
         if stock_take_item.expected_location_id is not None:
             stock_take_item.is_discrepancy = 1
 
@@ -166,11 +150,7 @@ async def get_stock_take_item_or_404(
     item_id: UUID,
     org_id: UUID | None = None,
 ) -> StockTakeItem:
-    """Fetch a specific StockTakeItem or raise 404.
-
-    When *org_id* is provided, the result is additionally scoped to the
-    given organisation via a join on StockTake.
-    """
+    """Fetch a StockTakeItem or raise 404; scoped to *org_id* only when given."""
     lang = get_current_lang()
     stmt = (
         select(StockTakeItem)
@@ -197,12 +177,10 @@ async def list_stock_takes_filtered(
     offset: int,
     limit: int,
 ) -> tuple[list[dict[str, Any]], int]:
-    """Return paginated stock takes with optional filters. Returns (items, total).
+    """One page of stock takes as dicts, with item counts, and the total.
 
-    Each dict contains all StockTake columns plus items_count,
-    counted_items_count and discrepancies_count computed via a single
-    grouped aggregate over StockTakeItem (page-wide, keyed by stock take id)
-    so that no lazy-loaded relationship is accessed in async context.
+    The counts come from one aggregate over the page, so no lazy relationship
+    is touched in async context.
     """
     conditions = [StockTake.organization_id == org_id]
     if storage_location_id:
@@ -214,9 +192,7 @@ async def list_stock_takes_filtered(
         select(StockTake)
         .options(
             selectinload(StockTake.storage_location),
-            # Loaded with the page, not per row: the list is how somebody
-            # returns to their own count, and a card that names only the date
-            # cannot say whose count it is.
+            # The list names whose count each one is.
             selectinload(StockTake.user),
         )
         .where(*conditions)
@@ -246,9 +222,7 @@ async def list_stock_takes_filtered(
         d['items_count'], d['counted_items_count'], d['discrepancies_count'] = (
             counts.get(st.id, (0, 0, 0))
         )
-        # the list row must answer "where" and "how far along" —
-        # the storage relation is already loaded via selectinload above. The
-        # columns are read by their own names; the row speaks the API's.
+        # The API says location_id; the column keeps its storage_location name.
         d['location_id'] = d.pop('storage_location_id')
         d['location_name'] = st.storage_location.name if st.storage_location else None
         d['started_by_name'] = st.user.full_name or st.user.email if st.user else None
@@ -304,10 +278,8 @@ async def get_stock_take_items_filtered(
     )
 
 
-# The pair this writer's journal keys come from: `update_stock_take_fields`
-# logs the `fields` list cut from the update payload, so every key it can
-# write is a field the schema and the model share. The snapshot-key exporter
-# reads this declaration (backend/scripts/export_audit_snapshot_keys.py).
+# Read by backend/scripts/export_audit_snapshot_keys.py: every key in the
+# journal's `fields` list is one the update schema and the model share.
 AUDIT_PAYLOAD_SCHEMA = ('StockTakeUpdate', 'StockTake')
 
 
@@ -317,7 +289,7 @@ async def update_stock_take_fields(
     data: StockTakeUpdate,
     user_id: UUID | None = None,
 ) -> StockTake:
-    """Apply update fields, commit and refresh."""
+    """Apply the sent fields, journal their names and flush."""
     changed = sorted(data.model_dump(exclude_unset=True))
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(stock_take, field, value)
@@ -344,15 +316,11 @@ async def update_stock_take_status_service(
     status_update: StockTakeStatusUpdate,
     user_id: UUID | None = None,
 ) -> StockTake:
-    """Validate status transition, apply and persist.
+    """Start or abandon a count, refusing any other transition.
 
-    Closing is deliberately absent from the table. Finalisation is what
-    actually ends a count -- it locks the row, refuses while items are
-    still uncounted, checks the inventory period and posts every counted
-    difference back into stock. Reaching COMPLETED from here would set the
-    field and do none of that, leaving a count closed over uncounted rows
-    with no adjustment written. So this endpoint starts and abandons a
-    count; ending one goes through finalisation.
+    COMPLETED is refused on purpose: only ``finalize_stock_take`` locks the
+    row, checks for uncounted rows and the period, and posts the differences.
+    Set here, it would close a count with no adjustment written.
     """
     valid_transitions: dict[StockTakeStatus, list[StockTakeStatus]] = {
         StockTakeStatus.DRAFT: [StockTakeStatus.IN_PROGRESS, StockTakeStatus.CANCELLED],
@@ -396,8 +364,7 @@ async def delete_stock_take_entity(
     """Soft-delete stock take — preserves audit trail."""
     stock_take.status = StockTakeStatus.CANCELLED
     stock_take.deleted_at = datetime.now(UTC)
-    # The row stays, but "who removed this count" still has an answer: the
-    # soft delete is the removal the list stops showing.
+    # Hidden from the list from here on; the log still says who removed it.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=stock_take.organization_id,
@@ -419,21 +386,13 @@ async def refuse_a_count_the_unit_cannot_hold(
     quantity: Decimal | None,
     organization_id: UUID,
 ) -> None:
-    """A shelf counted in whole pieces is not counted in halves.
+    """Refuse a count finer than its unit's step, such as 2.5 pieces.
 
-    Every unit says the smallest step it is counted in, and a piece says one.
-    Nothing asked that question of a count, so "2.5 pieces" was recorded, and
-    then written to the shelf by the finalization as whatever the column
-    rounded it to.
-
-    An opened package is the exception the rule already reads into the data:
-    a record that holds a fraction below one is what is left of one opened
-    unit, and the count records it as it stands. A sealed record still takes
-    whole numbers — 1.5 pieces is an opened part beside a sealed one, and
-    they are two records.
-
-    Rows with no unit are left alone: a product that predates units is a real
-    and blameless case, and the rule cannot be stricter than the data.
+    Unchecked, finalization would write it to the shelf as whatever the column
+    rounds it to. A record already holding a fraction below one is an opened
+    package, and what is left of it may be counted as a fraction; 1.5 pieces
+    may not, being an opened record beside a sealed one. A row without a unit
+    is legitimate and not checked.
     """
     if quantity is None or stock_take_item.uom_id is None:
         return
@@ -449,14 +408,10 @@ async def refuse_a_count_the_unit_cannot_hold(
 
 
 def refuse_a_count_the_column_cannot_hold(quantity: Decimal | None) -> None:
-    """A count past what the column stores is refused with the bound named.
+    """Refuse a count above COUNTED_QUANTITY_MAX before the driver overflows.
 
-    The stock-take columns are numeric(10, 3) — narrower than the items
-    column whose QUANTITY_MAX does not fit here — and this is the writer
-    every door to them passes: the counting PATCH and its bulk twin, the
-    surplus row, and any caller that builds a count in code. A value past
-    the largest storable one is refused before anything is written, where
-    the driver would have answered with the overflow.
+    Called by every writer of the numeric(10, 3) columns, so a count built in
+    code is covered as well as one from a request.
     """
     if quantity is None or quantity <= COUNTED_QUANTITY_MAX:
         return
@@ -472,11 +427,11 @@ async def refuse_references_of_another_organization(
     count_data: StockTakeItemCountUpdate,
     organization_id: UUID,
 ) -> None:
-    """The assignee and the batch a count names belong to the organization.
+    """Refuse an assignee or a batch that is not the organization's.
 
-    Both ids come from the request body, and the batch travels on to the
-    records and movements when the count closes. Another organization's id
-    is refused as an unknown one is.
+    Both ids come from the request body, and the batch travels on to records
+    and movements when the count closes. A foreign id is refused exactly as an
+    unknown one.
     """
     if (
         count_data.assignee_id is not None
@@ -530,15 +485,14 @@ async def count_item_and_commit(
     organization_id: UUID,
     stock_take_name: str | None = None,
 ) -> StockTakeItem:
-    """Apply counted quantity to item, persist and refresh."""
+    """Count one row, journal what the save changed and flush."""
     refuse_a_count_the_column_cannot_hold(count_data.counted_quantity)
     await refuse_a_count_the_unit_cannot_hold(
         db, stock_take_item, count_data.counted_quantity, organization_id
     )
     await refuse_references_of_another_organization(db, count_data, organization_id)
     record_counting_pass(stock_take_item, count_data.counted_quantity, user_id)
-    # The number the row already carried is read before the count overwrites
-    # it — the entry exists to show what the count replaced.
+    # Read before the count overwrites them: the entry shows what it replaced.
     old_counted = stock_take_item.counted_quantity
     old_remarks = _remarks_of(stock_take_item)
     apply_item_count(
@@ -552,11 +506,8 @@ async def count_item_and_commit(
         assignee_id=sent_or_unset(count_data, 'assignee_id'),
         lot_id=sent_or_unset(count_data, 'lot_id'),
     )
-    # The recorded number is the count's own business before anything posts:
-    # one entry per saved row. It names what the save changed — the number
-    # it replaced when the number moved, the reason or the notes when those
-    # did — so a save of a reason alone does not read as a count that went
-    # from 3 to 3.
+    # Names only what the save changed, so a save of a reason alone does not
+    # read as a count that went from 3 to 3.
     snapshot: dict[str, Any] = {
         'name': stock_take_name,
         'item_name': stock_take_item.item_name,
@@ -596,10 +547,10 @@ async def bulk_count_items_and_commit(
     organization_id: UUID,
     stock_take_name: str | None = None,
 ) -> list[StockTakeItem]:
-    """Apply bulk counted quantities for a stock take.
+    """Apply counted quantities to many rows and flush.
 
-    Maps updates by StockTakeItem.id (via item_id field) rather than array index
-    to prevent data corruption when DB order differs from payload order.
+    Updates are matched by StockTakeItem.id (their ``item_id`` field), never by
+    position: the payload's order need not be the database's.
     """
     result = await db.execute(
         select(StockTakeItem)
@@ -659,18 +610,13 @@ async def close_location(
     location_id: UUID,
     user_id: UUID,
 ) -> ShelfClosed:
-    """The counter is done with *location_id*: what nobody counted there is none.
+    """Close *location_id*: every row still uncounted there is counted as zero.
 
-    Every row of the shelf still waiting for a number is counted as zero, by
-    whoever closed it, the way a typed 0 would be — so the report shows it
-    as a shortage and closing the count posts it. A shelf with nothing on it
-    afterwards (no row, or every row at none) is confirmed as empty. Either
-    way the closure is kept, so the report can say which shelves were looked
-    at and by whom. Closing again restates it: a shelf counted further after
-    being closed is closed by the later look.
-
-    Only the shelf's own rows: one below it is a shelf of its own, closed on
-    its own.
+    The zero is the closer's own count, so the report shows a shortage and
+    finalization posts it. With no row, or every row at zero, the shelf is
+    confirmed empty. The closure is kept so the report can say who looked at
+    which shelf; closing again restates it. Shelves below are not included:
+    each is closed on its own.
     """
     lang = get_current_lang()
     _tree_ids, _family_ids, paths = await get_storage_tree(
@@ -729,8 +675,8 @@ async def close_location(
     closure.empty = all(row.counted_quantity == 0 for row in rows)
     closure.closed_by = user_id
     closure.closed_at = datetime.now(UTC)
-    # A shelf found empty leaves no number behind; this entry is the trace
-    # that somebody looked, and how many rows they counted as none.
+    # A shelf found empty leaves no number behind; this entry is the trace that
+    # somebody looked.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=stock_take.organization_id,
@@ -775,46 +721,28 @@ async def add_surplus_item(
     user_id: UUID | None = None,
     storage_location_id: UUID | None = None,
 ) -> StockTakeItem:
-    """Create a surplus StockTakeItem for an item not in the original stock take list.
+    """Add a row for a record the snapshot did not expect here.
 
-    "Surplus" means the snapshot did not expect it here, not that the system
-    holds none of it. Finalising writes the count as an absolute quantity, so the
-    row must carry what the system holds: an item the system holds seven of,
-    counted as three, would otherwise end the count at three with the missing
-    four recorded nowhere. The growth cap checks it as well, and it skips rows
-    whose system quantity is falsy.
+    The system may still hold some of it, so the row carries the record's
+    quantity: finalization writes the count as an absolute one, and the growth
+    cap skips rows whose system quantity is falsy. Without *counted_quantity*
+    the row waits for the counter.
 
-    An empty *counted_quantity* is the find before it is counted: the row
-    carries the record's unit, batch and quantity and waits with no number,
-    the way the outside-items bar adds it to the list. The counter then says
-    what stands on the shelf through the ordinary counting door.
-
-    The item must be stored inside the tree this count covers. It was looked
-    up across the whole organization, so the thing being "found" could be on a
-    different shelf entirely — and counting it here overwrote the quantity it
-    has there.
-
-    *storage_location_id* is the shelf the counter found the goods on. When
-    the record stands on another shelf of the tree, the find is recorded where
-    it was made — see ``_the_record_on_the_shelf``.
+    The record must stand inside the tree this count covers: counting one from
+    elsewhere would overwrite the quantity it has there. *storage_location_id*
+    is the shelf the counter found the goods on; when the record stands on
+    another shelf of the tree, the find is recorded where it was made (see
+    ``_the_record_on_the_shelf``).
     """
-    # A count typed against a surplus row is a count like any other: asked
-    # against the column's own ceiling, so a number the row cannot store is
-    # refused here and not met as the driver's overflow on the INSERT.
     if counted_quantity is not None:
         refuse_a_count_the_column_cannot_hold(counted_quantity)
     await acquire_advisory_lock(db, f'stock_take:surplus:{stock_take_id}:{item_id}')
     lang = get_current_lang()
 
-    # Verify the item exists in the org
     item = await core_api.items.get_async(db, org_id, item_id)
     if item is None:
         raise NotFoundException('item', lang)
-    # A count typed against a surplus row is a count like any other: asked
-    # against the unit's smallest step, so that "2.5 pieces" is refused here
-    # and not written to the shelf by the finalization. The find may be an
-    # opened package already holding its fraction, and that remainder is
-    # counted as it stands.
+    # An opened package may be counted at the fraction it already holds.
     if item.uom_id is not None and counted_quantity is not None:
         await core_api.uoms.validate_quantity_precision_async(
             db,
@@ -845,10 +773,9 @@ async def add_surplus_item(
                 location=paths[stock_take.storage_location_id],
             ),
         )
-    # Where the find is counted: the record's own shelf, unless the counter
-    # stands at another. Goods with a card are counted onto a record of them
-    # on that shelf; a unit that owns its identity has no second record to be
-    # counted onto, so its row is counted where the counter stands.
+    # Goods with a card are counted onto a record of them on the counter's
+    # shelf. A unit that owns its identity has no second record to be counted
+    # onto, so its own row is counted where the counter stands.
     counted_on = item.location_id
     owns_its_identity = item.template_id is None or bool(item.serial_number)
     if storage_location_id is not None and user_id is not None:
@@ -860,7 +787,6 @@ async def add_surplus_item(
             )
             counted_on = item.location_id
 
-    # Check for duplicate
     existing = (
         (
             await db.execute(
@@ -883,8 +809,7 @@ async def add_surplus_item(
             db, stock_take, existing, item, counted_on, counted_quantity, paths, user_id
         )
     if existing is not None:
-        # Named, so the counting screen can count the row it already has: a
-        # second find of the same goods on a shelf is one more of them there.
+        # Names the existing row, so the counting screen can add this find to it.
         raise ConflictException(
             code='STOCK_TAKE_ITEM_ALREADY_EXISTS',
             message=get_error_message('stock_take_item_already_exists', lang),
@@ -897,16 +822,13 @@ async def add_surplus_item(
         item_name=item.name,
         item_brand=getattr(item, 'brand', None),
         uom_id=getattr(item, 'uom_id', None),
-        # The row counts one record, so it names that record's batch: a
-        # find on the shelf is told from its siblings by it.
+        # The batch tells this row from others of the same goods on the shelf.
         lot_id=item.lot_id,
         system_quantity=item.quantity or Decimal('0'),
         notes=notes,
     )
     _count_on(surplus, item, counted_on, counted_quantity, paths)
     db.add(surplus)
-    # An item the snapshot did not expect is exactly the finding a count
-    # exists to produce: the log keeps who recorded it and how much.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -939,14 +861,9 @@ def _count_on(
 ) -> None:
     """Place *row* on *shelf_id*, and count it there when a number is given.
 
-    A unit counted away from its record's shelf is a difference of place
-    even when the quantity agrees: it was not where the records said, and
-    the counter says why, the way they do for any difference. Counted back
-    on its own shelf, it is an ordinary row again.
-
-    No number is a row that joined the list and waits for the counter: it
-    still names its shelf, its batch and what the record held, but it is not
-    a count of none.
+    A unit counted away from its record's shelf is a discrepancy even when the
+    quantity agrees; back on its own shelf it is an ordinary row again. Without
+    a number the row waits for the counter, which is not a count of zero.
     """
     at_home = shelf_id == record.location_id
     row.storage_location_id = shelf_id
@@ -977,14 +894,12 @@ async def _the_row_counted_where_found(
     paths: dict[UUID, str],
     user_id: UUID | None,
 ) -> StockTakeItem:
-    """The row of a unit that owns its identity, counted on the shelf it was found on.
+    """Move the row of a unit that owns its identity to the shelf it was found on.
 
-    A serial number is unique and goods with no card have no card to open a
-    second record from, so such a unit cannot be a surplus record on one
-    shelf beside a shortage on another. Its one row moves instead: it counts
-    the shelf the unit was found on and keeps the shelf its record stands on.
-    Closing the count moves the record, and the report shows the shortage on
-    the old shelf beside the surplus on the new one.
+    A serial number is unique, and goods with no card have none to open a
+    second record from, so the unit cannot be a surplus on one shelf beside a
+    shortage on another. Its one row moves and keeps the record's shelf;
+    closing the count moves the record, and the report shows both sides.
     """
     _count_on(row, record, shelf_id, counted_quantity, paths)
     await core_api.audit_log.log_action_async(
@@ -1018,21 +933,16 @@ async def _the_record_on_the_shelf(
     user_id: UUID,
     paths: dict[UUID, str],
 ) -> ItemDTO:
-    """The record of *record*'s goods standing on the shelf they were found on.
+    """The record of *record*'s goods on the shelf they were found on.
 
-    Counting is by location: what a counter finds on a shelf is a statement
-    about that shelf. Goods the snapshot expected on another shelf of the
-    tree are therefore not counted onto the record over there — that would
-    move them on paper while the shelf they were expected on still shows them
-    — but onto a record of the same goods on the shelf where they stand, the
-    way a receipt asks whether the product is already on a shelf before it
-    opens a record there. None standing there yet, one is opened holding
-    nothing: the count's posting raises it to what was counted, as a surplus
-    on this shelf, and the row on the other shelf answers for the shortage
-    when that shelf is counted.
+    A count is a statement about one shelf. Counted onto the record on the
+    expected shelf, the find would move the goods on paper while that shelf
+    still shows them. With no record here yet, one is opened holding nothing:
+    the count's posting raises it as a surplus, and the other shelf's row
+    answers for the shortage when that shelf is counted.
 
-    A record with no card, or with a serial number, owns its identity and
-    never comes here: see ``_the_row_counted_where_found``.
+    A record with no card, or with a serial number, never comes here: see
+    ``_the_row_counted_where_found``.
     """
     if record.location_id == shelf_id:
         return record
@@ -1055,8 +965,8 @@ async def _the_record_on_the_shelf(
         db,
         stock_take.organization_id,
         ItemCreateDTO(
-            # The same goods as the record they were expected as, without
-            # what names that record alone (its barcode, its shelf code).
+            # Leaves out what names that record alone: its barcode, its shelf
+            # code.
             name=record.template_name or record.name,
             template_id=record.template_id,
             category_id=record.category_id,
@@ -1075,7 +985,6 @@ async def _the_record_on_the_shelf(
         history_changes=history,
         # Nothing to post: the record holds nothing until the count closes.
         post_the_change=False,
-        # The same goods as the record they were expected as, at the price
-        # and in the currency that record was written with.
+        # The price and its currency are copied from that record.
         currency_carried_from_record=True,
     )

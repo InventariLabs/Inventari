@@ -1,6 +1,4 @@
-"""
-Pydantic schemas for the stock take module.
-"""
+"""Pydantic schemas for the stock take module."""
 
 from datetime import date, datetime
 from decimal import Decimal
@@ -27,15 +25,10 @@ from .models import (
     StockTakeStatus,
 )
 
-#: The counted quantities' shape — the stock_take_items columns are
-#: numeric(10, 3), a third narrower than the items table's, so their
-#: ceiling is their own and not the wider QUANTITY_MAX. The ceiling is the
-#: largest value the column holds: mirrored as ``le=`` on the input
-#: counting schemas (StockTakeItemCountUpdate, StockTakeItemUpdate,
-#: StockTakeItemCreate — never on StockTakeItemBase, which the response
-#: schemas share: a read must not refuse) and refused at the writer
-#: (``count_item_and_commit``, its bulk twin and the surplus row) with the
-#: bound named, where the driver would otherwise answer with the overflow.
+#: The largest value the numeric(10, 3) count columns hold, narrower than the
+#: items table's QUANTITY_MAX. It is the ``le=`` of the input schemas only,
+#: never of StockTakeItemBase, which the responses share: a read must not
+#: refuse. Writers check it too (``refuse_a_count_the_column_cannot_hold``).
 COUNTED_QUANTITY_MAX = Decimal('9999999.999')
 
 
@@ -55,8 +48,8 @@ class StockTakeCountRead(BaseModel):
 class DiscrepancyReasonFields(BaseModel):
     """Why a counted quantity differs from what the system held.
 
-    The code is what reports count; the note says what the code cannot, and
-    becomes the reason itself when the code is OTHER.
+    Reports count the code. The note says what the code cannot, and is required
+    when the code is OTHER.
     """
 
     discrepancy_reason_code: StockTakeDiscrepancyCode | None = None
@@ -82,23 +75,19 @@ class StockTakeItemBase(BaseModel):
     item_name: str = Field('', description='Product name')
     item_brand: str | None = None
     system_quantity: Decimal | None = None
-    # No ``le=`` here: the response schemas share this base, and a read of
-    # a row that predates the bound must not refuse. The input schemas
-    # carry the mirror (StockTakeItemCreate, StockTakeItemUpdate,
-    # StockTakeItemCountUpdate).
+    # No ``le=``: see COUNTED_QUANTITY_MAX.
     counted_quantity: Decimal | None = Field(
         None, ge=0, description='Counted quantity (0 or more)'
     )
-    #: The shelf the row counts. On a surplus, the shelf the counter found
-    #: the goods on — a record of them is opened there when none stands on
-    #: it yet; left out, the shelf of the record named.
+    #: The shelf the row counts. On a surplus, where the goods were found (a
+    #: record of them is opened there if none stands on it); left out, the
+    #: shelf of the record named.
     location_id: UUID | None = None
     shelf_location: str | None = None
     notes: str | None = None
     assignee_id: UUID | None = None
     lot_id: UUID | None = None
-    #: The batch the row counts, as its label reads — two rows of one product
-    #: on one shelf are told apart by it.
+    #: Tells apart two rows of one product on one shelf.
     lot_name: str | None = Field(None, validation_alias=AliasPath('lot', 'name'))
     discrepancy_reason_code: StockTakeDiscrepancyCode | None = None
     discrepancy_reason: str | None = None
@@ -144,9 +133,8 @@ class StockTakeItemResponse(StockTakeItemBase):
     id: UUID
     stock_take_id: UUID
     item_id: UUID | None = None
-    #: Set when the row was counted away from where its record stands: the
-    #: location the record is expected at (``storage_location_id`` is where
-    #: it was found).
+    #: Where the row's record stands, set only when the row was counted on
+    #: another shelf (``location_id``).
     expected_location_id: UUID | None = None
     assignee_id: UUID | None = None
     lot_id: UUID | None = None
@@ -163,11 +151,8 @@ class StockTakeItemWithDetails(StockTakeItemResponse):
     item_name: str
     item_brand: str | None = None
     uom_symbol: str | None = Field(None, validation_alias=AliasPath('uom', 'symbol'))
-    #: How finely this row may be counted — ``uom.rounding``, the same step the
-    #: write checks with ``validate_quantity_precision_async``. The counting
-    #: screen is a door where a person types a quantity, so it needs the rule
-    #: before the save rather than a refusal after it; given only the symbol it
-    #: invented one, and rounded every count to a whole number.
+    #: The step this row may be counted in, the one the write checks. The
+    #: counting screen needs the rule before the save, not as a refusal after.
     uom_rounding: Decimal | None = Field(
         None, validation_alias=AliasPath('uom', 'rounding')
     )
@@ -183,9 +168,8 @@ class StockTakeItemWithDetails(StockTakeItemResponse):
     counts: list[StockTakeCountRead] = Field(default_factory=list)
     shelf_location: str | None = None
     notes: str | None = None
-    #: What tells one record of a product from another on one shelf, as the
-    #: counting screen prints it: the day the goods stop being fit to use and
-    #: the moment the record was added. Filled on the rows of a reported count.
+    #: These two tell apart two records of one product on one shelf. Filled only
+    #: on the rows of a report.
     expiry_date: date | None = None
     record_added_at: datetime | None = None
 
@@ -266,11 +250,10 @@ class CountedLocation(BaseModel):
 
 
 class LocationCountState(BaseModel):
-    """Where a location stands as a thing to count.
+    """When a location was last counted, and the open count covering it.
 
-    ``last_counted_at`` is when the latest closed count that counted it
-    closed (empty: never counted); ``stock_take_id`` names the open count
-    covering it, when one is under way.
+    ``last_counted_at`` is when the latest count of it closed, empty if it was
+    never counted; ``stock_take_id`` is empty when no count is under way.
     """
 
     location_id: UUID
@@ -281,8 +264,7 @@ class LocationCountState(BaseModel):
 class ClosedLocation(BaseModel):
     """A shelf the counter closed, and who closed it.
 
-    ``empty`` says nothing was on it — no row, or every row counted as none —
-    which is how a shelf found empty is confirmed as counted.
+    ``empty`` says it had no row, or every row on it was counted as zero.
     """
 
     location_id: UUID | None = None
@@ -295,7 +277,7 @@ class ClosedLocation(BaseModel):
 
 
 class ShelfClosed(ClosedLocation):
-    """The answer to closing a shelf: how many rows it counted as none."""
+    """The answer to closing a shelf: how many rows it counted as zero."""
 
     counted_as_zero: int
 
@@ -304,14 +286,12 @@ class StockTakeWithDetails(StockTakeResponse):
     """Stock take schema with additional details."""
 
     location_type_name: str | None = None
-    #: The counted location and every one below it. A scanned shelf label is
-    #: read against these, so the counting screen can tell a shelf of this
-    #: count from one outside it, and say which shelf is being counted.
+    #: The counted location and every one below it, so the counting screen can
+    #: tell a scanned shelf of this count from one outside it.
     counted_locations: list[CountedLocation] = []
     #: The shelves closed so far, so the screen can say a shelf is done.
     closed_locations: list[ClosedLocation] = []
-    #: The counting screen reads these rows, and it is where a person types a
-    #: quantity — so they carry the unit and its step, not just the numbers.
+    #: Rows with their unit and its step, since quantities are typed on them.
     items: list[StockTakeItemWithDetails] = []
 
 
@@ -322,12 +302,8 @@ class StockTakeComplete(BaseModel):
         default=True, description='Whether to apply inventory adjustments'
     )
     notes: str | None = None
-    # if True, allow counted_quantity to exceed the growth cap.
-    # Supervisors must explicitly opt in for large deltas; otherwise the
-    # adjustment is silently clamped at MAX_GROWTH_FACTOR × system_quantity.
-    # Someone with the approval permission saying, deliberately, that these
-    # differences are real. Without it a count outside the organization's own
-    # tolerance does not reach the stock.
+    # Both need the ``stock_takes:approve`` permission. Without its flag, a count
+    # past the tolerance or the growth cap is refused (409), never clamped.
     force_over_tolerance: bool = Field(
         default=False,
         description='Accept differences beyond the stock take tolerance',
@@ -347,23 +323,19 @@ class StockTakeReport(BaseModel):
     status: StockTakeStatus
     started_at: datetime
     completed_at: datetime | None = None
-    # Who began the count — the report lands in a binder as counting
-    # evidence, and evidence has to be attributable to a person.
+    # A filed report is evidence, so it has to name a person.
     started_by_name: str | None = None
 
     # Summary
     total_items: int
     counted_items: int
-    # Rows whose stock the completion overwrites — the same number the
-    # confirmation dialog names. Not "rows needing an explanation": that is
-    # what the item-level ``is_discrepancy`` flag means.
+    # Rows whose stock the completion overwrites, tolerated ones included, so
+    # not the rows flagged ``is_discrepancy``.
     discrepancies: int
     progress_percent: float
 
     # Statistics
-    # Counted equals the system, exactly — not "the tolerance flagged
-    # nothing". A difference inside the tolerance is real and lands in
-    # ``tolerated_differences``.
+    # Exact matches only; a difference inside the tolerance is counted below.
     perfect_matches: int = 0
     overstock: int = 0  # more than in system, beyond the tolerance
     understock: int = 0  # less than in system, beyond the tolerance
@@ -373,8 +345,8 @@ class StockTakeReport(BaseModel):
 
     # Details
     all_items: list[StockTakeItemWithDetails] = []
-    # The stock adjustment the differences posted as, in the documents
-    # register; empty when nothing changed or that module is off.
+    # The stock adjustment the differences posted as; empty when nothing changed
+    # or the warehouse module is off.
     adjustment_document_id: UUID | None = None
     adjustment_document_number: str | None = None
     discrepancy_items: list[StockTakeItemWithDetails] = []

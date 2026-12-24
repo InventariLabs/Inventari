@@ -1,9 +1,4 @@
-"""Public Cross-Module API for the stock_takes module.
-
-Other modules read what is due from here instead of importing the schedule
-and stock take models. Like the other ``*_api`` singletons it answers with an empty result
-when nothing is scheduled.
-"""
+"""Public cross-module API of stock_takes: counts due, and last-counted dates."""
 
 from __future__ import annotations
 
@@ -55,12 +50,10 @@ class StockTakesAPI:
     ) -> tuple[list[WorkItemDTO], int]:
         """Counts that are due, under way, or (when asked) finished lately.
 
-        To do's provider for this module. A schedule's next count is due one
-        period after the last run, or after the schedule was made if it has
-        never run. The count a schedule generated is the stock take that names
-        it: while that one is in progress the task is ``in_progress`` and opens
-        it, and one completed at or after ``query.done_since`` is ``done``.
-        Most overdue first; ``subject`` is the schedule's name.
+        To do's provider for this module. A schedule's count is due one period
+        after its last run, or after its creation if it never ran. The count it
+        generated makes the task ``in_progress`` while open, and ``done`` when
+        completed at or after ``query.done_since``. Most overdue first.
         """
         schedules = (
             (
@@ -123,9 +116,8 @@ class StockTakesAPI:
                     source_kind='cycle_count',
                     source_id=schedule.id,
                     state=state,
-                    # A run moves ``last_run_at`` to now, so ``due_on`` of a
-                    # count under way or finished is the next period's day,
-                    # not the day this one fell due.
+                    # A run moves ``last_run_at``, so once a count is under way
+                    # or finished ``due_on`` is the next period's day.
                     due_date=due_on if state == 'todo' else None,
                     subject=schedule.name,
                     next_action=None if state == 'done' else 'count',
@@ -133,8 +125,8 @@ class StockTakesAPI:
                 )
             )
         rows += await _due_location_counts(db, organization_id, query)
-        # A row with no day goes after the dated ones, as in the shared order,
-        # so it cannot crowd them out of the cut below.
+        # Rows with no day go last, so they cannot crowd dated ones out of the
+        # cut below.
         rows.sort(
             key=lambda row: (
                 row.due_date is None,
@@ -152,9 +144,7 @@ class StockTakesAPI:
     ) -> dict[UUID, datetime]:
         """When each of ``storages`` was last counted; never counted are absent.
 
-        The same proof of a count the due-count tasks read — a closed count
-        that left nothing at the location uncounted. Another module asks this
-        to know whether a count it asked for has happened.
+        ``last_counted_everywhere`` says what proves a count.
         """
         return await last_counted_by_location(db, organization_id, storages)
 
@@ -162,32 +152,30 @@ class StockTakesAPI:
 async def _due_location_counts(
     db: AsyncSession, organization_id: UUID, query: WorkItemQueryDTO
 ) -> list[WorkItemDTO]:
-    """The locations that fall due under "count every N days".
+    """The locations that fall due under "count every N days", off by default.
 
-    The setting is off by default. On, every location that holds stock is due
-    once N whole days have passed since the last count that counted it, and a
-    location never counted is due today; due dates are laid onto the reader's
-    today (``query.date_to``), not onto a UTC calendar. A location under an open count is ``in_progress`` and opens
-    it; one counted since ``query.done_since`` and not due again is ``done``.
-    ``subject`` is the location's path and ``count`` the days since its last
-    count (empty when it never was).
+    A location holding stock is due once N whole days have passed since its last
+    count, and one never counted is due today. Due dates are laid onto the
+    reader's today (``query.date_to``), not onto a UTC calendar. A location
+    under an open count is ``in_progress``; one counted since
+    ``query.done_since`` and not due again is ``done``. ``count`` is the days
+    since the last count.
     """
     every = await core_api.settings.get_async(
         db, organization_id, 'stock_takes', COUNT_EVERY_DAYS, default=0
     )
     if not isinstance(every, int) or every <= 0:
         return []
-    # Only the shelves that hold something, with the racks and zones above
-    # them: the organization's other locations have nothing to count.
+    # Only the shelves that hold something and the locations above them: the
+    # others have nothing to count.
     storages = await core_api.locations.list_holding_stock_with_ancestors_async(
         db, organization_id, usage='internal'
     )
     holding = await core_api.locations.item_counts_by_location_async(
         db, organization_id, [storage.id for storage in storages]
     )
-    # The organization's own policy, the one the general screens follow: a
-    # location a vertical module owns (an equipment rack) is not offered for
-    # counting unless the organization shows module data in its lists.
+    # As on the general screens: a location a vertical module owns (an equipment
+    # rack) is skipped unless the organization shows module data in its lists.
     settings = await core_api.organizations.get_settings_async(db, organization_id)
     hidden = (
         set()
@@ -207,9 +195,8 @@ async def _due_location_counts(
         ):
             continue
         counted_at = last_counted.get(storage.id)
-        # Whole days elapsed, the count screen's own measure, laid onto the
-        # reader's today: a UTC date would put a count made tonight east of
-        # UTC on yesterday's page and make it due again at once.
+        # Whole days elapsed, laid onto the reader's today: by UTC date, a count
+        # made tonight east of UTC would fall on yesterday and be due at once.
         age = (now - counted_at) // timedelta(days=1) if counted_at else None
         due_on = query.date_to + timedelta(days=every - age if age is not None else 0)
         state: Literal['todo', 'in_progress', 'done'] = 'todo'
@@ -232,8 +219,7 @@ async def _due_location_counts(
                 source_kind='location',
                 source_id=storage.id,
                 state=state,
-                # A finished count's ``due_on`` is the next period's day, and
-                # nothing falls due on a count that is done.
+                # A finished count's ``due_on`` is the next period's day.
                 due_date=due_on if state != 'done' else None,
                 subject=_path(by_id, storage),
                 count=Decimal(age) if age is not None else None,
