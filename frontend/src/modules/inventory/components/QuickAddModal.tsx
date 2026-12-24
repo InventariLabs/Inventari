@@ -1,15 +1,19 @@
-import { useState } from "react";
-import { X, Camera, Edit, Loader2, MapPin } from "lucide-react";
+import { useId, useState } from "react";
+import { X, Camera, Edit, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQuickAdd } from "@/modules/inventory/hooks/useQuickAdd";
+import { missingProductFields } from "@/modules/inventory/hooks/submitUnit";
 import { VisionTab } from "./quick-add/VisionTab";
 import { ManualTab } from "./quick-add/ManualTab";
+import { NoLocationsNotice } from "./quick-add/NoLocationsNotice";
 import CategoryCreateModal from "./CategoryCreateModal";
-import { AccessRefused } from "@/module-sdk";
+import { AccessRefused, MissingFieldsNote } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import type { Item } from "@/types";
 import type { ItemFormData } from "@/modules/inventory/hooks/useItemForm";
+import type { ScannedBatch } from "../lib/scannedBatch";
+import LotDateQuestion from "@/modules/shared/components/LotDateQuestion";
 import { UnitChoiceDialog } from "./UnitChoiceDialog";
 import { AttachLabelToItemSheet } from "./AttachLabelToItemSheet";
 import { useCanAddProduct } from "@/hooks/useCanWrite";
@@ -19,6 +23,8 @@ interface Props {
   labelCode?: string;
   initialStorageId?: string;
   initialData?: Partial<ItemFormData>;
+  /** The lot and date the scanned code states. */
+  scanned?: ScannedBatch;
   /**
    * What the scan said about the code, as the catalogue key the server sends.
    * The difference between a brand-new product, one matched from history and
@@ -36,6 +42,7 @@ export default function QuickAddModal({
   labelCode,
   initialStorageId,
   initialData,
+  scanned,
   messageKey,
   onClose,
   onSuccess,
@@ -69,6 +76,9 @@ export default function QuickAddModal({
     templateUnit,
     pendingUnitChoice,
     resolveUnitChoice,
+    lotDateConflict,
+    answerLotDate,
+    dismissLotDate,
     assignMutation,
     handleFileSelect,
     handleImageSelect,
@@ -76,6 +86,7 @@ export default function QuickAddModal({
     labelCode,
     initialStorageId,
     initialData,
+    scanned,
     onSuccess: (newItem) => {
       onSuccess(newItem);
       onClose();
@@ -85,6 +96,10 @@ export default function QuickAddModal({
   const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
   const canAddProduct = useCanAddProduct();
   const [attaching, setAttaching] = useState(false);
+  const missingId = useId();
+  // The camera tab shows none of the fields, so it names none.
+  const missing =
+    activeTab === "vision" ? [] : missingProductFields(formData, t);
   const isFromHistory = messageKey === "scan:result.foundInHistory";
   // A free pool label can name a product that already exists; a scanned
   // barcode is not a label and has nothing to bind.
@@ -163,41 +178,7 @@ export default function QuickAddModal({
       {!canAddProduct ? (
         <AccessRefused permission="locations:read" />
       ) : noStorages === true ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center">
-            <MapPin size={32} className="text-amber-500" />
-          </div>
-          <div>
-            <p className="font-semibold text-on text-lg">
-              {hasHiddenStorages
-                ? t("locations:hidden.title")
-                : t("quickAdd.noLocations")}
-            </p>
-            <p className="text-on-secondary text-sm mt-1">
-              {hasHiddenStorages
-                ? t("locations:hidden.description")
-                : t("quickAdd.noLocationsHint")}
-            </p>
-          </div>
-          <Button
-            // open the settings in a new tab so the user doesn't
-            // lose this modal / form state when configuring a location.
-            onClick={() =>
-              window.open(
-                hasHiddenStorages
-                  ? "/settings#module-data"
-                  : "/inventory/locations",
-                "_blank",
-                "noopener",
-              )
-            }
-            size="lg"
-          >
-            {hasHiddenStorages
-              ? t("locations:hidden.openSettings")
-              : t("quickAdd.configureStorages")}
-          </Button>
-        </div>
+        <NoLocationsNotice hidden={hasHiddenStorages} />
       ) : (
         <>
           {/* Mode Tabs — hidden when product data already known (e.g. re-adding from stock) */}
@@ -261,6 +242,11 @@ export default function QuickAddModal({
 
           {/* Footer */}
           <SheetFooter>
+            <MissingFieldsNote
+              id={missingId}
+              fields={missing}
+              className="mb-2"
+            />
             <SheetActions>
               <Button type="button" variant="outline" onClick={onClose}>
                 {t("common:actions.cancel")}
@@ -270,9 +256,9 @@ export default function QuickAddModal({
                 disabled={
                   activeTab === "vision" ||
                   assignMutation.isPending ||
-                  !formData.name ||
-                  !formData.location_id
+                  missing.length > 0
                 }
+                aria-describedby={missing.length > 0 ? missingId : undefined}
               >
                 {assignMutation.isPending ? (
                   <Loader2 size={20} className="animate-spin" />
@@ -309,6 +295,18 @@ export default function QuickAddModal({
         <UnitChoiceDialog
           choice={pendingUnitChoice}
           onResolve={resolveUnitChoice}
+        />
+      )}
+
+      {lotDateConflict && (
+        <LotDateQuestion
+          product={lotDateConflict.product}
+          lotName={lotDateConflict.lotName}
+          known={lotDateConflict.known}
+          stated={lotDateConflict.stated}
+          zIndex="confirm"
+          onChoose={answerLotDate}
+          onCancel={dismissLotDate}
         />
       )}
     </Sheet>

@@ -51,7 +51,7 @@ function unitRate(
     return `${new Intl.NumberFormat(resolvedLocale, {
       minimumFractionDigits: cost ? own : Math.min(own, 2),
       maximumFractionDigits: places,
-    }).format(n)} ?`;
+    }).format(n)}\u00a0?`;
   try {
     return new Intl.NumberFormat(resolvedLocale, {
       style: "currency",

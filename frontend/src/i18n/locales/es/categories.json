@@ -15,8 +15,8 @@
     "description_one": "{{count}} categoría pertenece a un módulo y no aparece en esta lista mientras \"Datos de módulos en las listas generales\" esté desactivado. Actívalo en Ajustes para ver todo en una sola lista.",
     "description_other": "{{count}} categorías pertenecen a un módulo y no aparecen en esta lista mientras \"Datos de módulos en las listas generales\" esté desactivado. Actívalo en Ajustes para ver todo en una sola lista.",
     "openSettings": "Abrir ajustes",
-    "inlineCount_one": "{{count}} categoría está oculta, porque «Datos de módulos en las listas generales» está desactivado.",
-    "inlineCount_other": "{{count}} categorías están ocultas, porque «Datos de módulos en las listas generales» está desactivado."
+    "inlineCount_one": "{{count}} categoría de un módulo está oculta porque mostrarla aquí está desactivado.",
+    "inlineCount_other": "{{count}} categorías de módulos están ocultas porque mostrarlas aquí está desactivado."
   },
   "modal": {
     "titleAdd": "Agregar nueva categoría",

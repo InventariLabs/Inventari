@@ -369,7 +369,10 @@ export default function AddEquipmentPage() {
     isTorchOn,
     toggleTorch,
     restartCamera,
-  } = useScanCamera({ onCodeScanned: (code) => void resolve(code) });
+  } = useScanCamera({
+    open: scanOpen,
+    onCodeScanned: (code) => void resolve(code),
+  });
 
   const { setHeader } = useModulePageHeader();
   useEffect(() => {

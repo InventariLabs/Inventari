@@ -84,11 +84,11 @@ describe("LineQuantityStepper", () => {
     );
 
     // jsdom lays nothing out, so the classes that hold the line are pinned:
-    // the row aligns to the field, and the sentence takes the field's width
-    // instead of widening it.
+    // the row aligns to the field, and the sentence reaches under both
+    // buttons instead of wrapping in the field's width.
     const alert = screen.getByRole("alert");
     expect(alert.parentElement?.parentElement).toHaveClass("items-start");
-    expect(alert.parentElement?.className).toContain("[&>[role=alert]]:w-0");
+    expect(alert.parentElement?.className).toContain("[&>[role=alert]]:-mx-12");
   });
 
   it("keeps '+' beside a field that names no unit", () => {

@@ -30,7 +30,7 @@ export default function PrivacyPage() {
   const signedIn = Boolean(useAuthStore((state) => state.user));
 
   return (
-    <AuthLayout title={t("privacy.title")}>
+    <AuthLayout title={t("privacy.title")} reading>
       <Card className="p-6 sm:p-8 border border-transparent shadow-lg">
         <h2 className="text-xl font-semibold text-on mb-3 leading-none">
           {t("privacy.title")}

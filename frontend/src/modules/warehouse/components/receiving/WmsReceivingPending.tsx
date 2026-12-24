@@ -33,6 +33,9 @@ import WmsShortReceiveDialog from "./WmsShortReceiveDialog";
 import WmsCartonSheet from "./WmsCartonSheet";
 import { announceScanResult, receivingRefusal } from "./announceScanResult";
 import {
+  readCardCounts,
+  rememberOpenedCounts,
+  rememberPendingCamera,
   rememberPendingFirstCount,
   rememberPendingScan,
 } from "./pendingFirstCount";
@@ -130,6 +133,8 @@ export default function WmsReceivingPending({
     code: string;
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const cameraOpen = useRef(false);
+  const lastScan = useRef("");
   // The receipt being made, or made: there is only ever one.
   const receipt = useRef<Promise<string | null> | null>(null);
   // The receipt is made but takes no count yet, and its page is opening: a
@@ -314,6 +319,12 @@ export default function WmsReceivingPending({
       return false;
     }
     remember(documentId);
+    const counts = readCardCounts(session.id);
+    rememberOpenedCounts(
+      documentId,
+      lines.map((line) => counts[line.key] ?? null),
+    );
+    if (cameraOpen.current) rememberPendingCamera(documentId, lastScan.current);
     navigate(`/warehouse/documents/${documentId}#receive`, { replace: true });
     return true;
   };
@@ -539,11 +550,13 @@ export default function WmsReceivingPending({
   const handleScan = async (
     barcode: string,
   ): Promise<WmsReceiveScanResult | null> => {
+    lastScan.current = barcode;
     // A scan read while the receipt is being made follows the one that asked
     // for it.
     const made = await receipt.current;
     if (made) {
       rememberPendingScan(made, barcode);
+      if (cameraOpen.current) rememberPendingCamera(made, barcode);
       return null;
     }
     if (handedOver.current) return null;
@@ -615,6 +628,9 @@ export default function WmsReceivingPending({
         }
         onComplete={() => undefined}
         onClose={onClose}
+        onCameraChange={(open) => {
+          cameraOpen.current = open;
+        }}
       />
       {held && (
         <WmsShortReceiveDialog

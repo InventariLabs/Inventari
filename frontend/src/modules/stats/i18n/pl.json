@@ -118,6 +118,7 @@
       },
       "batch": "Partia {{lot}}",
       "noAlerts": "Brak alertów - Twoje zapasy wyglądają świetnie!",
+      "noOtherAlerts": "Brak innych alertów.",
       "noData": "Nie ma jeszcze czego sprawdzać — dodaj produkty, a alerty się pojawią"
     },
     "forecast": {
@@ -166,7 +167,7 @@
   "health": {
     "title": "Kontrola stanu zapasów",
     "needsAttention": "Wymaga uwagi",
-    "needsAttentionHint": "Zapas po terminie lub z kończącym się terminem i cały zapas produktów z niskim stanem.",
+    "needsAttentionHint": "Pozycje po terminie lub z kończącym się terminem i wszystkie pozycje produktów z niskim stanem. Przegląd inwentarza pokazuje tę samą liczbę.",
     "runningLow": "Kończy się",
     "runningLowHint": "Produkty na progu lub poniżej. Ich zapas liczy się też w „Wymaga uwagi”.",
     "totalValue": "Szacunkowa wartość",
@@ -197,25 +198,26 @@
   },
   "reconciliation": {
     "title": "Uzgodnienie stanu",
-    "subtitle_one": "Sprawdzone przed chwilą: razem {{count}}. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
-    "subtitle_few": "Sprawdzone przed chwilą: razem {{count}}. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
-    "subtitle_many": "Sprawdzone przed chwilą: razem {{count}}. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
-    "subtitle_other": "Sprawdzone przed chwilą: razem {{count}}. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
-    "tableCaption": "Dwa porównania par i co każde z nich znalazło",
+    "subtitle_one": "Ostatnie sprawdzenie: {{when}} (razem {{count}}). Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_few": "Ostatnie sprawdzenie: {{when}} (razem {{count}}). Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_many": "Ostatnie sprawdzenie: {{when}} (razem {{count}}). Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_other": "Ostatnie sprawdzenie: {{when}} (razem {{count}}). Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "tableCaption": "Dwa porównania i co każde z nich znalazło",
     "expectedGap": "Różnica, która się nie zmienia, jest normalna; niepokoi ta, która rośnie.",
+    "totalUnits": "Łączna różnica dodaje sztuki, kilogramy i inne jednostki, więc pokazuje tylko zmianę.",
     "columns": {
       "pair": "Porównanie",
-      "count": "Rozbieżności",
-      "total": "Suma różnic, różne jednostki razem"
+      "count": "Wynik",
+      "total": "Łączna różnica"
     },
     "pairs": {
       "quantMove": {
         "name": "Półka a rejestr ruchów",
-        "meaning": "Czy wszystko, co doszło i ubyło, daje razem tyle, ile jest na stanie.",
-        "count_one": "{{count}} para produkt–miejsce",
-        "count_few": "{{count}} pary produkt–miejsce",
-        "count_many": "{{count}} par produkt–miejsce",
-        "count_other": "{{count}} pary produkt–miejsce"
+        "meaning": "Czy dla każdego produktu w każdym miejscu wszystko, co doszło i ubyło, daje razem tyle, ile jest na stanie.",
+        "count_one": "{{count}} różnica",
+        "count_few": "{{count}} różnice",
+        "count_many": "{{count}} różnic",
+        "count_other": "{{count}} różnicy"
       },
       "layerQuant": {
         "name": "Historia kosztu a półka",
@@ -226,7 +228,7 @@
         "count_other": "{{count}} produktu"
       }
     },
-    "previousLine": "Poprzedni pomiar ({{when}}): {{howMany}} · suma różnic {{howMuch}}",
+    "previousLine": "Poprzedni pomiar ({{when}}): {{howMany}} · łączna różnica {{howMuch}}",
     "grown": "urosło",
     "shrunk": "zmalało",
     "standing": "stoi",

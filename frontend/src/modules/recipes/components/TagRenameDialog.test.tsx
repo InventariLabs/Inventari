@@ -40,6 +40,26 @@ describe("TagRenameDialog", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it("says the new name is missing once the field is emptied", () => {
+    render(
+      <TagRenameDialog
+        name="dinner"
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+        existing={[]}
+      />,
+    );
+    const rename = screen.getByRole("button", { name: "Rename" });
+    expect(rename).not.toHaveAccessibleDescription();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "New name" }), {
+      target: { value: " " },
+    });
+
+    expect(rename).toBeDisabled();
+    expect(rename).toHaveAccessibleDescription("Fill in: New name.");
+  });
+
   it("shows the refusal in the dialog when Enter's rename fails", async () => {
     const onConfirm = vi.fn().mockRejectedValue(new Error("refused"));
     render(

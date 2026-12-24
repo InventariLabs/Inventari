@@ -57,6 +57,16 @@ const renderStep = (props: Partial<StepContentProps> = {}) =>
     </QueryWrapper>,
   );
 
+describe("StorageWizardStepContent — names", () => {
+  it.each([1, 2] as const)(
+    "holds the name typed in step %i to the length the server accepts",
+    (step) => {
+      renderStep({ step });
+      expect(screen.getByRole("textbox")).toHaveAttribute("maxlength", "100");
+    },
+  );
+});
+
 describe("StorageWizardStepContent — neutral base fields", () => {
   describe("step 3 (field toggles)", () => {
     it("renders only the 4 neutral toggleable fields", () => {

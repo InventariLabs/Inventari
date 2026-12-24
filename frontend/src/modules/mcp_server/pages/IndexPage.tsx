@@ -14,6 +14,9 @@ import {
 /** The path an MCP client posts to; the module serves it from its router. */
 const ENDPOINT_PATH = "/api/v1/mcp-server/mcp";
 
+/** The points after each slash but the two of "http://". */
+const AFTER_PATH_SLASH = /(?<=[^:/]\/)/;
+
 export default function IndexPage() {
   const { t } = useTranslation("mcp_server");
   const { setHeader } = useModulePageHeader();
@@ -49,10 +52,14 @@ export default function IndexPage() {
         <p className="text-xs font-medium uppercase tracking-wide text-on-secondary">
           {t("endpoint.label")}
         </p>
-        {/* Wraps, so a phone shows the whole address; the button copies it
-            as one string. */}
-        <code className="mt-1 block break-all rounded-lg bg-surface-raised px-3 py-2 text-sm text-on">
-          {endpoint}
+        {/* Wraps after a slash, so a phone shows the whole address without
+            cutting a word; the button copies it as one string. */}
+        <code className="mt-1 block rounded-lg bg-surface-raised px-3 py-2 text-sm text-on">
+          {endpoint.split(AFTER_PATH_SLASH).map((part, index) => (
+            <span key={index} className="inline-block max-w-full">
+              {part}
+            </span>
+          ))}
         </code>
         <Button
           variant="secondary"

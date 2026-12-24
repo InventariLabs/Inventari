@@ -45,15 +45,15 @@ function markerSegments(s: Segments) {
   return MARKERS.map(({ key }) => ({ key, count: s[key] }));
 }
 
-/** The markers in words: "52 records: 1 expiring, 2 low stock". */
-function tileLabel(t: TFunction, count: number, s: Segments) {
-  const parts = [
+/** The markers in words: "1 expiring, 2 low stock". */
+function markersLabel(t: TFunction, s: Segments) {
+  return [
     s.bad > 0 && t("common:dashboard.composition.expired", { count: s.bad }),
     s.warn > 0 && t("common:dashboard.composition.expiring", { count: s.warn }),
     s.low > 0 && t("common:dashboard.composition.low", { count: s.low }),
-  ].filter(Boolean);
-  const head = t("common:dashboard.recordCount", { count });
-  return parts.length > 0 ? `${head}: ${parts.join(", ")}` : head;
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 export default function DashboardStorages({
@@ -64,7 +64,7 @@ export default function DashboardStorages({
   loadError,
   onRetry,
 }: DashboardStoragesProps) {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["common", "items"]);
   const byZone = new Map(composition.map((c) => [c.zoneId, c]));
 
   const zones = storageZones.slice(0, MAX_ZONES);
@@ -146,7 +146,6 @@ export default function DashboardStorages({
           {rows.map(({ zone, count, segments, ready }) => {
             const label = placeName(zone.id, zone.name) ?? zone.name;
             const marks = MARKERS.filter(({ key }) => segments[key] > 0);
-            const ariaLabel = tileLabel(t, count, segments);
             return (
               <li key={zone.id} className="min-w-0">
                 <Link
@@ -158,8 +157,13 @@ export default function DashboardStorages({
                       <span className="min-w-0 break-words text-sm font-semibold text-on">
                         {label}
                       </span>
-                      <span className="shrink-0 text-xl font-medium tabular-nums text-on">
-                        {count}
+                      {/* The markers below are parts of this count, so the
+                          tile says what it counts. */}
+                      <span className="max-w-[60%] text-right text-xs text-on-muted">
+                        <span className="text-xl font-medium tabular-nums text-on">
+                          {count}
+                        </span>{" "}
+                        {t("common:dashboard.recordCount", { count })}
                       </span>
                     </div>
                     <div className="flex items-end justify-between gap-3">
@@ -171,7 +175,7 @@ export default function DashboardStorages({
                       {marks.length > 0 ? (
                         <span
                           role="img"
-                          aria-label={ariaLabel}
+                          aria-label={markersLabel(t, segments)}
                           className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-on-secondary"
                         >
                           {marks.map(({ key, tone }) => (
@@ -192,16 +196,13 @@ export default function DashboardStorages({
                           ))}
                         </span>
                       ) : ready && count > 0 ? (
-                        <span
-                          role="img"
-                          aria-label={ariaLabel}
-                          className="shrink-0 text-xs text-on-muted"
-                        >
+                        <span className="shrink-0 text-xs text-on-muted">
                           {t("common:dashboard.legend.ok")}
                         </span>
                       ) : ready ? (
+                        // Nothing stands here, so nothing is in order either.
                         <span className="shrink-0 text-xs text-on-muted">
-                          {t("common:dashboard.legend.ok")}
+                          {t("items:empty.title")}
                         </span>
                       ) : null}
                     </div>

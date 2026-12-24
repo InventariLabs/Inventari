@@ -354,7 +354,8 @@ export function ProductionIngredientsTable({
                   key={row.key}
                   // On a phone the middle column is the widest: a rate carries its
                   // unit, "42.50 USD / kg", and thirds split it over two lines.
-                  className="grid grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,4fr)] gap-x-3 gap-y-1.5 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-4 p-3 items-start sm:items-center text-sm"
+                  // None is narrower than an amount with its currency.
+                  className="grid grid-cols-[minmax(min-content,4fr)_minmax(min-content,5fr)_minmax(min-content,4fr)] gap-x-3 gap-y-1.5 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-x-4 sm:gap-y-1 p-3 items-start sm:items-center text-sm"
                   data-testid="maker-ingredient-row"
                 >
                   <div className="col-span-3 sm:col-span-1 min-w-0 break-words font-medium sm:font-normal text-on">
@@ -369,34 +370,6 @@ export function ProductionIngredientsTable({
                     <div className="font-medium">
                       {readable(row.qty, row.unit, consumptionRounding)}
                     </div>
-                    {short && (
-                      <div
-                        className="text-xs text-red-600 font-medium mt-0.5"
-                        data-testid="maker-planned-short"
-                      >
-                        <TriangleAlert
-                          size={11}
-                          className="inline mr-1 -mt-0.5"
-                        />
-                        {short.shortage === null
-                          ? t("detail.line.unmeasurableShort")
-                          : `${t("detail.line.shortLabel")} ${shortBy(short)}`}
-                      </div>
-                    )}
-                    {row.shortfall && (
-                      <div
-                        className="text-xs text-on-warning mt-0.5"
-                        data-testid="maker-line-shortfall"
-                      >
-                        {t("detail.line.shortfall", {
-                          quantity: readable(
-                            row.shortfall,
-                            row.unit,
-                            consumptionRounding,
-                          ),
-                        })}
-                      </div>
-                    )}
                   </div>
                   <div className="min-w-0 text-right tabular-nums">
                     <div className={phoneLabel}>
@@ -426,8 +399,39 @@ export function ProductionIngredientsTable({
                     </div>
                     <EstimateNote row={row} currency={currency} />
                   </div>
-                  {(row.locationId || row.plannedDraws?.length) && (
-                    <div className="col-span-3 min-w-0 space-y-0.5 text-xs text-on-muted sm:col-span-1 sm:col-start-2 sm:row-start-2">
+                  {(short ||
+                    row.shortfall ||
+                    row.locationId ||
+                    row.plannedDraws?.length) && (
+                    <div className="col-span-3 min-w-0 space-y-0.5 text-xs text-on-muted sm:col-span-1 sm:col-start-2 sm:row-start-2 sm:text-right">
+                      {short && (
+                        <div
+                          className="text-xs text-red-600 font-medium"
+                          data-testid="maker-planned-short"
+                        >
+                          <TriangleAlert
+                            size={11}
+                            className="inline mr-1 -mt-0.5"
+                          />
+                          {short.shortage === null
+                            ? t("detail.line.unmeasurableShort")
+                            : `${t("detail.line.shortLabel")} ${shortBy(short)}`}
+                        </div>
+                      )}
+                      {row.shortfall && (
+                        <div
+                          className="text-xs text-on-warning"
+                          data-testid="maker-line-shortfall"
+                        >
+                          {t("detail.line.shortfall", {
+                            quantity: readable(
+                              row.shortfall,
+                              row.unit,
+                              consumptionRounding,
+                            ),
+                          })}
+                        </div>
+                      )}
                       {/* The location name, with the id kept in the tooltip
                           for anyone who needs to trace the row. */}
                       {row.locationId && (

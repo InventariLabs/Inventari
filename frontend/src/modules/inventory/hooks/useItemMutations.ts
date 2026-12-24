@@ -242,13 +242,9 @@ export function useImportItems() {
       ),
     (qc, result) => {
       invalidation.items(qc);
-      // A file that names locations or categories the organization does not
-      // have founds them on the way, and the product list resolves its
-      // location column names from the storages cache — refreshing only the
-      // products left a newly founded location reading "Unknown" on the very
-      // row that named it until a reload. The response says which of the two
-      // this import founded, and only those lists are refetched.
-      if (result.created_locations.length > 0) invalidation.storages(qc);
+      // A file that names categories the organization does not have founds
+      // them on the way; the response says whether this import did. New
+      // locations come with the products' own refresh.
       if (result.created_categories.length > 0) invalidation.categories(qc);
     },
   );
@@ -256,7 +252,7 @@ export function useImportItems() {
 
 /** Moves a Grocy household in from its database file. The move founds
  *  locations, categories and suppliers as well as products, and refreshes
- *  each list it founded something in. */
+ *  each list it founded something in (locations come with the products). */
 export function useImportGrocy() {
   return useAppMutation(
     ({
@@ -270,7 +266,6 @@ export function useImportGrocy() {
     }) => itemsApi.importGrocy(file, categoryMatches, onProgress),
     (qc, result) => {
       invalidation.items(qc);
-      if (result.created_locations.length > 0) invalidation.storages(qc);
       if (result.created_categories.length > 0) invalidation.categories(qc);
       if (result.created_suppliers.length > 0) invalidation.partners(qc);
     },

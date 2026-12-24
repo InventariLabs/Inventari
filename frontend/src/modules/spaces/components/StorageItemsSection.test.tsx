@@ -84,6 +84,27 @@ describe("StorageItemsSection", () => {
     expect(
       screen.getByRole("heading", { name: "Products (2)" }),
     ).toBeInTheDocument();
+    // The number the tree writes beside this place.
+    expect(screen.getByText("3 positions")).toBeInTheDocument();
+  });
+
+  it("names one number when every product stands in one position", () => {
+    const items = [
+      makeItem({ id: "item-1", name: "Apple Juice", template_id: "juice" }),
+      makeItem({ id: "item-2", name: "Milk", template_id: "milk" }),
+    ];
+    render(
+      <StorageItemsSection
+        {...defaultProps}
+        filteredItems={items}
+        items={items}
+      />,
+      { wrapper },
+    );
+    expect(
+      screen.getByRole("heading", { name: "Products (2)" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/positions?$/)).toBeNull();
   });
 
   it("renders item names when filteredItems provided", () => {

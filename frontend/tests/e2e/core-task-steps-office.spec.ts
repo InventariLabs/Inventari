@@ -154,7 +154,7 @@ defineStepTask({
 
 defineStepTask({
   task: "record-i-made-it",
-  title: "record that something was made",
+  title: "note that something was made",
   start: "/",
   async seed(env) {
     const place = await shelf(env, "Made");

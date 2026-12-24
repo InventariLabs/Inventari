@@ -69,6 +69,8 @@ class ProfileSwitchPlan(BaseModel):
     enable: list[str]
     disable: list[str]
     cascade_disable: list[str]
+    #: Each cascade-disabled module and the module it requires that goes away.
+    cascade_reasons: dict[str, str]
     disable_all: list[str]
     unchanged: list[str]
     manual_kept: list[str]
@@ -172,6 +174,7 @@ def build_profile_switch_plan(
         enable=enable_ordered,
         disable=direct_disable_ordered,
         cascade_disable=cascade_ordered,
+        cascade_reasons=cascade_reasons,
         disable_all=disable_all_ordered,
         unchanged=sorted(unchanged),
         manual_kept=manual_kept,

@@ -5099,7 +5099,8 @@ def _create_stock_take_demo(db, org_id, created_by) -> int:
         5: StockTakeDiscrepancyCode.WRONG_LOCATION,
     }
     for index, item in enumerate(rows):
-        delta = differences.get(index, Decimal('0'))
+        # A shelf cannot be short by more than it holds.
+        delta = max(differences.get(index, Decimal('0')), -item.quantity)
         counted = item.quantity + delta
         db.add(
             StockTakeItem(

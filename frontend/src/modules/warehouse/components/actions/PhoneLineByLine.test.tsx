@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createRef, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
@@ -8,13 +8,15 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
+import { findPhoneScanner, mockPhoneViewport } from "@/test/viewport";
 import type { ReceiptDraftLine } from "@/modules/warehouse/components/documentFormShared";
 import { formatDate } from "@/utils/formatters";
-import { PhoneLineByLine } from "./PhoneLineByLine";
+import { PhoneLineByLine, type LineEntryHandle } from "./PhoneLineByLine";
 
 // The phone's line names the warehouse record, which may be an opened
 // package; its field takes the fraction below one.
@@ -72,15 +74,20 @@ function renderEntry(
   lines: ReceiptDraftLine[] = [],
   onAdd: (line: ReceiptDraftLine) => void = vi.fn(),
   onChangeQuantity: (key: string, quantity: number) => void = vi.fn(),
+  merge = false,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  // What the screen's pinned bar holds on to.
+  const entry = createRef<LineEntryHandle>();
   render(
     <PhoneLineByLine
+      entry={entry}
       lines={lines}
       stockLocationId={null}
-      merge={false}
+      merge={merge}
+      writeOff={false}
       wholeRecord={false}
       lineErrors={{}}
       onAdd={onAdd}
@@ -95,7 +102,7 @@ function renderEntry(
       ),
     },
   );
-  return { onAdd };
+  return { onAdd, entry };
 }
 
 describe("PhoneLineByLine", () => {
@@ -117,6 +124,63 @@ describe("PhoneLineByLine", () => {
 
     expect(field).not.toHaveAttribute("aria-invalid", "true");
     expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
+  });
+
+  it("asks how many over the camera that fills the phone, and keeps it open", async () => {
+    mockPhoneViewport("(max-width: 639px)");
+    scan.mockResolvedValue({
+      status: "assigned",
+      label_code: "STM-1",
+      action: "show_quick_actions",
+      item: { id: "item-1", name: "Lean Quark", uom_id: "uom-pcs" },
+    });
+    const { onAdd, entry } = renderEntry();
+    act(() => entry.current?.scan());
+    const scanner = await findPhoneScanner();
+
+    act(() => camera.onCode("5901234123457"));
+    expect(
+      await within(scanner).findByLabelText(/How many.*Lean Quark/, {
+        selector: "input",
+      }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(scanner).getByRole("button", { name: /^Add/ }));
+
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(await findPhoneScanner()).toBe(scanner);
+  });
+
+  it("shows the list once the camera is closed", async () => {
+    mockPhoneViewport("(max-width: 639px)");
+    const shown: Element[] = [];
+    HTMLElement.prototype.scrollIntoView = function () {
+      shown.push(this);
+    };
+    const { entry } = renderEntry([
+      {
+        _key: "line-1",
+        item_id: "item-1",
+        name: "Lean Quark",
+        quantity: 1,
+        uom_id: "uom-pcs",
+        batch_number: "",
+        expiry_date: "",
+        notes: "",
+        unit_price: "",
+        tax_rate: "",
+      },
+    ]);
+    act(() => entry.current?.scan());
+    const scanner = await findPhoneScanner();
+    expect(shown).toHaveLength(0);
+
+    fireEvent.click(
+      within(scanner).getByRole("button", { name: "Close camera view" }),
+    );
+
+    await waitFor(() => expect(shown).toHaveLength(1));
+    expect(shown[0]).toHaveTextContent("Lean Quark");
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   });
 
   it("proposes two pieces when one product is read twice during its lookup", async () => {
@@ -420,6 +484,41 @@ describe("PhoneLineByLine", () => {
     expect(
       screen.getByText(new RegExp(`Expiry date: ${formatDate(expiry)}`)),
     ).toBeInTheDocument();
+  });
+
+  it("counts all of a picked batch on the shelf for a dispatch", async () => {
+    const row = (item_id: string, available_quantity: string) => ({
+      item_id,
+      product_template_id: "tpl-choc",
+      name: "Dark chocolate",
+      available_quantity,
+      uom_symbol: "kg",
+      batch_number: "L2612/A7",
+      location_name: "Rack A",
+      shelf_quantity: "9.000",
+      lot_quantity: "5.000",
+    });
+    server.use(
+      http.get("/api/v1/warehouse/product-search", () =>
+        HttpResponse.json([row("item-a", "3.000"), row("item-b", "2.000")]),
+      ),
+    );
+    renderEntry([], vi.fn(), vi.fn(), true);
+
+    fireEvent.change(screen.getByLabelText("Scan or type a name"), {
+      target: { value: "Dark chocolate" },
+    });
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: /Dark chocolate/ }))[0],
+    );
+    const card = await screen.findByRole("region", { name: "Dark chocolate" });
+    for (let pressed = 0; pressed < 3; pressed += 1)
+      fireEvent.click(within(card).getByRole("button", { name: "Increase" }));
+
+    expect(card).toHaveTextContent(
+      "In stock at Rack A with number L2612/A7: 5 kg",
+    );
+    expect(card).not.toHaveTextContent(/More than|Rack A.*Rack A/);
   });
 
   it("names the unit beside a listed line's quantity", async () => {

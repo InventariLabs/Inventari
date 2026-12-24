@@ -26,6 +26,8 @@ from app.core.module_sdk import (
 from app.core.public_api import core_api
 from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
 
+from ._availability import load_fleet
+from ._journal import moved_sides
 from .models import RentalKit, RentalKitMember
 from .schemas import (
     KitCreate,
@@ -110,11 +112,50 @@ async def _load_kit(db: AsyncSession, org_id: UUID, kit_id: UUID) -> RentalKit |
     return result.scalars().first()
 
 
+def _kit_shape(
+    kit: RentalKit, assets: dict[UUID, EquipmentAssetDTO]
+) -> dict[str, object]:
+    """The kit as the journal records it, each member with the name it has now.
+
+    An edit writes every member row anew, so the order of the rows says
+    nothing: the members are sorted, and the same set reads the same twice.
+    """
+    members = [
+        {
+            'name': (
+                member.model
+                if member.item_id is None
+                else asset.name
+                if (asset := assets.get(member.item_id)) is not None
+                else None
+            ),
+            'quantity': member.quantity,
+            'item_id': str(member.item_id) if member.item_id else None,
+            'model': member.model,
+        }
+        for member in kit.members
+    ]
+    return {
+        'name': kit.name,
+        'code': kit.code,
+        'members': sorted(
+            members,
+            key=lambda member: (
+                member['name'] or '',
+                member['item_id'] or '',
+                member['quantity'],
+            ),
+        ),
+        'note': kit.note,
+    }
+
+
 async def _journal(
     db: AsyncSession,
     kit: RentalKit,
     action: AuditAction,
     user_id: UUID | None,
+    snapshot: dict[str, object],
 ) -> None:
     await core_api.audit_log.log_action_async(
         db,
@@ -123,18 +164,7 @@ async def _journal(
         action=action,
         target_type=JOURNAL_TARGET,
         target_id=kit.id,
-        snapshot={
-            'name': kit.name,
-            'code': kit.code,
-            'members': [
-                {
-                    'item_id': str(member.item_id) if member.item_id else None,
-                    'model': member.model,
-                    'quantity': member.quantity,
-                }
-                for member in kit.members
-            ],
-        },
+        snapshot=snapshot,
     )
 
 
@@ -235,19 +265,20 @@ async def create_kit(
     await db.flush()
     fresh = await _load_kit(db, org_id, kit.id)
     assert fresh is not None
-    await _journal(db, fresh, AuditAction.CREATE, user_id)
+    await _journal(db, fresh, AuditAction.CREATE, user_id, _kit_shape(fresh, assets))
     return _kit_schema(fresh, assets)
 
 
 async def update_kit(
     db: AsyncSession, org_id: UUID, kit_id: UUID, data: KitUpdate, user_id: UUID
 ) -> KitSchema:
-    assets = await _assets(db, org_id)
-    _validate_members(data, assets)
+    fleet = await load_fleet(db, org_id)
+    _validate_members(data, fleet.by_id)
+    await acquire_advisory_lock(db, f'rentals:kits:{org_id}')
     kit = await _load_kit(db, org_id, kit_id)
     if kit is None:
         raise NotFoundException('rental_kit', get_current_lang())
-    await acquire_advisory_lock(db, f'rentals:kits:{org_id}')
+    before = _kit_shape(kit, fleet.named)
     name = data.name.strip()
     if not name:
         raise ServiceRejectionError('rental_kit_needs_name')
@@ -280,8 +311,16 @@ async def update_kit(
     await db.flush()
     fresh = await _load_kit(db, org_id, kit.id)
     assert fresh is not None
-    await _journal(db, fresh, AuditAction.UPDATE, user_id)
-    return _kit_schema(fresh, assets)
+    moved = moved_sides(before, _kit_shape(fresh, fleet.named))
+    if moved is not None:
+        await _journal(
+            db,
+            fresh,
+            AuditAction.UPDATE,
+            user_id,
+            {'name': fresh.name, 'code': fresh.code, **moved},
+        )
+    return _kit_schema(fresh, fleet.by_id)
 
 
 async def delete_kit(
@@ -290,6 +329,7 @@ async def delete_kit(
     kit = await _load_kit(db, org_id, kit_id)
     if kit is None:
         raise NotFoundException('rental_kit', get_current_lang())
+    shape = _kit_shape(kit, (await load_fleet(db, org_id)).named)
     await db.delete(kit)
     await db.flush()
-    await _journal(db, kit, AuditAction.HARD_DELETE, user_id)
+    await _journal(db, kit, AuditAction.HARD_DELETE, user_id, shape)

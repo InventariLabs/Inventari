@@ -61,7 +61,6 @@ export function ShipmentFields({ value, onChange, error }: Props) {
         />
       </div>
       <ScanToFill
-        pinned
         label={t("shipping.scanTracking")}
         onCode={(code) =>
           onChange({ ...value, trackingNumber: code.slice(0, 100) })

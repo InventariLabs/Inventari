@@ -1992,7 +1992,7 @@ the same lock, for a reshape that needs the database.
 
 Modules can declare `requires` in `manifest.json`:
 ```json
-{ "name": "stats", "version": "0.5.0", "module_type": "core", "requires": ["items"] }
+{ "name": "stats", "version": "0.6.0", "module_type": "core", "requires": ["items"] }
 ```
 
 Dependencies are checked at these lifecycle points:

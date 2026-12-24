@@ -217,6 +217,16 @@ describe("the sales and margin report", () => {
     );
   });
 
+  it("writes the margin as one figure with its percentage", async () => {
+    renderWithin(<ReportPage />);
+
+    // A tile too narrow for both wraps between them; a separator there would
+    // hang at the end of the line and read as two figures.
+    expect(
+      await screen.findByText(/^\D*40\.00\D* \(33\.3%\)$/),
+    ).toBeInTheDocument();
+  });
+
   it("says what has no known cost and never gives it a margin", async () => {
     renderWithin(<ReportPage />);
 

@@ -9,14 +9,14 @@
   "hidden": {
     "title": "Część miejsc jest ukryta",
     "description": "Miejsca należące do modułu nie trafiają na te listy, dopóki opcja „Dane modułów na ogólnych listach” jest wyłączona. Włącz ją w Ustawieniach, aby zobaczyć wszystko na jednej liście.",
-    "inlineCount_one": "{{count}} miejsce jest ukryte, bo „Dane modułów na ogólnych listach” są wyłączone.",
-    "inlineCount_few": "{{count}} miejsca są ukryte, bo „Dane modułów na ogólnych listach” są wyłączone.",
-    "inlineCount_many": "{{count}} miejsc jest ukrytych, bo „Dane modułów na ogólnych listach” są wyłączone.",
-    "inlineCount_other": "{{count}} miejsc jest ukrytych, bo „Dane modułów na ogólnych listach” są wyłączone.",
-    "inlineCountNamed_one": "{{count}} miejsce jest ukryte, bo „Dane modułów na ogólnych listach” są wyłączone: {{places}}.",
-    "inlineCountNamed_few": "{{count}} miejsca są ukryte, bo „Dane modułów na ogólnych listach” są wyłączone: {{places}}.",
-    "inlineCountNamed_many": "{{count}} miejsc jest ukrytych, bo „Dane modułów na ogólnych listach” są wyłączone: {{places}}.",
-    "inlineCountNamed_other": "{{count}} miejsc jest ukrytych, bo „Dane modułów na ogólnych listach” są wyłączone: {{places}}.",
+    "inlineCount_one": "{{count}} miejsce należące do modułu jest ukryte, bo jego pokazywanie jest tu wyłączone.",
+    "inlineCount_few": "{{count}} miejsca należące do modułów są ukryte, bo ich pokazywanie jest tu wyłączone.",
+    "inlineCount_many": "{{count}} miejsc należących do modułów jest ukrytych, bo ich pokazywanie jest tu wyłączone.",
+    "inlineCount_other": "{{count}} miejsc należących do modułów jest ukrytych, bo ich pokazywanie jest tu wyłączone.",
+    "inlineCountNamed_one": "{{count}} miejsce należące do modułu jest ukryte: {{places}}. Jego pokazywanie jest tu wyłączone.",
+    "inlineCountNamed_few": "{{count}} miejsca należące do modułów są ukryte: {{places}}. Ich pokazywanie jest tu wyłączone.",
+    "inlineCountNamed_many": "{{count}} miejsc należących do modułów jest ukrytych: {{places}}. Ich pokazywanie jest tu wyłączone.",
+    "inlineCountNamed_other": "{{count}} miejsc należących do modułów jest ukrytych: {{places}}. Ich pokazywanie jest tu wyłączone.",
     "fieldHint": "Istniejące miejsca należą do modułu i nie trafiają na listy ogólne. Utwórz nowe tutaj albo włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby wybrać istniejące.",
     "openSettings": "Otwórz ustawienia"
   },
@@ -283,20 +283,20 @@
     "archive": "Archiwizuj…"
   },
   "card": {
-    "unit_one": "tutaj i w środku",
-    "unit_few": "tutaj i w środku",
-    "unit_many": "tutaj i w środku",
-    "unit_other": "tutaj i w środku"
+    "unit_one": "pozycja tutaj i w środku",
+    "unit_few": "pozycje tutaj i w środku",
+    "unit_many": "pozycji tutaj i w środku",
+    "unit_other": "pozycji tutaj i w środku"
   },
   "counts": {
     "sublocationCount_one": "{{count}} miejsce podrzędne",
     "sublocationCount_few": "{{count}} miejsca podrzędne",
     "sublocationCount_many": "{{count}} miejsc podrzędnych",
     "sublocationCount_other": "{{count}} miejsca podrzędnego",
-    "recordsInside_one": "{{count}} tutaj i w miejscach podrzędnych",
-    "recordsInside_few": "{{count}} tutaj i w miejscach podrzędnych",
-    "recordsInside_many": "{{count}} tutaj i w miejscach podrzędnych",
-    "recordsInside_other": "{{count}} tutaj i w miejscach podrzędnych"
+    "recordsInside_one": "{{count}} pozycja tutaj i w miejscach podrzędnych",
+    "recordsInside_few": "{{count}} pozycje tutaj i w miejscach podrzędnych",
+    "recordsInside_many": "{{count}} pozycji tutaj i w miejscach podrzędnych",
+    "recordsInside_other": "{{count}} pozycji tutaj i w miejscach podrzędnych"
   },
   "stats": {},
   "storageNotFound": "Nie znaleziono miejsca",

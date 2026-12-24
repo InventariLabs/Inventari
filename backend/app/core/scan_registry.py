@@ -3,7 +3,7 @@ from typing import Any, Protocol, runtime_checkable
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.barcode import SCAN_CODE_PATTERN, normalize_barcode
-from app.core.contracts import UserContextDTO
+from app.core.contracts import LabelScanDTO, UserContextDTO
 from app.core.gs1 import parse_gs1
 from app.core.logging import get_logger
 from app.core.scan_links import scanned_code
@@ -52,9 +52,8 @@ class ScanRegistry:
             return None
         # A GS1 element string carries parentheses or separators the pattern
         # refuses; what is looked up of it is its GTIN.
-        if not (
-            self._ALLOWED_CODE_PATTERN.match(code) or parse_gs1(scanned_code(code))
-        ):
+        gs1 = parse_gs1(scanned_code(code))
+        if not (self._ALLOWED_CODE_PATTERN.match(code) or gs1):
             logger.warning(
                 '[ScanRegistry] Code rejected: contains disallowed characters'
             )
@@ -72,6 +71,14 @@ class ScanRegistry:
                 )
                 result = await provider.handle(clean_code, user, db)
                 if result:
+                    if gs1 and isinstance(result, LabelScanDTO):
+                        return result.model_copy(
+                            update={
+                                'expiry_date': gs1.lot_date,
+                                'lot_name': gs1.lot,
+                                'lot_unclear': gs1.lot_unclear,
+                            }
+                        )
                     return result
 
         logger.warning('[ScanRegistry] No provider handled code: %s', clean_code)

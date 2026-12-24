@@ -8,10 +8,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/Dialog";
+import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
 import { SheetActions } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
+import { instantInsideDay, todayInZone } from "@/utils/zonedDay";
+import { useOrganizationTimezone } from "@/hooks/useOrganizationTimezone";
 import {
   EmployeeAutocomplete,
   type CheckoutPerson,
@@ -47,6 +50,10 @@ export function BulkEditDialogs({
   );
   // As the single check-out: a pick fills the name, a typed name stands alone.
   const [name, setName] = useState("");
+  const [returnDate, setReturnDate] = useState("");
+  const orgTimezone = useOrganizationTimezone();
+  const orgToday = todayInZone(orgTimezone);
+  const returnDatePast = Boolean(returnDate) && returnDate < orgToday;
   const contentRef = useRef<HTMLDivElement>(null);
 
   const handleSubmit = () => {
@@ -63,6 +70,9 @@ export function BulkEditDialogs({
         partner_id: selectedPerson?.partner?.id ?? null,
         assigned_to_name: name.trim(),
         assigned_to_email: selectedPerson?.email || null,
+        expected_return_at: returnDate
+          ? instantInsideDay(returnDate, orgTimezone).toISOString()
+          : undefined,
       });
     }
   };
@@ -181,12 +191,22 @@ export function BulkEditDialogs({
                 {t("bulk_edit.no_email_warning")}
               </p>
             )}
-            {/* The single checkout says the same under its empty return date
-                field; the batch issues without one, so the warning stands
-                where the date would be. */}
-            <p className="text-xs text-on-muted">
-              {t("bulk_edit.return_date_consequence")}
-            </p>
+            <DateInput
+              label={t("assignments.checkout_modal.expected_return")}
+              value={returnDate}
+              onChange={setReturnDate}
+              min={orgToday}
+              error={
+                returnDatePast
+                  ? t("assignments.checkout_modal.return_date_past_error")
+                  : undefined
+              }
+            />
+            {!returnDate && (
+              <p className="text-xs text-on-muted">
+                {t("bulk_edit.return_date_consequence")}
+              </p>
+            )}
           </div>
         )}
 
@@ -199,7 +219,7 @@ export function BulkEditDialogs({
             disabled={
               isPending ||
               (action === "change_location" && !locationId) ||
-              (action === "assign_to" && !name.trim())
+              (action === "assign_to" && (!name.trim() || returnDatePast))
             }
           >
             {isPending && <Loader2 size={14} className="animate-spin mr-1" />}

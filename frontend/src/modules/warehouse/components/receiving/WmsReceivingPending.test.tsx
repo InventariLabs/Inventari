@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
+import { openedCounts, pendingCameraCode } from "./pendingFirstCount";
 import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
 import {
   withImportedLines,
@@ -260,10 +261,8 @@ describe("WmsReceivingPending", () => {
     const user = userEvent.setup();
     renderPending();
     const card = await screen.findByRole("region", { name: "Rice" });
-    const count = within(card).getByRole("spinbutton");
-    expect(count).toHaveValue(0);
-    await user.clear(count);
-    await user.type(count, "3");
+    // Typed on the sheet already: confirming it untouched receives it.
+    expect(within(card).getByRole("spinbutton")).toHaveValue(3);
 
     await user.click(
       screen.getByRole("button", { name: "Correct, finish receiving" }),
@@ -645,6 +644,27 @@ describe("WmsReceivingPending", () => {
   });
 
   it.each([
+    ["the camera open and the code it read last", true, "sugar"],
+    ["no camera when a hardware scanner made the receipt", false, null],
+  ])("hands the session %s", async (_case, withCamera, code) => {
+    sessionStorage.clear();
+    state.scan.mockResolvedValue(sugarRead);
+    renderPending(withSugar());
+    await screen.findByRole("region", { name: "Rice" });
+    const field = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Scan any product",
+    });
+    if (withCamera) {
+      await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+    }
+
+    scanIntoField("sugar", field);
+
+    await waitFor(() => expect(state.navigate).toHaveBeenCalled());
+    expect(pendingCameraCode("doc-9")).toBe(code);
+  });
+
+  it.each([
     ["waits for approval", { status: "PENDING_APPROVAL" }],
     ["was refused its confirmation", new Error("refused")],
   ])(
@@ -691,6 +711,47 @@ describe("WmsReceivingPending", () => {
       expect(keptScans()).toBeUndefined();
     },
   );
+
+  it("does not offer to finish without the rest while a card holds a count", async () => {
+    const ordered = draft({
+      key: "ordered",
+      name: "Flour",
+      sourcePoLineId: "po-line-1",
+    });
+    const view = renderPending([ordered]);
+    await screen.findByRole("region", { name: "Flour" });
+    const finish = { name: /The rest did not come/ };
+    expect(screen.getByRole("button", finish)).toBeInTheDocument();
+    view.unmount();
+
+    // Beside goods counted on the sheet, closing would put those away too.
+    renderPending([ordered, draft()]);
+    await screen.findByRole("region", { name: "Flour" });
+    expect(screen.queryByRole("button", finish)).toBeNull();
+  });
+
+  it("starts a line an order stands behind at zero", async () => {
+    renderPending([draft({ sourcePoLineId: "po-line-1" })]);
+    const card = await screen.findByRole("region", { name: "Rice" });
+    expect(within(card).getByRole("spinbutton")).toHaveValue(0);
+  });
+
+  it("hands a count corrected on the card to the receipt a scan makes", async () => {
+    sessionStorage.clear();
+    state.scan.mockResolvedValue(sugarRead);
+    const user = userEvent.setup();
+    renderPending(withSugar());
+    const card = await screen.findByRole("region", { name: "Rice" });
+    await user.click(within(card).getByRole("button", { name: "Decrease" }));
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Scan any product" }),
+      "sugar{Enter}",
+    );
+
+    await waitFor(() => expect(keptScans()).toEqual(["sugar"]));
+    expect(openedCounts("doc-9")).toEqual([2, null]);
+  });
 
   it("counts no scan before the shelf label, and sends the label first", async () => {
     sessionStorage.clear();

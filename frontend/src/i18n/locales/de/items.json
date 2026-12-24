@@ -117,8 +117,8 @@
     "title": "Einige Produkte sind ausgeblendet",
     "description": "Produkte, die zu einem Modul gehören, erscheinen nicht in dieser Liste, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "openSettings": "Einstellungen öffnen",
-    "inlineCount_one": "{{count}} Datensatz ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
-    "inlineCount_other": "{{count}} Datensätze sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist."
+    "inlineCount_one": "{{count}} Position aus einem Modul ist ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist.",
+    "inlineCount_other": "{{count}} Positionen aus Modulen sind ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist."
   },
   "actions": {
     "edit": "Bearbeiten",
@@ -156,8 +156,8 @@
     "quotedName": "„{{name}}“",
     "added_one": "{{count}} Produkt hinzugefügt.",
     "added_other": "{{count}} Produkte hinzugefügt.",
-    "addedToExisting_one": "{{count}} Datensatz zu einem vorhandenen Produkt hinzugefügt. Er steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
-    "addedToExisting_other": "{{count}} Datensätze zu vorhandenen Produkten hinzugefügt. Jeder steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
+    "addedToExisting_one": "{{count}} Position zu einem vorhandenen Produkt hinzugefügt. Sie steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
+    "addedToExisting_other": "{{count}} Positionen zu vorhandenen Produkten hinzugefügt. Jede steht als eigene Zeile unter dem Namen dieses Produkts in der Liste.",
     "fields": {
       "name": "Produktname",
       "quantity": "Menge",
@@ -171,7 +171,7 @@
       "purchasePrice": "Einkaufspreis pro Einheit",
       "serialNumber": "Seriennummer",
       "labelCode": "Etikettencode",
-      "recordId": "Datensatz-ID",
+      "recordId": "Positions-ID",
       "sku": "SKU",
       "sublocation": "Unterort",
       "stockAlert": "Bestandsalarm",
@@ -200,7 +200,7 @@
     "foundedCategories_other": "{{count}} Kategorien angelegt",
     "labelMatch": {
       "label": "Zeilen zu Bestand, der schon da ist",
-      "hint": "Eine Zeile benennt vorhandenen Bestand über Datensatz-ID, Etikettencode, SKU oder Barcode oder, ohne einen davon, über ihren Namen und ihre Marke.",
+      "hint": "Eine Zeile benennt vorhandenen Bestand über Positions-ID, Etikettencode, SKU oder Barcode oder, ohne einen davon, über ihren Namen und ihre Marke.",
       "modes": {
         "add": "Trotzdem anlegen",
         "skip": "Unverändert lassen",
@@ -209,9 +209,9 @@
       "notes": {
         "add": "Jede Zeile wird hinzugefügt, vorhandener Bestand wächst also.",
         "skip": "Eine Zeile, die vorhandenen Bestand benennt, bleibt außen vor. Alle anderen werden hinzugefügt, auch eine mit einem Ort, an dem das Produkt noch nicht liegt.",
-        "overwrite": "Eine Zeile, die vorhandenen Bestand benennt, schreibt ihre Spalten auf diesen Datensatz, einschließlich der Mengenspalte als Bestandskorrektur."
+        "overwrite": "Eine Zeile, die vorhandenen Bestand benennt, schreibt ihre Spalten in diese Position, einschließlich der Mengenspalte als Bestandskorrektur."
       },
-      "noCodesInFile": "Keine einzige Zeile enthält eine Datensatz-ID, einen Etikettencode, eine SKU oder einen Barcode, daher werden Zeilen nur über Name und Marke mit vorhandenem Bestand abgeglichen.",
+      "noCodesInFile": "Keine einzige Zeile enthält eine Positions-ID, einen Etikettencode, eine SKU oder einen Barcode, daher werden Zeilen nur über Name und Marke mit vorhandenem Bestand abgeglichen.",
       "rowsInStock_one": "Vorhandener Bestand in {{count}} von {{total}} Zeile dieser Datei. Der Import in diesem Modus bucht die Menge erneut hinzu.",
       "rowsInStock_other": "Vorhandener Bestand in {{count}} von {{total}} Zeilen dieser Datei. Der Import in diesem Modus bucht die Mengen erneut hinzu."
     },
@@ -228,21 +228,21 @@
         "added": "Hinzugefügt, keinem vorhandenen Produkt zugeordnet"
       },
       "matchedBy": {
-        "record_id": "„{{product}}“ zugeordnet über die Datensatz-ID.",
+        "record_id": "„{{product}}“ zugeordnet über die Positions-ID.",
         "label_code": "„{{product}}“ zugeordnet über den Etikettencode.",
         "sku": "„{{product}}“ zugeordnet über die SKU.",
         "barcode": "„{{product}}“ zugeordnet über den Barcode.",
         "name": "„{{product}}“ zugeordnet über den Namen."
       },
-      "nameNotUsed": "Der Datensatz heißt „{{product}}“; der Name aus der Zeile wurde nicht übernommen.",
+      "nameNotUsed": "Die Position heißt „{{product}}“; der Name aus der Zeile wurde nicht übernommen.",
       "renamed": "Der Name lautet jetzt „{{name}}“.",
       "because": {
-        "new_location": "Das Produkt hatte an diesem Ort noch keinen Datensatz.",
-        "records_written": "Frühere Zeilen hatten schon alle Datensätze dieses Produkts aktualisiert, daher wurde diese hinzugefügt."
+        "new_location": "Das Produkt hatte an diesem Ort noch keine Position.",
+        "records_written": "Frühere Zeilen hatten schon alle Positionen dieses Produkts aktualisiert, daher wurde diese hinzugefügt."
       }
     },
     "grocyMove": {
-      "pickBody": "Grocy speichert alles in einer Datei, grocy.db, in seinem Ordner data. In einer Docker-Installation ist das das Volume unter /config/data oder /var/www/data. Kopieren Sie die Datei bei angehaltenem Grocy oder nehmen Sie sie aus einer Grocy-Sicherung.",
+      "pickBody": "Die Datei liegt im Ordner data von Grocy. Kopieren Sie sie bei angehaltenem Grocy oder nehmen Sie sie aus einer Grocy-Sicherung.",
       "inFile": "In dieser Datei",
       "counts": {
         "products": "Produkte",
@@ -404,6 +404,8 @@
     "internalCodeHint": "Ein interner Code: Er gilt nur in dem Unternehmen, das ihn vergeben hat – nicht für Ware, die andere Geschäfte weiterverkaufen.",
     "sku": "SKU",
     "serial_number": "Seriennummer",
+    "lot_name": "Charge",
+    "lotUnclearHint": "Der Code zeigt nicht, wo die Chargennummer endet, deshalb wurde sie nicht übernommen. Geben Sie sie von der Verpackung ein.",
     "purchasePricePer": "Einkaufspreis pro 1 {{unit}}",
     "purchasePriceUnitHint": "Nicht der Betrag für die gesamte Menge.",
     "purchasePriceCurrencyHint": "Der gespeicherte Preis steht in {{stored}}. Ein hier eingegebener Preis wird in {{current}} gespeichert — Beträge werden nicht umgerechnet.",
@@ -570,10 +572,10 @@
   "itemNotFound": "Produkt nicht gefunden",
   "itemNotFoundDescription": "Das gesuchte Produkt wurde entfernt oder existierte nie.",
   "onlyLowStock": "Wird knapp",
-  "recordsCount_one": "Datensatz",
-  "recordsCount_other": "Datensätze",
+  "recordsCount_one": "Position",
+  "recordsCount_other": "Positionen",
   "ofProductsCount_one": "· {{count}} Produkt",
-  "ofProductsCount_other": "· {{count}} Produkte",
+  "ofProductsCount_other": "· {{count}} verschiedene Produkte",
   "stock": {
     "batch": "Charge {{name}}",
     "opened": "Geöffnet",
@@ -709,5 +711,11 @@
     "frozenExpiryHint_one": "Vorgeschlagen aus der Haltbarkeit eingefroren: {{count}} Tag. Leer lässt das bisherige Datum.",
     "frozenExpiryHint_other": "Vorgeschlagen aus der Haltbarkeit eingefroren: {{count}} Tage. Leer lässt das bisherige Datum."
   },
-  "loadFailed": "Die Produkte konnten nicht geladen werden."
+  "loadFailed": "Die Produkte konnten nicht geladen werden.",
+  "lotDate": {
+    "title": "Welches Verfallsdatum stimmt?",
+    "message": "Die Charge {{lot}} von {{product}} ist bereits mit dem Verfallsdatum {{known}} erfasst. Die neue Ware nennt {{stated}}. Die Charge erhält das Datum, das Sie wählen.",
+    "keep": "{{date}} behalten",
+    "change": "Auf {{date}} ändern"
+  }
 }

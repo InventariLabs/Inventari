@@ -179,7 +179,6 @@ export function BasicInfoSection({
           </div>
           <ScanCameraPanel
             open={scanOpen}
-            pinned
             scannerError={scannerError}
             isCameraActive={isCameraActive}
             isTorchOn={isTorchOn}

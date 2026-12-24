@@ -48,6 +48,9 @@ export interface StepTask<Seed> {
   verify: (env: StepEnv, seed: Seed, viewport: Viewport) => Promise<void>;
   /** Defaults to both. A task with no phone path says why in the spec. */
   viewports?: Viewport[];
+  /** `false` where a sheet of the walk stands only at its own width; see the
+   *  fixture of this name. */
+  measureDialogs?: boolean;
 }
 
 const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
@@ -98,6 +101,7 @@ export function defineStepTask<Seed>(spec: StepTask<Seed>): void {
           viewport: VIEWPORTS[viewport],
           hasTouch: viewport === "phone",
           isMobile: viewport === "phone",
+          measureDialogs: spec.measureDialogs ?? true,
         });
 
         test(`${spec.task}: steps on ${viewport}`, async ({

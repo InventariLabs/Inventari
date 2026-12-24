@@ -340,8 +340,9 @@ export function useWmsReceiving(documentId: string) {
   );
 
   /**
-   * "The rest did not come": close every open line with what arrived of it
-   * and read the session back as the server stored it.
+   * "The rest did not come": close every open line with what arrived of it,
+   * but those in `keepOpen`, and read the session back as the server stored
+   * it.
    *
    * Every line is answered as a short receive, a line nothing of which
    * arrived with a count of nothing. The skip it would be otherwise records
@@ -351,39 +352,42 @@ export function useWmsReceiving(documentId: string) {
    * because the lines closed before it are closed whatever the screen
    * assumed.
    */
-  const finishWithoutRest = useCallback(async (): Promise<boolean> => {
-    const done = await session.run("skip", async (live) => {
-      try {
-        for (const line of state.lines) {
-          if (line.status !== "pending") continue;
-          await documentsReceivingApi.wmsReceivingShortReceive(
-            documentId,
-            live.id,
-            line.id,
-            line.received_quantity,
-          );
+  const finishWithoutRest = useCallback(
+    async (keepOpen?: ReadonlySet<string>): Promise<boolean> => {
+      const done = await session.run("skip", async (live) => {
+        try {
+          for (const line of state.lines) {
+            if (line.status !== "pending" || keepOpen?.has(line.id)) continue;
+            await documentsReceivingApi.wmsReceivingShortReceive(
+              documentId,
+              live.id,
+              line.id,
+              line.received_quantity,
+            );
+          }
+        } finally {
+          await documentsReceivingApi
+            .getWmsReceivingSession(documentId, live.id)
+            .then((stored) =>
+              setState({
+                phase: OPEN_SESSION_STATUSES.has(stored.status)
+                  ? "active"
+                  : "completed",
+                session: stored,
+                lines: stored.lines,
+                shortLine: null,
+              }),
+            )
+            // An unreadable session leaves the rows as they were; the next
+            // action reads it again.
+            .catch(() => undefined);
         }
-      } finally {
-        await documentsReceivingApi
-          .getWmsReceivingSession(documentId, live.id)
-          .then((stored) =>
-            setState({
-              phase: OPEN_SESSION_STATUSES.has(stored.status)
-                ? "active"
-                : "completed",
-              session: stored,
-              lines: stored.lines,
-              shortLine: null,
-            }),
-          )
-          // An unreadable session leaves the rows as they were; the next
-          // action reads it again.
-          .catch(() => undefined);
-      }
-      return true;
-    });
-    return done === true;
-  }, [session, state.lines, documentId, setState]);
+        return true;
+      });
+      return done === true;
+    },
+    [session, state.lines, documentId, setState],
+  );
 
   const receivingState: WmsReceivingState = {
     phase: state.phase === "shortfall" ? "short_receive" : state.phase,

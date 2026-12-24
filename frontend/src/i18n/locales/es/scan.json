@@ -19,6 +19,8 @@
   "errorAdding": "Error al agregar",
   "errorCamera": "Error de cámara",
   "aimAtCode": "Apunte al código de barras o QR",
+  "pointCamera": "Apunte la cámara al código",
+  "scannerTitle": "Escáner",
   "closeCamera": "Cerrar la vista de la cámara",
   "dataFromHistory": "Datos emparejados automáticamente desde el historial",
   "dataFromOFFShort": "Datos OFF",
@@ -71,6 +73,7 @@
     "storage": "Esto es una ubicación: {{name}}",
     "document": "Esto es el documento {{name}}",
     "description": "Esta pantalla gestiona otro tipo de código.",
+    "formKept": "El formulario se ha dejado como estaba.",
     "action": "Abrir"
   },
   "torchOn": "Encender la linterna",

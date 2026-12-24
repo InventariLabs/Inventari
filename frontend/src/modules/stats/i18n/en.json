@@ -94,6 +94,7 @@
       },
       "batch": "Batch {{lot}}",
       "noAlerts": "No alerts - your inventory looks good!",
+      "noOtherAlerts": "No other alerts.",
       "noData": "Nothing to check yet — add items and alerts will follow"
     },
     "forecast": {
@@ -142,7 +143,7 @@
   "health": {
     "title": "Inventory Health Check",
     "needsAttention": "Needs Attention",
-    "needsAttentionHint": "Stock expired or expiring soon, and all stock of products running low.",
+    "needsAttentionHint": "Positions expired or expiring soon, and every position of a product running low. The Inventory overview shows the same number.",
     "runningLow": "Running Low",
     "runningLowHint": "Products at or below their threshold. Their stock also counts in Needs Attention.",
     "totalValue": "Estimated Value",
@@ -173,21 +174,22 @@
   },
   "reconciliation": {
     "title": "Stock reconciliation",
-    "subtitle_one": "Checked just now: {{count}} in all. Equipment and other things the modules keep count too; the Overview counts products only.",
-    "subtitle_other": "Checked just now: {{count}} in all. Equipment and other things the modules keep count too; the Overview counts products only.",
-    "tableCaption": "The two pair comparisons and what each found",
+    "subtitle_one": "Last checked: {{when}} ({{count}} in all). Equipment and other things the modules keep count too; the Overview counts products only.",
+    "subtitle_other": "Last checked: {{when}} ({{count}} in all). Equipment and other things the modules keep count too; the Overview counts products only.",
+    "tableCaption": "The two comparisons and what each found",
     "expectedGap": "A difference that stays the same is normal; worry about one that grows.",
+    "totalUnits": "The total adds up pieces, kilograms and other units, so it only shows the change.",
     "columns": {
       "pair": "Compared",
-      "count": "Disagreements",
-      "total": "Gap, all units added up"
+      "count": "Result",
+      "total": "Total gap"
     },
     "pairs": {
       "quantMove": {
         "name": "The shelf vs the movement ledger",
-        "meaning": "Whether everything added and taken out comes to what is in stock.",
-        "count_one": "{{count}} product-location pair",
-        "count_other": "{{count}} product-location pairs"
+        "meaning": "Whether, for each product in each location, everything added and taken out comes to what is in stock.",
+        "count_one": "{{count}} difference",
+        "count_other": "{{count}} differences"
       },
       "layerQuant": {
         "name": "The cost history vs the shelf",
@@ -196,7 +198,7 @@
         "count_other": "{{count}} products"
       }
     },
-    "previousLine": "Previous measurement ({{when}}): {{howMany}} · gap {{howMuch}}",
+    "previousLine": "Previous measurement ({{when}}): {{howMany}} · total gap {{howMuch}}",
     "grown": "grew",
     "shrunk": "shrank",
     "standing": "standing",

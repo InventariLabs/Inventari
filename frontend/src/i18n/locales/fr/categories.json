@@ -15,8 +15,8 @@
     "description_one": "{{count}} catégorie appartient à un module et n'apparaît pas dans cette liste tant que « Données des modules dans les listes générales » est désactivé. Activez l'option dans les paramètres pour tout voir dans une seule liste.",
     "description_other": "{{count}} catégories appartiennent à un module et n'apparaissent pas dans cette liste tant que « Données des modules dans les listes générales » est désactivé. Activez l'option dans les paramètres pour tout voir dans une seule liste.",
     "openSettings": "Ouvrir les paramètres",
-    "inlineCount_one": "{{count}} catégorie est masquée, car « Données des modules dans les listes générales » est désactivé.",
-    "inlineCount_other": "{{count}} catégories sont masquées, car « Données des modules dans les listes générales » est désactivé."
+    "inlineCount_one": "{{count}} catégorie d'un module est masquée, car son affichage ici est désactivé.",
+    "inlineCount_other": "{{count}} catégories de modules sont masquées, car leur affichage ici est désactivé."
   },
   "modal": {
     "titleAdd": "Ajouter une nouvelle catégorie",

@@ -91,9 +91,10 @@ export function LineQuantityStepper({
   };
 
   return (
-    // Top-aligned, and the sentence under the field takes the field's width:
-    // an error then neither moves the buttons off the field's line nor pushes
-    // them apart.
+    // Top-aligned, and the sentence under the field reaches under the two
+    // buttons, a button and a gap on each side: an error then neither moves
+    // the buttons off the field's line nor pushes them apart, and has the
+    // stepper's whole width to read in.
     <div className="flex items-start gap-1">
       <Button
         type="button"
@@ -120,7 +121,7 @@ export function LineQuantityStepper({
         // The unit is drawn at the field's right edge, so a field with one
         // fills the space between the buttons. Without one the field is
         // narrow, and its wrapper with it, so that "+" stays beside it.
-        wrapperClassName={`${unit ? "" : "w-24"} [&>[role=alert]]:w-0 [&>[role=alert]]:min-w-full`}
+        wrapperClassName={`${unit ? "" : "w-24"} [&>[role=alert]]:-mx-12 md:[&>[role=alert]]:-mx-11`}
       />
       <Button
         type="button"

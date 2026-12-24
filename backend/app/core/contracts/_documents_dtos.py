@@ -531,3 +531,9 @@ class LabelScanDTO(BaseModel):
     # anything finished.
     document: dict[str, Any] | None = None
     document_mode: str | None = None  # 'continue' | 'preview'
+    # What a supplier's GS1 code states of the goods besides the product. The
+    # scan registry fills these from the code; a provider leaves them empty.
+    expiry_date: date | None = None
+    lot_name: str | None = None
+    #: The code carries a lot, and does not show where its number ends.
+    lot_unclear: bool = False

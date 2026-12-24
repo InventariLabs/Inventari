@@ -46,6 +46,8 @@ interface LineItemRowProps {
   error?: LineItemErrors;
   /** The line may name an opened package, so its quantity takes the remainder. */
   allowOpenRemainder?: boolean;
+  /** The line draws on the picked record alone. */
+  oneRecordPerLine?: boolean;
   /** The money the prices are in: a price is written with its places. */
   currency?: string | null;
   /** What the host draws under the row, if anything (a module's own field). */
@@ -315,6 +317,7 @@ export const LineItemRow = memo(function LineItemRow({
   optionalPanelTestId,
   error,
   allowOpenRemainder,
+  oneRecordPerLine,
   currency,
   extra,
 }: LineItemRowProps) {
@@ -387,6 +390,7 @@ export const LineItemRow = memo(function LineItemRow({
                       onHand={line.onHand}
                       quantity={line.quantity}
                       uomId={line.uom_id}
+                      oneRecord={oneRecordPerLine}
                     />
                   </div>
                   <Button

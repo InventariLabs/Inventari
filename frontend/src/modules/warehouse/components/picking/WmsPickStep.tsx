@@ -7,6 +7,7 @@ import { QuantityInput } from "@/components/ui/QuantityInput";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 import { ScannerReadyHint } from "@/components/ui/ScannerReadyHint";
 import { useScanCamera } from "@/hooks/useScanCamera";
+import { useCameraFillsScreen } from "@/module-sdk";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type {
   WmsPickLine,
@@ -98,14 +99,18 @@ interface Props {
   scanField: ReactNode;
   /** The last refused scan, said beside the field until the next one. */
   refusal: string | null;
+  /** The last request that failed, said over the camera that covers the page. */
+  error: string | null;
   lotRef: Ref<HTMLInputElement>;
   quantity: string;
   onQuantityChange: (value: string) => void;
   /** One code, whether typed, scanned by hardware or read by the camera. */
-  onScan: () => void;
+  onScan: (code?: string) => void;
   camera: ReturnType<typeof useScanCamera>;
   cameraOpen: boolean;
   onCloseCamera: () => void;
+  /** How far the session has come, said over the open camera. */
+  progress: ReactNode;
 }
 
 /**
@@ -122,6 +127,7 @@ export default function WmsPickStep({
   showDocument,
   scanField,
   refusal,
+  error,
   lotRef,
   quantity,
   onQuantityChange,
@@ -129,40 +135,67 @@ export default function WmsPickStep({
   camera,
   cameraOpen,
   onCloseCamera,
+  progress,
 }: Props) {
   const { t } = useTranslation(["warehouse", "common"]);
   const isPhone = useMediaQuery(PHONE_QUERY);
   const shelf = shelfFor(session, line, awaitingDestination);
+  const inCamera = useCameraFillsScreen() && cameraOpen;
+
+  // What a scan is read against stands in one place: on the page, or over
+  // the camera that covers it.
+  const guide = (
+    <>
+      {isPhone && (
+        <FloorShelf
+          label={
+            awaitingDestination
+              ? t("picking.floorShelf.takeTo")
+              : t("picking.floorShelf.takeFrom")
+          }
+          shelf={shelf}
+          confirmation={
+            awaitingDestination
+              ? "toScan"
+              : line
+                ? shelfConfirmationState(
+                    session,
+                    line.location_code ? line.location_id : null,
+                  )
+                : null
+          }
+          kind="picking"
+        />
+      )}
+      {line && <PickProductLine line={line} showDocument={showDocument} />}
+    </>
+  );
+  const refused = refusal && <ScanRefusal message={refusal} />;
+  // The unit decides the step, not this screen, so every quantity field of
+  // this module steps alike.
+  const uomSymbol = line?.uom_symbol ?? undefined;
+  const quantityField = line && (
+    <QuantityInput
+      wrapperClassName="w-24"
+      uomSymbol={uomSymbol}
+      value={quantity}
+      onChange={(e) => onQuantityChange(e.target.value)}
+      className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+      aria-label={t("picking.quantity")}
+      // A scan taken while this field has the focus is still the
+      // barcode's; what was typed here stays.
+      data-scanner-keep=""
+    />
+  );
 
   return (
     <div className="px-4 py-2 bg-surface border-b border-border shrink-0">
       {/* the barcode field is the point of the screen — full
           width row; quantity + scan action move to a second line. */}
       <div className="flex flex-col gap-2">
-        {isPhone && (
-          <FloorShelf
-            label={
-              awaitingDestination
-                ? t("picking.floorShelf.takeTo")
-                : t("picking.floorShelf.takeFrom")
-            }
-            shelf={shelf}
-            confirmation={
-              awaitingDestination
-                ? "toScan"
-                : line
-                  ? shelfConfirmationState(
-                      session,
-                      line.location_code ? line.location_id : null,
-                    )
-                  : null
-            }
-            kind="picking"
-          />
-        )}
-        {line && <PickProductLine line={line} showDocument={showDocument} />}
+        {!inCamera && guide}
         {scanField}
-        {refusal && <ScanRefusal message={refusal} />}
+        {!inCamera && refused}
         {line && (
           // The batch code on the label, when the picker reads one: the
           // server checks it against the batch the row names.
@@ -178,21 +211,7 @@ export default function WmsPickStep({
           />
         )}
         <div className="flex items-center gap-2">
-          {line && (
-            // The unit decides the step, not this screen, so every quantity field
-            // of this module steps alike.
-            <QuantityInput
-              wrapperClassName="w-24"
-              uomSymbol={line.uom_symbol ?? undefined}
-              value={quantity}
-              onChange={(e) => onQuantityChange(e.target.value)}
-              className="rounded-xl border border-border bg-surface-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-              aria-label={t("picking.quantity")}
-              // A scan taken while this field has the focus is still the
-              // barcode's; what was typed here stays.
-              data-scanner-keep=""
-            />
-          )}
+          {!inCamera && quantityField}
           <Button
             type="button"
             variant="default"
@@ -215,7 +234,21 @@ export default function WmsPickStep({
         onToggleTorch={camera.toggleTorch}
         onClose={onCloseCamera}
         className="mt-2"
-      />
+        onManualCode={onScan}
+        status={progress}
+      >
+        <div className="space-y-3">
+          {refused}
+          {error && <ScanRefusal message={error} />}
+          {guide}
+          {quantityField && (
+            <div className="flex items-center gap-3 text-sm text-on-secondary">
+              <span aria-hidden="true">{t("picking.quantity")}</span>
+              {quantityField}
+            </div>
+          )}
+        </div>
+      </ScanCameraPanel>
 
       {!isPhone && awaitingDestination && (
         <GoToLine>

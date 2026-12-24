@@ -8839,7 +8839,7 @@
           "Items"
         ],
         "summary": "Import Items",
-        "description": "Imports items based on mapping.\n\n``on_label_match`` says what a row does when its Record ID, Label Code,\nSKU or barcode \u2014 or, without one, its name and brand \u2014 names stock the\norganization already has: overwrite that record (the default), skip the\nrow, or add it anyway. Overwrite also sets the quantity column through a\nstock correction movement.\n\nA sheet whose mapping names no quantity column (nor a ``stock_at:<place>``\ncolumn per location) adds products without stock; ``count_as_one`` asks\nfor a record of one per row instead. ``location_slash`` says whether a\n\"/\" in a location cell divides the levels of a path or belongs to the name.\n\nA sheet of more than ``INLINE_ROW_LIMIT`` rows takes minutes, longer than\na browser or a proxy waits, so it is answered at once with ``202`` and a\njob (:class:`ItemImportJobResponse`) that is read at\n``GET /items/import/jobs/{id}``. A shorter one is imported inside the\nrequest and answered with its result.",
+        "description": "Imports items based on mapping.\n\n``on_label_match`` says what a row does when its Position ID, Label Code,\nSKU or barcode \u2014 or, without one, its name and brand \u2014 names stock the\norganization already has: overwrite that record (the default), skip the\nrow, or add it anyway. Overwrite also sets the quantity column through a\nstock correction movement.\n\nA sheet whose mapping names no quantity column (nor a ``stock_at:<place>``\ncolumn per location) adds products without stock; ``count_as_one`` asks\nfor a record of one per row instead. ``location_slash`` says whether a\n\"/\" in a location cell divides the levels of a path or belongs to the name.\n\nA sheet of more than ``INLINE_ROW_LIMIT`` rows takes minutes, longer than\na browser or a proxy waits, so it is answered at once with ``202`` and a\njob (:class:`ItemImportJobResponse`) that is read at\n``GET /items/import/jobs/{id}``. A shorter one is imported inside the\nrequest and answered with its result.",
         "operationId": "import_items_api_v1_items_import_post",
         "requestBody": {
           "content": {
@@ -67138,6 +67138,13 @@
             "type": "array",
             "title": "Cascade Disable"
           },
+          "cascade_reasons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Cascade Reasons"
+          },
           "disable_all": {
             "items": {
               "type": "string"
@@ -67180,13 +67187,14 @@
           "enable",
           "disable",
           "cascade_disable",
+          "cascade_reasons",
           "disable_all",
           "unchanged",
           "manual_kept",
           "final_enabled_modules"
         ],
         "title": "FocusModeDiff",
-        "description": "The planned enabled-set delta for entering single-module focus mode.\n\nMirrors the profile-switch diff: ``disable``/``cascade_disable`` are what\nswitches off (with the cascade naming its reason in ``warnings``), and\n``final_enabled_modules`` is the enabled set the mode settles on."
+        "description": "The planned enabled-set delta for entering single-module focus mode.\n\nMirrors the profile-switch diff: ``disable``/``cascade_disable`` are what\nswitches off, ``cascade_reasons`` maps each module of the cascade to the\nmodule it requires that goes away (``warnings`` says the same as English\ntext with technical names), and ``final_enabled_modules`` is the enabled\nset the mode settles on."
       },
       "FocusModeRequest": {
         "properties": {
@@ -73125,6 +73133,35 @@
             ],
             "title": "Freeze Date"
           },
+          "lot_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Name"
+          },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
+          },
           "image_url": {
             "anyOf": [
               {
@@ -74093,6 +74130,34 @@
               }
             ],
             "title": "Document Mode"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "lot_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Name"
+          },
+          "lot_unclear": {
+            "type": "boolean",
+            "title": "Lot Unclear",
+            "default": false
           }
         },
         "type": "object",
@@ -90267,6 +90332,50 @@
               }
             ],
             "title": "Available Quantity"
+          },
+          "shelf_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Quantity"
+          },
+          "lot_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Quantity"
+          },
+          "batchless_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batchless Quantity"
+          },
+          "undated_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undated Quantity"
           },
           "expiry_date": {
             "anyOf": [
@@ -109002,6 +109111,17 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
           },
           "parent_id": {
             "anyOf": [

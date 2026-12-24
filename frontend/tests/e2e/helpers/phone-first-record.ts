@@ -26,6 +26,6 @@ export async function expectFirstRecordAboveFold(
   const box = (await first.boundingBox())!;
   expect(
     box.y,
-    `${path}: the first record starts at y=${Math.round(box.y)} of a ${PHONE_HEIGHT} px screen`,
+    `${path}: the first row starts at y=${Math.round(box.y)} of a ${PHONE_HEIGHT} px screen`,
   ).toBeLessThanOrEqual(FIRST_RECORD_MAX_Y);
 }

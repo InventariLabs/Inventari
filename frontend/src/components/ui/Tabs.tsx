@@ -1,6 +1,12 @@
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
+import {
+  edgeMask,
+  SCROLL_TRACK,
+  ScrollArrows,
+  useScrollEdges,
+} from "@/components/ui/scrollCue";
 import { useRevealCurrent } from "@/components/ui/useRevealCurrent";
 
 interface TabsProps {
@@ -23,6 +29,9 @@ interface TabsProps {
 
 /** Whether the triggers under this root have panels to point at. */
 const TabsPanelsContext = React.createContext(true);
+
+/** Whether the triggers under this root stand in a column. */
+const TabsVerticalContext = React.createContext(false);
 
 const Tabs = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Root>,
@@ -57,9 +66,11 @@ const Tabs = React.forwardRef<
         orientation={orientation}
         className={className}
       >
-        <TabsPanelsContext.Provider value={panels}>
-          {children}
-        </TabsPanelsContext.Provider>
+        <TabsVerticalContext.Provider value={orientation === "vertical"}>
+          <TabsPanelsContext.Provider value={panels}>
+            {children}
+          </TabsPanelsContext.Provider>
+        </TabsVerticalContext.Provider>
       </TabsPrimitive.Root>
     );
   },
@@ -71,7 +82,8 @@ interface TabsListProps extends React.ComponentPropsWithoutRef<
 > {
   /**
    * The bar scrolls its own tabs sideways rather than pushing them off the
-   * screen. On by default — see the comment on the class below.
+   * screen, with an arrow at the end that hides some. On by default; a column
+   * of tabs never does.
    */
   scrollable?: boolean;
   /**
@@ -85,21 +97,16 @@ interface TabsListProps extends React.ComponentPropsWithoutRef<
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListProps
->(({ className, scrollable = true, wrap = false, ...props }, ref) => {
-  const listRef = React.useRef<HTMLDivElement | null>(null);
+>(({ className, scrollable = true, wrap = false, children, ...props }, ref) => {
+  const vertical = React.useContext(TabsVerticalContext);
+  const scrolls = scrollable && !wrap && !vertical;
+  const trackRef = React.useRef<HTMLDivElement>(null);
+  const { edges, measure } = useScrollEdges(trackRef, children);
   // A link may open a tab that stands past the edge of the strip.
-  useRevealCurrent(listRef, '[role="tab"][data-state="active"]');
-  const setRefs = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      listRef.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref) ref.current = node;
-    },
-    [ref],
-  );
+  useRevealCurrent(trackRef, '[role="tab"][data-state="active"]', measure);
   return (
     <TabsPrimitive.List
-      ref={setRefs}
+      ref={ref}
       className={cn(
         // The bar is as tall as the tabs it holds, plus its own padding, at
         // every width. Pinning it to 40px above `md:` would leave 28px between
@@ -126,19 +133,38 @@ const TabsList = React.forwardRef<
         // sideways. Ten call sites answered that four different ways or not at
         // all, so the bar answers it: it stops at the width it is given and
         // scrolls inside, or wraps onto another line when the caller asks.
-        //
-        // No `ScrollRow` here, deliberately. Its fade is a mask on the element,
-        // and this element carries the rounded pill background — the mask would
-        // eat the pill's own corners. The pill's edge is the boundary a
-        // `ScrollRow` on a bare row has to draw for itself.
         wrap && "max-w-full flex-wrap",
-        scrollable &&
-          !wrap &&
-          "max-w-full overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        scrolls && "relative max-w-full",
         className,
       )}
       {...props}
-    />
+    >
+      {scrolls ? (
+        <>
+          {/* The tabs scroll on a track inside the bar: the fade is a mask, and
+              on the bar itself it would eat the pill's own corners. */}
+          <div
+            ref={trackRef}
+            onScroll={measure}
+            style={edgeMask(edges, true)}
+            className={cn(
+              SCROLL_TRACK,
+              // Room for the rings a tab draws outside its box from `md:` up,
+              // taken back so the bar keeps its size.
+              "scroll-px-14 md:-m-1.5 md:p-1.5",
+              // The track fills a bar its caller made wider than the tabs, so
+              // triggers that ask to share that width still can.
+              "flex min-w-0 flex-auto items-center [justify-content:safe_center]",
+            )}
+          >
+            {children}
+          </div>
+          <ScrollArrows trackRef={trackRef} edges={edges} />
+        </>
+      ) : (
+        children
+      )}
+    </TabsPrimitive.List>
   );
 });
 TabsList.displayName = TabsPrimitive.List.displayName;

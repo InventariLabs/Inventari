@@ -1,10 +1,10 @@
 /**
  * Words a reader outside the trade does not use stay off the screens they meet.
  *
- * A location, the statistics and the overview count stock rows. Calling the
- * row "record" asks the reader to know the database; calling it "product"
- * would be false, as one product can stand in two rows. So those screens show
- * the count with what it is a count of, and no noun for the row. A sales
+ * A location, the product list, the statistics and the overview count stock
+ * rows. Calling the row "record" asks the reader to know the database; calling
+ * it "product" would be false, as one product can stand in two rows. So those
+ * screens call it a position, or name no row at all. A sales
  * price says "without tax" rather than "net", in all the places that show it.
  */
 import { describe, expect, it } from "vitest";
@@ -13,6 +13,7 @@ const catalogues = import.meta.glob<Record<string, unknown>>(
   [
     "../locales/*/locations.json",
     "../locales/*/common.json",
+    "../locales/*/items.json",
     "../../modules/{stats,sales,recipes}/i18n/*.json",
   ],
   { eager: true, import: "default" },
@@ -42,7 +43,7 @@ function matching(file: RegExp, key: RegExp, word: RegExp): string[] {
 }
 
 const RECORD =
-  /\brecords?\b|rekord|datens[aä]tz|enregistrement|\bregistros?\b|запис/i;
+  /\brecords?\b|rekord|datens[aä]tz|enregistrement|\bregistros?\b|(?<!\p{L})запис/iu;
 
 describe("counts of what is kept", () => {
   it.each([
@@ -54,12 +55,42 @@ describe("counts of what is kept", () => {
     [
       "the statistics",
       /stats\/i18n/,
-      /^(records|recordCount|categoryValueHint|costAnalysis\.categor|health\.unpriced|reconciliation\.subtitle)/,
+      /^(records|recordCount|categoryValueHint|costAnalysis\.categor|health\.(unpriced|needsAttentionHint|runningLowHint)|reconciliation\.subtitle)/,
     ],
-    ["the overview", /common\.json$/, /^dashboard\.recordCount/],
+    [
+      "the overview and the search",
+      /common\.json$/,
+      /^(dashboard\.(recordCount|attention\.cardShown)|commandPalette\.productTotal)/,
+    ],
+    [
+      "the product list",
+      /items\.json$/,
+      /^(recordsCount|ofProductsCount|totals\.(positions|unpriced)|hidden\.inlineCount|import\.)/,
+    ],
   ])("name no database record on %s", (_screen, file, key) => {
     expect(matching(file, key, RECORD)).toEqual([]);
   });
+});
+
+describe("a stock row", () => {
+  it.each(["en", "pl", "de", "fr", "es", "pt"])(
+    "is called a position wherever it is counted, in %s",
+    (language) => {
+      const named = [
+        [`/${language}/items.json`, /^(recordsCount|totals\.positions)_/],
+        [`/${language}/locations.json`, /^(card\.unit|counts\.recordsInside)_/],
+      ] as const;
+      for (const [file, key] of named) {
+        const texts = Object.entries(catalogues)
+          .filter(([name]) => name.endsWith(file))
+          .flatMap(([, catalogue]) => [...strings(catalogue)])
+          .filter(([path]) => key.test(path));
+        expect(texts.length).toBeGreaterThan(1);
+        for (const [path, text] of texts)
+          expect(text, path).toMatch(/position|pozycj|posici|posiç/i);
+      }
+    },
+  );
 });
 
 describe("sales prices", () => {

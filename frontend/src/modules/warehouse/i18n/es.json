@@ -1345,7 +1345,7 @@
       },
       "storage": "Ubicación",
       "codes": {
-        "nothingToNumber": "Todavía no hay ubicaciones dentro, así que no hay nada que numerar.",
+        "nothingToNumber": "La plantilla solo numera las ubicaciones que hay dentro, y «{{name}}» aún no tiene ninguna.",
         "title": "Códigos de ubicación",
         "tree": "Las ubicaciones de este almacén reciben su código nivel por nivel: {{examples}}. El almacén en sí conserva su propio código.",
         "random": "Códigos al azar tras {{prefix}}, como {{prefix}}-7KQ2.",
@@ -1459,6 +1459,8 @@
       "restTitle": "¿Terminar sin el resto?",
       "restMessage_one": "1 artículo no está confirmado. Lo que se escaneó de él se recibe; el resto sigue pendiente en el pedido.",
       "restMessage_other": "{{count}} artículos no están confirmados. Lo que se escaneó de ellos se recibe; el resto sigue pendiente en el pedido.",
+      "restKept_one": "1 artículo con una cantidad sin confirmar queda abierto para confirmarlo.",
+      "restKept_other": "{{count}} artículos con cantidades sin confirmar quedan abiertos para confirmarlos.",
       "restConfirm": "Terminar la recepción",
       "restKeep": "Seguir recibiendo",
       "allCounted": "Todos los artículos están contados.",
@@ -1609,6 +1611,8 @@
     "close": "Descartar los escaneos",
     "closeTitle": "¿Descartar los escaneos de esta sesión?",
     "closeMessage": "Al descartarla se revierte cada escaneo registrado en la sesión. Esto no se puede deshacer.",
+    "closeOthers_one": "También se descartan los escaneos de {{count}} documento más preparado en la misma sesión.",
+    "closeOthers_other": "También se descartan los escaneos de {{count}} documentos más preparados en la misma sesión.",
     "takeOver": "Asumir la sesión de {{owner}} y continuar",
     "continueOwn": "Continuar esa sesión",
     "discardAndStart": "Descartar los escaneos de {{owner}} y empezar de nuevo",
@@ -2412,11 +2416,31 @@
     "guardName": "El albarán de recepción",
     "phone": {
       "hint": "Cada producto se escanea con la cámara o un escáner y se cuenta uno a uno. Lo que no llegó sigue pendiente en el pedido.",
-      "start": "Recibir artículo por artículo",
       "starting": "Abriendo la recepción…",
-      "noOrder": "No se pidió nada: escanea cada producto que llegó, o búscalo por nombre, e indica cuántos llegaron. Después cada uno se coloca en la ubicación sugerida.",
       "extra": "¿Llegó algo que no está en el pedido? Escanéalo o búscalo por nombre e indica cuántos llegaron; se recibe junto con la mercancía del pedido.",
-      "onOrder": "{{product}} está en el pedido: cuéntalo cuando empiece la recepción."
+      "onOrder": "{{product}} está en el pedido: cuéntalo cuando empiece la recepción.",
+      "typeName": "Escribir nombre",
+      "scannerTitle": "Recepción",
+      "products_one": "{{count}} producto",
+      "products_other": "{{count}} productos",
+      "added": "Añadido a la recepción",
+      "alreadyListed": "Ya está en la lista: indica cuántos llegaron",
+      "countMissing": "Indica cuántos llegaron",
+      "howMany": "Cuántos llegaron",
+      "done": "Terminar",
+      "scanNext": "Puedes escanear ya el siguiente producto",
+      "notAdded": "Lo que aún se estaba añadiendo no está en la recepción. Escanéalo de nuevo o escribe su nombre.",
+      "unknownTitle": "Todavía no tienes este producto",
+      "unknownCode": "Código {{code}}",
+      "productName": "Nombre del producto",
+      "nameMissing": "Escribe el nombre del producto.",
+      "skip": "Omitir",
+      "addProduct": "Añadir producto",
+      "lotFromCode": "El lote y la caducidad ya vienen del código",
+      "lot": "Lote {{lot}}",
+      "expires": "caduca el {{date}}",
+      "receiveLines_one": "Recibir {{count}} línea",
+      "receiveLines_other": "Recibir {{count}} líneas"
     },
     "unpricedLines": "Líneas sin precio: {{total}}. Se registrarán sin valor y quedarán fuera de los totales del registro.",
     "addLot": "Añadir otro lote",
@@ -2601,11 +2625,5 @@
     "submit": "Registrar la venta",
     "settled": "Venta registrada como {{number}}",
     "failed": "No se pudo registrar la liquidación"
-  },
-  "lotDate": {
-    "title": "¿Qué fecha de caducidad es la correcta?",
-    "message": "El lote {{lot}} de {{product}} ya consta con la fecha de caducidad {{known}}. Esta entrega indica {{stated}}. El lote llevará la fecha que elijas.",
-    "keep": "Mantener {{date}}",
-    "change": "Cambiar a {{date}}"
   }
 }

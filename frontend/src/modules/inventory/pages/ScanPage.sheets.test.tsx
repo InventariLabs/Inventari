@@ -475,8 +475,15 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     expect(mocks.camera.resumeCamera).toHaveBeenCalledTimes(1);
   });
 
-  it("takes a blank label into the form, and a second scan only renames the label", async () => {
-    scanAnswers({ action: "show_quick_add" } as never);
+  it("takes a blank label into the form, and a second one only renames the label", async () => {
+    const blank: LabelScanView = {
+      status: "unassigned",
+      label_code: "LBL-1",
+      message_key: "scan:result.labelReady",
+      message_params: {},
+      action: "show_quick_add",
+    };
+    scanAnswers(blank);
     const user = userEvent.setup();
     renderPage();
 
@@ -484,9 +491,10 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     expect(await screen.findByText("label LBL-1")).toBeInTheDocument();
 
     // Batch mode: the camera keeps reading while the form is open.
+    scanAnswers({ ...blank, label_code: "LBL-2" });
     await act(async () => mocks.camera.onCodeScanned?.("LBL-2"));
-    expect(screen.getByText("label LBL-2")).toBeInTheDocument();
-    expect(labelsApi.scan).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("label LBL-2")).toBeInTheDocument();
+    expect(labelsApi.scan).toHaveBeenLastCalledWith("LBL-2");
 
     await user.click(screen.getByRole("button", { name: "close quick add" }));
     expect(mocks.camera.resumeCamera).toHaveBeenCalledTimes(1);

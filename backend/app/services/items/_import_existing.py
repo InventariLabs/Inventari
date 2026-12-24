@@ -179,7 +179,7 @@ class ExistingStock:
         return stock
 
     def named_by_record_id(self, row: RowIdentity) -> list[StockRecord]:
-        """The record the export's Record ID names, wherever it stands."""
+        """The record the export's Position ID names, wherever it stands."""
         if not row.record_id:
             return []
         record = self.by_record.get(row.record_id.strip().lower())
@@ -194,7 +194,7 @@ class ExistingStock:
     def named_by_code(
         self, row: RowIdentity
     ) -> tuple[ImportMatchedBy | None, list[StockRecord]]:
-        """The records the row's Record ID, Label Code, SKU or barcode names,
+        """The records the row's Position ID, Label Code, SKU or barcode names,
         and which of them did.
 
         A barcode carried by the product's catalogue row names its records;
@@ -236,7 +236,7 @@ class ExistingStock:
     ) -> tuple[ImportMatchedBy | None, list[StockRecord]]:
         """The records of the product a row names, and what of the row named them.
 
-        By a Record ID or code, else by name and brand, as the import itself
+        By a Position ID or code, else by name and brand, as the import itself
         matches; a product carrying another SKU than the row's is a variant,
         not this one. A row with another brand than the product of that name
         names a product of its own. Skip and overwrite rows speak for these

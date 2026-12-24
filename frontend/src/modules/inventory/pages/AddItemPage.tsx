@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useId, useState, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Camera, Edit } from "lucide-react";
@@ -7,6 +7,7 @@ import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useQuickAdd } from "@/modules/inventory/hooks/useQuickAdd";
+import { missingProductFields } from "@/modules/inventory/hooks/submitUnit";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
 import { NewLocationSheet } from "@/modules/shared/components/NewLocationSheet";
 import { VisionTab } from "../components/quick-add/VisionTab";
@@ -14,7 +15,11 @@ import { ManualTab } from "../components/quick-add/ManualTab";
 import { UnitChoiceDialog } from "../components/UnitChoiceDialog";
 import CategoryCreateModal from "../components/CategoryCreateModal";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { AccessRefused, useBackToScreen } from "@/module-sdk";
+import {
+  AccessRefused,
+  MissingFieldsNote,
+  useBackToScreen,
+} from "@/module-sdk";
 import { useCanAddProduct, useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 
@@ -84,6 +89,11 @@ export default function AddItemPage() {
     // The form is finished: Back from the list must not open it again, blank.
     onSuccess: backToList,
   });
+
+  const missingId = useId();
+  // The camera tab shows none of the fields, so it names none.
+  const missing =
+    activeTab === "vision" ? [] : missingProductFields(formData, t);
 
   useEffect(() => {
     setHeader({ title: t("labels:quickAdd.title"), backTo: "/items" });
@@ -207,6 +217,11 @@ export default function AddItemPage() {
               is fixed and would otherwise cover it, and keeps its padding
               short there: two bars stand on top of each other. */}
           <SheetFooter className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[var(--z-sticky)] pt-1.5 pb-1.5 md:pt-3 md:pb-3 sm:rounded-b-2xl">
+            <MissingFieldsNote
+              id={missingId}
+              fields={missing}
+              className="mb-2"
+            />
             <SheetActions>
               {/* Cancel ends this task, so it names the list it belongs to
                   rather than popping the history stack: entered by address
@@ -227,9 +242,9 @@ export default function AddItemPage() {
                 disabled={
                   activeTab === "vision" ||
                   assignMutation.isPending ||
-                  !formData.name ||
-                  !formData.location_id
+                  missing.length > 0
                 }
+                aria-describedby={missing.length > 0 ? missingId : undefined}
                 isLoading={assignMutation.isPending}
               >
                 {t("labels:quickAdd.submit")}

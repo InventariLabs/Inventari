@@ -448,7 +448,7 @@ describe("StoragesPage — one screen", () => {
     expect(screen.getByText("Custom fields")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    const name = screen.getByLabelText("Name");
+    const name = screen.getByRole("textbox", { name: "Name" });
     await userEvent.clear(name);
     await userEvent.type(name, "Dry Goods renamed");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -1143,7 +1143,8 @@ describe("StoragesPage — one screen", () => {
       { id: "rack", name: "Server rack", context_tag: "equipment" },
     ]);
     const original = vi.mocked(window.matchMedia).getMockImplementation()!;
-    const notice = /1 location is hidden/;
+    const notice =
+      /1 location that belongs to a module is hidden: .*Showing it here is turned off\./;
     try {
       renderPage("/inventory/locations");
       expect(await screen.findByText(notice)).toBeInTheDocument();

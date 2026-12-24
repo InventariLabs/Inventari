@@ -565,6 +565,81 @@ describe("TemplateEditorModal — leaving with unsaved edits", () => {
   });
 });
 
+describe("TemplateEditorModal — a stored type the module does not offer", () => {
+  const stored = {
+    id: "tpl-1",
+    module: "warehouse",
+    name: "Hand-over form",
+    document_type: "DEFAULT",
+    body_html: "<p>Hello</p>",
+    version: 1,
+    is_default: false,
+    created_by: null,
+    created_at: "2024-01-01T00:00:00Z",
+    updated_at: "2024-01-01T00:00:00Z",
+    source_outdated: false,
+    source_modified: false,
+  };
+
+  function open() {
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.get("/api/v1/warehouse/templates/placeholders", () =>
+        HttpResponse.json(mockPlaceholders),
+      ),
+      http.put("/api/v1/warehouse/templates/tpl-1", async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json(stored);
+      }),
+    );
+    render(
+      <TemplateEditorModal
+        module="warehouse"
+        template={stored}
+        documentTypes={documentTypes}
+        placeholderDescriptions={[]}
+        onClose={vi.fn()}
+      />,
+      { wrapper: createWrapper() },
+    );
+    return { sent, user: userEvent.setup() };
+  }
+
+  it("shows it in words and keeps it on offer after another is picked", async () => {
+    const { user } = open();
+    const type = screen.getByRole("combobox", { name: /type/i });
+
+    expect(type).toHaveDisplayValue("Unknown document type");
+
+    await user.selectOptions(type, "Standard");
+    expect(
+      within(type).getByRole("option", { name: "Unknown document type" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the type out of a save that did not change it", async () => {
+    const { sent, user } = open();
+    await user.type(screen.getByDisplayValue("Hand-over form"), " 2");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ name: "Hand-over form 2" });
+    expect(sent[0]).not.toHaveProperty("document_type");
+  });
+
+  it("sends the type once a real one is picked", async () => {
+    const { sent, user } = open();
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: /type/i }),
+      "Standard",
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ document_type: "STANDARD" });
+  });
+});
+
 describe("TemplateEditorModal's required fields", () => {
   it("marks them and says which are still empty", async () => {
     const user = userEvent.setup();

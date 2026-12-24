@@ -94,6 +94,7 @@ describe("AddItemPage — submit button", () => {
     delete quickAddStub.pendingUnitChoice;
     delete quickAddStub.resolveUnitChoice;
     delete quickAddStub.saves;
+    delete quickAddStub.formData;
   });
 
   it.each([
@@ -207,5 +208,14 @@ describe("AddItemPage — submit button", () => {
     // followed by the refusal, which is the defect this test stands over.
     expect(resolveUnitChoice.mock.calls).toEqual([[true]]);
     expect(mutateMock).not.toHaveBeenCalled();
+  });
+
+  it("names the fields the button waits for", async () => {
+    quickAddStub.formData = { name: "", location_id: "", quantity: "-3" };
+    renderPage();
+
+    const add = await screen.findByRole("button", { name: /Add Product/i });
+    expect(add).toBeDisabled();
+    expect(add).toHaveAccessibleDescription("Fill in: Product name, Location.");
   });
 });

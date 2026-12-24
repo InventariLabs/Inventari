@@ -46,6 +46,8 @@ const claims = {
     () => t("locations:required.action"),
     // Needs attention: the all-clear line.
     () => t("common:dashboard.attention.quiet"),
+    // Needs attention, and an empty place's tile: nothing is held.
+    () => t("items:empty.title"),
     // Recent moves: the empty journal.
     () => t("common:dashboard.journal.empty"),
   ],

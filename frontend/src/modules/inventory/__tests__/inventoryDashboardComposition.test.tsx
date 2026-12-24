@@ -298,6 +298,49 @@ describe("the inventory overview", () => {
     await settle();
   });
 
+  it("says there are no products instead of calling an empty stock well", async () => {
+    serve({ total: 0 });
+    render(<InventoryDashboard />, { wrapper });
+
+    const heading = await screen.findByRole("heading", { name: "No products" });
+    const card = heading.closest('[class*="bg-surface-card"]') as HTMLElement;
+    expect(card).toHaveTextContent(
+      "What needs attention will show here once there are products.",
+    );
+    expect(card.querySelector(".text-on-success")).toBeNull();
+    expect(screen.queryByText("All under control")).toBeNull();
+    await settle();
+  });
+
+  it("does not call the day quiet before it knows whether there are products", async () => {
+    serve({ total: 0 });
+    let answer: () => void = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get("/api/v1/items/aggregates", async () => {
+        await held;
+        return HttpResponse.json({
+          count: 0,
+          product_count: 0,
+          total_weight: 0,
+          total_value: 0,
+        });
+      }),
+    );
+    render(<InventoryDashboard />, { wrapper });
+
+    // The tiles are marked once every attention read has answered: only the
+    // totals are still out.
+    expect((await screen.findAllByText("In order")).length).toBe(2);
+    expect(screen.queryByText("All under control")).toBeNull();
+
+    answer();
+    expect(
+      await screen.findByRole("heading", { name: "No products" }),
+    ).toBeInTheDocument();
+    await settle();
+  });
+
   it("does not call the day quiet before the lists have answered", async () => {
     serve({ total: 76 });
     let answer: () => void = () => {};
@@ -332,7 +375,7 @@ describe("the inventory overview", () => {
     render(<InventoryDashboard />, { wrapper });
 
     const markers = await screen.findByRole("img", {
-      name: /24 on the product list: 1 expired/,
+      name: "1 expired",
     });
     expect(markers).toBeInTheDocument();
     expect(markers.querySelector('[data-segment="bad"]')).toBeInTheDocument();
@@ -440,7 +483,7 @@ describe("the inventory overview", () => {
     release();
     expect(
       await screen.findByRole("img", {
-        name: /24 on the product list: 1 expired/,
+        name: "1 expired",
       }),
     ).toBeInTheDocument();
     expect(document.querySelector('[data-segment="bad"]')).not.toBeNull();

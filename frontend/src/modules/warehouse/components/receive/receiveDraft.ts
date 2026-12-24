@@ -68,6 +68,11 @@ export interface ReceiveDraftLine {
   taxRate: string;
   sourcePoLineId: string | null;
   /**
+   * What the row said for itself before an order was laid over it. Its goods
+   * were taken in from the delivery, so the row outlives the order.
+   */
+  beforeOrder?: Pick<ReceiveDraftLine, "unitPrice" | "taxRate">;
+  /**
    * The catalogue product an order line typed by hand arrives as, named by
    * the person receiving it. Null on every other row.
    */
@@ -484,6 +489,9 @@ export function withOrderLines(
       ...line,
       ordered: open.outstanding,
       sourcePoLineId: open.poLineId,
+      ...(line.sourcePoLineId === null && {
+        beforeOrder: { unitPrice: line.unitPrice, taxRate: line.taxRate },
+      }),
       uomId: line.uomId ?? open.uomId,
       uomSymbol: line.uomSymbol ?? open.uomSymbol,
       unitPrice: line.unitPrice || open.unitPrice || "",
@@ -491,6 +499,24 @@ export function withOrderLines(
     };
   }
   return next;
+}
+
+/** The sheet without its order: the rows the order brought go, and a row the
+ *  person had taken in before it stays as they left it. */
+export function withoutOrderLines(
+  lines: ReceiveDraftLine[],
+): ReceiveDraftLine[] {
+  return lines.filter(isTakenIn).map(({ beforeOrder, ...line }) => ({
+    ...line,
+    ...beforeOrder,
+    ordered: null,
+    sourcePoLineId: null,
+  }));
+}
+
+/** Whether the person put the row on the sheet, not the order alone. */
+export function isTakenIn(line: ReceiveDraftLine): boolean {
+  return line.sourcePoLineId === null || line.beforeOrder !== undefined;
 }
 
 /** The number a box on the sheet holds; `NaN` for text that is none. */

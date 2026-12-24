@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { FileDown, FileUp, MoreVertical, Plus } from "lucide-react";
 
 import Button from "@/components/ui/Button";
+import { useCanAddProduct } from "@/hooks/useCanWrite";
+import { cn } from "@/lib/utils";
 import { useExportPreparing } from "@/modules/shared/lib/exportProgress";
 
 interface ItemsHeaderActionsProps {
@@ -20,6 +22,8 @@ interface ItemsHeaderActionsProps {
   onImport: () => void;
   onExport: () => void;
   onAddProduct: () => void;
+  /** Keep the buttons' room without drawing or offering them. */
+  held?: boolean;
 }
 
 /**
@@ -46,6 +50,7 @@ export function ItemsHeaderActions({
   onImport,
   onExport,
   onAddProduct,
+  held = false,
 }: ItemsHeaderActionsProps) {
   const { t } = useTranslation(["items", "common"]);
   const disabledReason = t(
@@ -65,7 +70,13 @@ export function ItemsHeaderActions({
   }
 
   return (
-    <div className="flex w-full sm:w-auto items-center justify-end gap-2">
+    <div
+      aria-hidden={held || undefined}
+      className={cn(
+        "flex w-full sm:w-auto items-center justify-end gap-2",
+        held && "invisible",
+      )}
+    >
       {/* Mobile: overflow menu for secondary actions */}
       <Button
         variant="ghost"
@@ -121,5 +132,29 @@ export function ItemsHeaderActions({
         </Button>
       )}
     </div>
+  );
+}
+
+const nothing = () => {};
+
+/** The list's buttons for a page that stands where the list does and offers
+ *  none of them. */
+export function HeldItemsHeaderActions({ canWrite }: { canWrite: boolean }) {
+  const canAddProduct = useCanAddProduct();
+  return (
+    <ItemsHeaderActions
+      held
+      canWrite={canWrite}
+      canAddProduct={canAddProduct}
+      refused={false}
+      hasRows
+      listFailed={false}
+      selectionMode={false}
+      onExitSelectionMode={nothing}
+      onOpenMobileActions={nothing}
+      onImport={nothing}
+      onExport={nothing}
+      onAddProduct={nothing}
+    />
   );
 }

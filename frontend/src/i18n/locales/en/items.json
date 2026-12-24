@@ -117,8 +117,8 @@
     "title": "Some products are hidden",
     "description": "Products that belong to a module stay out of this list while \"Module data in general lists\" is off. Turn it on in Settings to see everything in one list.",
     "openSettings": "Open settings",
-    "inlineCount_one": "{{count}} record is hidden while “Module data in general lists” is off.",
-    "inlineCount_other": "{{count}} records are hidden while “Module data in general lists” is off."
+    "inlineCount_one": "{{count}} position that belongs to a module is hidden, because showing it here is turned off.",
+    "inlineCount_other": "{{count}} positions that belong to modules are hidden, because showing them here is turned off."
   },
   "actions": {
     "edit": "Edit",
@@ -156,8 +156,8 @@
     "quotedName": "“{{name}}”",
     "added_one": "Added {{count}} product.",
     "added_other": "Added {{count}} products.",
-    "addedToExisting_one": "{{count}} record added to a product you already had. It is listed as its own row under that product's name.",
-    "addedToExisting_other": "{{count}} records added to products you already had. Each is listed as its own row under that product's name.",
+    "addedToExisting_one": "{{count}} position added to a product you already had. It is listed as its own row under that product's name.",
+    "addedToExisting_other": "{{count}} positions added to products you already had. Each is listed as its own row under that product's name.",
     "fields": {
       "name": "Product name",
       "quantity": "Quantity",
@@ -171,7 +171,7 @@
       "purchasePrice": "Purchase price per unit",
       "serialNumber": "Serial number",
       "labelCode": "Label code",
-      "recordId": "Record ID",
+      "recordId": "Position ID",
       "sku": "SKU",
       "sublocation": "Sublocation",
       "stockAlert": "Stock alert",
@@ -200,7 +200,7 @@
     "foundedCategories_other": "{{count}} categories created",
     "labelMatch": {
       "label": "Rows about stock already here",
-      "hint": "A row names stock already here by its Record ID, its label code, its SKU or its barcode, or, when it carries none, by its name and brand.",
+      "hint": "A row names stock already here by its Position ID, its label code, its SKU or its barcode, or, when it carries none, by its name and brand.",
       "modes": {
         "add": "Add anyway",
         "skip": "Leave alone",
@@ -208,10 +208,10 @@
       },
       "notes": {
         "add": "Every row is added, so stock already here grows.",
-        "skip": "A row naming stock already here is left alone. Any other row is added, also one naming a location where the product has no record yet.",
-        "overwrite": "A row naming stock already here writes its columns onto that record, including the quantity column as a stock correction movement."
+        "skip": "A row naming stock already here is left alone. Any other row is added, also one naming a location where the product has no position yet.",
+        "overwrite": "A row naming stock already here writes its columns onto that position, including the quantity column as a stock correction movement."
       },
-      "noCodesInFile": "Not a single row carries a record ID, label code, SKU or barcode, so rows match stock already here only by name and brand.",
+      "noCodesInFile": "Not a single row carries a position ID, label code, SKU or barcode, so rows match stock already here only by name and brand.",
       "rowsInStock_one": "{{count}} of {{total}} rows of this file names a product already in stock. Importing it in this mode adds the quantity again.",
       "rowsInStock_other": "{{count}} of {{total}} rows of this file name products already in stock. Importing them in this mode adds the quantities again."
     },
@@ -228,21 +228,21 @@
         "added": "Added, matched to no product already here"
       },
       "matchedBy": {
-        "record_id": "Matched to “{{product}}” by its Record ID.",
+        "record_id": "Matched to “{{product}}” by its Position ID.",
         "label_code": "Matched to “{{product}}” by its label code.",
         "sku": "Matched to “{{product}}” by its SKU.",
         "barcode": "Matched to “{{product}}” by its barcode.",
         "name": "Matched to “{{product}}” by its name."
       },
-      "nameNotUsed": "The record is called “{{product}}”; the row's name was not used.",
+      "nameNotUsed": "The position is called “{{product}}”; the row's name was not used.",
       "renamed": "The name is now “{{name}}”.",
       "because": {
-        "new_location": "The product had no record at this location yet.",
-        "records_written": "Earlier rows had already updated every record of this product, so this one was added."
+        "new_location": "The product had no position at this location yet.",
+        "records_written": "Earlier rows had already updated every position of this product, so this one was added."
       }
     },
     "grocyMove": {
-      "pickBody": "Grocy keeps everything it knows in one file, grocy.db, in its data folder. In a Docker installation that folder is the volume mounted at /config/data or /var/www/data. Copy the file while Grocy is stopped, or take it from a Grocy backup.",
+      "pickBody": "The file is in Grocy's data folder. Copy it while Grocy is stopped, or take it from a Grocy backup.",
       "inFile": "In this file",
       "counts": {
         "products": "Products",
@@ -404,6 +404,8 @@
     "internalCodeHint": "An in-house code: valid only inside the business that assigned it, not for goods that other shops resell.",
     "sku": "SKU",
     "serial_number": "Serial Number",
+    "lot_name": "Batch",
+    "lotUnclearHint": "The code does not show where the batch number ends, so it was not filled in. Type it from the pack.",
     "purchasePricePer": "Purchase price per 1 {{unit}}",
     "purchasePriceUnitHint": "Not the amount paid for the whole quantity.",
     "purchasePriceCurrencyHint": "The saved price is in {{stored}}. A price entered here is saved in {{current}} — amounts are not converted.",
@@ -570,10 +572,10 @@
   "itemNotFound": "Product not found",
   "itemNotFoundDescription": "The product you're looking for has been removed or never existed.",
   "onlyLowStock": "Running low",
-  "recordsCount_one": "record",
-  "recordsCount_other": "records",
+  "recordsCount_one": "position",
+  "recordsCount_other": "positions",
   "ofProductsCount_one": "· {{count}} product",
-  "ofProductsCount_other": "· {{count}} products",
+  "ofProductsCount_other": "· {{count}} different products",
   "stock": {
     "batch": "Batch {{name}}",
     "opened": "Opened",
@@ -709,5 +711,11 @@
     "frozenExpiryHint_one": "Proposed from how long the product keeps frozen: {{count}} day. Empty keeps the date it has.",
     "frozenExpiryHint_other": "Proposed from how long the product keeps frozen: {{count}} days. Empty keeps the date it has."
   },
-  "loadFailed": "Could not load the products."
+  "loadFailed": "Could not load the products.",
+  "lotDate": {
+    "title": "Which expiry date is right?",
+    "message": "Lot {{lot}} of {{product}} is already known with the expiry date {{known}}. The new goods say {{stated}}. The lot will carry the date you choose.",
+    "keep": "Keep {{date}}",
+    "change": "Change to {{date}}"
+  }
 }

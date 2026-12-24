@@ -76,10 +76,87 @@ export function takePendingScans(documentId: string): string[] {
   return takeFresh<StoredScans>(scansKeyOf(documentId))?.codes ?? [];
 }
 
+/** Where a tab keeps the counts set on the cards of a session, by line id. */
+export function cardCountsKeyOf(sessionId: string): string {
+  return `wms-receiving-counts:${sessionId}`;
+}
+
+/** Only finite numbers come back from storage: anything else is dropped. */
+export function readCardCounts(sessionId: string): Record<string, number> {
+  const stored = readSessionJson<unknown>(cardCountsKeyOf(sessionId), {});
+  if (!stored || typeof stored !== "object") return {};
+  return Object.fromEntries(
+    Object.entries(stored).filter(
+      ([, value]) => typeof value === "number" && Number.isFinite(value),
+    ),
+  ) as Record<string, number>;
+}
+
+function openedCountsKeyOf(documentId: string): string {
+  return `wms-receiving-opened-counts:${documentId}`;
+}
+
+interface StoredOpenedCounts {
+  counts: (number | null)[];
+  at: number;
+}
+
+/** The counts set on the cards before the receipt was made, in the order the
+ *  sheet sent its lines: the session gives those lines ids of its own. */
+export function rememberOpenedCounts(
+  documentId: string,
+  counts: (number | null)[],
+): void {
+  writeSessionJson(openedCountsKeyOf(documentId), { counts, at: Date.now() });
+}
+
+/** Looks without taking, for a first render that may be thrown away. */
+export function openedCounts(documentId: string): (number | null)[] {
+  return (
+    readFresh<StoredOpenedCounts>(openedCountsKeyOf(documentId))?.counts ?? []
+  );
+}
+
+export function dropOpenedCounts(documentId: string): void {
+  writeSessionJson(openedCountsKeyOf(documentId), null);
+}
+
+function cameraKeyOf(documentId: string): string {
+  return `wms-receiving-camera:${documentId}`;
+}
+
+interface StoredCamera {
+  lastCode: string;
+  at: number;
+}
+
+/** The camera was open when its scan made the receipt: the session opens with
+ *  it, knowing the code still held in front of it as the one already read. */
+export function rememberPendingCamera(
+  documentId: string,
+  lastCode: string,
+): void {
+  writeSessionJson(cameraKeyOf(documentId), { lastCode, at: Date.now() });
+}
+
+/** Looks without taking, for a first render that may be thrown away. */
+export function pendingCameraCode(documentId: string): string | null {
+  return readFresh<StoredCamera>(cameraKeyOf(documentId))?.lastCode ?? null;
+}
+
+export function dropPendingCamera(documentId: string): void {
+  writeSessionJson(cameraKeyOf(documentId), null);
+}
+
 /** Read once: what is taken, or too old to act on, is dropped. */
 function takeFresh<T extends { at: number }>(key: string): T | null {
-  const stored = readSessionJson<T | null>(key, null);
+  const stored = readFresh<T>(key);
   writeSessionJson(key, null);
+  return stored;
+}
+
+function readFresh<T extends { at: number }>(key: string): T | null {
+  const stored = readSessionJson<T | null>(key, null);
   if (
     !stored ||
     typeof stored !== "object" ||

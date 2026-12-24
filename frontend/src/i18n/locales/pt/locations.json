@@ -9,10 +9,10 @@
   "hidden": {
     "title": "Alguns locais estão ocultos",
     "description": "Os locais que pertencem a um módulo ficam fora destas listas enquanto \"Dados de módulos nas listas gerais\" estiver desativado. Ative nas Configurações para ver tudo em uma só lista.",
-    "inlineCount_one": "{{count}} local está oculto, porque Dados de módulos está desativado.",
-    "inlineCount_other": "{{count}} locais estão ocultos, porque Dados de módulos está desativado.",
-    "inlineCountNamed_one": "{{count}} local está oculto, porque Dados de módulos está desativado: {{places}}.",
-    "inlineCountNamed_other": "{{count}} locais estão ocultos, porque Dados de módulos está desativado: {{places}}.",
+    "inlineCount_one": "{{count}} local de um módulo está oculto porque sua exibição aqui está desativada.",
+    "inlineCount_other": "{{count}} locais de módulos estão ocultos porque sua exibição aqui está desativada.",
+    "inlineCountNamed_one": "{{count}} local de um módulo está oculto: {{places}}. Sua exibição aqui está desativada.",
+    "inlineCountNamed_other": "{{count}} locais de módulos estão ocultos: {{places}}. Sua exibição aqui está desativada.",
     "fieldHint": "Seus locais pertencem a um módulo e ficam fora das listas gerais. Crie um novo aqui ou ative \"Dados de módulos nas listas gerais\" nas Configurações para escolher um existente.",
     "openSettings": "Abrir configurações"
   },
@@ -298,14 +298,14 @@
     "archive": "Arquivar…"
   },
   "card": {
-    "unit_one": "aqui e dentro",
-    "unit_other": "aqui e dentro"
+    "unit_one": "posição aqui e dentro",
+    "unit_other": "posições aqui e dentro"
   },
   "counts": {
     "sublocationCount_one": "{{count}} sublocal",
     "sublocationCount_other": "{{count}} sublocais",
-    "recordsInside_one": "{{count}} aqui e nos sublocais",
-    "recordsInside_other": "{{count}} aqui e nos sublocais"
+    "recordsInside_one": "{{count}} posição aqui e nos sublocais",
+    "recordsInside_other": "{{count}} posições aqui e nos sublocais"
   },
   "stats": {},
   "storageNotFound": "Local não encontrado",

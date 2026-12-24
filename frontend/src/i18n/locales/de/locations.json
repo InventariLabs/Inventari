@@ -9,10 +9,10 @@
   "hidden": {
     "title": "Einige Lagerorte sind ausgeblendet",
     "description": "Lagerorte, die zu einem Modul gehören, erscheinen nicht in diesen Listen, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
-    "inlineCount_one": "{{count}} Lagerort ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
-    "inlineCount_other": "{{count}} Lagerorte sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
-    "inlineCountNamed_one": "{{count}} Lagerort ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist: {{places}}.",
-    "inlineCountNamed_other": "{{count}} Lagerorte sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist: {{places}}.",
+    "inlineCount_one": "{{count}} Lagerort aus einem Modul ist ausgeblendet, weil seine Anzeige hier ausgeschaltet ist.",
+    "inlineCount_other": "{{count}} Lagerorte aus Modulen sind ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist.",
+    "inlineCountNamed_one": "{{count}} Lagerort aus einem Modul ist ausgeblendet: {{places}}. Seine Anzeige ist hier ausgeschaltet.",
+    "inlineCountNamed_other": "{{count}} Lagerorte aus Modulen sind ausgeblendet: {{places}}. Ihre Anzeige ist hier ausgeschaltet.",
     "fieldHint": "Ihre Lagerorte gehören zu einem Modul und erscheinen nicht in allgemeinen Listen. Erstellen Sie hier einen neuen oder aktivieren Sie „Moduldaten in allgemeinen Listen“ in den Einstellungen, um einen vorhandenen zu wählen.",
     "openSettings": "Einstellungen öffnen"
   },
@@ -263,14 +263,14 @@
     "archive": "Archivieren…"
   },
   "card": {
-    "unit_one": "hier und darin",
-    "unit_other": "hier und darin"
+    "unit_one": "Position hier und darin",
+    "unit_other": "Positionen hier und darin"
   },
   "counts": {
     "sublocationCount_one": "{{count}} Unterort",
     "sublocationCount_other": "{{count}} Unterorte",
-    "recordsInside_one": "{{count}} hier und in Unterorten",
-    "recordsInside_other": "{{count}} hier und in Unterorten"
+    "recordsInside_one": "{{count}} Position hier und in Unterorten",
+    "recordsInside_other": "{{count}} Positionen hier und in Unterorten"
   },
   "stats": {},
   "storageNotFound": "Lagerort nicht gefunden",

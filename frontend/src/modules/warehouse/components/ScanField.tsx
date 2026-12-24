@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Camera, ScanLine } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -16,15 +16,44 @@ export default function ScanField({
   prompt,
   disabled = false,
   onCode,
+  startsWithCamera = false,
+  alreadyRead,
+  onCameraChange,
+  children,
+  ...overCamera
 }: {
   prompt: string;
   disabled?: boolean;
   onCode: (code: string) => void;
+  /** The camera is already open: the work goes on from another screen's. */
+  startsWithCamera?: boolean;
+  /** The code that camera read last. See `useScanCamera`. */
+  alreadyRead?: string | null;
+  onCameraChange?: (open: boolean) => void;
+  /** See `ScanCameraPanel`: what a phone says over the open camera. */
+  children?: ReactNode;
+  actions?: ReactNode;
+  status?: ReactNode;
 }) {
   const { t } = useTranslation("warehouse");
   const [code, setCode] = useState("");
   const [cameraOpen, setCameraOpen] = useState(false);
-  const camera = useScanCamera({ onCodeScanned: onCode });
+  // After the first paint: opened together with the sheet this field is in,
+  // the full-screen camera would be drawn under it.
+  useEffect(() => {
+    if (startsWithCamera) setCameraOpen(true);
+  }, [startsWithCamera]);
+  const camera = useScanCamera({
+    open: cameraOpen,
+    alreadyRead,
+    onCodeScanned: onCode,
+  });
+  const showCamera = (open: boolean) => {
+    if (open) camera.restartCamera();
+    else camera.setIsCameraActive(false);
+    setCameraOpen(open);
+    onCameraChange?.(open);
+  };
   // A hardware scanner types into whatever has the focus and presses Enter.
   useScannerInput(
     (scanned) => {
@@ -63,15 +92,7 @@ export default function ScanField({
         className="w-full"
         leftIcon={<Camera size={16} />}
         aria-pressed={cameraOpen}
-        onClick={() => {
-          if (cameraOpen) {
-            camera.setIsCameraActive(false);
-            setCameraOpen(false);
-            return;
-          }
-          camera.restartCamera();
-          setCameraOpen(true);
-        }}
+        onClick={() => showCamera(!cameraOpen)}
       >
         {cameraOpen ? t("scan.close") : t("scan.open")}
       </Button>
@@ -82,11 +103,12 @@ export default function ScanField({
         isTorchOn={camera.isTorchOn}
         onRetry={camera.restartCamera}
         onToggleTorch={camera.toggleTorch}
-        onClose={() => {
-          camera.setIsCameraActive(false);
-          setCameraOpen(false);
-        }}
-      />
+        onClose={() => showCamera(false)}
+        onManualCode={onCode}
+        {...overCamera}
+      >
+        {children}
+      </ScanCameraPanel>
     </div>
   );
 }

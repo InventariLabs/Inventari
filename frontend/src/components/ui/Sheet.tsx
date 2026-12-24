@@ -162,6 +162,12 @@ export function Sheet({
   id,
 }: SheetProps) {
   const containerRef = useFocusTrap(open);
+  // Read through a ref: a caller's inline handler as a dependency would
+  // register the sheet again on each render, above the ones opened over it.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
   // A press that starts inside the panel and ends on the backdrop
   // (because the content shrank under the cursor) delivers its `click` to the
   // backdrop. Only a press that *started* on the backdrop may close the sheet.
@@ -220,7 +226,7 @@ export function Sheet({
       // Swallowed either way: an undismissable sheet that let Escape through
       // would close the form behind it instead of itself.
       e.preventDefault();
-      if (dismissible) onClose();
+      if (dismissible) onCloseRef.current();
     };
     // Capture, so this decision is taken before Radix reads `defaultPrevented`.
     // The press that closes an empty sheet may raise a second layer — "you
@@ -238,7 +244,7 @@ export function Sheet({
       });
       document.body.style.overflow = originalOverflow;
     };
-  }, [open, onClose, dismissible, containerRef]);
+  }, [open, dismissible, containerRef]);
 
   if (!open) return null;
 

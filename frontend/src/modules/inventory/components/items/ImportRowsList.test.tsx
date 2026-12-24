@@ -39,7 +39,7 @@ describe("ImportRowsList", () => {
       screen.getByText("Added to a product already here (1)"),
     ).toBeInTheDocument();
     expect(lineOf("Something else")).toHaveTextContent(
-      "#1:Something elseMatched to “Baking Powder” by its barcode. The record is called “Baking Powder”; the row's name was not used.",
+      "#1:Something elseMatched to “Baking Powder” by its barcode. The position is called “Baking Powder”; the row's name was not used.",
     );
     expect(screen.getByText("Left alone (1)")).toBeInTheDocument();
     expect(lineOf("Coffee")).toHaveTextContent(
@@ -67,7 +67,7 @@ describe("ImportRowsList", () => {
       />,
     );
     expect(lineOf("Coffee")).toHaveTextContent(
-      "The product had no record at this location yet.",
+      "The product had no position at this location yet.",
     );
   });
 
@@ -86,7 +86,7 @@ describe("ImportRowsList", () => {
       />,
     );
     expect(lineOf("Another mint")).toHaveTextContent(
-      "Matched to “Mint” by its barcode. The record is called “Mint”; the row's name was not used.",
+      "Matched to “Mint” by its barcode. The position is called “Mint”; the row's name was not used.",
     );
   });
 

@@ -80,6 +80,7 @@ export function StorageEditFields({
         </div>
         <Input
           label={t("locations:edit.nameLabel")}
+          aria-required
           type="text"
           value={formData.name}
           onChange={(event) =>

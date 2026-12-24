@@ -46,6 +46,14 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
+/** The count beside the filters; the totals under the list name one too. */
+const countInTheBar = async (text: string | RegExp) =>
+  within(
+    (await screen.findByTestId("list-search-input")).closest(
+      "div.space-y-2",
+    ) as HTMLElement,
+  ).findByText(text);
+
 describe("ItemsPage", () => {
   beforeEach(() => {
     // Mock desktop view by default for these tests
@@ -395,7 +403,7 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     // What is hidden and why; turning the switch on is the button's part, so a
     // reader who may not turn it on is never told to.
     expect(
-      await screen.findByText(/2 records are hidden/),
+      await screen.findByText(/2 positions that belong to modules are hidden/),
     ).not.toHaveTextContent(/turn on/i);
     // And the pager's total says it is not the whole.
     expect(screen.getByText(/\(2 hidden\)/)).toBeInTheDocument();
@@ -404,7 +412,7 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     ).toBeInTheDocument();
   });
 
-  it("says the list counts records, not products", async () => {
+  it("says the list counts positions, not products", async () => {
     // A tin on three shelves is three rows, so "587 results" for 116
     // products read ten times too big to an owner asking how many they carry.
     server.use(
@@ -436,12 +444,12 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
       </PageHeaderContext.Provider>,
     );
 
-    expect(await screen.findByText(/^587 records\b/)).toBeInTheDocument();
+    expect(await countInTheBar(/^587 positions\b/)).toBeInTheDocument();
   });
 
-  it("names the products beside the records, the unit a shortage is counted in", async () => {
+  it("names the products beside the positions, the unit a shortage is counted in", async () => {
     // The running-low tile says 3 and opens 6 rows: a list that said only
-    // "6 records" left the reader to work out that both were right.
+    // "6 positions" left the reader to work out that both were right.
     server.use(
       http.get("*/organizations/my", () =>
         HttpResponse.json({ ...org, settings: {} }),
@@ -472,7 +480,7 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     );
 
     expect(
-      await screen.findByText("6 records · 3 products"),
+      await screen.findByText("6 positions · 3 different products"),
     ).toBeInTheDocument();
   });
 
@@ -500,7 +508,7 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
         <ItemsPage />
       </PageHeaderContext.Provider>,
     );
-    expect(await screen.findByText("1 record")).toBeInTheDocument();
+    expect(await countInTheBar("1 position")).toBeInTheDocument();
 
     fireEvent.change(await screen.findByPlaceholderText(/Search products…/i), {
       target: { value: "zz" },
@@ -509,7 +517,7 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     expect(
       await screen.findByText(/Could not load the products\./i),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/\b0 records/)).toBeNull();
+    expect(screen.queryByText(/\b0 positions/)).toBeNull();
   });
 
   it("tells a refused account it may not read products, with no retry", async () => {
@@ -555,7 +563,9 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     );
 
     expect(await screen.findByText("Visible Item")).toBeInTheDocument();
-    expect(screen.queryByText(/records are hidden/)).toBeNull();
+    expect(
+      screen.queryByText(/positions that belong to modules are hidden/),
+    ).toBeNull();
   });
 
   /**
@@ -1554,7 +1564,9 @@ describe("ItemsPage — control bar layout", () => {
 
     // Pluralised counter rendered once, in the bar's chip row — and the old
     // uppercase "RESULTS: N" band is gone.
-    expect(screen.getByText("1 record")).toBeInTheDocument();
+    expect(
+      within(bar as HTMLElement).getByText("1 position"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/^results:$/i)).toBeNull();
   });
 
@@ -1873,9 +1885,11 @@ describe("ItemsPage — an account with nothing in it", () => {
     renderWithHeader();
 
     await waitFor(() => {
-      expect(screen.queryByPlaceholderText(/Search products/i)).toBeNull();
+      expect(screen.queryByRole("combobox", { name: /Sort/i })).toBeNull();
     });
-    expect(screen.queryByLabelText(/Sort/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^filter/i })).toBeNull();
+    expect(screen.queryByTestId("filter-low_stock")).toBeNull();
+    expect(screen.queryByText(/\b0 records/)).toBeNull();
   });
 
   it("does not offer to export nothing", async () => {
@@ -1990,9 +2004,31 @@ describe("ItemsPage — the archive is a state of this list", () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.queryByPlaceholderText(/Search products/i)).toBeNull();
+      expect(screen.queryByRole("combobox", { name: /Sort/i })).toBeNull();
     });
     expect(screen.getByRole("tab", { name: "Archived" })).toBeInTheDocument();
+  });
+
+  it("keeps the room of what shares the tabs' row when the list is empty", async () => {
+    // The search takes the slack of the row and the sort stands after the
+    // tabs, so either one gone would move the tabs across the page.
+    empty();
+    renderPage();
+    const sort = screen.getByLabelText("Sort");
+    const filter = screen.getByRole("button", { name: /^filter/i });
+    expect(sort).toBeEnabled();
+
+    await waitFor(() => expect(sort).toBeDisabled());
+
+    expect(screen.getByPlaceholderText(/Search products/i)).toBeInTheDocument();
+    expect(sort).toHaveAttribute("aria-hidden", "true");
+    expect(sort.closest(".w-fit")).toHaveClass(
+      "hidden",
+      "sm:block",
+      "sm:invisible",
+    );
+    expect(filter).toHaveClass("invisible");
+    expect(filter).toBeDisabled();
   });
 });
 

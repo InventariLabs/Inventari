@@ -72,8 +72,8 @@ export function ShoppingListCard({
             </div>
           ) : (
             <>
-              <div className="flex justify-between items-start mb-4">
-                <div>
+              <div className="flex justify-between items-start gap-2 mb-4">
+                <div className="row-name">
                   <h3 className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight mb-1">
                     {/* The card's one destination, stretched over the card by
                         a pseudo-element (§2.3a). What it replaced was a
@@ -110,7 +110,7 @@ export function ShoppingListCard({
                     the same place the recipe detail keeps deleting. Deleting a
                     list was a bare bin icon one pixel from the rename pencil. */}
                 {canWrite && (
-                  <div className="relative z-10">
+                  <div className="relative z-10 shrink-0">
                     <ActionMenu
                       label={t("card.actionsFor", { name: list.name })}
                       actions={[

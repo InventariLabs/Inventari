@@ -87,7 +87,7 @@ function VarianceTable({ items, totals }: VarianceListProps) {
   const { t } = useTranslation("warehouse");
   const money = useMoney();
   return (
-    <ScrollRow>
+    <ScrollRow arrows={false}>
       <table className="w-full text-left border-collapse text-sm">
         <thead>
           <tr className="border-b border-border text-xs font-medium text-on-secondary uppercase tracking-wider">

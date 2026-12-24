@@ -3,14 +3,15 @@
 This guide walks through Inventari the way you meet it: first the account and
 the workspace, then the locations you keep things in and the products on them,
 and then one chapter per area — the kitchen, equipment, the warehouse,
-purchasing and production. Names of screens, tabs and buttons are written the
-way the English interface shows them, in **bold**.
+purchasing, production and sales. Names of screens, tabs and buttons are
+written the way the English interface shows them, in **bold**.
 
 The pictures come from two places, as in the [gallery](GALLERY.md): the
 launcher, the product list, the warehouse and the purchase order are a
 wholesaler set up and entered through the application; the label pool, the
-module store, equipment, the kitchen, production and the stock take are the
-demo organization, rebuilt from its seed. The gallery shows more of them.
+module store, equipment, rentals, the kitchen, production, sales, the order
+link and the stock take are the demo organization, rebuilt from its seed. The
+gallery shows more of them.
 
 What you see depends on two things:
 
@@ -37,7 +38,9 @@ What you see depends on two things:
 13. [Partners and approvals](#13-partners-and-approvals)
 14. [Settings and administration](#14-settings-and-administration)
 15. [Statistics](#15-statistics)
-16. [Key ideas](#16-key-ideas)
+16. [Sales](#16-sales)
+17. [Order link](#17-order-link)
+18. [Key ideas](#18-key-ideas)
 
 ---
 
@@ -61,7 +64,9 @@ What you see depends on two things:
   **Settings → General → Invite User** (chapter 14). The invited person opens
   the link, creates an account and lands in your organization with the role the
   invitation named. An invitation is valid for 7 days and only for the email
-  address it was sent to.
+  address it was sent to. Inviting an address that has not joined yet renews
+  its invitation: the link stays the same, with the role you chose last and
+  another 7 days.
 
 The sign-in page also offers **Request access**. A request is decided by the
 instance's superuser — the first account created on the instance, unless the
@@ -114,9 +119,11 @@ Workspace mode** (chapter 14).
   equipment when those modules are on. It also lists every module under
   **Switch to**, and has **Quick actions**: **Add new product** and
   **Scan barcode** — and, with the Warehouse module on, **Scan document**, and
-  with Sales on, **New order**. While Sales is off, an administrator who
-  searches for an order is offered to switch it on, and the start screen shows
-  them a **Take an order** tile that leads to the same place.
+  with Sales on, **New order** (chapter 16). While Sales is off, an
+  administrator who searches for an order is offered to switch it on, and the
+  start screen shows them a **Take an order** tile that leads to the same
+  place. With Sales on, the **Sales** tile opens the list of orders that wait
+  for someone.
 - **The bell** holds your notifications. Unless your administrator has changed
   it, one you have read goes after 90 days and one you have not after a year.
 - **The screen icon** switches between **Light**, **Dark** and **Follow system**.
@@ -125,7 +132,7 @@ Workspace mode** (chapter 14).
 - **Your avatar** opens **My profile**, **About**, the **User guide** and
   **Log out**.
 
-![The launcher: "Welcome back, Olivia", the profile Equipment & Warehouse, and the wholesaler's modules grouped into essentials — inventory with one thing needing attention — and business: equipment tracking, approvals, purchase orders, the warehouse with four things to do today and partners, above settings and the module store](images/launcher.webp)
+![The launcher: "Welcome, Olivia", the profile Equipment & Warehouse, and the wholesaler's modules grouped into essentials — inventory with one thing needing attention and the warehouse with five things to do today — and business: equipment tracking, approvals, purchase orders and partners, above settings, a Take an order tile and Browse Modules](images/launcher.webp)
 
 On a phone, the top bar keeps search, the bell and the avatar; settings, the
 theme and the language move into the avatar menu (**Settings**,
@@ -133,7 +140,7 @@ theme and the language move into the avatar menu (**Settings**,
 **Overview**, **Scan** and **More** — the last one holds the rest of the tabs
 and links to the other modules.
 
-![The launcher on a phone: "Welcome back, Olivia", the profile Equipment & Warehouse and the modules of a business as tiles — inventory with one thing needing attention, equipment tracking, approvals, purchase orders, warehouse with four things to do today, partners and settings](images/mobile-launcher.webp)
+![The launcher on a phone: "Welcome, Olivia", the profile Equipment & Warehouse and the modules as tiles — inventory with one thing needing attention, the warehouse with five things to do today, equipment tracking, approvals, purchase orders, partners and settings, then Take an order and Browse Modules](images/mobile-launcher.webp)
 
 ---
 
@@ -425,28 +432,28 @@ alert** and a **Sublocation**.
 - A unit is read by its symbol, by common spellings such as `Units`, `ea` or
   `each`, and by the name the app gives it in any of its languages.
 - **Rows about stock already here** decides what happens to a row that names
-  stock you had before the upload, by its Record ID (the export writes one for
-  every record), else its Label Code, else its SKU, else its barcode, else —
+  stock you had before the upload, by its Position ID (the export writes one
+  for every position), else its Label Code, else its SKU, else its barcode, else —
   when the row carries none of them — its name and brand:
-  **Overwrite** (the default) writes its columns onto that record, including
+  **Overwrite** (the default) writes its columns onto that position, including
   the quantity column as a stock correction movement; **Leave alone** skips
-  it; and **Add anyway** adds it again. A Record ID or Label Code names one
-  record wherever it stands: **Leave alone** leaves it where it is, and
+  it; and **Add anyway** adds it again. A Position ID or Label Code names one
+  position wherever it stands: **Leave alone** leaves it where it is, and
   **Overwrite** moves it to the location the row names. A SKU or a barcode names a product, and the
-  row's location says which of its records is meant. Where the product has no
-  record at that location, **Leave alone** adds the row there, so a corrected
+  row's location says which of its positions is meant. Where the product has no
+  position at that location, **Leave alone** adds the row there, so a corrected
   sheet can be uploaded whole, and **Overwrite** refuses the row and names the
-  location. Several rows about one product write one record each, in the order
-  the sheet lists them, and a row beyond the records already here becomes a
-  new record of that product; a lone row facing several records it cannot tell
-  apart, or one that names no location and fits several records across
+  location. Several rows about one product write one position each, in the order
+  the sheet lists them, and a row beyond the positions already here becomes a
+  new position of that product; a lone row facing several positions it cannot tell
+  apart, or one that names no location and fits several positions across
   shelves, is refused by **Overwrite**; its expiry date picks the batch where
   it names one. In a file with a quantity
   column per location, **Leave alone** adds the filled cells of the locations
-  where a product named by SKU or barcode has no record and leaves the others,
+  where a product named by SKU or barcode has no position and leaves the others,
   and **Overwrite** writes no
   stock into any location: it writes the other columns onto the product's
-  record. In **Add anyway** mode, a file with any row that finds stock already
+  position. In **Add anyway** mode, a file with any row that finds stock already
   here says how many of its rows will add their quantities again before it is
   imported.
 - The result lists every row that was added, filed under a product already
@@ -476,7 +483,7 @@ were editing. Press **Refresh** to load what they saved — on a product your
 changes stay in the fields you edited, on a document what you entered in this
 form is not saved.
 
-![The product list of the wholesaler: balsamic vinegar, olive oils, coffees, mineral water, sea salt, chocolate and rice, each with its brand, barcode, code and category, the shelf it is on, its quantity and its expiry date](images/products.webp)
+![The product list of the wholesaler, 19 positions, newest first: balsamic vinegar, two olive oils, three coffees and a loose-leaf tea, each with its brand, barcode, code and category, the shelf it is on, its quantity and its expiry date](images/products.webp)
 
 ![The wholesaler's products on a phone: each card with its quantity, barcode, code, shelf, category and expiry date](images/mobile-products.webp)
 
@@ -590,6 +597,16 @@ scan. It reads QR codes and EAN/UPC barcodes.
 | A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 (opened pack first)**, **Add to location**, **Add to shopping list** (with Shopping Lists on) and **View all details**. |
 | A barcode you have had before, now at zero | A new product form, filled in from it. |
 | An unknown barcode | A new product form, filled in from Open Food Facts when that database is installed. |
+
+**A supplier's GS1 code** (a GS1 DataMatrix, a GS1-128 or a GS1 Digital Link)
+says more than the product. When it holds a batch number and an expiry or
+best-before date, the *In Stock* sheet names them under **Scanned pack**, and
+the product form starts with both filled in; check them against the pack and
+change what is wrong before you save. While the form is open, scanning the next
+pack of the same product replaces the batch and the date with its own, and
+scanning another product starts a new form. A batch you already have with
+another date is asked about: **Which expiry date is right?** The code on a
+carton is not a product's barcode, so it opens no form.
 
 On the *In Stock* sheet, **−** and **Remove 1 (opened pack first)** open the
 **Remove from stock** dialog (3.4), which asks how much and why before anything
@@ -864,7 +881,7 @@ counts the ingredient in another measure, so no comparison is made) — with the
 shelf it stands on and a warning when it is close to its date. The servings control rescales the view,
 nutrition and cost without changing the recipe.
 
-![Shakshuka: its photograph, an estimated cost of $10.56, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — the eggs in Fridge A, the tomatoes and the olive oil on shelf B — the onion missing, and a button that puts what is missing on the shopping list](images/recipe.webp)
+![Shakshuka: its photograph, an estimated cost of $11.06, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — the eggs in Fridge A, the tomatoes and the olive oil on Shelf A — the onion missing, and a button that puts what is missing on the shopping list](images/recipe.webp)
 
 - **Link to product** tells Inventari which product an ingredient is. Stock
   checks, cost and taking from stock work only for linked ingredients (or ones
@@ -920,7 +937,7 @@ products cost you, and **Cooking history**.
 > the label of each product used. Whoever enters the data and serves or sells
 > the food is responsible for it; Inventari gives no dietary or medical advice.
 
-![A chicken curry recipe on a phone: its photograph, estimated cost of $11.78, four servings in 40 minutes and the note that no allergens are marked, and the first ingredient — 600 g of chicken breast fillet on its shelf in Fridge A](images/mobile-recipe.webp)
+![A chicken curry recipe on a phone: its photograph, estimated cost of $11.59, four servings in 40 minutes and the note that no allergens are marked, and the first ingredient — 600 g of chicken breast fillet on its shelf in Fridge A](images/mobile-recipe.webp)
 
 ### 8.3 Meal planner
 
@@ -970,7 +987,7 @@ together.
 network gear, servers — with who has them, where they are, their warranty and
 their book value. The **Rentals** module on top of it books assets ahead (9.6).
 
-![The equipment overview: twelve assets need attention — a return overdue by a day and warranties ending within weeks — above the totals, 83 assets with six checked out and two in maintenance, and the fleet by category as bars: peripherals, network devices, desktop computers, phones and tablets, laptops and monitors, each with its size and, in colour, the share that is checked out, in maintenance or has a warranty ending soon](images/equipment-overview.webp)
+![The equipment overview: twelve assets need attention — a return overdue by a day and warranties that have ended — above the totals, 91 assets with six checked out and two in maintenance, and the fleet by category as bars: network devices, laptops, peripherals, servers, monitors and desktop computers, each with its size and, in colour, the share that is checked out, in maintenance or has a warranty ending soon](images/equipment-overview.webp)
 
 ### 9.1 The tabs
 
@@ -989,7 +1006,7 @@ their book value. The **Rentals** module on top of it books assets ahead (9.6).
 - **Attestations** — asking people to confirm they still have what they hold.
 - **Settings** (administrators).
 
-![The asset register sorted by warranty, soonest first, with the Import, Export and Add Asset buttons above it: 83 assets, each with its serial number, location, who holds it, its warranty — expired, expiring or active, with the date — and its status](images/equipment-assets.webp)
+![The asset register sorted by warranty, soonest first, with the Import, Export and Add Asset buttons above it: 91 assets, each with its serial number, location, who holds it, its warranty — expired, expiring or active, with the date — and its status](images/equipment-assets.webp)
 
 ### 9.2 Adding an asset
 
@@ -1068,7 +1085,7 @@ and taken back today, and what is in service — beside **Calendar**,
 explains the steps on the screen. The built-in Manager, Member and
 Administrator roles book and hand out; a Viewer reads.
 
-![The Rentals Today tab for 9 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, the APC reserved for Riverside Primary School to hand out, the Cisco Catalyst 9200L due back from Green Garden Foundation, and in service the Cisco Meraki MR46 until 13 December and a Dell PowerEdge R750 in repair with no return date](images/rentals-today.webp)
+![The Rentals Today tab for 23 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, an APC reserved for Riverside Primary School to hand out, another due back from Green Garden Foundation, and in service a Cisco Catalyst 9200L until 27 December and a Dell PowerEdge R750 in repair with no return date](images/rentals-today.webp)
 
 - **New booking** asks **Who is taking it** — a **Partner**, a **Member** or
   **Someone outside the system** with a name and an e-mail — the **Pickup**
@@ -1078,9 +1095,9 @@ Administrator roles book and hand out; a Viewer reads.
   free. **Book** saves it; until the hand-out, **Cancel booking** frees the
   window and keeps the booking in history.
 
-![The New booking sheet: Who is taking it with Harper Catering chosen as the Partner, the Pickup and Return dates 10 and 12 December with their times, the Model line Cisco Meraki MR46 with the quantity stepper at 2 and 4 of 5 available, the note collect from the office, and the Book button](images/rentals-new-booking.webp)
+![The New booking sheet: Who is taking it with Harper Catering chosen as the Partner, the Pickup and Return dates 24 and 26 December with their times, the Model line Cisco Meraki MR46 with the quantity stepper at 2 and 2 of 2 available, the note collect from the office, and the Book button](images/rentals-new-booking.webp)
 
-![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, above the chosen Cisco Meraki MR46 line with its quantity of 2 and 4 of 5 available, and the note collect from the office](images/rentals-new-partner.webp)
+![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, over the New booking sheet with its Add equipment button and the note collect from the office, and Book still waiting for who is taking it](images/rentals-new-partner.webp)
 
 - **Hand out** takes a scan (barcode, serial number, asset tag or label code)
   or a choice for every unit, and is confirmed only when every line is
@@ -1095,7 +1112,7 @@ Units that share a name and have none of the three get **#** and a short code,
 the same on every Rentals screen; record a serial number or an asset tag, or
 stick a label on them, to know which is which on the shelf.
 
-![The Hand out screen of the Riverside Primary School booking: the scan field after SN-100086, the banner APC Smart-UPS 3000VA scanned, To hand out · 1 of 1 with the unit marked specific unit · ready, and Confirm the hand-out now enabled](images/rentals-hand-out.webp)
+![The Hand out screen of the Riverside Primary School booking: the banner APC Smart-UPS 3000VA · SN-100083 scanned, the scan field, To hand out · 1 of 1 with the unit marked specific unit · ready, and Confirm the hand-out now enabled](images/rentals-hand-out.webp)
 
 - **Take back** records each unit's condition: **Working** puts the unit back
   into circulation; **Damaged** takes it into repair with no return date, and
@@ -1112,13 +1129,13 @@ stick a label on them, to know which is which on the shelf.
   (**Return 2 units**). Returned units are free at once; the ones still out keep
   the booking handed out and late.
 
-![The booking of James Walker for an APC Smart-UPS 3000VA, 1 day 2 hours late: the Return form with the unit ticked and Working — back in circulation, Damaged — into repair, no date and Needs service — until the date given, a note field and Confirm the return; on the right the borrower, the period 6–8 December, the late loan note and the history from hand-out to booking](images/rentals-booking.webp)
+![The booking of James Walker for an APC Smart-UPS 3000VA, 1 day 5 hours late: the Return form with the unit ticked and Working — back in circulation, Damaged — into repair, no date and Needs service — until the date given, a note field and Confirm the return; on the right the borrower, the period 20–22 December, the late loan note and the history from hand-out to booking](images/rentals-booking.webp)
 
 - **Calendar** shows two weeks, grouped by model: reserved, handed-out, late
   and returned time beside service blocks and buffer hours. A booking for a
   model that has no unit picked yet stands in the *any unit* row.
 
-![The Rentals calendar for 7–20 December 2026, filtered to Network Device: the legend of reserved, handed out, late, returned, service block, maintenance and buffer time; the Cisco Catalyst 9200L handed out to Green Garden Foundation, the Cisco Meraki MR46 with five units, one in service, an any unit booking for James Walker and a service block reading returned damaged — display replaced, then the free TP-Link and Ubiquiti units, above the note that the any unit row is a booking for a model](images/rentals-calendar.webp)
+![The Rentals calendar for 21 December 2026 to 3 January 2027, every category: the legend of reserved, handed out, late, returned, service block, maintenance and buffer time; an APC Smart-UPS 3000VA reserved for Riverside Primary School, one handed out to Green Garden Foundation and one late with James Walker, each with its buffer time; then the Cisco Catalyst 9200L with an any unit booking and a unit booking for James Walker and a service block reading returned damaged — display replaced, and the free Cisco Meraki and Dell Latitude units](images/rentals-calendar.webp)
 
 - **Kits** keeps named sets of units and models. **New kit** asks for a **Name**
   and its **Members** — a **Unit**, or a **Model** with a **Quantity**; its
@@ -1127,7 +1144,7 @@ stick a label on them, to know which is which on the shelf.
   only when every one of them is, and its units can come back all together or
   one at a time.
 
-![The Kits tab with its one kit, Loan kit: its code KIT-52557C37, its two members both Cisco Meraki MR46, 2 members, and the New kit button above the tabs](images/rentals-kits.webp)
+![The Kits tab with its one kit, Loan kit: its code KIT-661313A3, its two members, both Cisco Catalyst 9200L, the note that the two units are handed out together with one scan, 2 members, and the New kit button](images/rentals-kits.webp)
 
 - **Service blocks** keeps a unit out of bookings for a time you set, and
   **Settings** holds **Buffer time**, which keeps hours free before and after
@@ -1143,7 +1160,7 @@ stock.
 
 The module opens on **Start**, with **Board**, **History**, **Codes and
 labels** and **Configuration** beside it; on a phone the bar is **Start**,
-**Scan document** and **History**, with **Codes and labels** and
+**Document** (it opens *Scan document*) and **History**, with **Codes and labels** and
 **Configuration** under **More**. Start is the floor's
 front door: four actions — **Receive goods**, **Issue goods**, **Move** and
 **Count**. The first three write and post their numbered document in one
@@ -1196,7 +1213,8 @@ Warehouse module is on), and History lists it beside corrections.
 
 **Warehouse → History**, then **New document manually** in the office panel and
 the type — or **Documents** in the same panel, where **New document** in the
-header does the same.
+header does the same. With Sales on, confirming an order writes its delivery for
+you (chapter 16).
 
 - **Partner** — the supplier or customer (not on a transfer). With the Partners
   module on, a receipt and a delivery need one; **Create new partner** adds one
@@ -1462,7 +1480,7 @@ When a receipt is completed, each line comes into stock with its own cost —
 the unit price plus its share of delivery costs. When goods leave, their value
 is taken from the oldest cost first (FIFO).
 
-![Goods receipt IN/2026/001 from Highland Roasters into Goods In, completed: created at 07:45 and completed at 08:02 by Sam Okafor against the supplier's reference HR-20931; its three coffees, each with its quantity, price, batch and expiry date and the shelf it was put away on, under a summary of lines and quantity done](images/receipt.webp)
+![Goods receipt IN/2026/001 from Highland Roasters, completed: created at 07:44 and completed at 08:01 by Sam Okafor against the supplier's reference HR-20931; its three coffees, each with its quantity, price, batch and expiry date and the shelf it was put away on, under a summary of lines and quantity done](images/receipt.webp)
 
 ### 10.4 Packing
 
@@ -1637,7 +1655,7 @@ reason.
   against the day it was written. A month can be reopened; both are recorded
   with who and when. How these records stand up to an audit is set out in 10.11.
 
-![The wholesaler's documents on a phone: each with its number, status, date, partner, location and value, the orders being picked with their progress, above the warehouse's bottom bar of Start, Scan document, History and More](images/mobile-documents.webp)
+![The wholesaler's documents on a phone: each with its number, status, date, partner, location and value, the orders being picked with their progress, above the warehouse's bottom bar of Start, Document, History and More](images/mobile-documents.webp)
 
 ### 10.9 Configuration
 
@@ -1739,7 +1757,7 @@ After several, **Close** on the summary leaves each of them picked and still
 open, ready to pack; after a single one, the summary offers **Pack** beside
 **Complete and post stock**, which completes it at once.
 
-![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 one of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, and the lines already picked with their shelf, batch and expiry date](images/picking-several.webp)
+![A picking session over two orders on a phone: a progress chip for each — OUT/2026/003 two of four lines picked, OUT/2026/004 two of three — the next line to take, ten packs of Arborio rice from shelf B-01-03, the scan field and the field for the batch code on the label, and the lines already picked with their shelf, batch and expiry date](images/picking-several.webp)
 
 **3. Pack.** A picked delivery shows a **Packing** step on its page (10.4).
 **Everything in one package** covers the common case in one tap; otherwise
@@ -1747,7 +1765,7 @@ add packages and fill them by scanning or tapping the lines, and weigh them if
 you like. Each package has a code made of the document number and P1, P2, …,
 printed as a barcode on its **Packing slip** and its **Label**.
 
-![The Packing step of delivery OUT/2026/001 to Harbour Street Deli: everything picked is packed — the tomatoes and the spaghetti in package P1 weighing 25.8 kg, the olive oil in P2 weighing 5.1 kg — each with its packing slip and label, and below them the Shipping fields filled in with DHL and a tracking number above Complete dispatch](images/packing.webp)
+![The Packing step of delivery OUT/2026/001 to Harbour Street Deli, under a notice that the picking scan is finished and no stock is booked yet: everything picked is packed — the tomatoes and the spaghetti in package P1 weighing 25.8 kg, the olive oil in P2 weighing 5.1 kg — each with its packing slip and label, and below them the Shipping fields filled in with DHL and a tracking number above the Complete and post stock button](images/packing.webp)
 
 **4. Ship.** **Complete and post stock** moves the stock. The **Carrier** and
 **Tracking number** typed beside it are saved with the completion (10.5), and
@@ -1756,7 +1774,7 @@ carrier's tracking page. The **Register** lists carrier and tracking number
 for the period, and a webhook on the `document.shipped` event can tell another
 system that the parcel left (chapter 14).
 
-![Delivery OUT/2026/001 to Harbour Street Deli, completed: created and confirmed by Olivia Bennett at 08:39, completed by Sam Okafor at 10:03, against the customer's order 4471; its Shipment card names DHL as the carrier, a tracking number that links to DHL's tracking page and two packages; below it, its three lines — 24 tins of San Marzano peeled tomatoes, 30 packs of spaghetti and 6 bottles of olive oil — each with the shelf it was taken from, its price and its expiry date](images/shipment.webp)
+![Delivery OUT/2026/001 to Harbour Street Deli, completed: created and confirmed by Olivia Bennett at 08:39, completed by Sam Okafor at 10:06, against the customer's order 4471; its Shipment card names DHL as the carrier, a tracking number that links to DHL's tracking page and two packages; its Packing card lists both packages with their contents, weight, packing slip and label; and its three lines — 24 tins of San Marzano peeled tomatoes, 30 packs of spaghetti and 6 bottles of olive oil — each have the shelf they were taken from, their price and their expiry date](images/shipment.webp)
 
 What this path does not do yet: nothing groups deliveries into waves by route
 or cut-off time, no carrier is contacted — the label from the carrier and its
@@ -2030,7 +2048,7 @@ of this kind shows its yield beside the recipe's, with the loss in percent and
 in money. The recipe's page lists what recent such batches gave, and **Use the
 average** makes that average the recipe's own yield.
 
-![The list of batches as cards, under the Recipes, Batches, Plan and Settings tabs and with a New batch button: three planned batches of plum butter covered and one partly covered, one batch in progress with $79.47 taken so far in the batch DAMSON-A, and one completed batch of 12 kg with its cost of $95.36 and a margin of $109.84](images/production-runs.webp)
+![The list of batches as cards, under the Recipes, Batches, Plan and Settings tabs and with a New batch button: three planned batches of plum butter covered and one partly covered, one batch in progress with $79.47 of ingredients taken so far in the batch DAMSON-A, and one completed batch with 11.4 kg made, its cost of $95.36 and a margin of $109.84](images/production-runs.webp)
 
 **Production → Plan** shows the planned batches of a week or a month by day (a
 list by day on a phone). **Move** puts a batch on another day. Each batch says
@@ -2039,9 +2057,9 @@ whether the shelf, and the batches planned before it, cover what it needs —
 adds up everything the batches need: how much is needed, in stock, on order and
 still missing. **Order what is missing** raises the purchase orders for it.
 
-![The production plan for December in its Month view, with the Week and Month buttons: one batch of plum butter in progress since the 7th, batches of 8, 12 and 10 kg planned for the 10th, 11th and 12th and marked Covered, and a batch of 12 kg on the 14th marked Partly covered, above the list of what the planned batches need — 13.23 kg of sugar against 10.07 kg in stock, 3.16 kg missing — with the Order what is missing button](images/production-plan.webp)
+![The production plan for December in its Month view, with the Week and Month buttons: one batch of plum butter in progress since the 21st, batches of 8, 12 and 10 kg planned for the 24th, 25th and 26th and marked Covered, and a batch of 12 kg on the 28th marked Partly covered, above the list of what the planned batches need — 13.23 kg of sugar against 10.07 kg in stock, 3.16 kg missing — with the Order what is missing button](images/production-plan.webp)
 
-![The production plan on a phone: the planned plum butter batches of the week listed by day, each with its coverage, above the heading of what the batches need and the Order what is missing button](images/production-plan-phone.webp)
+![The production plan on a phone: today's batch in progress and the plum butter batches of 8, 12 and 10 kg planned for the next three days, each marked Covered and with a Move button, above what the planned batches need, starting with the cinnamon: 0.15 kg needed and 0.39 kg in stock](images/production-plan-phone.webp)
 
 A batch that is planned reads the shelf honestly: the planned batches are
 counted one after another, by planned day and then by creation, so two batches
@@ -2105,7 +2123,7 @@ gives back what it really took.
 **Edit notes** on its page. Each change is kept in the audit log and moves no
 stock.
 
-![A batch in progress: 10 kg of plum butter started on 7 December with $79.47 taken so far, the buttons Cancel batch, Finish batch and Duplicate, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
+![A batch in progress: 10 kg of plum butter started on 21 December with an ingredient cost of $79.47, the buttons Cancel batch, Finish batch and Duplicate, two of its four steps ticked with the day each was done, the first 4 kg already on a shelf in the batch DAMSON-A, and the damson plums, sugar and cinnamon it took at their FIFO cost](images/production-run-in-progress.webp)
 
 ![The same batch in progress in dark mode](images/production-run-in-progress-dark.webp)
 
@@ -2140,9 +2158,10 @@ them no longer has enough, the batch is refused and says which.
 A finished batch shows its output batch with the day it was made and its
 best-before:
 
-- **Print batch labels** prints one label per unit made — the product, the
-  batch code in bars, the production date and the best-before — on a printer
-  or as a PNG; the number of labels can be changed.
+- **Print batch labels** prints the labels — the product, the batch code in
+  bars, the production date and the best-before — on a printer or as a PNG. It
+  starts at one label per unit made, or at one label where the output is a
+  weight or a volume; the number can be changed.
 - **Batch record** opens one page with the recipe, the planned and the actual
   quantity, every ingredient with the batches and quantities taken, the costs,
   who planned and who closed the batch, the notes and the files. **Print** sends
@@ -2155,7 +2174,7 @@ best-before:
 - **Photos and files** — **Add a file** files a photo or a document under the
   batch, up to 10 MB, in the types a product's attachments take.
 
-![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, and the output batch 20261209-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
+![A finished batch: 11.4 kg of plum butter made from a 12 kg plan, a total cost of $95.36 and a margin of $109.84, the buttons Undo finish, Especially good batch, Make again like this and Duplicate, and the output batch 20261223-1 with the day it was made, its expiry date and the buttons Print batch labels, Batch record and Hold](images/production-run.webp)
 
 ![The Batch labels dialog of the plum butter batch with Ingredients and allergens ticked: the ingredient list and may contain nuts under the name, the batch code in bars, the day it was made and the best-before date](images/production-batch-labels.webp)
 
@@ -2311,7 +2330,9 @@ partner's page** leads to a page of its own: its header names the partner and
 holds **Edit** and the actions the modules add, and its tabs start with
 **Details** — the partner's fields, switched off or back on there — followed by
 one tab for each module that keeps the partner's records: **Purchases** with the
-purchase orders placed with it, **Documents** with its warehouse documents, and
+purchase orders placed with it, **Documents** with its warehouse documents,
+**Sales** with the customer's orders, terms and standing orders (16.8),
+**Order link** with the private page they order from (17.1), and
 **Rentals** with its **Rental history** — the loans out now, the next bookings
 and the latest past ones. **Purchases** and **Documents** carry the number the
 partners list shows (documents without drafts or cancellations, purchase orders
@@ -2337,6 +2358,8 @@ cannot be sold, so the sheet names it beside the figure instead of counting it
 book it; the difference leaves the
 location as one delivery to that partner, posted in one press; the rest stays.
 Inventari refuses more left than there is, or a settlement where nothing sold.
+With **Sales** on, the partner's **Sales** tab settles the same goods as an
+order, so that what they owe is counted too (16.8).
 
 An organization in Poland, France or Spain expects the partner's tax ID on a
 warehouse document naming that partner — the country's law or business
@@ -2401,7 +2424,8 @@ a link to the source code; the rest is for administrators.
 - **AI connections** — the AI providers Inventari may use (hosted services such
   as OpenAI, Anthropic, Gemini or OpenRouter, or a local model through Ollama,
   LM Studio or vLLM), with **Test connection**, and which connection serves
-  *Read a product from a photo* and *Read a recipe from text*.
+  *Read a product from a photo*, *Read a recipe from text* and, with Sales on,
+  *Orders from a message* and *Orders from a photo of a list*.
 - **Audit Log** — every change, with filters and **Export CSV**.
 - **Access & Roles** — the built-in roles (Administrator, Manager, Member,
   Viewer) and your own, with **Create role** and a list of permissions.
@@ -2427,7 +2451,7 @@ form or finer than three decimals is refused instead of rounded. An
 administrator lists the hosts the address answers on under **Settings → MCP
 Server**.
 
-![The demo's module store: fifteen of the seventeen modules switched on — partners, API keys, approvals, equipment tracking, production, MCP server, nutrition info, label printing, purchase orders, recipes, rentals, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; each with its version, where it comes from and what it needs: stored data, files, background tasks or internet access](images/app-store.webp)
+![The demo's module store: seventeen of the nineteen modules switched on — API keys, approvals, equipment tracking, label printing, MCP server, nutrition info, order link, partners, production, purchase orders, recipes, rentals, sales, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; label printing and statistics marked core and always on, every other module official; each with its version and what it uses: the database, files, background tasks or internet access](images/app-store.webp)
 
 ---
 
@@ -2452,7 +2476,397 @@ Server**.
 
 ---
 
-## 16. Key ideas
+## 16. Sales
+
+**Sales** takes a customer's order, holds the goods for it, ships it in as many
+parts as it takes and shows what the customer owes. It works on top of
+**Warehouse** and **Partners**: a customer is a partner (chapter 13), and what
+an order holds and ships is a warehouse document (chapter 10).
+
+### 16.1 What waits for you
+
+**Sales → Start** counts the orders **To confirm**, the ones that are **Late**,
+the ones **Ready to hand over**, the ones **Waiting for goods**, and what is
+**Owed now**. Under the counts:
+
+- **To do** lists what needs a person, the most urgent first: an order a
+  customer sent, a delivery date that has passed, goods that have arrived for a
+  line that waited. A row opens its order. **Show** narrows the list to one
+  kind.
+- **Standing orders that need you** appears when an order that repeats could
+  not be written or confirmed, and says why (16.8).
+- **To pay now** lists what each customer owes, with **Record payment** beside
+  it.
+
+![The Start screen of Sales: one order to confirm, one late, none ready to hand over, one waiting for goods that have arrived and $7.00 owed; under it the to-do list with an order of two lines from Corner Deli to check and confirm and the goods that arrived for Rose Café, and the $7.00 Rose Café has to pay with a Record payment link](images/sales-start.webp)
+
+**Orders** lists every order and offer, with a search and a **Status** filter.
+**How it works** on Start explains the module in one page.
+
+### 16.2 Writing an offer or an order
+
+Press **New order** on Start, on a partner's **Sales** tab, or in the quick
+actions of the search box.
+
+1. Pick the **Customer**. Leave **Days to pay** and **Delivery address** empty
+   to take them from the customer's terms (16.8).
+2. Set the **Delivery date**, and under **Hand-over** choose **Delivery** or
+   **Pickup in person**. Tick **Urgent** for an order that should get arriving
+   goods before the others. **Customer's order number** and a **Note** are
+   optional.
+3. Under **Lines**, press **Add a product** and type the quantity, or **Add a
+   service** for a fee such as transport. **As last time** fills in the
+   products of the customer's last order at today's prices; add its services
+   and fees again yourself. Pressing Enter in the last quantity adds another
+   line. **Discount %** takes a percentage off a line.
+4. Press **Save and confirm** to confirm it and hold at once the goods that
+   are in stock, or **Save as offer** to send a proposal that holds nothing.
+   An offer can carry a date in **Offer valid until**.
+
+**Where a line's price comes from.** You do not type it: choosing a product
+shows its **Price before tax** for this customer. The order's page then says
+beside each line which price it was:
+
+1. *customer's own price*, when one was agreed with them;
+2. otherwise *price list: …*, the price on the list the customer is on, lower
+   from a larger quantity if the list says so;
+3. otherwise *base price*.
+
+A product with none of these asks you to type a price. To charge something else
+on one order, save it, press **Edit** on the line and change **Price before tax
+and discount**; the line then reads *typed by hand*. An order keeps the prices
+it was written with: changing a price list later does not change it.
+
+**Send by e-mail** on the order's page mails the offer or the confirmation to
+the customer. While an order is open, **Edit details** changes its dates,
+address and terms, **Edit** on a line its quantity, price and discount, and
+**Add lines** adds more. A line that has started to ship keeps its price and
+discount.
+
+### 16.3 Confirming holds the goods
+
+Confirm with **Save and confirm** on a new order, or with **Confirm** on an
+offer. An offer past its date asks for a new **Offer valid until** first.
+
+Confirming writes a delivery in the warehouse for the goods that are in stock
+and reserves them on it, so what is sold here cannot be sold again to someone
+else. The goods come from the place set on **Prices** under **Goods ship from**
+(16.9). If your warehouse asks for approval of deliveries, the line says
+*Reserved, waiting for approval* until someone decides.
+
+A line with too little in stock is still confirmed: what is there is reserved,
+and the rest waits. When goods arrive for it, Start says so, and **Reserve what
+is there now** on the order takes them. An order of services only, or of goods
+none of which are in stock, is confirmed without a delivery: there is nothing
+to reserve yet.
+
+![Order ZK/2026/D001 for Rose Café, late and partly paid, with a button that reserves the goods that have arrived: 20 packs of almonds and 10 baking powders, five of each shipped, each line with its base price, its total and the buttons that find a source for the rest or order it from a supplier; below them $107.00 shipped, a $100.00 advance, $7.00 owed, and the shipped delivery OUT/2026/003](images/sales-order.webp)
+
+### 16.4 Promising what is short
+
+While you write an order, a line that asks for more than is free says how much
+is short and offers what to do: sell only what is there, let the rest wait for
+stock, or take it from a batch planned in Production or from an open purchase
+order. When nothing is on its way and you make the product yourself, **Plan a
+run** plans a batch for the **Day of the run** you give. The choice takes
+effect when the order is confirmed.
+
+On a confirmed order the same is done from the line:
+
+- *Find a source for …*, with the missing quantity, opens a sheet. Under
+  **Where it comes from** pick a planned batch or a purchase order, each with
+  its date and what is still free on it, or **Plan a new run**. Then press
+  **Promise**.
+- *Order … from a supplier* drafts a purchase order for the missing quantity.
+  It shows with **Purchase Orders** on, for people who may write purchase
+  orders.
+
+When the promised goods arrive, they are reserved for the order without you.
+Several orders waiting for the same goods get them in this order: urgent ones,
+then the earliest delivery date, then the oldest order. If the source moves to
+another day, brings less or is cancelled, the order and Start say so.
+**Withdraw promise** lets a source go so that you can find another; **Dismiss**
+clears the note about one that was cancelled or brought too little.
+
+### 16.5 Shipping, in parts if need be
+
+- **From the order.** **Hand over the order** — **Hand over for pickup** when
+  the customer collects — ships everything that is there for the order in one
+  press and takes it off the shelf. What is missing stays on the order as still
+  to go, and the order reads **Partly shipped**, or **Partly picked up** when
+  the customer collects. Press it again when the rest is there. Once everything
+  has left, it reads **Shipped**, or **Picked up**.
+- **From the warehouse.** The delivery is an ordinary warehouse document,
+  listed on the order under **Delivery documents**. Open it to pick, pack and
+  ship it as chapter 10 describes. Picking less than the document asks for
+  leaves the rest to go here too.
+
+If the rest will never go, **Close the order** lets it go and keeps what was
+shipped. **Cancel the order** releases what is reserved; what has shipped stays
+shipped. Either can carry a reason.
+
+Each shipment also leaves a record under **Invoice** on the order. Inventari
+does not issue invoices: **Copy invoice data**, **Download CSV** or **Download
+JSON** hands the record to your invoicing program, and **Enter invoice number**
+keeps the number that program gave it.
+
+### 16.6 Payments and what is owed
+
+**Record a payment** on the order asks for the **Amount**, the day it was
+**Paid on**, the **Method** and a **Note**; **Save payment** keeps it. The
+**Payments** card then shows:
+
+- **Shipped value** — what has left, with tax;
+- **Paid** — the payments added up;
+- **Owed now** — the shipped value less what was paid. Money taken before the
+  goods leave is an advance: it lowers what will be owed and is never shown as
+  too much;
+- **Due on** — the day it has to be paid by, counted from the shipment;
+- **Balance to return** — what the customer paid too much. It shows on an
+  order you closed or cancelled, and on one with goods returned once everything
+  ordered has shipped.
+
+To give money back, record a payment with a negative amount.
+
+### 16.7 A return from the customer
+
+1. On the order, press **Record a return**. It is there once something has
+   shipped.
+2. Type how much of each product comes back. It cannot be more than was
+   shipped.
+3. Choose the **Reason for the return**; **Other** needs a **Note**.
+4. Press **Record the return**.
+
+The return is now listed under **Delivery documents** as **Return expected**,
+with one document for each shipment the goods left on: goods that went out in
+parts can give several. Open each of them and receive its goods when they are
+really back, as any receipt (chapter 10). Each then reads **Returned**: its
+goods are in stock, the order shows that much less shipped and the customer
+owes less. Money already paid is given back as a negative payment (16.6).
+
+### 16.8 A customer's terms and standing orders
+
+A partner's page has a **Sales** tab with their orders, what they owe, **New
+order** and **Order as last time**. **Edit** beside **Terms** sets what every
+new order for them starts from: their price list, **Days to pay**, the
+**Delivery address**, and **Minimum shelf life left, %** if they only take
+goods with enough time ahead.
+
+A customer who takes the same goods again and again gets a standing order.
+Every product on it needs a price for this customer first (16.9), or it cannot
+be saved. You do not type a product's price there, only that of a service or
+fee.
+
+1. On the **Sales** tab, press **New standing order**.
+2. Set how often under **Every** — a number of days or weeks — and the first
+   day under **Next order on**. **Ends on (optional)** stops it.
+3. Add the lines and save.
+
+On each due day Inventari writes the order at that day's prices and confirms
+it. Tick **Write standing orders as offers** in the terms to have it wait as an
+offer for you to confirm. An order that could not be written or confirmed shows
+on Start. If several due days were missed, only the latest one is written. The
+days to come count as demand when you plan production.
+
+If the partner sells your goods from their own shelf, **Goods at the partner**
+on the same tab settles them: type what is left and press **Settle what sold**.
+It writes the order and its delivery at the partner's prices.
+
+### 16.9 Prices and price lists
+
+**Sales → Prices**. Under **Show**, pick whose prices the table lists:
+
+- **Base prices** — what everyone pays unless something else is agreed. Type
+  the price in the row; it is saved when you leave the field, and emptying the
+  field removes it.
+- **A customer's prices** — pick the customer and type a price in a row to
+  agree one for them alone. **Where from** says where each price comes from;
+  emptying the field returns the customer to their list or the base price.
+- **A price list** — the prices one list gives, to look at or **Print**.
+
+To make a list, unfold **Price lists**:
+
+1. Give it a **Name** and, if the whole list follows the base price, a
+   percentage under **Percent over base (−10 for 10% off)**. Press **Add a
+   list**.
+2. For a product with a price of its own on the list, choose the product, type
+   the **Price before tax** and press **Add price**. Fill in **From quantity**
+   to make the price apply from that quantity up.
+3. Put customers on the list in their terms (16.8).
+
+People who may see costs also see each product's **Cost** and **Profit (% of
+price)**. **Goods ship from** on the same screen sets where goods are taken
+from when an order is confirmed.
+
+![The Prices screen showing the price list Cafés and delis: almonds at $11.50, baking powder at $8.19, bananas at $22.08 and broccoli at $4.97, each marked as coming from the list, with its cost and the profit as a percent of the price — 57.8% on almonds, −3.4% on broccoli — and above the table the folded price lists and the location orders ship from](images/sales-prices.webp)
+
+### 16.10 Orders that arrive as a message or a sheet
+
+**From a message.** With an AI connection chosen for it in **Settings → AI
+connections** (chapter 14), press **From a message** on Start or on a new
+order. Paste the text under **E-mail or text message** and press **Read the
+message**, or take a picture of a handwritten list with **Photograph or choose
+a list**. Inventari drafts the lines and shows beside each what the message
+said. A line marked **Not matched to a product** or **No quantity** has to be
+completed or removed. Nothing is saved until you check the draft and save the
+order yourself.
+
+**From a sheet.** **Sales → Import** takes a CSV or a spreadsheet with one row
+per line. Say which column is which; rows with the same customer and customer's
+order number become one order. A row that cannot be read is refused with its
+reason, along with the rest of its order. The orders made wait under **To
+confirm**; open each and press **Confirm**.
+
+### 16.11 Confirming an order the customer sent
+
+An order sent through an Order link (chapter 17) waits on Start under **To
+confirm**. It holds no goods yet, and nobody picking sees it. Open it with
+**Check and confirm**:
+
+1. Compare **Customer asked** with **Availability**. Type another quantity
+   under **You confirm** if you will send less or more.
+2. For a line that is short, answer **What about the rest?**. Where some of it
+   is there, choose *Only …* to sell just that, or *… waits for stock*. Where
+   none is there, choose **Waits for stock** or **Remove line**. An order keeps
+   at least one line: if you will send nothing, refuse it.
+3. Check the **Delivery date**; the day the customer asked for stands beside
+   it. **Add delivery** adds a delivery charge.
+4. Press **Confirm and reserve**. The goods that are in stock are held, and
+   the customer sees what you changed beside what they asked for.
+
+To say no, press **Refuse**. **Quick reason** fills in a common answer, which
+you can rewrite under **Reason for the customer**; then press **Refuse and tell
+the customer**.
+
+The customer learns of either by e-mail and on their page. When no e-mail can
+reach them, the order says so: call or text them.
+
+![Order ZK/2026/D003 as Corner Deli sent it through their link, marked To confirm, with the Refuse and Confirm and reserve buttons and a note that no e-mail can reach this customer: 8 packs of almonds and 2 kg of bananas, each with what the customer asked for, the quantity to confirm and how much is available, wanted on December 26, $148.00 in all, with nothing reserved yet](images/sales-incoming-order.webp)
+
+### 16.12 The sales and margin report
+
+**Sales → Sales & margin** is for people whose role may **See cost and
+margin**. Pick a month or **Last 12 months** under **Period**. It counts what
+was shipped in that time, before tax:
+
+- **Sales before tax**, with how much of it was services;
+- **Cost of goods sold**, at what the delivered goods cost you;
+- **Margin**, in money and in percent. Goods whose cost is not known, and
+  services, are left out of it, and the report says how much that was;
+- **Owed now**, by all customers today.
+
+**By product** lists each product's quantity, sales, cost and margin in
+percent. **By customer** lists each customer's number of orders, sales and
+margin in percent. A return lowers the month the goods came back in.
+**Download CSV** takes the figures out line by line.
+
+![Sales and margin for December 2026: $107.00 of sales before tax, $44.40 of cost, a margin of $62.60 or 58.5% and $7.00 owed by one customer; by product, almonds with a margin of 65.8% and baking powder with 48.3%, and by customer, Rose Café](images/sales-report.webp)
+
+---
+
+## 17. Order link
+
+**Order link** gives a customer a private page where they order from you
+without an account, at their own prices. Every order waits until you confirm
+it. The module needs **Sales**, and your installation has to be reachable from
+the internet for a customer to open the page: **Order link → Settings** shows
+under **Address in links** which address the links carry.
+
+### 17.1 Giving a customer their link
+
+The page offers every product that has a selling price for the customer, so set
+prices first (16.9).
+
+1. Open the customer under **Partners** and choose the **Order link** tab.
+2. Press **Issue and copy** and paste the link into a message to them, or
+   **Issue and send** to mail it. Mailing needs the customer's e-mail address
+   and an e-mail server; without them the tab says what is missing.
+
+**Order link → Links → Issue a link** issues one too, for a customer you pick
+there. That list shows every customer's link with its state, when it was last
+used and whether an order is waiting; **Open** leads to the customer's tab.
+
+Each customer has one link, and it is the only key to their page: whoever holds
+it sees their prices and orders and can order in their name.
+
+### 17.2 Sending it again, replacing it, switching it off
+
+On the customer's **Order link** tab:
+
+- **Copy link** or **Send link** gives the same link again, when the customer
+  has lost it.
+- **New link** replaces it, when it reached the wrong person. The old link
+  stops working at once and the new one is copied for you to pass on.
+- **Switch off** stops the link, and the customer can no longer order. **Issue
+  a new link** lets them back in.
+
+The tab also says when the link was **Issued**, **Last opened** and **Last
+used**, whom it was **Sent to**, and under **Link history** what happened to it
+before. **Orders from the link** lists what came through it.
+
+### 17.3 What the customer sees
+
+The page opens in any browser, on a phone or a computer. On it the customer
+can:
+
+- **Order.** **Offer** lists the products with their price, what a larger
+  quantity costs and whether they are available. The customer types quantities,
+  chooses a **Wanted day**, may add **Your order number** and **Notes**, and
+  presses **Send order**. The page answers with the order's number.
+- **Repeat an order** with **Same as last time**, which fills in the products
+  still on offer, at today's prices.
+- **Follow it** under **Your orders**: whether it waits, was confirmed, sent
+  out or refused, what you changed when you confirmed, and what is left to pay.
+  The page takes no payments.
+- **Change their mind** while the order waits for you. **Change order** puts it
+  back into the form, and nothing changes until they press **Send the changed
+  order**, which sends it under a new number in place of the waiting one.
+  **Withdraw order**, then **Yes, withdraw**, takes it back.
+
+A customer who opens the link you replaced last can press **Send the current
+link**: the new one goes to the e-mail address you keep for them, and nowhere
+else. The button is there for 30 days after the replacement, while the new link
+works, and only if the installation can e-mail that customer; it sends once a
+day. An older or switched-off link tells them to contact you.
+
+![Village Shop's order page on a phone, from Larkspur Trading Co.: baking powder at $8.90, bananas at $24.00 a kilogram, broccoli and almonds, all available now, with 4 baking powders and 6 packs of almonds typed in and the value of each](images/order-link-page.webp)
+
+### 17.4 When an order arrives
+
+People who may save sales orders get a notification, and the order appears in
+Sales under **To confirm**. To have a mail sent as well, add an address under
+**E-mail to** in **Order link → Settings** and press **Save**.
+
+Nothing is reserved until you answer. Check the order in Sales, then confirm or
+refuse it as section 16.11 describes. The customer's page shows your answer.
+
+### 17.5 Which days may be asked for
+
+**Order link → Settings → Earliest day** decides which days the page offers:
+
+- **Days to prepare** — how many calendar days after the order the goods can go
+  at the earliest. With 1, an order sent on Monday can be for Tuesday.
+- **Cutoff hour** — an order sent after it counts as the next day's.
+- **Delivery days** — the days of the week you deliver on. If the earliest day
+  is not one of them, the next one that is counts.
+
+The hours are those of your organization's time zone, and the screen says what
+the earliest day is right now under the saved settings.
+
+From the earliest day on, the list under **Wanted day** offers at most 60
+delivery days, and none more than 365 days after the earliest one.
+
+The same settings hold what the customer sees. Under **Availability** the page
+says only whether a product is in stock, or shows the exact free quantity.
+**Phone on the page** and **E-mail on the page** tell customers how to reach
+you.
+
+No change on this screen takes effect until you press **Save** in the bar that
+appears at the bottom once you have changed something.
+
+---
+
+## 18. Key ideas
 
 - **Product and record.** A *product* is a thing you keep — "Earl Grey Tea,
   Orchard & Oak". A *record* is a quantity of it in one location, with its own

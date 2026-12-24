@@ -410,7 +410,7 @@ describe("RecipesPage", () => {
     const flexRow = contentCol.parentElement!;
     expect(flexRow).toContainElement(sidebar);
     expect(flexRow).not.toContainElement(chips);
-    expect(chips.parentElement).toBe(flexRow.parentElement);
+    expect(chips.parentElement!.parentElement).toBe(flexRow.parentElement);
   });
 
   it("offers rename and delete for the selected collection on the phone chips", async () => {

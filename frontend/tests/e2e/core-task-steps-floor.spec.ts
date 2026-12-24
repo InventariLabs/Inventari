@@ -5,7 +5,7 @@ import {
   openPickerField,
   type StepEnv,
 } from "./helpers/core-task";
-import { arrivedField } from "./helpers/receive-screen";
+import { arrivedField, startCounting } from "./helpers/receive-screen";
 import type { StepCounter } from "./helpers/step-counts";
 import { showMoreUntilVisible } from "./helpers/todo-list";
 
@@ -124,6 +124,7 @@ async function documentsOf(
 defineStepTask({
   task: "receive-delivery",
   title: "receive a delivery from a supplier, with no order waiting",
+  measureDialogs: false,
   start: "/warehouse/todo",
   seed: async (env) => {
     const where = await seedShelf(env, "Receive");
@@ -139,6 +140,18 @@ defineStepTask({
     await pickFromField(page, steps, "From", seed.supplierName);
     await pickFromField(page, steps, "To location", seed.shelfName);
 
+    // The phone keeps the search behind its bar, beside "Scan".
+    if (viewport === "phone") {
+      await page.getByRole("button", { name: "Enter a name" }).click();
+      // The sheet slides up with the search in it. A person types once it has
+      // arrived: a result list opened on the way is placed against a field
+      // that is still moving.
+      await page
+        .getByRole("dialog")
+        .evaluate((sheet) =>
+          Promise.all(sheet.getAnimations().map((a) => a.finished)),
+        );
+    }
     await page
       .getByRole("combobox", { name: "Scan or search a product" })
       .fill(seed.product);
@@ -163,9 +176,8 @@ defineStepTask({
     await page
       .getByRole("spinbutton", { name: `How many arrived: ${seed.product}` })
       .fill(String(seed.arrived));
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await page.getByRole("button", { name: "Finish", exact: true }).click();
+    await startCounting(page);
     await finishOnReceivingSession(page, seed.product, seed.arrived);
     await expect(
       page.getByRole("button", { name: "Undo receipt" }).first(),
@@ -256,9 +268,7 @@ defineStepTask({
     await expect(
       page.getByRole("combobox", { name: "From", exact: true }),
     ).toContainText(seed.supplierName, { timeout: 15000 });
-    await page
-      .getByRole("button", { name: "Receive one product at a time" })
-      .click();
+    await startCounting(page);
     await finishOnReceivingSession(page, seed.product, seed.ordered);
     await expect(
       page.getByRole("button", { name: "Undo receipt" }).first(),

@@ -2,6 +2,7 @@ import type { Locator } from "@playwright/test";
 import { test, expect, type APIRequestContext } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { isoDay } from "./helpers/date-picker";
+import { textLines } from "./helpers/text-lines";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
@@ -280,6 +281,26 @@ for (const viewport of VIEWPORTS) {
         card,
         viewport.width,
       );
+    });
+
+    test("a batch's ingredient names what is missing on one line", async ({
+      page,
+      authenticatedPage,
+    }) => {
+      await page.goto(`/maker/production/${draftIds[1]}`);
+      const row = page
+        .getByTestId("maker-ingredient-row")
+        .filter({ hasText: plan.ingredient.name });
+      const note = row.getByTestId("maker-planned-short");
+      await expect(note).toHaveText("short 2 pcs.", { timeout: 15000 });
+
+      // It has the card's width, not the quantity column's.
+      const [noteBox, rowBox] = await Promise.all([
+        note.boundingBox(),
+        row.boundingBox(),
+      ]);
+      expect(noteBox!.width).toBeGreaterThan(rowBox!.width * 0.8);
+      expect(await textLines(note)).toBe(1);
     });
 
     test("the plan's ingredient table names what is missing", async ({

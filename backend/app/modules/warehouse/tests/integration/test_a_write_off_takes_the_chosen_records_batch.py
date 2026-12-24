@@ -16,17 +16,21 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
 from app.models.item import Item
+from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
+from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.tests.integration._documents import (
     complete_document,
     confirm_document,
     create_document,
 )
+from app.modules.warehouse.tests.integration._records import hold, sow
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
@@ -807,6 +811,60 @@ def test_a_summed_undated_row_draws_across_the_undated_stock_it_sums(
         (Decimal(str(line['done_quantity'])) for line in completed['lines']),
         Decimal('0'),
     ) == Decimal('12')
+
+
+def test_a_summed_row_states_all_the_undated_stock_a_write_off_takes(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_org: Organization,
+    doc_template: ProductTemplate,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    """A hold on dated stock shrinks what the row offers, not what it draws."""
+    lot = StockLot(
+        organization_id=doc_org.id,
+        product_template_id=doc_template.id,
+        name='V-DATED',
+        expiry_date=_today() + timedelta(days=60),
+    )
+    db_session.add(lot)
+    db_session.flush()
+    shelf = doc_target_location.id
+    dated = sow(
+        db_session,
+        async_engine_fixture,
+        doc_org,
+        doc_template,
+        shelf,
+        10,
+        lot_id=lot.id,
+        expiry_date=lot.expiry_date,
+        backdate_days=1,
+    )
+    loose = sow(db_session, async_engine_fixture, doc_org, doc_template, shelf, 16)
+    dated_id, loose_id = dated.id, loose.id
+    hold(db_session, async_engine_fixture, doc_template, shelf, '8')
+
+    row = _summed_row(client, doc_auth_headers, doc_target_location, doc_template)
+
+    assert Decimal(str(row['available_quantity'])) == Decimal('8')
+    assert Decimal(str(row['undated_quantity'])) == Decimal('16')
+    seed = db_session.get(Item, loose_id)
+    assert seed is not None
+    _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        seed,
+        quantity=12,
+        reason='DAMAGED',
+        merged=True,
+    )
+    db_session.expire_all()
+    assert _quantity(db_session, loose_id) == Decimal('4')
+    assert _quantity(db_session, dated_id) == Decimal('10')
 
 
 def test_a_summed_undated_row_marked_expired_still_skips_dated_stock(

@@ -94,6 +94,7 @@
       },
       "batch": "Charge {{lot}}",
       "noAlerts": "Keine Benachrichtigungen - Ihr Bestand sieht gut aus!",
+      "noOtherAlerts": "Keine weiteren Benachrichtigungen.",
       "noData": "Noch nichts zu prüfen — fügen Sie Artikel hinzu, dann folgen die Hinweise"
     },
     "forecast": {
@@ -142,7 +143,7 @@
   "health": {
     "title": "Lagerbestands-Check",
     "needsAttention": "Braucht Aufmerksamkeit",
-    "needsAttentionHint": "Abgelaufener oder bald ablaufender Bestand und der gesamte Bestand von Produkten, die knapp werden.",
+    "needsAttentionHint": "Abgelaufene oder bald ablaufende Positionen und alle Positionen von Produkten, die knapp werden. Die Übersicht des Inventars zeigt dieselbe Zahl.",
     "runningLow": "Wird knapp",
     "runningLowHint": "Produkte auf oder unter ihrem Schwellenwert. Ihr Bestand zählt auch unter „Braucht Aufmerksamkeit“.",
     "totalValue": "Geschätzter Wert",
@@ -173,21 +174,22 @@
   },
   "reconciliation": {
     "title": "Bestandsabgleich",
-    "subtitle_one": "Gerade eben geprüft: insgesamt {{count}}. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
-    "subtitle_other": "Gerade eben geprüft: insgesamt {{count}}. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
-    "tableCaption": "Die zwei Paarvergleiche und was sie ergeben haben",
+    "subtitle_one": "Zuletzt geprüft: {{when}} (insgesamt {{count}}). Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
+    "subtitle_other": "Zuletzt geprüft: {{when}} (insgesamt {{count}}). Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
+    "tableCaption": "Die zwei Vergleiche und was sie ergeben haben",
     "expectedGap": "Ein Unterschied, der gleich bleibt, ist normal; auffällig ist einer, der wächst.",
+    "totalUnits": "Die Gesamtabweichung addiert Stück, Kilogramm und andere Einheiten und zeigt deshalb nur die Veränderung.",
     "columns": {
       "pair": "Verglichen",
-      "count": "Abweichungen",
-      "total": "Abweichung, alle Einheiten addiert"
+      "count": "Ergebnis",
+      "total": "Gesamtabweichung"
     },
     "pairs": {
       "quantMove": {
         "name": "Regal vs. Bewegungsjournal",
-        "meaning": "Ob alle Zu- und Abgänge zusammen den Bestand ergeben.",
-        "count_one": "{{count}} Paar aus Produkt und Ort",
-        "count_other": "{{count}} Paare aus Produkt und Ort"
+        "meaning": "Ob für jedes Produkt an jedem Lagerort alle Zu- und Abgänge zusammen den Bestand ergeben.",
+        "count_one": "{{count}} Abweichung",
+        "count_other": "{{count}} Abweichungen"
       },
       "layerQuant": {
         "name": "Kostenhistorie vs. Regal",
@@ -196,7 +198,7 @@
         "count_other": "{{count}} Produkte"
       }
     },
-    "previousLine": "Vorherige Messung ({{when}}): {{howMany}} · Abweichung {{howMuch}}",
+    "previousLine": "Vorherige Messung ({{when}}): {{howMany}} · Gesamtabweichung {{howMuch}}",
     "grown": "gestiegen",
     "shrunk": "gesunken",
     "standing": "stabil",

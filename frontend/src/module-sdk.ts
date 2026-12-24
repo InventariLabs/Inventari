@@ -244,6 +244,19 @@ export { SelectionToolbar } from "@/components/ui/SelectionToolbar";
 export { useFocusTrap } from "@/hooks/useFocusTrap";
 export { registerOverlaySheet } from "@/components/ui/overlayStack";
 export { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
+// Whether an opened `ScanCameraPanel` covers the page, for a screen that says
+// what a code came to in one place: over the camera, or beside the panel.
+export { useCameraFillsScreen } from "@/hooks/useCameraTurn";
+// The parts of the full-screen scanner, for a page that is itself the camera.
+export {
+  ManualCodeEntry,
+  TypeCodeFromCamera,
+} from "@/components/ui/ScanCodeEntry";
+export {
+  ScanCameraError,
+  ScanTopControls,
+  ScanViewfinder,
+} from "@/components/ui/ScanViewfinder";
 export {
   isCartonCodeRefusal,
   scanLookupError,
@@ -295,6 +308,8 @@ export { useFilteredList } from "@/hooks/useFilteredList";
 export { Table, Th } from "@/components/ui/Table";
 export type { SortOrder } from "@/components/ui/Table";
 export { TableOrCards } from "@/components/ui/TableOrCards";
+// The search and filters above such a list, in the one look every list has.
+export { ListControlBar } from "@/components/ui/ListControlBar";
 
 // What an import created beside its records, listed by name on the result.
 export { ImportFoundedList } from "@/components/import/ImportFoundedList";

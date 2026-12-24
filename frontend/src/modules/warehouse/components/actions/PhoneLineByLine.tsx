@@ -1,14 +1,24 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { Camera, Minus, Plus, ScanLine, Trash2 } from "lucide-react";
+import { Minus, Plus, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
+import { useCameraFillsScreen } from "@/module-sdk";
 import { useUomPrecision } from "@/hooks/useUomPrecision";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
+import { cn } from "@/lib/utils";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import {
@@ -17,7 +27,11 @@ import {
   type LineFieldErrors,
   type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
-import { onHandOf, OnHandNote } from "@/modules/shared/components/OnHandNote";
+import {
+  onHandDrawn,
+  onHandOf,
+  OnHandNote,
+} from "@/modules/shared/components/OnHandNote";
 import { useDocumentScanner } from "@/modules/warehouse/hooks/useDocumentScanner";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
 import { LineQuantityStepper } from "@/modules/warehouse/components/LineQuantityStepper";
@@ -29,7 +43,14 @@ interface Candidate {
   found?: ProductSearchResult;
 }
 
+/** What the screen's bottom bar asks of the entry above it. */
+export interface LineEntryHandle {
+  scan: () => void;
+  typeName: () => void;
+}
+
 interface PhoneLineByLineProps {
+  entry?: Ref<LineEntryHandle>;
   /** The lines entered so far — the blank starting row is not one. */
   lines: ReceiptDraftLine[];
   /** Drawn under a line; return null for a line with nothing to add. */
@@ -39,6 +60,8 @@ interface PhoneLineByLineProps {
   partnerId?: string | null;
   /** The search may fold identical records into one row per shelf. */
   merge: boolean;
+  /** The goods are written off: see onHandDrawn. */
+  writeOff: boolean;
   /** A record picked from the search starts at all it holds (a move). */
   wholeRecord: boolean;
   lineErrors: LineFieldErrors;
@@ -52,6 +75,8 @@ interface PhoneLineByLineProps {
 function candidateFrom(
   result: ProductSearchResult,
   wholeRecord: boolean,
+  /** Set where the line pulls across records. */
+  pulls?: { writeOff: boolean },
 ): Candidate {
   const available =
     result.available_quantity != null
@@ -70,7 +95,9 @@ function candidateFrom(
       image_url: result.image_url ?? undefined,
       quantity: wholeRecord && available ? available : 1,
       uom_id: result.uom_id ?? null,
-      onHand: onHandOf(result),
+      onHand: pulls
+        ? onHandDrawn(result, { named: true, ...pulls })
+        : onHandOf(result),
       batch_number: result.batch_number ?? "",
       serial_number: result.serial_number ?? undefined,
       expiry_date: result.expiry_date ?? "",
@@ -97,14 +124,20 @@ function withPieceRead(
 /** The card of the product in hand: how many, with buttons a thumb can hit. */
 function CandidateCard({
   candidate,
+  oneRecord,
   onChange,
   onConfirm,
   onCancel,
+  inCamera = false,
 }: {
   candidate: Candidate;
+  /** The line draws on the picked record alone, not on all the place holds. */
+  oneRecord: boolean;
   onChange: (quantity: number) => void;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Over the open camera, whose sheet is the card's own surface. */
+  inCamera?: boolean;
 }) {
   const { t } = useTranslation(["warehouse", "common"]);
   const { line } = candidate;
@@ -125,31 +158,48 @@ function CandidateCard({
     );
 
   return (
-    <Card role="region" aria-labelledby={headingId} className="space-y-4 p-4">
+    <Card
+      role="region"
+      aria-labelledby={headingId}
+      className={cn(
+        "space-y-4 p-4",
+        inCamera && "border-0 bg-transparent p-0 shadow-none",
+      )}
+    >
       <div className="space-y-0.5">
         <h3 id={headingId} className="text-base font-semibold text-on">
           {line.name}
         </h3>
-        {candidate.found?.location_name && (
-          <p className="text-sm text-on-secondary">
-            {t("action.phone.standsWithQuantity", {
-              location: candidate.found.location_name,
-              quantity: formatQuantityLocalized(
-                t,
-                candidate.found.available_quantity ?? 0,
-                candidate.found.uom_symbol,
-              ),
-            })}
-          </p>
-        )}
+        {!oneRecord &&
+          !line.onHand?.number &&
+          !line.onHand?.part &&
+          candidate.found?.location_name && (
+            <p className="text-sm text-on-secondary">
+              {t("action.phone.standsWithQuantity", {
+                location: candidate.found.location_name,
+                quantity: formatQuantityLocalized(
+                  t,
+                  line.onHand?.quantity ?? 0,
+                  candidate.found.uom_symbol,
+                ),
+              })}
+            </p>
+          )}
         {batch && <p className="text-sm text-on-secondary">{batch}</p>}
-        {/* A scanned product has no search row above to say what it holds. */}
+        {/* The sentence above says what the place holds. A scanned product has
+            no search row to say it; one record, one batch or one part of the
+            shelf is not all of it. */}
         {line.onHand &&
-          (!candidate.found || quantity > line.onHand.quantity) && (
+          (oneRecord ||
+            line.onHand.number ||
+            line.onHand.part ||
+            !candidate.found ||
+            quantity > line.onHand.quantity) && (
             <OnHandNote
               onHand={line.onHand}
               quantity={quantity}
               uomId={line.uom_id}
+              oneRecord={oneRecord}
             />
           )}
       </div>
@@ -204,13 +254,16 @@ function CandidateCard({
  * Goods entered one product at a time, the way a person on the floor works:
  * scan the code (or type a name and tap the product), set how many with big
  * buttons, add, and the field is ready for the next one. What is already on
- * the list stays below, each with a way to take it off again.
+ * the list stays below, each with a way to take it off again. The camera opens
+ * from the screen's pinned bar, through `entry`.
  */
 export function PhoneLineByLine({
+  entry,
   lines,
   stockLocationId,
   partnerId,
   merge,
+  writeOff,
   wholeRecord,
   lineErrors,
   renderLineExtra,
@@ -246,7 +299,7 @@ export function PhoneLineByLine({
       setCandidate((current) => withPieceRead(current, line));
     },
     onOpenQuickAdd: () => toast.warning(t("action.phone.notInStock")),
-    stock: { locationId: stockLocationId, merge },
+    stock: { locationId: stockLocationId, merge, writeOff },
     announceAdded: false,
     onLocationScanned,
   });
@@ -274,7 +327,9 @@ export function PhoneLineByLine({
   }, [results]);
 
   const choose = (result: ProductSearchResult) => {
-    setCandidate(candidateFrom(result, wholeRecord));
+    setCandidate(
+      candidateFrom(result, wholeRecord, merge ? { writeOff } : undefined),
+    );
     setQuery("");
     clearSearch();
   };
@@ -291,22 +346,70 @@ export function PhoneLineByLine({
     setCandidate(null);
   };
 
+  // A scanned product is confirmed over the camera, which goes on to the next.
+  const inCamera = useCameraFillsScreen() && scanner.scanOpen;
+  // Leaving the camera shows what it read, wherever the form was scrolled to.
+  const listRef = useRef<HTMLDivElement>(null);
+  const cameToRead = useRef(false);
+  useEffect(() => {
+    if (!inCamera && cameToRead.current) {
+      if (candidateRef.current)
+        candidateRef.current.scrollIntoView?.({ block: "nearest" });
+      else listRef.current?.scrollIntoView?.({ block: "start" });
+    }
+    cameToRead.current = inCamera;
+  }, [inCamera]);
+
+  const fieldRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(entry, () => ({
+    scan: () => {
+      scanner.setScanOpen(true);
+      scanner.restartCamera();
+    },
+    typeName: () => {
+      // A product in hand stands where the field was: show it instead.
+      const target = candidateRef.current ?? fieldRef.current;
+      target?.scrollIntoView?.({ block: "center" });
+      fieldRef.current?.focus({ preventScroll: true });
+    },
+  }));
+  const card = candidate && (
+    <CandidateCard
+      candidate={candidate}
+      oneRecord={!merge}
+      onChange={(quantity) =>
+        setCandidate({
+          ...candidate,
+          line: { ...candidate.line, quantity },
+        })
+      }
+      onConfirm={confirm}
+      onCancel={() => setCandidate(null)}
+      inCamera={inCamera}
+    />
+  );
+
   return (
     <div className="space-y-3">
-      {candidate ? (
-        <div ref={candidateRef}>
-          <CandidateCard
-            candidate={candidate}
-            onChange={(quantity) =>
-              setCandidate({
-                ...candidate,
-                line: { ...candidate.line, quantity },
-              })
-            }
-            onConfirm={confirm}
-            onCancel={() => setCandidate(null)}
-          />
-        </div>
+      <ScanCameraPanel
+        // From `md` up the panel is a part of the search card's step.
+        open={scanner.scanOpen && (inCamera || !candidate)}
+        scannerError={scanner.scannerError}
+        isCameraActive={scanner.isCameraActive}
+        isTorchOn={scanner.isTorchOn}
+        onRetry={scanner.restartCamera}
+        onToggleTorch={scanner.toggleTorch}
+        onClose={() => scanner.setScanOpen(false)}
+        onManualCode={scanner.handleCodeScanned}
+        status={
+          lines.length > 0 &&
+          t("action.phone.listTitle", { count: lines.length })
+        }
+      >
+        {card}
+      </ScanCameraPanel>
+      {card && !inCamera ? (
+        <div ref={candidateRef}>{card}</div>
       ) : (
         <Card className="space-y-3 p-4">
           <form
@@ -320,6 +423,7 @@ export function PhoneLineByLine({
             }}
           >
             <Input
+              ref={fieldRef}
               label={t("action.phone.scanOrSearch")}
               value={query}
               onChange={(event) => {
@@ -331,30 +435,6 @@ export function PhoneLineByLine({
               disabled={scanner.scanLoading}
             />
           </form>
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full"
-            leftIcon={<Camera size={16} />}
-            aria-pressed={scanner.scanOpen}
-            onClick={() => {
-              const next = !scanner.scanOpen;
-              scanner.setScanOpen(next);
-              if (next) scanner.restartCamera();
-            }}
-          >
-            {scanner.scanOpen ? t("scan.close") : t("scan.open")}
-          </Button>
-          <ScanCameraPanel
-            open={scanner.scanOpen}
-            pinned
-            scannerError={scanner.scannerError}
-            isCameraActive={scanner.isCameraActive}
-            isTorchOn={scanner.isTorchOn}
-            onRetry={scanner.restartCamera}
-            onToggleTorch={scanner.toggleTorch}
-            onClose={() => scanner.setScanOpen(false)}
-          />
           {query.trim() && !isLoading && results.length === 0 && (
             <p className="text-sm text-on-secondary">
               {t(reserved ? "picker.allReserved" : "picker.noResults")}
@@ -403,7 +483,7 @@ export function PhoneLineByLine({
       )}
 
       {lines.length > 0 && (
-        <Card className="p-0">
+        <Card ref={listRef} className="scroll-mt-20 p-0">
           <h3 className="border-b border-border px-4 py-3 text-sm font-semibold text-on">
             {t("action.phone.listTitle", { count: lines.length })}
           </h3>
@@ -445,6 +525,7 @@ export function PhoneLineByLine({
                       onHand={line.onHand}
                       quantity={Number(line.quantity)}
                       uomId={line.uom_id}
+                      oneRecord={!merge}
                     />
                     <div
                       onFocus={() => setTypingLine(line._key)}

@@ -460,6 +460,19 @@ async def test_many_draws_asked_at_once_find_what_each_plan_finds(
             '1',
         ),
         (DrawQuestionDTO(product_template_id=uuid4(), storage_location_id=a), '0'),
+        # Both records of cream carry a date; no record of milk carries one.
+        (
+            DrawQuestionDTO(
+                product_template_id=cream.id, storage_location_id=a, undated=True
+            ),
+            '0',
+        ),
+        (
+            DrawQuestionDTO(
+                product_template_id=milk, storage_location_id=a, undated=True
+            ),
+            '9',
+        ),
     ]
 
     together = await free_for_draws_async(db, dairy.org.id, [q for q, _ in asked])
@@ -476,6 +489,7 @@ async def test_many_draws_asked_at_once_find_what_each_plan_finds(
                 any_owner=q.any_owner,
                 among_shelves=q.among_shelves,
                 expires_from=q.expires_from,
+                undated=q.undated,
             )
         ).free
         for q, _ in asked

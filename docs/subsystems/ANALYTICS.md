@@ -35,8 +35,9 @@ shows the row, since its record count counts records.
 7. **Rotation Analysis**: Stock age (average and median days the stock on hand has been sitting — not inventory turnover), slow movers (over 30 and up to 90 days), dead stock (over 90 days). Ages run from `Item.added_date`, and the accompanying values read `Item.purchase_price` — the same attribution gap as By-Storage / By-Category.
 8. **Smart Alerts**: Automated warnings for records nobody has touched in 60 days
    (`FORGOTTEN_ITEM`), recurring products overdue for a purchase (`MISSING_STAPLE`) and stock
-   expiring within 7 days (`EXPIRING_SOON`, critical at 2 days or fewer). Expired stock and
-   stock below its reorder threshold raise no alert; the overview counts them.
+   expired (`EXPIRED`) or expiring within 7 days (`EXPIRING_SOON`), critical at 2 days or
+   fewer. Stock below its reorder threshold raises no alert; the overview counts it, and the
+   analytics tab names that count where there is no alert to show.
 9. **Expense Forecasting**: Predicts future spending from 90 days of receipts, at the rate of
    the three weeks up to the latest one; the historical average covers the whole window.
 10. **Purchase Patterns**: Identifies recurring products, seasonal products and bulk buying opportunities over the last 180 days.

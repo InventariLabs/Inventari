@@ -19,6 +19,8 @@
   "errorAdding": "Błąd podczas dodawania",
   "errorCamera": "Błąd kamery",
   "aimAtCode": "Wyceluj w kod kreskowy lub QR",
+  "pointCamera": "Nakieruj aparat na kod",
+  "scannerTitle": "Skaner",
   "closeCamera": "Zamknij podgląd z kamery",
   "dataFromHistory": "Dane automatycznie dopasowane z historii",
   "dataFromOFFShort": "Dane: OFF",
@@ -71,6 +73,7 @@
     "storage": "To jest miejsce: {{name}}",
     "document": "To jest dokument {{name}}",
     "description": "Ten ekran obsługuje inny rodzaj kodu.",
+    "formKept": "Formularz został bez zmian.",
     "action": "Otwórz"
   },
   "torchOn": "Włącz latarkę",

@@ -1,9 +1,16 @@
-import { useEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
+import {
+  PHONE_BAR_BUTTON,
+  PhoneBarRow,
+  PhoneScanButton,
+  TypeNameButton,
+} from "./PhoneBar";
+import type { LineEntryHandle } from "./PhoneLineByLine";
+import { StickyActionBar } from "./StickyActionBar";
 
 interface ActionFooterProps {
   /** Lines on the list. */
@@ -16,12 +23,18 @@ interface ActionFooterProps {
   /** The one verb of the screen: "Issue", "Move". */
   label: string;
   onPost: () => void;
+  /**
+   * A phone's way into the goods, held by the bar where the thumb is. Left out
+   * on a wider screen, whose line editor carries its own.
+   */
+  entry?: RefObject<LineEntryHandle>;
 }
 
 /**
  * The bottom of a one-screen action: how many lines once there are any, why
  * posting stopped, and the one button that posts. Pinned to the bottom, so on
- * a phone the button stays in reach under a long list.
+ * a phone the button stays in reach under a long list. There the camera
+ * shares the bar, and until a line is listed it stands where posting will.
  */
 export function ActionFooter({
   count,
@@ -30,70 +43,74 @@ export function ActionFooter({
   pending,
   label,
   onPost,
+  entry,
 }: ActionFooterProps) {
   const { t } = useTranslation("warehouse");
-  const footerRef = useRef<HTMLDivElement>(null);
 
-  // The bar floats over the page, so a field the browser scrolls into view
-  // would land beneath it unless the scroll padding knows its height. Publish
-  // the box plus the half-rem gap it keeps above the bar below it; the shell's
-  // scroll padding reads this on the root element. On a wide screen the same
-  // gap sits above the bottom edge.
-  useEffect(() => {
-    const footer = footerRef.current;
-    if (!footer || typeof ResizeObserver === "undefined") return;
-    const root = document.documentElement;
-    const publish = () => {
-      root.style.setProperty(
-        "--sticky-action-clearance",
-        `${Math.ceil(footer.getBoundingClientRect().height) + 8}px`,
-      );
-    };
-    publish();
-    const observer = new ResizeObserver(publish);
-    observer.observe(footer);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty("--sticky-action-clearance");
-    };
-  }, []);
+  const summary = (count > 0 || error) && (
+    <div className={cn("min-w-0 space-y-1", entry && "w-full px-2 pt-1")}>
+      {/* Nothing entered has no count: the desktop's opening blank row
+          stands above, and "0 lines" would read as a count of it. */}
+      {count > 0 && (
+        <p className="text-sm text-on-secondary">
+          {/* Lines, the word the posted answer uses for the same count
+              ("Issued 2 lines") and the receive footer beside it. */}
+          {t("receive.footerLines", { count })}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-on-danger">
+          {error}
+          {errorFix && (
+            <>
+              {" "}
+              <Link to={errorFix.to} className="font-medium underline">
+                {errorFix.label}
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  );
+
+  if (entry) {
+    return (
+      <StickyActionBar className="gap-2 p-2">
+        {summary}
+        <PhoneBarRow listed={count > 0}>
+          {count === 0 && (
+            <TypeNameButton
+              key="name"
+              variant="outline"
+              onClick={() => entry.current?.typeName()}
+            />
+          )}
+          <PhoneScanButton
+            // The same button in both bars: the camera gives the focus back.
+            key="scan"
+            variant={count > 0 ? "outline" : "default"}
+            onClick={() => entry.current?.scan()}
+          />
+          {count > 0 && (
+            <Button
+              key="post"
+              size="lg"
+              className={PHONE_BAR_BUTTON}
+              disabled={pending}
+              onClick={onPost}
+            >
+              {label}
+            </Button>
+          )}
+        </PhoneBarRow>
+      </StickyActionBar>
+    );
+  }
 
   return (
-    <Card
-      ref={footerRef}
-      // An empty list has nothing to post yet: pinning the bar on a phone
-      // would cover the search field a fresh form opens on.
-      className={cn(
-        "sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-3 p-4 shadow-lg md:bottom-2",
-        count === 0 && "max-md:static",
-      )}
-    >
-      {(count > 0 || error) && (
-        <div className="min-w-0 space-y-1">
-          {/* Nothing entered has no count: the desktop's opening blank row
-              stands above, and "0 lines" would read as a count of it. */}
-          {count > 0 && (
-            <p className="text-sm text-on-secondary">
-              {/* Lines, the word the posted answer uses for the same count
-                  ("Issued 2 lines") and the receive footer beside it. */}
-              {t("receive.footerLines", { count })}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="text-sm text-on-danger">
-              {error}
-              {errorFix && (
-                <>
-                  {" "}
-                  <Link to={errorFix.to} className="font-medium underline">
-                    {errorFix.label}
-                  </Link>
-                </>
-              )}
-            </p>
-          )}
-        </div>
-      )}
+    <StickyActionBar>
+      {summary}
       <Button
         className="w-full sm:ml-auto sm:w-auto"
         disabled={pending}
@@ -101,6 +118,6 @@ export function ActionFooter({
       >
         {label}
       </Button>
-    </Card>
+    </StickyActionBar>
   );
 }

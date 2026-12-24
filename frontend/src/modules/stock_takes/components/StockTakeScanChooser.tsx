@@ -36,6 +36,8 @@ export default function StockTakeScanChooser({
       open={rows.length > 0}
       onClose={onClose}
       maxWidth="md"
+      // The camera that read the code stays open under the question.
+      zIndex="modal-nested"
       aria-labelledby="stock-take-scan-chooser-title"
     >
       <SheetHeader onClose={onClose}>

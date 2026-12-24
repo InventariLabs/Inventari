@@ -656,7 +656,11 @@ export default function DocumentFormModal({
   } = useDocumentScanner({
     onAddOrIncrementLine: addOrIncrementLine,
     onOpenQuickAdd: quickAdd.openQuickAdd,
-    stock: { locationId: stockLocationId, merge: splitsAcrossRecords },
+    stock: {
+      locationId: stockLocationId,
+      merge: splitsAcrossRecords,
+      writeOff: docType === "SCRAP",
+    },
   });
 
   const save = () => {

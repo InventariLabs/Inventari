@@ -59,6 +59,12 @@ const EXPORTED: Record<string, string[]> = {
     "code d'étiquette",
   ],
   record_id: [
+    "identyfikator pozycji",
+    "positions-id",
+    "id de la posición",
+    "id da posição",
+    "id de position",
+    // What the column was headed before it was named after a position.
     "identyfikator rekordu",
     "datensatz-id",
     "id del registro",
@@ -130,7 +136,7 @@ const RULES: {
   // the app already has.
   {
     field: "record_id",
-    exact: ["record id", "record_id", "item id", "identyfikator rekordu"],
+    exact: ["position id", "record id", "record_id", "item id"],
   },
   { field: "label_code", exact: ["label code", "kod etykiety"] },
   {

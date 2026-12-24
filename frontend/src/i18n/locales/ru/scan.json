@@ -19,6 +19,8 @@
   "errorAdding": "Не удалось добавить товар",
   "errorCamera": "Ошибка камеры",
   "aimAtCode": "Наведите камеру на штрихкод или QR-код",
+  "pointCamera": "Наведите камеру на код",
+  "scannerTitle": "Сканер",
   "closeCamera": "Закрыть окно камеры",
   "dataFromHistory": "Данные автоматически подставлены из истории",
   "dataFromOFFShort": "Данные OFF",

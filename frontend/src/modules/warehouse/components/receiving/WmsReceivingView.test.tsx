@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { act, render, screen, waitFor, within } from "@/test/utils";
+import { findPhoneScanner, mockPhoneViewport } from "@/test/viewport";
 import { render as rtlRender } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -683,6 +684,48 @@ describe("WmsReceivingView", () => {
     });
     // The receipt is recorded exactly as the same code typed and confirmed.
     expect(await screen.findByText("Widget — 1/5 pcs.")).toBeInTheDocument();
+  });
+
+  it("fills the screen between a phone and a wide window too, with the line and its quantity on it", async () => {
+    // Wider than the one-product-at-a-time phone, narrower than a tablet.
+    mockPhoneViewport("(max-width: 767px)");
+    server.use(http.post(START_PATH, () => HttpResponse.json(buildSession())));
+    render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await screen.findByText("Widget — 5 pcs.");
+    await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+
+    const over = within(await findPhoneScanner());
+    expect(over.getByText("Widget — 5 pcs.")).toBeInTheDocument();
+    expect(over.getByLabelText("Quantity")).toBeInTheDocument();
+  });
+
+  it("says over the camera that a scan never reached the server, and why", async () => {
+    mockPhoneViewport("(max-width: 767px)");
+    const refuse = (answer: () => Response) =>
+      server.use(
+        http.post(
+          `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/scan`,
+          answer,
+        ),
+      );
+    server.use(http.post(START_PATH, () => HttpResponse.json(buildSession())));
+    refuse(() => HttpResponse.json({ detail: "slow down" }, { status: 429 }));
+    render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await screen.findByText("Widget — 5 pcs.");
+    await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+    const over = within(await findPhoneScanner());
+
+    await act(async () => cameraMock.onCodeScanned("999"));
+    const tooMany = (await over.findByRole("alert")).textContent;
+    expect(tooMany).toMatch(/too many/i);
+
+    // The connection drops: another reason, said in the same place.
+    refuse(() => HttpResponse.error());
+    await act(async () => cameraMock.onCodeScanned("998"));
+    await waitFor(() =>
+      expect(over.getByRole("alert")).not.toHaveTextContent(/too many/i),
+    );
+    expect(over.getByRole("alert")).not.toBeEmptyDOMElement();
   });
 
   it("says why the empty Scan cannot open a camera instead of doing nothing", async () => {
