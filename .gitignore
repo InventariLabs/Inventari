@@ -2,6 +2,8 @@
 .env
 .env.local
 .env.*.local
+# Where a local deploy goes (user, host, path): true of one machine only.
+.deploy.env
 
 # rclone credentials for the offsite backup profile (see DEPLOYMENT.md)
 rclone.conf
