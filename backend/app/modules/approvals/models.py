@@ -36,13 +36,10 @@ class ApprovalWorkflow(Base):
     )
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
     #: Whose submissions the workflow holds: ``{"everyone": true}``, or
-    #: ``{"everyone": false, "user_ids": [...], "role_ids": [...]}`` naming
-    #: people and roles (the ids ``core_api.roles.list_for_org_async`` lists).
-    #: Anybody else's document, order or checkout goes through without an
-    #: approval. A role is read when something is submitted, so moving a
-    #: person out of it frees their next submission; open requests stay.
-    #: Workflows saved before the choice existed held everyone, and the
-    #: column's default keeps them doing so.
+    #: ``{"everyone": false, "user_ids": [...], "role_ids": [...]}`` (role ids as
+    #: ``core_api.roles.list_for_org_async`` lists them). Anybody else goes
+    #: through without an approval. Roles are read at submission, so moving a
+    #: person out of one frees their next submission, not their open requests.
     requester_scope: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=text('\'{"everyone": true}\'::jsonb')
     )
@@ -52,10 +49,9 @@ class ApprovalWorkflow(Base):
     updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), onupdate=func.now()
     )
-    #: Set when a workflow with history is deleted. An archived workflow is
-    #: off the list and frozen: its requests still read their stages from it,
-    #: so nothing may rewrite them, and the next workflow for the same target
-    #: type is a new row beside it.
+    #: Set when a workflow with history is deleted. Its requests still read their
+    #: stages from it, so nothing may rewrite it; the next workflow for the same
+    #: target type is a new row beside it.
     archived_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -105,12 +101,9 @@ class ApprovalRequest(Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    #: When an approval is spent rather than merely granted. Some targets ask
-    #: for a decision that authorises one act -- an equipment checkout is the
-    #: case that made this necessary -- and the approval has to stop passing
-    #: the gate once that act has happened. A target whose approval is instead
-    #: a state of the record (a document moves to CONFIRMED) leaves this NULL
-    #: and the gate keeps answering as before.
+    #: Set when the approval is spent and stops passing the gate: the one act it
+    #: authorised has happened (an equipment checkout), or a changed document was
+    #: sent for a fresh sign-off. NULL while the approval is live.
     consumed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -124,10 +117,8 @@ class ApprovalRequest(Base):
     )
 
     workflow: Mapped['ApprovalWorkflow'] = relationship('ApprovalWorkflow')
-    #: Stage order, not the table's: a row's new version lands wherever the
-    #: page has room when a stage is decided, so the physical order is the
-    #: table's history. Every reader -- the enriched trace, the document
-    #: card, the queue -- needs the workflow's order without sorting.
+    #: Stage order, explicitly: the physical order changes when a stage is
+    #: decided, and every reader relies on this one without sorting.
     decisions: Mapped[list['ApprovalDecision']] = relationship(
         'ApprovalDecision',
         back_populates='request',

@@ -392,10 +392,7 @@ export interface paths {
         };
         /**
          * Get Document Approval
-         * @description The newest request about the document, enriched as the queue shows it.
-         *
-         *     Enriched, because the list read drops the workflow's stages and a
-         *     multi-stage workflow then rendered as "Single approval".
+         * @description The newest request about the document, or null when there is none.
          */
         get: operations["get_document_approval_api_v1_approvals_documents__doc_id__approval_get"];
         put?: never;
@@ -417,14 +414,9 @@ export interface paths {
          * Get Document Approval Requirement
          * @description Whether confirming this document would send it to the approval queue.
          *
-         *     The dialog behind the confirm button has to name the consequence before
-         *     the button is pressed. A draft is weighed here as the document it is about
-         *     to become: the sentence the reader is shown and the thing the confirmation
-         *     then does are one rule, asked twice.
-         *
-         *     The answer also says whether the stage the document would wait at has
-         *     anybody who could decide it for the person asking: the dialog must not
-         *     promise the queue for a request that no queue would ever show.
+         *     A draft is judged as the document it becomes once confirmed. The answer also
+         *     says whether every stage has somebody who could decide it, so a dialog does
+         *     not promise a queue nobody can act on.
          */
         get: operations["get_document_approval_requirement_api_v1_approvals_documents__doc_id__approval_requirement_get"];
         put?: never;
@@ -468,9 +460,7 @@ export interface paths {
          * Reject Document
          * @description Reject the document's request; the document goes back to a draft.
          *
-         *     So the requester can correct it and submit it again, and is told why. The
-         *     reason travels in the body: a query string is what proxies and access logs
-         *     keep, and this one is free text about a colleague's document.
+         *     The requester is told why, and can correct the document and submit it again.
          */
         post: operations["reject_document_api_v1_approvals_documents__doc_id__reject_post"];
         delete?: never;
@@ -490,13 +480,11 @@ export interface paths {
         put?: never;
         /**
          * Request Document Approval
-         * @description Ask for a sign-off on a document no rule demanded it for.
+         * @description Ask for approval of a document no rule requires it for.
          *
-         *     The document waits for the answer like one the rule held: a request that
-         *     left it CONFIRMED kept it out of the "Pending Approval" filter while the
-         *     queue asked about it. A workflow whose every stage is the requester's own
-         *     is decided the moment it is raised, and the document is not held for an
-         *     answer it already has.
+         *     The document waits in PENDING_APPROVAL until the request is decided. If every
+         *     stage names only the requester, the request is approved at once and the
+         *     document is not held.
          */
         post: operations["request_document_approval_api_v1_approvals_documents__doc_id__request_approval_post"];
         delete?: never;
@@ -623,11 +611,8 @@ export interface paths {
          * List People Who Can Decide
          * @description Which members of the organization could decide a stage they are named on.
          *
-         *     The picker that names approvers reads it, so a person who cannot see
-         *     approvals is marked before the save refuses a stage that names only such
-         *     people. It is the same test the save applies (``deciders_async``).
-         *     Declared above ``/workflows/{workflow_id}`` for the reason the
-         *     ``configured`` route is.
+         *     Saving a workflow refuses a stage that names only people outside this list,
+         *     unless ``allow_undecidable_stages`` is set.
          */
         get: operations["list_people_who_can_decide_api_v1_approvals_workflows_approvers_get"];
         put?: never;
@@ -647,18 +632,10 @@ export interface paths {
         };
         /**
          * Get Workflow Configured
-         * @description Whether a request for ``target_type`` would land anywhere.
+         * @description Whether an active workflow with stages exists for ``target_type``.
          *
-         *     Deliberately not gated on ``approvals:read``: the accounts that need
-         *     this answer are the ones composing a request, and a role may hold the
-         *     target module's write right without any read grant over approvals —
-         *     for those, the workflow list says nothing and the refusal behind the
-         *     button arrived only after the click. The answer is one bit about the
-         *     configuration, the same bit the request endpoint itself reveals by
-         *     accepting or refusing.
-         *
-         *     Declared above ``/workflows/{workflow_id}`` on purpose: below it,
-         *     ``configured`` is parsed as a workflow id and answered 422.
+         *     Needs no approvals permission, so whoever is composing a request can learn
+         *     this before sending it.
          */
         get: operations["get_workflow_configured_api_v1_approvals_workflows_configured_get"];
         put?: never;
@@ -682,10 +659,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Workflow Endpoint
-         * @description Delete a workflow, or archive it when it already carries history.
+         * @description Delete a workflow, or archive it when requests were raised under it.
          *
-         *     The response says which happened so the UI can be honest about it — the
-         *     approvals taken under a workflow outlive the workflow itself.
+         *     The response says which happened. The requests and their decisions are kept.
          */
         delete: operations["delete_workflow_endpoint_api_v1_approvals_workflows__workflow_id__delete"];
         options?: never;
@@ -705,8 +681,8 @@ export interface paths {
          * Get Workflow Waiting Endpoint
          * @description What switching this workflow off or deleting it would release.
          *
-         *     The dialogs read it before asking: how many documents, orders and
-         *     checkouts wait, and whether settings still demand an approval.
+         *     Counts the open requests per target type and names the settings that would
+         *     still demand an approval.
          */
         get: operations["get_workflow_waiting_endpoint_api_v1_approvals_workflows__workflow_id__waiting_get"];
         put?: never;
@@ -17348,11 +17324,6 @@ export interface components {
         /**
          * DocumentApprovalRequirement
          * @description Whether confirming this document would send it to the approval queue.
-         *
-         *     The answer to the one rule (``document_gate.document_needs_approval_async``),
-         *     published so a screen about to confirm the document can name the
-         *     consequence instead of recomputing the rule from a workflow list and a
-         *     profile.
          */
         DocumentApprovalRequirement: {
             /** Approval Required */
@@ -31658,13 +31629,11 @@ export interface components {
         };
         /**
          * RequesterScope
-         * @description Whose submissions a workflow holds.
+         * @description Whose submissions a workflow holds: everyone, or the people and roles named.
          *
-         *     ``everyone``, or the people and roles named — a role by the id the roles
-         *     list gives it, the built-in levels included. Anybody else's document,
-         *     order or checkout goes through without an approval. Choosing people and
-         *     naming nobody is refused rather than read as "nobody": a workflow that
-         *     holds nobody is a workflow switched off, and that is a different button.
+         *     Role ids are those of the roles list, built-in levels included. Anybody
+         *     else's submission goes through without an approval. ``everyone: false`` with
+         *     nobody named is refused; to hold nobody, switch the workflow off.
          */
         RequesterScope: {
             /** Everyone */
@@ -32717,9 +32686,7 @@ export interface components {
          * @description One stage of a workflow: its name and the people who decide it.
          *
          *     An empty ``approver_user_ids`` is an open stage, decided by anyone who
-         *     holds the approve grant. Stages saved before this shape also carry a
-         *     ``role`` — a free-form label that never decided anything — which the
-         *     schema now leaves out of what it reads and returns.
+         *     holds the approve grant.
          */
         StageDefinition: {
             /** Order */
@@ -36732,14 +36699,11 @@ export interface components {
         };
         /**
          * WorkflowConfigured
-         * @description Whether a request for this target type would land anywhere.
+         * @description Whether a request for this target type would find a workflow with stages.
          *
-         *     ``True`` is the engine's own test before it writes a request: an
-         *     active workflow with at least one stage. Both refusals are covered
-         *     here — no active workflow (``approval_no_active_workflow``) and an
-         *     active one with no stages (``approval_workflow_no_stages``) — so the
-         *     screen that offers the request button and the endpoint that receives
-         *     it are one rule, asked twice.
+         *     When ``false``, a request is refused: no active workflow
+         *     (``APPROVAL_NO_ACTIVE_WORKFLOW``) or one with no stages
+         *     (``APPROVAL_WORKFLOW_NO_STAGES``).
          */
         WorkflowConfigured: {
             /** Configured */
@@ -36762,11 +36726,10 @@ export interface components {
         };
         /**
          * WorkflowDeletionResult
-         * @description What became of a workflow the user asked to delete.
+         * @description Whether a deleted workflow was removed or archived.
          *
-         *     ``archived`` means it was kept because requests were already raised
-         *     under it: it is off the list, frozen, and a new workflow for its target
-         *     type is a new row. ``requests_kept`` counts those requests.
+         *     ``archived`` means requests were raised under it, so it is kept, frozen and
+         *     off the list. ``requests_kept`` counts those requests.
          */
         WorkflowDeletionResult: {
             /** Archived */
@@ -36822,15 +36785,12 @@ export interface components {
         };
         /**
          * WorkflowScope
-         * @description What an active workflow for a target type holds, in the owner's words.
+         * @description What an active workflow for a target type holds.
          *
-         *     Answered by the module that owns the target and its gate, so the sentence
-         *     an administrator reads before switching a workflow on is the rule the
-         *     gate then applies. ``all`` with no ``required_by_settings`` is the
-         *     workflow itself being the rule (the settings name nothing); ``nothing``
-         *     is a workflow that holds nothing until the module's settings ask.
-         *     ``required_by_settings`` names the settings that demand an approval of
-         *     their own, whatever the workflow.
+         *     ``all`` with no ``required_by_settings``: the module's settings name nothing,
+         *     so the workflow holds everything. ``nothing``: it holds nothing until the
+         *     settings ask. ``required_by_settings`` names the settings that demand an
+         *     approval whatever the workflow.
          */
         "WorkflowScope-Input": {
             /**
@@ -36845,15 +36805,12 @@ export interface components {
         };
         /**
          * WorkflowScope
-         * @description What an active workflow for a target type holds, in the owner's words.
+         * @description What an active workflow for a target type holds.
          *
-         *     Answered by the module that owns the target and its gate, so the sentence
-         *     an administrator reads before switching a workflow on is the rule the
-         *     gate then applies. ``all`` with no ``required_by_settings`` is the
-         *     workflow itself being the rule (the settings name nothing); ``nothing``
-         *     is a workflow that holds nothing until the module's settings ask.
-         *     ``required_by_settings`` names the settings that demand an approval of
-         *     their own, whatever the workflow.
+         *     ``all`` with no ``required_by_settings``: the module's settings name nothing,
+         *     so the workflow holds everything. ``nothing``: it holds nothing until the
+         *     settings ask. ``required_by_settings`` names the settings that demand an
+         *     approval whatever the workflow.
          */
         "WorkflowScope-Output": {
             /**
@@ -36876,11 +36833,10 @@ export interface components {
          * WorkflowScopeCondition
          * @description One filter a module's settings put on what a workflow holds.
          *
-         *     ``document_types`` lists the kinds always held; ``value_above`` holds
-         *     whatever is worth more than ``amount`` (in ``currency``) and, with
-         *     ``unpriced_included``, whatever has no value to compare;
-         *     ``foreign_currency`` holds anything priced in another currency than the
-         *     one the limit is written in, which no threshold can be compared with.
+         *     ``document_types``: the types always held. ``value_above``: whatever is worth
+         *     more than ``amount`` in ``currency`` and, with ``unpriced_included``, whatever
+         *     has no value. ``foreign_currency``: whatever is priced in another currency
+         *     than the limit, and so cannot be compared with it.
          */
         "WorkflowScopeCondition-Input": {
             /**
@@ -36901,11 +36857,10 @@ export interface components {
          * WorkflowScopeCondition
          * @description One filter a module's settings put on what a workflow holds.
          *
-         *     ``document_types`` lists the kinds always held; ``value_above`` holds
-         *     whatever is worth more than ``amount`` (in ``currency``) and, with
-         *     ``unpriced_included``, whatever has no value to compare;
-         *     ``foreign_currency`` holds anything priced in another currency than the
-         *     one the limit is written in, which no threshold can be compared with.
+         *     ``document_types``: the types always held. ``value_above``: whatever is worth
+         *     more than ``amount`` in ``currency`` and, with ``unpriced_included``, whatever
+         *     has no value. ``foreign_currency``: whatever is priced in another currency
+         *     than the limit, and so cannot be compared with it.
          */
         "WorkflowScopeCondition-Output": {
             /**
@@ -36946,9 +36901,8 @@ export interface components {
          * WorkflowWaiting
          * @description What switching a workflow off would release, and what still demands it.
          *
-         *     ``settings_requiring_approval`` names the settings of the owning module
-         *     that keep asking for an approval; released items would meet that demand
-         *     with no workflow to carry it out.
+         *     ``settings_requiring_approval`` names the settings that keep demanding an
+         *     approval of the released items, with no workflow left to carry it out.
          */
         WorkflowWaiting: {
             /** Total */
@@ -37141,9 +37095,7 @@ export interface components {
          * @description One stage of a workflow: its name and the people who decide it.
          *
          *     An empty ``approver_user_ids`` is an open stage, decided by anyone who
-         *     holds the approve grant. Stages saved before this shape also carry a
-         *     ``role`` — a free-form label that never decided anything — which the
-         *     schema now leaves out of what it reads and returns.
+         *     holds the approve grant.
          */
         StageDefinitionInput: {
             /** Order */
@@ -37155,13 +37107,11 @@ export interface components {
         };
         /**
          * RequesterScope
-         * @description Whose submissions a workflow holds.
+         * @description Whose submissions a workflow holds: everyone, or the people and roles named.
          *
-         *     ``everyone``, or the people and roles named — a role by the id the roles
-         *     list gives it, the built-in levels included. Anybody else's document,
-         *     order or checkout goes through without an approval. Choosing people and
-         *     naming nobody is refused rather than read as "nobody": a workflow that
-         *     holds nobody is a workflow switched off, and that is a different button.
+         *     Role ids are those of the roles list, built-in levels included. Anybody
+         *     else's submission goes through without an approval. ``everyone: false`` with
+         *     nobody named is refused; to hold nobody, switch the workflow off.
          */
         RequesterScopeInput: {
             /** Everyone */

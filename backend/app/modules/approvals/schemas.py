@@ -14,10 +14,11 @@ class StageDefinition(BaseModel):
     """One stage of a workflow: its name and the people who decide it.
 
     An empty ``approver_user_ids`` is an open stage, decided by anyone who
-    holds the approve grant. Stages saved before this shape also carry a
-    ``role`` — a free-form label that never decided anything — which the
-    schema now leaves out of what it reads and returns.
+    holds the approve grant.
     """
+
+    # Stored stages may also carry ``role``, a label with no authority; it is
+    # neither read nor returned.
 
     order: int
     label: str
@@ -27,11 +28,10 @@ class StageDefinition(BaseModel):
 class WorkflowScopeCondition(BaseModel):
     """One filter a module's settings put on what a workflow holds.
 
-    ``document_types`` lists the kinds always held; ``value_above`` holds
-    whatever is worth more than ``amount`` (in ``currency``) and, with
-    ``unpriced_included``, whatever has no value to compare;
-    ``foreign_currency`` holds anything priced in another currency than the
-    one the limit is written in, which no threshold can be compared with.
+    ``document_types``: the types always held. ``value_above``: whatever is worth
+    more than ``amount`` in ``currency`` and, with ``unpriced_included``, whatever
+    has no value. ``foreign_currency``: whatever is priced in another currency
+    than the limit, and so cannot be compared with it.
     """
 
     kind: Literal['document_types', 'value_above', 'foreign_currency']
@@ -42,15 +42,12 @@ class WorkflowScopeCondition(BaseModel):
 
 
 class WorkflowScope(BaseModel):
-    """What an active workflow for a target type holds, in the owner's words.
+    """What an active workflow for a target type holds.
 
-    Answered by the module that owns the target and its gate, so the sentence
-    an administrator reads before switching a workflow on is the rule the
-    gate then applies. ``all`` with no ``required_by_settings`` is the
-    workflow itself being the rule (the settings name nothing); ``nothing``
-    is a workflow that holds nothing until the module's settings ask.
-    ``required_by_settings`` names the settings that demand an approval of
-    their own, whatever the workflow.
+    ``all`` with no ``required_by_settings``: the module's settings name nothing,
+    so the workflow holds everything. ``nothing``: it holds nothing until the
+    settings ask. ``required_by_settings`` names the settings that demand an
+    approval whatever the workflow.
     """
 
     holds: Literal['all', 'some', 'nothing']
@@ -59,13 +56,11 @@ class WorkflowScope(BaseModel):
 
 
 class RequesterScope(BaseModel):
-    """Whose submissions a workflow holds.
+    """Whose submissions a workflow holds: everyone, or the people and roles named.
 
-    ``everyone``, or the people and roles named — a role by the id the roles
-    list gives it, the built-in levels included. Anybody else's document,
-    order or checkout goes through without an approval. Choosing people and
-    naming nobody is refused rather than read as "nobody": a workflow that
-    holds nobody is a workflow switched off, and that is a different button.
+    Role ids are those of the roles list, built-in levels included. Anybody
+    else's submission goes through without an approval. ``everyone: false`` with
+    nobody named is refused; to hold nobody, switch the workflow off.
     """
 
     everyone: bool
@@ -108,14 +103,11 @@ class WorkflowCreate(BaseModel):
     target_type: TargetType
     name: str = Field(max_length=200)
     stages: list[StageDefinition]
-    #: A workflow comes into force only when somebody switches it on, knowing
-    #: what it will hold — so it is saved off unless the caller says otherwise.
+    #: Off by default: whoever switches it on must know what it will hold.
     is_active: bool = False
-    #: Whose submissions it holds. No default: the choice is the
-    #: administrator's to make, never one an omitted field makes for them.
+    #: Whose submissions it holds. No default: the administrator must choose.
     requester_scope: RequesterScope
-    #: Save a stage nobody could decide. The refusal is the default; this
-    #: flag is the administrator saying they read it and mean it.
+    #: Save a stage nobody could decide, which is refused otherwise.
     allow_undecidable_stages: bool = False
     expected_scope: WorkflowScope | None = Field(
         default=None,
@@ -159,39 +151,32 @@ class WorkflowSchema(BaseModel):
     requester_scope: RequesterScope
     created_at: datetime
     updated_at: datetime | None = None
-    # When the workflow was deleted with history behind it. An archived
-    # workflow is off the list and frozen; it is still read by its requests.
+    # Set when the workflow was deleted with history behind it: it is off the
+    # list and frozen, and its requests still read it.
     archived_at: datetime | None = None
-    # Whether every stage of this workflow has somebody who could decide it,
-    # and at the first stage that does not, why — the same codes the enriched
-    # request carries. ``None`` where the endpoint does not answer it (create,
-    # update, single read); the list fills it for every row, so a dead end is
-    # visible where it is fixed rather than where it parks a document.
+    # Whether every stage has somebody who could decide it and, if not, why the
+    # first one does not. Filled by the list only; ``None`` elsewhere.
     solvable: bool | None = None
     undecidable_reason: str | None = None
-    # What the workflow holds while it is on — or would hold once switched on.
-    # The list fills it for every row whose target type has a scope provider.
+    # What the workflow holds, or would once switched on. Filled by the list, for
+    # a target type with a scope provider.
     scope: WorkflowScope | None = None
-    # The people and roles ``requester_scope`` names, by name, for the card.
-    # Filled by the list; empty for a workflow that holds everyone.
+    # The people and roles ``requester_scope`` names. Filled by the list; empty
+    # for a workflow that holds everyone.
     requesters: list[RequesterLabel] = []
-    # The requests already parked on a workflow that is a dead end: the
-    # warning on the row is today's problem, not a theory, and these are the
-    # records to open. Filled by the list only, and only for the dead ends.
+    # The open requests parked on a dead end. Filled by the list, for dead ends
+    # only.
     waiting_requests: list[WaitingRequestSchema] = []
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class WorkflowConfigured(BaseModel):
-    """Whether a request for this target type would land anywhere.
+    """Whether a request for this target type would find a workflow with stages.
 
-    ``True`` is the engine's own test before it writes a request: an
-    active workflow with at least one stage. Both refusals are covered
-    here — no active workflow (``approval_no_active_workflow``) and an
-    active one with no stages (``approval_workflow_no_stages``) — so the
-    screen that offers the request button and the endpoint that receives
-    it are one rule, asked twice.
+    When ``false``, a request is refused: no active workflow
+    (``APPROVAL_NO_ACTIVE_WORKFLOW``) or one with no stages
+    (``APPROVAL_WORKFLOW_NO_STAGES``).
     """
 
     configured: bool
@@ -234,12 +219,11 @@ class ApprovalRequestSchema(BaseModel):
     decisions: list[ApprovalDecisionSchema] = []
     created_at: datetime
     target_summary: dict[str, Any] | None = None
-    # the decision rule answered once, on the server, for the person
-    # holding this response. ``None`` when the endpoint names no viewer.
+    # Whether the person reading this can decide now. ``None`` when the endpoint
+    # names no viewer.
     viewer_can_decide: bool | None = None
-    # Whether the stage this request waits at has anybody who could decide
-    # it, and if not, why — a dead end must not read as an empty queue.
-    # ``None`` for the requests that are not waiting on anyone.
+    # Whether the current stage has somebody who could decide it and, if not,
+    # why. ``None`` for a request that is not waiting on anyone.
     solvable: bool | None = None
     undecidable_reason: str | None = None
 
@@ -274,9 +258,8 @@ class WaitingOnTarget(BaseModel):
 class WorkflowWaiting(BaseModel):
     """What switching a workflow off would release, and what still demands it.
 
-    ``settings_requiring_approval`` names the settings of the owning module
-    that keep asking for an approval; released items would meet that demand
-    with no workflow to carry it out.
+    ``settings_requiring_approval`` names the settings that keep demanding an
+    approval of the released items, with no workflow left to carry it out.
     """
 
     total: int
@@ -285,11 +268,10 @@ class WorkflowWaiting(BaseModel):
 
 
 class WorkflowDeletionResult(BaseModel):
-    """What became of a workflow the user asked to delete.
+    """Whether a deleted workflow was removed or archived.
 
-    ``archived`` means it was kept because requests were already raised
-    under it: it is off the list, frozen, and a new workflow for its target
-    type is a new row. ``requests_kept`` counts those requests.
+    ``archived`` means requests were raised under it, so it is kept, frozen and
+    off the list. ``requests_kept`` counts those requests.
     """
 
     archived: bool
@@ -297,29 +279,17 @@ class WorkflowDeletionResult(BaseModel):
 
 
 class DocumentApprovalRequirement(BaseModel):
-    """Whether confirming this document would send it to the approval queue.
-
-    The answer to the one rule (``document_gate.document_needs_approval_async``),
-    published so a screen about to confirm the document can name the
-    consequence instead of recomputing the rule from a workflow list and a
-    profile.
-    """
+    """Whether confirming this document would send it to the approval queue."""
 
     approval_required: bool
     #: ``True`` when the profile sets a value limit and the document has no
     #: value to compare with it, so a screen can say what is missing.
     value_unknown: bool = False
-    #: Whether anyone can actually sign it off. The profile may demand an
-    #: approval while the organization has no workflow to carry it out — the
-    #: server then refuses confirmation — and a dialog that promised the
-    #: approval queue in that state was promising an answer the server would
-    #: deny. One rule, asked once, both halves published together.
+    #: ``False`` with ``approval_required`` means the server refuses the
+    #: confirmation: the profile demands an approval no workflow can carry out.
     workflow_configured: bool = False
-    #: Whether the stage the request would wait at has anybody who could
-    #: decide it for the person asking. ``False`` only where the document
-    #: would be sent to the queue (``approval_required`` and a configured
-    #: workflow) and that stage is a dead end — confirming would park it
-    #: where nobody can answer, and the dialog has to say so before the click.
+    #: ``False`` when a request by the person asking would reach a stage nobody
+    #: could decide, so confirming would park the document there.
     approval_solvable: bool = True
     #: Why, in the stable codes the approvals module uses for a dead end.
     undecidable_reason: str | None = None

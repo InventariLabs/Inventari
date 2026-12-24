@@ -1,14 +1,7 @@
-"""Best-effort approver notifications for approval requests.
+"""Notices about approval requests: in-app with a push, and by e-mail.
 
-Creating an approval request notifies the approvers of the pending stage:
-an in-app notification (persisted via ``core_api.notifications`` and pushed
-through Redis to the WebSocket hub) plus a transactional email (global SMTP,
-localized per recipient). Both channels are best-effort: a notification
-failure must never fail or roll back the approval request itself.
-
-The helper is invoked from ``request_approval`` AFTER the request
-transaction commits. The notification Core API raw-awaits ``db.flush()``,
-which requires an AsyncSession — all approvals callers are async now.
+Every channel is best-effort: a notice that fails must never fail or roll back
+the request or decision it is about.
 """
 
 from __future__ import annotations
@@ -47,9 +40,8 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-# The queue opens on everything still awaiting a decision. Linking to
-# ``pending`` alone hid every request already part-way through a multi-stage
-# workflow — precisely the ones this notification is about.
+# Both open states: ``PENDING`` alone would hide every request part-way through
+# a multi-stage workflow.
 QUEUE_LINK = '/approvals?status=PENDING,IN_PROGRESS'
 
 _NOTIFY_TITLE: dict[str, str] = {
@@ -68,8 +60,7 @@ _NOTIFY_CONTENT: dict[str, str] = {
     'es': 'Una solicitud de aprobación espera su decisión.',
     'pt': 'Uma solicitação de aprovação aguarda a sua decisão.',
 }
-# Who asks and about what. Two requests from one person read alike without it,
-# and the recipient had to open the queue to tell them apart.
+# Named, so that two requests from one person do not read alike.
 _NOTIFY_TITLE_NAMED: dict[str, str] = {
     'en': 'New approval request: {number}',
     'pl': 'Nowy wniosek o akceptację: {number}',
@@ -169,12 +160,10 @@ _DEAD_END_TITLE: dict[str, str] = {
     'es': 'Solicitud de aprobación bloqueada',
     'pt': 'Solicitação de aprovação travada',
 }
-# The way out, in words the recipient can act on: the stage that holds the
-# request and the two moves that end the wait — give the person who should
-# decide the access, or withdraw the request. Sent to the people who can take
-# either, never to an approver the door would refuse. Two shapes because the
-# way out differs: a stage that names the wrong person is fixed by granting
-# that person, an open stage by granting anybody.
+# Names the stage and the ways out: grant the access or withdraw the request.
+# Sent to the people who can do either, never to an approver the door refuses.
+# Two texts, because a stage naming the wrong people is fixed by granting one of
+# them, an open stage by granting anybody.
 _DEAD_END_NAMED_CONTENT: dict[str, str] = {
     'en': (
         'The request is waiting at stage \u201c{stage}\u201d, but nobody named on it '
@@ -244,12 +233,9 @@ _DEAD_END_OPEN_CONTENT: dict[str, str] = {
 async def clear_settled_notices(
     db: AsyncSession, org_id: UUID, request_id: UUID
 ) -> None:
-    """Mark a settled request's unread notices read.
+    """Mark a settled request's unread notices read, so the bell stops counting it.
 
-    A request that was decided, withdrawn or released waits for
-    nobody, and the bell must stop counting a decision nobody can take. Call
-    it before the outcome notices are written: they report the end of the
-    request and stay unread.
+    Call it before the outcome notices are written: those must stay unread.
     """
     await core_api.notifications.mark_read_by_meta_async(
         db, org_id, 'approval_request_id', str(request_id)
@@ -262,14 +248,11 @@ async def _stage_verdict_async(
     request: ApprovalRequest,
     stage_def: dict[str, Any],
 ) -> tuple[str | None, set[UUID]]:
-    """(why nobody could decide this stage, or ``None``, and who can).
+    """Why nobody could decide this stage (``None``: somebody can), and who can.
 
-    The same rule the queue reports under and the save refuses under
-    (``_services_solvability``), asked here so a notice cannot promise a
-    decision the door refuses. ``deciders`` is who the door lets through: on
-    a stage that names people, those of them holding a grant that reaches it;
-    on an open stage, every holder of the approve grant except the requester,
-    unless the organization lets them decide their own request.
+    The rule of ``_services_solvability``, so a notice never promises a decision
+    the door refuses. The requester counts only when the organization lets them
+    decide their own request.
     """
     named = named_approvers(stage_def)
     deciders = await deciders_async(db, org_id, named)
@@ -314,12 +297,10 @@ async def _notify_stage_dead_end_async(
     reason: str,
     org_id: UUID,
 ) -> None:
-    """Tell the requester and the admins that the pending stage is a dead end.
+    """Tell the requester and the administrators that nobody can decide the stage.
 
-    The stage cannot be decided, so the one notification that would have been
-    useful — "it is your turn" — is replaced by the truth and the way out. The
-    requester withdraws, an administrator grants the access; exactly one
-    notification reaches each, and nobody is told a decision they cannot take.
+    The requester can withdraw the request, an administrator can grant the
+    access. Each is told once.
     """
     title = _DEAD_END_TITLE
     copy = (
@@ -335,13 +316,10 @@ async def _notify_stage_dead_end_async(
         'reason': reason,
     }
 
-    # Both channels are best-effort, and the caller already guards them: the
-    # two callers of ``_notify_pending_stage_approvers_async`` catch and log
-    # whatever this raises, so a notice that fails never fails the request it
-    # was about. Catching again here would only hide the failure from that one
-    # guard without changing what the reader sees.
-    # The administrators by authority, not by the role's name: a custom role
-    # that may grant the access is as much a way out as the built-in level.
+    # Failures are not caught here: whoever calls
+    # ``_notify_pending_stage_approvers_async`` catches and logs them.
+    # Administrators by authority, not by role name: a custom role that may
+    # grant the access counts too.
     administrators = await core_api.roles.administrators_async(
         db, organization_id=org_id
     )
@@ -370,11 +348,10 @@ async def _notify_pending_stage_approvers_async(
     stages: list[dict[str, Any]],
     org_id: UUID,
 ) -> None:
-    """Notify the approvers of the request's current pending stage.
+    """Notify the people who can decide the request's current stage.
 
-    No-op when the request is already terminal (e.g. every stage was
-    auto-skipped to APPROVED). When the current stage names nobody, they are
-    the active holders of the approve grant.
+    A no-op when the request is already settled (every stage may have been
+    auto-skipped).
     """
     if request.status not in OPEN_STATUSES:
         return
@@ -387,16 +364,13 @@ async def _notify_pending_stage_approvers_async(
 
     reason, deciders = await _stage_verdict_async(db, org_id, request, stage_def)
     if reason is not None:
-        # Nobody could decide this stage, so nobody is told it is their turn.
-        # The people who can end the wait hear instead what it would take.
+        # Tell the people who can end the wait what it would take.
         await _notify_stage_dead_end_async(
             db, request, stage_label(stage_def), reason, org_id
         )
         return
 
-    # Never promise a decision the door refuses: whoever is told it is their
-    # turn is somebody the door lets through. On an open stage that is a
-    # holder of the approve grant, whatever their role is called.
+    # Only people the door lets through: never promise a decision it refuses.
     users: Sequence[UserProfileDTO | UserDTO]
     try:
         users = await core_api.users.get_by_ids_async(db, org_id, list(deciders))
@@ -444,8 +418,8 @@ async def _notify_pending_stage_approvers_async(
         try:
             lang = user.preferred_language or 'en'
             subject = facts.title(lang)
-            # A person's name and a document number are somebody's typing, and
-            # this is the channel that renders them as markup.
+            # Names and document numbers are user input, and only this channel
+            # renders them as markup.
             body = escape(facts.content(lang))
             html = (
                 '<html><body style="font-family:sans-serif;line-height:1.6;'
@@ -462,7 +436,6 @@ async def _notify_pending_stage_approvers_async(
             )
 
 
-# Requester notification on reject.
 DOC_OPEN_LINK = '/warehouse/documents/{doc_id}'
 
 _REJECT_TITLE: dict[str, str] = {
@@ -513,9 +486,7 @@ async def _tell_requester_async(
     """Tell the requester how their request ended: bell, push and e-mail.
 
     ``wording`` turns the requester's language into the title and the body.
-    Best-effort: any failure is logged but never raised. The caller must
-    not roll back the request state on notification failure — same
-    contract as ``_notify_pending_stage_approvers_async``.
+    Best-effort: any failure is logged, never raised.
     """
     try:
         requester = await core_api.users.get_full_async(db, org_id, requester_id)
@@ -567,8 +538,8 @@ async def _tell_requester_async(
     if requester.email:
         try:
             open_label = _loc(_REJECT_OPEN_DOC, lang)
-            # `body` can carry the approver's free-text note; escaped here
-            # because this is the one channel that renders it as markup.
+            # The body can carry the approver's note, and only this channel
+            # renders it as markup.
             html = (
                 '<html><body style="font-family:sans-serif;line-height:1.6;'
                 'color:#333;"><p>'
@@ -652,11 +623,7 @@ async def notify_approval_async(
     requester_id: UUID,
     notes: str | None,
 ) -> None:
-    """Notify the requester that their approval request was approved.
-
-    Sent when the last stage settles the request, as a rejection is: the
-    person who sent the document should not have to open it to learn that.
-    """
+    """Notify the requester that their approval request was approved."""
 
     def wording(lang: str) -> tuple[str, str]:
         if notes:
@@ -677,10 +644,8 @@ async def notify_approval_async(
     )
 
 
-# Requester notification when the workflow was switched off under a waiting
-# request. Two halves, because they answer two different questions: the
-# closure says why the request ended, the consequence says whether the item
-# may now be carried out — which is not the same answer.
+# For a request whose workflow went off. The closure says why it ended; the
+# consequence says whether the item may now be carried out.
 _CLOSED_TITLE: dict[str, str] = {
     'en': 'Your approval request was closed',
     'pl': 'Twój wniosek o akceptację został zamknięty',
@@ -708,8 +673,8 @@ _CLOSURE_CONTENT: dict[str, dict[str, str]] = {
     },
 }
 
-# The consequence, when nothing stands in the item's way any more — a
-# released order, or a document no setting holds back any more.
+# Nothing else holds the item: a released order, or a document no setting
+# demands an approval of.
 _GOES_ON_CONTENT: dict[str, str] = {
     'en': 'The item goes on without approval.',
     'pl': 'Pozycja przechodzi dalej bez akceptacji.',
@@ -719,10 +684,9 @@ _GOES_ON_CONTENT: dict[str, str] = {
     'pt': 'O item segue adiante sem aprovação.',
 }
 
-# The consequence when the target's own module still demands an approval of
-# it: the request is closed, and that is not permission to execute. Worded
-# after the administrator's switch-off dialog, which names the same settings
-# from the same scope — the requester is warned with what the admin was.
+# The target's own module still demands an approval, so the closed request is not
+# permission to go on. Names the settings the administrator's switch-off dialog
+# names, from the same scope.
 _STILL_REQUIRED_CONTENT: dict[str, str] = {
     'en': (
         'Your request is closed, but that is not an approval. Still requiring '
@@ -760,10 +724,8 @@ _STILL_REQUIRED_CONTENT: dict[str, str] = {
     ),
 }
 
-# The setting names the scope gives, in the recipient's language — the same
-# names the switch-off dialog shows the administrator. A setting nobody has
-# named here reaches the reader as the key the scope answered with, the way
-# the dialog falls back too.
+# The names the switch-off dialog shows. A setting missing here reaches the
+# reader as its key, as it does there.
 _SETTING_NAMES: dict[str, dict[str, str]] = {
     'en': {
         'approval_threshold': 'the approval threshold',
@@ -797,18 +759,11 @@ async def _still_required_by_settings(
 ) -> list[str]:
     """The settings that still demand an approval of this released target.
 
-    Empty when the released item may go on. A requesting target type (see
-    ``target_types.REQUESTING_TARGET_TYPES``) is finished with its request:
-    releasing it confirms the target and nothing of its own guards it
-    afterwards, so its settings concern orders that have not been raised yet,
-    not the one that was just released. A gated target goes back under its
-    own module's gate, and which settings still demand an approval there is
-    the asking module's answer — through the scope provider it registered,
-    the same answer the switch-off dialog shows the administrator.
-
-    It is the setting's answer for this kind of target, not a verdict on one
-    item: whether a particular document is over its threshold is the module's
-    rule to apply at completion, where the refusal speaks for itself.
+    Empty when it may go on: releasing a requesting target confirms it, and
+    nothing guards it afterwards (``target_types.REQUESTING_TARGET_TYPES``). A
+    gated one goes back under its module's gate, and that module's scope provider
+    answers. It answers for the kind of target, not this item: whether a document
+    is over its threshold is decided at completion.
     """
     if target is None:
         return []
@@ -850,14 +805,10 @@ async def notify_request_closed(
 ) -> None:
     """Tell the requester their request was closed because its workflow went off.
 
-    ``target`` (type, id) lets the notice name the item by its number, through
-    the target-summary provider its module registered; without a provider the
-    notice stays unnamed. It also decides the second half of the notice: the
-    closure ends the request, and whether the item may now be carried out is
-    a separate answer (see ``_still_required_by_settings``).
-
-    Best-effort, in-app only: a notice that cannot be stored is logged and
-    never fails the switch-off, which is the admin's act.
+    ``target`` (type, id) lets the notice name the item by its number, when its
+    module can say one, and say whether it may go on
+    (``_still_required_by_settings``). In-app only and best-effort: a failure is
+    logged and never fails the switch-off.
     """
     try:
         requester = await core_api.users.get_full_async(db, org_id, requester_id)

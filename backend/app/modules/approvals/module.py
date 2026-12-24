@@ -40,14 +40,10 @@ def _default_settings() -> dict[str, Any]:
 
 
 def _gate_warehouse_documents() -> None:
-    """Put this module's gate on the warehouse's documents.
+    """Put this module's gate on the warehouse's documents (``document_gate``).
 
-    The warehouse asks a pre-post check of every module before it confirms a
-    document and before it moves its stock; ours holds a document that needs
-    an approval and refuses to post one that has none (``document_gate``).
-    The decision on a request then moves the document through the warehouse's
-    API. Registered with the contributions, once every module is discovered,
-    and only where the warehouse is installed: the engine runs without it.
+    Runs with the contributions, once every module is discovered, and does
+    nothing where the warehouse is not installed: the engine runs without it.
     """
     if importlib.util.find_spec('app.modules.warehouse') is None:
         return
@@ -69,10 +65,9 @@ def _gate_warehouse_documents() -> None:
     )
 
 
-# Lazy router: pass a placeholder to define_module, then override register_routes
-# to avoid triggering the full import chain (router → services → models) at
-# module-discovery time.  This prevents double table registration with
-# pytest's --import-mode=importlib.
+# A placeholder router: importing the real one here would load the models at
+# module-discovery time and register the tables twice under pytest's
+# ``--import-mode=importlib``.
 _placeholder = APIRouter()
 module = define_module(
     router=_placeholder, register_contributions_hook=_gate_warehouse_documents

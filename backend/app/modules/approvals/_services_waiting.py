@@ -1,12 +1,7 @@
-"""Which requests are waiting on a workflow, named the way a reader knows them.
+"""The open requests of a workflow, named the way a reader knows them.
 
-A refusal that says "3 requests are running through it" leaves the reader
-hunting for the three; the workflow list that warns about a dead end without
-saying that a document is already parked on it leaves them guessing whether
-the warning is theory or today's problem. Both want the same thing: the
-open requests of a workflow, each with the label of what it is about — the
-document number, the order number — which only the module that owns the
-target knows, through the summary provider it registered.
+The label (a document or order number) comes from the summary provider of the
+module that owns the target.
 """
 
 from __future__ import annotations
@@ -48,8 +43,7 @@ async def waiting_requests_async(
 ) -> dict[UUID, list[WaitingRequest]]:
     """The open requests of each workflow, oldest first, labelled.
 
-    One query for every workflow asked about and one provider call per target
-    type, so a list of workflows costs the same as a list of one.
+    One query, and one provider call per target type, for any number of workflows.
     """
     if not workflow_ids:
         return {}

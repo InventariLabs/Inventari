@@ -1,11 +1,8 @@
-"""The approval doors of a warehouse document, served by the module that decides.
+"""The approval doors of a warehouse document, at ``/approvals/documents/...``.
 
-They lived under ``/documents`` and were the warehouse's own: it raised the
-request, called the decision and moved the document itself. They are the
-approvals module's now, at ``/approvals/documents/{doc_id}/...``, and reach the
-document only through ``warehouse_api`` — a request raised here holds it, and
-the decision listener (``document_gate``) moves it when the request is
-decided, from here or from the approvals queue alike.
+They reach the document only through ``warehouse_api``: a request raised here
+holds it, and the decision listener (``document_gate``) moves it, whether the
+request is decided here or from the approvals queue.
 """
 
 from typing import Any
@@ -45,8 +42,7 @@ from .schemas import (
     RejectRequest,
 )
 
-#: The doors moved here from the warehouse router and keep its guard: reading a
-#: document's approval needs ``warehouse:read``, and raising one holds the
+#: Reading a document's approval needs ``warehouse:read``; raising one holds the
 #: document and needs ``warehouse:write``.
 router = APIRouter(
     prefix='/documents',
@@ -56,12 +52,9 @@ router = APIRouter(
     ],
 )
 
-#: The decision doors answer to the approvals engine, not to the document's
-#: read or write grant. A person the queue names on the open stage decides
-#: through delegation with ``approvals:read``, and the document is released by
-#: the decision listener; reading or editing the document is a different act.
-#: Kept apart from ``router`` because a guard on the parent would refuse that
-#: person before the handler's own check ran.
+#: The decision doors check the approvals grants, not the document's: a person
+#: named on the open stage decides with ``approvals:read`` alone. Kept apart from
+#: ``router``, whose guard would refuse that person before the handler ran.
 decision_router = APIRouter(
     prefix='/documents',
     dependencies=[Depends(require_module('warehouse'))],
@@ -90,13 +83,11 @@ async def request_document_approval(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
-    """Ask for a sign-off on a document no rule demanded it for.
+    """Ask for approval of a document no rule requires it for.
 
-    The document waits for the answer like one the rule held: a request that
-    left it CONFIRMED kept it out of the "Pending Approval" filter while the
-    queue asked about it. A workflow whose every stage is the requester's own
-    is decided the moment it is raised, and the document is not held for an
-    answer it already has.
+    The document waits in PENDING_APPROVAL until the request is decided. If every
+    stage names only the requester, the request is approved at once and the
+    document is not held.
     """
     org_id = require_org(current_user)
     doc = await _document(db, org_id, doc_id)
@@ -168,10 +159,9 @@ async def reject_document(
 ) -> Any:
     """Reject the document's request; the document goes back to a draft.
 
-    So the requester can correct it and submit it again, and is told why. The
-    reason travels in the body: a query string is what proxies and access logs
-    keep, and this one is free text about a colleague's document.
+    The requester is told why, and can correct the document and submit it again.
     """
+    # The reason is in the body: proxies and access logs keep query strings.
     org_id = require_org(current_user)
     await _document(db, org_id, doc_id)
     await approvals_api.require_decision_possible_on_target(
@@ -196,11 +186,7 @@ async def get_document_approval(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
-    """The newest request about the document, enriched as the queue shows it.
-
-    Enriched, because the list read drops the workflow's stages and a
-    multi-stage workflow then rendered as "Single approval".
-    """
+    """The newest request about the document, or null when there is none."""
     org_id = require_org(current_user)
     await _document(db, org_id, doc_id)
     matching = await approvals_api.list_requests(
@@ -208,6 +194,7 @@ async def get_document_approval(
     )
     if not matching:
         return None
+    # Enriched: the list read carries no workflow stages.
     return await approvals_api.get_request_enriched(
         db,
         org_id,
@@ -229,14 +216,9 @@ async def get_document_approval_requirement(
 ) -> DocumentApprovalRequirement:
     """Whether confirming this document would send it to the approval queue.
 
-    The dialog behind the confirm button has to name the consequence before
-    the button is pressed. A draft is weighed here as the document it is about
-    to become: the sentence the reader is shown and the thing the confirmation
-    then does are one rule, asked twice.
-
-    The answer also says whether the stage the document would wait at has
-    anybody who could decide it for the person asking: the dialog must not
-    promise the queue for a request that no queue would ever show.
+    A draft is judged as the document it becomes once confirmed. The answer also
+    says whether every stage has somebody who could decide it, so a dialog does
+    not promise a queue nobody can act on.
     """
     org_id = require_org(current_user)
     doc = await _document(db, org_id, doc_id)
@@ -245,9 +227,8 @@ async def get_document_approval_requirement(
         db,
         org_id,
         doc_id,
-        # A draft is about to be submitted by whoever is asking — two people
-        # looking at one draft can get two answers, because the workflow
-        # holds one of them. A submitted document was submitted by somebody.
+        # A draft is submitted by whoever asks, so two people looking at one
+        # draft can get two answers.
         requester_id=current_user.id if draft else doc.confirmed_by,
         as_status='CONFIRMED' if draft else None,
     )

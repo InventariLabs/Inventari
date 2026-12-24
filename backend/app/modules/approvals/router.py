@@ -50,17 +50,10 @@ router = APIRouter(dependencies=[Depends(require_module('approvals'))])
 def _require_module_permission(
     permission: str, error_key: str
 ) -> Callable[[UserContextDTO], None]:
-    """Gate on a permission the module declares in its manifest.
+    """Gate on a permission the module declares in its manifest, not on a role name.
 
-        These are the first module permissions the product actually enforces
-    . They replace a gate on the ``admin``/``manager`` role names: a role
-        name is not an authority, and the previous check meant a manager could approve
-        anything anywhere while a dedicated approver could approve nothing.
-
-        Admins keep the bypass built into ``UserContextDTO.has_permission``, so an
-        organization that has granted nothing is still administrable. Everyone else
-        needs the grant, which ``default_roles`` hands to matching roles when the
-        module is enabled.
+    Administrators pass inside ``UserContextDTO.has_permission``, so an
+    organization that has granted nothing is still administrable.
     """
 
     def check(user: UserContextDTO) -> None:
@@ -88,23 +81,16 @@ _READ = require_any_permission(
 
 
 def _may_read_all_approvals(user: UserContextDTO) -> bool:
-    """Whether this user sees the whole organization's approval traffic.
+    """Whether this user sees the whole organization's requests.
 
-    Without the grant a member still sees their own requests and anything
-    waiting on their decision — the org-wide queue, with its amounts,
-    partners and approver names, is what ``approvals:read`` unlocks.
+    Without the grant they see only their own and those waiting on their
+    decision: the others carry amounts, partners and approver names.
     """
     return user.has_permission('approvals:read')
 
 
-#: Approving or rejecting a request.
-#:
-#: The workflow stage ``role`` field is an arbitrary label (see
-#: ``approvals/models.py``) — never validated against user roles. Without this
-#: gate, a regular user with org membership could call /approve and either
-#: silently advance the request into a stage they shouldn't see, or hit a 500
-#: from a downstream constraint. Gateway the check at the HTTP boundary so
-#: the bug surfaces as 403.
+#: Approving or rejecting a request. A stage's stored ``role`` is only a label,
+#: never checked against the user's roles, so it is no authority to decide.
 _require_approver_action = _require_module_permission(
     'approvals:approve', 'approvals_action_admin_only'
 )
@@ -116,16 +102,12 @@ async def _require_decision_possible(
     request_id: UUID,
     user: UserContextDTO,
 ) -> None:
-    """Admit a user to /approve or /reject only when a decision by them is
-    possible at all.
+    """Admit a user to /approve or /reject only if they could decide at all.
 
-    The approve grant decides on every open stage. A person *named* on the
-    stage the request sits at decides through delegation, with the read
-    grant alone as the floor — being named is the authority the workflow
-    form promises, and without it an organization without managers could
-    never resolve its own flows. Anyone else gets the same 403 as before.
-    The service still applies its own rules behind this door (own request,
-    stage membership), so passing here decides nothing by itself.
+    The approve grant passes on every open stage. A person *named* on the current
+    stage passes with the read grant alone: without that, an organization with no
+    managers could never resolve its requests. The service still applies its own
+    rules behind this door (own request, stage membership).
     """
     from .services import get_request_enriched
 
@@ -150,13 +132,11 @@ async def require_decision_possible_on_target(
     target_id: UUID,
     user: UserContextDTO,
 ) -> None:
-    """The decision door of a target admits what the generic door admits.
+    """The same check, for a target's own approve and reject doors.
 
-    A target's own approve and reject doors (a document, a purchase order)
-    ask the same question as ``/requests/{id}/approve``, so the person the
-    queue offers the decision to is not turned away at the door that button
-    posts to. A target with no open request is left to its own refusal, but
-    only for a caller who holds the approve grant.
+    They must admit whoever the queue offers the decision to. With no open
+    request, a holder of the approve grant is let through to the target's own
+    refusal.
     """
     from .services import find_active_request
 
@@ -175,11 +155,8 @@ async def list_workflows(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> PaginatedResponse[dict[str, Any]]:
-    # The same contract as GET /requests: a role without the grants gets a
-    # 200 with what it may see — for definitions, nothing — never a refusal
-    # its sibling list does not get either — one module, one behaviour.
-    # Configuring still implies reading: an editor handed
-    # ``approvals:configure`` alone can open the workflows it edits.
+    # Without the grants, an empty 200 like GET /requests, not a refusal.
+    # Configuring implies reading: ``approvals:configure`` alone is enough.
     if not (
         current_user.has_permission('approvals:read')
         or current_user.has_permission('approvals:configure')
@@ -198,19 +175,14 @@ async def get_workflow_configured(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> WorkflowConfigured:
-    """Whether a request for ``target_type`` would land anywhere.
+    """Whether an active workflow with stages exists for ``target_type``.
 
-    Deliberately not gated on ``approvals:read``: the accounts that need
-    this answer are the ones composing a request, and a role may hold the
-    target module's write right without any read grant over approvals —
-    for those, the workflow list says nothing and the refusal behind the
-    button arrived only after the click. The answer is one bit about the
-    configuration, the same bit the request endpoint itself reveals by
-    accepting or refusing.
-
-    Declared above ``/workflows/{workflow_id}`` on purpose: below it,
-    ``configured`` is parsed as a workflow id and answered 422.
+    Needs no approvals permission, so whoever is composing a request can learn
+    this before sending it.
     """
+    # Ungated on purpose: the request endpoint reveals the same bit by accepting
+    # or refusing. Declared above ``/workflows/{workflow_id}``, which would parse
+    # ``configured`` as an id and answer 422.
     workflow = await approvals_api.get_active_workflow(db, org_id, target_type)
     return WorkflowConfigured(
         configured=workflow is not None and bool(workflow.stages or []),
@@ -228,12 +200,10 @@ async def list_people_who_can_decide(
 ) -> WorkflowApprovers:
     """Which members of the organization could decide a stage they are named on.
 
-    The picker that names approvers reads it, so a person who cannot see
-    approvals is marked before the save refuses a stage that names only such
-    people. It is the same test the save applies (``deciders_async``).
-    Declared above ``/workflows/{workflow_id}`` for the reason the
-    ``configured`` route is.
+    Saving a workflow refuses a stage that names only people outside this list,
+    unless ``allow_undecidable_stages`` is set.
     """
+    # Declared above ``/workflows/{workflow_id}``, like ``configured``.
     from ._services_solvability import deciders_async
 
     members = await core_api.users.list_org_members_async(db, org_id)
@@ -254,14 +224,13 @@ async def create_workflow_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> ApprovalWorkflowDTO:
-    # ``mode='json'`` serialises UUID objects to strings so the JSONB column
-    # can store ``approver_user_ids`` without a TypeError.
     if data.is_active:
         from .target_scopes import ensure_scope_unchanged_async
 
         await ensure_scope_unchanged_async(
             db, org_id, data.target_type, data.expected_scope
         )
+    # ``mode='json'``: the stages go into a JSON column, which takes no UUIDs.
     stages_dict = [s.model_dump(mode='json') for s in data.stages]
     from ._services_validation import validate_workflow_decidable
 
@@ -295,14 +264,14 @@ async def update_workflow_endpoint(
     org_id: UUID = Depends(require_org),
 ) -> ApprovalWorkflowDTO:
     if data.is_active:
-        # Switched on: only under the rule the reader saw. A workflow that
-        # is already on keeps the check only when the caller sends a scope.
+        # Switching on needs the scope the reader saw; a workflow already on is
+        # checked only when the caller sends one.
         from .services import get_workflow_by_id
         from .target_scopes import ensure_scope_unchanged_async
 
         workflow = await get_workflow_by_id(db, org_id, workflow_id)
-        # An archived workflow is refused by the service, with its own reason;
-        # a scope that moved since must not answer for it first.
+        # An archived workflow is left to the service, which refuses it with its
+        # own reason.
         if (
             workflow is not None
             and workflow.archived_at is None
@@ -353,10 +322,9 @@ async def delete_workflow_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> WorkflowDeletionResult:
-    """Delete a workflow, or archive it when it already carries history.
+    """Delete a workflow, or archive it when requests were raised under it.
 
-    The response says which happened so the UI can be honest about it — the
-    approvals taken under a workflow outlive the workflow itself.
+    The response says which happened. The requests and their decisions are kept.
     """
     outcome = await approvals_api.delete_workflow(
         db, org_id, workflow_id, released_by=current_user.id
@@ -378,8 +346,8 @@ async def get_workflow_waiting_endpoint(
 ) -> WorkflowWaiting:
     """What switching this workflow off or deleting it would release.
 
-    The dialogs read it before asking: how many documents, orders and
-    checkouts wait, and whether settings still demand an approval.
+    Counts the open requests per target type and names the settings that would
+    still demand an approval.
     """
     from ._services_workflow import waiting_on_workflow
     from .services import get_workflow_by_id
@@ -389,9 +357,7 @@ async def get_workflow_waiting_endpoint(
     if workflow is None:
         raise NotFoundException(resource='workflow')
     waiting = await waiting_on_workflow(db, org_id, workflow_id)
-    # The settings that still demand an approval are the ones the scope the
-    # workflow list shows already names: one answer, from the module that
-    # owns the gate.
+    # The same scope the workflow list shows, from the module that owns the gate.
     scope = await describe_scope_async(db, org_id, workflow.target_type)
     return WorkflowWaiting(
         total=sum(count for _, count in waiting),
@@ -506,8 +472,8 @@ async def get_request_endpoint(
     if not _may_read_all_approvals(current_user) and str(
         result.get('created_by') or ''
     ) != str(current_user.id):
-        # Someone else's request. Approvers may still open what is waiting on
-        # them; everyone else is told no rather than shown the amounts.
+        # Someone else's request: its amounts are only for a holder of the read
+        # or the approve grant.
         if not current_user.has_permission('approvals:approve'):
             raise ForbiddenException(
                 get_error_message('approvals_read_forbidden', get_current_lang())
@@ -565,8 +531,7 @@ async def cancel_request_endpoint(
     return ApprovalRequestSchema.model_validate(await _enrich_request(db, result))
 
 
-# The approval doors of a warehouse document. They reach the document only
-# through ``warehouse_api``, imported when a request arrives, and answer only
-# where the warehouse is on.
+# The approval doors of a warehouse document. They answer only where the
+# warehouse is on, and import ``warehouse_api`` only when a request arrives.
 router.include_router(documents_router)
 router.include_router(documents_decision_router)

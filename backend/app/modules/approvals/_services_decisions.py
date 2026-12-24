@@ -30,22 +30,9 @@ async def _log_decision(
     outcome: str,
     notes: str | None,
 ) -> None:
-    """Record who decided, on which stage, and why.
-
-    A human decision was the one act here that lived nowhere but
-    ``approval_decisions`` — a table the organization log does not read and no
-    screen shows whole. So the log knew a document had gone to approval and
-    never that anybody answered, while the stage that a machine skipped on the
-    requester's behalf was written down. The one act with a person behind it
-    was the one act missing.
-
-    The approver's own note goes in the log's reason column, where a deletion
-    reason already goes: "rejected" without "the supplier changed the price
-    list" is the kind of record that gets a right decision re-opened.
-    """
-    # The row shows the first fields of the snapshot and keeps the rest
-    # behind "show the whole change", so the decision and who took it lead:
-    # "Stage order: 1 / Stages: 1" in front of them answered nothing.
+    """Journal who decided (by their name then), on which stage and why (the note)."""
+    # The journal shows the first fields and folds the rest, so the decision and
+    # who took it come first.
     names = await people_names_async(db, request.organization_id, [approver_id])
     await log_request_async(
         db,
@@ -68,9 +55,9 @@ def stage_accepts_approver(
 ) -> bool:
     """Whether *approver_id* may decide on the stage at *stage_order*.
 
-    An empty ``approver_user_ids`` is an open stage: anyone holding the grant
-    decides. A named list is exclusive. This is the rule both decisions and
-    the queue read, so a card never offers a button the decision refuses.
+    An empty ``approver_user_ids`` is an open stage for anyone holding the grant,
+    which is not checked here; a named list is exclusive. The queue reads this
+    rule too, so a card never offers a button the decision refuses.
     """
     stage = next((s for s in stages if s.get('order') == stage_order), None)
     if stage is None:
@@ -82,13 +69,10 @@ def stage_accepts_approver(
 async def _may_decide_on_own_request(
     db: AsyncSession, org_id: UUID, approver_id: UUID
 ) -> bool:
-    """True when this organization lets its administrators decide their own.
+    """Whether this person is an administrator allowed to decide their own requests.
 
-    "Administrators" is the authority ``get_current_admin_user`` and every
-    "for the administrators" notice use: the built-in level, and a custom role
-    carrying ``admin:access`` or ``system:config:write``. The hatch follows
-    that authority, so an organization that built its own administration role
-    gets it too.
+    Administrators by authority, so a custom role carrying ``admin:access`` or
+    ``system:config:write`` counts too.
     """
     settings = await core_api.settings.get_async(db, org_id, 'approvals') or {}
     if not settings.get(SELF_APPROVE_SETTING, False):
@@ -196,9 +180,7 @@ async def approve_stage(
     await _auto_advance_self_only_stages(db, request, stages, org_id)
     await db.refresh(request, ['decisions'])
 
-    # The last stage settles the question, so whoever owns the target hears
-    # about it -- once, after the auto-advance, since that is what decides
-    # whether this decision was the final one.
+    # Once, after the auto-advance, which may be what settles the request.
     if request.status == 'APPROVED':
         await clear_settled_notices(db, org_id, request.id)
         await notify_target_decided(
@@ -216,14 +198,9 @@ async def approve_stage(
         )
 
     if next_order is not None:
-        # the approvers of the stage that just opened learn about it.
-        # Only stage 1 was ever notified, which left two- and three-stage
-        # workflows waiting on people who had no way to know it was their turn
-        # unless they happened to open the queue.
-        #
-        # Unlike the notification on creation, this one runs inside the
-        # caller's transaction: the stored notification rolls back with the
-        # decision it announces, and only the e-mail can outlive a rollback.
+        # Unlike the notice on creation, this one runs inside the caller's
+        # transaction: the stored notification rolls back with the decision it
+        # announces, and only the e-mail can outlive a rollback.
         try:
             from ._services_notify import _notify_pending_stage_approvers_async
 
@@ -301,9 +278,8 @@ async def reject_request(
 
     request.status = 'REJECTED'
     request.current_stage = decision.stage_order
-    # no inner commit — ``get_async_db`` commits the whole
-    # approve+reject+downstream-cascade as a single transaction at request
-    # end. On any exception inside the router the whole thing rolls back.
+    # No commit: ``get_async_db`` commits the decision and everything it sets off
+    # together, at the end of the request.
     await db.flush()
     await _log_decision(
         db,
@@ -342,18 +318,11 @@ async def cancel_request(
 ) -> ApprovalRequest:
     """Withdraw an open request.
 
-       ``reason`` says why it was closed when the cancelling was not the
-       requester's own act (the workflow was switched off); it is kept on the
-       request and in the journal entry's reason column. Such a release passes
-       ``cascade`` only to skip the requester-only guard: the journal does not
-       mark it as following a cancellation of the target.
-
-       ``cascade`` marks the call as following the target's own cancellation —
-       a document or purchase order being cancelled or deleted takes its approval
-       request with it. Authority was already decided on the target there, and
-       insisting on the requester's identity left a manager cancelling someone
-       else's document with a live request pointing at a cancelled target: an
-    approver would open it, decide on it, and change nothing.
+    ``cascade`` skips the requester-only guard: the target is being cancelled or
+    deleted, its own module has checked the authority, and an open request must
+    not outlive it. ``reason`` marks a release (the workflow went off) and comes
+    with ``cascade`` only to skip that guard: it is kept on the request and in
+    the journal, which does not mark the act as a cascade, and the target goes on.
     """
     # Lock the request row to prevent concurrent cancel races
     request = (
@@ -373,17 +342,10 @@ async def cancel_request(
     if request is None:
         raise ApprovalNotFoundError.translated('approval_request_not_found')
 
-    # allow IN_PROGRESS too. A workflow may have multiple stages
-    # and the requester needs to retract a request that has already passed
-    # the first stage. The previous strict-PENDING guard meant a request
-    # could only be cancelled before anyone had a chance to look at it,
-    # which in practice is too narrow — once any approver has approved,
-    # the requester loses control.
+    # IN_PROGRESS too: the requester can still withdraw after the first stage.
     if request.status not in OPEN_STATUSES:
         raise ApprovalError.translated('approval_cancel_invalid_status')
 
-    # ownership check. Only the requester withdraws their own
-    # request — unless the target it belongs to is itself being cancelled.
     if not cascade and request.created_by != cancelled_by:
         raise ApprovalError.translated('approval_only_requester_can_cancel')
 
@@ -393,10 +355,8 @@ async def cancel_request(
     request.cancelled_at = datetime.now(UTC)
     if reason:
         request.meta_data = {**(request.meta_data or {}), 'closed_reason': reason}
-    # A withdrawal closes an open question and unblocks the target, so it is
-    # an act like the decisions are. A cascade writes one too: the module
-    # that owns the target records its own cancellation, and neither entry
-    # says what happened to the request that was standing in front of it.
+    # A cascade is journalled too: the target's own cancellation entry says
+    # nothing about the request.
     await log_request_async(
         db,
         request,
@@ -409,19 +369,13 @@ async def cancel_request(
             'old_status': old_status,
             'new_status': 'CANCELLED',
         },
-        # A release is the administrator's own act and carries its reason in
-        # the column; ``cascade`` only means the target's cancellation came
-        # first, which a release never is -- its target goes on as Confirmed.
+        # A release is not a cascade: its target goes on, it is not cancelled.
         reason=as_reason(reason),
         meta_data={'cascade': True} if cascade and reason is None else None,
     )
-    # no inner commit — the router's ``get_async_db`` commits the
-    # whole transaction at request end. On any exception (e.g. the     # cascade that calls this service from within cancel_document) the
-    # request stays in its pre-cancel state.
+    # No commit: a cascade rolls back with the cancellation that called it.
     await db.flush()
     await clear_settled_notices(db, org_id, request.id)
-    # Nothing is waiting on this target any more, so the module that parked
-    # it says so on its own side.
     await notify_target_decided(
         db,
         TargetDecision(

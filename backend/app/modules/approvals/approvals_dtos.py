@@ -26,9 +26,7 @@ class ApprovalWorkflowDTO(BaseModel):
     @field_validator('stages', mode='before')
     @classmethod
     def _coerce_stages(cls, value: Any) -> Any:
-        """Accept raw ``list[dict]`` from the DB JSON column and validate each
-        entry against :class:`StageDefinition` so the API contract stays typed.
-        """
+        """Validate the ``list[dict]`` of the JSON column, to keep the API typed."""
         if value and isinstance(value, list) and isinstance(value[0], dict):
             return [StageDefinition.model_validate(stage) for stage in value]
         return value
@@ -61,14 +59,10 @@ class ApprovalRequestDTO(BaseModel):
     created_by: UUID
     meta_data: ApprovalMetaData | None = None
     created_at: datetime
-    # Withdrawal is a terminal outcome like any decision, and a consumer has
-    # to be able to say when it happened. Additive and optional, so existing
-    # callers are unaffected.
     cancelled_by: UUID | None = None
     cancelled_at: datetime | None = None
-    # A spend of the approval, for a target that acts once: set when the act
-    # it authorised happened. NULL both for a target that never spends its
-    # approvals (a document) and for one not yet acted on.
+    # Set when the approval is spent: the one act it authorised happened, or a
+    # changed document was sent for a fresh sign-off.
     consumed_at: datetime | None = None
     consumed_by: UUID | None = None
     decisions: list[ApprovalDecisionDTO] = []

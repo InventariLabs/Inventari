@@ -1,29 +1,15 @@
 """The approvals module's gate on the warehouse's documents.
 
-The warehouse does not ask for approvals itself: confirming a document calls
-this module to decide whether a request was due, raised it and parked the
-document; completing it called the check that refuses an unapproved one. It
-does not import the module to do so, so documents load without it and any
-module can gate a document the same way.
-
-The direction is now the platform's. The warehouse asks every module's
-pre-post check before it confirms a document and before it moves its stock;
-this module registers one (``module.py``). At confirmation the check raises
-the request and answers ``'hold'`` — the warehouse parks the document for
-this module — and at posting it refuses a document under the control that
-has no approval. A decision on the request releases the document, takes the
-hold back or sends it to a draft through ``warehouse_api``, and a document
+The warehouse never imports this module; ``module.py`` registers a pre-post
+check with it. At confirmation the check raises the request and answers
+``'hold'``; at posting it refuses a document that needs an approval it has not
+got. A decision moves the document through ``warehouse_api``, and a document
 cancelled or deleted withdraws its open request.
 
-One rule says whether a document needs approval. The profile, which is the
-warehouse's, says *what* needs signing off — a listed type, a value over the
-threshold — and the workflow, which is ours, says *who* approves. An active
-workflow on its own demands approval only while the profile names nothing:
-naming the approvers and listing nothing is the statement that everything is
-approved. A profile that names a threshold or a type has said what it means,
-and the workflow carries that answer out instead of widening it. The
-requester comes first: somebody the workflow does not name submits without
-an approval, whatever the profile says of everybody else's documents.
+One rule says whether a document needs approval. Somebody the workflow does not
+hold is exempt. Otherwise the warehouse's profile decides, by document type or
+value threshold, and the workflow only says who approves. Only when the profile
+names nothing does an active workflow hold every document.
 """
 
 from __future__ import annotations
@@ -77,14 +63,10 @@ async def document_needs_approval_async(
 ) -> bool:
     """Whether this document needs an approval, by the one rule above.
 
-    ``requester_id`` is whoever submits the document — the person confirming
-    it, or for a document already confirmed, the one who did. ``as_status``
-    weighs the document at a status other than its own: a screen that has to
-    name the consequence before the confirm button is pressed asks about the
-    document a draft is about to become — one rule answered twice, rather
-    than a second rule. ``requester_exempt`` is a caller's cached answer to
-    the workflow's first question, for a list screen asking about many
-    documents of one person; left out, the question is asked here.
+    ``requester_id`` is whoever submits the document, or already confirmed it.
+    ``as_status`` weighs it at another status, so a screen can ask about the
+    document a draft is about to become. ``requester_exempt`` is a caller's
+    cached answer to the exemption, for many documents of one person.
     """
     if requester_exempt is None:
         requester_exempt = await approvals_api.requester_exempt(
@@ -105,14 +87,9 @@ async def documents_needing_approval_async(
     org_id: UUID,
     documents: Sequence[tuple[UUID, UUID | None]],
 ) -> set[UUID]:
-    """Which of ``(document_id, requester_id)`` pairs the rule covers.
+    """Which of ``(document_id, requester_id)`` pairs need an approval.
 
-    The list form of ``document_needs_approval_async``, for a screen that has
-    to say before the tap which rows its own action would refuse. Every
-    answer is that function's, asked in batches: the exemption once per
-    requester, who is usually the same person across a page; the profile's
-    verdict once for all the documents of the people it does not exempt; and
-    the active workflow once, and only when the profile left a document to it.
+    The batch form of ``document_needs_approval_async``; the two must agree.
     """
     exemptions: dict[UUID | None, bool] = {}
     for _, requester_id in documents:
@@ -133,8 +110,7 @@ async def documents_needing_approval_async(
         for document_id, sign_off in sign_offs.items()
         if sign_off == 'required'
     }
-    # Silence in the profile leaves the document to the workflow: it needs
-    # approval exactly when one is active, which is one answer for them all.
+    # The profile names nothing for these: an active workflow holds them all.
     left_to_workflow = {
         document_id
         for document_id, sign_off in sign_offs.items()
@@ -169,21 +145,17 @@ async def _hold_when_due(
         as_status='CONFIRMED',
     ):
         return None
-    # The profile asked for an approval there is nothing to carry out. That
-    # is a configuration error, not graceful degradation: confirming silently
-    # would let the "require approval" setting do nothing while the reader
-    # believes the document is controlled. A workflow that is there gated the
-    # document in the first place.
+    # The profile asks for an approval no workflow can carry out. Refuse:
+    # confirming would leave the reader believing the document is controlled.
     if await approvals_api.get_active_workflow(db, org_id, _TARGET) is None:
         raise ServiceRejectionError('documents_approval_workflow_missing')
-    # A request raised now is about the document as it now stands. An approval
-    # already given covered the state before it: spend that approval, so
-    # withdrawing this request does not put the earlier one back in force.
+    # An earlier approval covered the document as it was. Spend it, so that
+    # withdrawing the new request does not put it back in force.
     await approvals_api.consume_approval(
         db, org_id, _TARGET, document.id, document.confirmed_by
     )
-    # In the confirmation's transaction: a refusal after this check takes the
-    # request with it, and the approvers hear of it only once it commits.
+    # In the confirmation's transaction: a refusal after this check rolls the
+    # request back, and the approvers hear of it only once it commits.
     request = await approvals_api.request_approval(
         db,
         org_id,
@@ -192,9 +164,8 @@ async def _hold_when_due(
         document.confirmed_by,
         meta_data={'auto_created': True, 'source': 'confirm_document'},
     )
-    # A workflow whose every stage is the requester's own is decided the
-    # moment it is raised; holding the document then would leave it waiting
-    # for an answer it already has.
+    # Stages naming only the requester are decided at once, so there may be
+    # nothing left to wait for.
     return None if request.status == 'APPROVED' else 'hold'
 
 
@@ -203,20 +174,18 @@ async def _refuse_unless_approved(
 ) -> None:
     """Refuse to post a document that needs an approval it has not got.
 
-    A document waiting for one never gets here — the warehouse refuses it
-    while it is held. This is the document confirmed before the control
-    reached it: the workflow switched on, or the threshold lowered, while it
-    was in flight; and the one somebody asked an approval for by hand.
+    The warehouse itself refuses a held document, so this one was confirmed
+    before the control reached it (a workflow switched on, a threshold lowered),
+    or somebody asked an approval for it by hand.
     """
-    # Asked about the person who submitted it, not the one carrying it out: a
-    # receipt the administrator confirmed without an approval does not start
-    # needing one in the hands of somebody the workflow holds.
+    # Asked about who confirmed it, not who carries it out: an exempt person's
+    # document does not start needing an approval in somebody else's hands.
     if await document_needs_approval_async(
         db, org_id, document.id, requester_id=document.confirmed_by
     ):
         try:
-            # Under the control, so a workflow that has gone away since it
-            # was confirmed must not stand in for an approval.
+            # A workflow gone since the confirmation must not stand in for an
+            # approval.
             await approvals_api.check_and_block(
                 db, org_id, _TARGET, document.id, require_workflow=True
             )
@@ -234,11 +203,10 @@ async def _refuse_unless_approved(
 async def withdraw_request_async(
     db: AsyncSession, org_id: UUID, document_id: UUID, user_id: UUID | None
 ) -> None:
-    """A document was cancelled or deleted: withdraw the request open on it.
+    """Withdraw the open request of a document that was cancelled or deleted.
 
-    The queue would otherwise ask somebody to decide on a document that is
-    gone. The person withdrawing the document is the one who withdrew the
-    request; with nobody named, its requester is.
+    Recorded as the person who withdrew the document, or as the requester when
+    nobody is named.
     """
     active = await approvals_api.find_active_request(db, org_id, _TARGET, document_id)
     if active is None:
@@ -248,8 +216,7 @@ async def withdraw_request_async(
             db, org_id, active.id, user_id or active.created_by, cascade=True
         )
     except ApprovalError as exc:
-        # Decided a moment ago in another tab: the document goes all the
-        # same — that is what the reader asked for.
+        # Decided a moment ago in another tab: the document goes all the same.
         logger.warning(
             'Could not cascade-cancel active request %s for document %s: %s',
             active.id,
@@ -261,18 +228,16 @@ async def withdraw_request_async(
 async def follow_document_decision(db: AsyncSession, decision: TargetDecision) -> None:
     """Move the document to where the decision on its request leaves it.
 
-    Approved releases it, posting it too when it was submitted through the
-    one-step action — a posting that is refused refuses the approval, rather
-    than leave a granted approval in front of a document that moved nothing.
-    Withdrawn takes the hold back. Rejected sends it to a draft — refused
-    likewise when it cannot go back — and its requester is told. Every branch is a no-op on a document that is already
-    there, and the decision stands alone for a deleted
-    document.
+    Approved releases it, and posts it when it was submitted through the one-step
+    action. Withdrawn takes the hold back. Rejected sends it to a draft. A
+    release or a return to draft that fails refuses the decision, so no decision
+    stands over a document that did not move. A no-op on a document already
+    there.
     """
     warehouse = warehouse_documents()
     org_id = decision.organization_id
     doc_id = decision.target_id
-    # A request about a document that is gone has nothing left to move.
+    # The document is gone: the decision stands alone.
     if await warehouse.get_document_state_async(db, org_id, doc_id) is None:
         return
     if decision.outcome == 'APPROVED':
@@ -282,8 +247,7 @@ async def follow_document_decision(db: AsyncSession, decision: TargetDecision) -
             )
         except Exception as exc:
             raise TargetDecisionRefusedError(exc) from exc
-        # A rejection tells the requester; so does the approval, unless they
-        # gave it themselves and need no telling.
+        # A requester who approved it themselves needs no telling.
         if decision.decided_by != decision.requester_id:
             await approvals_api.notify_approval_async(
                 db,
@@ -298,9 +262,7 @@ async def follow_document_decision(db: AsyncSession, decision: TargetDecision) -
             db, org_id, doc_id, MODULE, user_id=decision.decided_by
         )
     elif decision.outcome == 'REJECTED':
-        # The rejection is what sends the document back to be corrected; one
-        # that cannot go back (posted in the meantime) refuses the rejection
-        # in the reader's words, rather than leave it decided over nothing.
+        # A document posted in the meantime cannot go back to a draft.
         try:
             await warehouse.return_to_draft_async(
                 db,

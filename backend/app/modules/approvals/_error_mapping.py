@@ -1,9 +1,8 @@
-"""HTTP mapping for this module's two service exceptions.
+"""HTTP mapping for this module's service exceptions.
 
-``ApprovalError`` subclasses ``ValueError``, which the application answers
-with 400 — but half of these endpoints answer 409 for a workflow conflict, and
-``ApprovalNotFoundError`` (also a subclass) has to win over its base to stay
-a 404. One decorator holds that for all of them.
+``ApprovalError`` is a ``ValueError``, which the application answers with 400,
+but half of these endpoints need a 409, and its subclass
+``ApprovalNotFoundError`` must stay a 404.
 """
 
 from __future__ import annotations
@@ -35,9 +34,8 @@ def map_approval_errors(
 ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Map approval failures to HTTP: 404 for *resource*, 400 (or 409) otherwise.
 
-    ``conflict=True`` is for the endpoints where a broken business rule means
-    "the state says no" — creating a second workflow for a target type, or a
-    request for something already under approval.
+    ``conflict=True`` is for endpoints where a broken rule means "the state says
+    no", such as a request for something already under approval.
     """
 
     def decorate(func: Callable[..., Any]) -> Callable[..., Any]:
@@ -48,15 +46,12 @@ def map_approval_errors(
             except ApprovalNotFoundError as exc:
                 raise NotFoundException(resource=resource) from exc
             except ApprovalStageUnsolvableError as exc:
-                # A refusal with a way past it: the form may save the stage
-                # anyway, so the code has to arrive intact rather than as the
-                # generic approval conflict.
+                # Its own code: the form may offer to save the stage anyway.
                 raise ConflictException(
                     code='APPROVAL_STAGE_UNSOLVABLE', message=str(exc)
                 ) from exc
             except ApprovalScopeChangedError as exc:
-                # The dialog that sent the scope re-reads it and asks again;
-                # it tells this conflict from the others by the code.
+                # Its own code: the dialog re-reads the scope and asks again.
                 raise ConflictException(
                     code='APPROVAL_SCOPE_CHANGED', message=str(exc)
                 ) from exc

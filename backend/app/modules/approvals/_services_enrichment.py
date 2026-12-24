@@ -36,21 +36,11 @@ async def list_requests(
 ) -> list[ApprovalRequest]:
     """List approval requests with optional filters.
 
-       ``pending_for_user_id`` returns only
-       active (PENDING/IN_PROGRESS) requests where the current stage has
-       an open approver list (anyone may approve) OR the user is in the
-       assigned approver list. This powers the "To approve" queue
-       in the warehouse module so approvers see only what they can act on.
-
-       When ``pending_for_user_id`` is provided, an extra join with the
-       workflow is issued to look up the current stage. The Python-side
-       filter keeps the SQL portable (no JSONB dialect-specific ops) and
-       is acceptable because the working set per user is bounded by the
-       number of in-flight requests (typically tens, not thousands).
-
-    requests the user raised themselves are left out — the decision
-       services refuse them unless the organization allows admin self-approval,
-       and a queue that lists what the API will reject is not a queue.
+    ``pending_for_user_id`` keeps only open requests whose current stage is open
+    or names that user, and leaves out their own unless the organization lets
+    them decide those: the decision would be refused. Grants are not checked.
+    Stages are filtered in Python, not in JSON SQL: the requests in flight are
+    typically tens, not thousands.
     """
     q = select(ApprovalRequest).where(
         ApprovalRequest.organization_id == org_id,
@@ -66,7 +56,6 @@ async def list_requests(
         q = q.where(ApprovalRequest.target_id == target_id)
 
     if pending_for_user_id is not None:
-        # Restrict to non-terminal statuses.
         q = q.where(ApprovalRequest.status.in_(OPEN_STATUSES))
 
     result = await db.execute(q.order_by(ApprovalRequest.created_at.desc()))
@@ -75,7 +64,6 @@ async def list_requests(
     if pending_for_user_id is None:
         return rows
 
-    # Look up the current stage for each request to decide visibility.
     from .models import ApprovalWorkflow as _Workflow
 
     workflow_ids = {r.workflow_id for r in rows}
@@ -112,12 +100,9 @@ async def find_active_request(
     target_type: str,
     target_id: UUID,
 ) -> ApprovalRequest | None:
-    """Return the active request (PENDING or IN_PROGRESS) for a target, if any.
+    """Return the open request (PENDING or IN_PROGRESS) for a target, if any.
 
-    Distinct from ``check_and_block``: this is a *query*, not a guard. Use it
-    when you want to know whether a request exists before deciding whether
-    to enforce approval (e.g. a CONFIRMED doc below threshold that someone
-    manually sent to /request-approval).
+    A query, not a guard: to enforce approval use ``check_and_block``.
     """
     result = await db.execute(
         select(ApprovalRequest)
@@ -162,34 +147,17 @@ async def list_requests_enriched(
     viewer_has_approve_grant: bool | None = None,
     viewer_has_read_grant: bool | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
-    """List requests with workflow_stages + user names in O(1) queries.
+    """List requests with stages, names and target summaries; also the total.
 
-       Performance: instead of N+1 (1 list query + 1 user lookup per request +
-       1 workflow lookup per request + N user lookups per decision), this
-       eager-loads decisions via ``selectinload`` (2 queries total) and batches
-       the workflow + user lookups into a single IN-query each. Total: 4
-       queries regardless of result size.
+    Lookups are batched, so the number of queries does not grow with the page.
+    ``status`` is one state or a comma-separated set. ``search`` matches the
+    target's id or type, a document's number, and whatever a registered search
+    provider finds. ``viewer_can_decide`` is answered for ``viewer_id``.
 
-       ``search`` matches target UUID/type strings, (for documents) the
-       target document number — resolved via ``warehouse_api`` to keep the
-       module boundary clean — and whatever a registered search provider
-       finds by the name the card shows (an asset's name). Returns ``(requests, total)`` so callers can
-       build a paginated envelope.
-
-       ``status`` accepts either one state or a comma-separated set of them.
-       The decision queue defaults to the open states (``PENDING`` and
-       ``IN_PROGRESS``), which a single-value filter cannot express.
-
-       ``viewer_id`` names the person reading the list, so every request can
-       carry ``viewer_can_decide`` — the same verdict the decision service will
-    reach — instead of leaving the UI to re-derive it.
-
-       ``visible_to_user_id`` narrows the result to what one person is entitled
-       to see: their own requests, plus — when ``include_awaiting_decision`` is
-       set — the ones currently waiting on their decision. Callers holding
-    ``approvals:read`` leave it unset and see the whole organization;
-       without it, every member could read the amounts, partners and approver
-       names behind every request in the company.
+    ``visible_to_user_id`` narrows the list to that person's own requests and,
+    with ``include_awaiting_decision``, those waiting on their decision. Leave it
+    unset only for a caller holding ``approvals:read``: the rows carry amounts,
+    partners and approver names.
     """
     conditions: list[ColumnElement[bool]] = [ApprovalRequest.organization_id == org_id]
     if target_type:
@@ -341,12 +309,7 @@ async def get_request_enriched(
 async def _enrich_request(
     db: AsyncSession, request: ApprovalRequest | ApprovalRequestDTO
 ) -> dict[str, Any]:
-    """Backwards-compat wrapper for callers that already loaded a single
-    ApprovalRequest and want it enriched without going through
-    ``list_requests_enriched``. Internally batches the lookups just like
-    the bulk path so even single-request enrichment avoids per-field
-    queries.
-    """
+    """Enrich one request already loaded; ``viewer_can_decide`` stays null."""
     workflow_ids = {request.workflow_id}
     user_ids: set[UUID] = set()
     if request.created_by:
@@ -392,13 +355,7 @@ async def _batch_load_workflows(
 async def _batch_load_users(
     db: AsyncSession, org_id: UUID, user_ids: set[UUID]
 ) -> dict[UUID, UserProfileDTO]:
-    """Load all referenced users in one IN-query via CoreAPI.
-
-    Tenant-safety: the lookup is scoped by *org_id*. The parent
-    ApprovalRequest rows are org-scoped already, so this is belt-and-braces
-    — but it is what keeps the guarantee inside CoreAPI rather than in a
-    comment about the caller.
-    """
+    """Load all referenced users in one query, scoped to the organization."""
     if not user_ids:
         return {}
     users = await core_api.users.get_by_ids_async(db, org_id, list(user_ids))
@@ -411,16 +368,10 @@ async def _solvability_by_request(
     requests: Sequence[ApprovalRequest | ApprovalRequestDTO],
     workflows_by_id: dict[UUID, ApprovalWorkflow],
 ) -> dict[UUID, tuple[bool, str | None]]:
-    """Whether each open request's current stage has anybody who could decide it.
+    """Whether each open request's current stage has somebody who could decide it.
 
-       Batched: the named people of every stage in one permission lookup, and the
-       organization's holders of the approve grant once for the whole page. A
-       per-request lookup would make the queue cost grow with its length, which
-       the enrichment exists to avoid.
-
-       Returns nothing for requests that are not waiting on anybody — a decided
-       request has no next stage to be stuck at, and the response says ``null``
-    rather than inventing a verdict about it.
+    Settled requests are left out: the response says ``null`` for them. The
+    permission lookups are batched, so a longer queue costs no more of them.
     """
     stages_by_request: dict[UUID, dict[str, Any]] = {}
     requests_by_id: dict[UUID, ApprovalRequest | ApprovalRequestDTO] = {}
@@ -451,9 +402,8 @@ async def _solvability_by_request(
         for user_id in named_approvers(stage)
     ]
     deciders = await deciders_async(db, org_id, list(dict.fromkeys(named)))
-    # The holders of the grant, not just their existence: an open stage whose
-    # only holder is the requester is the third dead end, and it takes the
-    # set to tell it apart from "somebody could decide".
+    # The set, not just whether it is empty: an open stage whose only holder is
+    # the requester is a dead end too.
     approver_holders: set[UUID] | None = (
         await core_api.roles.holders_of_permission_async(
             db, organization_id=org_id, permission=APPROVE_GRANT
@@ -463,8 +413,8 @@ async def _solvability_by_request(
     )
     org_has_approver = bool(approver_holders) if approver_holders is not None else True
 
-    # The self-decision question only matters for the requester nobody else
-    # can stand in for, so it is asked lazily — and once per author.
+    # Asked only when nobody else may stand in for the requester, and once per
+    # author.
     may_decide_own: dict[UUID, bool] = {}
 
     answers: dict[UUID, tuple[bool, str | None]] = {}
@@ -498,12 +448,9 @@ async def _batch_load_target_summaries(
     org_id: UUID,
     targets: list[tuple[str, UUID]],
 ) -> dict[UUID, Any]:
-    """Batched target summaries, one call per target type that has a provider.
+    """Target summaries by target id, one provider call per target type.
 
-       Modules describe their own targets — see ``target_summaries`` — so this
-       asks each registered provider, so no target type is skipped in silence and a
-    purchase order reaches the queue with its summary, not a truncated UUID. A
-       target type nobody registered still degrades to ``target_summary: None``.
+    Targets of a type with no registered provider are left out.
     """
     ids_by_type: dict[str, list[UUID]] = {}
     for target_type, target_id in targets:
@@ -528,16 +475,9 @@ def _viewer_can_decide(
 ) -> bool | None:
     """Whether *viewer_id* can decide on this request right now.
 
-    ``None`` when nobody asked — callers that do not name a viewer get the
-    field as null rather than a guess.
-
-    The screen promises that naming an approver hands them the decision, so
-    a person named on the stage the request sits at decides through
-    *delegation*, with the read grant alone as the floor (they must be able
-    to see what they are deciding on). The approve grant decides on every
-    open stage as before. A viewer named without both grants gets ``None``:
-    the verdict depends on what they hold, so a caller that does not say
-    gets no answer rather than a guess.
+    The approve grant decides on any stage that accepts the viewer; a person the
+    stage names needs only the read grant. ``None`` when the viewer or either
+    grant is not given: no answer rather than a guess.
     """
     if viewer_id is None:
         return None
@@ -604,10 +544,8 @@ def _build_enriched_dict(
     if target_summaries_by_id:
         summary_dto = target_summaries_by_id.get(request.target_id)
         if summary_dto is not None:
-            # Serialise to a JSON-compatible dict (UUID/Decimal -> str) so the
-            # response_model ``ApprovalRequestSchema.target_summary: dict``
-            # validates and the wire shape matches the TS interface
-            # (total_value: string | null, not Decimal).
+            # UUID and Decimal become strings: the response model takes a plain
+            # dict, and the TS interface expects ``total_value: string | null``.
             target_summary = summary_dto.model_dump(mode='json')
 
     return {
@@ -625,9 +563,6 @@ def _build_enriched_dict(
         'workflow_stages': workflow_stages,
         'decisions': decisions,
         'created_at': request.created_at,
-        # Cancelling stamps both columns and the response schema declares
-        # them, but they were never copied out — so a withdrawn request could
-        # not say when it was withdrawn.
         'cancelled_by': request.cancelled_by,
         'cancelled_at': request.cancelled_at,
         'target_summary': target_summary,
@@ -639,9 +574,7 @@ def _build_enriched_dict(
             viewer_has_approve_grant=viewer_has_approve_grant,
             viewer_has_read_grant=viewer_has_read_grant,
         ),
-        # A request nobody can decide is not an empty queue: the stage it
-        # waits at, and who is missing, travel with the request. ``None``
-        # for the ones that are not waiting on anybody.
+        # ``None`` for a request that is not waiting on anybody.
         'solvable': None if solvability is None else solvability[0],
         'undecidable_reason': None if solvability is None else solvability[1],
     }
