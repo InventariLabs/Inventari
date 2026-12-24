@@ -18,6 +18,7 @@ from app.core.contracts import UserDTO
 from app.core.logging import get_logger
 from app.core.public_api._access import reads, writes
 from app.core.public_api._scope import without_org_scope
+from app.i18n.service import get_default_language
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -35,7 +36,7 @@ def _to_dto(user: User) -> UserProfileDTO:
         full_name=user.full_name,
         role=user.role,
         organization_id=user.organization_id,
-        preferred_language=user.preferred_language,
+        preferred_language=user.preferred_language or get_default_language(),
     )
 
 

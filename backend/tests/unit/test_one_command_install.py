@@ -24,11 +24,15 @@ issued and the sign-in works was walked on a clean machine.
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import os
+import pty
 import re
 import shutil
 import stat
 import subprocess
+import termios
 from pathlib import Path
 
 import pytest
@@ -106,6 +110,14 @@ case "$*" in
         else echo '{"is_initialized":false,"is_demo":false}'; fi ;;
     "exec -T backend sh -c "*)
         cat > "$state/admin-stdin"
+        # Run the line it was given, with python answering its arguments.
+        (
+            shift 5
+            python() { printf '%s\n' "$*" > "$state/admin-arguments"; }
+            line=$(printf '%s' "$1" | sed 's/exec python/python/')
+            shift 2
+            eval "$line" < "$state/admin-stdin"
+        )
         eval "email=\${$#}"
         printf '%s\n' "$email" > "$state/admin" ;;
     "cp caddy:/data/caddy/pki/authorities/local/root.crt "*)
@@ -137,7 +149,25 @@ printf 'sudo %s\\n' "$*" >> "$FAKE_STATE/calls"
 exec "$@"
 """
 
-_FAKE_SS = '#!/bin/sh\ncat "$FAKE_STATE/ports" 2>/dev/null || true\n'
+_FAKE_SS = """#!/bin/sh
+case "$*" in
+    *:5353*) cat "$FAKE_STATE/mdns" ;;
+    *) cat "$FAKE_STATE/ports" ;;
+esac 2>/dev/null || true
+"""
+
+_FAKE_UNAME = """#!/bin/sh
+[ "$1" = -n ] && echo Box.lan || exec /bin/uname "$@"
+"""
+
+#: Installing Avahi opens its socket.
+_FAKE_APT_GET = """#!/bin/sh
+printf 'apt-get %s\\n' "$*" >> "$FAKE_STATE/calls"
+[ ! -e "$FAKE_STATE/apt-fails" ] || exit 1
+case "$*" in
+    *avahi-daemon*) echo 'UNCONN 0 0 0.0.0.0:5353 0.0.0.0:*' > "$FAKE_STATE/mdns" ;;
+esac
+"""
 
 _TAILNET_STATUS = """{
   "Version": "1.90.0",
@@ -215,10 +245,25 @@ def machine(tmp_path: Path) -> Path:
         ('tailscale', _FAKE_TAILSCALE),
         ('sudo', _FAKE_SUDO),
         ('ss', _FAKE_SS),
+        ('uname', _FAKE_UNAME),
+        ('apt-get', _FAKE_APT_GET),
     ):
         (shims / name).write_text(body, encoding='utf-8')
         (shims / name).chmod(0o755)
     return state
+
+
+def _environment(machine: Path, release: Path) -> dict[str, str]:
+    return {
+        **os.environ,
+        'PATH': f'{machine.parent / "bin"}:{os.environ["PATH"]}',
+        'FAKE_STATE': str(machine),
+        'INVENTARI_DIR': str(machine.parent / 'opt-inventari'),
+        'INVENTARI_REPO': str(release),
+        'INVENTARI_VERSION': _version(),
+        'INVENTARI_ADMIN_PASSWORD': _PASSWORD,
+        'GIT_CONFIG_GLOBAL': '/dev/null',
+    }
 
 
 def _install(
@@ -227,17 +272,7 @@ def _install(
     """Run the installer with no terminal behind it, as a pipe from curl has."""
     return subprocess.run(
         [_SH, str(_INSTALLER), *args],
-        env={
-            **os.environ,
-            'PATH': f'{machine.parent / "bin"}:{os.environ["PATH"]}',
-            'FAKE_STATE': str(machine),
-            'INVENTARI_DIR': str(machine.parent / 'opt-inventari'),
-            'INVENTARI_REPO': str(release),
-            'INVENTARI_VERSION': _version(),
-            'INVENTARI_ADMIN_PASSWORD': _PASSWORD,
-            'GIT_CONFIG_GLOBAL': '/dev/null',
-            **env,
-        },
+        env={**_environment(machine, release), **env},
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
@@ -261,6 +296,11 @@ def _server(
         'admin@example.com',
         **env,
     )
+
+
+def _create_admin_arguments(machine: Path) -> str:
+    """What the line run in the backend's container calls the command with."""
+    return (machine / 'admin-arguments').read_text(encoding='utf-8')
 
 
 def _calls(machine: Path) -> list[str]:
@@ -312,13 +352,30 @@ class TestAServerInstall:
         admin = next(call for call in _calls(machine) if 'create-admin' in call)
         assert admin.endswith(' create-admin pl admin@example.com')
 
-    def test_a_language_the_app_does_not_speak_is_english(
+    @pytest.mark.parametrize('terminal', ['', 'C', 'C.UTF-8', 'POSIX', 'it_IT.UTF-8'])
+    def test_a_terminal_without_a_language_of_the_app_leaves_it_to_the_browser(
+        self, machine: Path, release: Path, terminal: str
+    ) -> None:
+        """A server's terminal is C.UTF-8, which says nothing about the reader."""
+        _server(machine, release, LANG=terminal, LC_ALL='', LC_MESSAGES='')
+
+        assert '--lang' not in _create_admin_arguments(machine)
+
+    @pytest.mark.parametrize('terminal, lang', [('pl_PL.UTF-8', 'pl'), ('en_GB', 'en')])
+    def test_a_terminal_that_names_a_language_passes_it_on(
+        self, machine: Path, release: Path, terminal: str, lang: str
+    ) -> None:
+        _server(machine, release, LANG=terminal, LC_ALL='', LC_MESSAGES='')
+
+        assert f'--lang {lang} --email' in _create_admin_arguments(machine)
+
+    def test_without_a_terminal_it_says_nothing_about_one(
         self, machine: Path, release: Path
     ) -> None:
-        _server(machine, release, LANG='C.UTF-8', LC_ALL='', LC_MESSAGES='')
+        result = _server(machine, release)
 
-        admin = next(call for call in _calls(machine) if 'create-admin' in call)
-        assert admin.endswith(' create-admin en admin@example.com')
+        assert result.returncode == 0, result.stderr
+        assert '/dev/tty' not in result.stderr
 
     def test_the_env_holds_the_answers_and_names_the_published_images(
         self, machine: Path, release: Path
@@ -527,6 +584,7 @@ class TestAnUpdate:
         result = _update(installed, release)
 
         assert result.returncode == 0, result.stderr
+        assert '/dev/tty' not in result.stderr
         assert _checked_out(installed) == f'v{_NEXT}'
         assert _env(installed)['INVENTARI_VERSION'] == _NEXT
         assert _env(installed)['FERNET_SALT'] == secrets_before
@@ -881,6 +939,142 @@ class TestAtHome:
 
         assert result.returncode != 0
         assert '.home.arpa, .local or .internal' in result.stderr
+
+
+class TestALocalName:
+    """Without a responder on the machine, nothing announces a ``.local`` name."""
+
+    _MISSING = 'Nothing on this computer announces box.local'
+    _COMMAND = 'sudo apt-get install avahi-daemon'
+
+    def _home(
+        self, machine: Path, release: Path, name: str = 'box.local'
+    ) -> subprocess.CompletedProcess[str]:
+        return _install(
+            machine,
+            release,
+            'home',
+            '--local-ca',
+            '--name',
+            name,
+            '--admin-email',
+            'admin@example.com',
+        )
+
+    def _at_a_terminal(
+        self, machine: Path, release: Path, typed: str
+    ) -> tuple[int, str]:
+        """Install with a terminal to ask on, everything typed ahead."""
+        controller, terminal = pty.openpty()
+        os.write(controller, typed.encode())
+        shown = bytearray()
+        with subprocess.Popen(
+            [_SH, str(_INSTALLER), 'home', '--local-ca'],
+            env=_environment(machine, release),
+            stdin=subprocess.DEVNULL,
+            stdout=terminal,
+            stderr=terminal,
+            start_new_session=True,
+            preexec_fn=lambda: fcntl.ioctl(1, termios.TIOCSCTTY, 0),
+        ) as process:
+            os.close(terminal)
+            # The read fails once the last holder of the terminal is gone.
+            with contextlib.suppress(OSError):
+                while chunk := os.read(controller, 4096):
+                    shown += chunk
+            code = process.wait(timeout=120)
+        os.close(controller)
+        return code, shown.decode().replace('\r\n', '\n')
+
+    def test_without_a_terminal_it_names_the_command_and_installs_nothing(
+        self, machine: Path, release: Path
+    ) -> None:
+        result = self._home(machine, release)
+
+        assert result.returncode == 0, result.stderr
+        assert self._MISSING in result.stderr
+        # Said again where the reader looks last.
+        closing = result.stdout.split('is running at', 1)[1]
+        assert self._MISSING in closing
+        assert self._COMMAND in closing
+        assert not [c for c in _calls(machine) if c.startswith('apt-get')]
+
+    def test_enter_takes_the_computers_name_and_installs_the_responder(
+        self, machine: Path, release: Path
+    ) -> None:
+        code, shown = self._at_a_terminal(machine, release, '\nadmin@example.com\n\n')
+
+        assert code == 0, shown
+        assert 'Name [box.local]: ' in shown
+        assert self._MISSING in shown
+        installs = [c for c in _calls(machine) if c.startswith('apt-get install')]
+        assert installs == ['apt-get install -y -qq avahi-daemon']
+        assert self._MISSING not in shown.split('is running at', 1)[1]
+
+    def test_a_no_goes_on_and_repeats_the_command_at_the_end(
+        self, machine: Path, release: Path
+    ) -> None:
+        code, shown = self._at_a_terminal(machine, release, '\nadmin@example.com\nn\n')
+
+        assert code == 0, shown
+        assert not [c for c in _calls(machine) if c.startswith('apt-get')]
+        assert self._COMMAND in shown.split('is running at', 1)[1]
+
+    def test_an_install_that_fails_stops_before_anything_else(
+        self, machine: Path, release: Path
+    ) -> None:
+        (machine / 'apt-fails').touch()
+
+        code, shown = self._at_a_terminal(machine, release, '\nadmin@example.com\n\n')
+
+        assert code != 0
+        assert 'Avahi could not be installed' in shown
+        assert not (machine.parent / 'opt-inventari').exists()
+
+    def test_a_responder_that_runs_is_enough(
+        self, machine: Path, release: Path
+    ) -> None:
+        (machine / 'mdns').write_text('UNCONN 0 0 0.0.0.0:5353 0.0.0.0:*\n')
+
+        result = self._home(machine, release, 'Box.local')
+
+        assert result.returncode == 0, result.stderr
+        assert 'announces' not in result.stdout + result.stderr
+
+    def test_a_browser_looking_for_devices_is_not_a_responder(
+        self, machine: Path, release: Path
+    ) -> None:
+        (machine / 'mdns').write_text('UNCONN 0 0 224.0.0.251:5353 0.0.0.0:*\n')
+
+        assert self._MISSING in self._home(machine, release).stdout
+
+    def test_another_name_than_the_computers_is_said_to_lead_nowhere(
+        self, machine: Path, release: Path
+    ) -> None:
+        """A responder announces the computer's own name and no other."""
+        result = self._home(machine, release, 'inventari.local')
+
+        assert result.returncode == 0, result.stderr
+        assert 'goes by box.local on the home network' in result.stdout
+        assert self._COMMAND not in result.stdout
+
+    def test_a_name_the_router_answers_needs_no_responder(
+        self, machine: Path, release: Path
+    ) -> None:
+        result = self._home(machine, release, 'inventari.home.arpa')
+
+        assert result.returncode == 0, result.stderr
+        assert 'announces' not in result.stdout + result.stderr
+
+    def test_a_finished_installation_says_it_too(
+        self, machine: Path, release: Path
+    ) -> None:
+        self._home(machine, release)
+
+        again = self._home(machine, release)
+
+        assert 'Nothing was changed' in again.stdout
+        assert self._COMMAND in again.stdout
 
 
 class TestTheTailscaleFile:

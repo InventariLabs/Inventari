@@ -148,6 +148,8 @@ class User(UserBase):
     created_at: datetime | None = None
     updated_at: datetime | None = None
     organization_name: str | None = None
+    #: None: nobody has chosen one yet, and the client keeps the browser's.
+    preferred_language: Language | None = None  # type: ignore[assignment]
     # Filled in by GET /auth/me only — the computed permission set for the
     # caller, so the frontend can gate on something other than role == admin.
     # Other endpoints returning a User leave it empty rather than paying for

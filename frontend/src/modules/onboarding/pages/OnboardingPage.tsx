@@ -57,9 +57,8 @@ const BASE_PROFILE = "clean_core";
  *
  * Guessing from the language is only fair while the language is a choice the
  * reader can make here, which is why this screen now carries the language
- * selector: the first administrator of an installation is created with
- * `preferred_language='en'` and had no way to say otherwise before signing in
- * for a second time.
+ * selector: the first administrator of an installation may be created in a
+ * language they did not pick.
  */
 const COUNTRY_BY_LANGUAGE: Record<string, string> = {
   pl: "PL",

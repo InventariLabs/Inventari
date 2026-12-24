@@ -135,10 +135,19 @@ own:
   "static DNS" page; so does a Pi-hole): map `inventari.home.arpa` to the
   computer's address. Give the computer a fixed address on the router first —
   a DHCP reservation — or the name will point at nothing after a restart.
-- **The computer's own `.local` name**, where mDNS runs (Avahi on Linux;
-  macOS and iOS speak it natively): `<hostname>.local`, with the hostname
-  from `hostname`. Phones on Android may not resolve it; the router's DNS
-  is the safer choice there.
+- **The computer's own `.local` name**: `<hostname>.local`, with the hostname
+  from `hostname`. The computer has to announce it to the home network
+  (mDNS), and a freshly installed Debian or Ubuntu server does not: Avahi
+  does that. When nothing announces the name, the installer says so and
+  offers to install Avahi; by hand it is
+
+  ```bash
+  sudo apt-get install avahi-daemon
+  ```
+
+  iPhones, Macs and Windows then find the name by themselves. Phones on
+  Android may not; the router's DNS is the safer choice there. Avahi
+  announces that one name: any other ending in `.local` leads nowhere.
 
 The name must end in `.home.arpa`, `.local` or `.internal`: Caddy uses its
 own authority only for names no public authority could certify, and asks
