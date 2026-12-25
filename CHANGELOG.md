@@ -99,6 +99,13 @@ says what the release does rather than what changed since them.
   first, such as Safari on an iPhone.
 - For a module: one that `requires` a module marked `not_released` is kept off
   a production instance together with it.
+- An order line no longer says how much will be reserved while it is not known
+  where the goods ship from. It says how much is in stock and that the
+  reservation depends on the place. `GET /sales/supply` names that place in
+  `dispatch_location_id`, empty when there is none.
+- In the demo, confirming the order a customer sent through their link reserves
+  its goods and writes the delivery. The demo set no place to ship from, so
+  confirming asked for one, and the first place offered reserved nothing.
 
 ## v0.15.0 - 2026-12-24
 

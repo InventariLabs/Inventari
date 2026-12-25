@@ -151,7 +151,7 @@ interface Sent {
 }
 
 /** The waiting order behind the API, recording what the screen writes. */
-function serve(order: object = waiting) {
+function serve(order: object = waiting, place: string | null = null) {
   const sent: Sent[] = [];
   let version = 1;
   const record = async ({ request }: { request: Request }) => {
@@ -170,7 +170,7 @@ function serve(order: object = waiting) {
       const id = new URL(request.url).searchParams.get("product_template_id");
       const product = PRODUCTS.find((p) => id === `product-${p.key}`);
       return HttpResponse.json({
-        product_id: id,
+        dispatch_location_id: place,
         available: product?.free ?? "0",
         sources: [],
       });
@@ -315,7 +315,7 @@ describe("a customer's waiting order", () => {
       },
     };
     await withLanguage("pl", async () => {
-      serve(fractional);
+      serve(fractional, "shelf-1");
       const user = renderOrder();
       expect(await screen.findByText("2,5 szt.")).toBeInTheDocument();
       expect(screen.getByText("próg od 12,5 szt.")).toBeInTheDocument();
@@ -416,6 +416,27 @@ describe("a customer's waiting order", () => {
     await waitFor(() => expect(refused).toBe(true));
     await settle();
     expect(sent).toEqual([]);
+  });
+
+  it("promises to reserve only once it is known where the goods ship from", async () => {
+    serve();
+    renderOrder();
+    expect(
+      await screen.findByText(
+        "20 pcs. available now. How much is reserved depends on where you ship from.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/will be reserved/)).not.toBeInTheDocument();
+  });
+
+  it("says how much will be reserved where the place is known", async () => {
+    serve(waiting, "shelf-1");
+    renderOrder();
+    expect(
+      await screen.findByText(
+        "20 pcs. available now, 6 pcs. will be reserved.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("says so when the stock cannot be read, rather than showing none", async () => {

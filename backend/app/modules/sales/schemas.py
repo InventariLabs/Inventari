@@ -89,7 +89,10 @@ class SupplySourceOut(BaseModel):
 class SupplyOut(BaseModel):
     """What a short line can be given: the shelf now, and what is on its way."""
 
-    #: Free on the shelf of the dispatch place.
+    #: Where the goods would ship from: the place asked about, else the default.
+    #: Empty while neither names one, and confirming asks for it.
+    dispatch_location_id: UUID | None
+    #: Free on the shelf of the dispatch place; without one, on every shelf.
     available: Qty
     #: The product's stock unit: what ``available`` and every ``free`` count.
     unit: str | None

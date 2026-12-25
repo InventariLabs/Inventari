@@ -110468,6 +110468,18 @@
       },
       "SupplyOut": {
         "properties": {
+          "dispatch_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch Location Id"
+          },
           "available": {
             "type": "string",
             "title": "Available"
@@ -110497,6 +110509,7 @@
         },
         "type": "object",
         "required": [
+          "dispatch_location_id",
           "available",
           "unit",
           "sources",

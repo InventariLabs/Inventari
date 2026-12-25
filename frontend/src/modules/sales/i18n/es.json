@@ -533,6 +533,7 @@
   "supply": {
     "failed": "No se pudo leer el stock.",
     "onShelf": "{{available}} disponibles; {{quantity}} quedarán reservados.",
+    "noPlace": "{{available}} disponibles. La cantidad reservada depende del lugar de envío.",
     "short": "{{available}} disponibles, faltan {{missing}}",
     "choices": "De dónde sale el resto de {{name}}",
     "source": {

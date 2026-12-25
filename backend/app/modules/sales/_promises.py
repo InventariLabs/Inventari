@@ -214,6 +214,7 @@ async def supply_for(
         db, org_id, [template_id]
     )
     return SupplyOut(
+        dispatch_location_id=place,
         unit=names.get(template_id, ('', None))[1],
         available=sum((part.consumed for part in plan), ZERO),
         sources=sources,
