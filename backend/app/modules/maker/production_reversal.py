@@ -14,7 +14,7 @@ the run.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -33,8 +33,10 @@ from app.core.contracts import (
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.public_api import core_api
 
+from . import batch_events
 from ._status_labels import RunStatusRejectionError
 from .models import ProductionOrder, ProductionOrderLine, ProductionPortion
+from .production_reads import get_order, list_portions
 
 _REFERENCE_TYPE = 'maker_production'
 
@@ -510,3 +512,61 @@ async def _put_the_ingredient_back(
         internal=True,
         item_id=restored_item_id,
     )
+
+
+async def cancel_order(
+    db: AsyncSession,
+    organization_id: UUID,
+    order_id: UUID,
+    user: UserContextDTO,
+    *,
+    reason: str | None = None,
+) -> ProductionOrder:
+    """Cancel a DRAFT order or one that is in progress. COMPLETED orders are immutable.
+
+    Cancelling a run in progress puts its ingredients back on the records and in
+    the batches they came from
+    (:func:`put_ingredients_back`). A run that has already put
+    portions on the shelf is refused: what it made would have to be taken off
+    first.
+
+    ``reason`` is mirrored to the audit log, so it survives the order row.
+    """
+    order = await get_order(db, organization_id, order_id)
+    if order is None:
+        raise EntityNotFoundError(
+            'production_order', f'Production order {order_id} not found'
+        )
+    # The row lock a completion takes, so a cancel arriving mid-completion waits
+    # and sees the run past its draft.
+    await db.refresh(order, with_for_update=True)
+    if order.status not in ('DRAFT', 'IN_PROGRESS'):
+        raise RunStatusRejectionError(
+            'production_cancel_not_draft', status=order.status
+        )
+    old_status = order.status
+    if old_status == 'IN_PROGRESS':
+        if await list_portions(db, organization_id, order.id):
+            raise ServiceRejectionError('production_cancel_has_portions')
+        await put_ingredients_back(db, organization_id, order, user)
+    order.status = 'CANCELLED'
+    order.completed_at = datetime.now(tz=UTC)
+    order.completed_by = user.id
+    order.cancel_reason = reason
+    await core_api.audit_log.log_action_async(
+        db,
+        organization_id=organization_id,
+        user_id=user.id,
+        action=AuditAction.UPDATE,
+        target_type=AuditTargetType.MAKER_PRODUCTION_ORDER,
+        target_id=order.id,
+        snapshot={
+            'name': order.number,
+            'old_status': old_status,
+            'new_status': 'CANCELLED',
+        },
+        reason=reason,
+    )
+    await db.flush()
+    await batch_events.cancelled(db, order)
+    return order
