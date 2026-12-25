@@ -135,20 +135,21 @@ function startHeading(
 }
 
 interface Picking {
-  count: number;
-  onPick: () => void;
+  /** The ticked dispatches, in the order the session picks them. */
+  ids: string[];
+  onPick: (ids: string[]) => void;
   onClear: () => void;
 }
 
 /** What to do with the dispatches ticked in the list; nothing while none is. */
 function PickSelectionBar({
-  count,
+  ids,
   onPick,
   onClear,
   className,
 }: Picking & { className?: string }) {
   const { t } = useTranslation("warehouse");
-  if (count === 0) return null;
+  if (ids.length === 0) return null;
   return (
     <div
       className={cn(
@@ -157,15 +158,15 @@ function PickSelectionBar({
       )}
     >
       <span className="text-sm font-medium text-primary-900 dark:text-primary-100">
-        {t("bulk.selectedCount", { count })}
+        {t("bulk.selectedCount", { count: ids.length })}
       </span>
       <div className="flex items-center gap-1">
         <Button
           size="sm"
           leftIcon={<PackageCheck size={14} />}
-          onClick={onPick}
+          onClick={() => onPick(ids)}
         >
-          {t("bulk.pickSelected", { count })}
+          {t("bulk.pickSelected", { count: ids.length })}
         </Button>
         <Button
           variant="ghost"
@@ -264,7 +265,7 @@ function TaskRows({
       className={cn(
         "grid grid-cols-subgrid",
         // The second row is the bar's own height and the gap under it.
-        picking.count > 0 && "grid-rows-[auto_3.875rem]",
+        picking.ids.length > 0 && "grid-rows-[auto_3.875rem]",
       )}
     >
       {names.length > 0 && <PersonColumnWidth names={names} />}
@@ -907,8 +908,8 @@ export default function DocumentsTodoPage() {
   ));
 
   const picking: Picking = {
-    count: pickableIds.length,
-    onPick: () => setPickingIds(pickableIds),
+    ids: pickableIds,
+    onPick: setPickingIds,
     onClear: () => setSelectedIds(new Set()),
   };
 
