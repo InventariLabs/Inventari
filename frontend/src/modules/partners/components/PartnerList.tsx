@@ -1,10 +1,15 @@
 import { useTranslation } from "react-i18next";
 import { Building2, Power, PowerOff, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
-import { BreakableEmail, Table, Th } from "@/module-sdk";
-import { TableOrCards } from "@/module-sdk";
+import {
+  BreakableEmail,
+  PhoneList,
+  PhoneListRow,
+  Table,
+  TableOrCards,
+  Th,
+} from "@/module-sdk";
 import { formatDate } from "@/utils/formatters";
 import { usePartnerTurnover } from "@/modules/partners/hooks/usePartnerTurnover";
 import type { Partner, PartnerType } from "@/types";
@@ -27,14 +32,14 @@ interface Props {
 }
 
 /**
- * The partner list: a `<table>` where a row has columns (§14.1), the card
- * stack on a phone, where a row is a touch target rather than a line to scan.
+ * The partner list: a `<table>` where a row has columns (§14.1), framed rows on
+ * a phone, where a row is a touch target rather than a line to scan.
  */
 export function PartnerList(props: Props) {
   return (
     <TableOrCards
       table={<PartnerTable {...props} />}
-      cards={<PartnerCards {...props} />}
+      cards={<PartnerRows {...props} />}
     />
   );
 }
@@ -189,7 +194,7 @@ function PartnerTable({ partners, canWrite, onOpen, ...actions }: Props) {
                 {partner.document_count ?? 0}
               </td>
               <td className="px-4 py-2.5 text-right tabular-nums">
-                {turnover(partner)}
+                {turnover(partner) ?? "—"}
               </td>
               <td className="px-4 py-2.5 text-on-secondary">
                 {lastActivity(partner)}
@@ -207,61 +212,46 @@ function PartnerTable({ partners, canWrite, onOpen, ...actions }: Props) {
   );
 }
 
-function PartnerCards({ partners, canWrite, onOpen, ...actions }: Props) {
+/**
+ * The rows of a phone: who the partner is, and beside it the turnover of one
+ * that has documents. Its phone number, tax ID, last activity and the buttons
+ * that change it are in the sheet a tap opens.
+ */
+function PartnerRows({ partners, onOpen }: Pick<Props, "partners" | "onOpen">) {
   const { t } = useTranslation("partners");
   const turnover = usePartnerTurnover();
-  const lastActivity = useLastActivity();
   return (
-    <div className="space-y-2">
-      {partners.map((partner) => (
-        <Card
-          key={partner.id}
-          data-testid="partner-card"
-          className={cn(
-            "flex items-center gap-3 p-3 sm:gap-4 sm:p-4 cursor-pointer transition-colors hover:border-primary-200",
-            !partner.is_active && "opacity-60",
-          )}
-          onClick={() => onOpen(partner)}
-        >
-          <div className="hidden sm:flex shrink-0 w-10 h-10 rounded-full bg-primary-50 items-center justify-center">
-            <Building2 size={18} className="text-primary-600" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              {/* Each row is the first level of content under the page
-                  title, so it takes h2 (UI_GUIDELINES §2.11). */}
-              <h2 className="min-w-0 break-words text-sm font-semibold text-on">
-                {partner.name}
-              </h2>
-              <TypeBadge partner={partner} />
-              {!partner.is_active && <InactiveBadge />}
-            </div>
-            <div className="flex gap-3 text-xs text-on-secondary mt-0.5 flex-wrap">
-              {partner.tax_id && <span>{partner.tax_id}</span>}
+    <PhoneList>
+      {partners.map((partner) => {
+        const documents = partner.document_count ?? 0;
+        return (
+          <PhoneListRow
+            key={partner.id}
+            data-testid="partner-card"
+            title={partner.name}
+            onOpen={() => onOpen(partner)}
+            badges={partner.is_active ? undefined : <InactiveBadge />}
+            value={turnover(partner)}
+            subValue={
+              documents > 0
+                ? t("stats.documents", { count: documents })
+                : undefined
+            }
+          >
+            <p className="mt-0.5 break-words text-xs text-on-muted">
+              {t(`types.${partner.type}`)}
               {partner.email && (
-                <span className="min-w-0 break-words">
-                  <BreakableEmail email={partner.email} />
-                </span>
+                <>
+                  {" · "}
+                  <span>
+                    <BreakableEmail email={partner.email} />
+                  </span>
+                </>
               )}
-              {partner.phone && <span>{partner.phone}</span>}
-              {partner.contact_person && <span>{partner.contact_person}</span>}
-            </div>
-            <div className="flex gap-4 text-xs text-on-secondary mt-1 flex-wrap">
-              <span className="tabular-nums">
-                {t("stats.documents", { count: partner.document_count ?? 0 })}
-              </span>
-              <span>
-                {t("stats.total")}:{" "}
-                <span className="tabular-nums">{turnover(partner)}</span>
-              </span>
-              <span>
-                {t("stats.lastActivity")}: <span>{lastActivity(partner)}</span>
-              </span>
-            </div>
-          </div>
-          {canWrite && <PartnerActions partner={partner} {...actions} />}
-        </Card>
-      ))}
-    </div>
+            </p>
+          </PhoneListRow>
+        );
+      })}
+    </PhoneList>
   );
 }

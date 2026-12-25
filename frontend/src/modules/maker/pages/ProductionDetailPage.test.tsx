@@ -1170,6 +1170,18 @@ describe("ProductionDetailPage — a draft on a phone", () => {
     );
   }
 
+  it("leads to the recipe from the dots, when the run names one", async () => {
+    mockPhoneViewport();
+    currentOrder = { ...draftOrder, recipe_id: "recipe-9" };
+    renderWithHeaderActions();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More actions" }),
+    );
+    expect(screen.getByTestId("maker-detail-view-recipe")).toHaveTextContent(
+      "View recipe",
+    );
+  });
+
   it("has finishing and starting in the bar, the rest behind the dots", async () => {
     renderOnPhone();
 

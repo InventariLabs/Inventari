@@ -49,6 +49,14 @@ describe("PhoneListTop", () => {
   });
 });
 
+describe("PhoneListTop with nothing to filter", () => {
+  it("has the search field alone", () => {
+    render(<PhoneListTop search={search} summary="3 products" />);
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+    expect(screen.queryByTestId("list-filters")).not.toBeInTheDocument();
+  });
+});
+
 describe("PhoneListRow", () => {
   it("names the row in a heading that opens it, beside its checkbox and action", async () => {
     const onOpen = vi.fn();
@@ -84,5 +92,37 @@ describe("PhoneListRow", () => {
     expect(onAction).toHaveBeenCalledOnce();
     expect(onOpen).toHaveBeenCalledOnce();
     expect(screen.getByRole("listitem")).toHaveTextContent("3 kg");
+  });
+
+  it("is a link to the record's screen, until the list is selecting", async () => {
+    const onSelect = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<PhoneListRow title="Drill" to="/tools/1" />);
+    expect(screen.getByRole("link", { name: "Drill" })).toHaveAttribute(
+      "href",
+      "/tools/1",
+    );
+
+    rerender(
+      <PhoneListRow
+        title="Drill"
+        to="/tools/1"
+        selection={{
+          checked: false,
+          onChange: onSelect,
+          label: "Select Drill",
+        }}
+      />,
+    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Drill" }));
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("has a plain name when the record opens nothing", () => {
+    render(<PhoneListRow title="Main hall" />);
+    const name = screen.getByRole("heading", { name: "Main hall" });
+    expect(within(name).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(name).queryByRole("link")).not.toBeInTheDocument();
   });
 });

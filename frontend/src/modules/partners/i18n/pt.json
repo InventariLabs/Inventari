@@ -165,5 +165,15 @@
   "picker": {
     "noCustomersYet": "Ainda não há clientes — nesta lista aparecem apenas parceiros ativos do tipo Cliente ou Fornecedor e cliente.",
     "noSuchCustomer": "Nenhum cliente assim — nesta lista aparecem apenas parceiros ativos do tipo Cliente ou Fornecedor e cliente."
+  },
+  "newShort": "Novo",
+  "searchPlaceholderShort": "Nome, código, CNPJ/CPF, e-mail…",
+  "count": {
+    "all_one": "{{count}} parceiro",
+    "all_other": "{{count}} parceiros",
+    "active_one": "{{count}} ativo",
+    "active_other": "{{count}} ativos",
+    "inactive_one": "{{count}} inativo",
+    "inactive_other": "{{count}} inativos"
   }
 }

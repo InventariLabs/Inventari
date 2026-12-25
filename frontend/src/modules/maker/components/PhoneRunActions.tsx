@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import {
+  BookOpen,
   CheckCircle2,
   Copy,
   Pencil,
@@ -208,6 +209,16 @@ export function PhoneRunActions({
       onMakeAgain: () => handles.goodBatch.current?.open(),
       onDuplicate: () => duplicate(order.id),
     }),
+    // A run from before recipes had identities names none.
+    ...listed([
+      Boolean(order.recipe_id) && {
+        id: "recipe",
+        label: t("productionList.viewRecipe"),
+        icon: <BookOpen size={16} aria-hidden="true" />,
+        to: `/maker/recipes/${order.recipe_id}`,
+        testId: "maker-detail-view-recipe",
+      },
+    ]),
     ...undoActions(t, {
       order,
       canManage,

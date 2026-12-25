@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -28,8 +29,9 @@ import {
 
 export interface PhoneListTopProps {
   search: ListControlBarSearchProps;
-  /** The one sheet holding every filter and the sorting. */
-  sheet: {
+  /** The one sheet holding every filter and the sorting; a list with neither
+   *  has a search field alone. */
+  sheet?: {
     /** How many filters are on; the button shows it. */
     activeCount: number;
     /** Back to the list as it opens. */
@@ -57,8 +59,11 @@ export function PhoneListTop({
   return (
     <div className="space-y-2">
       <div className="flex">
-        <SearchField search={search} className="rounded-r-none" />
-        <FilterSheetButton {...sheet} />
+        <SearchField
+          search={search}
+          className={sheet ? "rounded-r-none" : undefined}
+        />
+        {sheet && <FilterSheetButton {...sheet} />}
       </div>
       {chips && chips.length > 0 && (
         <ScrollRow className="flex items-center gap-2">
@@ -77,7 +82,7 @@ function FilterSheetButton({
   activeCount,
   onClear,
   children,
-}: PhoneListTopProps["sheet"]) {
+}: NonNullable<PhoneListTopProps["sheet"]>) {
   const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -172,41 +177,76 @@ export function PhoneList({
   );
 }
 
-export interface PhoneListRowProps extends Omit<
+/**
+ * What a tap on the row does: `to` leads to the record's own screen, `onOpen`
+ * does anything else. A record with neither has a plain name.
+ */
+type PhoneListRowTarget =
+  { to?: string; onOpen?: never } | { to?: never; onOpen?: () => void };
+
+export type PhoneListRowProps = Omit<
   React.LiHTMLAttributes<HTMLLIElement>,
   "title" | "value"
-> {
-  /** The record's name: the row's button, stretched over the whole row. */
-  title: React.ReactNode;
-  /** A tap on the row. */
-  onOpen: () => void;
-  /**
-   * What stands beside the name. The name's line then runs the row's width, so
-   * that a long status word stays beside it, and the value stands beside the
-   * quiet lines alone.
-   */
-  badges?: React.ReactNode;
-  /** The one or two quiet lines under the name. */
-  children?: React.ReactNode;
-  /** What a record in progress adds: one line under the quiet ones and the
-   *  value, as wide as both. */
-  footer?: React.ReactNode;
-  /** The number that matters, and a quiet word under it. */
-  value?: React.ReactNode;
-  subValue?: React.ReactNode;
-  /** The one control at the end of the row. */
-  action?: React.ReactNode;
-  /** A picture before the name. */
-  leading?: React.ReactNode;
-  /** A checkbox before the row, while the list is selecting. */
-  selection?: { checked: boolean; onChange: () => void; label: string };
-  /** What a swipe uncovers, and how far the row has moved over it. */
-  underlay?: React.ReactNode;
-  contentStyle?: React.CSSProperties;
+> &
+  PhoneListRowTarget & {
+    /** The record's name: the row's link or button, stretched over the row. */
+    title: React.ReactNode;
+    /**
+     * What stands beside the name. The name's line then runs the row's width, so
+     * that a long status word stays beside it, and the value stands beside the
+     * quiet lines alone.
+     */
+    badges?: React.ReactNode;
+    /** The one or two quiet lines under the name. */
+    children?: React.ReactNode;
+    /** What a record in progress adds: one line under the quiet ones and the
+     *  value, as wide as both. */
+    footer?: React.ReactNode;
+    /** The number that matters, and a quiet word under it. */
+    value?: React.ReactNode;
+    subValue?: React.ReactNode;
+    /** The one control at the end of the row. */
+    action?: React.ReactNode;
+    /** A picture before the name. */
+    leading?: React.ReactNode;
+    /** A checkbox before the row, while the list is selecting. A row that is a
+     *  link then ticks it instead of leaving the list. */
+    selection?: { checked: boolean; onChange: () => void; label: string };
+    /** What a swipe uncovers, and how far the row has moved over it. */
+    underlay?: React.ReactNode;
+    contentStyle?: React.CSSProperties;
+  };
+
+const ROW_TARGET =
+  "min-h-6 max-w-full rounded text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500";
+
+/** The name, as what the row is: a link, a button or words alone. */
+function RowName({
+  to,
+  onOpen,
+  children,
+}: Pick<PhoneListRowProps, "to" | "onOpen" | "children">) {
+  const name = <span className="line-clamp-2 break-words">{children}</span>;
+  if (to) {
+    return (
+      <Link to={to} className={ROW_TARGET}>
+        {name}
+      </Link>
+    );
+  }
+  if (onOpen) {
+    return (
+      <button type="button" onClick={onOpen} className={ROW_TARGET}>
+        {name}
+      </button>
+    );
+  }
+  return name;
 }
 
 export function PhoneListRow({
   title,
+  to,
   onOpen,
   badges,
   children,
@@ -256,13 +296,12 @@ export function PhoneListRow({
             {/* The name is the row's button (§2.3a): its overlay covers the
                 row, and the checkbox and the action stand above it. */}
             <h3 className="flex min-w-0 text-base font-semibold leading-snug text-on">
-              <button
-                type="button"
-                onClick={onOpen}
-                className="min-h-6 max-w-full rounded text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500"
+              <RowName
+                to={selection ? undefined : to}
+                onOpen={to && selection ? selection.onChange : onOpen}
               >
-                <span className="line-clamp-2 break-words">{title}</span>
-              </button>
+                {title}
+              </RowName>
             </h3>
             {badges}
           </div>

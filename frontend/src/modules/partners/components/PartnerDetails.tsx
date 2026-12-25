@@ -217,7 +217,7 @@ export function PartnerStats({ partner }: { partner: Partner }) {
       <span>
         {t("stats.totalDetail")}:{" "}
         <span className="text-on-secondary tabular-nums">
-          {turnover(partner)}
+          {turnover(partner) ?? "—"}
         </span>
       </span>
       <span>

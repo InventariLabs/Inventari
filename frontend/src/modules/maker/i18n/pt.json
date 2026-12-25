@@ -61,7 +61,11 @@
       "date": "Data",
       "actions": "Ações",
       "qty": "Quantidade"
-    }
+    },
+    "newShort": "Novo",
+    "count_one": "{{count}} lote",
+    "count_other": "{{count}} lotes",
+    "foundOnPage": "Encontrados nesta página: {{found}}"
   },
   "preview": {
     "title": "Prévia da produção",
@@ -540,7 +544,14 @@
     "unitCostMissingPrices_one": "Sem preço para 1 ingrediente",
     "unitCostMissingPrices_other": "Sem preço para {{count}} ingredientes",
     "unitCostMissingStockPrices_one": "Estoque usado sem preço em 1 ingrediente",
-    "unitCostMissingStockPrices_other": "Estoque usado sem preço em {{count}} ingredientes"
+    "unitCostMissingStockPrices_other": "Estoque usado sem preço em {{count}} ingredientes",
+    "newShort": "Nova",
+    "count_one": "{{count}} fórmula",
+    "count_other": "{{count}} fórmulas",
+    "inStock": "Em estoque {{qty}}",
+    "ingredientsShort": "Ingredientes: {{available}} de {{total}}, não dá para um lote",
+    "ingredientsEnough_one": "Ingredientes: {{available}} de {{total}}, dá para {{count}} lote",
+    "ingredientsEnough_other": "Ingredientes: {{available}} de {{total}}, dá para {{count}} lotes"
   },
   "settings": {
     "title": "Configurações de produção",
