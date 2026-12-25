@@ -89,16 +89,21 @@ describe("styles on a touch screen", () => {
   });
 
   it("keeps a 44px control at 44px under a finger, whatever the width", () => {
-    const floors = rules((r) => r.selector.includes('[class~="h-11"]'));
+    const height = rules((r) => r.selector.includes(':is([class~="h-11"]'));
+    const width = rules((r) => r.selector.includes('[class~="w-11"]'));
 
-    expect(floors.map(mediaOf)).toEqual([
-      ["(pointer: coarse)"],
-      ["(pointer: coarse)"],
+    expect(height.map(mediaOf)).toEqual([["(pointer: coarse)"]]);
+    expect(width.map(mediaOf)).toEqual([["(pointer: coarse)"]]);
+    expect(height[0].toString()).toContain("min-height: 2.75rem");
+    expect(width[0].toString()).toContain("min-width: 2.75rem");
+    // A button takes the width only as an icon alone. With a label it would
+    // lose the automatic minimum, and a tight row would cut the label.
+    expect(width[0].selector.match(/button\S*/g)).toEqual([
+      'button[class~="h-11"][aria-label]:has(>',
     ]);
-    expect(floors[0].toString()).toContain("min-height: 2.75rem");
-    expect(floors[1].toString()).toContain("min-width: 2.75rem");
     // `:root` in front outranks the `md:` step for a mouse.
-    for (const floor of floors) expect(floor.selector).toMatch(/^:root\s/);
+    for (const floor of [...height, ...width])
+      expect(floor.selector).toMatch(/^:root\s/);
   });
 
   it("adjusts the room around such a control for a finger alone", () => {

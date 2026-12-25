@@ -570,12 +570,14 @@ textarea,
     min-height: 2.75rem;
   }
 
+  /* The width only where it is named, and for an icon alone. On any button it
+     would replace the automatic minimum, which is what keeps a label whole in
+     a tight row. */
   :root
     :is(
       [class~="w-11"],
       [class~="min-w-11"],
-      button[class~="h-11"],
-      button[class~="min-h-11"]
+      button[class~="h-11"][aria-label]:has(> svg:only-child)
     ) {
     min-width: 2.75rem;
   }

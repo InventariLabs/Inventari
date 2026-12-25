@@ -429,7 +429,7 @@ export default function AppShell() {
             onClick={() => setCmdOpen(true)}
             variant="outline"
             size="sm"
-            className="hidden sm:flex bg-transparent text-sm text-on-muted"
+            className="hidden sm:flex touch:min-w-11 bg-transparent text-sm text-on-muted"
             aria-keyshortcuts="Control+K Meta+K"
           >
             <Search size={15} />

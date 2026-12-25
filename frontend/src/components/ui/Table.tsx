@@ -63,7 +63,7 @@ export function Th({
           aria-label={sortLabel}
           // Takes the cell's padding back, so a sortable heading is a full
           // touch target without making the header band taller than its text.
-          className="-my-2.5 min-h-11 md:min-h-10 px-0 gap-1 uppercase tracking-wider text-on-secondary hover:text-on hover:bg-transparent active:bg-transparent"
+          className="-my-2.5 min-h-11 md:min-h-10 touch:min-w-11 px-0 gap-1 uppercase tracking-wider text-on-secondary hover:text-on hover:bg-transparent active:bg-transparent"
         >
           {children}
           {sort && <Arrow size={12} aria-hidden="true" />}

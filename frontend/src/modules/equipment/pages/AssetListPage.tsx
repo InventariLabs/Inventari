@@ -564,7 +564,7 @@ export default function AssetListPage() {
                     type="button"
                     variant="ghost"
                     onClick={toggleSelectAll}
-                    className="h-8 px-1.5 text-xs text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"
+                    className="h-8 touch:min-h-11 px-1.5 text-xs text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"
                   >
                     {selectionLabel}
                   </Button>

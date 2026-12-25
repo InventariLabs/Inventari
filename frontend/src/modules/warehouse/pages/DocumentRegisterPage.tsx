@@ -1380,7 +1380,7 @@ export default function DocumentRegisterPage() {
                   className={cn(
                     // One control height with the date fields beside them on
                     // a desktop, where `sm` alone is a 32 px chip.
-                    "shrink-0 px-2.5 md:h-10 rounded-md font-medium transition-colors",
+                    "shrink-0 px-2.5 md:h-10 touch:min-w-11 rounded-md font-medium transition-colors",
                     typeFilter === t_opt && "border border-primary-600",
                   )}
                 >

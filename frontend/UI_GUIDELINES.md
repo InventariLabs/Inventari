@@ -407,11 +407,14 @@ held sideways, are as wide as a desktop window and are pressed with a finger.
 
 - Write the press size first and the mouse's density after it: `h-11 md:h-10`,
   `min-h-11 md:min-h-0`. The `md:` step applies where the main pointer is a mouse. Under a finger
-  (`pointer: coarse`) `index.css` keeps every `h-11` and `min-h-11` at 44px or more at any width, a
-  button in both directions, and `w-11` and `min-w-11` likewise. A laptop with a touch screen and a
-  touchpad counts as a mouse.
+  (`pointer: coarse`) `index.css` keeps every `h-11` and `min-h-11` at 44px or more at any width, and
+  `w-11`, `min-w-11` and an `h-11` button that is an icon with an `aria-label` likewise in width. A
+  laptop with a touch screen and a touchpad counts as a mouse.
+- A label short enough to fall under 44px across names `touch:min-w-11` itself. Do so only where
+  the button cannot be squeezed: a minimum width lets a tight row cut a longer label.
 - A control written with a small size alone (`h-8`, `py-1.5`) stays small under a finger. Name
-  `min-h-11` on it, or `touch:min-h-11` where its size on a phone is not to change.
+  `min-h-11` with its `md:` step on it, or `touch:min-h-11` where a narrow window with a mouse is
+  to keep the small size.
 - `touch:` is for what a grown control needs around it: a strip that gives up its inset
   (`touch:py-0`), or a negative margin that lets the press area grow over empty space while the row
   keeps its height (`touch:-my-2 touch:min-h-11`). The margin never reaches the next control's area.

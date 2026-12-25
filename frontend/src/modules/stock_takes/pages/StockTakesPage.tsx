@@ -310,7 +310,7 @@ export default function StockTakesPage() {
                     <Button
                       variant="primary"
                       size="contentSm"
-                      className="h-10 px-5"
+                      className="h-10 touch:min-h-11 px-5"
                       tabIndex={-1}
                     >
                       {t("continue")}
@@ -326,7 +326,7 @@ export default function StockTakesPage() {
                     <Button
                       variant="primary"
                       size="contentSm"
-                      className="h-10 px-5"
+                      className="h-10 touch:min-h-11 px-5"
                       tabIndex={-1}
                     >
                       {t("start")}
@@ -342,7 +342,7 @@ export default function StockTakesPage() {
                     <Button
                       variant="outline"
                       size="contentSm"
-                      className="h-10 px-5"
+                      className="h-10 touch:min-h-11 px-5"
                       rightIcon={<ChevronRight size={14} />}
                       tabIndex={-1}
                     >
