@@ -89,8 +89,8 @@
       "reason": "The title of a draft document is its name in the list, not a label: it is read in full on two lines rather than cut."
     },
     {
-      "match": "/equipment/categories @320: wrapped: button \"categories.codes.MONITOR\"",
-      "reason": "The button is the category's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart."
+      "match": "/equipment/categories @320: wrapped: button \"categories.codes.",
+      "reason": "The button is the category's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart. Which names need two lines depends on how much room the count beside each leaves."
     },
     {
       "match": "/inventory/stock-takes/count @390: wrapped: button \"Kühlhaus Nord",
