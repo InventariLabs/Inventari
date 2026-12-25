@@ -389,6 +389,41 @@ describe("StockTakeReportPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("says who has an asset rather than that nobody counted it", async () => {
+    server.use(
+      http.get("/api/v1/stock-takes/st-1/report", () =>
+        HttpResponse.json({
+          ...mockReport,
+          all_items: [
+            ...mockReport.all_items,
+            {
+              id: "sti-6",
+              item_name: "Drill",
+              system_quantity: 1,
+              counted_quantity: null,
+              difference: null,
+              shelf_location: null,
+              notes: null,
+              is_discrepancy: 0,
+              away_quantity: "0",
+              away: { out_with: "Anna Nowak", picked_quantity: "1" },
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    // Not among the differences: it was not there to be counted.
+    expect(await screen.findByText("Butter")).toBeInTheDocument();
+    expect(screen.queryByText("Drill")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /show all/i }));
+    const row = screen.getByText("Drill").parentElement!.parentElement!;
+    expect(row).toHaveTextContent("Out to Anna Nowak");
+    expect(row).not.toHaveTextContent("Not counted");
+  });
+
   it("names the line nobody counted instead of claiming a match", async () => {
     // The empty-differences branch read "every item matched" beside a
     // "Not counted 1" card: the only line had never been counted at all.

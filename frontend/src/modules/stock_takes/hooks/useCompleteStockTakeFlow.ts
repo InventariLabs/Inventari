@@ -12,6 +12,7 @@ import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import { extractApiError, extractApiErrorRows } from "@/lib/errors";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { toAmount } from "@/utils/formatters";
+import { accountedCount, isOut } from "@/modules/stock_takes/countField";
 
 /** How many offending rows the confirmation names before it summarizes. */
 const ROWS_SHOWN = 3;
@@ -85,7 +86,8 @@ export function useCompleteStockTakeFlow(
       (activeLines ?? []).filter(
         (line) =>
           line.counted_quantity != null &&
-          (toAmount(line.counted_quantity) !== toAmount(line.system_quantity) ||
+          (accountedCount(Number(line.counted_quantity), line) !==
+            toAmount(line.system_quantity) ||
             line.expected_location_id != null),
       ),
     );
@@ -102,7 +104,9 @@ export function useCompleteStockTakeFlow(
     // still in its box has already been saved above; whatever is left open is
     // a line nobody counted.
     const uncounted = productsIn(
-      (activeLines ?? []).filter((line) => line.counted_quantity == null),
+      (activeLines ?? []).filter(
+        (line) => line.counted_quantity == null && !isOut(line),
+      ),
     );
     if (requireFullCount && uncounted > 0) {
       toast.error(

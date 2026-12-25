@@ -828,11 +828,31 @@ the count is refused, naming the location being counted, and the screen goes
 back to the whole location. Without a shelf scan the screen counts as
 described above.
 
+**Goods rightly away from the shelf.** A count knows what the books still hold
+but is not there, so that it is not written off as a shortage:
+
+- **Picked for a delivery.** What a picking records as taken for a delivery
+  that is not completed yet is added to your count by itself, and the line says
+  how much and for which document. Count what is on the shelf.
+- **Reserved by a confirmed delivery, not picked in the app.** Only you know
+  whether those goods still stand there. A count below the books on such a line
+  says what is reserved and for which documents, and asks **Did you count
+  them?** *No, not counted* adds them to your count; *Yes, I counted them* keeps
+  your number as it is, so the rest is a shortage. **Change answer** takes an
+  answer back, and a new number asks again. A count that matches the books asks
+  nothing.
+- **Equipment that is out** — issued to a person, deployed to a place or lent
+  through Rentals. The line says who or where has it. It is not a missing
+  piece: you can leave it uncounted, even in a count that requires every line,
+  and closing its location leaves it alone. If you find it on the shelf after
+  all, count it; checking it in is still done in Equipment or Rentals.
+
 **Closing a location.** When you are done with a shelf, press **Close
 location** on the bar that names it. Whatever was expected there and you did
 not count is counted as 0: the question before it says how many lines that is
 (never what they held, so a blind count stays blind), and the report shows
-them as shortages. A shelf with no lines, or with every line at 0, is
+them as shortages. Equipment that is out is not among them, and a line counted
+as 0 where a delivery reserves goods then asks about them like any other. A shelf with no lines, or with every line at 0, is
 confirmed as counted and empty — the bar then says who confirmed it, and the
 report lists every closed location, the empty ones marked as such, with who
 closed it and when. A number still waiting in its box has to be saved first.
@@ -848,6 +868,8 @@ Warehouse module is on; lines you did not count are left alone. It refuses when:
 - the inventory period is closed (chapter 10),
 - stock changed while you were counting — those lines go back to be counted
   again,
+- a line is counted below the books while a delivery reserves goods there, and
+  nobody has said whether they were counted — the message names those lines,
 - a difference over the tolerance has no reason, or has not been accepted by
   someone allowed to approve stock takes (the built-in Manager and
   Administrator roles),
@@ -1488,10 +1510,10 @@ on which nothing was picked has no destination to confirm.
     shelf in the building but still on the shelf in the books. **On hand**
     does not change, **Reserved** still holds the delivery's quantity, and
     **Available** is as low as before the pick; the movement and the audit
-    log show nothing until **Complete and post stock**. There is no staging
-    location between the shelf and the dispatch, so a stock take counted in
-    that window finds the picked goods missing: complete the dispatch first,
-    or count after it. On a picking summary, **Close** and the corner **X**
+    log show nothing until **Complete and post stock**. A stock take counted in
+    that window does not take those goods for a shortage: it adds what a picking
+    recorded to the count by itself, and where nothing was recorded it asks
+    whether the reserved goods were counted (chapter 7). On a picking summary, **Close** and the corner **X**
     or **Escape** do the same thing — they complete a single delivery — and
     after several deliveries picked together they leave each of them picked
     and open.

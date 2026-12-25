@@ -256,6 +256,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A stock take no longer writes off goods that are rightly away from the shelf.
+  What a picking took for a delivery that is not completed is added to the
+  count by itself. Where a confirmed delivery only reserves goods, a count below
+  the books asks whether they were counted, and the stock take cannot be
+  completed, on screen or over the API (`held_counted`), until somebody
+  answers. Equipment that is out, issued or lent through Rentals, is shown with
+  who has it and is no longer set to 0 by closing its location or completing
+  the count.
 - The customer's order page no longer warns that not everything comes at once
   about a product with none in stock, which is made to order. The warning stays
   where some is in stock and more is asked for.

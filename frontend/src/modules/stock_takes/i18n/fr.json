@@ -55,7 +55,8 @@
     "closedLocations": "Emplacements clôturés",
     "closedEmpty": "Vide",
     "closedCounted": "Clôturé",
-    "closedByAt": "{{name}}, {{at}}"
+    "closedByAt": "{{name}}, {{at}}",
+    "away": "Hors de l’emplacement"
   },
   "empty": {
     "title": "Aucun inventaire",
@@ -131,6 +132,19 @@
     "countAgainShort": "Recompter",
     "countAgainFor": "Recompter : {{name}}",
     "reasonNeeded": "Motif à indiquer"
+  },
+  "away": {
+    "outWith": "Remis à {{name}}",
+    "picked": "{{quantity}} prélevé(s) pour {{documents}}, plus ici",
+    "pickedAdded": "{{quantity}} prélevé(s) pour {{documents}}, ajouté(s) à votre comptage",
+    "heldAdded": "{{quantity}} réservé(s) pour {{documents}}, ajouté(s) à votre comptage",
+    "heldCounted": "{{quantity}} réservé(s) pour {{documents}}, inclus dans votre comptage",
+    "question": "{{quantity}} réservé(s) pour {{documents}}. Les avez-vous comptés ?",
+    "questionFor": "Marchandise réservée pour un document : {{name}}",
+    "yes": "Oui, comptés",
+    "no": "Non, pas comptés",
+    "change": "Modifier la réponse",
+    "changeFor": "Modifier la réponse : {{name}}"
   },
   "actions": {
     "cancel": "Annuler",

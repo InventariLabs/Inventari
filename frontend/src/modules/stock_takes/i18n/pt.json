@@ -55,7 +55,8 @@
     "closedLocations": "Locais encerrados",
     "closedEmpty": "Vazio",
     "closedCounted": "Encerrado",
-    "closedByAt": "{{name}}, {{at}}"
+    "closedByAt": "{{name}}, {{at}}",
+    "away": "Fora do local"
   },
   "empty": {
     "title": "Nenhuma contagem de estoque",
@@ -131,6 +132,19 @@
     "countAgainShort": "Contar novamente",
     "countAgainFor": "Contar novamente: {{name}}",
     "reasonNeeded": "Falta o motivo"
+  },
+  "away": {
+    "outWith": "Entregue a {{name}}",
+    "picked": "{{quantity}} separado para {{documents}}, não está mais aqui",
+    "pickedAdded": "{{quantity}} separado para {{documents}}, somado à sua contagem",
+    "heldAdded": "{{quantity}} reservado para {{documents}}, somado à sua contagem",
+    "heldCounted": "{{quantity}} reservado para {{documents}}, incluído na sua contagem",
+    "question": "{{quantity}} reservado para {{documents}}. Você contou esses itens?",
+    "questionFor": "Mercadoria reservada para um documento: {{name}}",
+    "yes": "Sim, contados",
+    "no": "Não contados",
+    "change": "Mudar resposta",
+    "changeFor": "Mudar resposta: {{name}}"
   },
   "actions": {
     "cancel": "Cancelar",

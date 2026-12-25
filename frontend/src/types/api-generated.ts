@@ -32461,6 +32461,42 @@ export interface components {
             location: string;
         };
         /**
+         * RowAway
+         * @description What of a row's record is away from its shelf, and for whom.
+         */
+        RowAway: {
+            /** Out With */
+            out_with?: string | null;
+            /**
+             * Picked Quantity
+             * @default 0
+             */
+            picked_quantity: string;
+            /** Picked For */
+            picked_for?: string[];
+            /**
+             * Held Quantity
+             * @default 0
+             */
+            held_quantity: string;
+            /** Held For */
+            held_for?: string[];
+            /** Held Counted */
+            held_counted?: boolean | null;
+            /**
+             * Held Added
+             * @default 0
+             */
+            held_added: string;
+            /**
+             * Ask Quantity
+             * @default 0
+             */
+            ask_quantity: string;
+            /** Ask For */
+            ask_for?: string[];
+        };
+        /**
          * RunBatchRead
          * @description One batch a run's output was filed under, as it stands now.
          */
@@ -34014,6 +34050,11 @@ export interface components {
              * @description Counted quantity
              */
             counted_quantity: number | string;
+            /**
+             * Held Counted
+             * @description Answers the row's ``away.ask_quantity``: whether the goods held for documents were among those counted
+             */
+            held_counted?: boolean | null;
             /** Shelf Location */
             shelf_location?: string | null;
             /** Notes */
@@ -34126,6 +34167,12 @@ export interface components {
              */
             is_discrepancy: number;
             /**
+             * Away Quantity
+             * @default 0
+             */
+            away_quantity: string;
+            away?: components["schemas"]["RowAway"] | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -34190,6 +34237,12 @@ export interface components {
              * @default 0
              */
             is_discrepancy: number;
+            /**
+             * Away Quantity
+             * @default 0
+             */
+            away_quantity: string;
+            away?: components["schemas"]["RowAway"] | null;
             /**
              * Created At
              * Format: date-time

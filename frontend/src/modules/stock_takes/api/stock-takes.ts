@@ -138,6 +138,7 @@ export const stockTakesApi = {
       notes?: string | null;
       discrepancy_reason_code?: string | null;
       discrepancy_reason?: string | null;
+      held_counted?: boolean | null;
     },
   ): Promise<StockTakeItem> => {
     const response = await api.patch<StockTakeItem>(

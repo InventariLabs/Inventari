@@ -55,7 +55,8 @@
     "closedLocations": "Closed locations",
     "closedEmpty": "Empty",
     "closedCounted": "Closed",
-    "closedByAt": "{{name}}, {{at}}"
+    "closedByAt": "{{name}}, {{at}}",
+    "away": "Not at the location"
   },
   "empty": {
     "title": "No stock takes",
@@ -131,6 +132,19 @@
     "countAgainShort": "Count again",
     "countAgainFor": "Count again: {{name}}",
     "reasonNeeded": "Reason needed"
+  },
+  "away": {
+    "outWith": "Out to {{name}}",
+    "picked": "{{quantity}} picked for {{documents}}, no longer here",
+    "pickedAdded": "{{quantity}} picked for {{documents}}, added to your count",
+    "heldAdded": "{{quantity}} reserved for {{documents}}, added to your count",
+    "heldCounted": "{{quantity}} reserved for {{documents}}, in your count",
+    "question": "{{quantity}} reserved for {{documents}}. Did you count them?",
+    "questionFor": "Goods reserved for a document: {{name}}",
+    "yes": "Yes, I counted them",
+    "no": "No, not counted",
+    "change": "Change answer",
+    "changeFor": "Change answer: {{name}}"
   },
   "actions": {
     "cancel": "Cancel",

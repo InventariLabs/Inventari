@@ -7,6 +7,7 @@ import {
   countedAmount,
   countedText,
 } from "@/modules/stock_takes/countingQuantity";
+import { isOut } from "@/modules/stock_takes/countField";
 import type {
   CountedLocation,
   StockTake,
@@ -92,8 +93,11 @@ export function useShelfCounting({
       toast.error(t("shelf.closeUnsaved", { count: flushed.pending }));
       return;
     }
+    // An asset that is out stays uncounted: closing leaves it alone.
     const onShelf = flushed.lines.filter(
-      (line) => line.location_id === shelf.id,
+      (line) =>
+        line.location_id === shelf.id &&
+        !(isOut(line) && line.counted_quantity == null),
     );
     const uncounted = onShelf.filter((line) => line.counted_quantity == null);
     const empty = onShelf.every(

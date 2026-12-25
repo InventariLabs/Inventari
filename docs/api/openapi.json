@@ -104871,6 +104871,76 @@
         ],
         "title": "RotationItem"
       },
+      "RowAway": {
+        "properties": {
+          "out_with": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Out With"
+          },
+          "picked_quantity": {
+            "type": "string",
+            "title": "Picked Quantity",
+            "default": "0"
+          },
+          "picked_for": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Picked For"
+          },
+          "held_quantity": {
+            "type": "string",
+            "title": "Held Quantity",
+            "default": "0"
+          },
+          "held_for": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Held For"
+          },
+          "held_counted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Counted"
+          },
+          "held_added": {
+            "type": "string",
+            "title": "Held Added",
+            "default": "0"
+          },
+          "ask_quantity": {
+            "type": "string",
+            "title": "Ask Quantity",
+            "default": "0"
+          },
+          "ask_for": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ask For"
+          }
+        },
+        "type": "object",
+        "title": "RowAway",
+        "description": "What of a row's record is away from its shelf, and for whom."
+      },
       "RunBatchRead": {
         "properties": {
           "lot_id": {
@@ -108933,6 +109003,18 @@
             "title": "Counted Quantity",
             "description": "Counted quantity"
           },
+          "held_counted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Counted",
+            "description": "Answers the row's ``away.ask_quantity``: whether the goods held for documents were among those counted"
+          },
           "shelf_location": {
             "anyOf": [
               {
@@ -109339,6 +109421,21 @@
             "title": "Is Discrepancy",
             "default": 0
           },
+          "away_quantity": {
+            "type": "string",
+            "title": "Away Quantity",
+            "default": "0"
+          },
+          "away": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RowAway"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -109539,6 +109636,21 @@
             "type": "integer",
             "title": "Is Discrepancy",
             "default": 0
+          },
+          "away_quantity": {
+            "type": "string",
+            "title": "Away Quantity",
+            "default": "0"
+          },
+          "away": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RowAway"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "type": "string",

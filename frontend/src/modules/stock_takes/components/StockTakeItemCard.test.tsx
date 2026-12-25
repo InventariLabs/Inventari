@@ -22,6 +22,7 @@ function row(overrides: Partial<StockTakeItem>): StockTakeItem {
     item_name: "An item",
     recount_requested: false,
     is_discrepancy: 0,
+    away_quantity: "0",
     created_at: "2026-08-13T10:00:00Z",
     updated_at: "2026-08-13T10:30:00Z",
     ...overrides,
@@ -62,6 +63,7 @@ describe("StockTakeItemCard — 390px structural guard", () => {
         onQuantityChange={() => {}}
         onQuantityStep={() => {}}
         onSave={() => {}}
+        onAnswerHeld={() => {}}
       />,
     );
 
@@ -122,6 +124,7 @@ describe("StockTakeItemCard — 390px structural guard", () => {
         onQuantityChange={() => {}}
         onQuantityStep={() => {}}
         onSave={() => {}}
+        onAnswerHeld={() => {}}
       />,
     );
 
@@ -177,6 +180,7 @@ describe("StockTakeItemCard — two records of one product", () => {
       onQuantityChange={() => {}}
       onQuantityStep={() => {}}
       onSave={() => {}}
+      onAnswerHeld={() => {}}
     />
   );
 
@@ -235,6 +239,7 @@ describe("StockTakeItemCard — blind count shows the unit", () => {
       onQuantityChange={() => {}}
       onQuantityStep={() => {}}
       onSave={() => {}}
+      onAnswerHeld={() => {}}
     />
   );
 
@@ -306,6 +311,7 @@ describe("StockTakeItemCard — identical records of one product", () => {
       onQuantityChange={() => {}}
       onQuantityStep={() => {}}
       onSave={() => {}}
+      onAnswerHeld={() => {}}
     />
   );
 
@@ -388,6 +394,7 @@ describe("StockTakeItemCard — identical records of one product", () => {
         onQuantityChange={() => {}}
         onQuantityStep={() => {}}
         onSave={() => {}}
+        onAnswerHeld={() => {}}
       />,
     );
     expect(screen.getByPlaceholderText("Add a note…")).toBeInTheDocument();
@@ -421,6 +428,7 @@ describe("StockTakeItemCard — identical records of one product", () => {
         onQuantityChange={() => {}}
         onQuantityStep={() => {}}
         onSave={() => {}}
+        onAnswerHeld={() => {}}
       />
     );
     const { rerender } = render(withText("1.5"));
@@ -458,6 +466,7 @@ describe("StockTakeItemCard — identical records of one product", () => {
         onQuantityChange={() => {}}
         onQuantityStep={() => {}}
         onSave={() => {}}
+        onAnswerHeld={() => {}}
       />
     );
     const { rerender } = render(withText(""));
@@ -497,6 +506,7 @@ describe("StockTakeItemCard — a line with a difference and a note", () => {
         onQuantityChange={() => {}}
         onQuantityStep={() => {}}
         onSave={() => {}}
+        onAnswerHeld={() => {}}
       />,
     );
 

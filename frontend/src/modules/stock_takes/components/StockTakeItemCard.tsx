@@ -24,6 +24,7 @@ import {
   CountReasonField,
   CountStepper,
 } from "./StockTakeCountParts";
+import StockTakeAway from "./StockTakeAway";
 import StockTakeItemCardHeader from "./StockTakeItemCardHeader";
 import StockTakeItemFigures from "./StockTakeItemFigures";
 
@@ -62,6 +63,8 @@ export interface StockTakeRowProps {
   onQuantityChange: (itemId: string, text: string) => void;
   onQuantityStep: (itemId: string, delta: number) => void;
   onSave: (itemId: string) => void;
+  /** Says whether the goods held for a document were among those counted. */
+  onAnswerHeld: (itemId: string, heldCounted: boolean) => void;
 }
 
 const StockTakeItemCard = memo(function StockTakeItemCard({
@@ -90,6 +93,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
   onQuantityChange,
   onQuantityStep,
   onSave,
+  onAnswerHeld,
 }: StockTakeRowProps) {
   const { t } = useTranslation(["stock_takes"]);
   // Sixty-four of these buttons on a page of thirty-two products, and every one
@@ -207,6 +211,16 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
           saveError={saveError}
         />
       )}
+
+      <StockTakeAway
+        line={stockTakeItem}
+        productName={productName}
+        onAnswer={
+          isInProgress
+            ? (heldCounted) => onAnswerHeld(itemId, heldCounted)
+            : undefined
+        }
+      />
 
       <CountPasses counts={counts} />
 

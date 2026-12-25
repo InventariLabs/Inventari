@@ -61,7 +61,8 @@
     "closedLocations": "Zamknięte miejsca",
     "closedEmpty": "Puste",
     "closedCounted": "Zamknięte",
-    "closedByAt": "{{name}}, {{at}}"
+    "closedByAt": "{{name}}, {{at}}",
+    "away": "Poza miejscem"
   },
   "empty": {
     "title": "Brak inwentaryzacji",
@@ -137,6 +138,19 @@
     "countAgainShort": "Policz ponownie",
     "countAgainFor": "Policz ponownie: {{name}}",
     "reasonNeeded": "Podaj powód"
+  },
+  "away": {
+    "outWith": "Wydane: {{name}}",
+    "picked": "Zebrane do {{documents}}: {{quantity}}, już tu nie ma",
+    "pickedAdded": "Zebrane do {{documents}}: {{quantity}}, doliczone do Twojej liczby",
+    "heldAdded": "Zarezerwowane do {{documents}}: {{quantity}}, doliczone do Twojej liczby",
+    "heldCounted": "Zarezerwowane do {{documents}}: {{quantity}}, jest w Twojej liczbie",
+    "question": "Zarezerwowane do {{documents}}: {{quantity}}. Czy to jest w policzonej liczbie?",
+    "questionFor": "Towar zarezerwowany do dokumentu: {{name}}",
+    "yes": "Tak, policzone",
+    "no": "Nie, niepoliczone",
+    "change": "Zmień odpowiedź",
+    "changeFor": "Zmień odpowiedź: {{name}}"
   },
   "actions": {
     "cancel": "Anuluj",
