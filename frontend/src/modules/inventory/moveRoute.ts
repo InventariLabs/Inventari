@@ -39,7 +39,9 @@ export function readMoveRoute(
     carried?.to ??
     move.to_location_path ??
     placeName(move.to_location_id, move.to_location_name);
-  if (move.reference_type === "correction") {
+  // A file that overwrote a number is the row's source, so the correction is
+  // said by its reason.
+  if (move.reference_type === "correction" || move.reason === "correction") {
     // A deleted shelf leaves neither end, and so no direction to claim.
     const sign = move.from_location_id ? "−" : move.to_location_id ? "+" : "";
     return { kind: "correction", place: fromName ?? toName, sign };

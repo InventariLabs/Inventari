@@ -32,29 +32,27 @@ import type {
 type SheetAnalysis = components["schemas"]["SheetAnalysisResponse"];
 type ItemImportJob = components["schemas"]["ItemImportJobResponse"];
 export type ItemImportCheck = components["schemas"]["ItemImportCheckResponse"];
+export interface ImportOverwriteChoices {
+  locationSlash: LocationSlash;
+  createLocations: boolean;
+  createCategories: boolean;
+}
 type ItemExportJob = components["schemas"]["ItemExportJobResponse"];
 export type GrocyFileAnalysis = components["schemas"]["GrocyFileAnalysis"];
 
 /** How long to wait between two looks at a job running in the background. */
 const JOB_POLL_MS = 1500;
 
-/** The wait between two looks at a background job. */
 function waitForTheNextLook(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, JOB_POLL_MS));
 }
 
-/** Follows an import the server moved to the background until it ends.
+/** Follows an import the server moved to the background until it ends, and
+ * answers what the synchronous import would have.
  *
- * A long sheet is answered with a job instead of a result: its rows take
- * minutes, longer than a request is allowed to last. The job's answer, once
- * done, is the one the synchronous import would have given, so the caller
- * cannot tell the two apart. `onProgress` hears each look at the running job,
- * so the screen can show a number rather than a spinner for those minutes.
- *
- * A job that fails keeps what its batches had already committed, so the
- * refusal says how many rows the job had got through (rows read, which
- * includes any that failed or were skipped, not rows imported): a half-done
- * sheet and one that did nothing ask for different things from the reader. */
+ * A failed job keeps the batches it had already committed, so the refusal says
+ * how many rows it got through: rows read, failed and skipped ones included,
+ * not rows imported. */
 async function followImportJob(
   jobId: string,
   onProgress?: (progress: ImportProgress) => void,
@@ -87,13 +85,9 @@ export interface ExportProgress {
   percent: number;
 }
 
-/** Follows an export the server moved to the background, then fetches its file.
- *
- * A sheet of every record takes minutes to write, longer than a phone or a
- * proxy waits on one request, so past a size the server answers with a job.
- * Once the job is done its workbook is the file the short export would have
- * answered with, so the caller cannot tell the two apart. `onProgress` hears
- * each look at the running job. */
+/** Follows an export the server moved to the background, then fetches the
+ * workbook the short export would have answered with. Past a size, writing the
+ * sheet takes longer than a phone or a proxy waits on one request. */
 async function followExportJob(
   jobId: string,
   onProgress?: (progress: ExportProgress) => void,
@@ -147,13 +141,15 @@ export const itemsApi = {
     sort_order?: "asc" | "desc";
     /** Comma-separated product template ids — see `ItemsParams`. */
     template_ids?: string;
+    /** One row per product — see `ItemsParams`. */
+    per_product?: boolean;
   }): Promise<ItemListResponse> => {
     const response = await api.get<ItemListResponse>("/items", { params });
     return response.data;
   },
 
-  /** Every page of one place's search, as one answer: a place that holds
-   * more matches than a page would otherwise lose the ones past the cut. */
+  /** Every page of one place's search, as one answer, so that no match is lost
+   * past the first page. */
   searchInside: async (params: {
     search: string;
     location_id: string;
@@ -193,10 +189,9 @@ export const itemsApi = {
     return response.data;
   },
 
-  /** What needs attention — expired, expiring soon, short products — from
-   * the one service the statistics overview reads too. Uncapped, and
-   * product-level for low stock; the dashboard heading and the statistics
-   * health card both call it, so they cannot compute different answers. */
+  /** What needs attention: expired, expiring soon, short products. Uncapped,
+   * and low stock counts products, not records. The dashboard heading and the
+   * statistics health card both call it, so they show the same numbers. */
   getAttentionCounts: async (params?: {
     exclude_module_contexts?: boolean;
   }): Promise<AttentionCounts> => {
@@ -206,10 +201,9 @@ export const itemsApi = {
     return response.data;
   },
 
-  /** The emptiest short products behind the overview's low-stock number, one
-   * row each — the first hundred, the top of the list the card shows.
-   * `exclude_module_contexts` narrows them the way the attention counts and
-   * the item list are narrowed, so a heading and its rows agree. */
+  /** The hundred emptiest short products, one row each.
+   * `exclude_module_contexts` narrows them the way it narrows the attention
+   * counts, so a heading and its rows agree. */
   getLowStockProducts: async (params?: {
     exclude_module_contexts?: boolean;
   }): Promise<LowStockProduct[]> => {
@@ -224,9 +218,8 @@ export const itemsApi = {
   create: (data: ItemCreate): Promise<Item> =>
     writeOnce.post<Item>("/items", data),
 
-  /** One product by id. An archived product answers only when the caller
-   * names the archive in the ask — a screen whose card stays reachable
-   * (Equipment, linked from assignment history) does; live lists don't. */
+  /** An archived product answers only with `includeArchived`: for a screen
+   * whose card stays reachable (Equipment, linked from assignment history). */
   getById: async (
     id: string,
     options?: { includeArchived?: boolean },
@@ -261,9 +254,8 @@ export const itemsApi = {
     });
   },
 
-  /** Adds `quantity` to the record's own: a step, as `consume` takes one off.
-   * The server adds it to the number it reads under the record's lock, so two
-   * devices adding one each leave the record two higher. */
+  /** Adds `quantity` to the record's own, which the server reads under the
+   * record's lock: two devices adding one each leave it two higher. */
   addQuantity: (id: string, quantity: number = 1): Promise<Item> =>
     writeOnce.patch<Item>(`/items/${id}/add`, { quantity }),
 
@@ -343,11 +335,9 @@ export const itemsApi = {
   },
 
   search: async (query: string, limit = 5): Promise<Item[]> => {
-    // No dedicated /items/search route on the backend; the list endpoint
-    // supports a `search` param (name/barcode/template match).
-    // include_empty: a record the reader consumed to zero sits outside the
-    // internal default — the one place a reader searches by name should be
-    // the place that still finds it.
+    // The backend has no /items/search route; the list endpoint's `search`
+    // matches name, barcode and template. Without `include_empty` it leaves
+    // out a record used up to zero, which a search by name should still find.
     const response = await api.get<ItemListResponse>("/items", {
       params: { search: query, limit, include_empty: true },
     });
@@ -378,18 +368,33 @@ export const itemsApi = {
     return response.data;
   },
 
-  /** How many of a sheet's rows would add to stock already here; nothing is
-   * written. Asked before an import in "add" mode. */
+  /** What a sheet would do to stock already here; nothing is written. It
+   * counts the rows an "add" import would count a second time and, with
+   * `overwrite` (the choices an "overwrite" import would run with), names the
+   * quantities that import would replace. */
   checkImport: async (
     file: File,
     mapping: unknown,
     countAsOne: boolean,
+    overwrite?: ImportOverwriteChoices,
   ): Promise<ItemImportCheck> => {
     assertFileSize(file);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("mapping_json", JSON.stringify(mapping));
     formData.append("count_as_one", String(countAsOne));
+    formData.append("on_label_match", overwrite ? "overwrite" : "add");
+    if (overwrite) {
+      formData.append("location_slash", overwrite.locationSlash);
+      formData.append(
+        "create_missing_locations",
+        String(overwrite.createLocations),
+      );
+      formData.append(
+        "create_missing_categories",
+        String(overwrite.createCategories),
+      );
+    }
     const response = await api.post<ItemImportCheck>(
       "/items/import/check",
       formData,
@@ -397,10 +402,8 @@ export const itemsApi = {
     return response.data;
   },
 
-  /** The two creation flags travel separately: the backend gates founding
-   * locations on `locations:write` and founding categories on
-   * `categories:write`, so one switch wired to both left an account holding
-   * only one of the keys no setting under which its permission worked.
+  /** The two creation flags are separate because their permissions are:
+   * `locations:write` and `categories:write`.
    * `onLabelMatch` decides what a row naming stock already here (by label
    * code, SKU, barcode, or without one its name and brand) does: write the
    * row onto that record ("overwrite", the default), leave it alone ("skip")
@@ -436,8 +439,7 @@ export const itemsApi = {
         ? await followImportJob((response.data as ItemImportJob).id, onProgress)
         : (response.data as ItemImportResponse);
     // The contract types `errors` as open dicts; the server builds
-    // { row, error } objects and the progress step renders exactly those
-    // fields — the one narrowing, where the response arrives.
+    // { row, error } objects, which the progress step renders.
     return outcome as ItemImportResponse & {
       errors: ImportRowError[];
     };
@@ -456,10 +458,9 @@ export const itemsApi = {
     return response.data;
   },
 
-  /** Moves a Grocy household in. `categoryMatches` names the Grocy groups
-   * the screen recognised as categories already here (group → category id).
-   * A file of many batches runs in the background like a long sheet;
-   * `onProgress` hears how far it has got. */
+  /** Moves a Grocy household in. `categoryMatches` maps the Grocy groups the
+   * screen recognised as categories already here (group → category id). A
+   * large file runs in the background; `onProgress` hears how far it got. */
   importGrocy: async (
     file: File,
     categoryMatches: Record<string, string>,
@@ -480,11 +481,10 @@ export const itemsApi = {
     return outcome as ItemImportResponse & { errors: ImportRowError[] };
   },
 
-  /** The rows the list shows for the same params — pass `getAggregates`'s
-   * params to export what is on screen; `location_usage: "any"` is the
-   * backup export asking for every location. A long sheet is written by a
-   * background job (`onProgress` hears how far it has got) and its file is
-   * fetched when the job is done. */
+  /** The rows the list shows for the same params: pass `getAggregates`'s to
+   * export what is on screen. `location_usage: "any"` asks for every location,
+   * for the backup export. A long sheet is written by a background job, and
+   * `onProgress` hears how far it has got. */
   exportXlsx: async (
     params?: {
       location_id?: string;
@@ -501,8 +501,8 @@ export const itemsApi = {
     },
     onProgress?: (progress: ExportProgress) => void,
   ): Promise<Blob> => {
-    // Read as bytes: the answer is either the workbook or, past a size, the
-    // job's JSON, and which one is known only once it has arrived.
+    // Read as bytes: the answer is the workbook or, past a size, the job's
+    // JSON, and only its status tells which.
     const response = await api.get<ArrayBuffer>("/items/export/xlsx", {
       params,
       responseType: "arraybuffer",
@@ -551,12 +551,10 @@ export const itemsApi = {
   getArchived: async (params?: {
     context_tag?: string;
     exclude_module_contexts?: boolean;
-    // Everything one module counts as its own — the category it claims plus
-    // the records saved without one. A module's Archive asks this, not
-    // context_tag, which alone loses exactly those records.
+    // Everything one module counts as its own: the category it claims plus the
+    // records saved without one, which context_tag alone would lose.
     module_scope?: string;
-    // The previous page's `next_cursor`: the archive pages by the last row
-    // seen, so a deep page costs what the first one does.
+    // The previous page's `next_cursor`: a deep page costs what the first does.
     cursor?: string;
     limit?: number;
     search?: string;

@@ -4,12 +4,8 @@ import { formatQuantityValue } from "@/utils/formatters";
 import type { TranslateFn } from "@/types/i18n";
 
 /**
- * Wraps the i18next `t` function to accept fully-dynamic string keys without
- * TypeScript complaining about key union exhaustiveness.
- *
- * Usage:
- *   const tDynamic = makeTDynamic(t);
- *   tDynamic(`statuses.${status}`)
+ * Wraps `t` for keys built at run time (`statuses.${status}`), which its typed
+ * signature refuses.
  */
 export function makeTDynamic(
   t: TFunction,
@@ -19,27 +15,18 @@ export function makeTDynamic(
 }
 
 /**
- * A unit of measure as the reader's language writes it.
+ * A unit of measure as the reader's language writes it. Every screen takes the
+ * word from here: the symbol on the record is the catalogue's own ("pcs"), and
+ * the `unit-symbol-unresolved` detector keeps it out of every other render.
+ * The translations live under `common:units.<symbol>`, mirrored in the backend
+ * and guarded by `check-units-labels`; a unit nobody translated keeps its
+ * symbol.
  *
- * The one place the word comes from. The symbol on the record is the
- * catalogue's own ("pcs"), and printing it verbatim put "6 pcs" in a sheet
- * whose list underneath said "6 SZT."; a picking dialog said "3 szt." on one
- * line and "3 pcs" on the next, about the same position. The translation
- * lives under `common:units.<symbol>` — mirrored in the backend and guarded
- * by `check-units-labels`, which is why it and not one of the two catalogues
- * beside it; a unit nobody translated keeps its symbol,
- * which is a better answer than an empty string.
- *
- * Callers with an amount in hand want `formatQuantityLocalized`, which is
- * this with the number in front. The `unit-symbol-unresolved` detector keeps
- * the raw symbol out of every other render.
- *
- * The WMS screens route their quantity sentences here as well, and the
- * record with no unit gives them nothing: an em dash is never printed, since
- * a dash printed straight after a quantity — "1 —", "expected 1 —" —
- * reads as a unit called "—". Nothing stands where the unit would. A
- * table's own "no value" column is a different question and keeps its dash;
- * the capacity rows on a location carry theirs with a tooltip.
+ * No unit gives an empty string, not an em dash: in a sentence, a dash after a
+ * quantity ("1 —") reads as a unit. A table's own unit column writes its "no
+ * value" dash itself, and so do the capacity rows of the locations list, with
+ * a tooltip that says why. Callers with an amount in hand want
+ * `formatQuantityLocalized`.
  */
 export function unitLabel(
   t: TranslateFn,
@@ -55,32 +42,22 @@ export function unitLabel(
 const UNCATEGORIZED_BUCKET = "Uncategorized";
 
 /**
- * A product category as the reader's language names it.
+ * A product category as the reader's language names it. Every screen that shows
+ * a category goes through here: the name lives in the catalogues, keyed by the
+ * category's code, and `name` on the record is only the seed's fallback.
  *
- * The displayed name lives in the translation catalogues, keyed by the
- * category's code; the `name` on the record is the seed's fallback, not a
- * second display name. Two spellings of one category — "Cold cuts" in the
- * form, "Deli" thirty rows higher in bulk edit — is how a reader stops
- * finding their own records, so every screen that shows a category goes
- * through here.
- *
- * The `codes` branch of the shared `categories` catalogue carries every
- * module's seeded codes, equipment's included: a picker in the core shell
- * has no way to reach a module's own namespace. A module may mirror its
- * codes in its own namespace for screens that live inside the module
- * (equipment's `categories.codes` does, read through a static map so the
- * unused-key gate stays honest); mirrored values must agree with the
- * shared catalogue, and the one-source gate holds the two to it.
+ * `categories:codes` carries every module's seeded codes, because a picker in
+ * the core shell cannot reach a module's own namespace. A module may mirror its
+ * codes in its namespace for its own screens (equipment does); the one-source
+ * gate holds the mirrored values equal.
  */
 export function categoryLabel(
   t: TranslateFn,
   code: string | null | undefined,
   name: string,
 ): string {
-  // The statistics and rotation reports name the bucket of products with no
-  // category "Uncategorized" on the wire; it is a bucket, not a record, so
-  // there is no code to look up and the English word would reach every
-  // reader as it came.
+  // The statistics and rotation reports send this bucket under its English
+  // name and with no code to look up.
   if (!code)
     return name === UNCATEGORIZED_BUCKET ? t("common:noCategory") : name;
   return t(`categories:codes.${code}`, { defaultValue: name });
@@ -89,12 +66,9 @@ export function categoryLabel(
 /**
  * `quantity` followed by its unit in the reader's language, or on its own.
  *
- * `rounding` is the unit's own step, and it decides how many decimal places
- * the number shows: without it this printed the string off the wire, so a
- * piece stored in `numeric(10,3)` read as "1.000 szt." — three decimals on a
- * unit that has none. A caller with the unit in hand passes `uom.rounding`;
- * one that only knows a symbol leaves it out and the value keeps the
- * precision it arrived with.
+ * `rounding` is the unit's own step (`uom.rounding`) and decides how many
+ * decimal places show. A caller that only knows a symbol leaves it out, and the
+ * value keeps the precision it arrived with.
  */
 export function formatQuantityLocalized(
   t: TranslateFn,

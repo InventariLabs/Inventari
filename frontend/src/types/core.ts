@@ -2,18 +2,11 @@
 import type { components } from "./api-generated";
 
 /**
- * AuditLog entry shape returned by GET /api/v1/audit-log.
- * Mirrors the backend AuditLogDTO. Mirrored locally because the
- * generated OpenAPI types in api-generated.ts predate the
- * endpoint addition; re-run `npm run generate-types` once the
- * backend stays still for a cycle.
- */
-/**
  * @mirrors components["schemas"]["AuditLogDTO"]
  *
  * Checked against the generated schema by `npm run check:mirrors`. The
- * optional markers are the wire's: a field the backend may omit typed as
- * required here is a field every reader believes is always there.
+ * optional markers are the wire's: a field the backend may omit must not read
+ * as always there.
  */
 export interface AuditLogEntry {
   id: string;
@@ -36,8 +29,8 @@ export interface AuditLogListResponse {
   offset: number;
   has_more: boolean;
   /**
-   * The journal stopped counting at `total` and holds more: the first page
-   * counts only as far as the server's cap, and the cursor carries the flag on.
+   * The journal holds more than `total`: the first page counts only as far as
+   * the server's cap, and the cursor carries the flag on.
    */
   total_capped?: boolean;
   /** Hand it back as `cursor` for the page that follows; none on the last. */
@@ -60,13 +53,9 @@ export type FieldType =
   | "money";
 
 /**
- * A custom field definition, as the screens work with it.
- *
- * The wire shape is `components["schemas"]["CategoryFieldDefinition"]`
- * (the backend's own `app.schemas.category.CategoryFieldDefinition`); the frontend
- * intersects it with the markers the form builder and the seed add — so a
- * list straight off the wire and a list the form assembled are the same
- * type to a reader, and neither side drifts from the wire.
+ * What the form builder and the module seeds add to the wire's
+ * `CategoryFieldDefinition`, so that a list off the wire and a list the form
+ * assembled are the same type to a reader.
  */
 export interface FieldDefinitionExtras {
   /** Set by the declaring module's seed — the label is platform copy,
@@ -94,12 +83,8 @@ export type Uom = components["schemas"]["UomDTO"];
 export type UomCategory = components["schemas"]["UomCategoryDTO"];
 
 /**
- * The account, as `GET /auth/me` and every user listing answer.
- *
- * Taken from the schema rather than retyped: the hand-written copy carried
- * `organization_id`, which the backend's `User` model has never declared —
- * a field every reader of it was reading `undefined` off. The organization
- * comes from the organization context, not off the user.
+ * The account, as `GET /auth/me` and every user listing answer. It carries no
+ * organization id: that comes from the organization context.
  */
 export type User = components["schemas"]["User"];
 
@@ -132,25 +117,22 @@ export interface RegistrationCompleteData {
 }
 
 /**
- * The organization, as `GET /organizations/my` and the write endpoints
- * answer. Taken from the schema rather than retyped: the hand-written copy
- * carried `enabled_modules`, which this endpoint never sends — the shell
- * reads the module set from the modules endpoints, not off the org.
+ * The organization, as `GET /organizations/my` and the write endpoints answer.
+ * The module set is not on it: the shell reads it from the modules endpoints.
  */
 export type Organization = components["schemas"]["Organization"];
 
 /**
  * Where a module sits in the store's taxonomy. Declared by the module and
- * carried by `GET /modules/available` — rather than from the frontend launcher
- * tile, which only tiled modules have.
+ * carried by `GET /modules/available`, since not every module has a launcher
+ * tile to read it from.
  */
 export type ModuleCategory =
   "core" | "business" | "analytics" | "integrations" | "system" | "other";
 
 /**
- * The section a launcher tile sits in. Same taxonomy, minus the catch-all: a
- * tile always belongs to a named section, whereas a module the store has never
- * heard of has to land somewhere.
+ * The section a launcher tile sits in: the same taxonomy without the catch-all,
+ * which is for a module the store has never heard of.
  */
 export type LauncherCategory = Exclude<ModuleCategory, "other">;
 
@@ -167,19 +149,9 @@ export type ProfileSwitchResponse =
 export type ProfileSwitchRequest =
   components["schemas"]["ProfileSwitchRequest"];
 
-/**
- * One row of the members list. Taken from the schema rather than retyped:
- * the hand-written copy carried `joined_at`, which the wire has never sent —
- * the hand-written body promised a column of dates no endpoint fills.
- */
 export type OrganizationMember = components["schemas"]["OrganizationMember"];
 
 // Module Types
 
-/**
- * A module as the store lists it. Taken from the schema rather than
- * retyped: the schema carries `is_trusted`, `is_configured` and
- * `is_premium`, which the hand-written copy never declared, so screens
- * could not read what the endpoint was already sending.
- */
+/** A module as the store lists it. */
 export type ModuleInfo = components["schemas"]["ModuleInfo"];

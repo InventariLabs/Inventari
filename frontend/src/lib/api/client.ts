@@ -10,11 +10,10 @@ import { readFileRefusal } from "./fileRefusal";
 declare module "axios" {
   interface AxiosRequestConfig {
     /**
-     * Set on a POST that computes an answer and saves nothing. When the
-     * session has ended behind it, the user is told so without the claim that
-     * their work was not saved. A module marks its own routes with this; the
-     * core client keeps no list of them (the few last path segments below
-     * predate it).
+     * Set on a POST that computes an answer and saves nothing: when the
+     * session has ended behind it, the user is not told that their work was
+     * lost. A module marks its own routes with this instead of adding to
+     * `READ_ONLY_POST_ENDPOINTS` below.
      */
     readOnly?: boolean;
   }
@@ -22,15 +21,13 @@ declare module "axios" {
 
 const API_BASE_URL = "/api/v1";
 
-// Access token stored in module memory only — never in localStorage.
-// This prevents XSS attacks from stealing the token via localStorage.
-// The refresh token is stored in an HttpOnly cookie by the backend.
+// Kept in module memory only, never in localStorage, where an XSS could read
+// it. The refresh token is in an HttpOnly cookie the backend sets.
 let _accessToken: string | null = null;
 
-// Set when a refresh round has ended the session and cleared by the next
-// token. A 401 that arrives after that round (a request sent before it, still
-// in flight) has nothing left to refresh: without this it opened a round of
-// its own, and every one of them announced the same sign-out again.
+// Set when a refresh round has ended the session, cleared by the next token.
+// Without it a request still in flight whose 401 arrives after that round
+// would open a round of its own and announce the same sign-out again.
 let _sessionOver = false;
 // Whether a form held unsaved work when that round ended the session. The
 // sign-in that follows unmounts the form, and a request answered after that
@@ -58,11 +55,9 @@ export const api = axios.create({
 });
 
 /**
- * Auth, language, and the one header an upload must not carry.
- *
- * Exported so it can be tested directly: jsdom's XHR does not put a real
- * multipart body on the wire, so a round trip through the mock server
- * cannot answer the question this function exists for.
+ * Auth, language, and the one header an upload must not carry. Exported for
+ * its test: jsdom's XHR puts no real multipart body on the wire, so a round
+ * trip through the mock server cannot check it.
  */
 export const applyRequestHeaders = <T extends InternalAxiosRequestConfig>(
   config: T,
@@ -73,17 +68,11 @@ export const applyRequestHeaders = <T extends InternalAxiosRequestConfig>(
   }
   config.headers["Accept-Language"] = i18next.language || "en";
 
-  // An upload leaves as an upload, whoever wrote the call. This instance
-  // declares JSON, and axios reads that header before it looks at the body:
-  // a FormData payload under a JSON content type is not sent as multipart at
-  // all — it goes through `formDataToJSON` and posts an object, where a File
-  // has no representation and the field simply vanishes. The server then
-  // answers 422 about a file the user definitely picked, which is exactly
-  // how the organization logo became impossible to upload from the
-  // interface. Eleven of the twelve upload helpers remembered to pass the
-  // header by hand and the twelfth did not, which is what remembering gets
-  // you. Dropping it here lets the browser write the real one — boundary
-  // included, which no hand-written `multipart/form-data` can carry anyway.
+  // This instance declares JSON, and axios reads that header before the body:
+  // under it a FormData payload goes through `formDataToJSON`, where a File
+  // vanishes, and the server answers 422 about a file the user did pick.
+  // Without the header the browser writes the multipart one, boundary
+  // included, which no hand-written `multipart/form-data` can carry.
   if (config.data instanceof FormData) {
     config.headers.delete("Content-Type");
   }
@@ -112,10 +101,8 @@ const processQueue = (error: unknown, token: string | null = null) => {
 };
 
 /**
- * POST routes that compute an answer and write nothing: a rendered label, a
- * dry-run preview, a sheet read for its columns, a text read off a photo.
- * They are POSTs because the input is a body, not because they save.
- * A route that is not in this set declares itself with `readOnly: true` in the
+ * POST routes that compute an answer and write nothing: they are POSTs because
+ * the input is a body. Any other such route sets `readOnly: true` in its
  * request config.
  */
 const READ_ONLY_POST_ENDPOINTS = new Set([
@@ -128,14 +115,10 @@ const READ_ONLY_POST_ENDPOINTS = new Set([
 ]);
 
 /**
- * What a request that was waiting on the session is told when the session is
- * over: the sign-in form follows, and the toast that would have said "Failed
- * to add" says instead that the session ended — and, for a request that was
- * going to save something, that the work was not saved. A request that saves
- * nothing (a read, or one of the POSTs above) gets the sentence that does not
- * claim otherwise — unless a form holds unsaved work (the same signal the
- * navigation gate reads), or held it when the session ended: the sign-in
- * throws it away, and that is said, whatever the request was.
+ * What a request is told when its session is over: that the session ended and,
+ * where something is lost, that the work was not saved. That is a request that
+ * was going to save, or any request while a form holds unsaved work (or held
+ * it when the session ended), because the sign-in throws the form away.
  */
 function sessionEndedError(
   request: { method?: string; url?: string; readOnly?: boolean } | undefined,
@@ -164,9 +147,8 @@ function sessionEndedError(
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    // Before any branch below reads the error: a refusal behind a file route
-    // is JSON inside a Blob or bytes, and no reader downstream should have to
-    // know.
+    // Before any branch reads the error: a refusal behind a file route is JSON
+    // inside a Blob or bytes, and no later reader should have to know.
     await readFileRefusal(error);
     const originalRequest = error.config;
 
@@ -175,10 +157,9 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // A 401 from the sign-in form is the answer to the credentials just
-    // typed: there is no session behind it to refresh. Probing anyway added
-    // a second failed request to every failed sign-in and replaced the
-    // form's own "invalid credentials" sentence with the probe's refusal.
+    // A 401 from the sign-in form answers the credentials just typed: there is
+    // no session to refresh, and a refused refresh would replace the form's
+    // own "invalid credentials" sentence.
     if (originalRequest.url === "/auth/login") {
       return Promise.reject(error);
     }
@@ -196,8 +177,8 @@ api.interceptors.response.use(
             return api(originalRequest);
           })
           .catch((err) => {
-            // The sentence is worded by what this request was doing, not by
-            // what the request that started the refresh was.
+            // Worded by what this request was doing, not by what the one that
+            // started the refresh was.
             return Promise.reject(
               err instanceof SessionEndedError
                 ? sessionEndedError(originalRequest)
@@ -210,10 +191,8 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        // Bare axios on purpose: this call must not re-enter the 401
-        // machinery above. It still has to speak the app's language — its
-        // refusal (an expired session, a revoked refresh token) surfaces in
-        // toasts of the queued requests — so the header the request
+        // Bare axios, so this call does not re-enter the 401 handling above.
+        // Its refusal surfaces in toasts, so the language header the request
         // interceptor would have added is added by hand.
         const { data } = await axios.post<{ access_token?: string }>(
           `${API_BASE_URL}/auth/refresh`,
@@ -225,33 +204,28 @@ api.interceptors.response.use(
         );
         const access_token = data?.access_token;
         if (!access_token) {
-          // 204: the server answered that there is no session to refresh.
-          // The 401 that led here is final — end the session the same way a
-          // refusal does: the catch below reads this error as one and is the
-          // only place that clears the token and announces the sign-out.
+          // 204: there is no session to refresh. The catch below reads this
+          // error as a refusal and is the only place that clears the token
+          // and announces the sign-out.
           throw sessionEndedError(originalRequest);
         }
         tokenStore.set(access_token);
-        // Notify long-lived consumers (WebSocket bridge) that the access
-        // token rotated so they can rebuild their connection with the new
-        // token instead of staying attached to the expired one.
+        // Lets the WebSocket bridge rebuild its connection with the new token
+        // instead of staying on the expired one.
         window.dispatchEvent(new CustomEvent("auth:token-refreshed"));
         processQueue(null, access_token);
         originalRequest.headers.Authorization = `Bearer ${access_token}`;
         return api(originalRequest);
       } catch (caught) {
-        // The server's own refusal ends the session; the caller whose request
-        // started this reads it as that, not as the refusal's raw sentence or
-        // as its own generic failure.
+        // The caller whose request started this is told that the session
+        // ended, not the refusal's raw sentence or its own generic failure.
         const refreshError = isServerRefusal(caught)
           ? sessionEndedError(originalRequest)
           : caught;
         processQueue(refreshError, null);
-        // A refresh that never got an answer is an outage, not a session's
-        // end: the token may still be good the moment the server returns,
-        // and only the server's own refusal (4xx) says otherwise. Clearing
-        // on an unanswered ask sent a reader whose session was fine to the
-        // sign-in form, exactly when the outage screen had promised not to.
+        // Only the server's own refusal (4xx) ends the session. A refresh that
+        // got no answer is an outage: the token may still be good when the
+        // server returns.
         if (isServerRefusal(caught)) {
           tokenStore.clear();
           _sessionOver = true;
@@ -285,13 +259,9 @@ export interface Page<T> {
 const PAGE_LIMIT = 200;
 
 /**
- * Every row of a paged list, read one page after another.
- *
- * For the readers that need the whole set — a picker, a settings table, the
- * location list a tree is drawn from. They read a bare array before the lists
- * moved to the envelope, and the first page alone would quietly cut them at
- * the default page size. A screen that shows one page at a time reads the
- * envelope itself instead.
+ * Every row of a paged list, read one page after another: for a reader that
+ * needs the whole set (a picker, a settings table, a location tree), which the
+ * first page alone would quietly cut at the default page size.
  */
 export async function getEveryPage<T>(
   url: string,

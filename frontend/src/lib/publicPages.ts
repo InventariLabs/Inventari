@@ -1,12 +1,10 @@
 import type { ComponentType } from "react";
 
 /**
- * A page a module serves without an account, as `modules/<name>/public.ts`
- * declares it (its default export).
- *
- * The file is read before either tree of the application is chosen, so it
- * holds the declaration alone: nothing imported but types, the page behind a
- * dynamic `import()`.
+ * A page a module serves without an account: the default export of its
+ * `modules/<name>/public.ts`. That file is read before either tree of the
+ * application is chosen, so it imports nothing but types, and the page sits
+ * behind a dynamic `import()`.
  */
 export interface PublicPageDeclaration {
   /** A route pattern under `/public/`, e.g. `/public/example/:token`. */

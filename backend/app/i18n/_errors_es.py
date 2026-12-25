@@ -707,6 +707,7 @@ ERRORS_ES: ErrorMessages = {
     'sales_issue_waiting_approval': 'El albarán espera aprobación — su mercancía está reservada en él',
     'sales_payment_amount_zero': 'Un pago no es cero',
     'sales_payment_method_unknown': 'Elija un método de pago de la lista',
+    'sales_nothing_to_pay': 'En este pedido no queda nada por pagar',
     'sales_no_dispatch_location': 'Elija desde dónde se despacha la mercancía',
     'sales_stock_line_needs_product': 'Una línea de stock nombra un producto',
     'sales_line_unit_not_product': 'Una línea de producto se vende en la unidad propia del producto — use esa unidad o deje la unidad vacía',

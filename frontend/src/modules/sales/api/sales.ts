@@ -229,6 +229,10 @@ export const salesApi = {
   addPayment: async (id: string, data: PaymentCreate): Promise<Payment> =>
     (await api.post<Payment>(`/sales/orders/${id}/payments`, data)).data,
 
+  markPaid: async (id: string, version?: number): Promise<Payment> =>
+    (await api.post<Payment>(`/sales/orders/${id}/mark-paid`, { version }))
+      .data,
+
   recordCsv: async (recordId: string): Promise<Blob> =>
     (
       await api.get<Blob>(`/sales/invoice-records/${recordId}/csv`, {

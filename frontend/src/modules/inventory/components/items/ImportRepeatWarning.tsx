@@ -1,9 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ImportMapping } from "@/components/import/types";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { queryKeys } from "@/hooks/queries/keys";
-import { itemsApi } from "@/lib/api/items";
+import { useImportCheck } from "@/modules/inventory/hooks/useImportCheck";
 
 interface Props {
   file: File;
@@ -15,16 +13,11 @@ interface Props {
  *  how many before the quantities are added again. */
 export function ImportRepeatWarning({ file, mapping, countAsOne }: Props) {
   const { t } = useTranslation("items");
-  const check = useQuery({
-    queryKey: queryKeys.items.importCheck(
-      `${file.name}:${file.size}:${file.lastModified}`,
-      JSON.stringify(mapping),
-      countAsOne,
-    ),
-    queryFn: () => itemsApi.checkImport(file, mapping, countAsOne),
+  const check = useImportCheck({
+    file,
+    mapping,
+    countAsOne,
     enabled: Boolean(mapping.name),
-    // The stock moves under the sheet: each visit to the step asks anew.
-    gcTime: 0,
   });
   if (check.error) {
     return (

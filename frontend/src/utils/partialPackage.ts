@@ -32,15 +32,13 @@ export interface PartialPackage {
 const PIECE_CATEGORY = "Unit";
 
 /**
- * A record kept in pieces that is partly used, restated in the unit its
- * product is weighed or measured in.
+ * A record kept in pieces that is partly used, restated in the unit its product
+ * is weighed or measured in: 0.75 pcs of a 2 kg product is 1.5 kg.
  *
- * 0.75 pcs on a 2 kg card is a three-quarters-full package, and the number
- * alone reads as a fault. The stored quantity does not change — the quant
- * view, the ledger and the exports sum quantities without a unit and rely on
- * the card's own — so this is only what the screen says. `null` for a whole
- * number of pieces, a record not counted in pieces and a card that records no
- * weight or volume per piece, all of which read as they always did.
+ * Only for what the screen says. The stored quantity stays in pieces, because
+ * the quant view, the ledger and the exports rely on the product's own unit.
+ * `null` for a whole number of pieces, a record not counted in pieces and a
+ * product with no weight or volume per piece.
  */
 export function partialPackage(
   source: PartialPackageSource,
@@ -52,8 +50,8 @@ export function partialPackage(
   if (!size || !(size.value > 0) || !size.symbol) return null;
   if (Math.abs(quantity - Math.round(quantity)) < 1e-9) return null;
   return {
-    // The columns carry three decimals; the product of two of them can carry
-    // float noise beyond that.
+    // Both factors carry three decimals, and their product can carry float
+    // noise.
     amount: Number((quantity * size.value).toFixed(4)),
     symbol: size.symbol,
     size,

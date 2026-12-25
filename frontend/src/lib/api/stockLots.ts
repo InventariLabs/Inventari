@@ -1,8 +1,6 @@
 /**
- * One batch — GET /api/v1/stock-lots/{id}.
- *
- * Read-only: a batch changes state through quarantine and release, never
- * through this route. Its movements come from the ledger, narrowed by batch.
+ * One batch, GET /api/v1/stock-lots/{id}. A batch changes state only through
+ * quarantine and release; its movements come from the ledger, narrowed by batch.
  */
 import { api } from "./client";
 import type { components } from "@/types/api-generated";
@@ -38,8 +36,8 @@ export const stockLotsApi = {
   },
 
   /**
-   * Who supplied the batch and who it went to, and the same for each batch
-   * a production run made of it — one step back, one step forward.
+   * Who supplied the batch and who it went to, and the same for each batch a
+   * production run made of it: one step back, one step forward.
    */
   trace: async (lotId: string): Promise<LotTrace> => {
     const response = await api.get<LotTrace>(`/stock-lots/${lotId}/trace`);
@@ -56,12 +54,8 @@ export const stockLotsApi = {
     return response.data as Blob;
   },
 
-  /**
-   * Hold a batch back, or let it go again — and say why.
-   *
-   * The reason is required by the endpoint, releases included: a status with
-   * nothing behind it answers a later question with "somebody clicked".
-   */
+  /** Hold a batch back or let it go. The endpoint requires the reason, for a
+   *  release too. */
   setStatus: async (
     lotId: string,
     status: LotStatus,

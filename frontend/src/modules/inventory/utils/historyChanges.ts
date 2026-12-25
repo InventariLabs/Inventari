@@ -490,6 +490,20 @@ export function parseChanges(
 }
 
 /**
+ * The heading of a row a file's import wrote: the file, so the row does not
+ * read as typed by hand. `null` for any other row.
+ */
+export function importTitle(
+  changes: Record<string, unknown> | null,
+  t: Translate,
+): string | null {
+  const file = changes?.import_file;
+  return typeof file === "string" && file !== ""
+    ? t("items:history.importedFrom", { file })
+    : null;
+}
+
+/**
  * What a row says, for a screen with room for a line each: every field an
  * edit moved on its own, any other row as the one line it reads as.
  */

@@ -430,6 +430,14 @@ function stringMeta(row: AuditLogEntry, key: string): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
+/** The file an import wrote this entry's record from, or null. */
+export function importFileOf(row: AuditLogEntry): string | null {
+  const run = row.meta_data?.import;
+  if (typeof run !== "object" || run === null) return null;
+  const { file } = run as Record<string, unknown>;
+  return typeof file === "string" && file !== "" ? file : null;
+}
+
 /**
  * The caller's own words, when the write asked for a reason — a correction
  * carries why the number changed beside the source that asked for it. The
@@ -521,6 +529,7 @@ export function AuditDetail({
   const code = discrepancyCodeOf(row);
   const document = stringMeta(row, "document_number");
   const reasonText = reasonTextOf(row);
+  const importFile = importFileOf(row);
   // A production run's reason is a code without a number; the run is named
   // beside it so two runs on one day do not read the same.
   const runNumber = stringMeta(row, "production_order_number");
@@ -539,6 +548,11 @@ export function AuditDetail({
         t={t}
         titles={titles}
       />
+      {importFile && (
+        <span className="text-on-muted break-words">
+          {t("common:settings.audit.fromImport", { file: importFile })}
+        </span>
+      )}
       {row.reason && (
         <span className="text-on-muted">
           {reasonLabel(row.reason, t)}
@@ -576,6 +590,7 @@ export function AuditDetail({
         !reactivated &&
         !document &&
         !reasonText &&
+        !importFile &&
         removedCollections.length === 0 && <>—</>}
     </div>
   );

@@ -71,6 +71,8 @@ async function reachMappingStep() {
     target: { files: [new File(["x"], "stock.csv")] },
   });
   await screen.findByText(/File analyzed/);
+  // The sheet is then checked against the stock, and the import waits for it.
+  await settle();
 }
 
 describe("ImportModal (products)", () => {
@@ -615,6 +617,7 @@ describe("ImportModal (products)", () => {
         name: "Create missing locations automatically",
       }),
     );
+    await settle();
     fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
 
     expect(await screen.findByText("Added 1 product.")).toBeInTheDocument();
@@ -671,6 +674,7 @@ describe("ImportModal (products)", () => {
       screen.queryByRole("radio", { name: "Products only" }),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Part of the name" }));
+    await settle();
     fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
     await screen.findByText("Added 1 product.");
     expect(mutateAsync).toHaveBeenLastCalledWith(
@@ -1171,5 +1175,132 @@ describe("ImportModal (products)", () => {
     expect(
       screen.getByRole("button", { name: /Process Import/ }),
     ).toBeDisabled();
+  });
+});
+
+describe("ImportModal — the stock the file will overwrite", () => {
+  const mugs = {
+    rows: 8,
+    rows_in_stock: 8,
+    changed_products: 3,
+    changed_records: 7,
+    changes: [
+      {
+        product_id: "p-1",
+        name: "Blue mug",
+        location: "Main warehouse",
+        unit: "kg",
+        before: "6.000",
+        after: "10.000",
+      },
+    ],
+  };
+
+  function sheet(headers: string[]) {
+    analyzeImport.mockResolvedValue({
+      headers,
+      preview_rows: [],
+      total_rows: 8,
+      filled_counts: {},
+    });
+  }
+
+  beforeEach(() => {
+    checkImport.mockReset();
+    mutateAsync.mockReset();
+    canWrite.mockImplementation(() => true);
+    inventoryValue.shown = true;
+    storages.list = [];
+    sheet(["Name", "Quantity", "Location"]);
+  });
+
+  it("lists what changes, counts the rest and follows the choices on the step", async () => {
+    checkImport.mockResolvedValue(mugs);
+    await reachMappingStep();
+
+    const warning = await screen.findByRole("alert");
+    expect(warning).toHaveTextContent(
+      "This file will overwrite the stock of 3 products",
+    );
+    expect(warning).toHaveTextContent("Blue mug, Main warehouse: 6 → 10 kg");
+    expect(warning).toHaveTextContent("and 6 more");
+    expect(checkImport).toHaveBeenLastCalledWith(
+      expect.any(File),
+      expect.objectContaining({ name: "Name", quantity: "Quantity" }),
+      false,
+      { locationSlash: "path", createLocations: true, createCategories: true },
+    );
+
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Create missing locations automatically",
+      }),
+    );
+    await waitFor(() =>
+      expect(checkImport).toHaveBeenLastCalledWith(
+        expect.any(File),
+        expect.anything(),
+        false,
+        expect.objectContaining({ createLocations: false }),
+      ),
+    );
+
+    checkImport.mockResolvedValue({ rows: 8, rows_in_stock: 8 });
+    fireEvent.click(screen.getByRole("radio", { name: "Leave alone" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says nothing where no quantity changes", async () => {
+    checkImport.mockResolvedValue({
+      rows: 8,
+      rows_in_stock: 8,
+      changed_products: 0,
+      changed_records: 0,
+      changes: [],
+    });
+    await reachMappingStep();
+
+    await waitFor(() => expect(checkImport).toHaveBeenCalled());
+    await settle();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("holds the import button until the file has been checked", async () => {
+    let answer: (found: typeof mugs) => void = () => {};
+    checkImport.mockReturnValue(
+      new Promise<typeof mugs>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await reachMappingStep();
+
+    expect(
+      await screen.findByText(/Checking which stock this file will change/),
+    ).toBeInTheDocument();
+    const run = screen.getByRole("button", { name: /Process Import/ });
+    expect(run).toBeDisabled();
+
+    answer(mugs);
+    await waitFor(() => expect(run).toBeEnabled());
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("says the check failed and still lets the file be imported", async () => {
+    checkImport.mockRejectedValue(new Error("boom"));
+    await reachMappingStep();
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Process Import/ }),
+    ).toBeEnabled();
+  });
+
+  it("asks nothing for a list that carries no quantity", async () => {
+    sheet(["Name", "Location"]);
+    await reachMappingStep();
+    await settle();
+
+    expect(checkImport).not.toHaveBeenCalled();
   });
 });

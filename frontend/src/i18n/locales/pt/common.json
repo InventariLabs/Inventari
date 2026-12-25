@@ -409,7 +409,8 @@
         "RESTORE": "Restauração",
         "SOFT_DELETE": "Exclusão lógica",
         "PURGE": "Exclusão definitiva",
-        "HARD_DELETE": "Exclusão física"
+        "HARD_DELETE": "Exclusão física",
+        "IMPORT": "Importação"
       },
       "revoked": "Revogação",
       "invitationAccepted": "Aceitação",
@@ -795,7 +796,11 @@
         "inspection_result": "Resultado da revisão",
         "interval_months": "Periodicidade (meses)",
         "reminder_days": "Lembrete (dias antes)",
-        "usual_performer": "Quem costuma fazer"
+        "usual_performer": "Quem costuma fazer",
+        "mode": "Modo de importação",
+        "created": "Linhas criadas",
+        "updated": "Linhas atualizadas",
+        "failed": "Linhas com erro"
       },
       "showWholeChange": "Mostrar a alteração completa",
       "showLess": "Mostrar menos",
@@ -877,7 +882,8 @@
         "label": "Etiqueta",
         "ai_connection": "Conexão de IA",
         "rental_kit": "Conjunto",
-        "order_link": "Link de pedidos"
+        "order_link": "Link de pedidos",
+        "import": "Importação"
       },
       "columns": {
         "timestamp": "Quando",
@@ -973,7 +979,10 @@
         "scope_list": "Lista de preços",
         "scope_customer": "Preços do cliente",
         "availability_words": "Por palavras",
-        "availability_exact": "Quantidades exatas"
+        "availability_exact": "Quantidades exatas",
+        "ADD": "Adicionar mesmo assim",
+        "SKIP": "Deixar como está",
+        "OVERWRITE": "Sobrescrever"
       },
       "rentalActions": {
         "PICKUP": "Entrega",
@@ -1035,7 +1044,8 @@
       "filtersLoadFailed": "Não foi possível carregar as listas de utilizadores e tipos de registo, por isso os filtros podem não ter todas as opções.",
       "copyId": "Copiar o ID",
       "moduleEnabled": "Módulo ativado",
-      "moduleDisabled": "Módulo desativado"
+      "moduleDisabled": "Módulo desativado",
+      "fromImport": "Da importação de {{file}}"
     },
     "shell": {
       "groupAdmin": "Administração",
@@ -1529,7 +1539,8 @@
     "archiveNamed": "Arquivar {{name}}",
     "cloneNamed": "Duplicar {{name}}",
     "closeToast": "Fechar notificação",
-    "toastsRegion": "Notificações"
+    "toastsRegion": "Notificações",
+    "whatIs": "O que significa “{{field}}”?"
   },
   "dnd": {
     "instructions": "Para pegar um elemento arrastável, pressione a barra de espaço. Durante o arrasto, use as setas para mover o elemento. Pressione espaço novamente para soltar o elemento na nova posição, ou pressione Esc para cancelar.",

@@ -56,6 +56,7 @@ from sqlalchemy.orm.util import identity_key
 from app.core.audit_actor import ACTOR_KEY, ACTOR_TYPE_API_KEY, current_actor
 from app.core.cache import cache_invalidate_org_queries
 from app.core.contracts import AuditAction, AuditTargetType
+from app.core.import_run import IMPORT_KEY, current_import
 from app.core.keyset import read_page_after
 from app.core.logging import get_logger
 from app.core.posting_batch import current_batch
@@ -84,6 +85,8 @@ logger = get_logger(__name__)
 _ANALYTICS_NEUTRAL_TARGETS: frozenset[str] = frozenset(
     target.value
     for target in (
+        # An import's own entry is a tally; each record it wrote has its own.
+        AuditTargetType.IMPORT,
         # Access — rights, invitations, keys, delivery channels.
         AuditTargetType.ORG_MEMBER,
         AuditTargetType.ROLE,
@@ -151,7 +154,8 @@ async def log_action_async(
     ``meta_data['actor'] = {'type': 'api_key', 'key_prefix': …, 'key_name': …}`` — the key,
     not only its owner, is what the journal must be able to name. The rest of
     ``meta_data`` is the caller's and is kept: the actor is added to it, never
-    in place of it.
+    in place of it. An entry written by a file import likewise gains
+    ``meta_data['import'] = {'file': …}``.
 
     The snapshot is passed through :func:`audit_value`, so a ``Decimal`` in it
     is written as its exact digits whatever the caller built it from; a
@@ -161,6 +165,8 @@ async def log_action_async(
     actor = current_actor()
     if actor is not None:
         meta_data = {**(meta_data or {}), ACTOR_KEY: actor}
+    if (run := current_import()) is not None:
+        meta_data = {**(meta_data or {}), IMPORT_KEY: {'file': run.filename}}
     if target_type == AuditTargetType.ITEM and snapshot is not None:
         if (owner := _owner_of(db, target_id)) is not None:
             snapshot = {**snapshot, 'module_name': owner}

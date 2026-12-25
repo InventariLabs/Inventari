@@ -555,6 +555,29 @@ describe("importing a sheet", () => {
     expect(form.get("on_label_match")).toBe("overwrite");
   });
 
+  it("checks a sheet with the choices an overwriting import would run with", async () => {
+    const post = vi
+      .spyOn(api, "post")
+      .mockResolvedValue({ status: 200, data: {} });
+
+    await itemsApi.checkImport(sheet, {}, false, {
+      locationSlash: "name",
+      createLocations: false,
+      createCategories: true,
+    });
+    await itemsApi.checkImport(sheet, {}, false);
+
+    const [overwriting, adding] = post.mock.calls.map(
+      (call) => call[1] as FormData,
+    );
+    expect(overwriting.get("on_label_match")).toBe("overwrite");
+    expect(overwriting.get("location_slash")).toBe("name");
+    expect(overwriting.get("create_missing_locations")).toBe("false");
+    expect(overwriting.get("create_missing_categories")).toBe("true");
+    expect(adding.get("on_label_match")).toBe("add");
+    expect(adding.get("location_slash")).toBeNull();
+  });
+
   it("refuses an oversized sheet before sending it", async () => {
     const post = vi.spyOn(api, "post");
     const huge = new File([new Uint8Array(11 * 1024 * 1024)], "items.csv");

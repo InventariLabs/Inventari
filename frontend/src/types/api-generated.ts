@@ -2725,11 +2725,11 @@ export interface paths {
         put?: never;
         /**
          * Check Import
-         * @description What an import in 'add' mode would add to stock that is already here.
+         * @description What this import would do to stock that is already here.
          *
-         *     Nothing is written. The mapping step asks before the import runs, so a
-         *     sheet uploaded a second time says so while its quantities are still
-         *     single.
+         *     Nothing is written. The mapping step asks before the import runs: the rows
+         *     an 'add' import would count a second time, and, when ``on_label_match`` is
+         *     'overwrite', the quantities the import would replace.
          */
         post: operations["check_import_api_v1_items_import_check_post"];
         delete?: never;
@@ -8716,6 +8716,23 @@ export interface paths {
          * @description A draft purchase order for what the line lacks, and the promise from it.
          */
         post: operations["order_from_a_supplier_api_v1_sales_orders__order_id__lines__line_id__supplier_order_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/orders/{order_id}/mark-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Paid */
+        post: operations["mark_paid_api_v1_sales_orders__order_id__mark_paid_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15418,6 +15435,20 @@ export interface components {
             mapping_json: string;
             /** Count As One */
             count_as_one?: boolean;
+            /**
+             * On Label Match
+             * @enum {string}
+             */
+            on_label_match?: "add" | "skip" | "overwrite";
+            /** Create Missing Locations */
+            create_missing_locations?: boolean;
+            /** Create Missing Categories */
+            create_missing_categories?: boolean;
+            /**
+             * Location Slash
+             * @enum {string}
+             */
+            location_slash?: "path" | "name";
         };
         /** Body_draft_from_photo_api_v1_sales_orders_draft_photo_post */
         Body_draft_from_photo_api_v1_sales_orders_draft_photo_post: {
@@ -19961,6 +19992,27 @@ export interface components {
             added_because?: ("new_location" | "records_written") | null;
         };
         /**
+         * ImportStockChange
+         * @description A record's number before and after an import, in the record's unit.
+         */
+        ImportStockChange: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Location */
+            location: string;
+            /** Unit */
+            unit: string | null;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+        };
+        /**
          * InRepairItem
          * @description A unit the register holds in repair, with no date it is back.
          *
@@ -21365,15 +21417,32 @@ export interface components {
         };
         /**
          * ItemImportCheckResponse
-         * @description How many of a sheet's rows would add to stock that is already here.
+         * @description What a sheet would do to stock that is already here.
          *
-         *     Both counts are zero for a sheet that carries no stock.
+         *     ``rows`` and ``rows_in_stock`` are zero for a sheet that carries no stock.
+         *     The changes are those of an import that overwrites: the first few, and the
+         *     number of records and of products they are out of.
          */
         ItemImportCheckResponse: {
             /** Rows */
             rows: number;
             /** Rows In Stock */
             rows_in_stock: number;
+            /**
+             * Changed Products
+             * @default 0
+             */
+            changed_products: number;
+            /**
+             * Changed Records
+             * @default 0
+             */
+            changed_records: number;
+            /**
+             * Changes
+             * @default []
+             */
+            changes: components["schemas"]["ImportStockChange"][];
         };
         /**
          * ItemImportJobResponse
@@ -21504,13 +21573,13 @@ export interface components {
          * ItemListResponse
          * @description Paginated response for the items list endpoint.
          *
-         *     Concrete specialisation of PaginatedResponse[Item] — provides a stable
+         *     Concrete specialisation of PaginatedResponse[ItemListRow] — provides a stable
          *     named type for OpenAPI schema generation and frontend TypeScript codegen.
          *     Defaults maintained for backward compatibility.
          */
         ItemListResponse: {
             /** Items */
-            items: components["schemas"]["Item"][];
+            items: components["schemas"]["ItemListRow"][];
             /** Total */
             total: number;
             /**
@@ -21533,6 +21602,121 @@ export interface components {
              * @default false
              */
             total_capped: boolean;
+        };
+        /**
+         * ItemListRow
+         * @description A row of the items list: a record, or the records of one product.
+         */
+        ItemListRow: {
+            /** Name */
+            name: string;
+            /** Brand */
+            brand?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Uom Id */
+            uom_id?: string | null;
+            /**
+             * Quantity
+             * @default 1.0
+             */
+            quantity: string;
+            /** Barcode */
+            barcode?: string | null;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Freeze Date */
+            freeze_date?: string | null;
+            /** Shelf Location */
+            shelf_location?: string | null;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            } | null;
+            /** Weight Value */
+            weight_value?: number | null;
+            /** Weight Uom Id */
+            weight_uom_id?: string | null;
+            /** Volume Value */
+            volume_value?: number | null;
+            /** Volume Uom Id */
+            volume_uom_id?: string | null;
+            /** Purchase Price */
+            purchase_price?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Category Id */
+            category_id?: string | null;
+            /** Template Id */
+            template_id?: string | null;
+            /** Label Code */
+            label_code?: string | null;
+            /**
+             * Added Date
+             * Format: date
+             */
+            added_date: string;
+            /** Image Url */
+            image_url?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            category?: components["schemas"]["Category"] | null;
+            template?: components["schemas"]["ProductTemplate"] | null;
+            /** Min Quantity */
+            min_quantity?: number | null;
+            /** Weight */
+            weight?: string | null;
+            /** Weight Unit */
+            weight_unit?: string | null;
+            uom?: components["schemas"]["UomInfoWithCategory"] | null;
+            /** Source Document Id */
+            source_document_id?: string | null;
+            /** Use By Date */
+            use_by_date?: string | null;
+            /** Effective Expiry Date */
+            effective_expiry_date?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
+            /** Reserved Quantity */
+            reserved_quantity?: string | null;
+            /** Available Quantity */
+            available_quantity?: string | null;
+            /** Production Order Number */
+            production_order_number?: string | null;
+            /**
+             * Is Deleted
+             * @default false
+             */
+            is_deleted: boolean;
+            /** Deleted At */
+            deleted_at?: string | null;
+            /** Deleted By */
+            deleted_by?: string | null;
+            /** Deletion Reason */
+            deletion_reason?: string | null;
+            packs?: components["schemas"]["ProductPacks"] | null;
         };
         /** ItemMove */
         ItemMove: {
@@ -23100,6 +23284,11 @@ export interface components {
             /** Target Margin Pct */
             target_margin_pct: number | string;
         };
+        /** MarkPaidRequest */
+        MarkPaidRequest: {
+            /** Version */
+            version?: number | null;
+        };
         /** MealPlanCreate */
         MealPlanCreate: {
             /** Name */
@@ -23511,6 +23700,8 @@ export interface components {
             owed_now: string;
             /** Balance To Return */
             balance_to_return: string;
+            /** Rest To Pay */
+            rest_to_pay: string;
             /** Payment State */
             payment_state: string;
             /** Due On */
@@ -25024,16 +25215,8 @@ export interface components {
             ended_at: string | null;
             /** Shipped On */
             shipped_on: string | null;
-            /** Payment State */
-            payment_state: string;
-            /** Paid */
-            paid: string;
-            /** Owed Now */
-            owed_now: string;
-            /** Balance To Return */
-            balance_to_return: string;
-            /** Due On */
-            due_on: string | null;
+            /** Paid In Full */
+            paid_in_full: boolean;
             /** Customer Reference */
             customer_reference: string | null;
             /** Note */
@@ -28134,6 +28317,18 @@ export interface components {
             composition?: boolean;
             /** Auto Width */
             auto_width?: boolean;
+        };
+        /**
+         * ProductPacks
+         * @description The records one row of a per-product list stands for.
+         */
+        ProductPacks: {
+            /** Ids */
+            ids: string[];
+            /** Quantity */
+            quantity: string;
+            /** Places */
+            places: number;
         };
         /**
          * ProductProfile
@@ -42489,6 +42684,8 @@ export interface operations {
                 source_document_id?: string | null;
                 /** @description Comma-separated product template UUIDs. Narrows the list to items built on those templates; a module supplies the set (e.g. the templates that have a formula). Empty means no filter. */
                 template_ids?: string;
+                /** @description One row per product instead of one per record: the record that goes first stands for the matching records of its product, and `packs` says what they hold together. `total`, the page and the sorting then count products. Records counted in units that do not convert into one another stay in separate rows. */
+                per_product?: boolean;
                 limit?: number;
                 offset?: number;
                 /** @description Field to sort by (created_at, name, quantity, expiry_date) */
@@ -55083,6 +55280,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_paid_api_v1_sales_orders__order_id__mark_paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkPaidRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
                 };
             };
             /** @description Validation Error */

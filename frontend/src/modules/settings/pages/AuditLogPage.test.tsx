@@ -2780,3 +2780,34 @@ describe("AuditLogPage — a buffer rule recorded by its category's id", () => {
     expect(reads).not.toHaveBeenCalled();
   });
 });
+
+describe("AuditLogPage — a file import", () => {
+  it("reads as one import, with its mode and counts, and exports the file", async () => {
+    serveEntries({
+      action: "IMPORT",
+      target_type: "import",
+      target_id: "0b9f0000-0000-0000-0000-000000000000",
+      snapshot: {
+        name: "monday.xlsx",
+        mode: "OVERWRITE",
+        created: 0,
+        updated: 3,
+        skipped: 0,
+        failed: 0,
+      },
+      meta_data: { import: { file: "monday.xlsx" } },
+    });
+
+    const csv = await captureCsv(async () => {
+      renderPage();
+      await screen.findByText("monday.xlsx");
+      await exportCsv();
+    });
+
+    expect(screen.getAllByText("Import").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Overwrite")).toBeInTheDocument();
+    expect(screen.getByText("Import mode:")).toBeInTheDocument();
+    expect(screen.getByText("Rows updated:")).toBeInTheDocument();
+    expect(csv).toContain("import_file");
+  });
+});

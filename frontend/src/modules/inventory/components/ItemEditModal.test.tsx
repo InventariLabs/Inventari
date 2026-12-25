@@ -781,7 +781,7 @@ describe("ItemEditModal — the order the product's stock leaves in", () => {
     );
   });
 
-  it("shows the product's strategy with a sentence for each choice", async () => {
+  it("shows the product's strategy, explained behind one question mark", async () => {
     server.use(
       http.get("/api/v1/items/:id", () =>
         HttpResponse.json(itemWithStrategy("FEFO")),
@@ -799,13 +799,16 @@ describe("ItemEditModal — the order the product's stock leaves in", () => {
       "aria-checked",
       "true",
     );
+    expect(screen.queryByText(/FIFO issues what arrived first/)).toBeNull();
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "What does Which stock leaves first mean?",
+      }),
+    );
+
     expect(
-      screen.getByText("FIFO: what came in first leaves first."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "FEFO: what expires first leaves first, whenever it came in.",
-      ),
+      screen.getByText(/FIFO issues what arrived first/),
     ).toBeInTheDocument();
   });
 

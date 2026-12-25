@@ -41,13 +41,14 @@ class TestAnalyzeEquipmentImport:
 @pytest.mark.unit
 class TestExecuteEquipmentImport:
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_missing_name_fails_row(self, mock_core: Any, mock_read: Any) -> None:
         import pandas as pd
 
         df = pd.DataFrame({'name': [None], 'serial': ['SN-001']})
         mock_read.return_value = df
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         result = await execute_equipment_import(
@@ -63,7 +64,7 @@ class TestExecuteEquipmentImport:
 
     @patch('app.modules.equipment.import_service.resolve_storage_location_async')
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_no_storage_location_fails_row(
         self, mock_core: Any, mock_read: Any, mock_resolve: Any
     ) -> None:
@@ -73,6 +74,7 @@ class TestExecuteEquipmentImport:
         mock_read.return_value = df
         mock_resolve.return_value = None
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         result = await execute_equipment_import(
@@ -89,7 +91,7 @@ class TestExecuteEquipmentImport:
     @patch('app.modules.equipment.import_service.resolve_storage_location_async')
     @patch('app.modules.equipment.import_service.resolve_category_async')
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_success_import(
         self, mock_core: Any, mock_read: Any, mock_cat: Any, mock_loc: Any
     ) -> None:
@@ -108,6 +110,7 @@ class TestExecuteEquipmentImport:
         mock_cat.return_value = None
         mock_core.items.create_async = AsyncMock(return_value=MagicMock(id=uuid4()))
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         # the serial dedup lookup must report "no existing item".
         lookup_result = MagicMock()
         lookup_result.scalars.return_value.first.return_value = None
@@ -128,7 +131,7 @@ class TestExecuteEquipmentImport:
     @patch('app.modules.equipment.import_service.resolve_storage_location_async')
     @patch('app.modules.equipment.import_service.resolve_category_async')
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_import_with_price(
         self, mock_core: Any, mock_read: Any, mock_cat: Any, mock_loc: Any
     ) -> None:
@@ -146,6 +149,7 @@ class TestExecuteEquipmentImport:
         mock_cat.return_value = None
         mock_core.items.create_async = AsyncMock(return_value=MagicMock(id=uuid4()))
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         result = await execute_equipment_import(
@@ -161,7 +165,7 @@ class TestExecuteEquipmentImport:
     @patch('app.modules.equipment.import_service.resolve_storage_location_async')
     @patch('app.modules.equipment.import_service.resolve_category_async')
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_import_db_error_continues(
         self, mock_core: Any, mock_read: Any, mock_cat: Any, mock_loc: Any
     ) -> None:
@@ -175,6 +179,7 @@ class TestExecuteEquipmentImport:
         mock_cat.return_value = None
         mock_core.items.create_async = AsyncMock(side_effect=SQLAlchemyError('db fail'))
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         result = await execute_equipment_import(
@@ -190,7 +195,7 @@ class TestExecuteEquipmentImport:
     @patch('app.modules.equipment.import_service.resolve_storage_location_async')
     @patch('app.modules.equipment.import_service.resolve_category_async')
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_import_with_default_location_and_category(
         self, mock_core: Any, mock_read: Any, mock_cat: Any, mock_loc: Any
     ) -> None:
@@ -204,6 +209,7 @@ class TestExecuteEquipmentImport:
         mock_cat.return_value = str(cat_id)
         mock_core.items.create_async = AsyncMock(return_value=MagicMock(id=uuid4()))
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         result = await execute_equipment_import(

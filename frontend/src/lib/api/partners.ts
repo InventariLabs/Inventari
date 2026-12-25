@@ -104,8 +104,7 @@ export const partnersApi = {
       formData,
     );
     // The contract types `errors` as open dicts; the server builds
-    // { row, error } objects and the progress step renders exactly those
-    // fields — the one narrowing, where the response arrives.
+    // { row, error } objects, which the progress step renders.
     return response.data as PartnerImportResponse & {
       errors: ImportRowError[];
     };

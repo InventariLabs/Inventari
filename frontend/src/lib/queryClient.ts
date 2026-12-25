@@ -2,11 +2,9 @@ import { QueryClient } from "@tanstack/react-query";
 import { shouldRetryQuery } from "@/lib/errors";
 
 /**
- * Shared QueryClient singleton.
- *
- * Lives outside main.tsx so non-React code (e.g. authStore) can clear the
- * cache on auth changes — otherwise a new login would see the previous
- * user's cached queries (org, items, ...) until a hard reload.
+ * Shared QueryClient singleton. Outside main.tsx so that code outside React
+ * (authStore) can clear the cache on auth changes: a new login must not see the
+ * previous user's queries.
  */
 export const queryClient = new QueryClient({
   defaultOptions: {

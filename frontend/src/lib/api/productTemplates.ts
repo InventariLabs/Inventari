@@ -13,15 +13,12 @@ export interface ProductTemplateNutritionInfo {
   salt_g?: number | null;
 }
 
-/** A product template. Taken from the schema rather than retyped: the
- *  hand-written copy dropped the weight-uom/volume fields and `min_quantity`
- *  the endpoint already sends. */
 export type ProductTemplate = components["schemas"]["ProductTemplate"];
 
-/** A name longer than the endpoint's limit is searched by its opening —
- *  sending all of it would be refused outright. Cut by code points, the unit
- *  the endpoint counts in: a cut inside an emoji leaves a lone surrogate that
- *  `encodeURIComponent` refuses to encode, so no request would leave at all. */
+/** A name longer than the endpoint's limit is searched by its opening, because
+ *  all of it would be refused. Cut by code points, the unit the endpoint counts
+ *  in: a cut inside an emoji leaves a lone surrogate, which
+ *  `encodeURIComponent` throws on. */
 export function clampProductSearch(query: string): string {
   return Array.from(query).slice(0, SEARCH_MAX_LENGTH).join("");
 }
@@ -39,9 +36,8 @@ export const productTemplatesApi = {
     return data;
   },
 
-  /** Create a product from a name and a unit — the whole record a quick
-   *  create needs; everything else the product form offers can follow.
-   *  A scanned code goes with it, or the next scan would not find it. */
+  /** Create a product from a name and a unit. A scanned code goes with it, or
+   *  the next scan would not find the product. */
   create: async (
     name: string,
     uomId: string,
@@ -70,8 +66,7 @@ export const productTemplatesApi = {
   },
 
   /** A fresh internal EAN-13 for a product without a manufacturer's code.
-   *  Nothing is assigned: the form puts it in the field and the save
-   *  writes it. */
+   *  Nothing is assigned until the form is saved. */
   generateBarcode: async (): Promise<string> => {
     const { data } = await api.post<
       components["schemas"]["GeneratedProductCode"]
@@ -81,16 +76,14 @@ export const productTemplatesApi = {
     return data.barcode;
   },
 
-  /** Count of templates the org can pick from. */
+  /** How many products the organization can pick from. */
   count: async (): Promise<number> => {
     const { data } = await api.get(`/items/product-templates/count`);
     return data.count;
   },
 
   /** How much of this product the organization holds, summed the way the
-   *  low-stock threshold is measured — internal locations only. The screen
-   *  that sets a threshold needs this, not the quantity of whichever
-   *  record the reader happened to open. */
+   *  low-stock threshold is measured: internal locations only. */
   getStock: async (
     templateId: string,
   ): Promise<components["schemas"]["ProductTemplateStockResponse"]> => {

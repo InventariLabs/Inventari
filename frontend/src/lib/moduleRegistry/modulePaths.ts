@@ -1,20 +1,15 @@
 /**
- * Every module's static paths, read without importing the module.
+ * Every module's static paths, settings sections (`/settings/<path>`) included,
+ * read without importing the module.
  *
- * The registry only ever holds the modules an organization has switched on —
- * `registerModules` imports exactly those — so `NotFoundPage` asking the
- * registry which module owns a path could never name a module that is off,
- * and its "module not enabled" screen was unreachable by construction. The
- * answer has to exist before any chunk is loaded, which is what this table
- * is: paths only, no components, no API layer, nothing a signed-out reader
- * or a switched-off module should pull in.
+ * The registry only holds the modules an organization has switched on, so it
+ * cannot tell `NotFoundPage` which switched-off module owns a path. Paths only,
+ * no components or API layer: nothing a signed-out reader or a switched-off
+ * module should pull in.
  *
- * A module's settings sections (`/settings/<path>`) are paths it owns too.
- *
- * Kept honest by `modulePaths.test.ts`, which registers every module and
- * compares — adding or moving a route without touching this table fails
- * there, and a module that owns no path is deliberately absent (the same
- * comparison reads its absence as "no paths").
+ * `modulePaths.test.ts` registers every module and compares, so a route added
+ * or moved without this table fails there. A module that owns no path is absent
+ * on purpose.
  */
 export interface ModulePaths {
   basePath: string | null;
@@ -117,9 +112,9 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
     ],
   },
   partners: { basePath: "/partners", paths: ["/partners", "/partners/:id"] },
-  // Modules whose only screen is a settings section: the section's address
-  // is the path they own, so a switched-off module answers there with "this
-  // module is off" and the way to the store, not with a plain 404.
+  // Modules whose only screen is a settings section own its address, so when
+  // switched off it answers "this module is off" with the way to the store, not
+  // a plain 404.
   api_keys: { basePath: null, paths: ["/settings/api-keys"] },
   webhooks: { basePath: null, paths: ["/settings/webhooks"] },
   stats: {

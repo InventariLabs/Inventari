@@ -39,6 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import StockMoveReferenceType, UserContextDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.grocy_file import GrocyFile, GrocyProduct, GrocyStockEntry
+from app.core.import_run import ImportRun, import_run
 from app.core.import_sheet import explained_row
 from app.core.logging import get_logger
 from app.core.move_contributors import (
@@ -57,6 +58,7 @@ from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
 from app.schemas.item import ItemCreate
 from app.schemas.validators import PRICE_SCALE
+from app.services.audit_service import log_action_async
 
 from ._create import _default_piece_uom_id_async, create_item_async
 from ._import_locations import default_storage_type_id
@@ -776,6 +778,13 @@ class _Run:
         self.templates[str(product.id)] = template_id
         self.minted.add(template_id)
 
+    def count_into(self, tally: ImportRun) -> None:
+        tally.created, tally.skipped, tally.failed = (
+            self.imported,
+            self.skipped,
+            self.failed,
+        )
+
     def result(self, total: int, moved: MoveOutcome) -> dict[str, Any]:
         return {
             'total': total,
@@ -804,6 +813,7 @@ async def import_grocy_file_async(
     user: UserContextDTO,
     on_batch: Callable[[int], Awaitable[None]] | None = None,
     category_matches: dict[str, UUID] | None = None,
+    filename: str = 'grocy.db',
 ) -> dict[str, Any]:
     """File the Grocy database into the organization; the summary of what it did.
 
@@ -820,37 +830,43 @@ async def import_grocy_file_async(
     # written, on the organization's day.
     await check_period_not_closed(db, org_id, today)
 
-    run = _Run(
-        db=db,
-        user=user,
-        org_id=org_id,
-        grocy=grocy,
-        plan=await plan_grocy_import_async(db, user, grocy, category_matches),
-        today=today,
-        templates=await imported_product_ids_async(db, org_id),
-        imported_stock=await _imported_stock_ids_async(db, org_id),
-    )
-    await run.found_named_rows_async()
+    with import_run(filename, 'add') as tally:
+        run = _Run(
+            db=db,
+            user=user,
+            org_id=org_id,
+            grocy=grocy,
+            plan=await plan_grocy_import_async(db, user, grocy, category_matches),
+            today=today,
+            templates=await imported_product_ids_async(db, org_id),
+            imported_stock=await _imported_stock_ids_async(db, org_id),
+        )
+        await run.found_named_rows_async()
 
-    stock = _stock_of(grocy)
-    step = reported = 0
-    for product in _active_products(grocy):
-        entries = stock.get(product.id, [])
-        if not entries:
-            step += 1
-            await run.catalogue_only_async(product, step)
-        for entry in entries:
-            step += 1
-            await run.batch_async(product, entry, step)
-        if on_batch is not None and step - reported >= _BATCH:
-            await on_batch(step)
-            reported = step
-    moved = await bring_async(
-        SOURCE,
-        db,
-        user,
-        grocy,
-        MoveMatches(products=dict(run.templates), units=dict(run.plan.unit_ids)),
-        run.plan.enabled_modules,
-    )
+        stock = _stock_of(grocy)
+        step = reported = 0
+        for product in _active_products(grocy):
+            entries = stock.get(product.id, [])
+            if not entries:
+                step += 1
+                await run.catalogue_only_async(product, step)
+            for entry in entries:
+                step += 1
+                await run.batch_async(product, entry, step)
+            if on_batch is not None and step - reported >= _BATCH:
+                run.count_into(tally)
+                await on_batch(step)
+                reported = step
+        moved = await bring_async(
+            SOURCE,
+            db,
+            user,
+            grocy,
+            MoveMatches(products=dict(run.templates), units=dict(run.plan.unit_ids)),
+            run.plan.enabled_modules,
+        )
+        run.count_into(tally)
+        await log_action_async(
+            db, organization_id=org_id, user_id=user.id, **tally.journal_entry()
+        )
     return run.result(step, moved)

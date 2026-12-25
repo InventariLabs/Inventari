@@ -5,7 +5,7 @@
  * copy may be out of date.
  */
 import React, { useState, type ReactElement } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
@@ -40,7 +40,7 @@ import StockTakeCountingPage from "@/modules/stock_takes/pages/StockTakeCounting
 import StockTakeReportPage from "@/modules/stock_takes/pages/StockTakeReportPage";
 import OccupancyPage from "@/modules/warehouse/pages/OccupancyPage";
 import { signInWith, signOut } from "./auth";
-import { entry, floor, shelfNode } from "./factories/occupancy";
+import { entry, floor, shelfNode, shelfRead } from "./factories/occupancy";
 import { onePage } from "./mocks/page";
 import { server } from "./mocks/server";
 
@@ -505,11 +505,12 @@ const CASES: Case[] = [
         totals: floor.totals,
         nodes: [
           {
-            ...shelfNode("Bay", "", 0, 10, [entry("Gouda", "48", "40")]),
-            location_id: ID,
+            ...shelfNode(ID, "", 0, 10, [entry("Gouda", "48", "40")]),
+            name: "Bay",
           },
         ],
       },
+      [`warehouse/putaway/occupancy/${ID}`]: shelfRead(ID),
     },
     shows: "Gouda",
   },
@@ -583,8 +584,13 @@ function open({ element, path, serves }: Omit<Case, "page" | "shows">) {
   return client;
 }
 
-/** The server stops answering and every read on the screen is asked again. */
+/**
+ * The server stops answering and every read on the screen is asked again.
+ * The first reads finish before that, so an answer a case got wrong breaks
+ * its page on every run, not only when it arrives ahead of the outage.
+ */
 async function refetchIntoAnOutage(client: QueryClient) {
+  await waitFor(() => expect(client.isFetching()).toBe(0));
   server.use(
     http.get("*", () => HttpResponse.json({ detail: "down" }, { status: 500 })),
   );

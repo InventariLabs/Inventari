@@ -571,6 +571,7 @@ ERRORS_PT: ErrorMessages = {
     'sales_issue_waiting_approval': 'A guia de saída aguarda aprovação — a sua mercadoria está reservada nela',
     'sales_payment_amount_zero': 'Um pagamento não é zero',
     'sales_payment_method_unknown': 'Escolha um método de pagamento da lista',
+    'sales_nothing_to_pay': 'Nesta encomenda não há nada por pagar',
     'sales_no_dispatch_location': 'Escolha de onde a mercadoria é expedida',
     'sales_stock_line_needs_product': 'Uma linha de stock indica um produto',
     'sales_line_unit_not_product': 'Uma linha de produto é vendida na unidade própria do produto — use essa unidade ou deixe a unidade vazia',

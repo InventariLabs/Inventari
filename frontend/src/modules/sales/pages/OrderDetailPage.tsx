@@ -60,6 +60,7 @@ import { useOrderRefusal } from "../hooks/useOrderRefusal";
 import {
   useConfirmOrder,
   useHandoverOrder,
+  useMarkPaid,
   useOrder,
   useRemoveLine,
   useReserveOrder,
@@ -899,6 +900,19 @@ function MoneyCard({
   const money = useMoney();
   const totals = order.money;
   const onPhone = useRecordOnPhone();
+  const mark = useMarkPaid();
+  // The server says what is missing; one press records it, so there is no form.
+  const markable = canWrite && Number(totals.rest_to_pay) > 0;
+  const markButton = markable ? (
+    <Button
+      variant="primary"
+      className={onPhone ? "w-full" : undefined}
+      isLoading={mark.isPending}
+      onClick={() => mark.mutate({ id: order.id, version: order.version })}
+    >
+      {t("payment.markPaid")}
+    </Button>
+  ) : null;
   const rows: Array<[string, string]> = [
     [t("detail.shippedValue"), money(totals.shipped_gross, order.currency)],
     [t("detail.paid"), money(totals.paid, order.currency)],
@@ -948,6 +962,7 @@ function MoneyCard({
             amount={money(payment.amount, order.currency)}
           />
         ))}
+        {markButton ? <div className="py-3">{markButton}</div> : null}
         {canWrite && !paymentInBar ? (
           <AddRow
             label={t("payment.record")}
@@ -963,12 +978,15 @@ function MoneyCard({
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
         <h2 className="m-0 text-base font-semibold">{t("detail.payments")}</h2>
         {canWrite ? (
-          <Button
-            variant="primary"
-            onClick={() => onDialog({ kind: "payment" })}
-          >
-            {t("payment.record")}
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {markButton}
+            <Button
+              variant={markable ? "outline" : "primary"}
+              onClick={() => onDialog({ kind: "payment" })}
+            >
+              {t("payment.record")}
+            </Button>
+          </div>
         ) : null}
       </div>
       <p className="px-4 pb-2 pt-1 text-sm text-on-muted">

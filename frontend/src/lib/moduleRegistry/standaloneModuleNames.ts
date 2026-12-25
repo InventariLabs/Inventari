@@ -1,13 +1,10 @@
 /**
  * The modules that declare `standalone`, by name.
  *
- * The live registry only holds modules the organization has enabled — a
- * module registers itself when its chunk is imported, and only enabled ones
- * are imported — so it cannot say which switched-off modules *could* stand
- * alone. Showing just one module needs that answer exactly when none is enabled, to tell
- * the reader what to switch on. The list is kept here and pinned by
- * `standaloneGate.test.ts` against what the manifests declare, so a module
- * gaining or losing the declaration fails a build until this follows.
+ * The live registry only holds modules the organization has enabled, so it
+ * cannot say which switched-off ones *could* stand alone. The offer to show
+ * just one module needs that when none is enabled, to tell the reader what to
+ * switch on. `standaloneGate.test.ts` compares this list with the declarations.
  */
 export const STANDALONE_MODULE_NAMES: readonly string[] = [
   "equipment",

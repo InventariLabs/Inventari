@@ -34,6 +34,8 @@ export interface ItemQuickAction {
   isLoading?: boolean;
   disabled?: boolean;
   danger?: boolean;
+  /** The step the card leads with. */
+  primary?: boolean;
 }
 
 interface Options {

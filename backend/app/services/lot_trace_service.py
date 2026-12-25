@@ -25,7 +25,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
@@ -123,15 +123,22 @@ async def _net_by_reference_async(
     """
     # A deletion and its restore are the record's own changes: they net with
     # the rest of what was done to it by hand, so a record deleted and brought
-    # back leaves no line and no customer.
+    # back leaves no line and no customer. So does what an import changed on a
+    # record it did not bring in, which is an import's movement with a reason.
     kind = case(
         (
-            StockMove.reference_type.in_(
-                (
-                    StockMoveReferenceType.ITEM_DELETION,
-                    StockMoveReferenceType.ITEM_RESTORE,
-                    StockMoveReferenceType.CORRECTION,
-                )
+            or_(
+                StockMove.reference_type.in_(
+                    (
+                        StockMoveReferenceType.ITEM_DELETION,
+                        StockMoveReferenceType.ITEM_RESTORE,
+                        StockMoveReferenceType.CORRECTION,
+                    )
+                ),
+                and_(
+                    StockMove.reference_type == StockMoveReferenceType.IMPORT,
+                    StockMove.reason.is_not(None),
+                ),
             ),
             StockMoveReferenceType.ITEM.value,
         ),

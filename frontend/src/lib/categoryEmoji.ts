@@ -1,20 +1,14 @@
 /**
- * Category emoji resolver and keyword map.
+ * Which emoji a category renders with: the explicit one, else a keyword match,
+ * else the vertical's default, else the last resort.
  *
- * The 4-layer cascade is the SINGLE SOURCE OF TRUTH for which emoji a
- * category renders with. The Python mirror in
- * ``backend/app/services/category_emoji.py`` must stay in sync with this
- * file (verified by ``test_keyword_maps_match_frontend``).
+ * The Python mirror in ``backend/app/services/category_emoji.py`` must stay in
+ * sync with this file (``test_keyword_maps_match_frontend``).
  *
- * Order within an entry: longer / more-specific keywords first so e.g.
- * 'ice cream' matches before 'cream' if both existed. Order across entries:
- * the matcher takes the FIRST entry whose keywords produce a match, so
- * place higher-priority concepts earlier.
- *
- * ``wholeWord: true`` enforces a word-boundary on BOTH sides (\\b{kw}\\b)
- * for known ambiguous stems (e.g. PL 'ser' must not match 'serwer').
- * False (default) uses only the start boundary (\\b{kw}), which is fine
- * for longer unambiguous stems.
+ * Order matters: the first entry whose keyword matches wins, so the more
+ * specific concept goes earlier. ``wholeWord: true`` is for a short ambiguous
+ * stem (PL 'ser' must not match 'serwer'); by default only the start of the
+ * word is matched, which lets a stem cover its endings.
  */
 
 interface EmojiEntry {
@@ -22,7 +16,7 @@ interface EmojiEntry {
   keywords: string[];
   /** A single emoji glyph, e.g. "🥚". */
   emoji: string;
-  /** When true, enforce \\b{kw}\\b (both sides). Default false. */
+  /** Match the whole word (\\b on both sides), not just its start. Default false. */
   wholeWord?: boolean;
 }
 
@@ -169,10 +163,8 @@ export const KEYWORD_EMOJI_MAP: EmojiEntry[] = [
   { keywords: ["fertilizer", "nawóz"], emoji: "🧪" },
 ];
 
-/** Vertical default emoji (cascade layer 3). Keys correspond to
- *  ``Category.context_tag`` values actually used in the codebase. New
- *  verticals MUST add an entry here; the matcher also falls through to
- *  ``LAST_RESORT_EMOJI``. */
+/** Vertical default emoji (cascade layer 3), keyed by ``Category.context_tag``.
+ *  A new vertical MUST add an entry here. */
 export const VERTICAL_DEFAULT_EMOJI: Record<string, string> = {
   equipment: "💻",
   food: "🥫",
@@ -180,12 +172,7 @@ export const VERTICAL_DEFAULT_EMOJI: Record<string, string> = {
 
 export const LAST_RESORT_EMOJI = "📦";
 
-/**
- * Resolve the display emoji for a category, applying the 4-layer cascade.
- *
- * Pure function — same inputs always yield the same output. Used by every
- * surface that renders a category avatar.
- */
+/** The display emoji of a category, through the four layers above. */
 export function resolveCategoryEmoji(input: {
   emoji?: string | null;
   name?: string | null;
@@ -197,10 +184,9 @@ export function resolveCategoryEmoji(input: {
     return input.emoji;
   }
 
-  // Layer 2: keyword match on name OR code, case-insensitive, word-boundary.
-  // \b keeps short keywords like "box" from matching inside "boxer"; the 'u'
-  // flag makes \b Unicode-aware for PL diacritics. Entries with
-  // wholeWord=true enforce BOTH boundaries (\b{kw}\b).
+  // Layer 2: keyword match on name or code. ``\b`` knows ASCII letters only,
+  // the 'u' flag included, so a keyword that starts with a Polish letter finds
+  // no word start.
   const haystack = `${input.name ?? ""} ${input.code ?? ""}`.toLowerCase();
   for (const entry of KEYWORD_EMOJI_MAP) {
     const suffix = entry.wholeWord ? "\\b" : "";
@@ -221,10 +207,7 @@ export function resolveCategoryEmoji(input: {
   return LAST_RESORT_EMOJI;
 }
 
-/**
- * Return the full set of distinct emoji glyphs referenced anywhere in the
- * cascade. Used by the sync script to know which SVGs to download.
- */
+/** Every emoji the cascade can answer, once each. */
 export function collectReferencedEmojis(): string[] {
   const set = new Set<string>();
   for (const entry of KEYWORD_EMOJI_MAP) {

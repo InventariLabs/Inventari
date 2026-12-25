@@ -28,11 +28,7 @@ const order: Order = {
   confirmed_at: null,
   ended_at: null,
   shipped_on: null,
-  payment_state: "unpaid",
-  paid: "0.00",
-  owed_now: "0.00",
-  balance_to_return: "0.00",
-  due_on: null,
+  paid_in_full: false,
   customer_reference: null,
   note: null,
   reason: null,
@@ -615,73 +611,23 @@ describe("the customer's order page", () => {
     expect(screen.getByRole("button", { name: "Send order" })).toBeEnabled();
   });
 
-  it.each<[string, Partial<Order>, string[]]>([
-    [
-      "an order not handed over yet",
-      {},
-      ["Nothing to pay yet. Payment falls due once the goods are handed over."],
-    ],
-    [
-      "money owed after the handover",
-      { state: "shipped", owed_now: "26.10", due_on: "2026-12-14" },
-      [
-        "To pay: PLN 26.10, by Mon, 12/14",
-        "Arrange how to pay with Zofia Preserves.",
-      ],
-    ],
-    [
-      "a part already paid",
-      {
-        state: "shipped",
-        payment_state: "partly_paid",
-        paid: "10.00",
-        owed_now: "16.10",
-      },
-      ["To pay: PLN 16.10", "Paid so far: PLN 10.00"],
-    ],
-    [
-      "an order paid for",
-      { state: "shipped", payment_state: "paid", paid: "26.10" },
-      ["Paid"],
-    ],
-    [
-      "an advance on an order still to come",
-      { state: "confirmed", payment_state: "advance", paid: "5.00" },
-      [
-        "Nothing to pay yet. Payment falls due once the goods are handed over.",
-        "Paid so far: PLN 5.00",
-      ],
-    ],
-    [
-      "goods handed over and all returned",
-      { state: "closed" },
-      ["Nothing to pay"],
-    ],
-    [
-      "money to give back",
-      {
-        state: "cancelled",
-        payment_state: "paid",
-        paid: "26.10",
-        balance_to_return: "26.10",
-      },
-      ["To be returned to you: PLN 26.10. Arrange it with Zofia Preserves."],
-    ],
-  ])("says what the money is for %s", async (_name, changes, lines) => {
+  it("says an order is paid once the seller has it as paid", async () => {
     server.use(
       http.get(`${ROOT}/page`, () =>
-        HttpResponse.json(live({ orders: [{ ...order, ...changes }] })),
+        HttpResponse.json(
+          live({
+            orders: [{ ...order, state: "shipped", paid_in_full: true }],
+          }),
+        ),
       ),
     );
     open();
 
-    for (const line of lines) {
-      expect(await screen.findByText(line)).toBeVisible();
-    }
+    expect(await screen.findByText("Paid")).toBeVisible();
   });
 
-  it.each(["refused", "withdrawn", "cancelled"] as const)(
-    "says nothing about money on a %s order that holds none",
+  it.each(["waiting", "confirmed", "shipped", "closed", "cancelled"] as const)(
+    "says nothing about money on a %s order that is not paid",
     async (state) => {
       server.use(
         http.get(`${ROOT}/page`, () =>
@@ -691,7 +637,7 @@ describe("the customer's order page", () => {
       open();
 
       expect(await screen.findByText("ZK/1")).toBeInTheDocument();
-      expect(screen.queryByText(/to pay|paid/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/pay|paid|return/i)).not.toBeInTheDocument();
     },
   );
 

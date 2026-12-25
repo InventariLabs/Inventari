@@ -10,6 +10,7 @@ import type { SwipeExit } from "@/modules/inventory/components/items/useSwipeExi
 import { groupItemsByCategory } from "@/modules/inventory/components/items/groupItemsByCategory";
 import ItemsPagination from "@/modules/inventory/components/items/ItemsPagination";
 import ItemsTotalsFooter from "@/modules/inventory/components/items/ItemsTotalsFooter";
+import type { ListRow } from "@/modules/inventory/lib/packs";
 import ItemsEmptyState from "@/modules/inventory/components/items/ItemsEmptyState";
 import { HiddenRecordsNotice } from "@/modules/shared/components/HiddenRecordsNotice";
 import { QueryError } from "@/components/ui/QueryResult";
@@ -25,8 +26,8 @@ interface ItemsContentProps {
   failure?: { error: unknown };
   isLoading: boolean;
   itemsResponse:
-    { items: Item[]; total: number; total_capped?: boolean } | undefined;
-  items: Item[];
+    { items: ListRow[]; total: number; total_capped?: boolean } | undefined;
+  items: ListRow[];
   total: number;
   /** Whole-set sums for the footer — undefined while the query loads. */
   aggregates?: ItemAggregates;
@@ -163,7 +164,7 @@ export default function ItemsContent({
   }
 
   const Rows = isPhone ? PhoneList : CardStack;
-  const renderRow = (item: Item, swipeHint: boolean) => {
+  const renderRow = (item: ListRow, swipeHint: boolean) => {
     const row = {
       canWrite,
       item,

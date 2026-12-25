@@ -22,6 +22,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import CategoryDTO
 from app.models.category import Category
 from app.models.storage_type import StorageType
 from app.seed_profiles._food_home_categories import seed_food_categories
@@ -212,6 +213,28 @@ class TestInsertOnlySeedCategories:
         fields = {f['key']: f for f in cat.field_definitions}
         assert fields['freeze_date'].get('is_system') is True
         assert fields['cut_type'].get('is_system') is True
+
+    async def test_food_categories_use_the_earliest_date_first(
+        self, real_async_db_session: AsyncSession
+    ):
+        """A household is not asked which package goes first: food starts on
+        the earliest date, and an order chosen since stays chosen."""
+        pork = await real_async_db_session.scalar(
+            select(Category).where(Category.code == 'pork')
+        )
+        assert pork.default_removal_strategy == 'FEFO'
+        # A value the category list cannot answer with would fail the whole
+        # list, not the one row.
+        assert CategoryDTO.model_validate(pork).default_removal_strategy == 'FEFO'
+        pork.default_removal_strategy = 'FIFO'
+        await real_async_db_session.flush()
+
+        await real_async_db_session.run_sync(
+            lambda s: seed_food_categories(s, commit=False)
+        )
+
+        await real_async_db_session.refresh(pork)
+        assert pork.default_removal_strategy == 'FIFO'
 
     async def test_category_custom_icon_is_preserved(
         self, real_async_db_session: AsyncSession
