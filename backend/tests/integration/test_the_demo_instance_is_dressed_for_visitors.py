@@ -342,6 +342,67 @@ class TestNoAssetIsIssuedBeforeItExists:
         backwards = [(out, born) for out, born in rows if out < born]
         assert not backwards, f'issued before it existed: {backwards}'
 
+    def test_no_inspection_is_dated_before_the_asset_arrived(
+        self, db_session: Session, dressed
+    ) -> None:
+        """The server inspected half a year back was whichever came first by
+        serial number, also one bought since, depending on how many records
+        the seed had drawn before it."""
+        from app.modules.equipment.models import (
+            EquipmentInspectionPlan,
+            EquipmentMaintenanceLog,
+        )
+        from seed_demo_data import _create_inspection_demo, _set_equipment_status
+
+        org_id, admin_id = dressed
+        db_session.query(EquipmentMaintenanceLog).filter(
+            EquipmentMaintenanceLog.organization_id == org_id,
+            EquipmentMaintenanceLog.plan_id.is_not(None),
+        ).delete()
+        db_session.query(EquipmentInspectionPlan).filter(
+            EquipmentInspectionPlan.organization_id == org_id
+        ).delete()
+        servers = db_session.scalars(
+            select(Item)
+            .where(
+                Item.organization_id == org_id,
+                Item.category_id
+                == select(Item.category_id)
+                .where(
+                    Item.organization_id == org_id,
+                    Item.name.ilike('%PowerEdge%'),
+                )
+                .limit(1)
+                .scalar_subquery(),
+            )
+            .order_by(Item.serial_number)
+        ).all()
+        assert len(servers) > 1
+        today = datetime.now(UTC).date()
+        for server in servers:
+            server.added_date = today - timedelta(days=400)
+            _set_equipment_status(server, 'AVAILABLE')
+        servers[0].added_date = today - timedelta(days=60)
+        db_session.flush()
+
+        _create_inspection_demo(db_session, org_id, admin_id)
+
+        rows = db_session.execute(
+            select(
+                EquipmentMaintenanceLog.title,
+                EquipmentMaintenanceLog.performed_at,
+                Item.added_date,
+            )
+            .join(Item, Item.id == EquipmentMaintenanceLog.item_id)
+            .where(
+                EquipmentMaintenanceLog.organization_id == org_id,
+                EquipmentMaintenanceLog.plan_id.is_not(None),
+            )
+        ).all()
+        assert 'Firmware and health check' in {title for title, _, _ in rows}
+        backwards = [row for row in rows if row.performed_at < row.added_date]
+        assert not backwards, f'inspected before it arrived: {backwards}'
+
 
 class _OneAssetPerTemplate:
     """The seeder's dice with the per-template equipment count fixed at one.

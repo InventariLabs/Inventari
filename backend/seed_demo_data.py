@@ -4944,12 +4944,14 @@ def _create_inspection_demo(db, org_id, created_by) -> int:
         plan = plans.get(fragment)
         if plan is None:
             continue
-        # Any asset the plan covers that is on the shelf: who holds which is
-        # drawn at random by the steps before this one.
+        # Any asset the plan covers that is on the shelf and had arrived by the
+        # day of the inspection: who holds which, and how many records came
+        # before it, are drawn at random by the steps before this one.
         covered = assets.filter(
             Item.category_id == plan.category_id
             if plan.category_id
-            else Item.id == plan.item_id
+            else Item.id == plan.item_id,
+            Item.added_date <= TODAY - timedelta(days=days_ago),
         )
         item = next(
             (
