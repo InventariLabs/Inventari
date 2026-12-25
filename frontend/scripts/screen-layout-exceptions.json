@@ -41,10 +41,6 @@
       "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
     },
     {
-      "match": "@320: wrapped: button \"count.chooseFirst\"",
-      "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
-    },
-    {
       "match": "@320: wrapped: button \"maker-steps-edit\"",
       "reason": "The German label is longer than a 320 px phone has room for. It takes a second line inside the button, which grows with it, and is read in full."
     },
@@ -95,6 +91,42 @@
     {
       "match": "/inventory/items @390: wrapped: button \"Bio-Roggenvollkornmehl",
       "reason": "The button is the product's name in the phone list, not a label: a long name takes two lines and then an ellipsis, and the product's page says it in full."
+    },
+    {
+      "match": "/inventory/stock-takes/:stockTake/counting @320: wrapped: button \"Bio-Roggenvollkornmehl",
+      "reason": "The button is the product's name on a counting row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
+    },
+    {
+      "match": "/inventory/stock-takes/:stockTake/counting @390: wrapped: button \"Bio-Roggenvollkornmehl",
+      "reason": "The button is the product's name on a counting row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
+    },
+    {
+      "match": "/inventory/stock-takes/count @320: wrapped: button \"Kühlhaus Nord",
+      "reason": "The button is the place's name on its row, not a label: a long name takes two lines and then an ellipsis, and once the place is chosen the bottom bar says it in full."
+    },
+    {
+      "match": "/inventory/stock-takes/count @390: wrapped: button \"Kühlhaus Nord",
+      "reason": "The button is the place's name on its row, not a label: a long name takes two lines and then an ellipsis, and once the place is chosen the bottom bar says it in full."
+    },
+    {
+      "match": "/sales/prices @320: wrapped: button \"Akku-Schlagbohrschrauber",
+      "reason": "The button is the product's name on a price row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
+    },
+    {
+      "match": "/sales/prices @320: wrapped: button \"Bio-Roggenvollkornmehl",
+      "reason": "The button is the product's name on a price row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
+    },
+    {
+      "match": "/sales/prices @390: wrapped: button \"Akku-Schlagbohrschrauber",
+      "reason": "The button is the product's name on a price row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
+    },
+    {
+      "match": "/sales/prices @390: wrapped: button \"Bio-Roggenvollkornmehl",
+      "reason": "The button is the product's name on a price row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
+    },
+    {
+      "match": "/sales/prices @320: wrapped: button \"QA Finished Product\"",
+      "reason": "The button is the product's name on a price row, not a label: beside the price field a narrow phone has room for it on two lines, which show it whole."
     },
     {
       "match": "/inventory/locations/:location @320: wrapped: span \"Getreideerzeugnisse und Backzutaten\"",

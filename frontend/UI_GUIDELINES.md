@@ -1965,6 +1965,7 @@ next step, "select" among them, are in the menu.
 counting a stock take, and for a record with no page of its own, such as a reorder rule:
 
 - One row is open at a time, and what is typed in it survives opening another.
+- A closed row cuts a long name after two lines; the open one says it whole.
 - Where the rows are worked through in order, saving closes the row and opens the next one with the
   cursor in its field, so the keyboard stays up and nothing has to be scrolled back to.
 - A value edited on most visits is a field in the row (`action`), and why it was refused stands in

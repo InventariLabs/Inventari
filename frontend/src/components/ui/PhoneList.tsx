@@ -271,7 +271,11 @@ export function PhoneListRow({
                 aria-expanded={expanded}
                 className="min-h-6 max-w-full rounded text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500"
               >
-                <span className="line-clamp-2 break-words">{title}</span>
+                <span
+                  className={cn("break-words", !expanded && "line-clamp-2")}
+                >
+                  {title}
+                </span>
               </button>
             </h3>
             {badges}
