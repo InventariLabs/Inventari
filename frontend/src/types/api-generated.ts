@@ -10189,7 +10189,9 @@ export interface paths {
          * @description Close one shelf of the count: what nobody counted on it is counted as 0.
          *
          *     A shelf with nothing on it is confirmed as empty. Uncounted rows on other
-         *     shelves keep waiting.
+         *     shelves keep waiting. While a document holds goods a row there falls short
+         *     of, the shelf is closed only with ``held_counted``; without it nothing is
+         *     written and the refusal names the rows.
          */
         post: operations["close_stock_take_location_api_v1_stock_takes__stock_take_id__locations__location_id__close_post"];
         delete?: never;
@@ -32825,6 +32827,17 @@ export interface components {
             };
         };
         /**
+         * ShelfClose
+         * @description What closing a shelf has to know beyond which one.
+         */
+        ShelfClose: {
+            /**
+             * Held Counted
+             * @description Answers for every row there still waiting for it: whether the goods held for documents were among those counted. False keeps them in stock, true makes them part of the shortage
+             */
+            held_counted?: boolean | null;
+        };
+        /**
          * ShelfClosed
          * @description The answer to closing a shelf: how many rows it counted as zero.
          */
@@ -34411,6 +34424,11 @@ export interface components {
              */
             items_count: number;
             /**
+             * Out Items Count
+             * @default 0
+             */
+            out_items_count: number;
+            /**
              * Counted Items Count
              * @default 0
              */
@@ -34517,6 +34535,11 @@ export interface components {
              * @default 0
              */
             items_count: number;
+            /**
+             * Out Items Count
+             * @default 0
+             */
+            out_items_count: number;
             /**
              * Counted Items Count
              * @default 0
@@ -58216,7 +58239,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShelfClose"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

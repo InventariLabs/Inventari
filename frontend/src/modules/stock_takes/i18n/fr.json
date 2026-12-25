@@ -148,6 +148,17 @@
     "change": "Modifier la réponse",
     "changeFor": "Modifier la réponse : {{name}}"
   },
+  "heldAtClose": {
+    "title": "Où est la marchandise réservée ?",
+    "message": "{{location}} n'est pas encore clôturé. Des documents y réservent de la marchandise qui manque dans votre comptage :",
+    "row": "{{name}} : {{quantity}} pour {{documents}}",
+    "where": "Marchandise réservée",
+    "setAside": "Mise de côté",
+    "setAsideMeans": "Elle reste en stock et n'est pas un manque.",
+    "notSetAside": "Pas mise de côté",
+    "notSetAsideMeans": "Ce qui manque dans votre comptage est un manque dans le rapport.",
+    "differs": "Si la réponse diffère selon les produits, annulez et répondez sur chaque ligne."
+  },
   "actions": {
     "cancel": "Annuler",
     "complete": "Terminer l'inventaire",

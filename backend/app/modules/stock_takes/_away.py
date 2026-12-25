@@ -11,20 +11,23 @@ what still waits for an answer.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import ItemDTO
+from app.core.exceptions import ConflictException
 from app.core.module_sdk import AwayGoods, away_goods_async
 from app.core.public_api import core_api
+from app.i18n.service import get_current_lang, get_plural_error_message
 
-from .models import StockTakeItem
+from .models import StockTake, StockTakeItem, StockTakeStatus
 from .schemas import RowAway, StockTakeItemResponse
 
 _ZERO = Decimal(0)
@@ -111,13 +114,57 @@ async def settle_every_row_async(
     report.
     """
     view = await _View.read_async(db, organization_id, rows)
-    unanswered: list[tuple[StockTakeItem, RowAway]] = []
     for row in rows:
-        away = view.settled(row, Answer())
-        _write(row, away, tolerance_percent)
-        if away is not None and away[0].ask_quantity > 0:
-            unanswered.append((row, away[0]))
-    return unanswered
+        _write(row, view.settled(row, Answer()), tolerance_percent)
+    return unanswered(rows)
+
+
+def unanswered(rows: Iterable[StockTakeItem]) -> list[tuple[StockTakeItem, RowAway]]:
+    """The settled *rows* whose held goods nobody has answered for."""
+    settled = [(row, RowAway.model_validate(row.away)) for row in rows if row.away]
+    return [(row, away) for row, away in settled if away.ask_quantity > 0]
+
+
+def refuse_unanswered(
+    waiting: Sequence[tuple[StockTakeItem, RowAway]], message_key: str
+) -> None:
+    """Refuse while a row waits for the answer about held goods, naming them.
+
+    Only the person at the shelf knows whether the goods held for a document
+    were among those counted, so neither answer is assumed.
+    """
+    if not waiting:
+        return
+    raise ConflictException(
+        code='STOCK_TAKE_HELD_UNANSWERED',
+        message=get_plural_error_message(
+            message_key,
+            len(waiting),
+            get_current_lang(),
+            count=len(waiting),
+            lines='; '.join(
+                f'{row.item_name} ({_plain(away.ask_quantity)}: '
+                f'{", ".join(away.ask_for)})'
+                for row, away in waiting
+            ),
+        ),
+        details={
+            'held_items': [
+                {
+                    'item_id': str(row.item_id),
+                    'item_name': row.item_name,
+                    'held_quantity': str(away.ask_quantity),
+                    'held_for': away.ask_for,
+                }
+                for row, away in waiting
+            ]
+        },
+    )
+
+
+def _plain(quantity: Decimal) -> str:
+    """The quantity without the column's trailing zeros."""
+    return f'{quantity.normalize():f}'
 
 
 async def current_async(
@@ -137,13 +184,53 @@ async def current_async(
 
 
 async def out_record_ids_async(
-    db: AsyncSession, organization_id: UUID, rows: Iterable[StockTakeItem]
+    db: AsyncSession, organization_id: UUID, record_ids: Iterable[UUID | None]
 ) -> set[UUID]:
-    """The records among *rows* that are assets out right now."""
-    ids = [row.item_id for row in rows if row.item_id is not None]
+    """The records among *record_ids* that are assets out right now."""
+    ids = list({record_id for record_id in record_ids if record_id is not None})
+    if not ids:
+        return set()
     records = await core_api.items.get_many_async(db, organization_id, ids)
     goods = await away_goods_async(db, organization_id, list(records.values()))
     return {entry.record_id for entry in goods if entry.record_id is not None}
+
+
+async def out_uncounted_async(
+    db: AsyncSession, organization_id: UUID, stock_takes: Sequence[StockTake]
+) -> Counter[UUID]:
+    """How many uncounted rows of each count are assets that are out.
+
+    An open count is read as things stand now; any other keeps what it closed
+    with.
+    """
+    still_open = {
+        stock_take.id
+        for stock_take in stock_takes
+        if stock_take.status == StockTakeStatus.IN_PROGRESS
+    }
+    recorded_out = StockTakeItem.away['out_with'].astext.isnot(None)
+    rows = (
+        await db.execute(
+            select(StockTakeItem.stock_take_id, StockTakeItem.item_id).where(
+                StockTakeItem.stock_take_id.in_([st.id for st in stock_takes]),
+                StockTakeItem.counted_quantity.is_(None),
+                or_(
+                    StockTakeItem.stock_take_id.in_(still_open),
+                    and_(StockTakeItem.stock_take_id.notin_(still_open), recorded_out),
+                ),
+            )
+        )
+    ).all()
+    out = await out_record_ids_async(
+        db,
+        organization_id,
+        [record_id for stock_take_id, record_id in rows if stock_take_id in still_open],
+    )
+    return Counter(
+        stock_take_id
+        for stock_take_id, record_id in rows
+        if stock_take_id not in still_open or record_id in out
+    )
 
 
 class _View:

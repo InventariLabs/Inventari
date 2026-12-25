@@ -38916,7 +38916,7 @@
           "Stock Takes"
         ],
         "summary": "Close Stock Take Location",
-        "description": "Close one shelf of the count: what nobody counted on it is counted as 0.\n\nA shelf with nothing on it is confirmed as empty. Uncounted rows on other\nshelves keep waiting.",
+        "description": "Close one shelf of the count: what nobody counted on it is counted as 0.\n\nA shelf with nothing on it is confirmed as empty. Uncounted rows on other\nshelves keep waiting. While a document holds goods a row there falls short\nof, the shelf is closed only with ``held_counted``; without it nothing is\nwritten and the refusal names the rows.",
         "operationId": "close_stock_take_location_api_v1_stock_takes__stock_take_id__locations__location_id__close_post",
         "security": [
           {
@@ -38948,6 +38948,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ShelfClose"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Close Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -105820,6 +105837,25 @@
         "title": "SheetAnalysisResponse",
         "description": "What the mapping step is told about an uploaded sheet.\n\nHeaders alone were not enough. The reader chose a mapping without seeing\na single value, so a sheet with a shifted header row \u2014 or one pandas split\non the wrong delimiter \u2014 looked correctly mapped, and the mismatch only\nshowed up after the rows had been written."
       },
+      "ShelfClose": {
+        "properties": {
+          "held_counted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Counted",
+            "description": "Answers for every row there still waiting for it: whether the goods held for documents were among those counted. False keeps them in stock, true makes them part of the shortage"
+          }
+        },
+        "type": "object",
+        "title": "ShelfClose",
+        "description": "What closing a shelf has to know beyond which one."
+      },
       "ShelfClosed": {
         "properties": {
           "location_id": {
@@ -109991,6 +110027,11 @@
             "title": "Items Count",
             "default": 0
           },
+          "out_items_count": {
+            "type": "integer",
+            "title": "Out Items Count",
+            "default": 0
+          },
           "counted_items_count": {
             "type": "integer",
             "title": "Counted Items Count",
@@ -110225,6 +110266,11 @@
           "items_count": {
             "type": "integer",
             "title": "Items Count",
+            "default": 0
+          },
+          "out_items_count": {
+            "type": "integer",
+            "title": "Out Items Count",
             "default": 0
           },
           "counted_items_count": {

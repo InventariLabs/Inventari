@@ -148,6 +148,17 @@
     "change": "Antwort ändern",
     "changeFor": "Antwort ändern: {{name}}"
   },
+  "heldAtClose": {
+    "title": "Wo ist die reservierte Ware?",
+    "message": "{{location}} ist noch nicht abgeschlossen. Belege reservieren dort Ware, die in Ihrer Zählung fehlt:",
+    "row": "{{name}}: {{quantity}} für {{documents}}",
+    "where": "Reservierte Ware",
+    "setAside": "Beiseitegestellt",
+    "setAsideMeans": "Sie bleibt im Bestand und ist kein Fehlbestand.",
+    "notSetAside": "Nicht beiseitegestellt",
+    "notSetAsideMeans": "Was in Ihrer Zählung fehlt, steht als Fehlbestand im Bericht.",
+    "differs": "Wenn die Antwort je Produkt verschieden ist, brechen Sie ab und antworten Sie in jeder Zeile einzeln."
+  },
   "actions": {
     "cancel": "Abbrechen",
     "complete": "Inventur abschließen",

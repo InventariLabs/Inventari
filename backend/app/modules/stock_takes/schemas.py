@@ -256,6 +256,9 @@ class StockTakeResponse(StockTakeBase):
     created_at: datetime
     updated_at: datetime
     items_count: int = 0
+    #: Uncounted rows whose asset is out: rows of the count nobody waits for,
+    #: so ``progress_percent`` leaves them out.
+    out_items_count: int = 0
     counted_items_count: int = 0
     discrepancies_count: int = 0
     location_name: str | None = None
@@ -298,6 +301,17 @@ class ClosedLocation(BaseModel):
     closed_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ShelfClose(BaseModel):
+    """What closing a shelf has to know beyond which one."""
+
+    held_counted: bool | None = Field(
+        None,
+        description='Answers for every row there still waiting for it: whether '
+        'the goods held for documents were among those counted. False keeps '
+        'them in stock, true makes them part of the shortage',
+    )
 
 
 class ShelfClosed(ClosedLocation):

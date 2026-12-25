@@ -40,13 +40,18 @@ import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocat
 
 const PAGE_SIZE = 50;
 
+/** The rows a count waits for: an asset that is out is not one of them. */
+function rowsToCount(stockTake: StockTakeSummary): number {
+  return stockTake.items_count - (stockTake.out_items_count ?? 0);
+}
+
 // older API responses may omit progress_percent — the counts are
 // already in the payload, so compute the percentage locally instead of
 // silently showing 0 %.
 function progressPercentOf(stockTake: StockTakeSummary): number {
   if (stockTake.progress_percent != null) return stockTake.progress_percent;
-  if (stockTake.items_count > 0) {
-    return (stockTake.counted_items_count / stockTake.items_count) * 100;
+  if (rowsToCount(stockTake) > 0) {
+    return (stockTake.counted_items_count / rowsToCount(stockTake)) * 100;
   }
   return 0;
 }
@@ -288,7 +293,7 @@ export default function StockTakesPage() {
                     />
                   </div>
                   <p className="text-[10px] font-medium text-on-muted text-right">
-                    {stockTake.counted_items_count} / {stockTake.items_count}
+                    {stockTake.counted_items_count} / {rowsToCount(stockTake)}
                   </p>
                 </div>
               </div>

@@ -67,6 +67,21 @@ export function awayLines(t: TranslateFn, line: StockTakeItem): string[] {
   return lines;
 }
 
+/** One row a refused close names: the product, and what is reserved of it. */
+export function heldAtCloseLine(
+  t: TranslateFn,
+  row: Record<string, unknown>,
+  lines: StockTakeItem[],
+): string {
+  const line = lines.find((item) => item.item_id === row.item_id);
+  const quantity = String(row.held_quantity ?? "");
+  return t("stock_takes:heldAtClose.row", {
+    name: String(row.item_name ?? ""),
+    quantity: line ? inUnit(t, line, quantity) : quantity,
+    documents: Array.isArray(row.held_for) ? row.held_for.join(", ") : "",
+  });
+}
+
 /** The question about held goods a short count waits on, or null. */
 export function heldQuestion(
   t: TranslateFn,

@@ -66,6 +66,8 @@ let lines: Record<string, unknown>[] = [];
 let patches: Record<string, unknown>[] = [];
 let completions = 0;
 let closes: string[] = [];
+/** The answers sent with a close, `undefined` for one sent without. */
+let closeAnswers: unknown[] = [];
 
 beforeEach(() => {
   signInWith(["stock_takes:write"]);
@@ -73,6 +75,7 @@ beforeEach(() => {
   patches = [];
   completions = 0;
   closes = [];
+  closeAnswers = [];
   server.use(
     http.get("/api/v1/stock-takes/1", () =>
       HttpResponse.json({
@@ -219,8 +222,8 @@ describe("goods rightly away from the shelf", () => {
     expect(screen.getByText("1 / 1 items")).toBeInTheDocument();
   });
 
-  it("leaves an asset that is out alone when its shelf is closed", async () => {
-    await renderPage();
+  /** Stand at the shelf and press "Close location": the question it asks. */
+  const pressClose = async () => {
     vi.mocked(labelsApi.scan).mockResolvedValueOnce({
       status: "storage_context",
       label_code: "LOC-shelf-1",
@@ -235,7 +238,120 @@ describe("goods rightly away from the shelf", () => {
     await userEvent.click(
       within(bar).getByRole("button", { name: "Close location" }),
     );
-    const dialog = await screen.findByRole("alertdialog");
+    return screen.findByRole("alertdialog");
+  };
+
+  /** Two rows nobody counted, one of them reserved: the server closes the
+   * shelf only with an answer. */
+  const closeAsksFirst = () => {
+    lines = [{ ...held, counted_quantity: null, away: null }, lent];
+    server.use(
+      http.post(
+        "/api/v1/stock-takes/1/locations/:locationId/close",
+        async ({ request }) => {
+          const body = await request.text();
+          const answer = body
+            ? (JSON.parse(body) as { held_counted?: boolean }).held_counted
+            : undefined;
+          closeAnswers.push(answer);
+          if (answer === undefined) {
+            return HttpResponse.json(
+              {
+                detail: {
+                  code: "STOCK_TAKE_HELD_UNANSWERED",
+                  message: "One row here falls short of the books",
+                  held_items: [
+                    {
+                      item_id: "widget",
+                      item_name: "Widget",
+                      held_quantity: "3.000",
+                      held_for: ["WZ/2026/014"],
+                    },
+                  ],
+                },
+              },
+              { status: 409 },
+            );
+          }
+          lines = [{ ...held, counted_quantity: 0, away: null }, lent];
+          return HttpResponse.json({
+            location_id: "shelf-1",
+            path: "Rack A / Shelf 1",
+            empty: true,
+            counted_as_zero: 1,
+          });
+        },
+      ),
+    );
+  };
+
+  const closeUntilAsked = async () => {
+    const dialog = await pressClose();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close location" }),
+    );
+    return screen.findByRole("alertdialog", {
+      name: "Where are the reserved goods?",
+    });
+  };
+
+  it.each([
+    { choice: /^Set aside/, heldCounted: false },
+    { choice: /^Not set aside/, heldCounted: true },
+  ])(
+    "asks where reserved goods are before a shelf is closed ($heldCounted)",
+    async ({ choice, heldCounted }) => {
+      closeAsksFirst();
+      await renderPage();
+
+      const dialog = await closeUntilAsked();
+      expect(dialog).toHaveTextContent("Widget: 3 pcs. for WZ/2026/014");
+      expect(screen.getByLabelText("Counted quantity of Widget")).toHaveValue(
+        "",
+      );
+      const close = within(dialog).getByRole("button", {
+        name: "Close location",
+      });
+      expect(close).toBeDisabled();
+
+      await userEvent.click(
+        within(dialog).getByRole("radio", { name: choice }),
+      );
+      await userEvent.click(close);
+
+      await waitFor(() =>
+        expect(closeAnswers).toEqual([undefined, heldCounted]),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+      );
+      await waitFor(() =>
+        expect(screen.getByLabelText("Counted quantity of Widget")).toHaveValue(
+          "0",
+        ),
+      );
+    },
+  );
+
+  it("closes nothing when the question about reserved goods is dismissed", async () => {
+    closeAsksFirst();
+    await renderPage();
+
+    const dialog = await closeUntilAsked();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(closeAnswers).toEqual([undefined]);
+    expect(screen.getByLabelText("Counted quantity of Widget")).toHaveValue("");
+  });
+
+  it("leaves an asset that is out alone when its shelf is closed", async () => {
+    await renderPage();
+    const dialog = await pressClose();
     expect(dialog).toHaveTextContent(
       "Every row at Rack A / Shelf 1 is counted. Close the location?",
     );

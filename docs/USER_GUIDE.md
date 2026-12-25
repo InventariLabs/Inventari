@@ -851,11 +851,15 @@ but is not there, so that it is not written off as a shortage:
 location** on the bar that names it. Whatever was expected there and you did
 not count is counted as 0: the question before it says how many lines that is
 (never what they held, so a blind count stays blind), and the report shows
-them as shortages. Equipment that is out is not among them, and a line counted
-as 0 where a delivery reserves goods then asks about them like any other. A shelf with no lines, or with every line at 0, is
-confirmed as counted and empty — the bar then says who confirmed it, and the
-report lists every closed location, the empty ones marked as such, with who
-closed it and when. A number still waiting in its box has to be saved first.
+them as shortages. Equipment that is out is not among them. Where a delivery
+reserves goods those lines fall short of, a second question comes before
+anything is written: it names the products and asks where the goods are. *Set
+aside* keeps them in stock, *Not set aside* leaves them in the shortage. One
+answer covers every line named; if it differs between products, press
+**Cancel** — the shelf stays open — and count those lines first. A shelf with
+no lines, or with every line at 0, is confirmed as counted and empty — the bar
+then says who confirmed it, and the report lists every closed location, the
+empty ones marked as such, with who closed it and when. A number still waiting in its box has to be saved first.
 You can go on counting a closed shelf and close it again. Lines on shelves
 nobody closed are left as before: they stay uncounted, so a count that
 requires every line refuses to complete over them.

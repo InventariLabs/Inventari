@@ -196,13 +196,30 @@ class _Count:
         assert response.status_code == status.HTTP_200_OK, response.text
         return self.row(record_id)
 
-    def close_location(self) -> dict[str, Any]:
-        response = self.client.post(
-            f'{self.url}/locations/{self.location.id}/close', headers=self.headers
+    def try_to_close_location(self, *, held_counted: bool | None = None) -> Any:
+        return self.client.post(
+            f'{self.url}/locations/{self.location.id}/close',
+            headers=self.headers,
+            json=None if held_counted is None else {'held_counted': held_counted},
         )
+
+    def close_location(self, *, held_counted: bool | None = None) -> dict[str, Any]:
+        response = self.try_to_close_location(held_counted=held_counted)
         assert response.status_code == status.HTTP_200_OK, response.text
         closed: dict[str, Any] = response.json()
         return closed
+
+    def progress(self) -> list[tuple[int, float]]:
+        """Rows waited for and percent done: on the list card, then in detail."""
+        listed = self.client.get(_TAKES, headers=self.headers).json()['items']
+        detail = self.client.get(self.url, headers=self.headers).json()
+        return [
+            (take['items_count'] - take['out_items_count'], take['progress_percent'])
+            for take in (
+                next(take for take in listed if take['id'] == detail['id']),
+                detail,
+            )
+        ]
 
     def complete(self) -> Any:
         return self.client.post(
@@ -323,7 +340,7 @@ class TestGoodsHeldForADispatch:
         complete_document(client, headers, dispatch['id'])
         assert _books(client, headers, stocked['id']) == 6
 
-    def test_closing_the_location_does_not_write_them_off_unasked(
+    def test_closing_the_location_asks_before_it_writes_anything(
         self,
         client: TestClient,
         headers: dict[str, str],
@@ -333,15 +350,56 @@ class TestGoodsHeldForADispatch:
     ) -> None:
         count = _Count(client, headers, shelf)
 
-        count.close_location()
+        refused = count.try_to_close_location()
 
+        _assert_asks_about(refused, dispatch)
+        held = refused.json()['detail']['held_items']
+        assert [(row['item_name'], row['held_for']) for row in held] == [
+            ('Widget', [dispatch['number']])
+        ]
+        assert Decimal(held[0]['held_quantity']) == 3
+        assert count.row(stocked['id'])['counted_quantity'] is None
+        take = client.get(count.url, headers=headers).json()
+        assert take['closed_locations'] == []
+
+    @pytest.mark.parametrize(('held_counted', 'left'), [(False, 3), (True, 0)])
+    def test_the_answer_given_at_the_close_decides_the_shortage(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        shelf: StorageLocation,
+        stocked: dict[str, Any],
+        dispatch: dict[str, Any],
+        held_counted: bool,
+        left: int,
+    ) -> None:
+        count = _Count(client, headers, shelf)
+
+        closed = count.close_location(held_counted=held_counted)
+
+        assert closed['counted_as_zero'] == 1
         row = count.row(stocked['id'])
-        assert Decimal(row['away']['ask_quantity']) == 3
-        _assert_asks_about(count.complete(), dispatch)
-        assert _books(client, headers, stocked['id']) == 10
-        count.enter(stocked['id'], 0, held_counted=False)
+        assert Decimal(row['away']['ask_quantity']) == 0
+        assert Decimal(row['difference']) == left - 10
         count.completed()
-        assert _books(client, headers, stocked['id']) == 3
+        assert _books(client, headers, stocked['id']) == left
+
+    def test_a_row_answered_for_keeps_its_answer_when_the_location_closes(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        shelf: StorageLocation,
+        stocked: dict[str, Any],
+        dispatch: dict[str, Any],
+    ) -> None:
+        count = _Count(client, headers, shelf)
+        count.enter(stocked['id'], 7, held_counted=False)
+
+        count.close_location(held_counted=True)
+
+        assert Decimal(count.row(stocked['id'])['away_quantity']) == 3
+        count.completed()
+        assert _books(client, headers, stocked['id']) == 10
 
 
 class TestGoodsPicked:
@@ -446,6 +504,38 @@ class TestEquipmentOut:
         assert count.row(drill['id'])['counted_quantity'] is None
         count.completed()
         assert _books(client, headers, drill['id']) == 1
+
+    def test_progress_does_not_wait_for_it(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        shelf: StorageLocation,
+        stocked: dict[str, Any],
+        drill: dict[str, Any],
+    ) -> None:
+        count = _Count(client, headers, shelf)
+        assert count.progress() == [(1, 0), (1, 0)]
+
+        count.enter(stocked['id'], 10)
+
+        assert count.progress() == [(1, 100), (1, 100)]
+        completed = count.complete()
+        assert completed.json()['progress_percent'] == 100
+        assert count.progress() == [(1, 100), (1, 100)]
+        report = client.get(f'{count.url}/report', headers=headers)
+        assert report.json()['progress_percent'] == 100
+
+        # What the closed count says does not change with the asset's return.
+        assignment = client.get(
+            '/api/v1/equipment/assignments', headers=headers
+        ).json()['items'][0]
+        returned = client.post(
+            f'/api/v1/equipment/assignments/{assignment["id"]}/checkin',
+            headers=headers,
+            json={},
+        )
+        assert returned.status_code == status.HTTP_200_OK, returned.text
+        assert count.progress() == [(1, 100), (1, 100)]
 
     def test_out_at_another_place_it_is_out_too(
         self,

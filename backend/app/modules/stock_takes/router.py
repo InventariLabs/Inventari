@@ -35,6 +35,7 @@ from .models import StockTakeItem, StockTakeStatus
 from .schemas import (
     CountedLocation,
     LocationCountState,
+    ShelfClose,
     ShelfClosed,
     StockTakeComplete,
     StockTakeCreate,
@@ -106,9 +107,10 @@ async def create_stock_take(
         tolerance_percent=stock_take_in.tolerance_percent,
         require_full_count=stock_take_in.require_full_count,
     )
-    summary = await calculate_stock_take_summary(stock_take.id, db)
+    summary = await calculate_stock_take_summary(stock_take, db)
     response = StockTakeResponse.model_validate(stock_take)
     response.items_count = summary['items_count']
+    response.out_items_count = summary['out_items_count']
     response.counted_items_count = summary['counted_items_count']
     response.discrepancies_count = summary['discrepancies_count']
     return response
@@ -197,7 +199,13 @@ async def get_stock_take(
     )
 
     items = await get_stock_take_items_simple(db, stock_take_id)
-    summary = await calculate_stock_take_summary(stock_take_id, db)
+    shown = await with_current_away(
+        db,
+        stock_take,
+        items,
+        [StockTakeItemWithDetails.model_validate(i) for i in items],
+    )
+    summary = await calculate_stock_take_summary(stock_take, db, shown)
 
     response = StockTakeWithDetails.model_validate(stock_take)
     response.location_name = storage_dto.name if storage_dto else None
@@ -207,15 +215,11 @@ async def get_stock_take(
         else None
     )
     response.items_count = summary['items_count']
+    response.out_items_count = summary['out_items_count']
     response.counted_items_count = summary['counted_items_count']
     response.discrepancies_count = summary['discrepancies_count']
     response.progress_percent = summary['progress_percent']
-    response.items = await with_current_away(
-        db,
-        stock_take,
-        items,
-        [StockTakeItemWithDetails.model_validate(i) for i in items],
-    )
+    response.items = shown
     tree_ids, _family_ids, paths = await get_storage_tree(
         db, stock_take.organization_id, stock_take.storage_location_id
     )
@@ -249,10 +253,11 @@ async def update_stock_take(
     stock_take = await update_stock_take_fields(
         db, stock_take, stock_take_in, user_id=current_user.id
     )
-    summary = await calculate_stock_take_summary(stock_take.id, db)
+    summary = await calculate_stock_take_summary(stock_take, db)
     return StockTakeResponse.model_validate(stock_take).model_copy(
         update={
             'items_count': summary['items_count'],
+            'out_items_count': summary['out_items_count'],
             'counted_items_count': summary['counted_items_count'],
             'discrepancies_count': summary['discrepancies_count'],
         }
@@ -272,10 +277,11 @@ async def update_stock_take_status(
     stock_take = await update_stock_take_status_service(
         db, stock_take, status_update, user_id=current_user.id
     )
-    summary = await calculate_stock_take_summary(stock_take.id, db)
+    summary = await calculate_stock_take_summary(stock_take, db)
     return StockTakeResponse.model_validate(stock_take).model_copy(
         update={
             'items_count': summary['items_count'],
+            'out_items_count': summary['out_items_count'],
             'counted_items_count': summary['counted_items_count'],
             'discrepancies_count': summary['discrepancies_count'],
         }
@@ -407,20 +413,29 @@ async def count_stock_take_item(
 async def close_stock_take_location(
     stock_take_id: UUID,
     location_id: UUID,
+    close_data: ShelfClose | None = None,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> ShelfClosed:
     """Close one shelf of the count: what nobody counted on it is counted as 0.
 
     A shelf with nothing on it is confirmed as empty. Uncounted rows on other
-    shelves keep waiting.
+    shelves keep waiting. While a document holds goods a row there falls short
+    of, the shelf is closed only with ``held_counted``; without it nothing is
+    written and the refusal names the rows.
     """
     stock_take = await get_stock_take_or_404(stock_take_id, current_user, db)
 
     if stock_take.status != StockTakeStatus.IN_PROGRESS:
         raise catalogue_refusal('stock_take_not_active')
 
-    return await close_location(db, stock_take, location_id, current_user.id)
+    return await close_location(
+        db,
+        stock_take,
+        location_id,
+        current_user.id,
+        held_counted=close_data.held_counted if close_data else None,
+    )
 
 
 @router.post(

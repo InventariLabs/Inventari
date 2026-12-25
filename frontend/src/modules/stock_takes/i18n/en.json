@@ -148,6 +148,17 @@
     "change": "Change answer",
     "changeFor": "Change answer: {{name}}"
   },
+  "heldAtClose": {
+    "title": "Where are the reserved goods?",
+    "message": "{{location}} is not closed yet. Documents reserve goods there that your count is short of:",
+    "row": "{{name}}: {{quantity}} for {{documents}}",
+    "where": "Reserved goods",
+    "setAside": "Set aside",
+    "setAsideMeans": "They stay in stock and are not a shortage.",
+    "notSetAside": "Not set aside",
+    "notSetAsideMeans": "What your count is short of is a shortage in the report.",
+    "differs": "If the answer differs between products, cancel and answer on each row instead."
+  },
   "actions": {
     "cancel": "Cancel",
     "complete": "Complete stock take",

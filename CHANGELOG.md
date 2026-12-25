@@ -263,7 +263,9 @@ says what the release does rather than what changed since them.
   completed, on screen or over the API (`held_counted`), until somebody
   answers. Equipment that is out, issued or lent through Rentals, is shown with
   who has it and is no longer set to 0 by closing its location or completing
-  the count.
+  the count, nor waited for in its progress. Closing a location where a
+  delivery reserves goods nobody counted asks where they are before it writes
+  anything; over the API the close takes `held_counted` too.
 - The customer's order page no longer warns that not everything comes at once
   about a product with none in stock, which is made to order. The warning stays
   where some is in stock and more is asked for.

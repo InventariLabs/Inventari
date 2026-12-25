@@ -30,7 +30,15 @@ from app.core.module_sdk import is_open_remainder
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
-from ._away import Answer, is_new_count, out_record_ids_async, settle_async
+from ._away import (
+    Answer,
+    is_new_count,
+    out_record_ids_async,
+    out_uncounted_async,
+    refuse_unanswered,
+    settle_async,
+    unanswered,
+)
 from .models import (
     StockTake,
     StockTakeClosedLocation,
@@ -67,6 +75,11 @@ UNSET: Final = _Unset()
 def sent_or_unset(dto: Any, field: str) -> Any:
     """*dto*'s ``field``, or ``UNSET`` when the payload did not carry the key."""
     return getattr(dto, field) if field in dto.model_fields_set else UNSET
+
+
+def progress_percent(counted: int, to_count: int) -> float:
+    """How far a count of *to_count* rows is, in percent."""
+    return counted / to_count * 100 if to_count > 0 else 0.0
 
 
 def record_counting_pass(
@@ -207,6 +220,7 @@ async def list_stock_takes_filtered(
         counts = {
             row[0]: (row[1] or 0, row[2] or 0, row[3] or 0) for row in agg_rows.all()
         }
+    out = await out_uncounted_async(db, org_id, stock_takes)
 
     rows: list[dict[str, Any]] = []
     for st in stock_takes:
@@ -218,10 +232,9 @@ async def list_stock_takes_filtered(
         d['location_id'] = d.pop('storage_location_id')
         d['location_name'] = st.storage_location.name if st.storage_location else None
         d['started_by_name'] = st.user.full_name or st.user.email if st.user else None
-        d['progress_percent'] = (
-            d['counted_items_count'] / d['items_count'] * 100
-            if d['items_count']
-            else 0.0
+        d['out_items_count'] = out[st.id]
+        d['progress_percent'] = progress_percent(
+            d['counted_items_count'], d['items_count'] - out[st.id]
         )
         rows.append(d)
     return rows, total
@@ -617,15 +630,21 @@ async def close_location(
     stock_take: StockTake,
     location_id: UUID,
     user_id: UUID,
+    *,
+    held_counted: bool | None = None,
 ) -> ShelfClosed:
     """Close *location_id*: every row still uncounted there is counted as zero.
 
     Except an asset that is out: nobody expects to find it here, so its row is
-    left as it is. The zero is the closer's own count, so the report shows a shortage and
-    finalization posts it. With no row, or every row at zero, the shelf is
-    confirmed empty. The closure is kept so the report can say who looked at
-    which shelf; a shelf counted further after being closed is closed by the
-    later look. Shelves below are not included: each is closed on its own.
+    left as it is. The zero is the closer's own count, so the report shows a
+    shortage and finalization posts it. Goods held for a document are part of
+    that shortage only if *held_counted* says so: with a row waiting for that
+    answer and none given, the close is refused and nothing is written.
+
+    With no row, or every row at zero, the shelf is confirmed empty. The
+    closure is kept so the report can say who looked at which shelf; a shelf
+    counted further after being closed is closed by the later look. Shelves
+    below are not included: each is closed on its own.
     """
     lang = get_current_lang()
     _tree_ids, _family_ids, paths = await get_storage_tree(
@@ -654,20 +673,38 @@ async def close_location(
         .all()
     )
     uncounted = [row for row in rows if row.counted_quantity is None]
-    out = await out_record_ids_async(db, stock_take.organization_id, uncounted)
-    missing = [row for row in uncounted if row.item_id not in out]
-    for row in missing:
-        record_counting_pass(row, Decimal('0'), user_id)
-        apply_item_count(
-            row, Decimal('0'), tolerance_percent=stock_take.tolerance_percent
-        )
-    await settle_async(
-        db,
-        stock_take.organization_id,
-        stock_take.id,
-        {row.id: Answer(new_count=True) for row in missing},
-        stock_take.tolerance_percent,
+    out = await out_record_ids_async(
+        db, stock_take.organization_id, [row.item_id for row in uncounted]
     )
+    missing = {row.id for row in uncounted if row.item_id not in out}
+    for row in rows:
+        if row.id in missing:
+            record_counting_pass(row, Decimal('0'), user_id)
+            apply_item_count(
+                row, Decimal('0'), tolerance_percent=stock_take.tolerance_percent
+            )
+
+    async def settle(answers: dict[UUID, Answer]) -> list[StockTakeItem]:
+        return await settle_async(
+            db,
+            stock_take.organization_id,
+            stock_take.id,
+            answers,
+            stock_take.tolerance_percent,
+        )
+
+    counted = await settle(
+        {
+            row.id: Answer(new_count=row.id in missing)
+            for row in rows
+            if row.counted_quantity is not None
+        }
+    )
+    waiting = unanswered(counted)
+    if held_counted is None:
+        refuse_unanswered(waiting, 'stock_take_close_held_unanswered')
+    else:
+        await settle({row.id: Answer(held_counted=held_counted) for row, _ in waiting})
     counted_as_zero = len(missing)
 
     closure = (

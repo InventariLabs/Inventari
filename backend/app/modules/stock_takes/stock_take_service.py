@@ -5,7 +5,7 @@ Other CRUD and query helpers for the router's handlers live in
 ``_stock_take_crud.py`` and are re-exported here.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -39,6 +39,8 @@ from ._away import (
     current_async,
     is_out,
     out_record_ids_async,
+    out_uncounted_async,
+    refuse_unanswered,
     settle_every_row_async,
 )
 
@@ -55,6 +57,7 @@ from ._stock_take_crud import (  # noqa: F401
     get_stock_take_items_simple,
     list_closed_locations,
     list_stock_takes_filtered,
+    progress_percent,
     update_stock_take_fields,
     update_stock_take_status_service,
 )
@@ -618,10 +621,22 @@ async def create_stock_take_from_storage(
     return stock_take
 
 
+def _out_uncounted(
+    items: Iterable[StockTakeItem | StockTakeItemWithDetails],
+) -> int:
+    return sum(1 for item in items if item.counted_quantity is None and is_out(item))
+
+
 async def calculate_stock_take_summary(
-    stock_take_id: UUID, db: AsyncSession
+    stock_take: StockTake,
+    db: AsyncSession,
+    shown: Sequence[StockTakeItemWithDetails] | None = None,
 ) -> dict[str, Any]:
     """Count items, counted items, differing rows and progress percent.
+
+    An asset that is out and was not counted is a row, and nothing to wait
+    for: progress leaves it out. *shown* are the count's rows with what is away
+    on them, when the caller has read them already.
 
     ``discrepancies_count`` is every counted row that differs from the system,
     tolerated or not: the N the completion dialog names, which the list card
@@ -644,21 +659,26 @@ async def calculate_stock_take_summary(
             .label('discrepancies_count'),
         )
         .select_from(StockTakeItem)
-        .where(StockTakeItem.stock_take_id == stock_take_id)
+        .where(StockTakeItem.stock_take_id == stock_take.id)
     )
     row = result.one()
     items_count = row.items_count or 0
     counted_items_count = row.counted_items_count or 0
     discrepancies_count = row.discrepancies_count or 0
 
-    progress_percent = (
-        (counted_items_count / items_count * 100) if items_count > 0 else 0.0
-    )
+    if shown is not None:
+        out_items_count = _out_uncounted(shown)
+    else:
+        out = await out_uncounted_async(db, stock_take.organization_id, [stock_take])
+        out_items_count = out[stock_take.id]
     return {
         'items_count': items_count,
+        'out_items_count': out_items_count,
         'counted_items_count': counted_items_count,
         'discrepancies_count': discrepancies_count,
-        'progress_percent': progress_percent,
+        'progress_percent': progress_percent(
+            counted_items_count, items_count - out_items_count
+        ),
     }
 
 
@@ -689,8 +709,8 @@ def calculate_discrepancy_stats(
     )
     # An asset that is out was not there to be counted.
     not_counted = sum(
-        1 for item in items if item.counted_quantity is None and not is_out(item)
-    )
+        1 for item in items if item.counted_quantity is None
+    ) - _out_uncounted(items)
     return {
         'perfect_matches': perfect_matches,
         'overstock': overstock,
@@ -899,7 +919,7 @@ async def build_stock_take_report(
     items: list[StockTakeItem] = list(result.scalars().all())
     reported = await _as_reported(db, stock_take, items)
     stats = calculate_discrepancy_stats(reported)
-    summary = await calculate_stock_take_summary(stock_take.id, db)
+    summary = await calculate_stock_take_summary(stock_take, db, reported)
     discrepancy_items = [item for item in reported if item.is_discrepancy == 1]
     tolerated_items = [
         item for item in reported if item.is_discrepancy == 0 and item.difference
@@ -945,7 +965,9 @@ async def _refuse_an_incomplete_count(
     uncounted = [row for row in items if row.counted_quantity is None]
     if not stock_take.require_full_count or not uncounted:
         return
-    out = await out_record_ids_async(db, organization_id, uncounted)
+    out = await out_record_ids_async(
+        db, organization_id, [row.item_id for row in uncounted]
+    )
     missing = [row for row in uncounted if row.item_id not in out]
     if missing:
         raise catalogue_refusal(
@@ -959,45 +981,13 @@ async def _refuse_held_goods_nobody_answered_for(
     stock_take: StockTake,
     items: list[StockTakeItem],
 ) -> None:
-    """A shortage on held goods waits for the answer, and names them.
-
-    Only the person at the shelf knows whether the goods held for a document
-    were among those counted, so neither answer is assumed.
-    """
-    unanswered = await settle_every_row_async(
-        db, organization_id, items, stock_take.tolerance_percent
-    )
-    if not unanswered:
-        return
-    held = [
-        {
-            'item_id': str(row.item_id),
-            'item_name': row.item_name,
-            'held_quantity': str(away.ask_quantity),
-            'held_for': away.ask_for,
-        }
-        for row, away in unanswered
-    ]
-    raise ConflictException(
-        code='STOCK_TAKE_HELD_UNANSWERED',
-        message=get_plural_error_message(
-            'stock_take_held_unanswered',
-            len(held),
-            get_current_lang(),
-            count=len(held),
-            lines='; '.join(
-                f'{line["item_name"]} ({_plain(away.ask_quantity)}: '
-                f'{", ".join(away.ask_for)})'
-                for line, (_, away) in zip(held, unanswered, strict=True)
-            ),
+    """A shortage on held goods waits for the answer."""
+    refuse_unanswered(
+        await settle_every_row_async(
+            db, organization_id, items, stock_take.tolerance_percent
         ),
-        details={'held_items': held},
+        'stock_take_held_unanswered',
     )
-
-
-def _plain(quantity: Decimal) -> str:
-    """The quantity without the column's trailing zeros."""
-    return f'{quantity.normalize():f}'
 
 
 async def with_current_away(
@@ -1383,7 +1373,9 @@ async def finalize_stock_take(
         counted_items=counted_items,
         # The rows the count overwrote, the number the completion dialog named.
         discrepancies=adjusted_items,
-        progress_percent=((counted_items / len(items) * 100) if items else 0.0),
+        progress_percent=progress_percent(
+            counted_items, len(items) - _out_uncounted(reported)
+        ),
         perfect_matches=stats['perfect_matches'],
         overstock=stats['overstock'],
         understock=stats['understock'],

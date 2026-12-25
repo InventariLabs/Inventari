@@ -150,8 +150,12 @@ export function useRequestRecount(stockTakeId: string | undefined) {
 
 export function useCloseStockTakeLocation(stockTakeId: string | undefined) {
   const { t } = useTranslation(["stock_takes"]);
-  return useAppMutation<ShelfClosed, string>(
-    (locationId) => stockTakesApi.closeLocation(stockTakeId!, locationId),
+  return useAppMutation<
+    ShelfClosed,
+    { locationId: string; heldCounted?: boolean }
+  >(
+    ({ locationId, heldCounted }) =>
+      stockTakesApi.closeLocation(stockTakeId!, locationId, heldCounted),
     (qc) => {
       invalidation.stockTakes(qc, stockTakeId);
     },

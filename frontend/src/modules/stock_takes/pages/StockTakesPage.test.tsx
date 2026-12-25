@@ -164,6 +164,36 @@ describe("StockTakesPage", () => {
     window.history.pushState(null, "");
   });
 
+  it("does not wait for an asset that is out", async () => {
+    server.use(
+      http.get("/api/v1/stock-takes", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "1",
+              name: "Tools",
+              status: "completed",
+              started_at: new Date().toISOString(),
+              location_name: "Shelf",
+              items_count: 3,
+              out_items_count: 1,
+              counted_items_count: 2,
+              progress_percent: 100,
+              discrepancies_count: 0,
+            },
+          ]),
+        ),
+      ),
+    );
+    render(
+      <Wrapper>
+        <StockTakesPage />
+      </Wrapper>,
+    );
+
+    expect(await screen.findByText("2 / 2")).toBeInTheDocument();
+  });
+
   it("should render stock takes list", async () => {
     render(
       <Wrapper>

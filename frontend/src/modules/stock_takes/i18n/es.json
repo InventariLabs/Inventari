@@ -148,6 +148,17 @@
     "change": "Cambiar respuesta",
     "changeFor": "Cambiar respuesta: {{name}}"
   },
+  "heldAtClose": {
+    "title": "¿Dónde está la mercancía reservada?",
+    "message": "{{location}} todavía no se ha cerrado. Hay documentos que reservan allí mercancía que falta en su recuento:",
+    "row": "{{name}}: {{quantity}} para {{documents}}",
+    "where": "Mercancía reservada",
+    "setAside": "Apartada",
+    "setAsideMeans": "Sigue en existencias y no es un faltante.",
+    "notSetAside": "No apartada",
+    "notSetAsideMeans": "Lo que falta en su recuento es un faltante en el informe.",
+    "differs": "Si la respuesta es distinta según el producto, cancele y responda en cada fila."
+  },
   "actions": {
     "cancel": "Cancelar",
     "complete": "Completar inventario",

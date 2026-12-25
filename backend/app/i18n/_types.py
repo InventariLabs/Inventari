@@ -416,6 +416,8 @@ class ErrorMessages(TypedDict):
     stock_take_awaiting_recount_one: NotRequired[str]
     stock_take_held_unanswered: str
     stock_take_held_unanswered_one: NotRequired[str]
+    stock_take_close_held_unanswered: str
+    stock_take_close_held_unanswered_one: NotRequired[str]
     stock_take_stock_moved: str
     stock_take_stock_moved_one: NotRequired[str]
     stock_take_records_outside_list: str
