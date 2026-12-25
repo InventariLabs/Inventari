@@ -203,7 +203,7 @@ export function AssetListTop({
           onChange: setListTab,
           options: [
             // the tab scopes to non-archived assets — label it
-            // truthfully so it no longer duplicates the "All" status chip.
+            // truthfully, so it does not duplicate the "All" status chip.
             { value: "active", label: t("list.active_tab") },
             { value: "archived", label: t("list.archived_tab") },
           ],
