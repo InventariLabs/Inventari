@@ -10,6 +10,7 @@ import type { InspectionTerm } from "@/modules/equipment/api/equipment_inspectio
 import { useLocationLabel } from "@/modules/equipment/hooks/useLocationLabel";
 import { DueBadge } from "./DueBadge";
 import { termKey } from "./termKey";
+import { useTermName } from "./useTermName";
 
 interface DueTermsProps {
   terms: readonly InspectionTerm[];
@@ -20,14 +21,12 @@ interface DueTermsProps {
   onRecord: (term: InspectionTerm) => void;
 }
 
-/** A term's name where the asset alone would name two rows the same. */
-function useTermName() {
+/** The name a row's controls go by: the asset, told apart, and its plan. */
+function useControlName(terms: readonly InspectionTerm[]) {
   const { t } = useTranslation("equipment");
+  const { asset } = useTermName(terms);
   return (term: InspectionTerm) =>
-    t("inspections.term_name", {
-      asset: term.item_name,
-      plan: term.plan_name,
-    });
+    t("inspections.term_name", { asset: asset(term), plan: term.plan_name });
 }
 
 function TermTable({
@@ -39,7 +38,7 @@ function TermTable({
   onRecord,
 }: DueTermsProps) {
   const { t } = useTranslation("equipment");
-  const termName = useTermName();
+  const controlName = useControlName(terms);
   const locationLabel = useLocationLabel(terms.map((x) => x.location_id));
   const all = terms.every((term) => selected.has(termKey(term)));
 
@@ -82,7 +81,7 @@ function TermTable({
                       checked={selected.has(termKey(term))}
                       onChange={() => onToggle(termKey(term))}
                       aria-label={t("list.select_item", {
-                        name: termName(term),
+                        name: controlName(term),
                       })}
                     />
                   </td>
@@ -94,9 +93,9 @@ function TermTable({
                   >
                     {term.item_name}
                   </Link>
-                  {term.serial_number && (
+                  {(term.serial_number || term.asset_tag) && (
                     <span className="ml-2 font-mono text-xs text-on-muted">
-                      {term.serial_number}
+                      {term.serial_number ?? `#${term.asset_tag}`}
                     </span>
                   )}
                 </td>
@@ -123,7 +122,7 @@ function TermTable({
                       className="whitespace-nowrap"
                       onClick={() => onRecord(term)}
                       aria-label={t("inspections.record_named", {
-                        name: termName(term),
+                        name: controlName(term),
                       })}
                     >
                       {t("inspections.record")}
@@ -151,7 +150,8 @@ function TermCards({
   onRecord,
 }: DueTermsProps) {
   const { t } = useTranslation("equipment");
-  const termName = useTermName();
+  const { identifier } = useTermName(terms);
+  const controlName = useControlName(terms);
   const body = (term: InspectionTerm) => (
     <>
       <span className="min-w-0 flex-1 basis-36">
@@ -159,7 +159,9 @@ function TermCards({
           {term.item_name}
         </span>
         <span className="block break-words text-xs text-on-muted">
-          {term.plan_name} · {formatDate(term.due_date)}
+          {[identifier(term), term.plan_name, formatDate(term.due_date)]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       </span>
       {/* The badge goes under a name it would otherwise squeeze. */}
@@ -186,7 +188,9 @@ function TermCards({
                   touchTarget
                   checked={selected.has(termKey(term))}
                   onChange={() => onToggle(termKey(term))}
-                  aria-label={t("list.select_item", { name: termName(term) })}
+                  aria-label={t("list.select_item", {
+                    name: controlName(term),
+                  })}
                 />
               </div>
               <Button
@@ -195,7 +199,7 @@ function TermCards({
                 className="min-w-0 flex-1 flex-wrap gap-y-1 rounded-none pl-0 font-normal"
                 onClick={() => onRecord(term)}
                 aria-label={t("inspections.record_named", {
-                  name: termName(term),
+                  name: controlName(term),
                 })}
               >
                 {body(term)}

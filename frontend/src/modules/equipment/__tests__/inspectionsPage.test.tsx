@@ -16,6 +16,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { formatDate } from "@/utils/helpers";
+import { mockPhoneViewport } from "@/test/viewport";
 import { addMonths } from "@/modules/equipment/lib/inspectionDates";
 import InspectionsPage from "@/modules/equipment/pages/InspectionsPage";
 
@@ -35,6 +36,7 @@ function term(id: string, over: Record<string, unknown> = {}) {
     item_id: id,
     item_name: `Boiler ${id}`,
     serial_number: null,
+    asset_tag: null,
     status: "AVAILABLE",
     location_id: null,
     location_name: null,
@@ -147,6 +149,19 @@ describe("inspections — the due list", () => {
     await waitFor(() =>
       expect(termQueries.at(-1)?.get("bucket")).toBe("overdue"),
     );
+  });
+
+  it("tells two assets of one name apart on a phone", async () => {
+    mockPhoneViewport();
+    serveTerms([
+      term("a", { item_name: "Switch", serial_number: "SN-100040" }),
+      term("b", { item_name: "Switch", serial_number: "SN-100042" }),
+    ]);
+    renderPage();
+
+    const cards = await screen.findAllByTestId("inspection-term-card");
+    expect(cards[0]).toHaveTextContent("SN-100040 · Boiler service");
+    expect(cards[1]).toHaveTextContent("SN-100042 · Boiler service");
   });
 
   it("offers a reader neither recording nor a new plan", async () => {
@@ -279,6 +294,82 @@ describe("inspections — recording", () => {
     expect(records[1].get("record_key")).toBe(records[0].get("record_key"));
     expect(records[1].get("cost")).toBe("100.01");
   });
+
+  it.each([
+    [
+      "serial numbers",
+      { serial_number: "SN-100040" },
+      { serial_number: "SN-100042" },
+      "SN-100040",
+      "SN-100042",
+    ],
+    [
+      "asset tags",
+      { asset_tag: "IT-7" },
+      { asset_tag: "IT-8" },
+      "#IT-7",
+      "#IT-8",
+    ],
+    [
+      "places",
+      { location_name: "Hall" },
+      { location_name: "Kitchen" },
+      "Hall",
+      "Kitchen",
+    ],
+  ])(
+    "tells two assets of one name apart by their %s",
+    async (_, first, second, kept, refused) => {
+      serveTerms([
+        term("a", { item_name: "Switch", ...first }),
+        term("b", { item_name: "Switch", ...second }),
+      ]);
+      serveRecords(() => ({
+        success_count: 1,
+        errors: [
+          {
+            item_id: "b",
+            plan_id: "plan-1",
+            error: "The asset is retired",
+            code: "equipment_retired",
+          },
+        ],
+      }));
+      renderPage();
+
+      // The list first: each row is picked by a name of its own.
+      for (const which of [kept, refused]) {
+        await userEvent.click(
+          await screen.findByRole("checkbox", {
+            name: `Select asset Switch · ${which}, Boiler service`,
+          }),
+        );
+      }
+      await userEvent.click(
+        screen.getByRole("button", { name: "Record inspection" }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      await userEvent.click(
+        within(dialog).getByRole("radio", { name: "Passed" }),
+      );
+      for (const which of [kept, refused]) {
+        // Once among the covered assets, once among the next dates.
+        expect(
+          within(dialog).getAllByText(`Switch · ${which} · Boiler service`),
+        ).toHaveLength(2);
+      }
+      await save(dialog);
+
+      const alert = await within(dialog).findByRole("alert");
+      expect(alert).toHaveTextContent(
+        `Switch · ${refused} · Boiler service — The asset is retired`,
+      );
+      expect(alert).not.toHaveTextContent(kept);
+      expect(toast.warning).toHaveBeenCalledWith(expect.any(String), {
+        description: `Switch · ${refused} — The asset is retired`,
+      });
+    },
+  );
 });
 
 describe("inspections — a new plan", () => {

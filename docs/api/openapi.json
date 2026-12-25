@@ -71145,6 +71145,17 @@
             ],
             "title": "Serial Number"
           },
+          "asset_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Tag"
+          },
           "status": {
             "anyOf": [
               {
@@ -71205,6 +71216,7 @@
           "item_id",
           "item_name",
           "serial_number",
+          "asset_tag",
           "status",
           "location_id",
           "location_name",

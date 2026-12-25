@@ -4,6 +4,7 @@ import { formatDate } from "@/utils/helpers";
 import type { InspectionTerm } from "@/modules/equipment/api/equipment_inspections";
 import { useInspectionTerms } from "@/modules/equipment/hooks/useInspections";
 import { addMonths } from "@/modules/equipment/lib/inspectionDates";
+import { useTermName } from "./useTermName";
 
 const entryKey = (term: InspectionTerm) => `${term.plan_id}:${term.item_id}`;
 
@@ -16,6 +17,7 @@ function NextDates({
   performedAt: string;
 }) {
   const { t } = useTranslation("equipment");
+  const { assetAndPlan } = useTermName(terms);
   const next = (term: InspectionTerm) =>
     formatDate(addMonths(performedAt, term.interval_months));
 
@@ -53,7 +55,7 @@ function NextDates({
             className="flex items-start justify-between gap-3 text-xs"
           >
             <span className="min-w-0 break-words text-on-muted">
-              {term.item_name} · {term.plan_name}
+              {assetAndPlan(term)}
             </span>
             <span className="shrink-0 font-semibold text-on tabular-nums">
               {next(term)}

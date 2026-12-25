@@ -67,6 +67,7 @@ def _term_schema(
 ) -> InspectionTerm:
     item, plan, holder = term.item, term.plan, term.holder
     place = holder if holder is not None and holder.kind == PLACE else None
+    serial, asset_tag = unit_identifiers(item)
     home = item.storage_location
     category = categories.get(plan.category_id) if plan.category_id else None
     return InspectionTerm(
@@ -79,7 +80,8 @@ def _term_schema(
         usual_performer=plan.usual_performer,
         item_id=item.id,
         item_name=item.name,
-        serial_number=unit_identifiers(item)[0],
+        serial_number=serial,
+        asset_tag=asset_tag,
         status=(item.meta_data or {}).get('equipment', {}).get('equipment_status'),
         location_id=place.place_id if place else item.location_id,
         location_name=place.name if place else (home.name if home else None),

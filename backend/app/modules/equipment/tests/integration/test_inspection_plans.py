@@ -208,6 +208,22 @@ class TestTerms:
         db_session.commit()
         assert _terms(client, eq_auth_headers)['counts']['all'] == 1
 
+    def test_a_term_says_which_of_two_assets_of_one_name_it_is(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        db_session: Session,
+        second_item: Item,
+    ) -> None:
+        second_item.meta_data = {
+            'equipment': {'serial_number': 'SN-100042', 'asset_tag': 'IT-8'}
+        }
+        db_session.commit()
+        _plan(client, eq_auth_headers, item_id=str(second_item.id))
+
+        [term] = _terms(client, eq_auth_headers)['items']
+        assert (term['serial_number'], term['asset_tag']) == ('SN-100042', 'IT-8')
+
     def test_editing_a_plan_moves_its_term(
         self, client: TestClient, eq_auth_headers: dict[str, str], eq_item: Item
     ) -> None:

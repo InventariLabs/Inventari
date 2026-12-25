@@ -24,6 +24,7 @@ import { AttachmentField } from "./AttachmentField";
 import { DueBadge } from "./DueBadge";
 import { RecordOutcomeNotes } from "./RecordOutcomeNotes";
 import { useRecordForm } from "./useRecordForm";
+import { useTermName } from "./useTermName";
 
 type EntryError = InspectionRecordResult["errors"][number];
 
@@ -33,6 +34,7 @@ const assetCount = (terms: readonly InspectionTerm[]) =>
 /** Which term, or how many assets, the form covers. */
 function Covered({ terms }: { terms: readonly InspectionTerm[] }) {
   const { t } = useTranslation("equipment");
+  const { asset, assetAndPlan } = useTermName(terms);
   if (terms.length === 1) {
     const [term] = terms;
     return (
@@ -43,8 +45,7 @@ function Covered({ terms }: { terms: readonly InspectionTerm[] }) {
           </p>
           <p className="break-words text-xs text-on-muted">
             {[
-              term.item_name,
-              term.serial_number,
+              asset(term),
               t("inspections.term_on", { date: formatDate(term.due_date) }),
             ]
               .filter(Boolean)
@@ -66,7 +67,7 @@ function Covered({ terms }: { terms: readonly InspectionTerm[] }) {
             key={`${term.plan_id}:${term.item_id}`}
             className="break-words text-xs text-on-muted"
           >
-            {term.item_name} · {term.plan_name}
+            {assetAndPlan(term)}
           </li>
         ))}
       </ul>
@@ -85,11 +86,12 @@ function Refused({
   terms: readonly InspectionTerm[];
 }) {
   const { t } = useTranslation("equipment");
+  const { assetAndPlan } = useTermName(terms);
   const name = (error: EntryError) => {
     const term = terms.find(
       (row) => row.item_id === error.item_id && row.plan_id === error.plan_id,
     );
-    return term ? `${term.item_name} · ${term.plan_name}` : error.item_id;
+    return term ? assetAndPlan(term) : error.item_id;
   };
   return (
     <div role="alert" className="rounded-xl bg-red-50 px-4 py-3">
@@ -126,6 +128,7 @@ export function RecordInspectionSheet({
   const { t, i18n } = useTranslation(["equipment", "common"]);
   const currency = useOrganizationCurrency();
   const form = useRecordForm(terms);
+  const { asset } = useTermName(terms);
   const record = useRecordInspection();
   // One key for as long as the form is open: what a first attempt saved, a
   // second does not save again.
@@ -188,7 +191,7 @@ export function RecordInspectionSheet({
             {
               description: bulkFailureDetail(
                 outcome.errors,
-                new Map(terms.map((x) => [x.item_id, x.item_name])),
+                new Map(terms.map((x) => [x.item_id, asset(x)])),
                 (count) => t("list.bulk_failed_more", { count }),
               ),
             },

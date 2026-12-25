@@ -57,6 +57,7 @@ class InspectionTerm(BaseModel):
     item_id: UUID
     item_name: str
     serial_number: str | None
+    asset_tag: str | None
     status: str | None
     #: Where the asset stands now: the place it is checked out to, else its own.
     location_id: UUID | None

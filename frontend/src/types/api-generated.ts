@@ -20596,6 +20596,8 @@ export interface components {
             item_name: string;
             /** Serial Number */
             serial_number: string | null;
+            /** Asset Tag */
+            asset_tag: string | null;
             /** Status */
             status: string | null;
             /** Location Id */
