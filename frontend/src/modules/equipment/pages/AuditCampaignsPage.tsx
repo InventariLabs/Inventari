@@ -145,6 +145,11 @@ export default function AuditCampaignsPage() {
     completeMutation.mutate(campaignId);
   };
 
+  // Nothing is counted until the list is here.
+  const counted =
+    isError || isLoading || campaigns.length === 0
+      ? undefined
+      : filteredCampaigns.length;
   const searchField = {
     value: search,
     onChange: setSearch,
@@ -152,7 +157,7 @@ export default function AuditCampaignsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="equipment" />
       {showCreate && canWrite && (
         <CreateCampaignModal onClose={() => setShowCreate(false)} />
@@ -162,9 +167,9 @@ export default function AuditCampaignsPage() {
         <PhoneListTop
           search={searchField}
           summary={
-            campaigns.length > 0
-              ? t("attestation.count", { count: filteredCampaigns.length })
-              : undefined
+            counted === undefined
+              ? undefined
+              : t("attestation.count", { count: counted })
           }
           sortLabel={campaigns.length > 0 ? t("list.sort.newest") : undefined}
         />

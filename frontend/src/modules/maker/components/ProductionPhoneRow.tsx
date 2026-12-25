@@ -1,12 +1,15 @@
 import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { PhoneListRow } from "@/module-sdk";
 import { CostFigure } from "@/modules/maker/components/CostFigure";
-import { ProductionCoverageBadge } from "@/modules/maker/components/ProductionCoverageBadge";
 import { ProductionShortageSignal } from "@/modules/maker/components/ProductionShortageSignal";
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
 import { RunDayText } from "@/modules/maker/components/RunDayText";
-import type { ProductionOrder } from "@/modules/maker/types/maker";
+import type {
+  PlanCoverage,
+  ProductionOrder,
+} from "@/modules/maker/types/maker";
 
 /** What came out of a completed batch, what is planned for any other. */
 function RowSize({ order }: { order: ProductionOrder }) {
@@ -23,6 +26,30 @@ function RowSize({ order }: { order: ProductionOrder }) {
     </span>
   ) : (
     <>{qty}</>
+  );
+}
+
+const COVERAGE_COLOR: Record<PlanCoverage, string> = {
+  covered: "text-accent-700 dark:text-accent-400",
+  partial: "text-on-warning",
+  short: "text-on-danger",
+};
+
+/** `ProductionCoverageBadge` in the row's quiet line. */
+function CoverageText({ coverage }: { coverage: PlanCoverage }) {
+  const { t } = useTranslation("maker");
+  const words: Record<PlanCoverage, string> = {
+    covered: t("coverage.covered"),
+    partial: t("coverage.partial"),
+    short: t("coverage.short"),
+  };
+  return (
+    <span
+      className={cn("font-medium", COVERAGE_COLOR[coverage])}
+      data-testid="maker-order-coverage"
+    >
+      {words[coverage]}
+    </span>
   );
 }
 
@@ -60,14 +87,19 @@ export function ProductionPhoneRow({ order }: { order: ProductionOrder }) {
             </>
           )}
           <RunDayText order={order} />
+          {order.coverage && (
+            <>
+              {" · "}
+              <CoverageText coverage={order.coverage} />
+            </>
+          )}
         </p>
         {order.output_lot_name && (
           <p className="break-words" data-testid="maker-order-batch">
             {t("productionList.card.batch", { batch: order.output_lot_name })}
           </p>
         )}
-        <ProductionCoverageBadge coverage={order.coverage} />
-        <ProductionShortageSignal count={order.shortage_count} />
+        <ProductionShortageSignal count={order.shortage_count} brief />
       </div>
     </PhoneListRow>
   );

@@ -62,7 +62,9 @@ test.describe("Partners — detail sheet on a phone", () => {
       .waitForLoadState("networkidle", { timeout: 15000 })
       .catch(() => {});
 
-    await page.getByPlaceholder(/^(Search by name|Name, code)/).fill(partnerName);
+    await page
+      .getByPlaceholder(/^(Search by name|Name, code)/)
+      .fill(partnerName);
     const card = page
       .getByTestId("partner-card")
       .filter({ hasText: partnerName });

@@ -288,7 +288,7 @@ export default function AssetListPage() {
   ]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="equipment" />
       <AssetListTop list={list} />
 

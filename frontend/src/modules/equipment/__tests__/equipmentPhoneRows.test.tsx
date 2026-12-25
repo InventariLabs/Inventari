@@ -234,18 +234,22 @@ describe("TemplatePhoneRow", () => {
   });
 });
 
+const MODEL: EquipmentModel = {
+  id: "m1",
+  name: "OptiPlex 7010",
+  brand: "Dell",
+  image_url: null,
+  description: null,
+  category_id: null,
+  category_name: null,
+  equipment_meta: { model: "D09" },
+};
+
 describe("ModelPhoneRow", () => {
   it("names the model once with its brand and its number", async () => {
     renderRow(
       <ModelPhoneRow
-        model={
-          {
-            id: "m1",
-            name: "OptiPlex 7010",
-            brand: "Dell",
-            equipment_meta: { model: "D09" },
-          } as unknown as EquipmentModel
-        }
+        model={MODEL}
         onEdit={vi.fn()}
         onClone={vi.fn()}
         onDelete={vi.fn()}

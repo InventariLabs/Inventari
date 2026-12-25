@@ -407,7 +407,7 @@ export default function EquipmentLocationsPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="locations" permission="locations:write" />
       {/* Add form */}
       {showAddForm && canWrite && (
@@ -442,7 +442,11 @@ export default function EquipmentLocationsPage() {
         (isPhone ? (
           <PhoneListTop
             search={searchField}
-            summary={t("locationsPage.count", { count: found })}
+            summary={
+              isError || isLoading
+                ? undefined
+                : t("locationsPage.count", { count: found })
+            }
             sortLabel={t("list.sort.name")}
           />
         ) : (

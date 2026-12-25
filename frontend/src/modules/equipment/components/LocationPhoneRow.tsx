@@ -38,12 +38,16 @@ export function LocationPhoneRow({
   const subtree = equipmentSubtree(loc);
   const blocking = recordsBlockingDelete(loc);
 
-  const place = [locationPathBelowName(loc), loc.description, loc.short_code]
+  const place = [
+    locationPathBelowName(loc),
+    loc.description,
+    loc.short_code,
+    loc.context_tag === "equipment" &&
+      t("locationsPage.equipmentTag", "Equipment"),
+  ]
     .filter(Boolean)
     .join(" · ");
   const holding = [
-    loc.context_tag === "equipment" &&
-      t("locationsPage.equipmentTag", "Equipment"),
     subtree !== here &&
       t("locations.holdingHereAndBelow", { here, below: subtree }),
     blocking > here && t("locations.holdingTotal", { count: blocking }),

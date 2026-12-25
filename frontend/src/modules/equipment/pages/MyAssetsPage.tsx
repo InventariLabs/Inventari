@@ -158,6 +158,11 @@ export default function MyAssetsPage() {
     return <LoadingSpinner />;
   }
 
+  const conditionLabel = (h: { checkin_condition: string }) =>
+    t(`assignments.condition_${h.checkin_condition.toLowerCase()}`, {
+      defaultValue: h.checkin_condition,
+    });
+
   return (
     <div className="space-y-6">
       {assets.length === 0 ? (
@@ -322,10 +327,7 @@ export default function MyAssetsPage() {
                   to={`/equipment/${h.item_id}`}
                   subValue={
                     h.checkin_condition &&
-                    t(
-                      `assignments.condition_${h.checkin_condition.toLowerCase()}`,
-                      { defaultValue: h.checkin_condition },
-                    )
+                    conditionLabel({ checkin_condition: h.checkin_condition })
                   }
                 >
                   <p className="mt-0.5 text-xs text-on-muted">
@@ -356,10 +358,9 @@ export default function MyAssetsPage() {
                   </div>
                   {h.checkin_condition && (
                     <span className="text-xs text-on-muted">
-                      {t(
-                        `assignments.condition_${h.checkin_condition.toLowerCase()}`,
-                        { defaultValue: h.checkin_condition },
-                      )}
+                      {conditionLabel({
+                        checkin_condition: h.checkin_condition,
+                      })}
                     </span>
                   )}
                 </div>

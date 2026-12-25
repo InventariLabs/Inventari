@@ -34,7 +34,9 @@
       "batch": "Charge {{batch}}",
       "plannedFor": "Geplant für {{date}}",
       "startedOn": "Gestartet am {{date}}",
-      "made": "Hergestellt"
+      "made": "Hergestellt",
+      "shortageBrief_one": "{{count}} Zutat fehlt, Abschluss wird abgelehnt",
+      "shortageBrief_other": "{{count}} Zutaten fehlen, Abschluss wird abgelehnt"
     },
     "sortLabel": "Sortieren",
     "sort": {
@@ -551,7 +553,9 @@
     "inStock": "Auf Lager {{qty}}",
     "ingredientsShort": "Zutaten: {{available}} von {{total}}, reicht nicht für eine Charge",
     "ingredientsEnough_one": "Zutaten: {{available}} von {{total}}, reicht für {{count}} Charge",
-    "ingredientsEnough_other": "Zutaten: {{available}} von {{total}}, reicht für {{count}} Chargen"
+    "ingredientsEnough_other": "Zutaten: {{available}} von {{total}}, reicht für {{count}} Chargen",
+    "produceNamed": "Produzieren: {{name}}",
+    "addIngredientsNamed": "Zutaten hinzufügen: {{name}}"
   },
   "settings": {
     "title": "Produktionseinstellungen",

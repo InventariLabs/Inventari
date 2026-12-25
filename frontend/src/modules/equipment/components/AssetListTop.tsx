@@ -84,6 +84,13 @@ function segmentLit(key: string, statusFilter: string, checkedOut: boolean) {
   return statusFilter === key || (key === "DEPLOYED" && checkedOut);
 }
 
+const STATUS_LABEL_KEYS = {
+  AVAILABLE: "status.available",
+  DEPLOYED: "status.deployed",
+  MAINTENANCE: "status.maintenance",
+  RETIRED: "status.retired",
+} as const satisfies Record<(typeof ASSET_STATUSES)[number], string>;
+
 /**
  * What searches, narrows and orders the asset list: one top with one sheet on
  * a phone, the control bar and its filter panel from `md:` up.
@@ -144,7 +151,7 @@ export function AssetListTop({
     },
     ...ASSET_STATUSES.map((s) => ({
       key: s,
-      label: t(`status.${s.toLowerCase()}` as const),
+      label: t(STATUS_LABEL_KEYS[s]),
       active: segmentLit(s, statusFilter, checkedOut),
       onToggle: () => handleStatusFilter(s),
     })),

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Building2, Power, PowerOff, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,9 @@ function useLastActivity() {
   return (partner: Partner) => formatDate(partner.last_activity_at);
 }
 
+const typeLabel = (t: TFunction<"partners">, partner: Partner) =>
+  t(`types.${partner.type}`);
+
 function TypeBadge({ partner }: { partner: Partner }) {
   const { t } = useTranslation("partners");
   return (
@@ -57,7 +61,7 @@ function TypeBadge({ partner }: { partner: Partner }) {
         TYPE_BADGES[partner.type as PartnerType],
       )}
     >
-      {t(`types.${partner.type}`)}
+      {typeLabel(t, partner)}
     </span>
   );
 }
@@ -239,7 +243,7 @@ function PartnerRows({ partners, onOpen }: Pick<Props, "partners" | "onOpen">) {
             }
           >
             <p className="mt-0.5 break-words text-xs text-on-muted">
-              {t(`types.${partner.type}`)}
+              {typeLabel(t, partner)}
               {partner.email && (
                 <>
                   {" · "}

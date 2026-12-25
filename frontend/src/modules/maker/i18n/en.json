@@ -34,7 +34,9 @@
       "batch": "Batch {{batch}}",
       "plannedFor": "Planned for {{date}}",
       "startedOn": "Started {{date}}",
-      "made": "Made"
+      "made": "Made",
+      "shortageBrief_one": "{{count}} ingredient short, completing will be refused",
+      "shortageBrief_other": "{{count}} ingredients short, completing will be refused"
     },
     "sortLabel": "Sort",
     "sort": {
@@ -551,7 +553,9 @@
     "inStock": "In stock {{qty}}",
     "ingredientsShort": "Ingredients: {{available}} of {{total}}, not enough for a batch",
     "ingredientsEnough_one": "Ingredients: {{available}} of {{total}}, enough for {{count}} batch",
-    "ingredientsEnough_other": "Ingredients: {{available}} of {{total}}, enough for {{count}} batches"
+    "ingredientsEnough_other": "Ingredients: {{available}} of {{total}}, enough for {{count}} batches",
+    "produceNamed": "Produce: {{name}}",
+    "addIngredientsNamed": "Add ingredients: {{name}}"
   },
   "settings": {
     "title": "Production settings",

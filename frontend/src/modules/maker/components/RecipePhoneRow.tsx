@@ -76,9 +76,9 @@ export function RecipePhoneRow({
 /** Whether the ingredients at hand make a batch, and how many. */
 function IngredientsLine({ recipe }: { recipe: RecipeCatalogItem }) {
   const { t } = useTranslation("maker");
-  const { data } = useMakerRecipeAvailability(recipe.id, "1");
+  const { data, isError } = useMakerRecipeAvailability(recipe.id, "1");
   const counts = data && availabilityCounts(data);
-  if (!counts || counts.total === 0) {
+  if (isError || !counts || counts.total === 0) {
     return (
       <p>{t("catalog.ingredientCount", { count: recipe.ingredient_count })}</p>
     );
@@ -121,7 +121,12 @@ function RowAction({
   const canManage = useCanManage("maker");
   if (recipe.ingredient_count > 0) {
     return onProduce ? (
-      <Button size="sm" variant="outline" onClick={() => onProduce(recipe)}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => onProduce(recipe)}
+        aria-label={t("catalog.produceNamed", { name: recipe.name })}
+      >
         {t("catalog.produce")}
       </Button>
     ) : null;
@@ -131,6 +136,7 @@ function RowAction({
       size="sm"
       variant="outline"
       onClick={() => navigate(`/maker/recipes/${recipe.id}`)}
+      aria-label={t("catalog.addIngredientsNamed", { name: recipe.name })}
       data-testid="maker-recipe-card-add-ingredients"
     >
       {t("catalog.addIngredients")}

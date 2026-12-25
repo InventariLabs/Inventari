@@ -34,7 +34,9 @@
       "batch": "Lot {{batch}}",
       "plannedFor": "Prévue pour le {{date}}",
       "startedOn": "Démarrée le {{date}}",
-      "made": "Fabriqué"
+      "made": "Fabriqué",
+      "shortageBrief_one": "{{count}} ingrédient manque, clôture refusée",
+      "shortageBrief_other": "{{count}} ingrédients manquent, clôture refusée"
     },
     "sortLabel": "Trier",
     "sort": {
@@ -551,7 +553,9 @@
     "inStock": "En stock {{qty}}",
     "ingredientsShort": "Ingrédients : {{available}} sur {{total}}, pas assez pour un lot",
     "ingredientsEnough_one": "Ingrédients : {{available}} sur {{total}}, assez pour {{count}} lot",
-    "ingredientsEnough_other": "Ingrédients : {{available}} sur {{total}}, assez pour {{count}} lots"
+    "ingredientsEnough_other": "Ingrédients : {{available}} sur {{total}}, assez pour {{count}} lots",
+    "produceNamed": "Produire : {{name}}",
+    "addIngredientsNamed": "Ajouter des ingrédients : {{name}}"
   },
   "settings": {
     "title": "Paramètres de production",

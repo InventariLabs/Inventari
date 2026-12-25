@@ -291,7 +291,7 @@ export function PhoneListRow({
           </span>
         )}
         {leading}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 self-center">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* The name is the row's button (§2.3a): its overlay covers the
                 row, and the checkbox and the action stand above it. */}

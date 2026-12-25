@@ -70,7 +70,9 @@ describe("a recipe's row on a phone", () => {
     expect(
       within(row).getByRole("link", { name: "Smoked ham" }),
     ).toHaveAttribute("href", "/maker/recipes/recipe-1");
-    await userEvent.click(within(row).getByRole("button", { name: "Produce" }));
+    await userEvent.click(
+      within(row).getByRole("button", { name: "Produce: Smoked ham" }),
+    );
     expect(onProduce).toHaveBeenCalledWith(recipe);
   });
 

@@ -681,7 +681,7 @@ describe("ProductionListPage on a phone", () => {
           output_lot_name: "LOT-7",
           completed_at: "2026-07-02T10:00:00Z",
         },
-        { ...order, id: "ord-2", shortage_count: 2 },
+        { ...order, id: "ord-2", shortage_count: 2, coverage: "partial" },
       ],
       total: 70,
       limit: 50,
@@ -705,7 +705,10 @@ describe("ProductionListPage on a phone", () => {
     expect(made).toHaveTextContent("12.50");
     expect(made).toHaveTextContent("Completed");
     expect(within(made).queryByRole("button")).not.toBeInTheDocument();
-    expect(planned).toHaveTextContent("Short of stock: 2 ingredients");
+    expect(planned).toHaveTextContent("Partly covered");
+    expect(planned).toHaveTextContent(
+      "2 ingredients short, completing will be refused",
+    );
     expect(planned).not.toHaveTextContent("—");
   });
 

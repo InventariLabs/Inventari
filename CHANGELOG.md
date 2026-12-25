@@ -150,6 +150,16 @@ says what the release does rather than what changed since them.
   list, selecting and opening stock are under the three dots. For a module:
   `PhoneListTop`, `PhoneList`, `PhoneListRow` and `Switch` in `@/module-sdk`
   draw its lists the same way.
+- On a phone, partners, equipment and production have the same list as products
+  and documents: one search with the filters and the order behind the button at
+  its end, the number of records above them, and rows in one frame, so six or
+  more fit where two or three cards did. This covers partners, production
+  recipes and batches, and in Equipment Tracking the assets, places,
+  categories, your own equipment, attestations, templates and models. A tap
+  opens the record. Edit, delete and the like are behind the three dots of a
+  row or on the record's page. **Select** for several assets, and import and
+  export, are behind the three dots at the top. `@/module-sdk` exports
+  `ActionMenu`, the menu a row carries.
 - The button that takes stock off has a plain minus, on a phone and on a
   computer. The minus in a circle read as "not allowed" or "delete".
 - On an iPhone the top bar, the bar at the bottom, sheets and full screens

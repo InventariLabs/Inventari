@@ -36,7 +36,11 @@
       "batch": "Partia {{batch}}",
       "plannedFor": "Zaplanowano na {{date}}",
       "startedOn": "Rozpoczęto {{date}}",
-      "made": "Wyprodukowano"
+      "made": "Wyprodukowano",
+      "shortageBrief_one": "Brakuje {{count}} składnika, nie da się zamknąć",
+      "shortageBrief_few": "Brakuje {{count}} składników, nie da się zamknąć",
+      "shortageBrief_many": "Brakuje {{count}} składników, nie da się zamknąć",
+      "shortageBrief_other": "Brakuje {{count}} składników, nie da się zamknąć"
     },
     "sortLabel": "Sortuj",
     "sort": {
@@ -575,7 +579,9 @@
     "ingredientsEnough_one": "Składniki: {{available}} z {{total}}, starczy na {{count}} partię",
     "ingredientsEnough_few": "Składniki: {{available}} z {{total}}, starczy na {{count}} partie",
     "ingredientsEnough_many": "Składniki: {{available}} z {{total}}, starczy na {{count}} partii",
-    "ingredientsEnough_other": "Składniki: {{available}} z {{total}}, starczy na {{count}} partii"
+    "ingredientsEnough_other": "Składniki: {{available}} z {{total}}, starczy na {{count}} partii",
+    "produceNamed": "Produkuj: {{name}}",
+    "addIngredientsNamed": "Dodaj składniki: {{name}}"
   },
   "settings": {
     "title": "Ustawienia produkcji",
