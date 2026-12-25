@@ -188,6 +188,9 @@ export interface PhoneListRowProps extends Omit<
   badges?: React.ReactNode;
   /** The one or two quiet lines under the name. */
   children?: React.ReactNode;
+  /** What a record in progress adds: one line under the quiet ones and the
+   *  value, as wide as both. */
+  footer?: React.ReactNode;
   /** The number that matters, and a quiet word under it. */
   value?: React.ReactNode;
   subValue?: React.ReactNode;
@@ -207,6 +210,7 @@ export function PhoneListRow({
   onOpen,
   badges,
   children,
+  footer,
   value,
   subValue,
   action,
@@ -276,6 +280,7 @@ export function PhoneListRow({
           ) : (
             children
           )}
+          {footer}
         </div>
         {!badges && (
           <RowAmount

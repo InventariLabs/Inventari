@@ -9,8 +9,9 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * passes on a bar whose last action starts beyond the screen edge. At 390 px
  * every action of the selection bar, and the archive's way back, must lie
  * inside the viewport without a sideways swipe; the minus on a product row
- * keeps its 44 px box with nothing laid over its centre; and six records of
- * the product and the document list are whole on the screen.
+ * keeps its 44 px box with nothing laid over its centre; and any six records
+ * of the product and the document list are whole on the screen together,
+ * three receipts in progress among them.
  */
 const WIDTH = 390;
 
@@ -242,6 +243,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       type: "SUPPLIER",
     });
     try {
+      const templateIds: string[] = [];
       for (let n = 1; n <= 7; n++) {
         const item = await api.createItem(token, {
           name: `Flour ${tag} ${n}`,
@@ -249,26 +251,34 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
           location_id: place.id,
         });
         itemIds.push(item.id);
+        templateIds.push((item as { template_id: string }).template_id);
+      }
+      for (let n = 1; n <= 7; n++) {
+        // Three are confirmed and show how far the receiving got, over two
+        // products each; four quote a delivery note, one of those three among
+        // them.
+        const confirmed = n === 2 || n === 4 || n === 6;
         const document = await api.createDocument(token, {
           type: "IN",
           partner_id: partner.id,
           target_location_id: place.id,
           // Confirming a receipt asks for a product from the list.
-          lines: [
-            {
-              name: `Flour ${tag} ${n}`,
-              expected_quantity: 1,
-              product_template_id: (item as { template_id?: string })
-                .template_id,
-            },
-          ],
-          // Among the six measured: two quote the supplier's note, two are
-          // confirmed and show how far the receiving got, two are plain.
-          external_reference:
-            n === 7 || n === 4 ? `Delivery note ${7310 + n}` : undefined,
+          lines: (confirmed ? [n - 1, n % 7] : [n - 1]).map((i) => ({
+            name: `Flour ${tag} ${i + 1}`,
+            expected_quantity: 12,
+            product_template_id: templateIds[i],
+          })),
+          external_reference: [1, 3, 4, 5].includes(n)
+            ? `Delivery note ${7310 + n}`
+            : undefined,
+          // A note on one of those in progress takes no line of its own.
+          notes:
+            n === 2
+              ? "The driver comes after two, unload at the back"
+              : undefined,
         });
         documentIds.push(document.id);
-        if (n === 6 || n === 3) {
+        if (confirmed) {
           await api.confirmDocument(token, document.id);
           confirmedIds.push(document.id);
         }
@@ -319,10 +329,17 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
           .filter({ visible: true })
           .last()
           .boundingBox())!.y;
-        const sixth = (await rows.nth(5).boundingBox())!;
+        const boxes = await Promise.all(
+          (await rows.all()).map(async (row) => (await row.boundingBox())!),
+        );
+        // The six tallest, so that no order of the rows decides the outcome.
+        const tallest = boxes
+          .map((box) => box.height)
+          .sort((a, b) => b - a)
+          .slice(0, 6);
         expect(
-          sixth.y + sixth.height,
-          `${path}: sixth row`,
+          boxes[0].y + tallest.reduce((sum, height) => sum + height, 0),
+          `${path}: six rows of ${tallest.join(", ")} px`,
         ).toBeLessThanOrEqual(fold);
       }
 

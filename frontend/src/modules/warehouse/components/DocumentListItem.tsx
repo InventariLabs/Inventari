@@ -161,8 +161,9 @@ function buildExecutionProgress(
  * pair names it. Each product's own quantity stays on the document's line
  * list.
  *
- * `inline` sets everything on one line from the start of the row, for the
- * phone's list, where every line a row takes is one record fewer on screen.
+ * `inline` sets everything on one line from the start of the row, cut short
+ * where it does not fit, for the phone's list, where every line a row takes is
+ * one record fewer on screen.
  */
 function ExecutionProgress({
   groups,
@@ -208,13 +209,20 @@ function ExecutionProgress({
       <div
         className={cn(
           "text-[10px] text-on-muted tabular-nums",
-          inline ? "flex flex-wrap gap-x-2" : "mt-1",
+          inline ? "flex min-w-0 gap-x-2" : "mt-1",
         )}
       >
-        <div title={label}>{label}</div>
+        <div
+          className={cn(inline && "max-w-full shrink-0 truncate")}
+          title={label}
+        >
+          {label}
+        </div>
         {progress && (
           <div
-            className={cn(!inline && "max-w-[8rem] sm:max-w-none")}
+            className={cn(
+              inline ? "min-w-0 truncate" : "max-w-[8rem] sm:max-w-none",
+            )}
             title={t("detail.executionSummaryPerUnit", { progress })}
           >
             {progress}
@@ -230,7 +238,7 @@ function ExecutionProgress({
       <div
         className={cn(
           "text-[10px] text-on-muted tabular-nums",
-          !inline && "mt-1 max-w-[8rem] sm:max-w-none",
+          inline ? "min-w-0 truncate" : "mt-1 max-w-[8rem] sm:max-w-none",
         )}
         title={t("detail.executionSummaryPerUnit", { progress })}
       >
@@ -697,6 +705,45 @@ function RowActionsMenu({
   );
 }
 
+/**
+ * The phone row's first quiet line. The reference is what a person reads off a
+ * delivery note, so the partner's name is cut before it is. Under 360 px there
+ * is no room for both, so each takes its own line and wraps.
+ */
+function PartyLine({
+  party,
+  reference,
+}: {
+  party: string;
+  reference?: string | null;
+}) {
+  if (!party && !reference) return null;
+  return (
+    <p className="flex min-w-0 items-baseline gap-x-1 text-sm text-on-secondary max-[359px]:flex-col">
+      {party && (
+        <span className="min-w-0 max-w-full truncate max-[359px]:whitespace-normal max-[359px]:break-words">
+          {party}
+        </span>
+      )}
+      {party && reference && (
+        <span aria-hidden="true" className="max-[359px]:hidden">
+          ·
+        </span>
+      )}
+      {reference && (
+        <span
+          className={cn(
+            "min-w-0 max-w-full text-xs text-on-muted",
+            party && "min-[360px]:max-w-[65%] min-[360px]:shrink-0",
+          )}
+        >
+          <ReferenceText reference={reference} />
+        </span>
+      )}
+    </p>
+  );
+}
+
 interface DocumentPhoneRowProps extends DocumentListItemProps {
   /** The type's name, which a document with no number yet is read by. */
   typeName: string;
@@ -731,6 +778,7 @@ function DocumentPhoneRow(props: DocumentPhoneRowProps) {
   const party = [isNumberedDocument(doc) ? null : typeName, partnerName]
     .filter(Boolean)
     .join(" · ");
+  const hasFooter = Boolean(execution || doc.notes || columns?.length);
   // The end of each path: the whole of it takes the row's second half, and the
   // document's page says it in full.
   const leaf = (path: string | null) => path && splitLocationPath(path).leaf;
@@ -775,10 +823,27 @@ function DocumentPhoneRow(props: DocumentPhoneRowProps) {
           <RowActionsMenu actions={actions} number={title} />
         ) : undefined
       }
+      footer={
+        // One line for whatever a row has beyond its two, cut short rather
+        // than wrapped.
+        hasFooter && (
+          <div className="flex min-w-0 items-center gap-x-3 overflow-hidden whitespace-nowrap text-xs text-on-muted empty:hidden">
+            {execution && (
+              <ExecutionProgress
+                inline
+                groups={execution}
+                lineCount={linesCount}
+                doneLineCount={doc.done_line_count}
+                handledLineCount={doc.handled_line_count}
+              />
+            )}
+            <ModuleValues doc={doc} columns={columns} />
+            {doc.notes && <span className="min-w-0 truncate">{doc.notes}</span>}
+          </div>
+        )
+      }
     >
-      {party && (
-        <p className="break-words text-sm text-on-secondary">{party}</p>
-      )}
+      <PartyLine party={party} reference={doc.external_reference} />
       <p className="break-words text-xs text-on-muted">
         <span title={t("fields.documentDate")}>{formattedDate}</span>
         {(source || target) && (
@@ -791,32 +856,7 @@ function DocumentPhoneRow(props: DocumentPhoneRowProps) {
             {target}
           </>
         )}
-        {doc.external_reference && (
-          <>
-            {" · "}
-            <ReferenceText reference={doc.external_reference} />
-          </>
-        )}
       </p>
-      {doc.notes && (
-        <p className="truncate text-xs text-on-muted">{doc.notes}</p>
-      )}
-      <div className="flex flex-wrap gap-x-3 text-xs text-on-muted empty:hidden">
-        <ModuleValues doc={doc} columns={columns} />
-      </div>
-      {/* Under the row's words: in the value's column it would narrow the
-          name and the partner. */}
-      {execution && (
-        <div className="text-xs text-on-muted">
-          <ExecutionProgress
-            inline
-            groups={execution}
-            lineCount={linesCount}
-            doneLineCount={doc.done_line_count}
-            handledLineCount={doc.handled_line_count}
-          />
-        </div>
-      )}
     </PhoneListRow>
   );
 }
