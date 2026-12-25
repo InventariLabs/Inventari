@@ -40,7 +40,7 @@ def register_standing_routes(router: APIRouter) -> None:
     ) -> PaginatedResponse[StandingOut]:
         rows = await _standing.list_standing(db, org_id, partner_id)
         return PaginatedResponse[StandingOut].from_full_list(
-            [_standing.standing_out(row) for row in rows],
+            await _standing.standing_out(db, org_id, partner_id, rows),
             offset=0,
             limit=max(len(rows), 1),
         )
@@ -70,7 +70,8 @@ def register_standing_routes(router: APIRouter) -> None:
             name=await _partner_name(db, org_id, partner_id),
             standing_order=row.id,
         )
-        return _standing.standing_out(row)
+        [out] = await _standing.standing_out(db, org_id, partner_id, [row])
+        return out
 
     @router.put('/standing-orders/{standing_id}', response_model=StandingOut)
     async def update(
@@ -96,7 +97,8 @@ def register_standing_routes(router: APIRouter) -> None:
             name=await _partner_name(db, org_id, row.partner_id),
             standing_order=row.id,
         )
-        return _standing.standing_out(row)
+        [out] = await _standing.standing_out(db, org_id, row.partner_id, [row])
+        return out
 
     @router.delete('/standing-orders/{standing_id}', status_code=204)
     async def remove(

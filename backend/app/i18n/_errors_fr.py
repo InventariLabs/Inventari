@@ -723,6 +723,7 @@ ERRORS_FR: ErrorMessages = {
     'sales_standing_stale': 'Quelqu’un d’autre a modifié cette commande récurrente — rechargez-la et réessayez',
     'sales_standing_starts_in_past': 'La prochaine commande ne peut pas être datée dans le passé',
     'sales_standing_ends_before_start': 'Une commande récurrente ne peut pas se terminer avant sa prochaine commande',
+    'sales_standing_customer_inactive': 'Ce client est inactif, aucune commande n’est donc créée. Activez le client ou retirez la commande récurrente dans l’onglet Ventes',
     'sales_import_customer_not_found': 'Aucun client nommé « {name} » — rapprochement par le nom',
     'sales_import_product_not_found': 'Aucun produit avec le code « {value} »',
     'sales_import_order_skipped': 'Cette commande n’a pas été créée car la ligne {row} est illisible',
