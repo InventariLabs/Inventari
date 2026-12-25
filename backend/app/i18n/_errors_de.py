@@ -708,6 +708,7 @@ ERRORS_DE: ErrorMessages = {
     'sales_issue_waiting_approval': 'Der Lieferschein wartet auf Genehmigung — seine Ware ist darunter reserviert',
     'sales_payment_amount_zero': 'Eine Zahlung ist nicht null',
     'sales_payment_method_unknown': 'Wählen Sie eine Zahlungsart aus der Liste',
+    'sales_nothing_to_pay': 'Bei diesem Auftrag ist nichts mehr zu bezahlen',
     'sales_no_dispatch_location': 'Wählen Sie, von wo die Ware versandt wird',
     'sales_stock_line_needs_product': 'Eine Lagerposition nennt ein Produkt',
     'sales_line_unit_not_product': 'Eine Produktposition wird in der eigenen Einheit des Produkts verkauft — verwenden Sie diese Einheit oder lassen Sie die Einheit leer',

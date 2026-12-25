@@ -45,6 +45,7 @@ from .schemas import (
     EndRequest,
     HandoverRequest,
     LineUpdate,
+    MarkPaidRequest,
     MessageIn,
     OrderCreate,
     OrderDraft,
@@ -511,6 +512,25 @@ def _line_and_payment_routes(router: APIRouter) -> None:
     ) -> SalesPayment:
         payment = await _workflow.add_payment(
             db, org_id, order_id, data, current_user.id
+        )
+        order = await load_order(db, org_id, order_id)
+        await journal_order(
+            db, org_id, current_user.id, 'payment', order, amount=payment.amount
+        )
+        return payment
+
+    @router.post(
+        '/orders/{order_id}/mark-paid', response_model=PaymentOut, status_code=201
+    )
+    async def mark_paid(
+        order_id: UUID,
+        data: MarkPaidRequest,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> SalesPayment:
+        payment = await _workflow.mark_paid(
+            db, org_id, order_id, data.version, current_user.id
         )
         order = await load_order(db, org_id, order_id)
         await journal_order(

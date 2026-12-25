@@ -243,7 +243,7 @@ describe("the order sheets' body", () => {
 describe("the figures typed on the sheets", () => {
   const priced = { ...order, currency: "EUR" };
 
-  it("offers a list of payment methods instead of free text", async () => {
+  it("records a part paid with its day and note, and asks for no method", async () => {
     let sent: unknown;
     const paidOn = format(addDays(new Date(), -1), "yyyy-MM-dd");
     server.use(
@@ -255,8 +255,8 @@ describe("the figures typed on the sheets", () => {
             order_id: ORDER_ID,
             paid_on: paidOn,
             amount: "10.00",
-            method: "blik",
-            note: null,
+            method: null,
+            note: "advance",
             created_at: new Date().toISOString(),
           },
           { status: 201 },
@@ -266,22 +266,15 @@ describe("the figures typed on the sheets", () => {
     const user = userEvent.setup();
     render(<PaymentSheet order={order} onClose={vi.fn()} />);
 
-    const method = screen.getByLabelText("Method");
-    expect(method.tagName).toBe("SELECT");
-    expect(within(method).getByText("Cash")).toBeInTheDocument();
-    expect(within(method).getByText("BLIK")).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("dialog")).queryByRole("textbox", {
-        name: "Method",
-      }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Method")).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Amount"), "10");
-    await user.selectOptions(method, "blik");
+    await user.type(screen.getByLabelText("Paid on"), paidOn);
+    await user.type(screen.getByLabelText("Note"), "advance");
     await user.click(screen.getByRole("button", { name: "Save payment" }));
 
     await waitFor(() =>
-      expect(sent).toMatchObject({ amount: "10", method: "blik" }),
+      expect(sent).toEqual({ amount: "10", paid_on: paidOn, note: "advance" }),
     );
   });
 
