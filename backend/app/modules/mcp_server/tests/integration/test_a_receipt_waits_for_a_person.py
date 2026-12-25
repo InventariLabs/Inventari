@@ -8,6 +8,7 @@ somebody confirms. The assistant reads the decision afterwards.
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -112,7 +113,7 @@ def paper(
                 'quantity': 4,
                 'barcode': '5901234123457',
                 'batch_number': 'L-77',
-                'expiry_date': '2027-05-31',
+                'expiry_date': (date.today() + timedelta(days=150)).isoformat(),
             },
             {'name': 'Wheat flour 25 kg', 'quantity': '2', 'sku': 'FL-25'},
         ],
@@ -214,7 +215,7 @@ class TestAReceiptIsPrepared:
             str(flour.id)
         }
         assert (float(first['expected_quantity']), first['batch_number']) == (4, 'L-77')
-        assert first['expiry_date'] == '2027-05-31'
+        assert first['expiry_date'] == paper['lines'][0]['expiry_date']
         # The paper's own wording stays for whoever checks the match.
         assert first['notes'] == 'WHEAT FL. 25KG'
         assert float(second['expected_quantity']) == 2

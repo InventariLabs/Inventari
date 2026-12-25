@@ -4,9 +4,10 @@ from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any, Literal, cast
 
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import ColumnElement, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.db_utils import escape_ilike, hit_constraint, paginate_async
 from app.core.events import SystemEvent, emit_safe
@@ -270,7 +271,9 @@ async def list_identified_by_async(
         return []
     digits = re.sub(r'[^0-9a-z]', '', wanted)
 
-    def plain(column: Any) -> Any:
+    def plain(
+        column: InstrumentedAttribute[str] | InstrumentedAttribute[str | None],
+    ) -> ColumnElement[str]:
         return func.lower(func.regexp_replace(func.trim(column), r'\s+', ' ', 'g'))
 
     matches = [plain(Partner.name) == wanted, plain(Partner.code) == wanted]

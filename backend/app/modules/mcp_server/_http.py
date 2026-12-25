@@ -33,6 +33,7 @@ from mcp_types import InputRequiredResult
 from mcp_types import Resource as MCPResource
 from mcp_types import Tool as MCPTool
 from pydantic import AnyUrl, ValidationError
+from starlette.applications import Starlette
 from starlette.requests import Request
 
 from app.core.module_sdk import (
@@ -301,7 +302,7 @@ class McpHttpApp:
         self._factory = factory
         self._lock: asyncio.Lock | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
-        self._app: Any = None
+        self._app: Starlette | None = None
         self._task: asyncio.Task[None] | None = None
         self._stop: asyncio.Event | None = None
 
@@ -328,7 +329,7 @@ class McpHttpApp:
         finally:
             ready.set()
 
-    async def startup(self) -> Any:
+    async def startup(self) -> Starlette:
         """Start the transport, or return the running one."""
         if self._app is not None:
             return self._app
