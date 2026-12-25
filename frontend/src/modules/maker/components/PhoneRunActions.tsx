@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import {
@@ -13,19 +12,9 @@ import {
 } from "lucide-react";
 import { PageActions, type PageAction } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
-import { FinishRunAction } from "@/modules/maker/components/FinishRunAction";
-import {
-  GoodBatchActions,
-  type GoodBatchHandle,
-} from "@/modules/maker/components/GoodBatchActions";
-import { ReverseRunAction } from "@/modules/maker/components/ReverseRunAction";
-import { StartRunAction } from "@/modules/maker/components/StartRunAction";
 import { useDuplicateOrderNavigation } from "@/modules/maker/hooks/useDuplicateOrderNavigation";
-import type { RunActionHandle } from "@/modules/maker/lib/runActionHandle";
-import type {
-  ProductionOrder,
-  ShortageEntry,
-} from "@/modules/maker/types/maker";
+import type { RunHandles } from "@/modules/maker/lib/runActionHandle";
+import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 type Translate = TFunction<"maker">;
 
@@ -171,7 +160,8 @@ function undoActions(
 /**
  * The actions of a run in a phone's header: the step that finishes it in the
  * bar, the rest behind the three dots. Who may do what is as in
- * `ProductionRunActions`, which draws the same run from `md` up.
+ * `ProductionRunActions`, which draws the same run from `md` up and holds the
+ * dialogs opened here through `handles`.
  */
 export function PhoneRunActions({
   order,
@@ -180,7 +170,7 @@ export function PhoneRunActions({
   onEdit,
   onCancel,
   onComplete,
-  onShortage,
+  handles,
 }: {
   order: ProductionOrder;
   canManage: boolean;
@@ -188,19 +178,14 @@ export function PhoneRunActions({
   onEdit: () => void;
   onCancel: () => void;
   onComplete: () => void;
-  onShortage: (shortages: ShortageEntry[], shortAtCreate: boolean) => void;
+  handles: RunHandles;
 }) {
   const { t } = useTranslation("maker");
   const canMoveStock = useCanWrite("items");
   const { duplicate, isDuplicating } = useDuplicateOrderNavigation();
-  const start = useRef<RunActionHandle>(null);
-  const finish = useRef<RunActionHandle>(null);
-  const reverse = useRef<RunActionHandle>(null);
-  const goodBatch = useRef<GoodBatchHandle>(null);
 
   const isDraft = order.status === "DRAFT";
   const underWay = order.status === "IN_PROGRESS";
-  const completed = order.status === "COMPLETED";
   const startsOrFinishes = isDraft && canWrite && canMoveStock;
   const finishes = underWay && canWrite && canMoveStock;
   // A run that may not be taken back by this account says why.
@@ -210,17 +195,17 @@ export function PhoneRunActions({
     ...stepActions(t, {
       startsOrFinishes,
       finishes,
-      onStart: () => start.current?.open(),
+      onStart: () => handles.start.current?.open(),
       onComplete,
-      onFinish: () => finish.current?.open(),
+      onFinish: () => handles.finish.current?.open(),
     }),
     ...recordActions(t, {
       order,
       canWrite,
       isDuplicating,
       onEdit,
-      onToggleGood: () => goodBatch.current?.toggleGood(),
-      onMakeAgain: () => goodBatch.current?.open(),
+      onToggleGood: () => handles.goodBatch.current?.toggleGood(),
+      onMakeAgain: () => handles.goodBatch.current?.open(),
       onDuplicate: () => duplicate(order.id),
     }),
     ...undoActions(t, {
@@ -229,29 +214,9 @@ export function PhoneRunActions({
       canMoveStock,
       takesBack,
       onCancel,
-      onReverse: () => reverse.current?.open(),
+      onReverse: () => handles.reverse.current?.open(),
     }),
   ];
 
-  return (
-    <>
-      <PageActions actions={offered} />
-      {canWrite && canMoveStock && (
-        <>
-          {isDraft && (
-            <StartRunAction
-              order={order}
-              onShortage={onShortage}
-              handle={start}
-            />
-          )}
-          {underWay && <FinishRunAction order={order} handle={finish} />}
-        </>
-      )}
-      {canManage && <ReverseRunAction order={order} handle={reverse} />}
-      {completed && canWrite && (
-        <GoodBatchActions order={order} handle={goodBatch} />
-      )}
-    </>
-  );
+  return <PageActions actions={offered} />;
 }

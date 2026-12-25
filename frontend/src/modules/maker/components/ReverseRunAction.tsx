@@ -1,4 +1,4 @@
-import { useId, useImperativeHandle, useState, type Ref } from "react";
+import { useId, useImperativeHandle, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useReverseProduction } from "@/modules/maker/hooks/useProduction";
-import type { RunActionHandle } from "@/modules/maker/lib/runActionHandle";
+import type { RunActionProps } from "@/modules/maker/lib/runActionHandle";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
@@ -23,10 +23,9 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 export function ReverseRunAction({
   order,
   handle,
-}: {
+  headless,
+}: RunActionProps & {
   order: ProductionOrder;
-  /** Given by a caller that offers the step itself: no button is drawn. */
-  handle?: Ref<RunActionHandle>;
 }) {
   const { t } = useTranslation("maker");
   const canManage = useCanManage("maker");
@@ -49,7 +48,7 @@ export function ReverseRunAction({
 
   return (
     <>
-      {!handle && (
+      {!headless && (
         <>
           <Button
             variant="outline"

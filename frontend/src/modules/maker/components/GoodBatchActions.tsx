@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useState, type Ref } from "react";
+import { useImperativeHandle, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Repeat, Star } from "lucide-react";
@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/Button";
 import { useUpdateProductionOrder } from "@/modules/maker/hooks/useProduction";
 import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
 import { referenceOf } from "@/modules/maker/lib/madeAgain";
-import type { RunActionHandle } from "@/modules/maker/lib/runActionHandle";
+import type {
+  RunActionHandle,
+  RunActionProps,
+} from "@/modules/maker/lib/runActionHandle";
 import type { PreselectedProduct } from "@/modules/maker/hooks/useProductionSheet";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
@@ -24,11 +27,8 @@ export interface GoodBatchHandle extends RunActionHandle {
 export function GoodBatchActions({
   order,
   handle,
-}: {
-  order: ProductionOrder;
-  /** Given by a caller that offers both itself: no buttons are drawn. */
-  handle?: Ref<GoodBatchHandle>;
-}) {
+  headless,
+}: RunActionProps<GoodBatchHandle> & { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
   const navigate = useNavigate();
   const update = useUpdateProductionOrder(t("detail.saveFailed"));
@@ -55,7 +55,7 @@ export function GoodBatchActions({
   }));
   return (
     <>
-      {!handle && (
+      {!headless && (
         <>
           <Button
             variant="outline"

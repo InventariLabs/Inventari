@@ -34,7 +34,7 @@ import {
   PageHeaderContext,
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
 import { withLanguage } from "@/test/mocks/i18n";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
@@ -1152,6 +1152,10 @@ describe("ProductionDetailPage — a draft on a phone", () => {
   function renderOnPhone() {
     mockPhoneViewport();
     currentOrder = draftOrder;
+    renderWithHeaderActions();
+  }
+
+  function renderWithHeaderActions() {
     const qc = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -1197,5 +1201,40 @@ describe("ProductionDetailPage — a draft on a phone", () => {
     expect(screen.getByTestId("maker-detail-edit-button")).toBeInTheDocument();
     expect(screen.queryByTestId("maker-detail-start-button")).toBeNull();
     expect(screen.queryByTestId("maker-detail-complete-button")).toBeNull();
+  });
+
+  it.each([
+    { status: "DRAFT", step: "start" },
+    { status: "IN_PROGRESS", step: "finish" },
+    { status: "COMPLETED", step: "reverse" },
+  ] as const)(
+    "keeps the $step dialog of a $status run across a change of width",
+    ({ status, step }) => {
+      signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
+      const resize = mockResizableViewport();
+      currentOrder = { ...draftOrder, status, number: "PR/1" };
+      renderWithHeaderActions();
+
+      fireEvent.click(screen.getByTestId(`maker-detail-${step}-button`));
+      const dialog = screen.getByRole("alertdialog");
+
+      resize(true);
+      expect(screen.getByRole("alertdialog")).toBe(dialog);
+      resize(false);
+      expect(screen.getByRole("alertdialog")).toBe(dialog);
+    },
+  );
+
+  it("keeps a dialog opened from a phone's header when the window widens", () => {
+    const resize = mockResizableViewport();
+    currentOrder = { ...draftOrder, number: "PR/1" };
+    renderWithHeaderActions();
+    resize(true);
+
+    fireEvent.click(screen.getByTestId("maker-detail-start-button"));
+    const dialog = screen.getByRole("alertdialog");
+
+    resize(false);
+    expect(screen.getByRole("alertdialog")).toBe(dialog);
   });
 });

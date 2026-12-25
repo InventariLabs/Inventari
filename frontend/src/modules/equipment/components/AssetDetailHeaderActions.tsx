@@ -80,10 +80,39 @@ interface AssetDetailHeaderActionsProps {
 }
 
 export function AssetDetailHeaderActions(props: AssetDetailHeaderActionsProps) {
-  return useMediaQuery(PHONE_QUERY) ? (
-    <PhoneAssetActions {...props} />
-  ) : (
-    <WideAssetActions {...props} />
+  const { status, onChangeStatus } = props;
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  // The status sheet and the confirm stand beside both layouts: a window that
+  // changes width keeps the open one.
+  const [choosing, setChoosing] = useState(false);
+  const [returnStatus, setReturnStatus] = useState<EquipmentStatus | null>(
+    null,
+  );
+  // A retired asset asks before it returns to service.
+  const chooseStatus = (next: EquipmentStatus) => {
+    if (status === "RETIRED") setReturnStatus(next);
+    else onChangeStatus(next);
+  };
+
+  return (
+    <>
+      {isPhone ? (
+        <PhoneAssetActions {...props} onOpenStatus={() => setChoosing(true)} />
+      ) : (
+        <WideAssetActions {...props} onChooseStatus={chooseStatus} />
+      )}
+      <AssetStatusSheet
+        open={choosing}
+        onClose={() => setChoosing(false)}
+        currentStatus={status as EquipmentStatus | null}
+        onChangeStatus={chooseStatus}
+      />
+      <UnretireDialog
+        returnStatus={returnStatus}
+        onConfirm={onChangeStatus}
+        onCancel={() => setReturnStatus(null)}
+      />
+    </>
   );
 }
 
@@ -199,7 +228,6 @@ function PhoneAssetActions({
   activeAssignment,
   approvalStatus,
   onRequestApproval,
-  onChangeStatus,
   bulkEditPending,
   onCheckout,
   onCheckin,
@@ -208,13 +236,10 @@ function PhoneAssetActions({
   canPurge,
   onRetire,
   onArchive,
-}: AssetDetailHeaderActionsProps) {
+  onOpenStatus,
+}: AssetDetailHeaderActionsProps & { onOpenStatus: () => void }) {
   const { t } = useTranslation("equipment");
   const rules = useRemovalRules(status, activeAssignment);
-  const [choosing, setChoosing] = useState(false);
-  const [returnStatus, setReturnStatus] = useState<EquipmentStatus | null>(
-    null,
-  );
 
   if (isArchived) {
     const restore: PageAction = {
@@ -275,7 +300,7 @@ function PhoneAssetActions({
         : rules.holdsIt
           ? t("detail.cannot_change_status_deployed_holder")
           : t("detail.cannot_change_status_deployed"),
-      onSelect: () => setChoosing(true),
+      onSelect: onOpenStatus,
     },
     {
       id: "edit",
@@ -302,25 +327,7 @@ function PhoneAssetActions({
     },
   );
 
-  return (
-    <>
-      <PageActions actions={actions} />
-      <AssetStatusSheet
-        open={choosing}
-        onClose={() => setChoosing(false)}
-        currentStatus={status as EquipmentStatus | null}
-        onChangeStatus={(next) => {
-          if (status === "RETIRED") setReturnStatus(next);
-          else onChangeStatus(next);
-        }}
-      />
-      <UnretireDialog
-        returnStatus={returnStatus}
-        onConfirm={onChangeStatus}
-        onCancel={() => setReturnStatus(null)}
-      />
-    </>
-  );
+  return <PageActions actions={actions} />;
 }
 
 function WideAssetActions({
@@ -330,7 +337,6 @@ function WideAssetActions({
   activeAssignment,
   approvalStatus,
   onRequestApproval,
-  onChangeStatus,
   bulkEditPending,
   onCheckout,
   onCheckin,
@@ -339,13 +345,13 @@ function WideAssetActions({
   canPurge,
   onRetire,
   onArchive,
-}: AssetDetailHeaderActionsProps) {
+  onChooseStatus,
+}: AssetDetailHeaderActionsProps & {
+  onChooseStatus: (status: EquipmentStatus) => void;
+}) {
   const { t } = useTranslation("equipment");
   const { holdsIt, cannotRetire, retireReason, cannotArchive, archiveReason } =
     useRemovalRules(status, activeAssignment);
-  const [returnStatus, setReturnStatus] = useState<EquipmentStatus | null>(
-    null,
-  );
   const removalText = removalReason(
     cannotRetire,
     cannotArchive,
@@ -423,18 +429,10 @@ function WideAssetActions({
         ))}
       <AssetStatusMenu
         currentStatus={status as EquipmentStatus | null}
-        onChangeStatus={(next) => {
-          if (status === "RETIRED") setReturnStatus(next);
-          else onChangeStatus(next);
-        }}
+        onChangeStatus={onChooseStatus}
         disabled={bulkEditPending}
         handedOut={Boolean(activeAssignment)}
         heldByViewer={holdsIt}
-      />
-      <UnretireDialog
-        returnStatus={returnStatus}
-        onConfirm={onChangeStatus}
-        onCancel={() => setReturnStatus(null)}
       />
       <Link
         to={`/equipment/${itemId}/edit`}

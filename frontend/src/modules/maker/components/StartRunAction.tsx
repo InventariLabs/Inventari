@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useState, type Ref } from "react";
+import { useImperativeHandle, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Play } from "lucide-react";
@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { todayIso } from "@/utils/formatters";
-import type { RunActionHandle } from "@/modules/maker/lib/runActionHandle";
+import type { RunActionProps } from "@/modules/maker/lib/runActionHandle";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
 import { useBatchChoice } from "@/modules/maker/hooks/useBatchChoice";
 import { useStartProduction } from "@/modules/maker/hooks/useProduction";
@@ -30,11 +30,10 @@ export function StartRunAction({
   order,
   onShortage,
   handle,
-}: {
+  headless,
+}: RunActionProps & {
   order: ProductionOrder;
   onShortage: (shortages: ShortageEntry[], shortAtCreate: boolean) => void;
-  /** Given by a caller that offers the step itself: no button is drawn. */
-  handle?: Ref<RunActionHandle>;
 }) {
   const { t } = useTranslation("maker");
   const navigate = useNavigate();
@@ -106,7 +105,7 @@ export function StartRunAction({
 
   return (
     <>
-      {!handle && (
+      {!headless && (
         <Button
           variant="outline"
           leftIcon={<Play size={16} />}

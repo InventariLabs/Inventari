@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useState, type Ref } from "react";
+import { useImperativeHandle, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { CheckCircle2 } from "lucide-react";
@@ -34,7 +34,7 @@ import {
 } from "@/modules/maker/components/UsedIngredientsFields";
 import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
 import { closingLoss } from "@/modules/maker/lib/closingLoss";
-import type { RunActionHandle } from "@/modules/maker/lib/runActionHandle";
+import type { RunActionProps } from "@/modules/maker/lib/runActionHandle";
 import { lossFigure } from "@/modules/maker/lib/lossFigure";
 import { sentenceQuantity } from "@/modules/maker/lib/quantityText";
 import { weight } from "@/modules/maker/lib/weight";
@@ -82,10 +82,9 @@ function closingQtyFault(
 export function FinishRunAction({
   order,
   handle,
-}: {
+  headless,
+}: RunActionProps & {
   order: ProductionOrder;
-  /** Given by a caller that offers the step itself: no button is drawn. */
-  handle?: Ref<RunActionHandle>;
 }) {
   const { t } = useTranslation("maker");
   const finish = useFinishProduction();
@@ -202,7 +201,7 @@ export function FinishRunAction({
 
   return (
     <>
-      {!handle && (
+      {!headless && (
         <Button
           leftIcon={<CheckCircle2 size={16} />}
           disabled={finish.isPending}

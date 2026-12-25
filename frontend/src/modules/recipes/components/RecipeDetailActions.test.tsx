@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
 import { RecipeDetailActions } from "./RecipeDetailActions";
 import type { Recipe } from "../types/core";
 import {
@@ -194,6 +194,21 @@ describe("RecipeDetailActions", () => {
     fireEvent.click(screen.getByTestId("add-to-meal-plan-button"));
     expect(screen.getByTestId("meal-plan-picker-plan")).toBeInTheDocument();
   });
+
+  it.each(["cook-for-stock-button", "add-to-meal-plan-button"])(
+    "keeps the sheet behind %s across a change of width",
+    (opener) => {
+      const resize = mockResizableViewport();
+      renderActions();
+      fireEvent.click(screen.getByTestId(opener));
+      const sheet = screen.getByRole("dialog");
+
+      resize(true);
+      expect(screen.getByRole("dialog")).toBe(sheet);
+      resize(false);
+      expect(screen.getByRole("dialog")).toBe(sheet);
+    },
+  );
 
   it("renders 'Cook step by step' as the primary action when instructions exist", () => {
     const onStartCooking = vi.fn();

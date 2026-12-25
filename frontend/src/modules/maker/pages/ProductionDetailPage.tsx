@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { ProductionRunActions } from "@/modules/maker/components/ProductionRunActions";
 import { PhoneRunActions } from "@/modules/maker/components/PhoneRunActions";
+import { createRunHandles } from "@/modules/maker/lib/runActionHandle";
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
 import { RunNotesCard } from "@/modules/maker/components/RunNotesCard";
 import { RunPortions } from "@/modules/maker/components/RunPortions";
@@ -113,15 +114,19 @@ function OrderStockMoves({ orderId }: { orderId: string | undefined }) {
 }
 
 /** The row above a run's cards. A phone's header has the status and the
- *  actions, which leaves the row only a run without a number to name. */
-function RunToolbar({
-  isPhone,
-  ...actions
-}: ComponentProps<typeof ProductionRunActions> & { isPhone: boolean }) {
-  const { order } = actions;
-  if (isPhone && order.number) return null;
+ *  actions, which leaves the row only a run without a number to name; it stays
+ *  in place for the dialogs it holds. */
+function RunToolbar(props: ComponentProps<typeof ProductionRunActions>) {
+  const { order, headless } = props;
+  const gone = headless && Boolean(order.number);
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4">
+    <div
+      className={
+        gone
+          ? "contents [&:first-child+*]:!mt-0"
+          : "flex flex-wrap items-start justify-between gap-4"
+      }
+    >
       {/* The page title names the product and the batch number. A run
           without a number is told apart by its id, shortened — the full
           value stays in the tooltip for anyone tracing a record. */}
@@ -134,7 +139,7 @@ function RunToolbar({
           {order.id.slice(0, 8)}
         </div>
       )}
-      {!isPhone && <ProductionRunActions {...actions} />}
+      <ProductionRunActions {...props} />
     </div>
   );
 }
@@ -169,6 +174,8 @@ export default function ProductionDetailPage() {
   const cancelMutation = useCancelProduction();
   const { duplicate, isDuplicating } = useDuplicateOrderNavigation();
   const completeRun = useCompleteRun(order);
+  // Shared by the phone's header and the row that holds the dialogs.
+  const [runHandles] = useState(createRunHandles);
   const {
     setShowConfirm: setShowCompleteConfirm,
     shortages: completeShortages,
@@ -225,11 +232,11 @@ export default function ProductionDetailPage() {
             onEdit={() => setIsEditing((v) => !v)}
             onCancel={() => setShowCancelConfirm(true)}
             onComplete={() => openComplete.current()}
-            onShortage={showShortage}
+            handles={runHandles}
           />
         ) : undefined,
     });
-  }, [order, t, setHeader, isPhone, canManage, canWrite, showShortage]);
+  }, [order, t, setHeader, isPhone, canManage, canWrite, runHandles]);
 
   // An order that was cancelled away and a request that failed are two
   // different answers: "failed to load" over a deleted order sends the reader
@@ -282,7 +289,8 @@ export default function ProductionDetailPage() {
       <ReadOnlyNotice module="maker" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <RunToolbar
-        isPhone={isPhone}
+        headless={isPhone}
+        handles={runHandles}
         order={order}
         canManage={canManage}
         canWrite={canWrite}

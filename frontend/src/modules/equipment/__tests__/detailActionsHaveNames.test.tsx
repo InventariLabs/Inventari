@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
 import { AssetDetailHeaderActions } from "@/modules/equipment/components/AssetDetailHeaderActions";
 
 vi.mock("sonner", () => ({
@@ -155,5 +155,38 @@ describe("the asset's actions on a phone", () => {
       await screen.findByRole("menuitemradio", { name: "Maintenance" }),
     );
     expect(onChangeStatus).toHaveBeenCalledWith("MAINTENANCE");
+  });
+});
+
+describe("the asset's dialogs when the window changes width", () => {
+  it("keeps the question before a retired asset returns to service", async () => {
+    const resize = mockResizableViewport();
+    const user = userEvent.setup();
+    renderActions({ status: "RETIRED" });
+    await user.click(screen.getByRole("button", { name: "Change status" }));
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Available" }),
+    );
+    const question = screen.getByRole("alertdialog");
+
+    resize(true);
+    expect(screen.getByRole("alertdialog")).toBe(question);
+  });
+
+  it("keeps the status sheet opened from a phone's menu", async () => {
+    const resize = mockResizableViewport();
+    const user = userEvent.setup();
+    renderActions();
+    resize(true);
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Change status",
+      }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Change status" });
+
+    resize(false);
+    expect(screen.getByRole("dialog", { name: "Change status" })).toBe(sheet);
   });
 });

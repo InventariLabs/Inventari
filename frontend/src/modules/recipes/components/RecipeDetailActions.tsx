@@ -28,11 +28,7 @@ import {
   useMediaQuery,
   type PageAction,
 } from "@/module-sdk";
-import { CookForStockButton } from "./CookForStockButton";
-import {
-  AddToMealPlanButton,
-  MealPlanPickerModal,
-} from "./MealPlanPickerModal";
+import { MealPlanPickerModal } from "./MealPlanPickerModal";
 import { useExportRecipe } from "../hooks/useRecipes";
 import type { Recipe } from "../types/core";
 
@@ -59,12 +55,57 @@ interface RecipeDetailActionsProps {
   canConsume?: boolean;
 }
 
+type RecipeSheet = "cook" | "plan";
+
 export function RecipeDetailActions(props: RecipeDetailActionsProps) {
-  return useMediaQuery(PHONE_QUERY) ? (
-    <PhoneRecipeActions {...props} />
-  ) : (
-    <WideRecipeActions {...props} />
+  const { recipe, canWrite = true } = props;
+  const { isModuleEnabled } = useModules();
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  // The sheets stand beside both layouts: a window that changes width keeps
+  // the open one, and what was typed in it.
+  const [sheet, setSheet] = useState<RecipeSheet | null>(null);
+  const cookForStock = canWrite && isModuleEnabled("maker");
+
+  return (
+    <>
+      {isPhone ? (
+        <PhoneRecipeActions
+          {...props}
+          cookForStock={cookForStock}
+          onOpenSheet={setSheet}
+        />
+      ) : (
+        <WideRecipeActions
+          {...props}
+          cookForStock={cookForStock}
+          onOpenSheet={setSheet}
+        />
+      )}
+      {cookForStock && (
+        <TypedSlot
+          name="recipe_cook_for_stock"
+          data={{
+            open: sheet === "cook",
+            onClose: () => setSheet(null),
+            recipe,
+          }}
+        />
+      )}
+      {canWrite && (
+        <MealPlanPickerModal
+          open={sheet === "plan"}
+          onClose={() => setSheet(null)}
+          recipe={recipe}
+        />
+      )}
+    </>
   );
+}
+
+/** What each layout is told about the sheets it opens. */
+interface LayoutProps extends RecipeDetailActionsProps {
+  cookForStock: boolean;
+  onOpenSheet: (sheet: RecipeSheet) => void;
 }
 
 /**
@@ -105,7 +146,9 @@ function WideRecipeActions({
   onStartCooking,
   canWrite = true,
   canConsume = true,
-}: RecipeDetailActionsProps) {
+  cookForStock,
+  onOpenSheet,
+}: LayoutProps) {
   const { t } = useTranslation(["recipes", "common"]);
   return (
     <div className="flex items-center gap-1 flex-wrap justify-end">
@@ -146,11 +189,29 @@ function WideRecipeActions({
           stands 6 px taller than the 40 px buttons beside it. */}
       {canWrite && (
         <div className="flex items-center gap-1 rounded-lg px-1 bg-surface-card/60 ring-1 ring-inset ring-border">
-          <span title={t("recipes:actions.cook_for_stock_hint")}>
-            <CookForStockButton recipe={recipe} className="border-0" />
-          </span>
+          {cookForStock && (
+            <span title={t("recipes:actions.cook_for_stock_hint")}>
+              <Button
+                variant="outline"
+                onClick={() => onOpenSheet("cook")}
+                className="gap-2 border-0"
+                data-testid="cook-for-stock-button"
+              >
+                <Factory size={16} />
+                {t("recipes:cookForStock.button")}
+              </Button>
+            </span>
+          )}
           <span title={t("recipes:actions.add_to_meal_plan_hint")}>
-            <AddToMealPlanButton recipe={recipe} className="border-0" />
+            <Button
+              variant="outline"
+              onClick={() => onOpenSheet("plan")}
+              className="gap-2 border-0"
+              data-testid="add-to-meal-plan-button"
+            >
+              <CalendarPlus size={16} />
+              {t("recipes:meal_planner.add_to_plan")}
+            </Button>
           </span>
         </div>
       )}
@@ -315,13 +376,11 @@ function PhoneRecipeActions({
   onStartCooking,
   canWrite = true,
   canConsume = true,
-}: RecipeDetailActionsProps) {
+  cookForStock,
+  onOpenSheet,
+}: LayoutProps) {
   const { t } = useTranslation(["recipes", "common"]);
-  const { isModuleEnabled } = useModules();
   const { exportJson, exportSchemaOrg, exporting } = useRecipeExports(recipe);
-  // The sheets live beside the menu: inside it, closing it would unmount them.
-  const [sheet, setSheet] = useState<"cook" | "plan" | null>(null);
-  const cookForStock = canWrite && isModuleEnabled("maker");
   const consumes = canWrite && canConsume;
   const cooks = consumes && hasInstructions;
   const resumes = Boolean(recipe.picking_open);
@@ -368,13 +427,13 @@ function PhoneRecipeActions({
       id: "cook-for-stock",
       label: t("recipes:cookForStock.button"),
       icon: <Factory size={16} aria-hidden="true" />,
-      onSelect: () => setSheet("cook"),
+      onSelect: () => onOpenSheet("cook"),
     },
     canWrite && {
       id: "add-to-meal-plan",
       label: t("recipes:meal_planner.add_to_plan"),
       icon: <CalendarPlus size={16} aria-hidden="true" />,
-      onSelect: () => setSheet("plan"),
+      onSelect: () => onOpenSheet("plan"),
     },
     canWrite && {
       id: "duplicate",
@@ -411,26 +470,5 @@ function PhoneRecipeActions({
     },
   ];
 
-  return (
-    <>
-      <PageActions actions={offered.filter((action) => action !== false)} />
-      {cookForStock && (
-        <TypedSlot
-          name="recipe_cook_for_stock"
-          data={{
-            open: sheet === "cook",
-            onClose: () => setSheet(null),
-            recipe,
-          }}
-        />
-      )}
-      {canWrite && (
-        <MealPlanPickerModal
-          open={sheet === "plan"}
-          onClose={() => setSheet(null)}
-          recipe={recipe}
-        />
-      )}
-    </>
-  );
+  return <PageActions actions={offered.filter((action) => action !== false)} />;
 }
