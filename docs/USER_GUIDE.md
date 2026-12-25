@@ -2274,7 +2274,7 @@ The **Label** tab of a recipe computes the made product's label from it:
   dough in a cake) is followed by its own ingredients in brackets. An
   ingredient written in pieces needs the card's weight of one piece to be
   placed; until then it is named and listed last. Ingredients nobody has
-  checked for allergens are named too, and so is a **missing ingredient**
+  checked for allergens are named too, and so is a missing ingredient
   (12.1), here or in a recipe inside this one, which the list does not hold.
 - **Contains** and **May contain** — every allergen of every level, with the
   ingredients that bring it; one ticked on the made product itself is kept.

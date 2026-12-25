@@ -57,6 +57,8 @@ _LABELS = {
     'History': ('maker', 'detail.tabs.history'),
     'Label': ('maker', 'detail.tabs.label'),
     'Add ingredient': ('maker', 'composition.addIngredient'),
+    'Missing ingredients': ('maker', 'composition.missing.title'),
+    'Link to a product': ('maker', 'composition.missing.link'),
     'More': ('maker', 'composition.moreFields'),
     'More settings': ('maker', 'composition.moreSettings'),
     'Yield loss %': ('maker', 'bom.yieldLabel'),
