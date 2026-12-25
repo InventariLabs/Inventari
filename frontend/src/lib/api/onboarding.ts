@@ -29,7 +29,8 @@ export const onboardingApi = {
       country,
       use_country_preset: useCountryPreset,
       // The organization's clock: when a day starts for expiry dates, periods
-      // and reports. Onboarding does not ask for it.
+      // and reports. Onboarding does not ask for it: it sends this browser's
+      // zone, because an organization without one runs on UTC.
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     return response.data;

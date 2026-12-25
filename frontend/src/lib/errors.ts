@@ -43,9 +43,10 @@ export function extractApiError(
     const detail = error.response?.data?.detail;
     if (typeof detail === "string") return detail;
     if (Array.isArray(detail)) {
-      // One entry per failing field. The message is already in the reader's
-      // language; the field's API key (`storage_location_id`) is not, so it is
-      // left out unless the caller named the field.
+      // One entry per failing field. The server translates the message (see
+      // `extractFieldValidationError` for the exception); the field's API key
+      // (`storage_location_id`) is no word for a reader, so it is left out
+      // unless the caller named the field.
       const first = detail[0];
       if (first && typeof first === "object" && "msg" in first) {
         const msg = (first as { msg: unknown }).msg;
@@ -216,8 +217,9 @@ export function extractApiErrorRows(
  * forms with a handful of named fields and no line structure
  * (`parseApiValidationErrors` handles those with one).
  *
- * The message is the server's own sentence. A form that knows the rule should
- * check it before sending and use its own catalogue.
+ * The message is the server's own sentence, in the reader's language except for
+ * a rule its catalogue does not carry, which keeps pydantic's English. A form
+ * that knows the rule should check it before sending and use its own catalogue.
  */
 export function extractFieldValidationError(
   error: unknown,

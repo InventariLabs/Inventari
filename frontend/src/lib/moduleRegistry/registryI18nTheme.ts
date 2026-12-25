@@ -25,7 +25,8 @@ import type { FrontendModule } from "./moduleInterfaces";
  * The overrides of `module` that may take effect: any key of its own namespace
  * (named after it), and a key of another namespace only when `adoptedI18nKeys`
  * lists it. Without that, a module could quietly rewrite words every screen
- * shares.
+ * shares, and two modules renaming one key would be settled by the order they
+ * were enabled in.
  */
 export function acceptedI18nOverrides(
   module: FrontendModule,

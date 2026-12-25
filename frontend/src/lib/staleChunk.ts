@@ -20,6 +20,7 @@ export const RELOAD_GUARD_MS = 30_000;
 const STALE_CHUNK_MESSAGE =
   /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i;
 
+/** Matched on the browser's wording, which is never shown to the reader. */
 export function isStaleChunkError(error: unknown): boolean {
   return error instanceof Error && STALE_CHUNK_MESSAGE.test(String(error));
 }

@@ -4,7 +4,8 @@ import type { AuditLogListResponse } from "@/types/core";
 
 /**
  * Whether a row was written by an API key or by a person. 'human' is every
- * entry with no key recorded.
+ * entry with no key recorded, which includes the rows from before the journal
+ * recorded keys.
  */
 export type AuditActorFilter = "human" | "api_key";
 

@@ -217,6 +217,8 @@ export interface SlotDataMap {
    * The Settings tab of a location's page: how a warehouse module treats this
    * place (walk order, what may stand here, limits). Carries what the storage
    * register already knows, so the contributor reads only its own facts.
+   * With the module off nothing renders, so the page has no empty section to
+   * explain.
    */
   storage_warehouse_strip: {
     storageId: string;
@@ -365,7 +367,8 @@ export interface SlotDataMap {
   /**
    * Where a screen of the target module names an approval request's state: the
    * badge for ``status`` (``PENDING``, ``IN_PROGRESS``, ``APPROVED``,
-   * ``REJECTED`` or ``CANCELLED``).
+   * ``REJECTED`` or ``CANCELLED``). Without the approvals module only the
+   * caller's own fallback shows, if it gave one.
    */
   approval_request_badge: {
     status: string;
@@ -400,6 +403,7 @@ export interface SlotDataMap {
    * `priority` order. The contribution's `tab` names it (`PartnerTab`) and the
    * component is its content. The partner carries the counts its list row
    * carries. The partner's quick-view sheet links to each tab by its `key`.
+   * A tab is there only while its module is enabled.
    */
   partner_tab: {
     partner: Partner;

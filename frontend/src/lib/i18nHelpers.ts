@@ -22,8 +22,10 @@ export function makeTDynamic(
  * and guarded by `check-units-labels`; a unit nobody translated keeps its
  * symbol.
  *
- * No unit gives an empty string, never an em dash: after a quantity ("1 —") a
- * dash reads as a unit. Callers with an amount in hand want
+ * No unit gives an empty string, not an em dash: in a sentence, a dash after a
+ * quantity ("1 —") reads as a unit. A table's own unit column writes its "no
+ * value" dash itself, and so do the capacity rows of the locations list, with
+ * a tooltip that says why. Callers with an amount in hand want
  * `formatQuantityLocalized`.
  */
 export function unitLabel(
