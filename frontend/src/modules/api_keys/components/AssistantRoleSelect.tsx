@@ -14,8 +14,9 @@ interface AssistantRoleSelectProps {
   label?: string;
   "aria-label"?: string;
   /**
-   * The custom role held now. Named even when the server no longer offers it
-   * (it was widened since), so the list never shows another one as held.
+   * The custom role held now. Named even when the server does not offer it
+   * (it carries more than an assistant may hold), so the list never shows
+   * another one as held.
    */
   heldRoleName?: string | null;
   disabled?: boolean;

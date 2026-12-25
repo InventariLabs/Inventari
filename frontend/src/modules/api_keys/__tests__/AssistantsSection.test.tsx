@@ -253,7 +253,7 @@ describe("AssistantsSection", () => {
         /this has no effect: .*(Approve documents|documents:approve)/,
       ),
     ).toBeInTheDocument();
-    // The role it holds stays named although it is no longer offered.
+    // The role it holds is named although it is not among those offered.
     expect(listed.getByRole("option", { name: "Shift lead" })).toBeDisabled();
   });
 
