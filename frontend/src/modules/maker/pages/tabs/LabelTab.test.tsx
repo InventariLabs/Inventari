@@ -2,9 +2,14 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@/test/utils";
 import { server } from "@/test/mocks/server";
+import { onePage } from "@/test/mocks/page";
 import { mockPhoneViewport } from "@/test/viewport";
 import { LabelTab } from "@/modules/maker/pages/tabs/LabelTab";
-import type { MakerRecipe, RecipeLabel } from "@/modules/maker/types/maker";
+import type {
+  LabelUnchecked,
+  MakerRecipe,
+  RecipeLabel,
+} from "@/modules/maker/types/maker";
 
 const recipe = {
   id: "recipe-cake",
@@ -77,6 +82,8 @@ const label: RecipeLabel = {
       template_id: "tpl-vanilla",
       name: "Vanilla pod",
       suggested_allergens: [],
+      filed_in: [{ category_id: null, location_id: null }],
+      used_in: [{ category_id: null, location_id: null }],
     },
   ],
   unweighed: [{ template_id: "tpl-vanilla", name: "Vanilla pod" }],
@@ -198,5 +205,122 @@ describe("LabelTab", () => {
     expect(
       await screen.findByTestId("maker-label-no-nutrition"),
     ).toBeInTheDocument();
+  });
+});
+
+const CATEGORIES = [
+  { id: "tools", name: "Tools", context_tag: "equipment" },
+  { id: "dairy", name: "Dairy", context_tag: "cold_storage" },
+].map((category) => ({ ...category, sort_order: 1, field_definitions: [] }));
+
+const filedIn = (category_id: string | null) => ({
+  category_id,
+  location_id: null,
+});
+
+const notChecked = (
+  name: string,
+  own: string | null,
+  ...usedIn: Array<string | null>
+): LabelUnchecked => ({
+  template_id: `tpl-${name}`,
+  name,
+  suggested_allergens: [],
+  filed_in: [filedIn(own)],
+  used_in: usedIn.map(filedIn),
+});
+
+/** A label no ingredient's card has said anything for. */
+const silent = (...unchecked: LabelUnchecked[]): RecipeLabel => ({
+  ...label,
+  allergens: [],
+  may_contain: [],
+  unweighed: [],
+  nutrition: null,
+  unchecked,
+});
+
+const NAMES_NONE = "No ingredient's card names an allergen.";
+
+describe("LabelTab, of what is not food", () => {
+  function serveFiled(body: RecipeLabel) {
+    serve(body);
+    server.use(
+      http.get("*/api/v1/categories", () =>
+        HttpResponse.json(onePage(CATEGORIES)),
+      ),
+    );
+  }
+
+  it("says nothing of allergens for a shelf made with a screw", async () => {
+    serveFiled(silent(notChecked("Screw", "tools", "tools")));
+    render(<LabelTab recipe={recipe} />);
+
+    expect(await screen.findByTestId("maker-label-list")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-label-doubts")).toBeNull();
+    expect(screen.queryByText(NAMES_NONE)).toBeNull();
+    expect(screen.queryByText("Contains")).toBeNull();
+    expect(screen.queryByTestId("maker-label-no-nutrition")).toBeNull();
+  });
+
+  it("names the flour of a gift basket and not its ribbon", async () => {
+    serveFiled(
+      silent(
+        notChecked("Ribbon", "tools", "tools"),
+        notChecked("Flour", "dairy", "tools"),
+        notChecked("Paper cup", "tools", "dairy", "tools"),
+      ),
+    );
+    render(<LabelTab recipe={recipe} />);
+
+    const doubts = await screen.findByTestId("maker-label-doubts");
+    expect(doubts).toHaveTextContent(
+      /^Not checked for allergens yet: Flour; Paper cup$/,
+    );
+    // The ribbon was never asked, so nobody can speak for every ingredient.
+    expect(screen.queryByText(NAMES_NONE)).toBeNull();
+  });
+
+  it.each([
+    ["the box of a cake", notChecked("Box", "tools", "dairy")],
+    ["a part of what is filed nowhere", notChecked("Box", "tools", null)],
+    ["an ingredient filed nowhere", notChecked("Box", null, "tools")],
+  ])("still names %s", async (_case, box) => {
+    serveFiled(silent(box));
+    render(<LabelTab recipe={recipe} />);
+
+    expect(await screen.findByTestId("maker-label-doubts")).toHaveTextContent(
+      "Box",
+    );
+    expect(screen.getByText(NAMES_NONE)).toBeInTheDocument();
+  });
+
+  it("keeps what a card does say", async () => {
+    serveFiled({
+      ...silent(notChecked("Screw", "tools", "tools")),
+      may_contain: label.may_contain,
+      nutrition: label.nutrition,
+    });
+    render(<LabelTab recipe={recipe} />);
+
+    expect(
+      await screen.findByTestId("maker-label-may-contain-list"),
+    ).toHaveTextContent("Nuts");
+    expect(screen.getByTestId("maker-label-nutrition")).toBeInTheDocument();
+    expect(screen.queryByText(NAMES_NONE)).toBeNull();
+  });
+
+  it("keeps the warning when the categories cannot be read", async () => {
+    serve(silent(notChecked("Screw", "tools", "tools")));
+    server.use(
+      http.get("*/api/v1/categories", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+    );
+    render(<LabelTab recipe={recipe} />);
+
+    expect(
+      await screen.findByTestId("maker-label-doubts", {}, { timeout: 5000 }),
+    ).toHaveTextContent("Screw");
   });
 });

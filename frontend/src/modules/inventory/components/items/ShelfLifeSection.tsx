@@ -16,6 +16,12 @@ interface ShelfLifeSectionProps {
   /** The product is the shared catalogue's: how long it keeps is not this
    *  organization's to change, so the numbers are shown, not offered. */
   sharedProduct?: boolean;
+  /** Whether the form offers the product an expiry date. */
+  expiryOffered: boolean;
+  /** The numbers the product already keeps. */
+  stored?: Partial<
+    Record<(typeof FIELDS)[number]["name"], number | null>
+  > | null;
 }
 
 /**
@@ -24,13 +30,23 @@ interface ShelfLifeSectionProps {
  * The numbers are the product's, saved with the card's other fields. Each
  * one proposes a date where a record of the product is added or received,
  * opened, or put in a freezer; an empty one proposes nothing.
+ *
+ * The section goes with the expiry date. It stays for a product that keeps or
+ * is being given a number, which is never hidden from the person who could
+ * correct it, and for one filed under no category.
  */
 export function ShelfLifeSection({
   formData,
   onInputChange,
   sharedProduct = false,
+  expiryOffered,
+  stored,
 }: ShelfLifeSectionProps) {
   const { t } = useTranslation("items");
+  const hasNumber = FIELDS.some(
+    ({ name }) => stored?.[name] != null || Boolean(formData[name]),
+  );
+  if (!expiryOffered && formData.category_id && !hasNumber) return null;
 
   return (
     <div className="space-y-3">
