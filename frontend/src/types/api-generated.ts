@@ -41070,7 +41070,8 @@ export interface operations {
             query?: {
                 search?: string | null;
                 category_id?: string | null;
-                item_id?: string | null;
+                /** @description Only these assets; repeatable */
+                item_id?: string[] | null;
                 bucket?: ("overdue" | "soon" | "later") | null;
                 limit?: number;
                 offset?: number;

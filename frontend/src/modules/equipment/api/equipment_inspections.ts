@@ -16,7 +16,7 @@ export type InspectionBucket = "overdue" | "soon" | "later";
 export interface InspectionTermQuery {
   search?: string;
   category_id?: string;
-  item_id?: string;
+  item_id?: string | readonly string[];
   bucket?: InspectionBucket;
   limit?: number;
   offset?: number;
@@ -61,7 +61,7 @@ export const equipmentInspectionsApi = {
   ): Promise<InspectionTermPage> => {
     const response = await api.get<InspectionTermPage>(
       "/equipment/inspections/terms",
-      { params },
+      { params, paramsSerializer: { indexes: null } },
     );
     return response.data;
   },

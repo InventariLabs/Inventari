@@ -1084,6 +1084,8 @@
     "comes_back_other": "No podrán entregarse ni reservarse hasta que se registre una revisión superada.",
     "performed_by": "Realizado por",
     "returns_to_use": "Al guardar, el activo vuelve a estar en servicio.",
+    "assets_return_to_use_one": "Al guardar, {{count}} activo vuelve a estar en servicio",
+    "assets_return_to_use_other": "Al guardar, {{count}} activos vuelven a estar en servicio",
     "stays_out": "El activo sigue fuera de servicio: el plan «{{plan}}» sigue sin superarse.",
     "days_overdue_one": "{{count}} día de retraso",
     "days_overdue_other": "{{count}} días de retraso",

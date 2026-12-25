@@ -1084,6 +1084,8 @@
     "comes_back_other": "Ils ne pourront être ni remis ni réservés avant la saisie d'un contrôle conforme.",
     "performed_by": "Réalisé par",
     "returns_to_use": "L'enregistrement remet l'actif en service.",
+    "assets_return_to_use_one": "L'enregistrement remet {{count}} actif en service",
+    "assets_return_to_use_other": "L'enregistrement remet {{count}} actifs en service",
     "stays_out": "L'actif reste hors service : le plan « {{plan}} » est toujours non conforme.",
     "days_overdue_one": "{{count}} jour de retard",
     "days_overdue_other": "{{count}} jours de retard",
