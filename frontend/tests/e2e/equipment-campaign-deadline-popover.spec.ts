@@ -80,7 +80,8 @@ test("the deadline sheet gives the form back untouched (narrow)", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/equipment/campaigns");
 
-  await page.getByRole("button", { name: /new attestation/i }).click();
+  // Beside a phone's title the button may say "Add" alone.
+  await page.getByRole("button", { name: /^(new attestation|add)$/i }).click();
   const dialog = page.getByRole("dialog").first();
   await expect(dialog).toBeVisible();
 
