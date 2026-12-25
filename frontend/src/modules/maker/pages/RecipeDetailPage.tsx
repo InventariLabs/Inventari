@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
+import type { TFunction } from "i18next";
 import {
   BookOpen,
   FlaskConical,
@@ -11,14 +12,18 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { TypedSlot, StaleRecordNotice } from "@/module-sdk";
+import {
+  TypedSlot,
+  StaleRecordNotice,
+  PageActions,
+  type PageAction,
+} from "@/module-sdk";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useModules } from "@/contexts/ModulesContext";
-import { Button } from "@/components/ui/Button";
 import { QueryError, QueryFailure } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -42,6 +47,53 @@ import { recipeSummary } from "@/modules/maker/lib/recipeSummary";
 import { formatDate } from "@/utils/helpers";
 
 type TabKey = "composition" | "cost" | "label" | "history";
+
+/** What the recipe's header offers, each where the account may do it. */
+function recipeActions(
+  t: TFunction<"maker">,
+  {
+    onSetDefault,
+    onDelete,
+    onMake,
+  }: {
+    onSetDefault?: () => void;
+    onDelete?: () => void;
+    onMake?: () => void;
+  },
+): PageAction[] {
+  const actions: (PageAction | undefined)[] = [
+    onSetDefault && {
+      id: "set-default",
+      label: t("detail.setAsDefault"),
+      icon: <Star size={16} aria-hidden="true" />,
+      variant: "outline",
+      testId: "maker-recipe-set-default",
+      onSelect: onSetDefault,
+    },
+    onDelete && {
+      id: "delete",
+      label: t("detail.deleteRecipe"),
+      icon: <Trash2 size={16} aria-hidden="true" />,
+      variant: "ghostDanger",
+      destructive: true,
+      // A divider keeps it apart from the safe action beside it, and the
+      // variant carries the warning at rest (UI_GUIDELINES §2.13a).
+      separated: onSetDefault !== undefined,
+      testId: "maker-recipe-delete",
+      onSelect: onDelete,
+    },
+    onMake && {
+      id: "make-batch",
+      label: t("detail.makeBatch"),
+      icon: <Hammer size={16} aria-hidden="true" />,
+      role: "next",
+      variant: "primary",
+      testId: "maker-recipe-make-batch",
+      onSelect: onMake,
+    },
+  ];
+  return actions.filter((action) => action !== undefined);
+}
 
 export default function RecipeDetailPage() {
   const { recipeId } = useParams<{ recipeId: string }>();
@@ -95,66 +147,33 @@ export default function RecipeDetailPage() {
         .join(" · "),
       backTo: "/maker",
       actions: (
-        <>
-          {canManage && !recipe.is_default && (
-            <Button
-              variant="outline"
-              leftIcon={<Star size={16} />}
-              // Naming this formula the default demotes the previous one —
-              // the backend does both under one lock. The toast says the
-              // choice landed, because the badge is the only visible
-              // consequence.
-              onClick={() =>
-                setDefaultMutate(
-                  { recipeId: recipe.id, data: { is_default: true } },
-                  {
-                    onSuccess: () =>
-                      toast.success(t("detail.setDefaultSuccess")),
-                    onError: (err) => {
-                      toast.error(
-                        extractApiError(err, t("detail.setDefaultFailed")),
-                      );
-                    },
-                  },
-                )
-              }
-              data-testid="maker-recipe-set-default"
-            >
-              {t("detail.setAsDefault")}
-            </Button>
-          )}
-          {canManage && (
-            <>
-              {/* A safe action and a destructive one share this row: the
-                  divider keeps them apart, and the delete's own variant
-                  carries the warning at rest — a touch screen has no hover
-                  (UI_GUIDELINES §2.13a). */}
-              {recipe.is_default ? null : (
-                <span
-                  aria-hidden
-                  className="w-px h-5 shrink-0 bg-border mx-1"
-                />
-              )}
-              <Button
-                variant="ghostDanger"
-                leftIcon={<Trash2 size={16} />}
-                onClick={() => setShowDeleteConfirm(true)}
-                data-testid="maker-recipe-delete"
-              >
-                {t("detail.deleteRecipe")}
-              </Button>
-            </>
-          )}
-          {canWrite && (
-            <Button
-              leftIcon={<Hammer size={16} />}
-              onClick={() => setMaking(true)}
-              data-testid="maker-recipe-make-batch"
-            >
-              {t("detail.makeBatch")}
-            </Button>
-          )}
-        </>
+        <PageActions
+          size="default"
+          actions={recipeActions(t, {
+            // Naming this formula the default demotes the previous one —
+            // the backend does both under one lock. The toast says the
+            // choice landed, because the badge is the only visible
+            // consequence.
+            onSetDefault:
+              canManage && !recipe.is_default
+                ? () =>
+                    setDefaultMutate(
+                      { recipeId: recipe.id, data: { is_default: true } },
+                      {
+                        onSuccess: () =>
+                          toast.success(t("detail.setDefaultSuccess")),
+                        onError: (err) => {
+                          toast.error(
+                            extractApiError(err, t("detail.setDefaultFailed")),
+                          );
+                        },
+                      },
+                    )
+                : undefined,
+            onDelete: canManage ? () => setShowDeleteConfirm(true) : undefined,
+            onMake: canWrite ? () => setMaking(true) : undefined,
+          })}
+        />
       ),
     });
   }, [recipe, setHeader, t, canManage, canWrite, setDefaultMutate]);

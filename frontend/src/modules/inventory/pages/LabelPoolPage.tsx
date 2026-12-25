@@ -28,7 +28,6 @@ import {
   LabelPreviewModal,
   type PrintSettings,
 } from "@/modules/inventory/components/labels/LabelPreviewModal";
-import Button from "@/components/ui/Button";
 import { LabelPoolEmptyState } from "@/modules/inventory/components/labels/LabelPoolEmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { QueryError } from "@/components/ui/QueryResult";
@@ -41,6 +40,7 @@ import { PrintQueuePanel } from "@/modules/inventory/components/labels/PrintQueu
 import { useLabelStatusTabs } from "@/modules/inventory/hooks/useLabelStateName";
 import { LabelPageSelectAll } from "@/modules/inventory/components/labels/LabelPageSelectAll";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { PageActions } from "@/module-sdk";
 
 const PAGE_SIZE = 50;
 
@@ -111,15 +111,19 @@ export default function LabelPoolPage() {
     setHeader({
       title: t("title"),
       actions: canWrite ? (
-        <div className="ml-auto">
-          <Button
-            onClick={() => setShowGenForm(true)}
-            leftIcon={<Plus size={16} />}
-            className="shrink-0"
-          >
-            <span>{t("actions.generate")}</span>
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "generate",
+              label: t("actions.generate"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setShowGenForm(true),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);

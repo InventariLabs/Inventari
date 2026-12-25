@@ -1,5 +1,10 @@
 import { useCallback, useEffect } from "react";
-import { TableOrCards, StaleRecordNotice } from "@/module-sdk";
+import {
+  PageActions,
+  type PageAction,
+  TableOrCards,
+  StaleRecordNotice,
+} from "@/module-sdk";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Bell, CheckCheck, Link2, Rocket } from "lucide-react";
@@ -522,6 +527,48 @@ export default function CampaignDetailPage() {
 
   useEffect(() => {
     if (!campaign) return;
+    const campaignActions: PageAction[] = [];
+    if (campaign.status === "DRAFT") {
+      const launching = launchingId === campaign.id;
+      campaignActions.push({
+        id: "launch",
+        label: launching
+          ? t("attestation.launching", "Launching...")
+          : t("attestation.launch", "Launch"),
+        icon: <Rocket size={14} />,
+        role: "next",
+        disabled: launching,
+        onSelect: () => launch(campaign),
+      });
+    }
+    if (campaign.status === "ACTIVE") {
+      if (offersReminders) {
+        campaignActions.push({
+          id: "remind",
+          label: isSendingReminders
+            ? t("attestation.sending", "Sending...")
+            : t("attestation.sendReminders", "Send Reminders"),
+          icon: <Bell size={14} />,
+          role: "second",
+          variant: "outline",
+          disabled: isSendingReminders,
+          onSelect: () =>
+            sendReminders(campaign.id, {
+              onSuccess: (run) => announceReminderRun(t, run),
+            }),
+        });
+      }
+      campaignActions.push({
+        id: "complete",
+        label: t("attestation.complete", "Complete"),
+        icon: <CheckCheck size={14} />,
+        role: "next",
+        variant: "outline",
+        disabled: isCompletingCampaign,
+        onSelect: () =>
+          void completeAfterAsking(campaign.id, campaign.responses),
+      });
+    }
     setHeader({
       title: campaign.name,
       subtitle: `${t("attestation.deadline", "Deadline")}: ${formatOrgDay(campaign.deadline)}`,
@@ -531,49 +578,7 @@ export default function CampaignDetailPage() {
           {campaignStatusLabel(t, campaign.status)}
         </Badge>
       ),
-      actions: !canWrite ? undefined : campaign.status === "DRAFT" ? (
-        <Button
-          size="sm"
-          onClick={() => launch(campaign)}
-          disabled={launchingId === campaign.id}
-        >
-          <Rocket size={14} className="mr-1" />
-          {launchingId === campaign.id
-            ? t("attestation.launching", "Launching...")
-            : t("attestation.launch", "Launch")}
-        </Button>
-      ) : campaign.status === "ACTIVE" ? (
-        <div className="flex gap-2">
-          {offersReminders && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                sendReminders(campaign.id, {
-                  onSuccess: (run) => announceReminderRun(t, run),
-                })
-              }
-              disabled={isSendingReminders}
-            >
-              <Bell size={14} className="mr-1" />
-              {isSendingReminders
-                ? t("attestation.sending", "Sending...")
-                : t("attestation.sendReminders", "Send Reminders")}
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              void completeAfterAsking(campaign.id, campaign.responses)
-            }
-            disabled={isCompletingCampaign}
-          >
-            <CheckCheck size={14} className="mr-1" />
-            {t("attestation.complete", "Complete")}
-          </Button>
-        </div>
-      ) : undefined,
+      actions: canWrite ? <PageActions actions={campaignActions} /> : undefined,
     });
     // The mutation *objects* must not enter the deps: React Query v5 hands
     // out a new result object every render, and an effect that re-runs on

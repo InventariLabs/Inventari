@@ -19,7 +19,12 @@ import { ArrowLeftRight, FileDown, X, FilterX } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
-import { LocationCombobox } from "@/module-sdk";
+import {
+  LocationCombobox,
+  PageActions,
+  PHONE_QUERY,
+  useMediaQuery,
+} from "@/module-sdk";
 import { useLocationsById } from "@/module-sdk";
 import { DateInput } from "@/components/ui/DateInput";
 import { Card } from "@/components/ui/Card";
@@ -169,13 +174,6 @@ export default function StockMovesPage() {
   const until = String(list.values.until);
   const [showFilters, setShowFilters] = useState(false);
 
-  useEffect(() => {
-    setHeader({
-      title: t("inventory:moves.title"),
-      subtitle: t("inventory:moves.subtitle"),
-    });
-  }, [setHeader, t]);
-
   // The place the filter names, read by id. Archived storages come along:
   // the link that narrows this ledger is written on a storage's own card, and
   // archiving the storage afterwards must not turn its name into an empty
@@ -227,6 +225,30 @@ export default function StockMovesPage() {
     }
   }, [question, t]);
 
+  // A phone has the export behind the header's three dots, not on a row of
+  // its own under the filters.
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  useEffect(() => {
+    setHeader({
+      title: t("inventory:moves.title"),
+      subtitle: t("inventory:moves.subtitle"),
+      actions: (
+        <PageActions
+          actions={[
+            {
+              id: "export",
+              label: t("common:actions.export"),
+              icon: <FileDown size={16} aria-hidden="true" />,
+              only: "phone",
+              disabled: total === 0,
+              onSelect: () => void handleExport(),
+            },
+          ]}
+        />
+      ),
+    });
+  }, [setHeader, t, total, handleExport]);
+
   const activeFilterCount =
     (locationId ? 1 : 0) + (since ? 1 : 0) + (until ? 1 : 0);
   const narrowed =
@@ -266,14 +288,16 @@ export default function StockMovesPage() {
         resultCountCapped={totalCapped}
         resultCountLabel={t("inventory:moves.movements", { count: total })}
         primaryAction={
-          <Button
-            variant="outline"
-            onClick={() => void handleExport()}
-            leftIcon={<FileDown size={16} />}
-            disabled={total === 0}
-          >
-            {t("common:actions.export")}
-          </Button>
+          isPhone ? undefined : (
+            <Button
+              variant="outline"
+              onClick={() => void handleExport()}
+              leftIcon={<FileDown size={16} />}
+              disabled={total === 0}
+            >
+              {t("common:actions.export")}
+            </Button>
+          )
         }
       />
 

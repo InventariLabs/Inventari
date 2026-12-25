@@ -9,6 +9,7 @@ import {
   within,
 } from "@/test/utils";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
+import { mockPhoneViewport } from "@/test/viewport";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse, delay } from "msw";
@@ -1211,6 +1212,12 @@ describe("ItemsPage — header actions", () => {
   });
 
   it("shows Categories once per viewport: sheet on mobile, never the desktop header", async () => {
+    const wide = renderWithHeader();
+    await screen.findAllByText(/Test Item/i);
+    expect(screen.queryByRole("button", { name: /categories/i })).toBeNull();
+    wide.unmount();
+
+    mockPhoneViewport();
     renderWithHeader();
     await screen.findAllByText(/Test Item/i);
 
@@ -1818,6 +1825,7 @@ describe("ItemsPage — mobile selection mode", () => {
   }
 
   it("toggles selection from the header sheet and exits with Cancel", async () => {
+    mockPhoneViewport();
     const user = userEvent.setup();
     renderWithHeader();
     await screen.findAllByText(/Test Item/i);

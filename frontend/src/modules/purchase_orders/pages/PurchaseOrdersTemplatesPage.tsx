@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { Button } from "@/components/ui/Button";
 import { TemplateEditorModal } from "@/modules/shared/components/TemplateEditorModal";
 import { TemplateCard } from "@/modules/shared/components/TemplateCard";
 import { TemplatesEmptyState } from "@/modules/shared/components/TemplatesEmptyState";
@@ -21,6 +20,7 @@ import {
 } from "@/modules/shared/hooks/useDocumentTemplates";
 import { QueryError } from "@/components/ui/QueryResult";
 import type { DocumentTemplate } from "@/modules/shared/lib/templates";
+import { PageActions } from "@/module-sdk";
 
 const DOCUMENT_TYPES = [
   { value: "STANDARD", labelKey: "templates.documentType.standard" },
@@ -108,15 +108,22 @@ export default function PurchaseOrdersTemplatesPage() {
       // action and stays only in the empty state.
       actions:
         canWrite && templates && templates.length > 0 ? (
-          <Button
-            leftIcon={<Plus size={16} />}
-            onClick={() => {
-              setEditingTemplate(undefined);
-              setEditorOpen(true);
-            }}
-          >
-            {t("common:templates.add", "Add template")}
-          </Button>
+          <PageActions
+            size="default"
+            actions={[
+              {
+                id: "add",
+                label: t("common:templates.add", "Add template"),
+                icon: <Plus size={16} aria-hidden="true" />,
+                role: "create",
+                variant: "primary",
+                onSelect: () => {
+                  setEditingTemplate(undefined);
+                  setEditorOpen(true);
+                },
+              },
+            ]}
+          />
         ) : undefined,
     });
   }, [t, setHeader, templates, canWrite]);

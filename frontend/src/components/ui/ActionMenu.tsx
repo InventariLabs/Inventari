@@ -59,6 +59,7 @@ export interface ActionMenuAction {
    * its own from `sm` up and only needs the menu on a phone.
    */
   className?: string;
+  testId?: string;
 }
 
 /**
@@ -119,6 +120,7 @@ function MenuRows({
         <Button
           variant="ghost"
           disabled={action.disabled}
+          data-testid={action.testId}
           onClick={() => {
             onClose();
             action.onSelect();

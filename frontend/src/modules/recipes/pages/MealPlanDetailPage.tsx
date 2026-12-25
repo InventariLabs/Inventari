@@ -45,6 +45,7 @@ import type {
   ShoppingListGenerationResult,
 } from "@/modules/recipes/types/mealplans";
 import { DailyNutritionCard } from "@/modules/recipes/components/DailyNutritionCard";
+import { PageActions, PHONE_QUERY, useMediaQuery } from "@/module-sdk";
 
 interface PickerState {
   date: string;
@@ -81,6 +82,17 @@ function readSlotConflicts(error: unknown): SlotConflict[] {
   );
 }
 
+/** Why a plan without a meal cannot be copied. */
+function useNeedsMealsHint() {
+  const { t } = useTranslation("recipes");
+  // The hint names only what the screen offers: no Generate without the
+  // shopping lists module.
+  const { isModuleEnabled } = useModules();
+  return isModuleEnabled("shopping_lists")
+    ? t("meal_planner.needs_meals_hint")
+    : t("meal_planner.needs_meals_hint_copy_only");
+}
+
 /** Copying needs a meal to copy; the reason is text, not only a title. */
 function CopyPlanButton({
   hasMeals,
@@ -91,13 +103,7 @@ function CopyPlanButton({
   onCopy: () => void;
   t: (key: string) => string;
 }) {
-  // The hint names only what the screen offers: no Generate without the
-  // shopping lists module.
-  const { isModuleEnabled } = useModules();
-  const offersShoppingList = isModuleEnabled("shopping_lists");
-  const hint = offersShoppingList
-    ? t("meal_planner.needs_meals_hint")
-    : t("meal_planner.needs_meals_hint_copy_only");
+  const hint = useNeedsMealsHint();
   return (
     <>
       <Button
@@ -196,6 +202,8 @@ export default function MealPlanDetailPage() {
   const planName = plan?.name;
   const planArrived = plan !== undefined;
   const hasMeals = (plan?.entries.length ?? 0) > 0;
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const needsMealsHint = useNeedsMealsHint();
 
   useEffect(() => {
     // A plan that has not arrived names nothing yet: the shell renders its
@@ -208,8 +216,27 @@ export default function MealPlanDetailPage() {
       title: planName || t("meal_planner.unnamed_plan"),
       backTo: "/recipes/meal-planner",
       // The plan's own actions sit together here, beside the settings they
-      // pair with.
-      actions: canWrite ? (
+      // pair with. On a phone both are in the menu.
+      actions: !canWrite ? undefined : isPhone ? (
+        <PageActions
+          actions={[
+            {
+              id: "copy",
+              label: t("meal_planner.copy_to_week"),
+              icon: <Copy size={16} aria-hidden="true" />,
+              disabled: !hasMeals,
+              description: hasMeals ? undefined : needsMealsHint,
+              onSelect: () => openCopyModalRef.current(),
+            },
+            {
+              id: "settings",
+              label: t("meal_planner.open_settings"),
+              icon: <Settings size={16} aria-hidden="true" />,
+              onSelect: () => setShowSettings((p) => !p),
+            },
+          ]}
+        />
+      ) : (
         <div className="flex items-center gap-2">
           <CopyPlanButton
             hasMeals={hasMeals}
@@ -226,9 +253,18 @@ export default function MealPlanDetailPage() {
             <Settings size={16} />
           </Button>
         </div>
-      ) : undefined,
+      ),
     });
-  }, [planName, planArrived, hasMeals, t, setHeader, canWrite]);
+  }, [
+    planName,
+    planArrived,
+    hasMeals,
+    isPhone,
+    needsMealsHint,
+    t,
+    setHeader,
+    canWrite,
+  ]);
 
   if (isLoading) {
     return <LoadingSpinner />;

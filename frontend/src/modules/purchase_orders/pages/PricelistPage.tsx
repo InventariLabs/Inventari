@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Plus, Store } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button, buttonVariants } from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
@@ -28,7 +28,7 @@ import {
   documentsProductsApi,
   type CatalogueSearchResult,
 } from "@/modules/warehouse/moduleApi";
-import { SUPPLIER_ROLE_TYPES } from "@/module-sdk";
+import { SUPPLIER_ROLE_TYPES, PageActions } from "@/module-sdk";
 import type {
   PartnerPricelist,
   PartnerPricelistCreate,
@@ -111,14 +111,20 @@ export default function PricelistPage() {
   // effect below would set the header, re-render, and set it again.
   const headerActions = useMemo(
     () => (
-      <Button
-        variant="primary"
-        leftIcon={<Plus size={16} />}
-        onClick={openCreate}
-        disabled={!partnerId || catalogEmpty}
-      >
-        {t("pricelist.addPrice")}
-      </Button>
+      <PageActions
+        size="default"
+        actions={[
+          {
+            id: "add",
+            label: t("pricelist.addPrice"),
+            icon: <Plus size={16} aria-hidden="true" />,
+            role: "create",
+            variant: "primary",
+            disabled: !partnerId || catalogEmpty,
+            onSelect: openCreate,
+          },
+        ]}
+      />
     ),
     [openCreate, partnerId, catalogEmpty, t],
   );

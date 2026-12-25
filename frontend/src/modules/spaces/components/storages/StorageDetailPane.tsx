@@ -1,27 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Clock3,
   Edit2,
   MoveRight,
   PackagePlus,
   Plus,
+  Printer,
   QrCode,
   Check,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ActionMenu, type ActionMenuAction } from "@/components/ui/ActionMenu";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { TypedSlot } from "@/components/Slot";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
+import {
+  PageActions,
+  PHONE_QUERY,
+  useMediaQuery,
+  type PageAction,
+} from "@/module-sdk";
 import { recordsMovements } from "@/modules/inventory/moduleApi";
 import { extractApiError } from "@/lib/errors";
-import { cn } from "@/lib/utils";
 import { storagesApi } from "@/lib/api/storages";
 import { downloadBlob } from "@/utils/helpers";
 import {
@@ -30,6 +35,7 @@ import {
 } from "@/modules/shared/lib/storageUsage";
 import { SendToPrinterButton } from "@/modules/shared/components/SendToPrinterButton";
 import { useUpdateStorage } from "@/modules/shared/hooks/useStorageMutations";
+import { useSendToPrinter } from "@/modules/shared/hooks/useSendToPrinter";
 import { StoragePath } from "./StoragePath";
 import { StorageContentsTab } from "./StorageContentsTab";
 import { StorageProductsTab } from "./StorageProductsTab";
@@ -82,12 +88,17 @@ export function StorageDetailPane({
   initialTab = "contents",
 }: StorageDetailPaneProps) {
   const { t } = useTranslation(["locations", "common", "items", "labels"]);
-  const navigate = useNavigate();
   const [tab, setTab] = useState<TabValue>(initialTab);
   const [isRenaming, setIsRenaming] = useState(false);
   const [draftName, setDraftName] = useState(storage.name);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const renameMutation = useUpdateStorage();
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const {
+    agents: printers,
+    send: sendToPrinter,
+    isPending: isSending,
+  } = useSendToPrinter({ storageIds: [storage.id] });
   // Where no module reads the movement ledger the tab would open blank.
   const showMoves = recordsMovements(useEnabledModulesOptional());
 
@@ -146,7 +157,7 @@ export function StorageDetailPane({
 
   const canOrganize = canWriteStorage && !isVirtual;
   const addProductPath = `/inventory/items/add?location_id=${storage.id}`;
-  const actions: (ActionMenuAction & { to?: string })[] = [
+  const actions: PageAction[] = [
     canOrganize && {
       id: "add-inside",
       label: t("locations:detail.addInside"),
@@ -160,7 +171,6 @@ export function StorageDetailPane({
         label: t("locations:detail.addProductHere"),
         icon: <PackagePlus size={16} />,
         to: addProductPath,
-        onSelect: () => void navigate(addProductPath),
       },
     // A location without a short code has no label to print.
     Boolean(storage.short_code) && {
@@ -176,12 +186,32 @@ export function StorageDetailPane({
       onSelect: () => onMove([storage.id]),
     },
   ].filter((action) => action !== false);
+  // On a phone the printers are rows of the same menu, one for each. None is
+  // known while the list is loading or could not be read: no row, as the
+  // button has it.
+  const printerActions: PageAction[] =
+    storage.short_code && printers
+      ? printers.map((agent) => ({
+          id: `print-${agent.id}`,
+          ...(printers.length > 1
+            ? {
+                label: `${t("labels:printQueue.send")} · ${agent.name}`,
+                description: agent.online
+                  ? t("labels:printQueue.online")
+                  : t("labels:printQueue.offline"),
+              }
+            : { label: t("labels:printQueue.send") }),
+          icon: <Printer size={16} />,
+          isLoading: isSending,
+          onSelect: () => void sendToPrinter(agent),
+        }))
+      : [];
 
   return (
     <div className="min-w-0 space-y-5">
       <StoragePath path={path} onSelect={onSelect} onAll={() => onSelect("")} />
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3 md:flex-wrap">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {isRenaming ? (
@@ -258,46 +288,39 @@ export function StorageDetailPane({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {actions.map(({ id, label, icon, to, onSelect }, index) => {
-            // A phone keeps the first action as a button and folds the rest
-            // into the menu, so the contents start on the first screen.
-            const folded = index > 0 && "hidden sm:inline-flex";
-            return to ? (
-              <Link
-                key={id}
-                to={to}
-                className={cn(buttonVariants({ variant: "secondary" }), folded)}
-              >
-                {icon}
-                {label}
-              </Link>
-            ) : (
-              <Button
-                key={id}
+        {isPhone ? (
+          <PageActions actions={[...actions, ...printerActions]} />
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {actions.map(({ id, label, icon, to, onSelect }) =>
+              to ? (
+                <Link
+                  key={id}
+                  to={to}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  {icon}
+                  {label}
+                </Link>
+              ) : (
+                <Button
+                  key={id}
+                  variant="secondary"
+                  onClick={onSelect}
+                  leftIcon={icon}
+                >
+                  {label}
+                </Button>
+              ),
+            )}
+            {storage.short_code && (
+              <SendToPrinterButton
+                target={{ storageIds: [storage.id] }}
                 variant="secondary"
-                className={cn(folded)}
-                onClick={onSelect}
-                leftIcon={icon}
-              >
-                {label}
-              </Button>
-            );
-          })}
-          {actions.length > 1 && (
-            <ActionMenu
-              label={t("locations:tree.rowActions", { name: storage.name })}
-              actions={actions.slice(1)}
-              triggerClassName="sm:hidden border border-border"
-            />
-          )}
-          {storage.short_code && (
-            <SendToPrinterButton
-              target={{ storageIds: [storage.id] }}
-              variant="secondary"
-            />
-          )}
-        </div>
+              />
+            )}
+          </div>
+        )}
       </div>
 
       {isVirtual && (

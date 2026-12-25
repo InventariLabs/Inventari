@@ -13,6 +13,7 @@ import {
 } from "@/lib/errors";
 import { BatchRecordSheet } from "@/modules/maker/components/BatchRecordSheet";
 import { useBatchRecord } from "@/modules/maker/hooks/useBatches";
+import { ActionBar, PHONE_QUERY, useMediaQuery } from "@/module-sdk";
 
 /**
  * The batch record of a completed run, ready to print on A4 or to read on a
@@ -22,6 +23,7 @@ export default function BatchRecordPage() {
   const { t } = useTranslation("maker");
   const { orderId } = useParams<{ orderId: string }>();
   const { setHeader } = useModulePageHeader();
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const { data: record, isLoading, error, refetch } = useBatchRecord(orderId);
   const batchNames = record?.output_batches?.length
     ? record.output_batches.map((batch) => batch.lot_name).join(", ")
@@ -81,15 +83,26 @@ export default function BatchRecordPage() {
         error={error}
         onRetry={() => void refetch()}
       />
-      <div className="flex justify-end print:hidden">
-        <Button
-          leftIcon={<Printer size={16} />}
-          onClick={() => window.print()}
-          data-testid="maker-print-batch-record"
-        >
-          {t("record.print")}
-        </Button>
-      </div>
+      {isPhone ? (
+        <ActionBar
+          next={{
+            id: "print",
+            label: t("record.print"),
+            testId: "maker-print-batch-record",
+            onClick: () => window.print(),
+          }}
+        />
+      ) : (
+        <div className="flex justify-end print:hidden">
+          <Button
+            leftIcon={<Printer size={16} />}
+            onClick={() => window.print()}
+            data-testid="maker-print-batch-record"
+          >
+            {t("record.print")}
+          </Button>
+        </div>
+      )}
       <BatchRecordSheet record={record} />
     </div>
   );

@@ -1,7 +1,14 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Clock, PackageOpen, Plus, Undo2, Wrench } from "lucide-react";
+import {
+  Clock,
+  PackageOpen,
+  Plus,
+  Undo2,
+  Wrench,
+  BookOpen,
+} from "lucide-react";
 
 import {
   Card,
@@ -13,6 +20,7 @@ import {
   useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
+  PageActions,
 } from "@/module-sdk";
 
 import { BookingStateBadge } from "../components/BookingStateBadge";
@@ -35,23 +43,30 @@ export default function TodayPage() {
         ? formatDateInZone(today.data.date, timezone)
         : undefined,
       actions: (
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to="/rentals/guide"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            {t("today.guide")}
-          </Link>
-          {canWrite ? (
-            <Link
-              to="/rentals/bookings/new"
-              className={buttonVariants({ variant: "primary" })}
-            >
-              <Plus className="mr-1.5 h-4 w-4" />
-              {t("today.newBooking")}
-            </Link>
-          ) : null}
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "guide",
+              label: t("today.guide"),
+              menuIcon: <BookOpen size={16} />,
+              variant: "outline",
+              to: "/rentals/guide",
+            },
+            ...(canWrite
+              ? [
+                  {
+                    id: "new",
+                    label: t("today.newBooking"),
+                    icon: <Plus size={16} aria-hidden="true" />,
+                    role: "create" as const,
+                    variant: "primary" as const,
+                    to: "/rentals/bookings/new",
+                  },
+                ]
+              : []),
+          ]}
+        />
       ),
     });
   }, [setHeader, t, today.data, timezone, canWrite]);

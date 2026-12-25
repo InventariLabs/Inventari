@@ -2,14 +2,13 @@ import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Building2, Plus, Upload } from "lucide-react";
-import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { QueryResult } from "@/components/ui/QueryResult";
 import Pagination from "@/components/ui/Pagination";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { useFilteredList } from "@/module-sdk";
+import { useFilteredList, PageActions } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { usePartners, usePartner } from "@/modules/partners/hooks/usePartners";
@@ -118,21 +117,26 @@ export default function PartnersPage() {
   useEffect(() => {
     setHeader({
       actions: canWrite ? (
-        <div className="ml-auto flex items-center gap-2">
-          <Button
-            variant="outline"
-            leftIcon={<Upload size={16} />}
-            onClick={() => setShowImportModal(true)}
-          >
-            {t("import.button")}
-          </Button>
-          <Button
-            leftIcon={<Plus size={16} />}
-            onClick={() => setShowCreateModal(true)}
-          >
-            {t("newPartner")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "import",
+              label: t("import.button"),
+              icon: <Upload size={16} aria-hidden="true" />,
+              variant: "outline",
+              onSelect: () => setShowImportModal(true),
+            },
+            {
+              id: "new",
+              label: t("newPartner"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setShowCreateModal(true),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);

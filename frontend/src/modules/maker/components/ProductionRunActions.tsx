@@ -8,6 +8,7 @@ import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStat
 import { FinishRunAction } from "@/modules/maker/components/FinishRunAction";
 import { GoodBatchActions } from "@/modules/maker/components/GoodBatchActions";
 import { StartRunAction } from "@/modules/maker/components/StartRunAction";
+import type { RunHandles } from "@/modules/maker/lib/runActionHandle";
 import type {
   ProductionOrder,
   ShortageEntry,
@@ -23,17 +24,19 @@ interface Props {
   onComplete: () => void;
   onDuplicate: () => void;
   onShortage: (shortages: ShortageEntry[], shortAtCreate: boolean) => void;
+  handles: RunHandles;
+  /** A phone's header draws the status and the actions; the dialogs stay. */
+  headless: boolean;
 }
 
 /**
- * The status and the actions of a run, by where it stands: a draft is edited,
- * started or completed in one step; a run in progress is finished or
- * cancelled; a completed one is undone. flex-wrap, not smaller buttons: the
- * row holds the status badge and up to five actions, and on a phone it used
- * to run past the edge — "Complete run" cut mid-label, "Duplicate" invisible.
- * Same pattern as DocumentActionButtons. Every action but the manager's own
- * (cancel, undo) is for an account that may write; a reader sees the status
- * alone, and the page above says why. Starting, completing, finishing,
+ * The status and the actions of a run from `md` up, by where it stands: a
+ * draft is edited, started or completed in one step; a run in progress is
+ * finished or cancelled; a completed one is undone. A phone has the same
+ * actions in its header (`PhoneRunActions`), which opens the dialogs held
+ * here: they stay mounted across a change of width. Every action but the manager's
+ * own (cancel, undo) is for an account that may write; a reader sees the
+ * status alone, and the page above says why. Starting, completing, finishing,
  * cancelling a run in progress and undoing one move stock, so their endpoints
  * ask for items:write on top of the module's own key, and the buttons ask the
  * same.
@@ -48,16 +51,21 @@ export function ProductionRunActions({
   onComplete,
   onDuplicate,
   onShortage,
+  handles,
+  headless,
 }: Props) {
   const { t } = useTranslation("maker");
   const isDraft = order.status === "DRAFT";
   const isInProgress = order.status === "IN_PROGRESS";
   const canMoveStock = useCanWrite("items");
+  const drawn = !headless;
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <ProductionStatusBadge status={order.status} />
-      {isDraft && canWrite && (
+    <div
+      className={headless ? "contents" : "flex flex-wrap items-center gap-3"}
+    >
+      {drawn && <ProductionStatusBadge status={order.status} />}
+      {drawn && isDraft && canWrite && (
         <Button
           variant="outline"
           onClick={onEdit}
@@ -67,7 +75,7 @@ export function ProductionRunActions({
           {t("detail.edit", { defaultValue: "Edit" })}
         </Button>
       )}
-      {(isDraft || (isInProgress && canMoveStock)) && (
+      {drawn && (isDraft || (isInProgress && canMoveStock)) && (
         <CancelRunButton
           canManage={canManage}
           canWrite={canWrite}
@@ -76,24 +84,43 @@ export function ProductionRunActions({
       )}
       {isDraft && canWrite && canMoveStock && (
         <>
-          <StartRunAction order={order} onShortage={onShortage} />
-          <Button
-            onClick={onComplete}
-            leftIcon={<CheckCircle2 size={16} />}
-            data-testid="maker-detail-complete-button"
-          >
-            {t("detail.complete", { defaultValue: "Finish batch" })}
-          </Button>
+          <StartRunAction
+            order={order}
+            onShortage={onShortage}
+            handle={handles.start}
+            headless={headless}
+          />
+          {drawn && (
+            <Button
+              onClick={onComplete}
+              leftIcon={<CheckCircle2 size={16} />}
+              data-testid="maker-detail-complete-button"
+            >
+              {t("detail.complete", { defaultValue: "Finish batch" })}
+            </Button>
+          )}
         </>
       )}
       {isInProgress && canWrite && canMoveStock && (
-        <FinishRunAction order={order} />
+        <FinishRunAction
+          order={order}
+          handle={handles.finish}
+          headless={headless}
+        />
       )}
-      <ReverseRunAction order={order} />
+      <ReverseRunAction
+        order={order}
+        handle={handles.reverse}
+        headless={headless}
+      />
       {order.status === "COMPLETED" && canWrite && (
-        <GoodBatchActions order={order} />
+        <GoodBatchActions
+          order={order}
+          handle={handles.goodBatch}
+          headless={headless}
+        />
       )}
-      {canWrite && (
+      {drawn && canWrite && (
         <Button
           variant="outline"
           onClick={onDuplicate}

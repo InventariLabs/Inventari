@@ -22,6 +22,9 @@ import {
   useModulePageHeader,
   useOrganizationTimezone,
   StaleRecordNotice,
+  ActionBar,
+  PHONE_QUERY,
+  useMediaQuery,
 } from "@/module-sdk";
 
 import type { AssetOption, Booking, CalendarBar } from "../api/rentals";
@@ -658,17 +661,29 @@ function ConfirmBar({
   onConfirm: () => void;
 }) {
   const { t } = useTranslation("rentals");
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const label = ready
+    ? t("pickup.confirm")
+    : t("pickup.missing", { count: missing });
+  const disabled = !ready || !canWrite;
+  if (isPhone) {
+    return (
+      <ActionBar
+        next={{ label, disabled, isLoading: pending, onClick: onConfirm }}
+      />
+    );
+  }
   return (
-    <div className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] rounded-xl border border-border bg-surface-card p-3 md:bottom-2">
+    <div className="sticky bottom-2 z-[var(--z-sticky)] rounded-xl border border-border bg-surface-card p-3">
       <Button
         type="button"
         variant="primary"
         className="w-full"
-        disabled={!ready || !canWrite}
+        disabled={disabled}
         isLoading={pending}
         onClick={onConfirm}
       >
-        {ready ? t("pickup.confirm") : t("pickup.missing", { count: missing })}
+        {label}
       </Button>
     </div>
   );

@@ -1,16 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClipboardList, ClipboardPaste, Plus } from "lucide-react";
+import type { TFunction } from "i18next";
+import {
+  BookOpen,
+  ClipboardList,
+  ClipboardPaste,
+  Plus,
+  Upload,
+} from "lucide-react";
 
 import {
   Badge,
   Card,
   EmptyState,
   NativeSelect,
+  PageActions,
+  type PageAction,
   QueryResult,
   ReadOnlyNotice,
-  buttonVariants,
   formatDateInZone,
   formatDateTime,
   useCanWrite,
@@ -52,6 +60,47 @@ function matches(filter: Filter, todo: StartTodo): boolean {
   return todo.waiting;
 }
 
+function startActions(
+  t: TFunction<"sales">,
+  canWrite: boolean,
+  canDraft: boolean,
+): PageAction[] {
+  const guide: PageAction = {
+    id: "guide",
+    label: t("start.guide"),
+    menuIcon: <BookOpen size={16} />,
+    variant: "outline",
+    to: "/sales/guide",
+  };
+  if (!canWrite) return [guide];
+  const fromMessage: PageAction = {
+    id: "message",
+    label: t("message.button"),
+    icon: <ClipboardPaste size={16} />,
+    variant: "outline",
+    to: "/sales/orders/new?from_message=1",
+  };
+  return [
+    guide,
+    ...(canDraft ? [fromMessage] : []),
+    {
+      id: "import",
+      label: t("start.import"),
+      menuIcon: <Upload size={16} />,
+      variant: "outline",
+      to: "/sales/import",
+    },
+    {
+      id: "new",
+      label: t("start.newOrder"),
+      icon: <Plus size={16} aria-hidden="true" />,
+      role: "create",
+      variant: "primary",
+      to: "/sales/orders/new",
+    },
+  ];
+}
+
 export default function StartPage() {
   const { t } = useTranslation("sales");
   const { setHeader } = useModulePageHeader();
@@ -66,40 +115,10 @@ export default function StartPage() {
       title: t("title"),
       subtitle: t("description"),
       actions: (
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to="/sales/guide"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            {t("start.guide")}
-          </Link>
-          {canWrite ? (
-            <>
-              {canDraft ? (
-                <Link
-                  to="/sales/orders/new?from_message=1"
-                  className={buttonVariants({ variant: "outline" })}
-                >
-                  <ClipboardPaste className="mr-1.5 h-4 w-4" />
-                  {t("message.button")}
-                </Link>
-              ) : null}
-              <Link
-                to="/sales/import"
-                className={buttonVariants({ variant: "outline" })}
-              >
-                {t("start.import")}
-              </Link>
-              <Link
-                to="/sales/orders/new"
-                className={buttonVariants({ variant: "primary" })}
-              >
-                <Plus className="mr-1.5 h-4 w-4" />
-                {t("start.newOrder")}
-              </Link>
-            </>
-          ) : null}
-        </div>
+        <PageActions
+          size="default"
+          actions={startActions(t, canWrite, canDraft)}
+        />
       ),
     });
   }, [setHeader, t, canWrite, canDraft]);

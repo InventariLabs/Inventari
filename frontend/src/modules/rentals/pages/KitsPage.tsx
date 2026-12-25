@@ -21,6 +21,7 @@ import {
   extractApiError,
   useCanWrite,
   useModulePageHeader,
+  PageActions,
 } from "@/module-sdk";
 
 import type {
@@ -113,14 +114,19 @@ export default function KitsPage() {
     setHeader({
       title: t("title"),
       actions: canWrite ? (
-        <Button
-          type="button"
-          variant="primary"
-          onClick={() => setEditor({ mode: "create" })}
-        >
-          <Plus className="mr-1.5 h-4 w-4" />
-          {t("kits.new")}
-        </Button>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new",
+              label: t("kits.new"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setEditor({ mode: "create" }),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [setHeader, t, canWrite]);

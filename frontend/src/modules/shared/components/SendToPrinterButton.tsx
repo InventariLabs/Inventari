@@ -2,12 +2,9 @@ import { useState } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Printer } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { Button, type ButtonProps } from "@/components/ui/Button";
-import { extractApiError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
-import { labelSizeFor, useSettingsStore } from "@/store/settingsStore";
-import { usePrintAgents, useQueuePrintJob } from "../hooks/usePrintQueue";
+import { useSendToPrinter } from "../hooks/useSendToPrinter";
 import type { PrintAgent, PrintOptions, PrintTarget } from "../lib/printQueue";
 
 interface SendToPrinterButtonProps {
@@ -22,14 +19,6 @@ interface SendToPrinterButtonProps {
   className?: string;
   /** After the job is queued — a bulk bar clears its selection here. */
   onSent?: () => void;
-}
-
-/** Barcode and shelf labels with bars keep the wide standard label. */
-const BARCODE_LABEL_SIZE = { width: 50, height: 24 } as const;
-
-function printsBars(target: PrintTarget, options?: PrintOptions): boolean {
-  if ("itemIds" in target || "lotIds" in target) return true;
-  return "storageIds" in target && Boolean(options?.bars);
 }
 
 /**
@@ -48,36 +37,16 @@ export function SendToPrinterButton({
   onSent,
 }: SendToPrinterButtonProps) {
   const { t } = useTranslation("labels");
-  const agents = usePrintAgents().data;
-  const queue = useQueuePrintJob();
+  const { agents, send, isPending } = useSendToPrinter(target, options, onSent);
   const [choosing, setChoosing] = useState(false);
 
   // No printer known — none registered, or the list could not be read — is
   // no button: the label pool's printer panel is where a failed read is said.
   if (!agents || agents.length === 0) return null;
 
-  const send = async (agent: PrintAgent) => {
-    if (!target) return;
+  const choose = (agent: PrintAgent) => {
     setChoosing(false);
-    try {
-      const state = useSettingsStore.getState();
-      const size = printsBars(target, options)
-        ? BARCODE_LABEL_SIZE
-        : labelSizeFor(state, !options?.qrOnly);
-      await queue.mutateAsync({
-        target,
-        agentId: agent.id,
-        options: { width: size.width, height: size.height, ...options },
-      });
-      toast.success(
-        agent.online
-          ? t("printQueue.sent", { printer: agent.name })
-          : t("printQueue.sentOffline", { printer: agent.name }),
-      );
-      onSent?.();
-    } catch (error) {
-      toast.error(extractApiError(error, t("printQueue.sendFailed")));
-    }
+    void send(agent);
   };
 
   const button = (
@@ -87,8 +56,8 @@ export function SendToPrinterButton({
       className={className}
       leftIcon={<Printer size={16} />}
       disabled={!target}
-      isLoading={queue.isPending}
-      onClick={agents.length === 1 ? () => send(agents[0]) : undefined}
+      isLoading={isPending}
+      onClick={agents.length === 1 ? () => choose(agents[0]) : undefined}
     >
       {t("printQueue.send")}
     </Button>
@@ -115,7 +84,7 @@ export function SendToPrinterButton({
               key={agent.id}
               variant="ghost"
               className="w-full justify-between gap-2 text-on-secondary hover:text-on"
-              onClick={() => send(agent)}
+              onClick={() => choose(agent)}
             >
               <span className="truncate">{agent.name}</span>
               <span

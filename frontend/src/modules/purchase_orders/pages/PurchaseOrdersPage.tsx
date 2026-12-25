@@ -3,11 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FileText, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { Pagination } from "@/module-sdk";
+import { Pagination, PageActions } from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -113,13 +112,19 @@ export default function PurchaseOrdersPage() {
     setHeader({
       title: t("title"),
       actions: canWrite ? (
-        <Button
-          variant="primary"
-          leftIcon={<Plus size={16} />}
-          onClick={() => setShowCreate(true)}
-        >
-          {t("createOrder")}
-        </Button>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "create",
+              label: t("createOrder"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setShowCreate(true),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);

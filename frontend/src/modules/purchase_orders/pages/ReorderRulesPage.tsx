@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListControlBar, RowLabel } from "@/components/ui/ListControlBar";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -13,7 +12,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
 import { usePartnerPicker } from "@/hooks/usePartnerPicker";
-import { SUPPLIER_ROLE_TYPES } from "@/module-sdk";
+import { SUPPLIER_ROLE_TYPES, PageActions } from "@/module-sdk";
 import { LocationCombobox } from "@/module-sdk";
 import { useLocationsById } from "@/module-sdk";
 import { extractApiError } from "@/lib/errors";
@@ -63,14 +62,20 @@ export default function ReorderRulesPage() {
   // effect below would set the header, re-render, and set it again.
   const headerActions = useMemo(
     () => (
-      <Button
-        variant="primary"
-        leftIcon={<Plus size={16} />}
-        onClick={openCreate}
-        disabled={catalogEmpty}
-      >
-        {t("reorderRules.addRule")}
-      </Button>
+      <PageActions
+        size="default"
+        actions={[
+          {
+            id: "add",
+            label: t("reorderRules.addRule"),
+            icon: <Plus size={16} aria-hidden="true" />,
+            role: "create",
+            variant: "primary",
+            disabled: catalogEmpty,
+            onSelect: openCreate,
+          },
+        ]}
+      />
     ),
     [openCreate, t, catalogEmpty],
   );

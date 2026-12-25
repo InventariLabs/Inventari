@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Printer, RotateCcw } from "lucide-react";
+import {
+  CalendarClock,
+  PackageCheck,
+  Printer,
+  RotateCcw,
+  XCircle,
+} from "lucide-react";
 
 import {
+  ActionBar,
   BreakableEmail,
   Button,
   Card,
@@ -16,6 +23,9 @@ import {
   QueryError,
   RecordNotFound,
   NativeSelect,
+  PHONE_QUERY,
+  PageActions,
+  type PageAction,
   ReadOnlyNotice,
   Sheet,
   SheetActions,
@@ -31,6 +41,7 @@ import {
   formatDateTime,
   useCanWrite,
   useFormGuard,
+  useMediaQuery,
   useModulePageHeader,
   useOrganizationTimezone,
   StaleRecordNotice,
@@ -57,9 +68,11 @@ export default function BookingDetailPage() {
   const canWrite = useCanWrite("rentals");
   const booking = useBooking(id);
 
+  const found = Boolean(booking.data);
   useEffect(() => {
-    setHeader({ title: t("detail.title"), backTo: "/rentals" });
-  }, [setHeader, t]);
+    // A booking on screen writes the header itself, with its actions.
+    if (!found) setHeader({ title: t("detail.title"), backTo: "/rentals" });
+  }, [setHeader, t, found]);
 
   if (booking.isPending || booking.isLoading) return <LoadingSpinner />;
   if (booking.isError && !isNotFoundError(booking.error) && !booking.data) {
@@ -117,6 +130,27 @@ function BookingHeader({
   const [extendOpen, setExtendOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const cancel = useCancelBooking();
+  const { setHeader } = useModulePageHeader();
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const { print, printing, printFailed } = useBookingPrint(booking.id);
+
+  useEffect(() => {
+    setHeader({
+      title: t("detail.title"),
+      backTo: "/rentals",
+      actions: isPhone ? (
+        <PageActions
+          actions={phoneActions(t, booking, canWrite, {
+            print: (kind) => void print(kind),
+            printing,
+            extend: () => setExtendOpen(true),
+            cancel: () => setConfirmCancel(true),
+          })}
+        />
+      ) : undefined,
+    });
+  }, [setHeader, t, isPhone, booking, canWrite, print, printing]);
+
   return (
     <header className="flex flex-wrap items-center gap-3">
       {/* The basis makes the buttons wrap under the title on a narrow screen
@@ -133,8 +167,9 @@ function BookingHeader({
           />
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <PrintButtons booking={booking} />
+      {/* On a phone these are the page header's actions. */}
+      <div className="flex flex-wrap items-center gap-2 max-md:hidden">
+        <PrintButtons booking={booking} print={print} printing={printing} />
         {booking.can_extend && canWrite ? (
           <Button
             type="button"
@@ -173,6 +208,11 @@ function BookingHeader({
           </Link>
         ) : null}
       </div>
+      {printFailed ? (
+        <span role="alert" className="text-sm text-on-danger">
+          {t("detail.printFailed")}
+        </span>
+      ) : null}
       {/* A reservation stops being one that can be handed out when its window
           ends; without a word the missing button reads as a fault. */}
       {booking.status === "RESERVED" && !booking.can_pickup ? (
@@ -208,61 +248,136 @@ function BookingHeader({
   );
 }
 
-function PrintButtons({ booking }: { booking: Booking }) {
-  const { t, i18n } = useTranslation("rentals");
-  const [error, setError] = useState(false);
-  const [printing, setPrinting] = useState<"pick" | "handover" | null>(null);
+type PrintKind = "pick" | "handover";
+
+function useBookingPrint(bookingId: string) {
+  const { i18n } = useTranslation("rentals");
+  const [printFailed, setPrintFailed] = useState(false);
+  const [printing, setPrinting] = useState<PrintKind | null>(null);
   const lang = i18n.language;
+  const print = useCallback(
+    async (kind: PrintKind) => {
+      setPrintFailed(false);
+      setPrinting(kind);
+      try {
+        const blob =
+          kind === "pick"
+            ? await rentalsApi.pickList(bookingId, lang)
+            : await rentalsApi.handoverSheet(bookingId, lang);
+        downloadBlob(
+          blob,
+          `${kind === "pick" ? "pick-list" : "handover"}-${bookingId.slice(0, 8)}.pdf`,
+        );
+      } catch {
+        setPrintFailed(true);
+      } finally {
+        setPrinting(null);
+      }
+    },
+    [bookingId, lang],
+  );
+  return { print, printing, printFailed };
+}
 
-  async function print(kind: "pick" | "handover") {
-    setError(false);
-    setPrinting(kind);
-    try {
-      const blob =
-        kind === "pick"
-          ? await rentalsApi.pickList(booking.id, lang)
-          : await rentalsApi.handoverSheet(booking.id, lang);
-      downloadBlob(
-        blob,
-        `${kind === "pick" ? "pick-list" : "handover"}-${booking.id.slice(0, 8)}.pdf`,
-      );
-    } catch {
-      setError(true);
-    } finally {
-      setPrinting(null);
-    }
+/** The sheet the booking's state calls for, if any. */
+function printKindOf(booking: Booking): PrintKind | null {
+  if (booking.status === "RESERVED") return "pick";
+  const out = booking.status === "PICKED_UP" || booking.status === "RETURNED";
+  return out ? "handover" : null;
+}
+
+/**
+ * A reservation is handed out; once its window has passed it is extended
+ * first. The list to pack from stands beside the hand-out.
+ */
+function phoneActions(
+  t: TFunction<"rentals">,
+  booking: Booking,
+  canWrite: boolean,
+  on: {
+    print: (kind: PrintKind) => void;
+    printing: PrintKind | null;
+    extend: () => void;
+    cancel: () => void;
+  },
+): PageAction[] {
+  const actions: PageAction[] = [];
+  const kind = printKindOf(booking);
+  const canHandOut = canWrite && booking.can_pickup;
+  const canExtend = canWrite && booking.can_extend;
+  const ended = booking.status === "RETURNED" || booking.status === "CANCELLED";
+  if (kind) {
+    actions.push({
+      id: "print",
+      label:
+        kind === "pick" ? t("detail.printPickList") : t("detail.printHandover"),
+      icon: <Printer size={16} />,
+      role: canHandOut ? "second" : undefined,
+      isLoading: on.printing === kind,
+      onSelect: () => on.print(kind),
+    });
   }
+  if (canExtend) {
+    const overdue = booking.status === "RESERVED" && !booking.can_pickup;
+    actions.push({
+      id: "extend",
+      label: t("detail.extend"),
+      icon: <CalendarClock size={16} />,
+      role: overdue ? "next" : undefined,
+      onSelect: on.extend,
+    });
+  }
+  if (canWrite && ended) {
+    actions.push({
+      id: "bookAgain",
+      label: t("detail.bookAgain"),
+      icon: <RotateCcw size={16} />,
+      to: `/rentals/bookings/new?from=${booking.id}`,
+    });
+  }
+  if (canWrite && booking.can_cancel) {
+    actions.push({
+      id: "cancel",
+      label: t("detail.cancel"),
+      icon: <XCircle size={16} />,
+      destructive: true,
+      onSelect: on.cancel,
+    });
+  }
+  if (canHandOut) {
+    actions.push({
+      id: "handOut",
+      label: t("detail.handOut"),
+      menuIcon: <PackageCheck size={16} />,
+      role: "next",
+      to: `/rentals/bookings/${booking.id}/pickup`,
+    });
+  }
+  return actions;
+}
 
+function PrintButtons({
+  booking,
+  print,
+  printing,
+}: {
+  booking: Booking;
+  print: (kind: PrintKind) => Promise<void>;
+  printing: PrintKind | null;
+}) {
+  const { t } = useTranslation("rentals");
+  const kind = printKindOf(booking);
+  if (!kind) return null;
   return (
-    <>
-      {booking.status === "RESERVED" ? (
-        <Button
-          type="button"
-          variant="outline"
-          isLoading={printing === "pick"}
-          onClick={() => void print("pick")}
-        >
-          <Printer className="mr-1.5 h-4 w-4" />
-          {t("detail.printPickList")}
-        </Button>
-      ) : null}
-      {booking.status === "PICKED_UP" || booking.status === "RETURNED" ? (
-        <Button
-          type="button"
-          variant="outline"
-          isLoading={printing === "handover"}
-          onClick={() => void print("handover")}
-        >
-          <Printer className="mr-1.5 h-4 w-4" />
-          {t("detail.printHandover")}
-        </Button>
-      ) : null}
-      {error ? (
-        <span role="alert" className="text-sm text-on-danger">
-          {t("detail.printFailed")}
-        </span>
-      ) : null}
-    </>
+    <Button
+      type="button"
+      variant="outline"
+      isLoading={printing === kind}
+      onClick={() => void print(kind)}
+    >
+      <Printer className="mr-1.5 h-4 w-4" />
+      {kind === "pick" ? t("detail.printPickList") : t("detail.printHandover")}
+    </Button>
   );
 }
 
@@ -653,27 +768,64 @@ function ReturnForm({
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border p-4">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => setSelected(allSelected(units))}
-        >
-          {t("detail.selectAll")}
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          disabled={!ready}
-          isLoading={submit.isPending}
-          onClick={() => submit.mutate(buildPayload())}
-        >
-          {partly
+      <ReturnButtons
+        label={
+          partly
             ? t("detail.returnSelected", { count: comingBack.length })
-            : t("detail.confirmReturn")}
-        </Button>
-      </div>
+            : t("detail.confirmReturn")
+        }
+        ready={ready}
+        pending={submit.isPending}
+        onConfirm={() => submit.mutate(buildPayload())}
+        onSelectAll={() => setSelected(allSelected(units))}
+      />
     </section>
+  );
+}
+
+/** The return form's buttons; on a phone, the bar at the bottom. */
+function ReturnButtons({
+  label,
+  ready,
+  pending,
+  onConfirm,
+  onSelectAll,
+}: {
+  label: string;
+  ready: boolean;
+  pending: boolean;
+  onConfirm: () => void;
+  onSelectAll: () => void;
+}) {
+  const { t } = useTranslation("rentals");
+  if (useMediaQuery(PHONE_QUERY)) {
+    return (
+      <ActionBar
+        next={{
+          label,
+          disabled: !ready,
+          isLoading: pending,
+          onClick: onConfirm,
+        }}
+        second={{ label: t("detail.selectAll"), onClick: onSelectAll }}
+      />
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border p-4">
+      <Button type="button" variant="ghost" onClick={onSelectAll}>
+        {t("detail.selectAll")}
+      </Button>
+      <Button
+        type="button"
+        variant="primary"
+        disabled={!ready}
+        isLoading={pending}
+        onClick={onConfirm}
+      >
+        {label}
+      </Button>
+    </div>
   );
 }
 

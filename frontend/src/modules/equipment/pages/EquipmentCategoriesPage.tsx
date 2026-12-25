@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { TableOrCards } from "@/module-sdk";
+import { TableOrCards, PageActions } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2, Monitor } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -74,17 +74,22 @@ export default function EquipmentCategoriesPage() {
   useEffect(() => {
     setHeader({
       actions: canWrite ? (
-        <div className="ml-auto">
-          <Button
-            leftIcon={<Plus size={16} />}
-            onClick={() => {
-              setEditingCategory(null);
-              setShowModal(true);
-            }}
-          >
-            {t("categories.add", "Add Category")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new",
+              label: t("categories.add", "Add Category"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => {
+                setEditingCategory(null);
+                setShowModal(true);
+              },
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);
