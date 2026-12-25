@@ -728,6 +728,7 @@ ERRORS_DE: ErrorMessages = {
     'sales_standing_stale': 'Jemand anderes hat diesen Dauerauftrag geändert — neu laden und erneut versuchen',
     'sales_standing_starts_in_past': 'Der nächste Auftrag kann nicht in der Vergangenheit liegen',
     'sales_standing_ends_before_start': 'Ein Dauerauftrag kann nicht vor seinem nächsten Auftrag enden',
+    'sales_standing_customer_inactive': 'Der Kunde ist inaktiv, daher wird kein Auftrag angelegt. Aktivieren Sie den Kunden oder entfernen Sie den Dauerauftrag auf dem Reiter „Verkauf“',
     'sales_import_customer_not_found': 'Kein Kunde namens „{name}“ — Zuordnung über den Namen',
     'sales_import_product_not_found': 'Kein Produkt mit dem Code „{value}“',
     'sales_import_order_skipped': 'Dieser Auftrag wurde nicht angelegt, weil Zeile {row} nicht gelesen werden kann',

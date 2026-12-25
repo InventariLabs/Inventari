@@ -725,6 +725,7 @@ ERRORS_ES: ErrorMessages = {
     'sales_standing_stale': 'Otra persona cambió este pedido periódico: recárguelo e inténtelo de nuevo',
     'sales_standing_starts_in_past': 'El próximo pedido no puede tener fecha pasada',
     'sales_standing_ends_before_start': 'Un pedido periódico no puede terminar antes de su próximo pedido',
+    'sales_standing_customer_inactive': 'Este cliente está inactivo, por lo que no se crea ningún pedido. Active el cliente o quite el pedido periódico en la pestaña Ventas',
     'sales_import_customer_not_found': 'Ningún cliente llamado «{name}» — se busca por el nombre',
     'sales_import_product_not_found': 'Ningún producto con el código «{value}»',
     'sales_import_order_skipped': 'Este pedido no se creó porque la fila {row} no se puede leer',

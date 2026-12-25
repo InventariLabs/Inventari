@@ -589,6 +589,7 @@ ERRORS_PT: ErrorMessages = {
     'sales_standing_stale': 'Outra pessoa alterou este pedido recorrente — recarregue e tente novamente',
     'sales_standing_starts_in_past': 'O próximo pedido não pode ter uma data passada',
     'sales_standing_ends_before_start': 'Um pedido recorrente não pode terminar antes do próximo pedido',
+    'sales_standing_customer_inactive': 'Este cliente está inativo, por isso nenhum pedido é criado. Ative o cliente ou remova o pedido recorrente na aba Vendas',
     'sales_import_customer_not_found': 'Nenhum cliente chamado «{name}» — procura-se pelo nome',
     'sales_import_product_not_found': 'Nenhum produto com o código «{value}»',
     'sales_import_order_skipped': 'Esta encomenda não foi criada porque a linha {row} não pode ser lida',

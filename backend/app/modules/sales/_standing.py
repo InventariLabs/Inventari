@@ -16,7 +16,7 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import DemandDTO
+from app.core.contracts import DemandDTO, PartnerDTO
 from app.core.module_sdk import (
     EntityNotFoundError,
     ServiceRejectionError,
@@ -177,39 +177,73 @@ def _problem(exc: ServiceRejectionError | EntityNotFoundError) -> str:
     return json.dumps({'key': f'{exc.resource}_not_found', 'params': {}})
 
 
-def standing_out(standing: SalesStandingOrder) -> StandingOut:
-    return StandingOut(
-        id=standing.id,
-        partner_id=standing.partner_id,
-        every_days=standing.every_days,
-        next_date=standing.next_date,
-        end_date=standing.end_date,
-        ended=_ended(standing),
-        problem=_sentence(standing.problem),
-        version=standing.version,
-        lines=[StandingLineOut.model_validate(line) for line in standing.lines],
-    )
+def _inactive(partner: PartnerDTO | None) -> bool:
+    return partner is not None and not partner.is_active
+
+
+def _reason(
+    standing: SalesStandingOrder, partner: PartnerDTO | None, today: date
+) -> str | None:
+    """Why *standing* needs a person, or None.
+
+    An inactive customer is read off the partner, not stored: the reason goes the
+    moment the customer is active again.
+    """
+
+    if _inactive(partner) and standing.next_date <= today and not _ended(standing):
+        return get_error_message('sales_standing_customer_inactive', get_current_lang())
+    return _sentence(standing.problem)
+
+
+async def standing_out(
+    db: AsyncSession, org_id: UUID, partner_id: UUID, rows: list[SalesStandingOrder]
+) -> list[StandingOut]:
+    """The standing orders of one customer as the client reads them."""
+
+    partner = await core_api.partners.get_async(db, org_id, partner_id)
+    today = await core_api.organizations.today_async(db, org_id)
+    return [
+        StandingOut(
+            id=row.id,
+            partner_id=row.partner_id,
+            every_days=row.every_days,
+            next_date=row.next_date,
+            end_date=row.end_date,
+            ended=_ended(row),
+            problem=_reason(row, partner, today),
+            version=row.version,
+            lines=[StandingLineOut.model_validate(line) for line in row.lines],
+        )
+        for row in rows
+    ]
 
 
 async def standing_problems(db: AsyncSession, org_id: UUID) -> list[StandingProblem]:
     """The standing orders whose last due order needs a person."""
 
+    today = await core_api.organizations.today_async(db, org_id)
     rows = await db.scalars(
         select(SalesStandingOrder)
         .where(
             SalesStandingOrder.organization_id == org_id,
-            SalesStandingOrder.problem.is_not(None),
+            or_(
+                SalesStandingOrder.problem.is_not(None),
+                SalesStandingOrder.next_date <= today,
+            ),
         )
         .order_by(SalesStandingOrder.next_date)
     )
     found: list[StandingProblem] = []
     for row in rows.all():
         partner = await core_api.partners.get_async(db, org_id, row.partner_id)
+        problem = _reason(row, partner, today)
+        if problem is None:
+            continue
         found.append(
             StandingProblem(
                 partner_id=row.partner_id,
                 partner_name=partner.name if partner else None,
-                problem=_sentence(row.problem) or '',
+                problem=problem,
             )
         )
     return found
@@ -218,9 +252,9 @@ async def standing_problems(db: AsyncSession, org_id: UUID) -> list[StandingProb
 async def write_due_order(db: AsyncSession, org_id: UUID, standing_id: UUID) -> None:
     """Write the order *standing_id* owes today, when it owes one.
 
-    A day the order cannot be written on (a product with no price any more) stays due and
-    says why; an order that cannot be confirmed is left as an offer and says why. The
-    caller commits.
+    A day the order cannot be written on (a product with no price any more, an inactive
+    customer) stays due and says why; an order that cannot be confirmed is left as an
+    offer and says why. The caller commits.
     """
 
     standing = await load_standing(db, org_id, standing_id, for_update=True)
@@ -232,6 +266,9 @@ async def write_due_order(db: AsyncSession, org_id: UUID, standing_id: UUID) -> 
         standing.next_date += step
     due, user_id = standing.next_date, standing.created_by
     if _ended(standing):
+        return
+    partner = await core_api.partners.get_async(db, org_id, standing.partner_id)
+    if _inactive(partner):
         return
     terms = await customer_terms(db, org_id, standing.partner_id)
     as_offer = bool(terms and terms.standing_as_offer)
@@ -310,6 +347,8 @@ async def coming_demand(
     demand: list[DemandDTO] = []
     for standing in await list_standing(db, org_id):
         partner = await core_api.partners.get_async(db, org_id, standing.partner_id)
+        if _inactive(partner):
+            continue
         last = min(date_to, standing.end_date or date_to)
         day = standing.next_date
         while day <= last:

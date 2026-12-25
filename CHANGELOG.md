@@ -381,6 +381,12 @@ says what the release does rather than what changed since them.
   production order, a document line, a document type's defaults and a label batch
   such a place. An equipment model took such a category, and an attestation such
   a place or category.
+- A standing order writes no order for a customer who was deactivated; it wrote
+  and confirmed one and reserved its goods. The day stays due, and **Standing
+  orders that need you** on the Sales start screen says that the customer is
+  inactive and how to go on. After you activate the customer, only the latest
+  missed day is written. Production planning leaves an inactive customer's
+  standing orders out.
 
 ## v0.15.0 - 2026-12-24
 

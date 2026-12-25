@@ -2834,6 +2834,14 @@ offer for you to confirm. An order that could not be written or confirmed shows
 on Start. If several due days were missed, only the latest one is written. The
 days to come count as demand when you plan production.
 
+No order is written for an inactive customer, and their days do not count as
+demand. When a day comes due, **Standing orders that need you** on Start names
+the customer and says why. Open the row and either press **Activate** on the
+partner's page, or remove the standing order on the **Sales** tab. Once the
+customer is active again, a missed day is written within the hour, only the
+latest one, and the standing order goes on from there. Orders already written
+stay as they are.
+
 If the partner sells your goods from their own shelf, **Goods at the partner**
 on the same tab settles them: type what is left and press **Settle what sold**.
 It writes the order and its delivery at the partner's prices.

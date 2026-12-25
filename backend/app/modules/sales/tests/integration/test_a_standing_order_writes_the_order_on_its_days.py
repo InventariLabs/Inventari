@@ -185,6 +185,138 @@ class TestAStandingOrderWritesTheOrderOnItsDays:
         assert 'Raspberry syrup' in problem['problem']
 
 
+def _switch(
+    client: TestClient, headers: dict[str, str], customer: Partner, door: str
+) -> None:
+    response = client.patch(f'/api/v1/partners/{customer.id}/{door}', headers=headers)
+    assert response.status_code == 200, response.text
+
+
+def _standing_of(
+    client: TestClient, headers: dict[str, str], customer: Partner
+) -> dict[str, Any]:
+    [standing] = client.get(
+        f'{API}/partners/{customer.id}/standing-orders', headers=headers
+    ).json()['items']
+    body: dict[str, Any] = standing
+    return body
+
+
+def _on_start(client: TestClient, headers: dict[str, str]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = client.get(f'{API}/start', headers=headers).json()[
+        'standing_problems'
+    ]
+    return rows
+
+
+class TestAnInactiveCustomerGetsNoOrder:
+    def test_the_due_day_waits_and_says_why_until_the_customer_is_back(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        headers: dict[str, str],
+        sales_user: User,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+        hourly_pass: Callable[[], None],
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        """Three days are missed while inactive; one order is written, for the latest."""
+
+        first = date.today() + timedelta(days=7)
+        _standing(client, headers, customer, syrup, first.isoformat())
+        _switch(client, headers, customer, 'deactivate')
+        # Nothing is owed yet, so nothing needs a person.
+        assert _on_start(client, headers) == []
+
+        frozen_clock.shift(timedelta(days=7))
+        headers = h.get_auth_headers(sales_user)
+        hourly_pass()
+
+        assert _orders(client, headers) == []
+        [problem] = _on_start(client, headers)
+        assert problem['partner_id'] == str(customer.id)
+        assert problem['partner_name'] == 'Café Aroma'
+        assert 'inactive' in problem['problem']
+        standing = _standing_of(client, headers, customer)
+        assert standing['next_date'] == first.isoformat()
+        assert standing['problem'] == problem['problem']
+
+        frozen_clock.shift(timedelta(days=15))
+        headers = h.get_auth_headers(sales_user)
+        hourly_pass()
+        assert _orders(client, headers) == []
+        _switch(client, headers, customer, 'activate')
+        assert _on_start(client, headers) == []
+        assert _standing_of(client, headers, customer)['problem'] is None
+        hourly_pass()
+        hourly_pass()
+
+        [order] = _orders(client, headers)
+        assert (order['status'], order['origin']) == ('CONFIRMED', 'standing')
+        standing = _standing_of(client, headers, customer)
+        assert standing['next_date'] == (first + timedelta(days=21)).isoformat()
+
+    def test_an_order_already_written_stays_as_it_is(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        headers: dict[str, str],
+        sales_user: User,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+        hourly_pass: Callable[[], None],
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        _standing(client, headers, customer, syrup, date.today().isoformat())
+        hourly_pass()
+        written = _orders(client, headers)
+        assert len(written) == 1
+
+        _switch(client, headers, customer, 'deactivate')
+        frozen_clock.shift(timedelta(days=7))
+        headers = h.get_auth_headers(sales_user)
+        hourly_pass()
+
+        [order] = _orders(client, headers)
+        for kept in ('id', 'status', 'version', 'lines', 'documents'):
+            assert order[kept] == written[0][kept]
+
+    def test_an_ended_standing_order_asks_for_nobody(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        headers: dict[str, str],
+        sales_user: User,
+        customer: Partner,
+        syrup: ProductTemplate,
+        hourly_pass: Callable[[], None],
+        frozen_clock: time_machine.Traveller,
+        trading: dict[str, Any],
+    ) -> None:
+        today = date.today()
+        _standing(
+            client,
+            headers,
+            customer,
+            syrup,
+            today.isoformat(),
+            end_date=(today + timedelta(days=3)).isoformat(),
+        )
+        _switch(client, headers, customer, 'deactivate')
+        hourly_pass()
+        assert len(_on_start(client, headers)) == 1
+
+        frozen_clock.shift(timedelta(days=7))
+        headers = h.get_auth_headers(sales_user)
+        hourly_pass()
+
+        assert _on_start(client, headers) == []
+        assert _standing_of(client, headers, customer)['ended'] is True
+
+
 class TestAStandingOrderPricesInTheCustomersCurrency:
     def test_a_product_priced_only_on_a_foreign_list_is_saved_and_ordered_at_its_price(
         self,
@@ -325,3 +457,28 @@ class TestProductionSeesTheComingDemand:
             ('Raspberry syrup', in_days(3), '12.000', 'Café Aroma'),
             ('Raspberry syrup', in_days(10), '12.000', 'Café Aroma'),
         ]
+
+    def test_an_inactive_customers_days_are_left_out(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        making: None,
+        customer: Partner,
+        syrup: ProductTemplate,
+        in_days: InDays,
+    ) -> None:
+        _standing(client, headers, customer, syrup, in_days(3))
+
+        def days() -> list[str]:
+            response = client.get(
+                '/api/v1/maker/production/needs/demand',
+                headers=headers,
+                params={'days': 14},
+            )
+            assert response.status_code == 200, response.text
+            return [row['day'] for row in response.json()['items']]
+
+        _switch(client, headers, customer, 'deactivate')
+        assert days() == []
+        _switch(client, headers, customer, 'activate')
+        assert days() == [in_days(3), in_days(10)]
