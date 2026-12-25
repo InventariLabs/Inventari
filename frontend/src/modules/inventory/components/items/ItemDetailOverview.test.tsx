@@ -85,6 +85,9 @@ function renderOverview(props: {
   );
 }
 
+const day = (offset: number) =>
+  format(addDays(new Date(), offset), "yyyy-MM-dd");
+
 describe("ItemDetailOverview — where the record is", () => {
   it("says a record is used up, not the name of the system's place for it", () => {
     // The record is alive and answers under its address, so the row stays; the
@@ -565,9 +568,6 @@ describe("ItemDetailOverview — a product held in several records", () => {
 });
 
 describe("ItemDetailOverview — marking an expiry date", () => {
-  const day = (offset: number) =>
-    format(addDays(new Date(), offset), "yyyy-MM-dd");
-
   it("marks a past expiry date as expired, as the list does", () => {
     renderOverview({
       item: item({ expiry_date: day(-10), location_id: "loc-1" }),
@@ -637,7 +637,7 @@ describe("ItemDetailOverview — on a phone", () => {
       item: item({
         quantity: "4",
         location_id: "loc-1",
-        expiry_date: "2027-03-01",
+        expiry_date: day(30),
         brand: "Dairy Farm",
         description: null,
       }),
