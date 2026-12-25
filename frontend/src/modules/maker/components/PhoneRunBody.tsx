@@ -9,6 +9,7 @@ import { RunCoverageCard } from "@/modules/maker/components/RunCoverageCard";
 import { RunNotesCard } from "@/modules/maker/components/RunNotesCard";
 import { RunPortions } from "@/modules/maker/components/RunPortions";
 import { RunSteps } from "@/modules/maker/components/RunSteps";
+import { isClosedRun } from "@/modules/maker/lib/closedRun";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { formatDateTime } from "@/utils/helpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
@@ -84,7 +85,7 @@ function RarelyRead({
         />
       )}
       {/* A closed run says it among its figures. */}
-      {underWay && (
+      {!isClosedRun(order.status) && (
         <dl>
           <FieldRow label={t("detail.card.created")}>
             {formatDateTime(order.created_at)}

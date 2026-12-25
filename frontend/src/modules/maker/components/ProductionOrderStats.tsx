@@ -11,6 +11,7 @@ import {
   useMediaQuery,
   type StatItem,
 } from "@/module-sdk";
+import { isClosedRun } from "@/modules/maker/lib/closedRun";
 import {
   formatDecimalQty,
   formatMoney,
@@ -122,16 +123,6 @@ function unpricedLinesOf(order: ProductionOrder) {
   return (order.lines ?? []).filter(
     (line) =>
       line.unit_cost_snapshot === null && Number(line.consumed_qty) !== 0,
-  );
-}
-
-/**
- * A run that has stopped taking stock. Its cost is what it recorded, so a
- * price set on the recipe afterwards belongs to the next run, not this one.
- */
-function isClosedRun(status: string) {
-  return (
-    status === "COMPLETED" || status === "CANCELLED" || status === "REVERSED"
   );
 }
 
@@ -595,9 +586,9 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
       <>
         <StatStrip items={figures} />
         <UnshelvedCostNote order={order} />
-        {/* A run under way has nothing more to compare: the page puts the
-            day it was made with the rest it rarely reads. */}
-        {order.status !== "IN_PROGRESS" && (
+        {/* An open run has nothing to compare yet: the page puts the day it
+            was made with the rest it rarely reads. */}
+        {closed && (
           <RecordFrame>
             <dl className="divide-y divide-border">
               <AsRow.Provider value>
