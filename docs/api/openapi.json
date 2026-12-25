@@ -9668,7 +9668,7 @@
           "Items"
         ],
         "summary": "Check Import",
-        "description": "What an import in 'add' mode would add to stock that is already here.\n\nNothing is written. The mapping step asks before the import runs, so a\nsheet uploaded a second time says so while its quantities are still\nsingle.",
+        "description": "What this import would do to stock that is already here.\n\nNothing is written. The mapping step asks before the import runs: the rows\nan 'add' import would count a second time, and, when ``on_label_match`` is\n'overwrite', the quantities the import would replace.",
         "operationId": "check_import_api_v1_items_import_check_post",
         "requestBody": {
           "content": {
@@ -56132,6 +56132,35 @@
             "type": "boolean",
             "title": "Count As One",
             "default": false
+          },
+          "on_label_match": {
+            "type": "string",
+            "enum": [
+              "add",
+              "skip",
+              "overwrite"
+            ],
+            "title": "On Label Match",
+            "default": "overwrite"
+          },
+          "create_missing_locations": {
+            "type": "boolean",
+            "title": "Create Missing Locations",
+            "default": true
+          },
+          "create_missing_categories": {
+            "type": "boolean",
+            "title": "Create Missing Categories",
+            "default": true
+          },
+          "location_slash": {
+            "type": "string",
+            "enum": [
+              "path",
+              "name"
+            ],
+            "title": "Location Slash",
+            "default": "path"
           }
         },
         "type": "object",
@@ -69384,6 +69413,53 @@
         "title": "ImportRowOutcome",
         "description": "What became of one row of a sheet that was not refused, and why."
       },
+      "ImportStockChange": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "name",
+          "location",
+          "unit",
+          "before",
+          "after"
+        ],
+        "title": "ImportStockChange",
+        "description": "A record's number before and after an import, in the record's unit."
+      },
       "InRepairItem": {
         "properties": {
           "item_id": {
@@ -73611,6 +73687,24 @@
           "rows_in_stock": {
             "type": "integer",
             "title": "Rows In Stock"
+          },
+          "changed_products": {
+            "type": "integer",
+            "title": "Changed Products",
+            "default": 0
+          },
+          "changed_records": {
+            "type": "integer",
+            "title": "Changed Records",
+            "default": 0
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ImportStockChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "default": []
           }
         },
         "type": "object",
@@ -73619,7 +73713,7 @@
           "rows_in_stock"
         ],
         "title": "ItemImportCheckResponse",
-        "description": "How many of a sheet's rows would add to stock that is already here.\n\nBoth counts are zero for a sheet that carries no stock."
+        "description": "What a sheet would do to stock that is already here.\n\n``rows`` and ``rows_in_stock`` are zero for a sheet that carries no stock.\nThe changes are those of an import that overwrites: the first few, and the\nnumber of records and of products they are out of."
       },
       "ItemImportJobResponse": {
         "properties": {

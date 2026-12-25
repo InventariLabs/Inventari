@@ -39,6 +39,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError
+from app.core.import_run import current_import
 from app.services._stock_quant_ops import lock_stock_async, post_movement_async
 from app.services.assistant_stock_guard import refuse_stock_change_by_assistant
 
@@ -113,7 +114,7 @@ async def relocate_stock_async(
         lot_id=lot_id,
         owner_id=owner_id,
         require_active_lot=False,
-        reference_type='item',
+        reference_type='item' if current_import() is None else 'import',
         reference_id=item_id,
         created_by=user_id,
     )

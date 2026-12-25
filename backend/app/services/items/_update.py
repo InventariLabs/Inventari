@@ -37,6 +37,7 @@ from app.schemas.item import (
     _take_unit_confirmation,
 )
 from app.services._stock_lot_ops import get_lot_async, set_lot_expiry_async
+from app.services.assistant_stock_guard import refuse_stock_change_by_assistant
 from app.services.audit_service import (
     audit_key,
     audit_value,
@@ -55,6 +56,7 @@ from ._loaded import load_weight_unit, settle_category
 from ._module_owner import resolve_module_owner
 from ._product_code import place_edited_product_code_async
 from ._stock_quant import (
+    _refuse_what_the_grain_cannot_give_async,
     adopt_card_with_opening_async,
     apply_quantity_change_async,
     lock_record_stock_async,
@@ -427,6 +429,42 @@ async def _validate_custom_fields(
             validate_item_metadata_fields(
                 update_data['meta_data'], category.field_definitions
             )
+
+
+async def quantity_after_edit_async(
+    db: AsyncSession,
+    item: Item,
+    item_in: ItemUpdate,
+    user: UserContextDTO,
+    *,
+    measured_quantity: bool = False,
+) -> Decimal:
+    """The number :func:`update_item` would leave on *item*, without the edit.
+
+    Runs the edit's opening steps (the hooks, the unit and precision rules,
+    the card's unit) and refuses what they, or the holds on the shelf, would
+    refuse. Those steps may touch the record in the session, so the caller
+    runs this inside a savepoint it rolls back.
+    """
+    before = item.quantity or Decimal('0')
+    update_data, _, template_uom_id = await _prepare_update_async(
+        db,
+        item,
+        keyed_by_column(item_in.model_dump(exclude_unset=True)),
+        user,
+        _build_context(db, user),
+        quantity_as_named=item_in.quantity_as_named,
+        measured_quantity=measured_quantity,
+    )
+    await keep_record_in_card_unit_async(db, item, update_data, template_uom_id)
+    after = update_data.get('quantity')
+    if after is None or after == before:
+        return before
+    refuse_stock_change_by_assistant()
+    if after < before:
+        take = before - after
+        await _refuse_what_the_grain_cannot_give_async(db, item, take, unwritten=take)
+    return Decimal(after)
 
 
 async def _refuse_unit_removal(

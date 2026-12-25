@@ -2725,11 +2725,11 @@ export interface paths {
         put?: never;
         /**
          * Check Import
-         * @description What an import in 'add' mode would add to stock that is already here.
+         * @description What this import would do to stock that is already here.
          *
-         *     Nothing is written. The mapping step asks before the import runs, so a
-         *     sheet uploaded a second time says so while its quantities are still
-         *     single.
+         *     Nothing is written. The mapping step asks before the import runs: the rows
+         *     an 'add' import would count a second time, and, when ``on_label_match`` is
+         *     'overwrite', the quantities the import would replace.
          */
         post: operations["check_import_api_v1_items_import_check_post"];
         delete?: never;
@@ -15433,6 +15433,20 @@ export interface components {
             mapping_json: string;
             /** Count As One */
             count_as_one?: boolean;
+            /**
+             * On Label Match
+             * @enum {string}
+             */
+            on_label_match?: "add" | "skip" | "overwrite";
+            /** Create Missing Locations */
+            create_missing_locations?: boolean;
+            /** Create Missing Categories */
+            create_missing_categories?: boolean;
+            /**
+             * Location Slash
+             * @enum {string}
+             */
+            location_slash?: "path" | "name";
         };
         /** Body_draft_from_photo_api_v1_sales_orders_draft_photo_post */
         Body_draft_from_photo_api_v1_sales_orders_draft_photo_post: {
@@ -19976,6 +19990,27 @@ export interface components {
             added_because?: ("new_location" | "records_written") | null;
         };
         /**
+         * ImportStockChange
+         * @description A record's number before and after an import, in the record's unit.
+         */
+        ImportStockChange: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Name */
+            name: string;
+            /** Location */
+            location: string;
+            /** Unit */
+            unit: string | null;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+        };
+        /**
          * InRepairItem
          * @description A unit the register holds in repair, with no date it is back.
          *
@@ -21380,15 +21415,32 @@ export interface components {
         };
         /**
          * ItemImportCheckResponse
-         * @description How many of a sheet's rows would add to stock that is already here.
+         * @description What a sheet would do to stock that is already here.
          *
-         *     Both counts are zero for a sheet that carries no stock.
+         *     ``rows`` and ``rows_in_stock`` are zero for a sheet that carries no stock.
+         *     The changes are those of an import that overwrites: the first few, and the
+         *     number of records and of products they are out of.
          */
         ItemImportCheckResponse: {
             /** Rows */
             rows: number;
             /** Rows In Stock */
             rows_in_stock: number;
+            /**
+             * Changed Products
+             * @default 0
+             */
+            changed_products: number;
+            /**
+             * Changed Records
+             * @default 0
+             */
+            changed_records: number;
+            /**
+             * Changes
+             * @default []
+             */
+            changes: components["schemas"]["ImportStockChange"][];
         };
         /**
          * ItemImportJobResponse

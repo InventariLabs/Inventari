@@ -279,6 +279,13 @@
       "skipped_other": "{{count}} entries were already here from an earlier move and were skipped.",
       "foundedSuppliers_one": "{{count}} supplier created",
       "foundedSuppliers_other": "{{count}} suppliers created"
+    },
+    "overwriteWarning": {
+      "checking": "Checking which stock this file will change…",
+      "title_one": "This file will overwrite the stock of {{count}} product",
+      "title_other": "This file will overwrite the stock of {{count}} products",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
     }
   },
   "quantityHints": {
@@ -556,7 +563,8 @@
     "daysAgo_other": "{{count}} days ago",
     "restoredFromArchive": "Restored from the archive",
     "openedLeft": "{{amount}} left",
-    "openedNothingLeft": "Nothing left"
+    "openedNothingLeft": "Nothing left",
+    "importedFrom": "Import from {{file}}"
   },
   "setStockAlert": "Set stock alert",
   "itemNotFound": "Product not found",

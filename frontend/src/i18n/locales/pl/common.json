@@ -411,7 +411,8 @@
         "RESTORE": "Przywrócenie",
         "SOFT_DELETE": "Archiwizacja",
         "PURGE": "Trwałe usunięcie",
-        "HARD_DELETE": "Fizyczne usunięcie"
+        "HARD_DELETE": "Fizyczne usunięcie",
+        "IMPORT": "Import"
       },
       "revoked": "Odwołanie",
       "invitationAccepted": "Przyjęcie",
@@ -797,7 +798,11 @@
         "inspection_result": "Wynik przeglądu",
         "interval_months": "Co ile miesięcy",
         "reminder_days": "Przypomnienie (dni wcześniej)",
-        "usual_performer": "Kto zwykle wykonuje"
+        "usual_performer": "Kto zwykle wykonuje",
+        "mode": "Tryb importu",
+        "created": "Wiersze dodane",
+        "updated": "Wiersze zaktualizowane",
+        "failed": "Wiersze z błędem"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -879,7 +884,8 @@
         "label": "Etykieta",
         "ai_connection": "Połączenie AI",
         "rental_kit": "Zestaw",
-        "order_link": "Link do zamówień"
+        "order_link": "Link do zamówień",
+        "import": "Import"
       },
       "columns": {
         "timestamp": "Kiedy",
@@ -975,7 +981,10 @@
         "scope_list": "Cennik",
         "scope_customer": "Ceny klienta",
         "availability_words": "Słownie",
-        "availability_exact": "Dokładne ilości"
+        "availability_exact": "Dokładne ilości",
+        "ADD": "Dodaj mimo to",
+        "SKIP": "Zostaw bez zmian",
+        "OVERWRITE": "Nadpisz"
       },
       "rentalActions": {
         "PICKUP": "Wydanie",
@@ -1037,7 +1046,8 @@
       "filtersLoadFailed": "Nie udało się wczytać list użytkowników i typów rekordów, więc filtrom może brakować opcji.",
       "copyId": "Kopiuj identyfikator",
       "moduleEnabled": "Włączenie modułu",
-      "moduleDisabled": "Wyłączenie modułu"
+      "moduleDisabled": "Wyłączenie modułu",
+      "fromImport": "Z importu pliku {{file}}"
     },
     "shell": {
       "groupAdmin": "Administracja",

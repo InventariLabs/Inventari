@@ -32,6 +32,11 @@ import type {
 type SheetAnalysis = components["schemas"]["SheetAnalysisResponse"];
 type ItemImportJob = components["schemas"]["ItemImportJobResponse"];
 export type ItemImportCheck = components["schemas"]["ItemImportCheckResponse"];
+export interface ImportOverwriteChoices {
+  locationSlash: LocationSlash;
+  createLocations: boolean;
+  createCategories: boolean;
+}
 type ItemExportJob = components["schemas"]["ItemExportJobResponse"];
 export type GrocyFileAnalysis = components["schemas"]["GrocyFileAnalysis"];
 
@@ -363,18 +368,33 @@ export const itemsApi = {
     return response.data;
   },
 
-  /** How many of a sheet's rows would add to stock already here; nothing is
-   * written. Asked before an import in "add" mode. */
+  /** What a sheet would do to stock already here; nothing is written. It
+   * counts the rows an "add" import would count a second time and, with
+   * `overwrite` (the choices an "overwrite" import would run with), names the
+   * quantities that import would replace. */
   checkImport: async (
     file: File,
     mapping: unknown,
     countAsOne: boolean,
+    overwrite?: ImportOverwriteChoices,
   ): Promise<ItemImportCheck> => {
     assertFileSize(file);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("mapping_json", JSON.stringify(mapping));
     formData.append("count_as_one", String(countAsOne));
+    formData.append("on_label_match", overwrite ? "overwrite" : "add");
+    if (overwrite) {
+      formData.append("location_slash", overwrite.locationSlash);
+      formData.append(
+        "create_missing_locations",
+        String(overwrite.createLocations),
+      );
+      formData.append(
+        "create_missing_categories",
+        String(overwrite.createCategories),
+      );
+    }
     const response = await api.post<ItemImportCheck>(
       "/items/import/check",
       formData,

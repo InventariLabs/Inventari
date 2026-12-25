@@ -9,6 +9,7 @@
  */
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { archivedReasonLabel } from "@/modules/shared/lib/archiveReasons";
 import type { TranslateFn } from "@/types/i18n";
 import { formatDecimalQty } from "@/utils/formatters";
 import { partialPackage } from "@/utils/partialPackage";
@@ -30,6 +31,14 @@ export function moveQuantityText(t: TranslateFn, move: StockMoveRow): string {
     formatDecimalQty(move.quantity),
     move.uom_symbol,
   );
+}
+
+/** Why the movement was made: a removal's reason, or that a number was put
+ *  right by something other than a hand, such as an imported file. */
+export function moveReasonLabel(t: TranslateFn, reason: string): string {
+  return reason === "correction"
+    ? t("inventory:moves.source.correction")
+    : archivedReasonLabel(t, reason);
 }
 
 /** The word each kind of source reads. The table keeps the wire's id out of
