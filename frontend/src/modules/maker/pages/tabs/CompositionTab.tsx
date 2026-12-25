@@ -6,7 +6,7 @@ import { extractApiError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { useCanManage } from "@/hooks/useCanWrite";
-import { PHONE_QUERY, useMediaQuery } from "@/module-sdk";
+import { useRecordOnPhone } from "@/module-sdk";
 import {
   LineEditFields,
   type LineEdit,
@@ -45,7 +45,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
   const deleteLine = useDeleteBomLine();
   const [editing, setEditing] = useState<LineEdit | null>(null);
   const [pendingDelete, setPendingDelete] = useState<BomLine | null>(null);
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isPhone = useRecordOnPhone();
 
   // Per-recipe lines come from the recipe detail payload — correct for
   // products that share one template across multiple formulas.

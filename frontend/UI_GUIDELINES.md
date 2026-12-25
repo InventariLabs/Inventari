@@ -1695,6 +1695,8 @@ card per figure or per line spend the screen on frames.
 - **A rarely used part** is one row with an arrow that opens it (`FoldRow`), or that leads to its own
   page (`LinkRow`).
 - From `md` up the screen keeps its cards and tables.
+- **Which of the two to draw** comes from `useRecordOnPhone`, not from the media query: a phone turned
+  on its side crosses `md`, and a rebuilt screen would close an open dialog and drop what was typed.
 
 ---
 

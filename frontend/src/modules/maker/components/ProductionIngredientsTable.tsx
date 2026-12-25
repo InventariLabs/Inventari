@@ -9,10 +9,9 @@ import { formatMoney, formatUnitPrice } from "@/utils/formatters";
 import {
   FieldRow,
   LineRow,
-  PHONE_QUERY,
   RecordFrame,
   roundHalfUp,
-  useMediaQuery,
+  useRecordOnPhone,
 } from "@/module-sdk";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { readableQty } from "@/modules/maker/lib/readableQty";
@@ -310,7 +309,7 @@ export function ProductionIngredientsTable({
     return source;
   };
   const currency = useOrganizationCurrency();
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isPhone = useRecordOnPhone();
 
   const rows: Row[] = isPlanned
     ? (planned ?? []).map(fromEntry)

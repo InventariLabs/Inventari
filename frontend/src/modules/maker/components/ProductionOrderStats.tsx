@@ -5,11 +5,10 @@ import { Scale, TrendingUp, Coins, Calendar, Target } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import {
   FieldRow,
-  PHONE_QUERY,
   RecordFrame,
   StatStrip,
-  useMediaQuery,
   type StatItem,
+  useRecordOnPhone,
 } from "@/module-sdk";
 import { isClosedRun } from "@/modules/maker/lib/closedRun";
 import {
@@ -495,7 +494,7 @@ function UnshelvedCostNote({ order }: { order: ProductionOrder }) {
 export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isPhone = useRecordOnPhone();
 
   // A line whose consumed stock carried no cost adds nothing to the total,
   // so a closed run's figure is a floor until the page says which lines it

@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { FoldRow, PHONE_QUERY, RecordFrame, useMediaQuery } from "@/module-sdk";
+import { FoldRow, RecordFrame, useRecordOnPhone } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { Select } from "@/components/ui/Select";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -74,7 +74,7 @@ export function AssetAttachmentsSection({
 }: AssetAttachmentsSectionProps) {
   const { t } = useTranslation("equipment");
   const canWrite = useCanWrite("equipment");
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isPhone = useRecordOnPhone();
   const {
     data: attachments = [],
     isLoading,

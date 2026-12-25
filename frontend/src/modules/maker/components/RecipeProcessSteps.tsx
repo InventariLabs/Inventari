@@ -7,12 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCanManage } from "@/hooks/useCanWrite";
-import {
-  PHONE_QUERY,
-  RecordFrame,
-  useFormGuard,
-  useMediaQuery,
-} from "@/module-sdk";
+import { RecordFrame, useFormGuard, useRecordOnPhone } from "@/module-sdk";
 import { MarkdownEditor } from "@/modules/shared/components/MarkdownEditor";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { StepDurationInput } from "@/modules/maker/components/StepDurationInput";
@@ -64,7 +59,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
   // consumes — writing them belongs to maker:manage. Reading them stays
   // with everybody.
   const canManage = useCanManage("maker");
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isPhone = useRecordOnPhone();
   // null = not editing; otherwise the draft step list.
   const [draft, setDraft] = useState<DraftStep[] | null>(null);
   const [newStep, setNewStep] = useState("");

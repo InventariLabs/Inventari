@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { FoldRow, PHONE_QUERY, RecordFrame, useMediaQuery } from "@/module-sdk";
+import { FoldRow, RecordFrame, useRecordOnPhone } from "@/module-sdk";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { cn } from "@/lib/utils";
 import { Disclosure } from "@/modules/shared/components/Disclosure";
@@ -25,7 +25,7 @@ export function MoreRecipeSettings({
   canManage: boolean;
 }) {
   const { t } = useTranslation("maker");
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isPhone = useRecordOnPhone();
   const settings = (
     <>
       {canManage && <BatchYieldEditor recipe={recipe} />}

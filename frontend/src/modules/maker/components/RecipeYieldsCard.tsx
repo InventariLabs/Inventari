@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
-import { FoldRow, PHONE_QUERY, RecordFrame, useMediaQuery } from "@/module-sdk";
+import { FoldRow, RecordFrame, useRecordOnPhone } from "@/module-sdk";
 import { useRecipeYields } from "@/modules/maker/hooks/useEstimate";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import { formatDecimalQty } from "@/utils/formatters";
@@ -30,7 +30,7 @@ export function RecipeYieldsCard({
   const { data, isError, error, refetch } = useRecipeYields(recipeId);
   const update = useUpdateMakerRecipe();
   const [asking, setAsking] = useState(false);
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isPhone = useRecordOnPhone();
   if (isError) {
     return <InlineQueryError error={error} onRetry={() => void refetch()} />;
   }

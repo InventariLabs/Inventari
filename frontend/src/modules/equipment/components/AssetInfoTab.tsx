@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { PHONE_QUERY, useMediaQuery } from "@/module-sdk";
+import { useRecordOnPhone } from "@/module-sdk";
 import { AssetInfoPhone } from "@/modules/equipment/components/AssetInfoPhone";
 import { InfoRow } from "@/modules/equipment/components/AssetInfoRow";
 import { formatMoney } from "@/utils/formatters";
@@ -159,7 +159,7 @@ export function InfoTab({
   const meta = getEquipmentMeta(item);
   const image = useAssetImage()(item);
   const { data: valuation } = useAssetValuation(item.id);
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isPhone = useRecordOnPhone();
   const location = useLocationValue(item, activeAssignment);
 
   const handleDeleteImage = async () => {

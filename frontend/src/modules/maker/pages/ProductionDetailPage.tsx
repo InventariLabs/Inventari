@@ -8,6 +8,7 @@ import {
   TypedSlot,
   StaleRecordNotice,
   useMediaQuery,
+  useRecordOnPhone,
 } from "@/module-sdk";
 import { isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -183,6 +184,8 @@ export default function ProductionDetailPage() {
 
   // A phone has the run's status and actions in the header's one row.
   const isPhone = useMediaQuery(PHONE_QUERY);
+  // The body holds its shape while a dialog of it is open.
+  const rowsOnPhone = useRecordOnPhone();
   useEffect(() => {
     const qty =
       order &&
@@ -314,7 +317,7 @@ export default function ProductionDetailPage() {
         onShortage={showShortage}
       />
 
-      {isPhone && !(isEditing && isDraft) ? (
+      {rowsOnPhone && !(isEditing && isDraft) ? (
         <PhoneRunBody
           order={order}
           canWrite={canWrite}
