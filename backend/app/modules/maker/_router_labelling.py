@@ -212,6 +212,14 @@ async def get_recipe_label(
                 suggested_allergens=list(suggested),
             )
             for ingredient, suggested in composition.unchecked
+        ]
+        + [
+            LabelUnchecked(
+                template_id=None,
+                name=name,
+                suggested_allergens=list(labelling.suggested_allergens(name)),
+            )
+            for name in composition.missing
         ],
         unweighed=[_ref(ingredient) for ingredient in composition.unweighed],
         yield_weight_g=None

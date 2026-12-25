@@ -28,6 +28,7 @@ from app.i18n.service import get_current_lang, get_error_message
 
 from . import (
     cost_rollup,
+    missing_ingredients,
     processing_loss,
     production_service,
     recipe_service,
@@ -676,6 +677,51 @@ async def update_bom_line(
     )
     await db.refresh(line)
     return BoMLineRead.model_validate(line)
+
+
+@router.post(
+    '/{recipe_id}/missing-ingredients/{missing_id}/link',
+    response_model=BoMLineRead,
+    status_code=201,
+    dependencies=[require_permission('maker:manage')],
+)
+@map_service_errors
+async def link_missing_ingredient(
+    recipe_id: UUID,
+    missing_id: UUID,
+    data: BoMLineCreateForRecipe,
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    org_id: UUID = Depends(require_org),
+) -> BoMLineRead:
+    """Link a missing ingredient to a product, which makes it a line."""
+    try:
+        line = await missing_ingredients.link_async(
+            db, org_id, recipe_id, missing_id, data, current_user
+        )
+    except DuplicateBomLineError as exc:
+        raise ConflictException('DUPLICATE_BOM_LINE', str(exc)) from exc
+    await db.refresh(line)
+    return BoMLineRead.model_validate(line)
+
+
+@router.delete(
+    '/{recipe_id}/missing-ingredients/{missing_id}',
+    status_code=204,
+    dependencies=[require_permission('maker:manage')],
+)
+@map_service_errors
+async def remove_missing_ingredient(
+    recipe_id: UUID,
+    missing_id: UUID,
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    org_id: UUID = Depends(require_org),
+) -> None:
+    """Say the recipe does without a missing ingredient."""
+    await missing_ingredients.remove_async(
+        db, org_id, recipe_id, missing_id, current_user
+    )
 
 
 @router.delete(

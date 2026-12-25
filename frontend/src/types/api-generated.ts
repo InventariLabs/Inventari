@@ -5040,6 +5040,46 @@ export interface paths {
         patch: operations["update_cost_line_api_v1_maker_recipes__recipe_id__cost_lines__line_id__patch"];
         trace?: never;
     };
+    "/api/v1/maker/recipes/{recipe_id}/missing-ingredients/{missing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Missing Ingredient
+         * @description Say the recipe does without a missing ingredient.
+         */
+        delete: operations["remove_missing_ingredient_api_v1_maker_recipes__recipe_id__missing_ingredients__missing_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maker/recipes/{recipe_id}/missing-ingredients/{missing_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Missing Ingredient
+         * @description Link a missing ingredient to a product, which makes it a line.
+         */
+        post: operations["link_missing_ingredient_api_v1_maker_recipes__recipe_id__missing_ingredients__missing_id__link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maker/recipes/{recipe_id}/shortages/purchase-order": {
         parameters: {
             query?: never;
@@ -22200,11 +22240,8 @@ export interface components {
          * @description An ingredient nobody has checked for allergens, and what its name suggests.
          */
         LabelUnchecked: {
-            /**
-             * Template Id
-             * Format: uuid
-             */
-            template_id: string;
+            /** Template Id */
+            template_id: string | null;
             /** Name */
             name: string;
             /** Suggested Allergens */
@@ -23330,6 +23367,25 @@ export interface components {
         MessageResponse: {
             /** Message */
             message: string;
+        };
+        /**
+         * MissingIngredient
+         * @description An ingredient the recipe names but has no line for: it names no product.
+         */
+        MissingIngredient: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Unit */
+            unit?: string | null;
         };
         /** ModelOption */
         ModelOption: {
@@ -30614,6 +30670,8 @@ export interface components {
             implied_loss_pct?: string | null;
             /** Loss Leaves Out */
             loss_leaves_out?: string[];
+            /** Missing Ingredients */
+            missing_ingredients?: components["schemas"]["MissingIngredient"][];
             /** Cost Lines */
             cost_lines?: components["schemas"]["RecipeCostLineRead"][];
             /** Labour Cost */
@@ -31341,6 +31399,8 @@ export interface components {
             implied_loss_pct?: string | null;
             /** Loss Leaves Out */
             loss_leaves_out?: string[];
+            /** Missing Ingredients */
+            missing_ingredients?: components["schemas"]["MissingIngredient"][];
             /** Cost Lines */
             cost_lines?: components["schemas"]["RecipeCostLineRead"][];
             /** Labour Cost */
@@ -47124,6 +47184,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecipeCostLineRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_missing_ingredient_api_v1_maker_recipes__recipe_id__missing_ingredients__missing_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: string;
+                missing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_missing_ingredient_api_v1_maker_recipes__recipe_id__missing_ingredients__missing_id__link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: string;
+                missing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoMLineCreateForRecipe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoMLineRead"];
                 };
             };
             /** @description Validation Error */

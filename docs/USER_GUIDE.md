@@ -927,7 +927,11 @@ nutrition and cost without changing the recipe.
   type. The line then counts as done, unless the pack held less than you asked
   for; the rest can come off the next one.
 - **Cook step by step** shows the instructions one step at a time, with timers,
-  and at the end asks *Take the ingredients off your stock?*.
+  and at the end asks *Take the ingredients off your stock?*. A yes takes the
+  whole amount of each linked ingredient, from as many packs as it needs, in the
+  order **Take from stock** suggests. Where an ingredient was not taken in full,
+  one message names each such ingredient and why, such as what was taken and how
+  much is missing; the cooking is recorded either way.
 - **Put leftovers away** puts what nobody ate into stock. It is offered at the
   end of cooking step by step, and later on each entry of **Cooking history**.
   Say which product the dish is (pick one or add it; the recipe remembers it),
@@ -938,7 +942,9 @@ nutrition and cost without changing the recipe.
   ingredients cost: two of four portions carry half. Once leftovers from a
   cook are in stock, that cook can no longer be cancelled.
 - **Cook a batch for stock** (with Production on) turns the recipe into a draft
-  batch that makes a stocked product (chapter 12).
+  batch that makes a stocked product (chapter 12). An ingredient that names no
+  product is listed before the batch is planned, so you can link it then
+  (chapter 12.1, *Missing ingredients*).
 - **Add to meal plan** puts the recipe on a day of a plan.
 
 Further down: **Nutrition** per serving, **Estimated cost** from what the linked
@@ -2071,6 +2077,14 @@ much one batch yields. The first recipe of a product is marked **Main**.
   your selling price (*Margin*), as set in **Settings**.
 - **History** — the batches made from it.
 
+**Missing ingredients.** A production recipe made from a kitchen recipe cannot
+hold an ingredient that names no product, such as *walnuts* typed by name. It
+keeps each one under **Missing ingredients**, with its amount. Until answered,
+it is neither taken from stock nor costed, the recipe's **Label** tab counts it
+as unchecked for allergens, and no ingredient list is printed. **Link to a
+product** adds it as an ingredient of the product you pick; the trash button
+removes it.
+
 **Labour from the process steps.** Give each process step the minutes it takes, and set
 the **Hourly rate for own work** in the Production settings. The recipe's labour is
 then its steps' minutes at that rate, shown as its own line beside the fixed
@@ -2260,7 +2274,8 @@ The **Label** tab of a recipe computes the made product's label from it:
   dough in a cake) is followed by its own ingredients in brackets. An
   ingredient written in pieces needs the card's weight of one piece to be
   placed; until then it is named and listed last. Ingredients nobody has
-  checked for allergens are named too.
+  checked for allergens are named too, and so is a **missing ingredient**
+  (12.1), here or in a recipe inside this one, which the list does not hold.
 - **Contains** and **May contain** — every allergen of every level, with the
   ingredients that bring it; one ticked on the made product itself is kept.
 - **Nutrition per 100 g** — energy, fat, saturates, carbohydrate, sugars,

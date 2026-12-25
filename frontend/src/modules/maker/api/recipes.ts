@@ -86,6 +86,27 @@ export const recipeApi = {
     return response.data;
   },
 
+  linkMissingIngredient: async (
+    recipeId: string,
+    missingId: string,
+    data: BomLineCreate,
+  ): Promise<BomLine> => {
+    const response = await api.post<BomLine>(
+      `/maker/recipes/${recipeId}/missing-ingredients/${missingId}/link`,
+      data,
+    );
+    return response.data;
+  },
+
+  removeMissingIngredient: async (
+    recipeId: string,
+    missingId: string,
+  ): Promise<void> => {
+    await api.delete(
+      `/maker/recipes/${recipeId}/missing-ingredients/${missingId}`,
+    );
+  },
+
   deleteBomLine: async (recipeId: string, lineId: string): Promise<void> => {
     await api.delete(`/maker/recipes/${recipeId}/bom-lines/${lineId}`);
   },

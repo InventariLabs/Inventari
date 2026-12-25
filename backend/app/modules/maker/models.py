@@ -133,6 +133,12 @@ class MakerRecipe(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+    #: The kitchen recipe's ingredients that name no product, so there is no
+    #: line for them (``missing_ingredients``). Replace the list, never edit it
+    #: in place.
+    missing_ingredients: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

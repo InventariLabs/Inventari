@@ -95,7 +95,8 @@ class LabelIngredient(BaseModel):
 class LabelUnchecked(BaseModel):
     """An ingredient nobody has checked for allergens, and what its name suggests."""
 
-    template_id: UUID
+    #: Null for an ingredient the recipe names but has no line for.
+    template_id: UUID | None
     name: str
     suggested_allergens: list[AllergenKey]
 

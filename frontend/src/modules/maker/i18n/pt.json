@@ -388,6 +388,13 @@
     "unitMustBeConvertible": "Com {{unit}} só combinam as unidades oferecidas."
   },
   "composition": {
+    "missing": {
+      "title": "Ingredientes em falta",
+      "explanation": "Não estão vinculados a nenhum produto, por isso não saem do estoque nem entram no custo, e no rótulo os seus alérgenos contam como não conferidos. Vincule cada um a um produto ou remova-o.",
+      "link": "Vincular a um produto",
+      "linkTitle": "Vincular “{{name}}” a um produto",
+      "submit": "Vincular"
+    },
     "ingredientsTitle": "Ingredientes",
     "perBatchHint": "As quantidades são por lote.",
     "perBatchShort": "por lote",
@@ -872,6 +879,7 @@
       "saveFailed": "Não foi possível salvar a etiqueta"
     },
     "tab": {
+      "leftOut": "Faltam na lista de ingredientes: {{names}}. Ela só é impressa depois que cada um for vinculado a um produto ou removido.",
       "ingredients": "Ingredientes, do mais pesado ao mais leve",
       "noIngredients": "Esta fórmula ainda não tem ingredientes.",
       "noAllergens": "Nenhuma ficha de ingrediente indica um alérgeno.",

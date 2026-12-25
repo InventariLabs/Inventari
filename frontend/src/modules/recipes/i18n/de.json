@@ -626,8 +626,10 @@
     "deduct_taking": "Zutaten werden vom Regal genommen…",
     "deduct_done_one": "{{count}} Zutat genommen",
     "deduct_done_other": "{{count}} Zutaten genommen",
-    "deduct_not_taken_heading": "Nicht genommen:",
-    "deduct_reason_missing": "nichts im Regal",
+    "deduct_not_taken_heading": "Nicht vollständig abgebucht:",
+    "deduct_reason_missing": "nichts im Regal, es fehlen {{missing}}",
+    "deduct_reason_short": "{{taken}} abgebucht, es fehlen {{missing}}",
+    "deduct_row_part": "{{taken}} abgebucht; {{reason}}",
     "deduct_reason_unit_mismatch": "Einheiten passen nicht (das Rezept verlangt {{required}} bei {{available}} im Regal)",
     "deduct_reason_not_in_recipe": "dieser Artikel gehört nicht zu diesem Rezept",
     "deduct_reason_already_picked": "schon genommen",
@@ -861,6 +863,7 @@
     "delete_for": "Sammlung {{name}} löschen"
   },
   "cookForStock": {
+    "missingIntro": "Das Produktionsrezept konnte nicht alles übernehmen. Verknüpfen Sie das Fehlende jetzt oder später im Rezept.",
     "button": "Für den Vorrat kochen",
     "title": "Für den Vorrat kochen",
     "subtitle": "„{{name}}“ auf Vorrat kochen: Produkt wählen, wie viel eine Charge ergibt und wohin sie kommt.",

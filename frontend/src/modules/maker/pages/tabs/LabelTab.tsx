@@ -48,6 +48,8 @@ function Doubts({ label }: { label: RecipeLabel }) {
   const { t } = useTranslation("maker");
   const name = useAllergenName();
   if (label.unchecked.length === 0 && label.unweighed.length === 0) return null;
+  // With no product behind them they are not in the list at all.
+  const leftOut = label.unchecked.filter((each) => each.template_id === null);
   return (
     <div
       className="text-sm text-on-warning bg-amber-100 rounded-lg px-3 py-2 space-y-1"
@@ -66,6 +68,13 @@ function Doubts({ label }: { label: RecipeLabel }) {
                 : each.name,
             )
             .join("; ")}
+        </p>
+      )}
+      {leftOut.length > 0 && (
+        <p data-testid="maker-label-left-out">
+          {t("labelling.tab.leftOut", {
+            names: leftOut.map((each) => each.name).join(", "),
+          })}
         </p>
       )}
       {label.unweighed.length > 0 && (

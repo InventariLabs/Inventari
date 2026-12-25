@@ -135,6 +135,21 @@ describe("LabelTab", () => {
     ).toBeInTheDocument();
   });
 
+  it("says an ingredient with no product is missing from the list", async () => {
+    serve({
+      ...label,
+      unchecked: [
+        ...label.unchecked,
+        { template_id: null, name: "Walnuts", suggested_allergens: ["nuts"] },
+      ],
+    });
+    render(<LabelTab recipe={recipe} />);
+
+    expect(await screen.findByTestId("maker-label-left-out")).toHaveTextContent(
+      "Missing from this list: Walnuts.",
+    );
+  });
+
   it("names what it could not settle: unchecked and unweighed ingredients", async () => {
     serve(label);
     render(<LabelTab recipe={recipe} />);

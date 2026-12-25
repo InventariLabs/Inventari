@@ -3,6 +3,7 @@ import type { WithServerDefaults } from "@/types/request";
 import type { ProductOption } from "@/modules/maker/api/products";
 
 export type BomLine = components["schemas"]["BoMLineRead"];
+export type MissingIngredient = components["schemas"]["MissingIngredient"];
 
 export type BomMoveRequest = components["schemas"]["BomMoveRequest"];
 

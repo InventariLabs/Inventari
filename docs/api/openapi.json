@@ -18228,6 +18228,135 @@
         }
       }
     },
+    "/api/v1/maker/recipes/{recipe_id}/missing-ingredients/{missing_id}": {
+      "delete": {
+        "tags": [
+          "Production",
+          "maker"
+        ],
+        "summary": "Remove Missing Ingredient",
+        "description": "Say the recipe does without a missing ingredient.",
+        "operationId": "remove_missing_ingredient_api_v1_maker_recipes__recipe_id__missing_ingredients__missing_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recipe Id"
+            }
+          },
+          {
+            "name": "missing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Missing Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/maker/recipes/{recipe_id}/missing-ingredients/{missing_id}/link": {
+      "post": {
+        "tags": [
+          "Production",
+          "maker"
+        ],
+        "summary": "Link Missing Ingredient",
+        "description": "Link a missing ingredient to a product, which makes it a line.",
+        "operationId": "link_missing_ingredient_api_v1_maker_recipes__recipe_id__missing_ingredients__missing_id__link_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Recipe Id"
+            }
+          },
+          {
+            "name": "missing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Missing Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoMLineCreateForRecipe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoMLineRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/maker/recipes/{recipe_id}/shortages/purchase-order": {
       "post": {
         "tags": [
@@ -75928,8 +76057,15 @@
       "LabelUnchecked": {
         "properties": {
           "template_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Template Id"
           },
           "name": {
@@ -79030,6 +79166,54 @@
           "message"
         ],
         "title": "MessageResponse"
+      },
+      "MissingIngredient": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "quantity"
+        ],
+        "title": "MissingIngredient",
+        "description": "An ingredient the recipe names but has no line for: it names no product."
       },
       "ModelOption": {
         "properties": {
@@ -99876,6 +100060,13 @@
             "type": "array",
             "title": "Loss Leaves Out"
           },
+          "missing_ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/MissingIngredient"
+            },
+            "type": "array",
+            "title": "Missing Ingredients"
+          },
           "cost_lines": {
             "items": {
               "$ref": "#/components/schemas/RecipeCostLineRead"
@@ -101924,6 +102115,13 @@
             },
             "type": "array",
             "title": "Loss Leaves Out"
+          },
+          "missing_ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/MissingIngredient"
+            },
+            "type": "array",
+            "title": "Missing Ingredients"
           },
           "cost_lines": {
             "items": {
