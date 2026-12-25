@@ -276,7 +276,7 @@ function PhoneCheckboxes({
       )}
       {onToggleSelect && (
         // The label is the 44 px target; the box inside stays 16 px.
-        <label className="-m-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto">
+        <label className="-m-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto touch:-m-3">
           <input
             type="checkbox"
             checked={!!selected}
@@ -310,6 +310,7 @@ function RowMark({
       {item.kind === "custom" && (
         <Checkbox
           shape="round"
+          touchTarget
           checked={item.state === "done"}
           onChange={(e) => onToggleDone(item, e.target.checked)}
           aria-label={t("todo.markDone", { task: sentence })}
@@ -317,6 +318,7 @@ function RowMark({
       )}
       {onToggleSelect && (
         <Checkbox
+          touchTarget
           checked={!!selected}
           onChange={() => onToggleSelect(item.source_id)}
           aria-label={t("bulk.selectAriaLabel", {

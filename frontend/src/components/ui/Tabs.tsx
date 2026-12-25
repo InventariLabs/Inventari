@@ -117,11 +117,11 @@ const TabsList = React.forwardRef<
         //
         // Nothing about a `size="sm"` bar moves: 28px of tab plus 12px of
         // padding is the 40px it always was.
-        // On a phone the strip is the height of its 44px tabs, matching the
-        // buttons beside it; the vertical inset returns from `md:` where the
-        // tabs are compact. With no inset there, the tabs draw their active and
-        // focus rings inset below `md:` so the scrollport has nothing to clip.
-        "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 px-1.5 py-0 md:py-1.5 text-on-secondary",
+        // On a phone and under a finger the strip is the height of its 44px
+        // tabs, matching the buttons beside it; the vertical inset belongs to
+        // the compact tabs of a mouse. With no inset the tabs draw their active
+        // and focus rings inside, so the scrollport has nothing to clip.
+        "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 px-1.5 py-0 md:py-1.5 touch:py-0 text-on-secondary",
         // `safe center` is `center` until the row overflows and `start` after —
         // a plain `justify-center` in a scroll container puts the first tab at
         // negative scroll offset, where no gesture can reach it. Wrapped rows
@@ -151,7 +151,7 @@ const TabsList = React.forwardRef<
               SCROLL_TRACK,
               // Room for the rings a tab draws outside its box from `md:` up,
               // taken back so the bar keeps its size.
-              "scroll-px-14 md:-m-1.5 md:p-1.5",
+              "scroll-px-14 md:-m-1.5 md:p-1.5 touch:m-0 touch:p-0",
               // The track fills a bar its caller made wider than the tabs, so
               // triggers that ask to share that width still can.
               "flex min-w-0 flex-auto items-center [justify-content:safe_center]",
@@ -200,17 +200,17 @@ const TabsTrigger = React.forwardRef<
         // the ramp with after that.
         "data-[state=active]:bg-surface-card data-[state=active]:text-on data-[state=active]:font-semibold data-[state=active]:shadow-sm",
         "data-[state=inactive]:text-on-secondary data-[state=inactive]:hover:text-on data-[state=inactive]:hover:bg-surface-card/50",
-        // 44px touch target on a phone, both axes — a short label like "All"
-        // clears the height but not the width. The compact tab returns above `md:`.
+        // 44px touch target, both axes — a short label like "All" clears the
+        // height but not the width. The compact tab above `md:` is for a mouse.
         "h-11 min-w-11 md:h-auto md:min-w-0",
         size === "sm"
           ? "px-3 md:py-1.5 text-xs gap-1 rounded-lg data-[state=active]:ring-1 data-[state=active]:ring-border/60"
           : "px-3 sm:px-6 md:py-2.5 text-xs sm:text-sm data-[state=active]:ring-1 data-[state=active]:ring-gray-200 dark:data-[state=active]:ring-border",
         "flex-none",
-        // Below `md:` the strip has no vertical padding, so the tab fills the
-        // scrollport from edge to edge; an outer ring would be clipped at the
-        // top and bottom. Inset rings stay inside the tab's own box.
-        "max-md:ring-inset",
+        // Where the tabs are 44px the strip has no vertical padding, so the tab
+        // fills the scrollport from edge to edge; an outer ring would be clipped
+        // at the top and bottom. Inset rings stay inside the tab's own box.
+        "max-md:ring-inset touch:ring-inset",
         className,
       )}
       {...props}

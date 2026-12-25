@@ -12,7 +12,9 @@ export interface CheckboxProps extends Omit<
    * A bare checkbox is 16×16; on a phone that is below the 44px floor. This
    * wraps it in a label that is 44×44 below `md:` — the whole square toggles
    * it — and drops back to the box itself above, so the desktop layout and
-   * its row heights do not move. Ignored when `label` already wraps it.
+   * its row heights do not move. Under a finger the square stays there too,
+   * laid over the padding around the box, and the rows still do not move.
+   * Ignored when `label` already wraps it.
    */
   touchTarget?: boolean;
   /**
@@ -86,7 +88,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         <label
           htmlFor={id}
           className={cn(
-            "flex min-h-11 items-center gap-2 cursor-pointer select-none md:min-h-0",
+            "flex min-h-11 min-w-11 items-center gap-2 cursor-pointer select-none md:min-h-0 md:min-w-0",
             props.disabled && "cursor-not-allowed opacity-50",
           )}
         >
@@ -105,7 +107,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         <label
           htmlFor={inputId}
           className={cn(
-            "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center md:min-h-0 md:min-w-0",
+            "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center md:min-h-0 md:min-w-0 md:touch:relative md:touch:-m-3.5",
             props.disabled && "cursor-not-allowed",
           )}
         >

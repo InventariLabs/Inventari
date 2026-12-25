@@ -129,8 +129,7 @@ export function SearchField({
           <button
             type="button"
             onClick={() => search.onChange("")}
-            // A bare 15px icon before: the target grows to 44px on a phone
-            // without the icon growing with it.
+            // The target is 44px for a finger; the icon keeps its size.
             className="flex h-11 w-11 md:h-auto md:w-auto items-center justify-center text-on-muted hover:text-on transition-colors"
             aria-label={t("common:actions.clearSearch")}
           >
@@ -193,7 +192,7 @@ function ViewToggle({ toggle }: { toggle: ListControlBarViewToggleProps }) {
   return (
     // No border: the inset background already separates the pair from the bar,
     // and every border here competes with the list below it.
-    <div className="flex bg-surface-inset rounded-xl p-1">
+    <div className="flex bg-surface-inset rounded-xl p-1 md:touch:p-0">
       {modes.map(({ mode, Icon, label }) => (
         <button
           key={mode}
@@ -201,7 +200,7 @@ function ViewToggle({ toggle }: { toggle: ListControlBarViewToggleProps }) {
           onClick={() => toggle.onChange(mode)}
           aria-label={label}
           className={cn(
-            // 44x44 below `md`: the pair sits in a thumb's reach on a phone.
+            // 44x44 for a finger: the pair sits in a thumb's reach.
             "inline-flex items-center justify-center p-1.5 rounded-lg transition-colors min-h-11 min-w-11 md:min-h-0 md:min-w-0",
             toggle.mode === mode
               ? "bg-surface-card shadow-sm text-on"
@@ -322,9 +321,9 @@ export function FilterChip({
       aria-pressed={filter.active}
       onClick={filter.onToggle}
       className={cn(
-        // Touch targets: 44 px below `md:`, desktop keeps the compact chip.
-        // Measured at 26 px before. `shrink-0` keeps a long label from being
-        // squashed under its own text when the row runs out of width.
+        // 44 px for a finger, a compact chip for a mouse. `shrink-0` keeps a
+        // long label from being squashed under its own text when the row runs
+        // out of width.
         "inline-flex shrink-0 items-center justify-center h-11 min-w-11 md:h-7 md:min-w-0 px-3 text-xs",
         "rounded-full transition-colors whitespace-nowrap",
         // No outline on the chips: a filter bar of six outlined pills above an

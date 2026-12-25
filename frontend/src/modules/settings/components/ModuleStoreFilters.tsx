@@ -74,7 +74,7 @@ export function ModuleStoreFilters<T extends string>({
                   aria-pressed={value === filter.id}
                   onClick={() => onChange(filter.id)}
                   className={cn(
-                    "w-full justify-start rounded-lg px-3 py-2 text-sm font-medium",
+                    "w-full justify-start rounded-lg px-3 py-2 text-sm font-medium touch:min-h-11",
                     value === filter.id ? CHOSEN : UNCHOSEN,
                   )}
                 >

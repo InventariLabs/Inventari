@@ -227,5 +227,10 @@ export default {
     plugin(({ addVariant }) =>
       addVariant("hoverable", "@media (hover: hover) and (pointer: fine)"),
     ),
+    // What a 44px control needs around it on a touch screen of any width. The
+    // `:root` outranks a `md:` step on the same element.
+    plugin(({ addVariant }) =>
+      addVariant("touch", "@media (pointer: coarse) { :root & }"),
+    ),
   ],
 };

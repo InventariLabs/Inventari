@@ -81,7 +81,7 @@ function SettingsSidebarItem({ item }: { item: SidebarItem }) {
       aria-current={isCurrent(item, true, location) ? "page" : "false"}
       className={({ isActive }) =>
         cn(
-          "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors w-full",
+          "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors w-full touch:min-h-11",
           // Brand tint carries the active state; the label stays neutral so it
           // survives both themes and every product profile's palette.
           isCurrent(item, isActive, location)

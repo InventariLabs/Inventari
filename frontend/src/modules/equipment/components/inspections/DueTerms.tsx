@@ -51,6 +51,7 @@ function TermTable({
               {canWrite && (
                 <Th className="w-10">
                   <Checkbox
+                    touchTarget
                     checked={all}
                     onChange={onToggleAll}
                     aria-label={t("actions.select_all")}
@@ -78,6 +79,7 @@ function TermTable({
                 {canWrite && (
                   <td className="px-4 py-2">
                     <Checkbox
+                      touchTarget
                       checked={selected.has(termKey(term))}
                       onChange={() => onToggle(termKey(term))}
                       aria-label={t("list.select_item", {

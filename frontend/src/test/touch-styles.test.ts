@@ -20,7 +20,7 @@ beforeAll(async () => {
       ...loadConfig(resolve(process.cwd(), "tailwind.config.js")),
       content: [
         {
-          raw: '<p class="hover:underline group-hover:opacity-100 hoverable:md:opacity-0">',
+          raw: '<p class="hover:underline group-hover:opacity-100 hoverable:md:opacity-0 touch:py-0">',
         },
       ],
     }),
@@ -86,6 +86,26 @@ describe("styles on a touch screen", () => {
     const [rule] = rules((r) => r.selector.includes(".hoverable\\:md"));
 
     expect(mediaOf(rule)).toContain(HOVER);
+  });
+
+  it("keeps a 44px control at 44px under a finger, whatever the width", () => {
+    const floors = rules((r) => r.selector.includes('[class~="h-11"]'));
+
+    expect(floors.map(mediaOf)).toEqual([
+      ["(pointer: coarse)"],
+      ["(pointer: coarse)"],
+    ]);
+    expect(floors[0].toString()).toContain("min-height: 2.75rem");
+    expect(floors[1].toString()).toContain("min-width: 2.75rem");
+    // `:root` in front outranks the `md:` step for a mouse.
+    for (const floor of floors) expect(floor.selector).toMatch(/^:root\s/);
+  });
+
+  it("adjusts the room around such a control for a finger alone", () => {
+    const [rule] = rules((r) => r.selector.includes(".touch\\:py-0"));
+
+    expect(mediaOf(rule)).toEqual(["(pointer: coarse)"]);
+    expect(rule.selector).toMatch(/^:root /);
   });
 
   it("leaves zooming the page to the reader", () => {

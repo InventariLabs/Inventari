@@ -560,6 +560,27 @@ textarea,
   font-size-adjust: inherit;
 }
 
+/* `h-11` and `min-h-11` name the 44px a finger needs, and a `sm:` or `md:` step
+   after them is the size for a mouse. A tablet and a phone held sideways are as
+   wide as a desktop window, so the pointer decides: under a finger the named
+   size stays the floor. A floor, not a size, so what the step lets grow with
+   its content still grows. */
+@media (pointer: coarse) {
+  :root :is([class~="h-11"], [class~="min-h-11"]) {
+    min-height: 2.75rem;
+  }
+
+  :root
+    :is(
+      [class~="w-11"],
+      [class~="min-w-11"],
+      button[class~="h-11"],
+      button[class~="min-h-11"]
+    ) {
+    min-width: 2.75rem;
+  }
+}
+
 /* An iPhone or iPad zooms the page when a field under 16px takes the focus,
    and does not zoom back. Every field gets the size here, whatever `text-*`
    class it or its caller carries, and so does the button of a list or a date,

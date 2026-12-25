@@ -972,7 +972,7 @@ function GroupTableBody({
             type="button"
             data-testid={`register-group-${group.key}`}
             onClick={toggleOpen}
-            className="flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-center gap-3 rounded touch:-my-2 touch:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-expanded={open}
           >
             {open ? (

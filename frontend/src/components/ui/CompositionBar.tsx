@@ -244,7 +244,7 @@ export function CompositionRow({
         {href ? (
           <Link
             to={href}
-            className="row-name block text-sm font-semibold text-on hover:underline py-3 md:py-1"
+            className="row-name block text-sm font-semibold text-on hover:underline py-3 md:py-1 touch:py-3"
           >
             {name}
           </Link>

@@ -83,6 +83,13 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- On a tablet and on a phone held sideways, buttons, fields, tabs, filters, the
+  module's navigation and the boxes to tick are at least 44 px to press, as on
+  a phone held upright. They used to shrink to the size made for a mouse as
+  soon as the screen was wide enough. The layout stays that of the wider
+  screen, the two bars at the top are no taller, and with a mouse nothing
+  changes. For a module: `h-11 md:h-10` gives this without anything else, and
+  the `touch:` variant sets what such a control needs around it under a finger.
 - From a tablet up, the warehouse list **To do** lines up. Its rows stand in one
   frame with thin lines between them, everyone's name starts at the same place,
   and the step buttons share one width and are outlined. The person is chosen

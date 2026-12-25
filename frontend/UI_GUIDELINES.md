@@ -376,6 +376,7 @@ box never takes focus itself).
 // Sizes: sm (h-11, md:h-8), md (h-11, md:h-10, default), lg (h-12),
 //        icon (h-11 w-11, md:h-10 w-10), iconSm (h-8 w-8), inline (intrinsic),
 //        row (full width, height from content), content / contentSm (height from content)
+//        `md:` is a mouse's density: a finger gets h-11 at every width (below)
 <Button size="sm">Small</Button>
 
 // Loading state
@@ -400,6 +401,22 @@ may mark the chosen one.
 `button-size-override`, says why). `iconSm` is for a compact control in a row or an action bar;
 `inline` for an icon inside content — a colour swatch, a star on a tile — sits below the 44px touch
 floor deliberately, so use it only next to a larger target or on a surface clickable as a whole.
+
+**The pointer decides the size of a control, the width decides the layout.** A tablet, and a phone
+held sideways, are as wide as a desktop window and are pressed with a finger.
+
+- Write the press size first and the mouse's density after it: `h-11 md:h-10`,
+  `min-h-11 md:min-h-0`. The `md:` step applies where the main pointer is a mouse. Under a finger
+  (`pointer: coarse`) `index.css` keeps every `h-11` and `min-h-11` at 44px or more at any width, a
+  button in both directions, and `w-11` and `min-w-11` likewise. A laptop with a touch screen and a
+  touchpad counts as a mouse.
+- A control written with a small size alone (`h-8`, `py-1.5`) stays small under a finger. Name
+  `min-h-11` on it, or `touch:min-h-11` where its size on a phone is not to change.
+- `touch:` is for what a grown control needs around it: a strip that gives up its inset
+  (`touch:py-0`), or a negative margin that lets the press area grow over empty space while the row
+  keeps its height (`touch:-my-2 touch:min-h-11`). The margin never reaches the next control's area.
+- Columns, tables and navigation follow the width as before; never use `touch:` to switch a layout.
+- Smaller on purpose: `iconSm` and `inline` as above, and a link inside a sentence or a table cell.
 
 ### 2.3 Card compound components
 
@@ -708,7 +725,7 @@ Controls that do the same job must **look** like they do the same job. Every for
 
 | Property        | Value                                                                                        |
 | --------------- | -------------------------------------------------------------------------------------------- |
-| Height          | `h-11 md:h-10` (44px touch target, 40px desktop density); `Textarea` is `min-h-24 resize-y`  |
+| Height          | `h-11 md:h-10` (44px for a finger, 40px for a mouse); `Textarea` is `min-h-24 resize-y`      |
 | Radius          | `rounded-lg` (8px)                                                                           |
 | Border          | `border border-border` (1px, in every context)                                               |
 | Horizontal pad  | `px-3`; a `<select>` takes `pr-10` for its indicator                                         |
@@ -983,7 +1000,7 @@ Every new page outside `ModuleShell` MUST use `<PageContainer>` (wraps `max-w-sc
 
 > **Module pages** (inside `ModuleShell`) are an exception: they must NOT wrap in `<PageContainer>` because the shell already provides sizing and padding. Return `<div className="space-y-6">` directly.
 
-> **Shell height tokens**: AppShell top bar = `var(--app-bar-height)` (56px plus the status bar's inset, `top-0`); whatever stands under it takes its offset from that variable, never from `3.5rem`. ModuleShell nav bar = `h-11` (44px, `sticky`, below the top bar and any app notice: `top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))]`). The mobile bottom nav (`MobileModuleNav`, rendered by AppShell) is `fixed bottom-0` at `--mobile-nav-height` (3.25rem, 52px). A screen with a step that is due shows its action bar there instead (§11.4), and the bar sets the same variable to its own height. AppShell pads `<main>` by that height and the safe-area inset on phones, so a page adds no bottom padding for either. The page reaches the screen's edges (`viewport-fit=cover`): `body` pads the top and side insets for what is in the flow, and anything `fixed` to an edge of the screen pads that edge's `env(safe-area-inset-*)` itself (`Sheet` and `ModalShell` already do).
+> **Shell height tokens**: AppShell top bar = `var(--app-bar-height)` (56px plus the status bar's inset, `top-0`); whatever stands under it takes its offset from that variable, never from `3.5rem`. ModuleShell nav bar = `h-11` (44px, `sticky`, its links as tall as the bar under a finger, below the top bar and any app notice: `top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))]`). The mobile bottom nav (`MobileModuleNav`, rendered by AppShell) is `fixed bottom-0` at `--mobile-nav-height` (3.25rem, 52px). A screen with a step that is due shows its action bar there instead (§11.4), and the bar sets the same variable to its own height. AppShell pads `<main>` by that height and the safe-area inset on phones, so a page adds no bottom padding for either. The page reaches the screen's edges (`viewport-fit=cover`): `body` pads the top and side insets for what is in the flow, and anything `fixed` to an edge of the screen pads that edge's `env(safe-area-inset-*)` itself (`Sheet` and `ModalShell` already do).
 
 The widths are the two tiers of §3.2a — `<PageContainer>` (1536px) and `<PageContainer wide>`
 (1920px) — and `PageContainer` sets them; a page root never writes `max-w-*` itself.
@@ -1974,7 +1991,7 @@ the other: the product name and its context (location, lot, planned shelf) on
 the left, the quantity, the status Badge and the icon actions on the right, all
 in one flex row.
 
-Action icons in both rows are `size="icon"` (44px below `md`) and carry an
+Action icons in both rows are `size="icon"` (44px for a finger, §2.2) and carry an
 `aria-label` and the same `title`: two of them sit side by side, and neither has
 a visible label, so their position must not be the only thing that says what
 they do.

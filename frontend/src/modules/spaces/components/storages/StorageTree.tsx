@@ -501,7 +501,7 @@ const TreeRow = memo(function TreeRow({
                   onSelect: () => onArchive(node),
                 },
               ]}
-              triggerClassName="h-6 w-6"
+              triggerClassName="h-6 w-6 touch:min-h-11 touch:min-w-11"
             />
           </span>
         )}

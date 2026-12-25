@@ -179,7 +179,7 @@ function QuickActionsGroup({
           key={path}
           value={value}
           onSelect={() => onSelect(path)}
-          className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 transition-colors"
+          className="flex items-center gap-3 px-3 py-2 touch:min-h-11 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 transition-colors"
         >
           <Icon size={15} className="text-on-muted shrink-0" />
           <span>{label}</span>
@@ -394,7 +394,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                       "commandPalette.placeholder",
                       "Search or jump to...",
                     )}
-                    className="flex-1 bg-transparent text-sm text-on placeholder:text-on-muted outline-none"
+                    className="flex-1 touch:-my-3 touch:min-h-11 bg-transparent text-sm text-on placeholder:text-on-muted outline-none"
                     aria-label={t(
                       "commandPalette.placeholder",
                       "Search or jump to...",
@@ -443,7 +443,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                           key={result.id}
                           value={`search-${result.id}-${result.title}`}
                           onSelect={() => handleSelect(result.path)}
-                          className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 data-[selected=true]:bg-primary-50 data-[selected=true]:text-primary-700 transition-colors"
+                          className="flex items-center gap-3 px-3 py-2 touch:min-h-11 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 data-[selected=true]:bg-primary-50 data-[selected=true]:text-primary-700 transition-colors"
                         >
                           <Search
                             size={15}
@@ -493,7 +493,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                             key={mod.name}
                             value={`module-${mod.name}-${tDyn(cfg.displayName)}`}
                             onSelect={() => handleSelect(dest)}
-                            className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 data-[selected=true]:bg-primary-50 data-[selected=true]:text-primary-700 transition-colors"
+                            className="flex items-center gap-3 px-3 py-2 touch:min-h-11 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 data-[selected=true]:bg-primary-50 data-[selected=true]:text-primary-700 transition-colors"
                           >
                             <div
                               className={`w-7 h-7 rounded-lg flex items-center justify-center ${cfg.color ?? "bg-surface-raised"}`}
@@ -524,7 +524,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                           key={item.id}
                           value={`recent-${item.id}-${item.title}`}
                           onSelect={() => handleSelect(item.path)}
-                          className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 transition-colors"
+                          className="flex items-center gap-3 px-3 py-2 touch:min-h-11 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 transition-colors"
                         >
                           <Clock size={15} className="text-on-muted shrink-0" />
                           <span className="flex-1 min-w-0">

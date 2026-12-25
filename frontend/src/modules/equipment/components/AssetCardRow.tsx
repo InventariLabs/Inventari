@@ -51,7 +51,7 @@ export const AssetCardRow = memo(function AssetCardRow({
              on the row's tick and not beside it. */
           <label
             htmlFor={`asset-select-${item.id}`}
-            className="relative z-10 -m-3 flex h-11 w-11 flex-shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto sm:pt-0.5"
+            className="relative z-10 -m-3 flex h-11 w-11 flex-shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto sm:pt-0.5 touch:-m-3 touch:pt-0"
           >
             <span className="sr-only">
               {t("list.select_item", { name: item.name })}
