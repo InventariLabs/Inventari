@@ -1,10 +1,18 @@
+import type { ReactNode } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatMoney, formatUnitPrice } from "@/utils/formatters";
-import { roundHalfUp } from "@/module-sdk";
+import {
+  FieldRow,
+  LineRow,
+  RecordFrame,
+  roundHalfUp,
+  useRecordOnPhone,
+} from "@/module-sdk";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { readableQty } from "@/modules/maker/lib/readableQty";
 import { effectsOf } from "@/modules/maker/lib/lineEffects";
@@ -216,6 +224,70 @@ function EstimateNote({
   );
 }
 
+/** What the section says above and instead of its lines. */
+function sectionWords(
+  t: TFunction<"maker">,
+  state: {
+    isPlanned: boolean;
+    returned: boolean;
+    stated: boolean;
+    shortCount: number;
+    hasRows: boolean;
+  },
+) {
+  const { isPlanned, returned, stated, shortCount, hasRows } = state;
+  let title = t("detail.ingredients");
+  if (isPlanned) title = t("detail.plannedIngredients");
+  else if (returned) title = t("detail.ingredientsReturned");
+  let plannedHint: string | null = null;
+  if (isPlanned && hasRows) {
+    plannedHint =
+      shortCount > 0
+        ? t("detail.plannedShortageHint", { count: shortCount })
+        : t(
+            stated
+              ? "fromIngredients.plannedHint"
+              : "detail.plannedIngredientsHint",
+          );
+  }
+  return {
+    title,
+    emptyTitle: isPlanned
+      ? t("detail.emptyLinesPlanned")
+      : t("detail.emptyLines"),
+    plannedHint,
+  };
+}
+
+/** The lines on a phone: rows of one frame, the rest of a line behind a tap. */
+function PhoneLines({
+  title,
+  hint,
+  empty,
+  otherCost,
+  children,
+}: {
+  title: string;
+  hint: string | null;
+  empty: string | null;
+  otherCost: string | null;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <RecordFrame title={title}>
+      {hint && <p className="py-2 text-xs text-on-muted">{hint}</p>}
+      {empty && <p className="py-3 text-sm text-on-muted">{empty}</p>}
+      {children}
+      {otherCost !== null && (
+        <div data-testid="maker-other-costs-row">
+          <LineRow name={t("detail.line.otherCosts")} amount={otherCost} />
+        </div>
+      )}
+    </RecordFrame>
+  );
+}
+
 /** Ingredients a production order consumed — or, before it runs, will consume. */
 export function ProductionIngredientsTable({
   lines,
@@ -237,6 +309,7 @@ export function ProductionIngredientsTable({
     return source;
   };
   const currency = useOrganizationCurrency();
+  const isPhone = useRecordOnPhone();
 
   const rows: Row[] = isPlanned
     ? (planned ?? []).map(fromEntry)
@@ -295,37 +368,134 @@ export function ProductionIngredientsTable({
           // the unit, which would leave a lone "g" on a line.
         }).replace("/ ", "/\u00a0")
       : amount;
-  // The column header's words, under each figure, for the phone's card.
+  // The column header's words, under each figure, for the narrow grid.
   const phoneLabel =
     "sm:hidden text-[10px] uppercase tracking-widest text-on-muted font-medium";
+  const { title, emptyTitle, plannedHint } = sectionWords(t, {
+    isPlanned,
+    returned,
+    stated,
+    shortCount,
+    hasRows: rows.length > 0,
+  });
+  // The shortage is the ingredient's: stated once, on the row where the draw
+  // runs out, when the run takes it on several.
+  const shortOf = (row: Row, index: number) =>
+    isPlanned && !rows.slice(index + 1).some((r) => r.id === row.id)
+      ? shortages?.get(row.id)
+      : undefined;
+  const nameOf = (row: Row) =>
+    row.name ?? (
+      <span className="font-mono text-xs text-on-muted">{row.id}</span>
+    );
+  const rateOf = (row: Row) =>
+    row.unitCost === null
+      ? "—"
+      : perUnit(formatUnitPrice(row.unitCost, currency, i18n.language), row);
+  const lineCostOf = (row: Row) =>
+    row.lineCost === null
+      ? "—"
+      : formatMoney(row.lineCost, currency, i18n.language);
+  /** Where a row's amount came from, or will, and what it lacks. */
+  const placesOf = (row: Row, short: ShortageEntry | undefined) =>
+    (short || row.shortfall || row.locationId || row.plannedDraws?.length) && (
+      <>
+        {short && (
+          <div
+            className="text-xs text-red-600 font-medium"
+            data-testid="maker-planned-short"
+          >
+            <TriangleAlert size={11} className="inline mr-1 -mt-0.5" />
+            {short.shortage === null
+              ? t("detail.line.unmeasurableShort")
+              : `${t("detail.line.shortLabel")} ${shortBy(short)}`}
+          </div>
+        )}
+        {row.shortfall && (
+          <div
+            className="text-xs text-on-warning"
+            data-testid="maker-line-shortfall"
+          >
+            {t("detail.line.shortfall", {
+              quantity: readable(row.shortfall, row.unit, consumptionRounding),
+            })}
+          </div>
+        )}
+        {/* The location name, with the id kept in the tooltip for anyone who
+            needs to trace the row. */}
+        {row.locationId && (
+          <div className="break-words" title={row.locationId}>
+            ←{" "}
+            {placeName(row.locationId, row.locationName) ??
+              t("detail.line.unknownLocation")}
+          </div>
+        )}
+        {/* The draft's own forecast of that line: which shelves the run will
+            empty, while closing it is still a choice. Same arrow as the closed
+            run's, so the two tables read as one answered question. */}
+        {row.plannedDraws?.map((draw) => (
+          <div
+            key={draw.location_id}
+            className="break-words"
+            title={draw.location_id}
+          >
+            ←{" "}
+            {placeName(draw.location_id, draw.location_name) ??
+              t("detail.line.unknownLocation")}{" "}
+            · {readable(draw.quantity, row.unit)}
+          </div>
+        ))}
+      </>
+    );
+
+  if (isPhone) {
+    return (
+      <PhoneLines
+        title={title}
+        hint={plannedHint}
+        empty={rows.length === 0 ? emptyTitle : null}
+        otherCost={
+          otherCost === null
+            ? null
+            : formatMoney(otherCost, currency, i18n.language)
+        }
+      >
+        {rows.map((row, index) => (
+          <LineRow
+            key={row.key}
+            testId="maker-ingredient-row"
+            name={nameOf(row)}
+            detail={placesOf(row, shortOf(row, index))}
+            amount={readable(row.qty, row.unit, consumptionRounding)}
+            amountDetail={lineCostOf(row)}
+          >
+            <dl className="text-sm">
+              <FieldRow label={t("detail.line.unitCost")}>
+                {rateOf(row)}
+              </FieldRow>
+            </dl>
+            {costSourceLabel(row.costSource) && (
+              <p className="text-xs text-on-muted">
+                {costSourceLabel(row.costSource)}
+              </p>
+            )}
+            <EstimateNote row={row} currency={currency} />
+          </LineRow>
+        ))}
+      </PhoneLines>
+    );
+  }
 
   return (
     <div className="space-y-3">
       <h2 className="text-xs uppercase tracking-widest text-on-muted font-medium px-1">
-        {isPlanned
-          ? t("detail.plannedIngredients")
-          : returned
-            ? t("detail.ingredientsReturned")
-            : t("detail.ingredients")}
+        {title}
       </h2>
-      {isPlanned && rows.length > 0 && (
-        <p className="text-xs text-on-muted px-1">
-          {shortCount > 0
-            ? t("detail.plannedShortageHint", { count: shortCount })
-            : t(
-                stated
-                  ? "fromIngredients.plannedHint"
-                  : "detail.plannedIngredientsHint",
-              )}
-        </p>
+      {plannedHint && (
+        <p className="text-xs text-on-muted px-1">{plannedHint}</p>
       )}
       {rows.length === 0 ? (
-        <EmptyState
-          variant="compact"
-          title={
-            isPlanned ? t("detail.emptyLinesPlanned") : t("detail.emptyLines")
-          }
-        />
+        <EmptyState variant="compact" title={emptyTitle} />
       ) : (
         <Card
           className={isPlanned && shortCount > 0 ? "p-2 border-red-200" : "p-2"}
@@ -343,12 +513,7 @@ export function ProductionIngredientsTable({
               <span className="text-right">{t("detail.line.lineCost")}</span>
             </div>
             {rows.map((row, index) => {
-              // The shortage is the ingredient's: stated once, on the row
-              // where the draw runs out, when the run takes it on several.
-              const short =
-                isPlanned && !rows.slice(index + 1).some((r) => r.id === row.id)
-                  ? shortages?.get(row.id)
-                  : undefined;
+              const places = placesOf(row, shortOf(row, index));
               return (
                 <div
                   key={row.key}
@@ -359,11 +524,7 @@ export function ProductionIngredientsTable({
                   data-testid="maker-ingredient-row"
                 >
                   <div className="col-span-3 sm:col-span-1 min-w-0 break-words font-medium sm:font-normal text-on">
-                    {row.name ?? (
-                      <span className="font-mono text-xs text-on-muted">
-                        {row.id}
-                      </span>
-                    )}
+                    {nameOf(row)}
                   </div>
                   <div className="min-w-0 sm:text-right tabular-nums">
                     <div className={phoneLabel}>{qtyLabel}</div>
@@ -375,88 +536,18 @@ export function ProductionIngredientsTable({
                     <div className={phoneLabel}>
                       {t("detail.line.unitCost")}
                     </div>
-                    <div className="font-medium">
-                      {row.unitCost === null
-                        ? "—"
-                        : perUnit(
-                            formatUnitPrice(
-                              row.unitCost,
-                              currency,
-                              i18n.language,
-                            ),
-                            row,
-                          )}
-                    </div>
+                    <div className="font-medium">{rateOf(row)}</div>
                   </div>
                   <div className="min-w-0 text-right tabular-nums">
                     <div className={phoneLabel}>
                       {t("detail.line.lineCost")}
                     </div>
-                    <div className="font-medium">
-                      {row.lineCost === null
-                        ? "—"
-                        : formatMoney(row.lineCost, currency, i18n.language)}
-                    </div>
+                    <div className="font-medium">{lineCostOf(row)}</div>
                     <EstimateNote row={row} currency={currency} />
                   </div>
-                  {(short ||
-                    row.shortfall ||
-                    row.locationId ||
-                    row.plannedDraws?.length) && (
+                  {places && (
                     <div className="col-span-3 min-w-0 space-y-0.5 text-xs text-on-muted sm:col-span-1 sm:col-start-2 sm:row-start-2 sm:text-right">
-                      {short && (
-                        <div
-                          className="text-xs text-red-600 font-medium"
-                          data-testid="maker-planned-short"
-                        >
-                          <TriangleAlert
-                            size={11}
-                            className="inline mr-1 -mt-0.5"
-                          />
-                          {short.shortage === null
-                            ? t("detail.line.unmeasurableShort")
-                            : `${t("detail.line.shortLabel")} ${shortBy(short)}`}
-                        </div>
-                      )}
-                      {row.shortfall && (
-                        <div
-                          className="text-xs text-on-warning"
-                          data-testid="maker-line-shortfall"
-                        >
-                          {t("detail.line.shortfall", {
-                            quantity: readable(
-                              row.shortfall,
-                              row.unit,
-                              consumptionRounding,
-                            ),
-                          })}
-                        </div>
-                      )}
-                      {/* The location name, with the id kept in the tooltip
-                          for anyone who needs to trace the row. */}
-                      {row.locationId && (
-                        <div className="break-words" title={row.locationId}>
-                          ←{" "}
-                          {placeName(row.locationId, row.locationName) ??
-                            t("detail.line.unknownLocation")}
-                        </div>
-                      )}
-                      {/* The draft's own forecast of that line: which shelves
-                          the run will empty, while closing it is still a
-                          choice. Same arrow as the closed run's, so the two
-                          tables read as one answered question. */}
-                      {row.plannedDraws?.map((draw) => (
-                        <div
-                          key={draw.location_id}
-                          className="break-words"
-                          title={draw.location_id}
-                        >
-                          ←{" "}
-                          {placeName(draw.location_id, draw.location_name) ??
-                            t("detail.line.unknownLocation")}{" "}
-                          · {readable(draw.quantity, row.unit)}
-                        </div>
-                      ))}
+                      {places}
                     </div>
                   )}
                   {costSourceLabel(row.costSource) && (

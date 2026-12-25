@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@/test/utils";
 import { server } from "@/test/mocks/server";
+import { mockPhoneViewport } from "@/test/viewport";
 import { LabelTab } from "@/modules/maker/pages/tabs/LabelTab";
 import type { MakerRecipe, RecipeLabel } from "@/modules/maker/types/maker";
 
@@ -171,6 +172,23 @@ describe("LabelTab", () => {
     expect(
       screen.getByText("Per 100 g of the 900 g one batch yields."),
     ).toBeInTheDocument();
+  });
+
+  it("titles each subject's frame on a phone", async () => {
+    mockPhoneViewport();
+    serve(label);
+    render(<LabelTab recipe={recipe} />);
+
+    const list = await screen.findByTestId("maker-label-list");
+    expect(list.closest("section")).toContainElement(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Ingredients, heaviest first",
+      }),
+    );
+    expect(
+      screen.getByTestId("maker-label-nutrition").closest("section"),
+    ).not.toBeNull();
   });
 
   it("says there is no declaration when no ingredient carries a figure", async () => {

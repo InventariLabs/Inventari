@@ -98,6 +98,7 @@ export { useCanAddEquipment, useCanWrite } from "@/hooks/useCanWrite";
 // out differently at the two sizes. The spaces module may not reach into
 // Core's hooks, so the barrel is the door.
 export { useMediaQuery } from "@/hooks/useMediaQuery";
+export { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 // The first field of a sheet takes the focus, not the header's Close.
 export { useFocusOnMount } from "@/hooks/useFocusOnMount";
 // A single permission key, for a right another module's manifest declares —
@@ -203,6 +204,17 @@ export type { AttentionItem } from "@/components/ui/AttentionCard";
 // The figures at the top of an overview: one ruled strip, label above number.
 export { StatStrip } from "@/components/ui/StatStrip";
 export type { StatItem, StatTone } from "@/components/ui/StatStrip";
+// A record's screen on a phone: frames, name and value rows, line rows.
+export {
+  AddRow,
+  FieldRow,
+  FieldRows,
+  FoldRow,
+  LineRow,
+  LinkRow,
+  RecordFrame,
+} from "@/components/ui/RecordRows";
+export type { RecordField } from "@/components/ui/RecordRows";
 // An attached file's name as the link that opens it, marked when the browser
 // can only download it.
 export { AttachmentLink } from "@/components/ui/AttachmentLink";

@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCanManage } from "@/hooks/useCanWrite";
-import { useFormGuard } from "@/module-sdk";
+import { RecordFrame, useFormGuard, useRecordOnPhone } from "@/module-sdk";
 import { MarkdownEditor } from "@/modules/shared/components/MarkdownEditor";
 import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { StepDurationInput } from "@/modules/maker/components/StepDurationInput";
@@ -59,6 +59,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
   // consumes — writing them belongs to maker:manage. Reading them stays
   // with everybody.
   const canManage = useCanManage("maker");
+  const isPhone = useRecordOnPhone();
   // null = not editing; otherwise the draft step list.
   const [draft, setDraft] = useState<DraftStep[] | null>(null);
   const [newStep, setNewStep] = useState("");
@@ -125,221 +126,231 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
     setNewWait("");
   }
 
+  const actions =
+    canManage &&
+    (draft === null ? (
+      <Button
+        size="sm"
+        variant={isPhone ? "ghost" : "outline"}
+        className={isPhone ? "text-on-primary" : undefined}
+        onClick={() => setDraft(toDraft(steps))}
+        leftIcon={
+          steps.length === 0 ? <Plus size={14} /> : <Pencil size={14} />
+        }
+        data-testid="maker-steps-edit"
+      >
+        {steps.length === 0
+          ? t("detail.processStepsAddFirst")
+          : t("detail.processStepsEdit")}
+      </Button>
+    ) : (
+      <div className="flex items-center gap-1.5">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void save()}
+          disabled={updateRecipe.isPending}
+          data-testid="maker-steps-save"
+        >
+          {t("detail.save")}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            newStep.trim() === "" ? closeEditor() : setConfirmingClose(true)
+          }
+          aria-label={t("common:actions.cancel")}
+        >
+          <X size={16} />
+        </Button>
+      </div>
+    ));
+  const body =
+    draft === null ? (
+      steps.length === 0 ? (
+        <p className="text-sm text-on-muted">{t("detail.processStepsEmpty")}</p>
+      ) : (
+        <ol className="space-y-1.5">
+          {steps.map((step, idx) => (
+            <li key={idx} className="flex gap-2 text-sm text-on">
+              <span className="text-on-muted font-medium w-5 flex-shrink-0">
+                {idx + 1}.
+              </span>
+              <MarkdownView
+                text={step.text}
+                className="flex-1 min-w-0 text-on"
+              />
+              {step.minutes !== null && step.minutes !== undefined && (
+                <span
+                  className="shrink-0 text-xs text-on-muted tabular-nums"
+                  data-testid={`maker-step-minutes-${idx}`}
+                >
+                  {formatDuration(t, step.minutes)}
+                </span>
+              )}
+              {step.wait_minutes != null && (
+                <span
+                  className="shrink-0 text-xs text-on-muted tabular-nums"
+                  data-testid={`maker-step-wait-${idx}`}
+                >
+                  {t("steps.waits", {
+                    duration: formatDuration(t, step.wait_minutes),
+                  })}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      )
+    ) : (
+      <div className="space-y-2">
+        {draft.map((step, idx) => (
+          <div
+            key={idx}
+            className="flex flex-wrap items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60"
+          >
+            <span className="text-on-muted font-medium w-5 flex-shrink-0 text-sm pt-2.5">
+              {idx + 1}.
+            </span>
+            {/* Editable in place: fixing a typo in a multi-line instruction
+                  does not mean deleting the step and typing the whole thing again. */}
+            <MarkdownEditor
+              value={step.text}
+              onChange={(text) =>
+                setDraft(draft.map((s, i) => (i === idx ? { ...s, text } : s)))
+              }
+              rows={4}
+              // The text keeps the width it needs; on a phone the times
+              // and the delete button wrap under it instead of squeezing it.
+              className="min-w-48 flex-1"
+              aria-label={t("detail.processStepsEditStep", {
+                number: idx + 1,
+              })}
+              data-testid={`maker-steps-edit-${idx}`}
+            />
+            <div className="flex flex-wrap items-end gap-2">
+              <StepDurationInput
+                label={t("steps.work")}
+                ariaLabel={t("detail.processStepMinutesLabel", {
+                  number: idx + 1,
+                })}
+                minutes={step.minutes}
+                onChange={(minutes) =>
+                  setDraft(
+                    draft.map((s, i) => (i === idx ? { ...s, minutes } : s)),
+                  )
+                }
+                testId={`maker-steps-minutes-${idx}`}
+              />
+              <StepDurationInput
+                label={t("steps.wait")}
+                ariaLabel={t("steps.waitOf", { number: idx + 1 })}
+                minutes={step.wait}
+                onChange={(wait) =>
+                  setDraft(
+                    draft.map((s, i) => (i === idx ? { ...s, wait } : s)),
+                  )
+                }
+                testId={`maker-steps-wait-${idx}`}
+              />
+              {/* ui-pattern: destructive-as-neutral — the list being edited
+                    is a draft in local state; nothing leaves the recipe until
+                    the whole set is saved */}
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => setDraft(draft.filter((_, i) => i !== idx))}
+                aria-label={t("common:actions.delete")}
+              >
+                <Trash2 size={14} className="text-red-500" />
+              </Button>
+            </div>
+          </div>
+        ))}
+        <div className="flex flex-wrap items-end gap-2 pt-1">
+          {/* A step is an instruction, not a label — it wraps, and Enter
+                inside it means a new line. Ctrl/⌘+Enter adds the step, so the
+                keyboard shortcut the single-line field had is not lost. */}
+          <MarkdownEditor
+            value={newStep}
+            onChange={setNewStep}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                addStep();
+              }
+            }}
+            rows={4}
+            placeholder={t("detail.processStepsAddPlaceholder")}
+            className="min-w-48 flex-1"
+            aria-label={t("detail.processStepsAdd")}
+            data-testid="maker-steps-input"
+          />
+          <div className="flex flex-wrap items-end gap-2">
+            <StepDurationInput
+              label={t("steps.work")}
+              ariaLabel={t("detail.processStepMinutesLabel", {
+                number: draft.length + 1,
+              })}
+              minutes={newMinutes}
+              onChange={setNewMinutes}
+              testId="maker-steps-minutes-input"
+            />
+            <StepDurationInput
+              label={t("steps.wait")}
+              ariaLabel={t("steps.waitOf", { number: draft.length + 1 })}
+              minutes={newWait}
+              onChange={setNewWait}
+              testId="maker-steps-wait-input"
+            />
+          </div>
+          <Button
+            variant="outline"
+            onClick={addStep}
+            disabled={newStep.trim() === ""}
+            leftIcon={<Plus size={16} />}
+            className="shrink-0"
+          >
+            {t("detail.processStepsAdd")}
+          </Button>
+        </div>
+        <p className="text-xs text-on-muted">{t("steps.waitHint")}</p>
+      </div>
+    );
+  const confirm = confirmingClose && (
+    <ConfirmDialog
+      open
+      title={t("detail.processStepsDiscardTitle")}
+      message={t("detail.processStepsDiscardMessage")}
+      confirmLabel={t("detail.processStepsDiscardConfirm")}
+      cancelLabel={t("detail.processStepsDiscardKeep")}
+      variant="warning"
+      onConfirm={closeEditor}
+      onCancel={() => setConfirmingClose(false)}
+    />
+  );
+
+  if (isPhone) {
+    return (
+      <RecordFrame title={t("detail.processSteps")} aside={actions}>
+        <div className="py-3">{body}</div>
+        {confirm}
+      </RecordFrame>
+    );
+  }
+
   return (
     <Card className="p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium">
           {t("detail.processSteps")}
         </h3>
-        {canManage &&
-          (draft === null ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setDraft(toDraft(steps))}
-              leftIcon={
-                steps.length === 0 ? <Plus size={14} /> : <Pencil size={14} />
-              }
-              data-testid="maker-steps-edit"
-            >
-              {steps.length === 0
-                ? t("detail.processStepsAddFirst")
-                : t("detail.processStepsEdit")}
-            </Button>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void save()}
-                disabled={updateRecipe.isPending}
-                data-testid="maker-steps-save"
-              >
-                {t("detail.save")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  newStep.trim() === ""
-                    ? closeEditor()
-                    : setConfirmingClose(true)
-                }
-                aria-label={t("common:actions.cancel")}
-              >
-                <X size={16} />
-              </Button>
-            </div>
-          ))}
+        {actions}
       </div>
 
-      {draft === null ? (
-        steps.length === 0 ? (
-          <p className="text-sm text-on-muted">
-            {t("detail.processStepsEmpty")}
-          </p>
-        ) : (
-          <ol className="space-y-1.5">
-            {steps.map((step, idx) => (
-              <li key={idx} className="flex gap-2 text-sm text-on">
-                <span className="text-on-muted font-medium w-5 flex-shrink-0">
-                  {idx + 1}.
-                </span>
-                <MarkdownView
-                  text={step.text}
-                  className="flex-1 min-w-0 text-on"
-                />
-                {step.minutes !== null && step.minutes !== undefined && (
-                  <span
-                    className="shrink-0 text-xs text-on-muted tabular-nums"
-                    data-testid={`maker-step-minutes-${idx}`}
-                  >
-                    {formatDuration(t, step.minutes)}
-                  </span>
-                )}
-                {step.wait_minutes != null && (
-                  <span
-                    className="shrink-0 text-xs text-on-muted tabular-nums"
-                    data-testid={`maker-step-wait-${idx}`}
-                  >
-                    {t("steps.waits", {
-                      duration: formatDuration(t, step.wait_minutes),
-                    })}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        )
-      ) : (
-        <div className="space-y-2">
-          {draft.map((step, idx) => (
-            <div
-              key={idx}
-              className="flex flex-wrap items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60"
-            >
-              <span className="text-on-muted font-medium w-5 flex-shrink-0 text-sm pt-2.5">
-                {idx + 1}.
-              </span>
-              {/* Editable in place: fixing a typo in a multi-line instruction
-                  does not mean deleting the step and typing the whole thing again. */}
-              <MarkdownEditor
-                value={step.text}
-                onChange={(text) =>
-                  setDraft(
-                    draft.map((s, i) => (i === idx ? { ...s, text } : s)),
-                  )
-                }
-                rows={4}
-                // The text keeps the width it needs; on a phone the times
-                // and the delete button wrap under it instead of squeezing it.
-                className="min-w-48 flex-1"
-                aria-label={t("detail.processStepsEditStep", {
-                  number: idx + 1,
-                })}
-                data-testid={`maker-steps-edit-${idx}`}
-              />
-              <div className="flex flex-wrap items-end gap-2">
-                <StepDurationInput
-                  label={t("steps.work")}
-                  ariaLabel={t("detail.processStepMinutesLabel", {
-                    number: idx + 1,
-                  })}
-                  minutes={step.minutes}
-                  onChange={(minutes) =>
-                    setDraft(
-                      draft.map((s, i) => (i === idx ? { ...s, minutes } : s)),
-                    )
-                  }
-                  testId={`maker-steps-minutes-${idx}`}
-                />
-                <StepDurationInput
-                  label={t("steps.wait")}
-                  ariaLabel={t("steps.waitOf", { number: idx + 1 })}
-                  minutes={step.wait}
-                  onChange={(wait) =>
-                    setDraft(
-                      draft.map((s, i) => (i === idx ? { ...s, wait } : s)),
-                    )
-                  }
-                  testId={`maker-steps-wait-${idx}`}
-                />
-                {/* ui-pattern: destructive-as-neutral — the list being edited
-                    is a draft in local state; nothing leaves the recipe until
-                    the whole set is saved */}
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setDraft(draft.filter((_, i) => i !== idx))}
-                  aria-label={t("common:actions.delete")}
-                >
-                  <Trash2 size={14} className="text-red-500" />
-                </Button>
-              </div>
-            </div>
-          ))}
-          <div className="flex flex-wrap items-end gap-2 pt-1">
-            {/* A step is an instruction, not a label — it wraps, and Enter
-                inside it means a new line. Ctrl/⌘+Enter adds the step, so the
-                keyboard shortcut the single-line field had is not lost. */}
-            <MarkdownEditor
-              value={newStep}
-              onChange={setNewStep}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-                  e.preventDefault();
-                  addStep();
-                }
-              }}
-              rows={4}
-              placeholder={t("detail.processStepsAddPlaceholder")}
-              className="min-w-48 flex-1"
-              aria-label={t("detail.processStepsAdd")}
-              data-testid="maker-steps-input"
-            />
-            <div className="flex flex-wrap items-end gap-2">
-              <StepDurationInput
-                label={t("steps.work")}
-                ariaLabel={t("detail.processStepMinutesLabel", {
-                  number: draft.length + 1,
-                })}
-                minutes={newMinutes}
-                onChange={setNewMinutes}
-                testId="maker-steps-minutes-input"
-              />
-              <StepDurationInput
-                label={t("steps.wait")}
-                ariaLabel={t("steps.waitOf", { number: draft.length + 1 })}
-                minutes={newWait}
-                onChange={setNewWait}
-                testId="maker-steps-wait-input"
-              />
-            </div>
-            <Button
-              variant="outline"
-              onClick={addStep}
-              disabled={newStep.trim() === ""}
-              leftIcon={<Plus size={16} />}
-              className="shrink-0"
-            >
-              {t("detail.processStepsAdd")}
-            </Button>
-          </div>
-          <p className="text-xs text-on-muted">{t("steps.waitHint")}</p>
-        </div>
-      )}
-      {confirmingClose && (
-        <ConfirmDialog
-          open
-          title={t("detail.processStepsDiscardTitle")}
-          message={t("detail.processStepsDiscardMessage")}
-          confirmLabel={t("detail.processStepsDiscardConfirm")}
-          cancelLabel={t("detail.processStepsDiscardKeep")}
-          variant="warning"
-          onConfirm={closeEditor}
-          onCancel={() => setConfirmingClose(false)}
-        />
-      )}
+      {body}
+      {confirm}
     </Card>
   );
 }

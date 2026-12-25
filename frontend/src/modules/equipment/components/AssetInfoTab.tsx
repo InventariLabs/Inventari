@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { useRecordOnPhone } from "@/module-sdk";
+import { AssetInfoPhone } from "@/modules/equipment/components/AssetInfoPhone";
 import { InfoRow } from "@/modules/equipment/components/AssetInfoRow";
 import { formatMoney } from "@/utils/formatters";
 import { downloadBlob } from "@/utils/helpers";
@@ -107,13 +109,10 @@ function HolderCard({ assignment }: { assignment: EquipmentAssignment }) {
  * back: that is its location, with its own location — the home the return
  * goes to — beneath it.
  */
-function LocationRow({
-  item,
-  activeAssignment,
-}: {
-  item: Item;
-  activeAssignment?: EquipmentAssignment | null;
-}) {
+function useLocationValue(
+  item: Item,
+  activeAssignment?: EquipmentAssignment | null,
+) {
   const { t } = useTranslation("equipment");
   // The detail card must answer "where is it" — resolved through the
   // org-wide storage list, so a seeded location reads in the reader's
@@ -127,29 +126,21 @@ function LocationRow({
   const whereName = placeId
     ? locationLabel(placeId, activeAssignment?.checkout_location_name ?? null)
     : homeName;
-  return (
-    <InfoRow
-      icon={<MapPin size={14} />}
-      label={t("form.fields.location", "Location")}
-      value={
-        whereName ? (
-          <>
-            <Link
-              to={`/equipment/assets?location=${placeId ?? item.location_id}`}
-              className="inline-flex min-h-6 items-center text-on-primary underline-offset-2 hover:underline"
-            >
-              {whereName}
-            </Link>
-            {placeId && homeName && (
-              <div className="text-xs font-normal text-on-muted">
-                {t("detail.home_location", { name: homeName })}
-              </div>
-            )}
-          </>
-        ) : null
-      }
-    />
-  );
+  return whereName ? (
+    <>
+      <Link
+        to={`/equipment/assets?location=${placeId ?? item.location_id}`}
+        className="-my-2 inline-flex min-h-11 items-center text-on-primary underline-offset-2 hover:underline md:my-0 md:min-h-6"
+      >
+        {whereName}
+      </Link>
+      {placeId && homeName && (
+        <div className="text-xs font-normal text-on-muted">
+          {t("detail.home_location", { name: homeName })}
+        </div>
+      )}
+    </>
+  ) : null;
 }
 
 export function InfoTab({
@@ -168,6 +159,8 @@ export function InfoTab({
   const meta = getEquipmentMeta(item);
   const image = useAssetImage()(item);
   const { data: valuation } = useAssetValuation(item.id);
+  const isPhone = useRecordOnPhone();
+  const location = useLocationValue(item, activeAssignment);
 
   const handleDeleteImage = async () => {
     try {
@@ -228,6 +221,35 @@ export function InfoTab({
       // The valuation card states the life it depreciates over.
       !(f.key === "useful_life_years" && valuation?.is_depreciable),
   );
+  const extraRows = extraFields.map((f: FieldDefinition) => {
+    const raw = rawMeta[f.key];
+    let value: string | null = null;
+    if (raw != null && raw !== "") {
+      value = f.type === "date" ? fmt(String(raw)) : String(raw);
+    }
+    return {
+      key: f.key,
+      label: getFieldLabel(t, f, category ? isBuiltInCategory(category) : true),
+      value,
+    };
+  });
+
+  if (isPhone) {
+    return (
+      <AssetInfoPhone
+        item={item}
+        activeAssignment={activeAssignment}
+        image={image}
+        location={location}
+        extraFields={extraRows}
+        categoriesError={categoriesError}
+        onRetryCategories={() => void refetchCategories()}
+        onDeleteImage={handleDeleteImage}
+        onDownloadQr={handleDownloadQr}
+        qrPending={exportLabelPng.isPending}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -281,7 +303,11 @@ export function InfoTab({
               item.category ? getCategoryLabel(t, item.category) : undefined
             }
           />
-          <LocationRow item={item} activeAssignment={activeAssignment} />
+          <InfoRow
+            icon={<MapPin size={14} />}
+            label={t("form.fields.location", "Location")}
+            value={location}
+          />
           <InfoRow
             icon={<Monitor size={14} />}
             label={t("form.fields.manufacturer", "Manufacturer")}
@@ -423,24 +449,16 @@ export function InfoTab({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {extraFields.map((f: FieldDefinition) => {
-              const raw = rawMeta[f.key];
-              if (raw == null || raw === "") return null;
-              const display =
-                f.type === "date" ? fmt(String(raw)) : String(raw);
-              return (
+            {extraRows.map((row) =>
+              row.value == null ? null : (
                 <InfoRow
-                  key={f.key}
+                  key={row.key}
                   icon={<Wrench size={14} />}
-                  label={getFieldLabel(
-                    t,
-                    f,
-                    category ? isBuiltInCategory(category) : true,
-                  )}
-                  value={display}
+                  label={row.label}
+                  value={row.value}
                 />
-              );
-            })}
+              ),
+            )}
           </CardContent>
         </Card>
       )}

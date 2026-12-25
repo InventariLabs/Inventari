@@ -1766,5 +1766,11 @@
     "done": "Done: {{moment}}",
     "created": "Created: {{moment}}",
     "documentDate": "Document date: {{date}}"
+  },
+  "recordFields": {
+    "showEmpty_one": "Show {{count}} empty field",
+    "showEmpty_other": "Show {{count}} empty fields",
+    "hideEmpty": "Hide empty fields",
+    "allEmpty": "Nothing has been filled in here."
   }
 }

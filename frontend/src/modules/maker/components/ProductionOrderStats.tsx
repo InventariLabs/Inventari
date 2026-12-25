@@ -1,7 +1,16 @@
+import { createContext, useContext } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Scale, TrendingUp, Coins, Calendar, Target } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import {
+  FieldRow,
+  RecordFrame,
+  StatStrip,
+  type StatItem,
+  useRecordOnPhone,
+} from "@/module-sdk";
+import { isClosedRun } from "@/modules/maker/lib/closedRun";
 import {
   formatDecimalQty,
   formatMoney,
@@ -24,12 +33,15 @@ interface ProductionOrderStatsProps {
   order: ProductionOrder;
 }
 
+/** On a phone a figure outside the strip is a row of a frame, not a card. */
+const AsRow = createContext(false);
+
 /**
  * One "label / value / optional note" tile, set like a `StatStrip` cell: the
  * label above in sentence case, the figure below it, both left-aligned. Kept
  * local rather than folded into `StatStrip`: a tile here carries an icon, a
  * tone chosen at the call site and a note of its own, and the tiles sit in
- * grids that show only the ones the run has.
+ * grids that show only the ones the run has. Inside `AsRow` it is one row.
  */
 function StatTile({
   label,
@@ -49,6 +61,13 @@ function StatTile({
   className?: string;
 }) {
   const valueClasses = `${valueSize} font-semibold ${valueClass} mt-1 flex items-center gap-2`;
+  if (useContext(AsRow)) {
+    return (
+      <FieldRow label={label} note={note}>
+        <div className={valueClass}>{children}</div>
+      </FieldRow>
+    );
+  }
   return (
     <Card className={`p-4${className ? ` ${className}` : ""}`}>
       <div className="text-xs text-on-muted">{label}</div>
@@ -103,16 +122,6 @@ function unpricedLinesOf(order: ProductionOrder) {
   return (order.lines ?? []).filter(
     (line) =>
       line.unit_cost_snapshot === null && Number(line.consumed_qty) !== 0,
-  );
-}
-
-/**
- * A run that has stopped taking stock. Its cost is what it recorded, so a
- * price set on the recipe afterwards belongs to the next run, not this one.
- */
-function isClosedRun(status: string) {
-  return (
-    status === "COMPLETED" || status === "CANCELLED" || status === "REVERSED"
   );
 }
 
@@ -225,35 +234,83 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
  * the production date once it has closed — beside the batch it put its output
  * into.
  */
-function RunDayTile({ order }: { order: ProductionOrder }) {
-  const { t } = useTranslation("maker");
+function runDay(order: ProductionOrder, t: TFunction<"maker">) {
   const underWay = order.status === "IN_PROGRESS";
   const day = underWay ? order.started_on : order.production_date;
+  return {
+    label: underWay
+      ? t("progress.startedOn")
+      : t("detail.card.productionDate", { defaultValue: "Production date" }),
+    value: day ? formatDate(day) : "—",
+    // The batch the run put its output into, and the day it was planned
+    // for when it was made on another, beside the day it made it.
+    note:
+      [
+        order.planned_for &&
+          `${t("detail.card.plannedFor")}: ${formatDate(order.planned_for)}`,
+        runBatchNames(order) &&
+          `${t("detail.card.outputLot")}: ${runBatchNames(order)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ") || undefined,
+  };
+}
+
+function RunDayTile({ order }: { order: ProductionOrder }) {
+  const { t } = useTranslation("maker");
+  const { label, value, note } = runDay(order, t);
   return (
     <StatTile
-      label={
-        underWay
-          ? t("progress.startedOn")
-          : t("detail.card.productionDate", {
-              defaultValue: "Production date",
-            })
-      }
+      label={label}
       valueSize="text-base"
       valueClass="text-on font-medium"
-      // The batch the run put its output into, and the day it was planned
-      // for when it was made on another, beside the day it made it.
-      note={
-        [
-          order.planned_for &&
-            `${t("detail.card.plannedFor")}: ${formatDate(order.planned_for)}`,
-          runBatchNames(order) &&
-            `${t("detail.card.outputLot")}: ${runBatchNames(order)}`,
-        ]
-          .filter(Boolean)
-          .join(" · ") || undefined
-      }
+      note={note}
     >
-      {day ? formatDate(day) : "—"}
+      {value}
+    </StatTile>
+  );
+}
+
+function CreatedTile({ order }: { order: ProductionOrder }) {
+  const { t } = useTranslation("maker");
+  return (
+    <StatTile
+      label={t("detail.card.created", { defaultValue: "Created" })}
+      icon={<Calendar size={14} />}
+      valueSize="text-base"
+      valueClass="text-on font-medium"
+    >
+      {formatDateTime(order.created_at)}
+    </StatTile>
+  );
+}
+
+/** Financial result snapshot (per-unit × actual output). */
+function ResultTile({ order }: { order: ProductionOrder }) {
+  const { t, i18n } = useTranslation("maker");
+  const resultTerm = useResultTerms();
+  const currency = useOrganizationCurrency();
+  if (order.result_per_unit === null || order.result_per_unit === undefined) {
+    return null;
+  }
+  return (
+    <StatTile
+      label={resultTerm.label}
+      icon={<TrendingUp size={18} />}
+      valueClass={
+        Number(order.result_per_unit) >= 0 ? "text-accent-600" : "text-red-500"
+      }
+      note={`${resultTerm.definition} ${t("detail.card.resultPerUnit", {
+        defaultValue: "({{amount}} per {{unit}})",
+        unit: outputUnitName(t, order.output_uom_symbol),
+        amount: formatUnitPrice(order.result_per_unit, currency, i18n.language),
+      })}`}
+    >
+      {formatMoney(
+        Number(order.result_per_unit) * Number(order.actual_qty),
+        currency,
+        i18n.language,
+      )}
     </StatTile>
   );
 }
@@ -436,8 +493,8 @@ function UnshelvedCostNote({ order }: { order: ProductionOrder }) {
 
 export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   const { t, i18n } = useTranslation("maker");
-  const resultTerm = useResultTerms();
   const currency = useOrganizationCurrency();
+  const isPhone = useRecordOnPhone();
 
   // A line whose consumed stock carried no cost adds nothing to the total,
   // so a closed run's figure is a floor until the page says which lines it
@@ -460,115 +517,131 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   // figure it holds until it closes.
   const shownCost =
     order.status === "IN_PROGRESS" ? order.material_cost : order.total_cost;
-  const costNote =
-    closedLines.length > 0 && (order.unit_cost != null || unpriced > 0) ? (
+  const unitCostNote = closedLines.length > 0 && order.unit_cost != null && (
+    <span className="block">
+      {t("detail.card.unitCost", {
+        amount: unitCostAmount(
+          unpriced,
+          formatUnitCost(order.unit_cost, currency, i18n.language),
+        ),
+        // The number is the total divided by the run's output, whatever
+        // that is counted in: a kilogram run costs so much per kilogram.
+        unit: outputUnitName(t, order.output_uom_symbol),
+      })}
+    </span>
+  );
+  const gapNote = unpriced > 0 && (
+    <span
+      id={gapId}
+      className="block text-xs text-amber-700 dark:text-amber-400"
+    >
+      {closed
+        ? t("detail.card.closedRunCostGap", {
+            count: unpriced,
+            names: unpricedNames,
+          })
+        : t("detail.card.totalCostGap", {
+            count: unpriced,
+            names: unpricedNames,
+          })}
+    </span>
+  );
+
+  const costLabel = totalCostLabel(order.status, t);
+  const costFigure =
+    closedLines.length > 0 ? (
+      <CostFigure
+        value={shownCost ?? null}
+        priced={priced}
+        unpriced={unpriced}
+        announce={false}
+        describedBy={gapId}
+      />
+    ) : (
+      formatMoney(shownCost, currency, i18n.language)
+    );
+  // What a completed run gave, once it recorded it.
+  const output =
+    order.status === "COMPLETED" && order.actual_qty
+      ? {
+          label: t("detail.card.actualQty", { defaultValue: "Actual output" }),
+          value: formatQuantityLocalized(
+            t,
+            order.actual_qty,
+            order.output_uom_symbol,
+          ),
+          note: plannedNote(t, order),
+        }
+      : null;
+
+  if (isPhone) {
+    const figures: StatItem[] = [
+      { key: "cost", label: costLabel, value: costFigure, note: unitCostNote },
+      { key: "second", ...(output ?? runDay(order, t)) },
+    ];
+    return (
       <>
-        {order.unit_cost != null && (
-          <span className="block">
-            {t("detail.card.unitCost", {
-              amount: unitCostAmount(
-                unpriced,
-                formatUnitCost(order.unit_cost, currency, i18n.language),
-              ),
-              // The number is the total divided by the run's output, whatever
-              // that is counted in: a kilogram run costs so much per kilogram.
-              unit: outputUnitName(t, order.output_uom_symbol),
-            })}
-          </span>
-        )}
-        {unpriced > 0 && (
-          <span id={gapId} className="block text-amber-700 dark:text-amber-400">
-            {closed
-              ? t("detail.card.closedRunCostGap", {
-                  count: unpriced,
-                  names: unpricedNames,
-                })
-              : t("detail.card.totalCostGap", {
-                  count: unpriced,
-                  names: unpricedNames,
-                })}
-          </span>
+        {/* The gap names every ingredient without a cost: in half the strip's
+            width it would push the materials off the screen. */}
+        <div className="space-y-2">
+          <StatStrip items={figures} />
+          {gapNote}
+        </div>
+        <UnshelvedCostNote order={order} />
+        {/* An open run has nothing to compare yet: the page puts the day it
+            was made with the rest it rarely reads. */}
+        {closed && (
+          <RecordFrame>
+            <dl className="divide-y divide-border">
+              <AsRow.Provider value>
+                <EstimatedCostTile order={order} />
+                {output && (
+                  <>
+                    <ResultTile order={order} />
+                    <VarianceTiles order={order} />
+                    <RunDayTile order={order} />
+                  </>
+                )}
+                <CreatedTile order={order} />
+              </AsRow.Provider>
+            </dl>
+          </RecordFrame>
         )}
       </>
-    ) : undefined;
+    );
+  }
 
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StatTile
-          label={totalCostLabel(order.status, t)}
+          label={costLabel}
           icon={<Coins size={18} />}
-          note={costNote}
+          note={
+            (unitCostNote || gapNote) && (
+              <>
+                {unitCostNote}
+                {gapNote}
+              </>
+            )
+          }
         >
-          {closedLines.length > 0 ? (
-            <CostFigure
-              value={shownCost ?? null}
-              priced={priced}
-              unpriced={unpriced}
-              announce={false}
-              describedBy={gapId}
-            />
-          ) : (
-            formatMoney(shownCost, currency, i18n.language)
-          )}
+          {costFigure}
         </StatTile>
         <EstimatedCostTile order={order} />
-        <StatTile
-          label={t("detail.card.created", { defaultValue: "Created" })}
-          icon={<Calendar size={14} />}
-          valueSize="text-base"
-          valueClass="text-on font-medium"
-        >
-          {formatDateTime(order.created_at)}
-        </StatTile>
+        <CreatedTile order={order} />
         <RunDayTile order={order} />
         {/* Actual / scrap / overproduced stats (completed orders only) */}
-        {order.status === "COMPLETED" && order.actual_qty && (
+        {output && (
           <>
             <StatTile
-              label={t("detail.card.actualQty", {
-                defaultValue: "Actual output",
-              })}
+              label={output.label}
               icon={<Scale size={18} />}
-              note={plannedNote(t, order)}
+              note={output.note}
             >
-              {formatQuantityLocalized(
-                t,
-                order.actual_qty,
-                order.output_uom_symbol,
-              )}
+              {output.value}
             </StatTile>
-            {/* Financial result snapshot (per-unit × actual output). */}
-            {order.result_per_unit !== null &&
-              order.result_per_unit !== undefined && (
-                <StatTile
-                  label={resultTerm.label}
-                  icon={<TrendingUp size={18} />}
-                  valueClass={
-                    Number(order.result_per_unit) >= 0
-                      ? "text-accent-600"
-                      : "text-red-500"
-                  }
-                  note={`${resultTerm.definition} ${t(
-                    "detail.card.resultPerUnit",
-                    {
-                      defaultValue: "({{amount}} per {{unit}})",
-                      unit: outputUnitName(t, order.output_uom_symbol),
-                      amount: formatUnitPrice(
-                        order.result_per_unit,
-                        currency,
-                        i18n.language,
-                      ),
-                    },
-                  )}`}
-                >
-                  {formatMoney(
-                    Number(order.result_per_unit) * Number(order.actual_qty),
-                    currency,
-                    i18n.language,
-                  )}
-                </StatTile>
-              )}
+            <ResultTile order={order} />
             <VarianceTiles order={order} />
           </>
         )}

@@ -30,8 +30,6 @@
     "modules/maker/components/RecipeTable.tsx :: catalog.produce :: #1": 1,
     "modules/maker/components/RecipeTable.tsx :: catalog.addIngredients :: #1": 1,
     "modules/maker/pages/ProductionListPage.tsx :: productionList.viewRecipe :: #1": 1,
-    "modules/maker/pages/tabs/CompositionTab.tsx :: common:actions.save :: #1": 1,
-    "modules/maker/pages/tabs/CompositionTab.tsx :: common:actions.cancel :: #1": 1,
     "modules/maker/pages/tabs/CompositionTab.tsx :: detail.edit :: #1": 1,
     "modules/maker/pages/tabs/CompositionTab.tsx :: composition.removeIngredient :: #1": 1,
     "modules/maker/pages/tabs/HistoryTab.tsx :: detail.history.open :: #1": 1,

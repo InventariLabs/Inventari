@@ -3,6 +3,7 @@ import { signInWith, signOut } from "@/test/auth";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { CompositionTab } from "./CompositionTab";
 import { tFor, withLanguage } from "@/test/mocks/i18n";
+import { mockPhoneViewport } from "@/test/viewport";
 import { QueryWrapper } from "@/test/queryWrapper";
 import type { BomLine, MakerRecipe } from "@/modules/maker/types/maker";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents_products";
@@ -916,5 +917,80 @@ describe("CompositionTab ingredient thumbnails", () => {
     renderTab({ lines: [line] });
 
     expect(screen.queryByAltText("")).not.toBeInTheDocument();
+  });
+});
+
+describe("CompositionTab on a phone", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    drafts.items = [];
+    drafts.unknown = false;
+    signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
+    mockPhoneViewport();
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  it("keeps a line's edit and remove behind a press on its row", () => {
+    renderTab({ lines: [line] });
+    const row = screen.getByRole("button", { name: /Oats/ });
+
+    expect(row).toHaveTextContent("2 kg");
+    expect(row).toHaveTextContent("No price");
+    expect(
+      screen.queryByTestId("maker-composition-delete-line"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(row);
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit product Oats" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Set price" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("maker-composition-delete-line"));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("edits a line in place", async () => {
+    updateBomLineMutate.mockResolvedValue({});
+    renderTab({ lines: [line] });
+    fireEvent.click(screen.getByRole("button", { name: /Oats/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Qty per batch"), {
+      target: { value: "3" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+
+    expect(updateBomLineMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lineId: "line-1",
+        data: expect.objectContaining({ qty_per_batch: "3" }),
+      }),
+    );
+  });
+
+  it("opens the add form from the last row", () => {
+    renderTab({ lines: [line] });
+    expect(
+      screen.queryByTestId("maker-composition-add-line"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("maker-composition-add-row"));
+    expect(
+      screen.getByTestId("maker-composition-add-line"),
+    ).toBeInTheDocument();
+  });
+
+  it("arrives with the add form open on an empty recipe", () => {
+    renderTab();
+    expect(
+      screen.getByTestId("maker-composition-add-line"),
+    ).toBeInTheDocument();
   });
 });

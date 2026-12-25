@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { FoldRow, RecordFrame, useRecordOnPhone } from "@/module-sdk";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { cn } from "@/lib/utils";
 import { Disclosure } from "@/modules/shared/components/Disclosure";
@@ -24,17 +25,27 @@ export function MoreRecipeSettings({
   canManage: boolean;
 }) {
   const { t } = useTranslation("maker");
-  return (
-    <Disclosure
-      title={t("composition.moreSettings")}
-      hint={t("composition.moreSettingsHint")}
-      data-testid="maker-recipe-settings"
-    >
+  const isPhone = useRecordOnPhone();
+  const settings = (
+    <>
       {canManage && <BatchYieldEditor recipe={recipe} />}
       <ConsumptionRuleCard recipe={recipe} canManage={canManage} />
       {canManage && <NestedRecipes recipe={recipe} />}
-    </Disclosure>
+    </>
   );
+  const heading = {
+    title: t("composition.moreSettings"),
+    hint: t("composition.moreSettingsHint"),
+    "data-testid": "maker-recipe-settings",
+  };
+  if (isPhone) {
+    return (
+      <RecordFrame>
+        <FoldRow {...heading}>{settings}</FoldRow>
+      </RecordFrame>
+    );
+  }
+  return <Disclosure {...heading}>{settings}</Disclosure>;
 }
 
 /**

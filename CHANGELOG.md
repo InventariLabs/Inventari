@@ -71,6 +71,17 @@ says what the release does rather than what changed since them.
   a strip too. Wider screens keep their layout.
 - `POST /sales/orders` with `"delivery_address": null` saves the order without
   an address. Leaving the key out takes the customer's address.
+- On a phone, an asset, a production recipe and a production batch read as rows
+  instead of a card per field and per ingredient. An asset folds its empty
+  fields behind one line and keeps purchase, warranty and value in one frame;
+  what you unfold stays open when you come back from editing. A recipe lists
+  each ingredient in less than half the height, and a tap on one opens its edit
+  and remove. Its **Cost** tab shows unit cost and price side by side with the
+  fixed costs and ingredients as rows, **Label** puts each subject in a frame,
+  and **History** lists each run as a row that opens it. A batch is titled by
+  its number, shows its cost and date side by side and lists what went into it
+  right below; the ready part, stock changes, photos, notes and the produced
+  item are one row each. Wider screens look as before.
 - On a phone, Order link moves between **Links** and **Settings** from the bar
   at the bottom, as other modules do, instead of a row of links above each
   page. The Rentals bar also holds **Kits**, which stood under **More**.

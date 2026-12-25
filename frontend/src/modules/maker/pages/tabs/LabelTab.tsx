@@ -1,7 +1,8 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
 import { QueryError } from "@/components/ui/QueryResult";
+import { RecordFrame, useRecordOnPhone } from "@/module-sdk";
 import { formatQuantityLocale } from "@/utils/formatters";
 import { DerivedAllergens } from "@/modules/maker/components/LabelFactsSlot";
 import { useRecipeLabel } from "@/modules/maker/hooks/useLabelling";
@@ -207,6 +208,24 @@ function NutritionTable({ label }: { label: RecipeLabel }) {
   );
 }
 
+/** One part of the label: a card, and on a phone a frame with its title. */
+function Subject({ title, children }: { title: string; children: ReactNode }) {
+  const isPhone = useRecordOnPhone();
+  if (isPhone) {
+    return (
+      <RecordFrame title={title}>
+        <div className="space-y-3 py-3">{children}</div>
+      </RecordFrame>
+    );
+  }
+  return (
+    <Card className="p-4 space-y-3">
+      <h2 className={HEADING}>{title}</h2>
+      {children}
+    </Card>
+  );
+}
+
 /**
  * The made product's label as this recipe computes it: the ingredient list
  * heaviest first, the allergens with the ingredients that bring them, what
@@ -244,8 +263,7 @@ export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
   return (
     <div className="space-y-4" data-testid="maker-recipe-label">
       <p className="text-sm text-on-secondary">{t("labelling.computedNote")}</p>
-      <Card className="p-4 space-y-3">
-        <h2 className={HEADING}>{t("labelling.tab.ingredients")}</h2>
+      <Subject title={t("labelling.tab.ingredients")}>
         {label.ingredients.length > 0 ? (
           <p
             className="text-sm text-on-secondary"
@@ -259,9 +277,8 @@ export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
           </p>
         )}
         <Doubts label={label} />
-      </Card>
-      <Card className="p-4 space-y-3">
-        <h2 className={HEADING}>{t("labelling.contains")}</h2>
+      </Subject>
+      <Subject title={t("labelling.contains")}>
         {label.allergens.length > 0 ? (
           <DerivedAllergens
             entries={label.allergens}
@@ -281,11 +298,10 @@ export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
             />
           </>
         )}
-      </Card>
-      <Card className="p-4 space-y-3">
-        <h2 className={HEADING}>{t("labelling.tab.nutrition")}</h2>
+      </Subject>
+      <Subject title={t("labelling.tab.nutrition")}>
         <NutritionTable label={label} />
-      </Card>
+      </Subject>
     </div>
   );
 }

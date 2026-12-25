@@ -1766,5 +1766,11 @@
     "done": "Ausgeführt: {{moment}}",
     "created": "Erstellt: {{moment}}",
     "documentDate": "Belegdatum: {{date}}"
+  },
+  "recordFields": {
+    "showEmpty_one": "{{count}} Feld ohne Eintrag anzeigen",
+    "showEmpty_other": "{{count}} Felder ohne Eintrag anzeigen",
+    "hideEmpty": "Felder ohne Eintrag ausblenden",
+    "allEmpty": "Hier ist noch nichts eingetragen."
   }
 }

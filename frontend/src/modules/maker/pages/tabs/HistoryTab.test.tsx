@@ -1,20 +1,9 @@
-import type { ReactNode } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { HistoryTab } from "./HistoryTab";
+import { mockPhoneViewport } from "@/test/viewport";
 import type { MakerRecipe } from "@/modules/maker/types/maker";
-
-// Both layouts at once: these tests hold the table and the cards to the
-// same content, and each screen shows one of the two.
-vi.mock("@/components/ui/TableOrCards", () => ({
-  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
-    <>
-      {p.table}
-      {p.cards}
-    </>
-  ),
-}));
 
 const read = vi.hoisted(() => ({
   failed: false,
@@ -53,6 +42,14 @@ function renderTab() {
   );
 }
 
+/** The wide screen's table, then a phone's rows: these tests hold the two to
+ *  the same content. A mounted tab keeps the shape it was drawn in. */
+function renderBoth() {
+  renderTab();
+  mockPhoneViewport();
+  renderTab();
+}
+
 describe("HistoryTab", () => {
   afterEach(() => {
     read.failed = false;
@@ -77,9 +74,9 @@ describe("HistoryTab", () => {
     expect(read.refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("writes the result's definition where the phone's cards show it too", () => {
+  it("writes the result's definition where the phone's rows show it too", () => {
     // The definition was a hover title on the desktop table's heading; the
-    // phone's cards, which hide that table, said only "Savings vs shop
+    // phone's rows, which hide that table, said only "Savings vs shop
     // price per unit" with nothing to say what that is.
     read.items = [
       {
@@ -96,13 +93,13 @@ describe("HistoryTab", () => {
         completed_at: "2026-01-02T00:00:00Z",
       },
     ];
-    renderTab();
+    renderBoth();
 
     expect(
-      screen.getByText(
+      screen.getAllByText(
         "Savings vs shop price: Shop price minus the cost to make it",
       ),
-    ).toBeInTheDocument();
+    ).toHaveLength(2);
     const heading = screen.getByRole("columnheader", {
       name: /Savings vs shop price per unit/,
     });
@@ -110,6 +107,30 @@ describe("HistoryTab", () => {
     expect(heading).toHaveAccessibleDescription(
       "Savings vs shop price: Shop price minus the cost to make it",
     );
+  });
+
+  it("lists a phone's runs as rows that open the run", () => {
+    mockPhoneViewport();
+    read.items = [
+      {
+        id: "ord-1",
+        status: "COMPLETED",
+        planned_qty: "5",
+        actual_qty: "4",
+        output_uom_symbol: "kg",
+        unit_cost: "2",
+        result_per_unit: null,
+        total_cost: "8",
+        created_at: "2026-01-01T00:00:00Z",
+        completed_at: "2026-01-02T00:00:00Z",
+      },
+    ];
+    renderTab();
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const row = screen.getByRole("link", { name: /Jan 2, 2026/ });
+    expect(row).toHaveAttribute("href", "/maker/production/ord-1");
+    expect(row).toHaveTextContent("4 kg");
   });
 
   it("keeps a gram run's unit cost at the places it was recorded with", () => {
@@ -128,9 +149,9 @@ describe("HistoryTab", () => {
         completed_at: "2026-01-02T00:00:00Z",
       },
     ];
-    renderTab();
+    renderBoth();
 
-    // The table and the phone's card carry the same figure.
+    // The table and the phone's row carry the same figure.
     expect(screen.getAllByText("PLN 0.007")).toHaveLength(2);
     expect(screen.queryByText("PLN 0.01")).toBeNull();
   });
@@ -151,9 +172,9 @@ describe("HistoryTab", () => {
         completed_at: "2026-01-02T00:00:00Z",
       },
     ];
-    renderTab();
+    renderBoth();
 
-    // The table and the phone's card carry the same figure.
+    // The table and the phone's row carry the same figure.
     expect(screen.getAllByText("PLN 0.0093")).toHaveLength(2);
     expect(screen.queryByText("PLN 0.01")).toBeNull();
   });
@@ -175,7 +196,7 @@ describe("HistoryTab", () => {
         completed_at: "2026-01-02T00:00:00Z",
       },
     ];
-    renderTab();
+    renderBoth();
 
     expect(screen.getByText(/estimated: 5/)).toBeInTheDocument();
     expect(screen.queryByText(/planned: 5/)).not.toBeInTheDocument();
@@ -199,7 +220,7 @@ describe("HistoryTab", () => {
         completed_at: "2026-01-02T00:00:00Z",
       },
     ];
-    renderTab();
+    renderBoth();
 
     // Both layouts say the figures are unknown, and name the ingredient.
     expect(screen.queryByText(/0\.00/)).toBeNull();
@@ -225,7 +246,7 @@ describe("HistoryTab", () => {
         completed_at: "2026-01-02T00:00:00Z",
       },
     ];
-    renderTab();
+    renderBoth();
 
     // The batch total keeps its priced part, marked as partial; the rate
     // per unit it would divide refuses, and the note says why.
@@ -256,13 +277,13 @@ describe("HistoryTab", () => {
         completed_at: "2026-01-02T00:00:00Z",
       },
     ];
-    renderTab();
+    renderBoth();
 
     expect(screen.getAllByText(/0\.01/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/0\.02/)).toBeNull();
   });
 
-  it("dates a run by the day the Runs list gives it, in the table and the cards", () => {
+  it("dates a run by the day the Runs list gives it, in the table and the rows", () => {
     // Recorded on 5 Jan as made on 2 Jan:
     // the day the run was made, not the day it was recorded.
     read.items = [
@@ -281,7 +302,7 @@ describe("HistoryTab", () => {
         completed_at: "2026-01-05T10:00:00Z",
       },
     ];
-    renderTab();
+    renderBoth();
 
     expect(screen.getAllByText("Jan 2, 2026")).toHaveLength(2);
     expect(screen.queryByText("Jan 5, 2026")).not.toBeInTheDocument();
