@@ -144,11 +144,11 @@ vi.mock("@/modules/inventory/components/QuickAddModal", () => ({
   ),
 }));
 
-vi.mock("@/modules/inventory/components/QuickActionSheet", () => ({
-  default: (props: { onClose: () => void; onViewDetails: () => void }) => (
-    <div role="dialog" aria-label="quick actions">
-      <button onClick={props.onClose}>close actions</button>
-      <button onClick={props.onViewDetails}>details</button>
+vi.mock("@/modules/inventory/components/ProductCard", () => ({
+  default: (props: { onClose: () => void; onEdit: () => void }) => (
+    <div role="dialog" aria-label="product card">
+      <button onClick={props.onClose}>close card</button>
+      <button onClick={props.onEdit}>edit record</button>
     </div>
   ),
 }));
@@ -252,7 +252,7 @@ function renderPage(entries = ["/"], index = 0) {
 
 /**
  * Which sheet a scanned label opens, and what closing each sheet does: every
- * way out hands the camera back, "details" swaps the actions for the edit
+ * way out hands the camera back, "Edit" swaps the card for the edit
  * form on the scanned record, an archived label can be reused for a new
  * record, and the stock sheet's add and shopping-list actions leave it. A
  * way out that forgets `resumeCamera` leaves the reader in front of a frozen
@@ -275,31 +275,31 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
 
   afterEach(() => signOut());
 
-  it("opens the quick actions for a scanned record, then its edit form", async () => {
+  it("opens the card of a scanned record, then its edit form", async () => {
     scanAnswers({ action: "show_quick_actions", item } as never);
     const user = userEvent.setup();
     renderPage();
 
     await user.click(screen.getByRole("button", { name: "type code" }));
     expect(mocks.camera.pauseCamera).toHaveBeenCalled();
-    await user.click(await screen.findByRole("button", { name: "details" }));
+    await user.click(
+      await screen.findByRole("button", { name: "edit record" }),
+    );
 
     expect(screen.getByText("editing item-1")).toBeInTheDocument();
-    expect(screen.queryByRole("dialog", { name: "quick actions" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "product card" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "close edit" }));
     expect(screen.queryByRole("dialog", { name: "edit" })).toBeNull();
     expect(mocks.camera.resumeCamera).toHaveBeenCalledTimes(1);
   });
 
-  it("hands the camera back when the quick actions close", async () => {
+  it("hands the camera back when the card closes", async () => {
     scanAnswers({ action: "show_quick_actions", item } as never);
     const user = userEvent.setup();
     renderPage();
 
     await user.click(screen.getByRole("button", { name: "type code" }));
-    await user.click(
-      await screen.findByRole("button", { name: "close actions" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "close card" }));
     expect(mocks.camera.resumeCamera).toHaveBeenCalledTimes(1);
   });
 

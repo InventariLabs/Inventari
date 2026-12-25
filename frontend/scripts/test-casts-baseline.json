@@ -75,7 +75,6 @@
   "src/modules/inventory/components/ScanCameraView.test.tsx": 2,
   "src/modules/inventory/components/UnitChoiceDialog.test.tsx": 1,
   "src/modules/inventory/components/items/BulkEditModal.test.tsx": 1,
-  "src/modules/inventory/components/items/ItemActionsSheet.test.tsx": 1,
   "src/modules/inventory/components/items/ItemHistoryTimeline.test.tsx": 1,
   "src/modules/inventory/components/items/ItemMobileCard.test.tsx": 2,
   "src/modules/inventory/components/items/ItemTable.test.tsx": 4,

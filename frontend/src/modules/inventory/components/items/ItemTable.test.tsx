@@ -3,9 +3,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import type { Item } from "@/types";
 import { moduleRegistry } from "@/lib/moduleRegistry";
-import ItemTable, { ACTION_BUTTONS } from "./ItemTable";
+import ItemTable from "./ItemTable";
 import { makeStorageSummary } from "@/test/factories/storage";
 import { buildItemTemplate } from "@/test/factories/item";
+import { buildCategory } from "@/test/factories/category";
 
 /**
  * A module column that no row on the page fills — "Formula" on a list
@@ -29,13 +30,6 @@ const baseProps = {
   categories: [],
   enabledModules: ["maker"],
   onItemClick: vi.fn(),
-  onConsume: vi.fn(),
-  onAddOne: vi.fn(),
-  onBringBack: vi.fn(),
-  onEdit: vi.fn(),
-  onDelete: vi.fn(),
-  onSetThreshold: vi.fn(),
-  consumingId: null,
   selectedIds: [],
   onToggleSelect: vi.fn(),
   onSelectAll: vi.fn(),
@@ -180,8 +174,9 @@ describe("ItemTable — table semantics", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
     const headers = screen.getAllByRole("columnheader");
     expect(headers.map((h) => h.textContent)).toEqual(
-      expect.arrayContaining(["Product", "Location", "Quantity", "Actions"]),
+      expect.arrayContaining(["Product", "Location", "Quantity"]),
     );
+    expect(headers.map((h) => h.textContent)).not.toContain("Actions");
   });
 
   it("puts each item in its own row", () => {
@@ -241,23 +236,37 @@ describe("ItemTable — table semantics", () => {
 });
 
 /**
- * the desktop row's product block was a `<div onClick>` — mouse-only.
- * It is a real button now, named after the product it opens.
+ * The row carries no buttons: its name is a link that a plain press turns into
+ * the product's card, and a press elsewhere on the row does the same.
  */
-describe("ItemTable — row as a button", () => {
-  it("exposes the product name as a button and fires once on Enter", async () => {
-    const user = userEvent.setup();
+describe("ItemTable — a row opens the card", () => {
+  const storages = [makeStorageSummary({ id: "bay-3", name: "Bay 3" })];
+  const renderRow = (
+    props: Partial<React.ComponentProps<typeof ItemTable>> = {},
+  ) => {
     const onItemClick = vi.fn();
+    const onToggleSelect = vi.fn();
     render(
       <ItemTable
         {...baseProps}
-        items={[makeItem("1")]}
+        {...props}
+        storages={storages}
         onItemClick={onItemClick}
+        onToggleSelect={onToggleSelect}
+        items={[makeItem("1", { location_id: "bay-3", barcode: "5900512" })]}
       />,
     );
+    return { onItemClick, onToggleSelect };
+  };
+  const name = () => screen.getByRole("link", { name: "Item 1" });
 
-    const target = screen.getByRole("button", { name: /^Item 1/ });
-    target.focus();
+  it("names the product as a link to its page that Enter opens as a card", async () => {
+    const user = userEvent.setup();
+    const { onItemClick } = renderRow();
+
+    expect(name()).toHaveAttribute("href", "/inventory/items/1");
+    expect(name()).toHaveAttribute("aria-haspopup", "dialog");
+    name().focus();
     await user.keyboard("{Enter}");
 
     expect(onItemClick).toHaveBeenCalledTimes(1);
@@ -265,29 +274,101 @@ describe("ItemTable — row as a button", () => {
       expect.objectContaining({ id: "1" }),
     );
   });
-});
 
-/**
- * the row button's `aria-label` replaced the name computed from its
- * content, so brand, code, SKU and category were announced by nothing.
- */
-describe("ItemTable — the row name carries its metadata", () => {
-  it("names the row after everything inside it, not just the product", () => {
+  it.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }])(
+    "leaves a modified click to the browser (%o)",
+    (modifier) => {
+      const { onItemClick } = renderRow();
+
+      // True: nothing took the default away from the link.
+      expect(fireEvent.click(name(), modifier)).toBe(true);
+      expect(onItemClick).not.toHaveBeenCalled();
+    },
+  );
+
+  it("opens the card on a press elsewhere in the row, and focuses the name", async () => {
+    const user = userEvent.setup();
+    const { onItemClick } = renderRow();
+
+    await user.click(screen.getByText("5900512"));
+
+    expect(onItemClick).toHaveBeenCalledTimes(1);
+    expect(name()).toHaveFocus();
+  });
+
+  it("keeps the checkbox and the location's link to themselves", async () => {
+    const user = userEvent.setup();
+    const { onItemClick, onToggleSelect } = renderRow();
+    const box = screen.getByRole("checkbox", { name: "Select Item 1" });
+
+    await user.click(box);
+    await user.click(box.closest("td")!);
+    await user.click(screen.getByRole("link", { name: /Bay 3/ }));
+
+    expect(onToggleSelect).toHaveBeenCalledWith("1");
+    expect(onItemClick).not.toHaveBeenCalled();
+  });
+
+  it("carries no action buttons", () => {
+    renderRow();
+
+    expect(
+      within(screen.getByTestId("item-row")).queryAllByRole("button"),
+    ).toEqual([]);
+  });
+
+  it("opens for a reader as it does for a writer", async () => {
+    const user = userEvent.setup();
+    const { onItemClick } = renderRow({ canWrite: false });
+
+    await user.click(name());
+
+    expect(onItemClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks the row whose card is open", () => {
     render(
       <ItemTable
         {...baseProps}
+        openItemId="2"
+        items={[makeItem("1"), makeItem("2")]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Item 2" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(screen.getByRole("link", { name: "Item 1" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+});
+
+/**
+ * The codes and what tells one record from the next stand in one quiet line
+ * under the name.
+ */
+describe("ItemTable — the line under the name", () => {
+  const line = () => screen.getByTestId("item-identity").textContent;
+
+  it("lists the codes, the batch and the category in one line", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        categories={[buildCategory({ id: "c1", name: "Tools" })]}
         items={[
           makeItem("1", {
+            barcode: "5900512",
             template: { sku: "SKU-9001" } as Item["template"],
-            brand: "Acme",
+            lot_name: "B7",
+            category_id: "c1",
           }),
         ]}
       />,
     );
 
-    const row = screen.getByRole("button", { name: /^Item 1/ });
-    expect(row).toHaveAccessibleName(/Acme/);
-    expect(row).toHaveAccessibleName(/SKU-9001/);
+    expect(line()).toBe("5900512 · SKU-9001 · batch B7 · Tools");
   });
 
   // A label's prefix is chosen by whoever generates it: STM is only the one
@@ -304,13 +385,12 @@ describe("ItemTable — the row name carries its metadata", () => {
         />,
       );
 
-      const row = screen.getByRole("button", { name: /^Item 1/ });
-      expect(row).toHaveTextContent(code);
-      expect(row).not.toHaveTextContent("5901234123457");
+      expect(line()).toContain(code);
+      expect(line()).not.toContain("5901234123457");
     },
   );
 
-  it("keeps the thumbnail out of the name instead of saying it twice", () => {
+  it("keeps the thumbnail silent beside the name", () => {
     render(
       <ItemTable
         {...baseProps}
@@ -318,18 +398,13 @@ describe("ItemTable — the row name carries its metadata", () => {
       />,
     );
 
-    const row = screen.getByRole("button", { name: /^Item 1/ });
-    expect(row.querySelector("img")).toHaveAttribute("alt", "");
-    expect(row.textContent).toContain("Item 1");
+    expect(screen.getByTestId("item-row").querySelector("img")).toHaveAttribute(
+      "alt",
+      "",
+    );
   });
 });
 
-/**
- * the desktop row separated "below threshold" from "has a threshold,
- * is fine" by an amber tint against a dashed amber border — one state for
- * anyone who does not split those two hues. It says the word now, like the
- * mobile card since.
- */
 describe("ItemTable — low stock speaks in a word", () => {
   it("shows the warning badge below the threshold", () => {
     render(
@@ -380,57 +455,9 @@ describe("ItemTable — low stock speaks in a word", () => {
     expect(screen.queryByText("Low")).toBeNull();
     expect(container.querySelector('[class*="amber"]')).toBeNull();
   });
-
-  it("keeps the low-stock badge out of the stock alert button", async () => {
-    const user = userEvent.setup();
-    const onSetThreshold = vi.fn();
-    render(
-      <ItemTable
-        {...baseProps}
-        items={[makeItem("1", { quantity: "1", min_quantity: 2 })]}
-        onSetThreshold={onSetThreshold}
-      />,
-    );
-
-    const alert = screen.getByRole("button", {
-      name: "Set stock alert for Item 1",
-    });
-    expect(alert.textContent).not.toMatch(/low/i);
-
-    await user.click(alert);
-    expect(onSetThreshold).toHaveBeenCalledTimes(1);
-  });
 });
 
-/**
- * The row button draws the app's ring, and the quantity is a figure: the stock
- * alert is a button of its own that says what it does.
- */
-describe("ItemTable — focus ring and the stock alert", () => {
-  it("opens the stock alert from its own button, never from the quantity", async () => {
-    const user = userEvent.setup();
-    const onSetThreshold = vi.fn();
-    render(
-      <ItemTable
-        {...baseProps}
-        items={[makeItem("1", { quantity: "4" })]}
-        onSetThreshold={onSetThreshold}
-      />,
-    );
-
-    await user.click(screen.getByText("4"));
-    expect(onSetThreshold).not.toHaveBeenCalled();
-
-    const alert = screen.getByRole("button", {
-      name: "Set stock alert for Item 1",
-    });
-    expect(within(alert).getByRole("tooltip")).toHaveTextContent(
-      "Set stock alert",
-    );
-    await user.click(alert);
-    expect(onSetThreshold).toHaveBeenCalledTimes(1);
-  });
-
+describe("ItemTable — the quantity and the focus ring", () => {
   it("shows a partly used pack as the fraction left, not a whole pack", () => {
     // Rice cooked down by 100 g is 0.9 pack everywhere else in the app.
     render(
@@ -481,78 +508,13 @@ describe("ItemTable — focus ring and the stock alert", () => {
     expect(partial.previousElementSibling).not.toContainElement(partial);
   });
 
-  it("draws the app's focus ring on the row button", () => {
+  it("draws the app's focus ring on the name", () => {
     render(<ItemTable {...baseProps} items={[makeItem("1")]} />);
 
-    const row = screen.getByRole("button", { name: /^Item 1/ });
+    const row = screen.getByRole("link", { name: "Item 1" });
     expect(row.className).toContain("focus-visible:ring-2");
     expect(row.className).toContain("focus-visible:ring-ring");
     expect(row.className).toContain("focus-visible:outline-none");
-  });
-});
-
-/**
- * Row actions rest on text-on-muted: visible on touch, not dimmed as disabled,
- * and AA-readable. Delete is separated and marked danger at rest.
- */
-describe("ItemTable — always-visible row actions", () => {
-  it("never hides the actions behind hover opacity", () => {
-    render(<ItemTable {...baseProps} items={[makeItem("1")]} />);
-
-    const deleteButton = screen.getByRole("button", { name: /^delete item /i });
-    const container = deleteButton.parentElement as HTMLElement;
-    expect(container.className).not.toMatch(/opacity-40/);
-    expect(container.className).not.toMatch(/group-hover/);
-  });
-
-  it("separates Delete and marks it danger at rest", () => {
-    render(<ItemTable {...baseProps} items={[makeItem("1")]} />);
-
-    const deleteButton = screen.getByRole("button", { name: /^delete item /i });
-    expect(deleteButton.className).toMatch(/text-on-danger/);
-
-    const divider = deleteButton.previousElementSibling;
-    expect(divider).not.toBeNull();
-    expect(divider).toHaveAttribute("aria-hidden", "true");
-  });
-
-  it("opens the product from its name, for a reader as well as a writer, with no second link beside it", async () => {
-    const onItemClick = vi.fn();
-    const { rerender } = render(
-      <ItemTable
-        {...baseProps}
-        onItemClick={onItemClick}
-        items={[makeItem("1")]}
-      />,
-    );
-    expect(
-      screen.queryByRole("link", { name: /^product details$/i }),
-    ).toBeNull();
-
-    rerender(
-      <ItemTable
-        {...baseProps}
-        onItemClick={onItemClick}
-        canWrite={false}
-        items={[makeItem("1")]}
-      />,
-    );
-    await userEvent.click(screen.getByTestId("item-name"));
-    expect(onItemClick).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "1" }),
-    );
-    expect(screen.queryByRole("button", { name: /^edit item /i })).toBeNull();
-  });
-
-  it("hides Delete from a writer without items:delete, and keeps the rest", () => {
-    render(
-      <ItemTable {...baseProps} canDelete={false} items={[makeItem("1")]} />,
-    );
-
-    expect(
-      screen.getByRole("button", { name: /^edit item /i }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^delete item /i })).toBeNull();
   });
 });
 
@@ -586,66 +548,6 @@ describe("ItemTable — row density", () => {
 
     expect(screen.getByText("SN-483699")).toBeInTheDocument();
     expect(screen.getByText("SN-891149")).toBeInTheDocument();
-  });
-});
-
-describe("ItemTable — symmetric quantity actions", () => {
-  it("offers no Remove 1 unit on a product used up to zero", () => {
-    render(
-      <ItemTable
-        {...baseProps}
-        items={[makeItem("1", { quantity: "0" }), makeItem("2")]}
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", { name: "Remove 1 of Item 1" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Remove 1 of Item 2" }),
-    ).toBeEnabled();
-  });
-
-  // Its remove sheet opens empty for a record counted in grams, so the
-  // button that opens it must not promise one gram.
-  it("names no amount on the remove button of a record counted in grams", () => {
-    render(
-      <ItemTable
-        {...baseProps}
-        items={[
-          makeItem("1", {
-            quantity: "800",
-            uom_id: "uom-g",
-            uom: {
-              id: "uom-g",
-              name: "g",
-              symbol: "g",
-              category_name: "Weight",
-              rounding: "0.001000",
-            },
-          }),
-        ]}
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", { name: "Remove some of Item 1" }),
-    ).toBeEnabled();
-    expect(screen.queryByRole("button", { name: /Remove 1/ })).toBeNull();
-  });
-
-  it("offers +1 beside the button that removes 1", async () => {
-    const onAddOne = vi.fn();
-    render(
-      <ItemTable {...baseProps} items={[makeItem("1")]} onAddOne={onAddOne} />,
-    );
-
-    expect(
-      screen.getByRole("button", { name: /^Remove 1 of Item / }),
-    ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /^Add 1 to / }));
-
-    expect(onAddOne).toHaveBeenCalledWith("1");
   });
 });
 
@@ -827,7 +729,9 @@ describe("ItemTable — the storage cell is one click target", () => {
       />,
     );
 
-    expect(screen.getByTestId("item-name")).toHaveClass("self-center");
+    expect(screen.getByRole("link", { name: "Item 1" })).toHaveClass(
+      "self-center",
+    );
   });
 
   it("reads as a link before anyone hovers it", () => {
@@ -892,12 +796,10 @@ describe("ItemTable — the storage cell is one click target", () => {
       expect(screen.queryByText("Unknown")).not.toBeInTheDocument();
     });
 
-    it("names the shelf the record left and offers the way back to it", async () => {
-      const onBringBack = vi.fn();
+    it("names the shelf the record left", () => {
       render(
         <ItemTable
           {...baseProps}
-          onBringBack={onBringBack}
           storages={[
             makeStorageSummary({ id: "site-1", name: "Main Warehouse" }),
             makeStorageSummary({
@@ -920,12 +822,6 @@ describe("ItemTable — the storage cell is one click target", () => {
       expect(
         screen.getByText("Previously: Main Warehouse"),
       ).toBeInTheDocument();
-      await userEvent.click(
-        screen.getByRole("button", {
-          name: "Bring back Item 1 to its location",
-        }),
-      );
-      expect(onBringBack).toHaveBeenCalledWith("1");
     });
 
     it("names a thrown-away record as a loss, not as consumed", () => {
@@ -945,49 +841,6 @@ describe("ItemTable — the storage cell is one click target", () => {
 
       expect(screen.getByText("Inventory loss")).toBeInTheDocument();
       expect(screen.queryByText("Out of stock")).toBeNull();
-    });
-
-    it("does not offer a unit the server would refuse", () => {
-      renderUsedUp();
-
-      expect(
-        screen.queryByRole("button", { name: /^Add 1 to / }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("keeps the action icons aligned where the plus button is missing", () => {
-      renderUsedUp();
-
-      const spacer = screen.getByTestId("item-add-one-spacer");
-      expect(spacer).toHaveAttribute("aria-hidden", "true");
-      expect(spacer).toHaveClass("h-8", "w-8", "shrink-0");
-    });
-  });
-
-  describe("ItemTable — a record that cannot take a second unit", () => {
-    const renderRecord = (overrides: Partial<Item>) =>
-      render(<ItemTable {...baseProps} items={[makeItem("1", overrides)]} />);
-
-    it("offers no + on an equipment record", () => {
-      renderRecord({
-        category: {
-          id: "cat-equipment",
-          name: "Laptop",
-          context_tag: "equipment",
-        } as Item["category"],
-      });
-
-      expect(
-        screen.queryByRole("button", { name: /^Add 1 to / }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("offers no + on a product carrying a serial number", () => {
-      renderRecord({ serial_number: "SN-ONE-1" });
-
-      expect(
-        screen.queryByRole("button", { name: /^Add 1 to / }),
-      ).not.toBeInTheDocument();
     });
   });
 
@@ -1057,147 +910,6 @@ describe("ItemTable — the unit slot is never empty", () => {
     expect(quantityCell()?.textContent).toMatch(/kg/i);
     expect(quantityCell()?.textContent).not.toContain("—");
   });
-
-  it("gives the actions room enough not to spill into the quantity", () => {
-    // Four 28px icon buttons plus their gaps and the cell's own padding need
-    // more than 9rem; under it they overflowed left past the column edge, and
-    // a number ended up 7px from a bin icon.
-    render(<ItemTable {...baseProps} items={[makeItem("1")]} />);
-
-    const cols = document.querySelectorAll("colgroup col");
-    const last = cols[cols.length - 1] as HTMLElement;
-    expect(parseFloat(last.style.width)).toBeGreaterThanOrEqual(11);
-  });
-});
-
-/**
- * The actions column is sized from what it holds.
- *
- * It was a round `9rem` nobody had checked against the row, and the four icon
- * buttons overflowed 9px past their own column into the quantity — a number
- * ended up 7px from a bin icon and the two read as one cluster. The width is
- * derived now, and this test is the thing that notices when a fifth action
- * arrives and the constant behind it does not move.
- */
-describe("ItemTable — the actions column fits its actions", () => {
-  it("counts the same actions the width was derived from", () => {
-    render(<ItemTable {...baseProps} items={[makeItem("1")]} />);
-
-    const row = screen.getByTestId("item-row");
-    const cells = row.querySelectorAll("td");
-    const actionsCell = cells[cells.length - 1];
-    expect(actionsCell.querySelectorAll("button")).toHaveLength(ACTION_BUTTONS);
-  });
-
-  it("separates the destructive action from the safe ones", () => {
-    render(<ItemTable {...baseProps} items={[makeItem("1")]} />);
-
-    // §2.13a — and the divider is one of the widths the column is sized for.
-    const row = screen.getByTestId("item-row");
-    const cells = row.querySelectorAll("td");
-    const divider = cells[cells.length - 1].querySelector(
-      '[aria-hidden="true"]',
-    );
-    expect(divider).not.toBeNull();
-  });
-});
-
-describe("ItemTable — the product code is read where it is written", () => {
-  /**
-   * A scanned barcode is the product's code, so it is stored on the
-   * template and the record stays bare. The row asked `item.barcode`
-   * alone, so everything that arrived by scan showed no code at all —
-   * and the user had no way to confirm the scan had landed.
-   */
-  it("shows a code that lives on the product template", () => {
-    render(
-      <ItemTable
-        {...baseProps}
-        items={[
-          makeItem("1", {
-            barcode: undefined,
-            template: { name: "Kawa", barcode: "5901234512345" },
-          } as Partial<Item>),
-        ]}
-      />,
-    );
-
-    expect(screen.getByText("5901234512345")).toBeInTheDocument();
-  });
-
-  it("still shows a code that lives on the record itself", () => {
-    render(
-      <ItemTable
-        {...baseProps}
-        items={[makeItem("1", { barcode: "4001234567890" })]}
-      />,
-    );
-
-    expect(screen.getByText("4001234567890")).toBeInTheDocument();
-  });
-});
-
-/**
- * The row's actions were unlabelled icons — check circle, +, pencil, bin —
- * and only the accessible names said what they do. Hovering one opened the
- * browser's `title` bubble after a delay, keyboard focus showed nothing at
- * all, and a finger got neither. The words now sit in a tooltip of the app's
- * own, revealed on hover and on focus, with the same text as the accessible
- * name (UI_GUIDELINES §2.13c — a tooltip is not a control, so it carries
- * `pointer-events-none`).
- */
-describe("ItemTable — row actions carry their words", () => {
-  // The tooltip carries the visible words; the accessible name starts with
-  // them and adds the product, so each row's buttons tell apart (WCAG 2.5.3).
-  const NAMES: [words: string, name: RegExp][] = [
-    ["Remove 1", /^Remove 1 of Item 1$/],
-    ["Add 1", /^Add 1 to Item 1$/],
-    ["Edit", /^Edit Item 1$/],
-    ["Delete", /^Delete Item 1$/],
-  ];
-
-  it("shows every icon action's words in a tooltip, the same words as its name", () => {
-    render(<ItemTable {...baseProps} items={[makeItem("1")]} />);
-
-    for (const [words, name] of NAMES) {
-      const button = screen.getByRole("button", { name });
-      const tip = within(button).getByRole("tooltip");
-      expect(tip).toHaveTextContent(words);
-      expect(button.getAttribute("aria-label")).toMatch(name);
-      expect(button.getAttribute("aria-label")).toContain(
-        tip.textContent ?? "",
-      );
-    }
-  });
-
-  it("reveals the tooltip on hover and on focus — jsdom has no layout, so this pins the classes that do", () => {
-    render(<ItemTable {...baseProps} items={[makeItem("1")]} />);
-
-    for (const [, name] of NAMES) {
-      const button = screen.getByRole("button", { name });
-      const tip = within(button).getByRole("tooltip");
-      expect(button.className).toContain("group/tooltip");
-      expect(tip.className).toContain(
-        "[@media(hover:hover)]:group-hover/tooltip:opacity-100",
-      );
-      expect(tip.className).toContain(
-        "group-focus-visible/tooltip:opacity-100",
-      );
-      expect(tip.className).toContain("pointer-events-none");
-    }
-  });
-
-  it("carries the words in the tooltip instead of stacking the browser's own bubble on top", () => {
-    // `title` is the usual spelling of this tooltip and answers hover only;
-    // kept beside the app's own tooltip it opens a second bubble over the
-    // first. The words live in one place now — here and in the name.
-    render(<ItemTable {...baseProps} items={[makeItem("1")]} />);
-
-    for (const [, name] of NAMES) {
-      const button = screen.getByRole("button", { name });
-      expect(button).not.toHaveAttribute("title");
-    }
-  });
 });
 
 describe("ItemTable — an account that cannot write", () => {
@@ -1213,41 +925,6 @@ describe("ItemTable — an account that cannot write", () => {
     expect(document.querySelectorAll("tbody td")).toHaveLength(
       document.querySelectorAll("thead th").length,
     );
-  });
-
-  it("shows the quantity but offers no stock alert", () => {
-    render(
-      <ItemTable
-        {...baseProps}
-        items={[makeItem("1", { quantity: "4" })]}
-        canWrite={false}
-      />,
-    );
-
-    expect(
-      screen.queryByRole("button", { name: /set stock alert/i }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText("4")).toBeInTheDocument();
-  });
-
-  it("draws no actions column, header or cells", () => {
-    const { unmount } = render(
-      <ItemTable {...baseProps} items={[makeItem("1")]} />,
-    );
-    const columns = screen.getAllByRole("columnheader").length;
-    const cells = screen.getAllByRole("cell").length;
-    unmount();
-
-    render(
-      <ItemTable {...baseProps} canWrite={false} items={[makeItem("1")]} />,
-    );
-
-    expect(
-      screen.queryByRole("columnheader", { name: "Actions" }),
-    ).not.toBeInTheDocument();
-    // A writer has a selection column and an actions column more.
-    expect(screen.getAllByRole("columnheader")).toHaveLength(columns - 2);
-    expect(screen.getAllByRole("cell")).toHaveLength(cells - 2);
   });
 });
 
@@ -1280,10 +957,10 @@ describe("ItemTable — two batches of one product", () => {
       />,
     );
 
-    expect(screen.getByText("Batch B-1")).toBeInTheDocument();
-    expect(screen.getByText("Batch B-2")).toBeInTheDocument();
+    expect(screen.getByText("batch B-1")).toBeInTheDocument();
+    expect(screen.getByText("batch B-2")).toBeInTheDocument();
     // A serial number is its own batch and is marked already.
-    expect(screen.queryByText("Batch SN-1")).not.toBeInTheDocument();
+    expect(screen.queryByText("batch SN-1")).not.toBeInTheDocument();
   });
 });
 

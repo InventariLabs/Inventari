@@ -357,7 +357,7 @@ describe("ItemDetailPage", () => {
     expect(screen.getByText("68 kg")).toBeInTheDocument();
   });
 
-  it("offers the actions the sheet over the list offers, in the header beside Edit", async () => {
+  it("offers the actions the card over the list offers, in the header", async () => {
     // A record without a serial number may take another unit; one that
     // carries a serial number is one unit and is not offered a second.
     server.use(
@@ -370,11 +370,19 @@ describe("ItemDetailPage", () => {
     await screen.findByText("Digitus");
     const header = await screen.findByTestId("header-actions");
     // The page's verbs are the app's own buttons, in the order of the
-    // header: the stock actions, Edit, and the destructive one set apart.
+    // header: the stock actions, the alert, Edit, and the destructive one
+    // set apart.
     const names = within(header)
       .getAllByRole("button")
       .map((button) => button.textContent?.trim());
-    expect(names).toEqual(["Remove 1", "Add 1", "Move", "Edit", "Delete"]);
+    expect(names).toEqual([
+      "Remove 1",
+      "Add 1",
+      "Move",
+      "Set stock alert",
+      "Edit",
+      "Delete",
+    ]);
     const remove = within(header).getByRole("button", {
       name: "Delete",
     });
@@ -408,7 +416,7 @@ describe("ItemDetailPage", () => {
       within(header)
         .getAllByRole("button")
         .map((button) => button.textContent?.trim()),
-    ).toEqual(["Move", "Edit", "Dispose"]);
+    ).toEqual(["Move", "Set stock alert", "Edit", "Dispose"]);
     expect(
       screen.getByText(/returned and disposed of rather than consumed/i),
     ).toBeInTheDocument();

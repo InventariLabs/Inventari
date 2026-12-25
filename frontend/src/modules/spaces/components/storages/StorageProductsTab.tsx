@@ -1,22 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import {
-  DeleteReasonDialog,
-  useStockExit,
-} from "@/modules/inventory/moduleApi";
-import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
+import { useOpenRow } from "@/modules/inventory/moduleApi";
 import { PackageOpen } from "lucide-react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import StorageItemsSection from "@/modules/spaces/components/StorageItemsSection";
-import { useDeleteItemFromStorage } from "@/modules/spaces/hooks/useStorageItemMutations";
 import { useStorageItems } from "@/modules/shared/hooks/useStorages";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { useLocationsInside } from "@/modules/spaces/hooks/useLocationsInside";
-import type { Item, StorageLocation, StorageLocationSummary } from "@/types";
+import type { StorageLocation, StorageLocationSummary } from "@/types";
 import StorageItemModals from "./StorageItemModals";
 
 interface StorageProductsTabProps {
@@ -63,9 +58,7 @@ export function StorageProductsTab({
     "common",
     "labels",
   ]);
-  const [deletingItem, setDeletingItem] = useState<Item | null>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
-  const [actionItem, setActionItem] = useState<Item | null>(null);
   // Records that all stand in locations inside are what the count beside
   // this place promised, so the list opens on them rather than on "empty".
   const recordsInside = summary.subtree_items_count - summary.items_count;
@@ -133,14 +126,8 @@ export function StorageProductsTab({
     return allItems.filter((item) => item.category_id === selectedCategoryId);
   }, [allItems, selectedCategoryId]);
 
-  const deleteItemMutation = useDeleteItemFromStorage(storage.id);
-
-  const stockExit = useStockExit();
-  const consumeMutation = {
-    mutate: (itemId: string) => stockExit.mutate(itemId, 1, "USED"),
-    isPending: stockExit.isPending,
-    variables: stockExit.variables,
-  };
+  // A click on a row opens its card over or beside the list.
+  const card = useOpenRow(allItems === undefined ? undefined : filteredItems);
 
   if (isLoading) {
     return <LoadingSpinner />;
@@ -193,41 +180,16 @@ export function StorageProductsTab({
           hasUncategorized={hasUncategorized}
           selectedCategoryId={selectedCategoryId}
           onSelectCategory={setSelectedCategoryId}
-          onItemClick={setActionItem}
-          onConsumeItem={(itemId) => consumeMutation.mutate(itemId)}
-          onEditItem={setEditingItemId}
-          onDeleteItem={setDeletingItem}
-          isConsumePending={consumeMutation.isPending}
-          consumePendingId={consumeMutation.variables?.itemId}
-          isDeletePending={deleteItemMutation.isPending}
+          onItemClick={card.open}
+          openItemId={card.openRow?.id}
         />
       )}
 
       <StorageItemModals
         editingItemId={editingItemId}
         setEditingItemId={setEditingItemId}
-        actionItem={actionItem}
-        setActionItem={setActionItem}
-      />
-
-      <DeleteReasonDialog
-        key={deletingItem?.id ?? "no-delete"}
-        open={deletingItem !== null}
-        itemName={deletingItem?.name ?? ""}
-        itemId={deletingItem?.id}
-        isEquipment={deletingItem !== null && isEquipmentRecord(deletingItem)}
-        onConfirm={async (reason, notes) => {
-          // Awaited, so a refused delete leaves the dialog standing with the
-          // reason and note as typed.
-          if (deletingItem)
-            await deleteItemMutation.mutateAsync({
-              itemId: deletingItem.id,
-              reason,
-              notes,
-            });
-          setDeletingItem(null);
-        }}
-        onCancel={() => setDeletingItem(null)}
+        openItem={card.openRow}
+        onCloseItem={card.close}
       />
     </div>
   );

@@ -1,16 +1,16 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 
+import { render, screen, waitFor, within } from "@/test/utils";
 import { server } from "@/test/mocks/server";
+import { signInWith, signOut } from "@/test/auth";
 import { withLanguage } from "@/test/mocks/i18n";
 import { onePage } from "@/test/mocks/page";
 import type { StorageLocation, StorageLocationSummary } from "@/types";
 
+import { logger } from "@/utils/logger";
 import { StorageProductsTab } from "./StorageProductsTab";
 
 vi.mock("sonner", () => ({
@@ -53,7 +53,10 @@ function product(
 
 let shelfItems: ReturnType<typeof product>[];
 
+afterEach(() => signOut());
+
 beforeEach(() => {
+  signInWith(["locations:read", "items:read", "items:write", "items:delete"]);
   shelfItems = [
     product("item-1", "Apple Juice", { category_id: "cat-1" }),
     product("item-2", "Loose screws"),
@@ -71,29 +74,42 @@ beforeEach(() => {
 });
 
 function renderTab() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
   return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <StorageProductsTab
-          storage={storage}
-          summary={summary}
-          isArchived={false}
-          canWriteItems
-        />
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <StorageProductsTab
+      storage={storage}
+      summary={summary}
+      isArchived={false}
+      canWriteItems
+    />,
   );
 }
 
 const rowOf = (name: string) =>
   screen.getAllByText(name)[0].closest("tr") as HTMLElement;
 
+type User = ReturnType<typeof userEvent.setup>;
+
+/** Press the product's name in its row, and hand its card back. */
+async function openCard(user: User, name: string) {
+  await user.click(within(rowOf(name)).getByRole("link", { name }));
+  return screen.findByRole("dialog", { name });
+}
+
+/** Take one unit off through the card and answer the amount it asks. */
+async function removeThroughCard(
+  user: User,
+  name: string,
+  words = { trigger: /^Remove 1/, confirm: /^Remove( 1.*)?$/ },
+) {
+  const card = await openCard(user, name);
+  await user.click(within(card).getByRole("button", { name: words.trigger }));
+  const dialog = await screen.findByRole("alertdialog");
+  await user.click(within(dialog).getByRole("button", { name: words.confirm }));
+}
+
 /**
- * Removing one unit from a row and deleting a row are the two writes on this
- * tab. What the reader must be told differs by the answer — the last unit
+ * Removing one unit of a product and deleting it, through its card, are the
+ * two writes on this tab. What the reader must be told differs by the answer — the last unit
  * gone, or how many remain — and a delete must wait for its confirmation.
  */
 describe("StorageProductsTab — taking stock off the shelf", () => {
@@ -113,9 +129,7 @@ describe("StorageProductsTab — taking stock off the shelf", () => {
     renderTab();
 
     await screen.findAllByText("Apple Juice");
-    await user.click(
-      within(rowOf("Apple Juice")).getByRole("button", { name: "Remove" }),
-    );
+    await removeThroughCard(user, "Apple Juice");
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         "Removed 1 pcs. — 2 pcs. left",
@@ -140,9 +154,7 @@ describe("StorageProductsTab — taking stock off the shelf", () => {
     renderTab();
 
     await screen.findAllByText("Apple Juice");
-    await user.click(
-      within(rowOf("Apple Juice")).getByRole("button", { name: "Remove" }),
-    );
+    await removeThroughCard(user, "Apple Juice");
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         "Product has been used up",
@@ -154,6 +166,8 @@ describe("StorageProductsTab — taking stock off the shelf", () => {
   });
 
   it("passes on why a consume was refused", async () => {
+    // The card logs the refusal it then says.
+    vi.spyOn(logger, "error").mockImplementation(() => {});
     server.use(
       http.patch("/api/v1/items/item-1/consume", () =>
         HttpResponse.json({ detail: "Nothing left to take" }, { status: 400 }),
@@ -163,17 +177,18 @@ describe("StorageProductsTab — taking stock off the shelf", () => {
     renderTab();
 
     await screen.findAllByText("Apple Juice");
-    await user.click(
-      within(rowOf("Apple Juice")).getByRole("button", { name: "Remove" }),
+    await removeThroughCard(user, "Apple Juice");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nothing left to take",
     );
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Nothing left to take"),
-    );
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
-  // With nothing readable from the server the toast has its own words, and
-  // they stayed English on a Polish screen.
+  // With nothing readable from the server the question has its own words, in
+  // the reader's language.
   it("says in the reader's language that the removal failed", async () => {
+    // The card logs the refusal it then says.
+    vi.spyOn(logger, "error").mockImplementation(() => {});
     server.use(
       http.patch("/api/v1/items/item-1/consume", () =>
         HttpResponse.json({}, { status: 500 }),
@@ -184,13 +199,12 @@ describe("StorageProductsTab — taking stock off the shelf", () => {
       renderTab();
 
       await screen.findAllByText("Apple Juice");
-      await user.click(
-        within(rowOf("Apple Juice")).getByRole("button", { name: "Zdejmij" }),
-      );
-      await waitFor(() =>
-        expect(toast.error).toHaveBeenCalledWith(
-          "Nie udało się zdjąć jednostki",
-        ),
+      await removeThroughCard(user, "Apple Juice", {
+        trigger: /^Zdejmij 1/,
+        confirm: /^Zdejmij( 1.*)?$/,
+      });
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        /Nie udało się/,
       );
     });
   });
@@ -209,9 +223,8 @@ describe("StorageProductsTab — taking stock off the shelf", () => {
     renderTab();
 
     await screen.findAllByText("Loose screws");
-    await user.click(
-      within(rowOf("Loose screws")).getByRole("button", { name: "Delete" }),
-    );
+    const card = await openCard(user, "Loose screws");
+    await user.click(within(card).getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");
     // Same question as the products list: no reason, no delete.
     expect(
@@ -249,9 +262,8 @@ describe("StorageProductsTab — the category filter", () => {
       expect(screen.queryAllByText("Loose screws")).toHaveLength(0),
     );
 
-    await user.click(
-      within(rowOf("Apple Juice")).getByRole("button", { name: "Delete" }),
-    );
+    const card = await openCard(user, "Apple Juice");
+    await user.click(within(card).getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.selectOptions(
       within(dialog).getByTestId("deletion-reason"),

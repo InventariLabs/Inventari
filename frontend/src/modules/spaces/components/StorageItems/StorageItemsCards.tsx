@@ -4,26 +4,21 @@ import {
   Calendar,
   AlertTriangle,
   ThermometerSnowflake,
-  Minus,
-  RefreshCw,
 } from "lucide-react";
 import type { Item } from "@/types";
 import { TranslateFn } from "@/types/i18n";
-import { Button } from "@/components/ui/Button";
 import { isExpired, isExpiringSoon, formatDate } from "./helpers";
 import { formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { effectiveExpiry } from "@/module-sdk";
+import { ProductNameLink } from "@/modules/inventory/moduleApi";
 
 interface Props {
   t: TranslateFn;
   filteredItems: Item[];
   onItemClick: (item: Item) => void;
-  onConsumeItem: (itemId: string) => void;
-  /** Whether to offer consuming — it asks for `items:write`. */
-  canWriteItems?: boolean;
-  isConsumePending: boolean;
-  consumePendingId: string | undefined;
+  /** The record whose card is open. */
+  openItemId?: string;
   getCategoryName: (
     cat: { name: string; code?: string | null } | undefined | null,
     categoryId: string | null | undefined,
@@ -34,10 +29,7 @@ export function StorageItemsCards({
   t,
   filteredItems,
   onItemClick,
-  onConsumeItem,
-  canWriteItems = true,
-  isConsumePending,
-  consumePendingId,
+  openItemId,
   getCategoryName,
 }: Props) {
   return (
@@ -45,8 +37,7 @@ export function StorageItemsCards({
       {filteredItems.map((item: Item) => (
         <div
           key={item.id}
-          className="bg-surface-card rounded-2xl border border-border p-4 shadow-sm active:scale-[0.98] transition-all"
-          onClick={() => onItemClick(item)}
+          className="relative bg-surface-card rounded-2xl border border-border p-4 shadow-sm active:scale-[0.98] transition-all"
         >
           <div className="flex gap-4">
             <div className="shrink-0">
@@ -67,32 +58,16 @@ export function StorageItemsCards({
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-start gap-2">
                 <h3 className="row-name grow basis-32 font-semibold text-on leading-tight">
-                  {item.name}
+                  <ProductNameLink
+                    itemId={item.id}
+                    onOpen={() => onItemClick(item)}
+                    open={item.id === openItemId}
+                    className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                  >
+                    {item.name}
+                  </ProductNameLink>
                 </h3>
                 <div className="ml-auto flex shrink-0 gap-1 items-center">
-                  {canWriteItems && (
-                    <Button
-                      variant="ghost"
-                      size="iconSm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onConsumeItem(item.id);
-                      }}
-                      disabled={
-                        isConsumePending && consumePendingId === item.id
-                      }
-                      aria-label={t("items:actions.consume", {
-                        defaultValue: "Remove",
-                      })}
-                      className="bg-accent-50 text-accent-600 border border-accent-100 active:scale-90"
-                    >
-                      {isConsumePending && consumePendingId === item.id ? (
-                        <RefreshCw size={14} className="animate-spin" />
-                      ) : (
-                        <Minus size={14} />
-                      )}
-                    </Button>
-                  )}
                   {/* "—" rather than "pcs" for a product that records no
                       unit: the invented unit turned 500 g into 500 pieces,
                       and the products list already says it this way. */}

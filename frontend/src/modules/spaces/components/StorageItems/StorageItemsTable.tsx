@@ -4,12 +4,7 @@ import {
   Calendar,
   AlertTriangle,
   TrendingDown,
-  Edit2,
-  Trash2,
-  RefreshCw,
-  Minus,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import type { Item } from "@/types";
 import { TranslateFn } from "@/types/i18n";
@@ -17,6 +12,7 @@ import { isExpired, isExpiringSoon, formatDate } from "./helpers";
 import { formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { effectiveExpiry, useMediaQuery } from "@/module-sdk";
+import { openOnRowClick, ProductNameLink } from "@/modules/inventory/moduleApi";
 
 interface Props {
   t: TranslateFn;
@@ -26,14 +22,8 @@ interface Props {
       vocabulary; the mode is a property every type carries. */
   behaviorMode?: string;
   onItemClick: (item: Item) => void;
-  onConsumeItem: (itemId: string) => void;
-  onEditItem: (itemId: string) => void;
-  onDeleteItem: (item: Item) => void;
-  /** Whether to offer the row actions — all three ask for `items:write`. */
-  canWriteItems?: boolean;
-  isConsumePending: boolean;
-  consumePendingId: string | undefined;
-  isDeletePending: boolean;
+  /** The record whose card is open. */
+  openItemId?: string;
   getCategoryName: (
     cat: { name: string; code?: string | null } | undefined | null,
     categoryId: string | null | undefined,
@@ -121,22 +111,15 @@ export function StorageItemsTable({
   filteredItems,
   behaviorMode,
   onItemClick,
-  onConsumeItem,
-  onEditItem,
-  onDeleteItem,
-  canWriteItems = true,
-  isConsumePending,
-  consumePendingId,
-  isDeletePending,
+  openItemId,
   getCategoryName,
 }: Props) {
   const isFreezing = behaviorMode === "FREEZING";
   const dateLabel = isFreezing
     ? t("locations:detail.table.freezeDate")
     : t("locations:detail.table.storageDate");
-  // Beside the location tree the card is narrower than all the columns, and
-  // the ones at the end are the row's actions. The dates fold under the name
-  // first, then the amount and the picture go.
+  // Beside the location tree the list is narrower than all the columns. The
+  // dates fold under the name first, then the amount and the picture go.
   const dateColumns = !useMediaQuery("(max-width: 1279px)");
   const quantityColumn = !useMediaQuery("(max-width: 1023px)");
 
@@ -165,9 +148,6 @@ export function StorageItemsTable({
                   </th>
                 </>
               )}
-              <th className="px-3 py-3 text-right">
-                {t("locations:detail.table.actions")}
-              </th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -176,7 +156,16 @@ export function StorageItemsTable({
               // is the one the detail page shows under that name.
               const date = isFreezing ? item.freeze_date : item.added_date;
               return (
-                <tr key={item.id} className="hover:bg-surface">
+                <tr
+                  key={item.id}
+                  className={cn(
+                    "group cursor-pointer",
+                    item.id === openItemId
+                      ? "bg-surface-raised"
+                      : "hover:bg-surface",
+                  )}
+                  onClick={openOnRowClick(() => onItemClick(item))}
+                >
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-3">
                       {quantityColumn &&
@@ -193,14 +182,19 @@ export function StorageItemsTable({
                           </div>
                         ))}
                       <div
-                        className={cn(
-                          "cursor-pointer group",
-                          dateColumns ? "min-w-48 break-words" : "row-name",
-                        )}
-                        onClick={() => onItemClick(item)}
+                        className={
+                          dateColumns ? "min-w-48 break-words" : "row-name"
+                        }
                       >
                         <p className="text-sm font-semibold text-on group-hover:text-primary-600 transition-colors">
-                          {item.name}
+                          <ProductNameLink
+                            itemId={item.id}
+                            onOpen={() => onItemClick(item)}
+                            open={item.id === openItemId}
+                            className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {item.name}
+                          </ProductNameLink>
                         </p>
                         {item.description && (
                           <p className="text-[10px] text-on-muted italic line-clamp-1">
@@ -212,8 +206,7 @@ export function StorageItemsTable({
                             {item.brand}
                           </p>
                         )}
-                        {/* Under the name, as in the products list: columns of
-                            their own push the row's actions out of the card
+                        {/* Under the name: columns of their own do not fit
                             beside the location tree. */}
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-on-secondary">
                           <span className="inline-flex items-center gap-1 rounded bg-surface-raised px-1.5 py-0.5">
@@ -264,53 +257,6 @@ export function StorageItemsTable({
                       </td>
                     </>
                   )}
-                  <td className="px-3 py-3 text-right">
-                    {canWriteItems && (
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => onConsumeItem(item.id)}
-                          disabled={
-                            isConsumePending && consumePendingId === item.id
-                          }
-                          className="text-on-muted hover:text-accent-600 hover:bg-accent-50 active:bg-accent-50"
-                          title={t("items:actions.consume", {
-                            defaultValue: "Remove",
-                          })}
-                          aria-label={t("items:actions.consume", {
-                            defaultValue: "Remove",
-                          })}
-                        >
-                          {isConsumePending && consumePendingId === item.id ? (
-                            <RefreshCw size={16} className="animate-spin" />
-                          ) : (
-                            <Minus size={16} />
-                          )}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => onEditItem(item.id)}
-                          className="text-on-primary hover:bg-primary-50 active:bg-primary-50"
-                          title={t("items:actions.edit")}
-                          aria-label={t("items:actions.edit")}
-                        >
-                          <Edit2 size={16} />
-                        </Button>
-                        <Button
-                          variant="ghostDanger"
-                          size="icon"
-                          onClick={() => onDeleteItem(item)}
-                          disabled={isDeletePending}
-                          title={t("items:actions.delete")}
-                          aria-label={t("items:actions.delete")}
-                        >
-                          <Trash2 size={16} />
-                        </Button>
-                      </div>
-                    )}
-                  </td>
                 </tr>
               );
             })}

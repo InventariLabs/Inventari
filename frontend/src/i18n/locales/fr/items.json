@@ -123,7 +123,6 @@
     "countShort_other": "{{count}} masquées"
   },
   "actions": {
-    "edit": "Modifier",
     "delete": "Supprimer",
     "confirmDelete": "Voulez-vous vraiment supprimer ce produit ?",
     "confirmDispose": "Voulez-vous vraiment éliminer cet actif ?",
@@ -131,18 +130,9 @@
     "save": "Enregistrer",
     "cancel": "Annuler",
     "consume1unit": "Retirer {{amount}}",
-    "itemActions": "Actions du produit",
-    "itemActionsFor": "Actions du produit : {{name}}",
     "selectItems": "Sélectionner des produits",
     "select": "Sélectionner {{name}}",
-    "addOneUnit": "Ajouter {{amount}}",
     "consume": "Retirer",
-    "consume1unitFor": "Retirer {{amount}} de {{name}}",
-    "consumeFor": "Retirer une partie de {{name}}",
-    "addOneUnitFor": "Ajouter {{amount}} à {{name}}",
-    "editFor": "Modifier {{name}}",
-    "deleteFor": "Supprimer {{name}}",
-    "bringBackFor": "Remettre {{name}} à son emplacement",
     "openAssetPage": "Ouvrir la fiche de l'actif"
   },
   "import": {
@@ -333,7 +323,6 @@
     "fileAttached": "Fichier joint",
     "fileUploadFailed": "Échec du téléchargement du fichier",
     "imageRemoveFailed": "Impossible de retirer la photo",
-    "productImageAlt": "Photo du produit {{name}}",
     "fileUploadFailedAttachment": "Échec du téléchargement de la pièce jointe",
     "unitLookupFailed": "Impossible de vérifier l'unité de ce produit. Réessayez d'enregistrer.",
     "quantityConverted": "Quantité convertie dans la nouvelle unité : {{from}} = {{to}}",
@@ -570,9 +559,7 @@
     "openedLeft": "Reste {{amount}}",
     "openedNothingLeft": "Il n'en reste rien"
   },
-  "stockAlert": "Alerte de stock",
   "setStockAlert": "Définir une alerte de stock",
-  "setStockAlertForItem": "Définir une alerte de stock pour « {{name}} »",
   "itemNotFound": "Produit introuvable",
   "itemNotFoundDescription": "Le produit recherché a été supprimé ou n'a jamais existé.",
   "onlyLowStock": "Stock bas",
@@ -584,7 +571,9 @@
     "batch": "Lot {{name}}",
     "opened": "Ouvert",
     "lowStock": "Bas",
-    "noUnitRecorded": "Aucune unité de mesure enregistrée pour ce produit"
+    "noUnitRecorded": "Aucune unité de mesure enregistrée pour ce produit",
+    "batchInline": "lot {{name}}",
+    "expiresInline": "expire le {{date}}"
   },
   "loadingProducts": "Chargement des produits…",
   "valuation": {
@@ -634,7 +623,6 @@
   },
   "deletionReasonPlaceholder": "— choisissez un motif —",
   "quickActions": {
-    "consume": "Retirer {{amount}}",
     "addOne": "Ajouter {{amount}}",
     "move": "Déplacer",
     "delete": "Supprimer",

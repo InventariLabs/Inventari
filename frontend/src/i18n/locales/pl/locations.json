@@ -53,8 +53,7 @@
       "freezeDate": "Data mrożenia",
       "storageDate": "Dodano",
       "expiryDate": "Ważne do",
-      "location": "Półka/Szuflada",
-      "actions": "Akcje"
+      "location": "Półka/Szuflada"
     },
     "empty": "To miejsce jest puste",
     "emptySubtitle": "Dodaj pierwszy produkt do tego miejsca",

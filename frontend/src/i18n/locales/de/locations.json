@@ -47,8 +47,7 @@
       "freezeDate": "Einfrierdatum",
       "storageDate": "Hinzugefügt",
       "expiryDate": "Verfall",
-      "location": "Regal/Schublade",
-      "actions": "Aktionen"
+      "location": "Regal/Schublade"
     },
     "empty": "Dieser Lagerort ist leer",
     "emptySubtitle": "Fügen Sie Ihr erstes Produkt zu diesem Lagerort hinzu",

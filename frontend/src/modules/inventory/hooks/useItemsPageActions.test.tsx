@@ -98,7 +98,6 @@ function renderActions(
         storageFilter: "",
         exportParams: {},
         setConsumeDialogItem: vi.fn(),
-        setDeleteReasonItem: vi.fn(),
         ...over,
       }),
     {
@@ -454,7 +453,6 @@ describe("useItemsPageActions — a swipe books the exit, a bulk delete asks onc
           storageFilter: "",
           exportParams: {},
           setConsumeDialogItem: vi.fn(),
-          setDeleteReasonItem: vi.fn(),
         }),
       {
         initialProps: {

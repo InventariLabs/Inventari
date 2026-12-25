@@ -9,7 +9,7 @@ import {
   within,
 } from "@/test/utils";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse, delay } from "msw";
@@ -29,6 +29,15 @@ import { signInWith, signOut } from "@/test/auth";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { onePage } from "@/test/mocks/page";
 import { serveLocations } from "@/test/serveLocations";
+
+/** Press the product's name, which opens its card, and hand the card back. */
+async function openCard(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) {
+  await user.click(await screen.findByRole("link", { name }));
+  return screen.findByRole("dialog", { name });
+}
 
 // Every action under test here writes; without the permission the page
 // renders its read-only self and describes a different screen. Deleting asks
@@ -101,7 +110,7 @@ describe("ItemsPage", () => {
     });
   });
 
-  describe("a row's own actions", () => {
+  describe("the actions of a row's card", () => {
     const row = (id: string, name: string) => ({
       id,
       name,
@@ -126,13 +135,16 @@ describe("ItemsPage", () => {
       );
     });
 
-    const openRow = async (name: string) => {
+    const openRow = (
+      user: ReturnType<typeof userEvent.setup>,
+      name: string,
+    ) => {
       render(
         <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
           <ItemsPage />
         </PageHeaderContext.Provider>,
       );
-      return (await screen.findByText(name)).closest("tr") as HTMLElement;
+      return openCard(user, name);
     };
 
     it("deletes the record of the row, once the reader says why", async () => {
@@ -148,10 +160,8 @@ describe("ItemsPage", () => {
         }),
       );
 
-      const beta = await openRow("Beta");
-      await user.click(
-        within(beta).getByRole("button", { name: /^Delete Beta/ }),
-      );
+      const beta = await openRow(user, "Beta");
+      await user.click(within(beta).getByRole("button", { name: "Delete" }));
 
       const dialog = await screen.findByRole("alertdialog");
       expect(deleted).toEqual([]);
@@ -180,10 +190,8 @@ describe("ItemsPage", () => {
         }),
       );
 
-      const beta = await openRow("Beta");
-      await user.click(
-        within(beta).getByRole("button", { name: /^Edit Beta/ }),
-      );
+      const beta = await openRow(user, "Beta");
+      await user.click(within(beta).getByRole("button", { name: "Edit" }));
 
       expect(await screen.findByText(/Edit product/i)).toBeInTheDocument();
       const name = await screen.findByDisplayValue("Beta");
@@ -197,7 +205,7 @@ describe("ItemsPage", () => {
     });
   });
 
-  it("opens the product's page when the product's name is clicked", async () => {
+  it("opens the product's card from its name, the name linking to the page", async () => {
     const user = userEvent.setup();
     mockNavigate.mockClear();
     render(
@@ -206,10 +214,12 @@ describe("ItemsPage", () => {
       </PageHeaderContext.Provider>,
     );
 
-    await user.click(await screen.findByTestId("item-name"));
+    const card = await openCard(user, "Test Item");
 
-    // A click reads the product; editing is the pencil's.
-    expect(mockNavigate).toHaveBeenCalledWith("/inventory/items/1");
+    expect(
+      within(card).getByRole("link", { name: "Product details" }),
+    ).toHaveAttribute("href", "/inventory/items/1");
+    expect(mockNavigate).not.toHaveBeenCalled();
     expect(screen.queryByText(/Edit product/i)).toBeNull();
   });
 
@@ -1455,7 +1465,7 @@ describe("ItemsPage — bulk selection", () => {
     );
   });
 
-  it("drops a row from the selection when its own action deletes it", async () => {
+  it("drops a row from the selection when its card deletes it", async () => {
     let rows = ["Alpha", "Beta"].map((name, index) => ({
       id: String.fromCharCode(97 + index),
       name,
@@ -1488,14 +1498,16 @@ describe("ItemsPage — bulk selection", () => {
     });
     expect(bar).toHaveAccessibleName(/1 selected|1 zaznaczony/i);
 
-    const beta = screen.getByText("Beta").closest("tr") as HTMLElement;
-    fireEvent.click(within(beta).getByRole("button", { name: /^Delete Beta/ }));
+    fireEvent.click(screen.getByRole("link", { name: "Beta" }));
+    const card = await screen.findByRole("dialog", { name: "Beta" });
+    fireEvent.click(within(card).getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.change(within(dialog).getByTestId("deletion-reason"), {
       target: { value: "EXPIRED" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: /^Delete$/ }));
 
+    // The record leaves the list and takes its card with it.
     await waitFor(() => expect(screen.queryByText("Beta")).toBeNull());
     // The row is gone from the list, so it goes from the selection too.
     await waitFor(() =>
@@ -1674,7 +1686,7 @@ describe("ItemsPage — control bar layout", () => {
  * Delete from that sheet goes through the same ConfirmDialog as every other
  * delete on the page — never straight to the API.
  */
-describe("ItemsPage — mobile actions sheet", () => {
+describe("ItemsPage — the product card below the desktop", () => {
   beforeEach(() => {
     Object.defineProperty(window, "matchMedia", {
       writable: true,
@@ -1691,7 +1703,7 @@ describe("ItemsPage — mobile actions sheet", () => {
     });
   });
 
-  it("opens the product's page when a card is tapped", async () => {
+  it("opens the product's card when the row is tapped, not its page", async () => {
     const user = userEvent.setup();
     mockNavigate.mockClear();
     render(
@@ -1704,11 +1716,13 @@ describe("ItemsPage — mobile actions sheet", () => {
       await screen.findByRole("heading", { name: "Test Item", level: 3 }),
     );
 
-    expect(mockNavigate).toHaveBeenCalledWith("/inventory/items/1");
-    expect(screen.queryByText(/Edit product/i)).toBeNull();
+    expect(
+      await screen.findByRole("dialog", { name: "Test Item" }),
+    ).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("opens the sheet from the row and confirms before deleting", async () => {
+  it("asks before deleting from the card", async () => {
     const user = userEvent.setup();
     let deleteCalls = 0;
     server.use(
@@ -1723,34 +1737,24 @@ describe("ItemsPage — mobile actions sheet", () => {
         <ItemsPage />
       </PageHeaderContext.Provider>,
     );
-    await screen.findAllByText(/Test Item/i);
 
-    await user.click(screen.getByRole("button", { name: /product actions/i }));
-    const sheet = await screen.findByRole("dialog", { name: /test item/i });
-    // The card itself opens the product page; the sheet does not repeat it.
-    expect(
-      within(sheet).queryByRole("button", { name: /^product details$/i }),
-    ).toBeNull();
+    const card = await openCard(user, "Test Item");
+    await user.click(within(card).getByRole("button", { name: "Delete" }));
 
-    await user.click(within(sheet).getByRole("button", { name: /^delete$/i }));
-
-    // The sheet steps aside for the page's delete dialog; the API is untouched.
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
     expect(deleteCalls).toBe(0);
   });
 
-  it("opens the edit form from the sheet's Edit, not the row's quick actions", async () => {
+  it("opens the edit form from the card's Edit", async () => {
     const user = userEvent.setup();
     render(
       <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
         <ItemsPage />
       </PageHeaderContext.Provider>,
     );
-    await screen.findAllByText(/Test Item/i);
 
-    await user.click(screen.getByRole("button", { name: /product actions/i }));
-    const sheet = await screen.findByRole("dialog", { name: /test item/i });
-    await user.click(within(sheet).getByRole("button", { name: /^edit$/i }));
+    const card = await openCard(user, "Test Item");
+    await user.click(within(card).getByRole("button", { name: "Edit" }));
 
     expect(await screen.findByText(/Edit product/i)).toBeInTheDocument();
     expect(await screen.findByDisplayValue("Test Item")).toBeInTheDocument();
@@ -1771,11 +1775,8 @@ describe("ItemsPage — mobile actions sheet", () => {
         <ItemsPage />
       </PageHeaderContext.Provider>,
     );
-    await screen.findAllByText(/Test Item/i);
-
-    await user.click(screen.getByRole("button", { name: /product actions/i }));
-    const sheet = await screen.findByRole("dialog", { name: /test item/i });
-    await user.click(within(sheet).getByRole("button", { name: /^delete$/i }));
+    const card = await openCard(user, "Test Item");
+    await user.click(within(card).getByRole("button", { name: "Delete" }));
 
     const reason = await screen.findByTestId("deletion-reason");
     await user.selectOptions(reason, "EXPIRED");
@@ -1783,6 +1784,94 @@ describe("ItemsPage — mobile actions sheet", () => {
 
     await waitFor(() => expect(body).not.toBeNull());
     expect(body).toMatchObject({ reason: "EXPIRED" });
+  });
+});
+
+/**
+ * On a wide screen the card stands beside the list, which stays usable. It
+ * opens, changes record and closes by keyboard alone.
+ */
+describe("ItemsPage — the card docked beside the list", () => {
+  beforeEach(() => {
+    mockWideViewport("(min-width: 1280px)");
+    server.use(
+      http.get("/api/v1/items", () =>
+        HttpResponse.json({
+          items: ["Alpha", "Beta"].map((name) => ({
+            id: name.toLowerCase(),
+            name,
+            quantity: 1,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })),
+          total: 2,
+        }),
+      ),
+    );
+  });
+
+  it("opens with Enter, swaps to another row and hands the focus back on Escape", async () => {
+    const user = userEvent.setup();
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemsPage />
+      </PageHeaderContext.Provider>,
+    );
+    const alpha = await screen.findByRole("link", { name: "Alpha" });
+    const beta = screen.getByRole("link", { name: "Beta" });
+
+    alpha.focus();
+    await user.keyboard("{Enter}");
+    const card = await screen.findByRole("dialog", { name: "Alpha" });
+    expect(card).toHaveFocus();
+    expect(card).not.toHaveAttribute("aria-modal");
+    expect(alpha).toHaveAttribute("aria-current", "true");
+
+    beta.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("dialog", { name: "Beta" })).toHaveFocus();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(alpha).not.toHaveAttribute("aria-current");
+    expect(beta).toHaveAttribute("aria-current", "true");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(beta).toHaveFocus();
+    expect(beta).not.toHaveAttribute("aria-current");
+  });
+
+  it("closes from its own button and returns to the row", async () => {
+    const user = userEvent.setup();
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemsPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    const card = await openCard(user, "Alpha");
+    await user.click(within(card).getByRole("button", { name: "Close" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Alpha" })).toHaveFocus();
+  });
+
+  it("leaves Escape to a question the card has asked", async () => {
+    const user = userEvent.setup();
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemsPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    const card = await openCard(user, "Alpha");
+    await user.click(within(card).getByRole("button", { name: "Delete" }));
+    await screen.findByRole("alertdialog");
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("dialog", { name: "Alpha" })).toBeInTheDocument();
   });
 });
 

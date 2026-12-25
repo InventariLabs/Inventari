@@ -103,19 +103,6 @@ The list this rule was written for showed six rows out of 584 records, because i
 cell around a 48px thumbnail. Six rows is a viewer, not a list: the reader scrolls past a hundred
 screens to reach the end of a warehouse.
 
-## §14.1b The card's content target
-
-`ItemMobileCard`'s row button — the thing that opens the product — is left under the 44px floor on
-purpose. Measured at 390px it is **228 × 38**: five times the floor on the axis a thumb travels along,
-and six pixels short on the other. Its height is what the row carries — name, identifiers, metadata —
-and the card around it is 118px tall, set not by the row but by its neighbours: a 44×44 quantity badge
-on the left, two stacked 44×44 actions on the right.
-
-The floor is written for controls: `h-11 md:h-10`, a height a call site declares. A full-width row
-between two columns of controls is not that — the reader aims at the row, and the 44px targets are
-already at both ends of it. Padding the button to 44 would add 6px to every product in a list built
-for scrolling, or need a negative margin to hide the padding again.
-
 ## §14.2 Location vocabulary
 
 The app used to say Storages / storage location / target location / Locations / Warehouse for the same

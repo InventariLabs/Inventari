@@ -271,22 +271,23 @@ describe("ItemsPage — on a phone", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/inventory/categories");
   });
 
-  it("gives each row the minus alone, and a checkbox only while selecting", async () => {
+  it("gives a row no button of its own: a tap opens the card, or selects", async () => {
     serveLongList(2);
     const user = userEvent.setup();
     renderWithHeader();
     await screen.findAllByText("Beta");
 
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    expect(
-      screen.getAllByRole("button", { name: /^Remove 1 of / }),
-    ).toHaveLength(2);
-    expect(
-      screen.queryByRole("button", { name: /^Product actions/ }),
-    ).not.toBeInTheDocument();
+    for (const item of screen.getAllByRole("listitem")) {
+      expect(within(item).getAllByRole("button")).toHaveLength(1);
+    }
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Beta" }));
-    expect(mockNavigate).toHaveBeenCalledWith("/inventory/items/b");
+    const card = await screen.findByRole("dialog", { name: "Beta" });
+    expect(mockNavigate).not.toHaveBeenCalled();
+    await user.click(within(card).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Beta" })).toHaveFocus();
 
     await user.click(header().getByRole("button", { name: "More actions" }));
     await user.click(
@@ -294,10 +295,9 @@ describe("ItemsPage — on a phone", () => {
         name: "Select products",
       }),
     );
-    mockNavigate.mockClear();
     await user.click(screen.getByRole("button", { name: "Beta" }));
     expect(screen.getByRole("checkbox", { name: "Select Beta" })).toBeChecked();
-    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await user.click(header().getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
@@ -419,7 +419,7 @@ describe("ItemsPage — the tablet's card", () => {
 
   afterEach(() => signOut());
 
-  it("asks how much to remove from a card, sends it, and closes on cancel", async () => {
+  it("asks how much to remove from the product card, sends it, and closes on cancel", async () => {
     let body: Record<string, unknown> | null = null;
     server.use(
       http.patch("/api/v1/items/:id/consume", async ({ request }) => {
@@ -431,14 +431,17 @@ describe("ItemsPage — the tablet's card", () => {
     renderWithHeader();
     await screen.findAllByText(/Test Item/i);
 
-    await user.click(screen.getByRole("button", { name: /^Remove 1 of / }));
+    await user.click(screen.getByRole("link", { name: "Test Item" }));
+    const card = await screen.findByRole("dialog", { name: "Test Item" });
+    const remove = () => within(card).getByRole("button", { name: "Remove 1" });
+    await user.click(remove());
     let dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Remove from stock");
     await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(body).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: /^Remove 1 of / }));
+    await user.click(remove());
     dialog = await screen.findByRole("alertdialog");
     await user.click(
       within(dialog).getByRole("button", { name: /^remove( 1)?$/i }),
@@ -448,7 +451,7 @@ describe("ItemsPage — the tablet's card", () => {
   });
 });
 
-describe("ItemsPage — a card's menu and the list of locations", () => {
+describe("ItemsPage — the product card and the list of locations", () => {
   beforeEach(() => desktop(false));
   afterEach(signOut);
 
@@ -461,9 +464,7 @@ describe("ItemsPage — a card's menu and the list of locations", () => {
     renderWithHeader();
 
     await user.click(
-      (
-        await screen.findAllByRole("button", { name: /^Product actions: / })
-      )[0]!,
+      (await screen.findAllByRole("link", { name: "Test Item" }))[0]!,
     );
     const menu = within(await screen.findByRole("dialog"));
     expect(menu.getByRole("button", { name: "Edit" })).toBeInTheDocument();

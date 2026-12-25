@@ -20,14 +20,10 @@ type Props = {
   selectedCategoryId: string | null;
   onSelectCategory: (id: string | null) => void;
   onItemClick: (item: Item) => void;
-  onConsumeItem: (itemId: string) => void;
-  onEditItem: (itemId: string) => void;
-  onDeleteItem: (item: Item) => void;
+  /** The record whose card is open. */
+  openItemId?: string;
   /** Whether the reader may change the products sitting here. */
   canWriteItems?: boolean;
-  isConsumePending: boolean;
-  consumePendingId: string | undefined;
-  isDeletePending: boolean;
 };
 
 /** One product held as several records counts once. */
@@ -46,13 +42,8 @@ export default function StorageItemsSection({
   selectedCategoryId,
   onSelectCategory,
   onItemClick,
-  onConsumeItem,
-  onEditItem,
-  onDeleteItem,
+  openItemId,
   canWriteItems = true,
-  isConsumePending,
-  consumePendingId,
-  isDeletePending,
 }: Props) {
   // The name reads two serializations of a category — the nested schema on
   // an item and the list DTO — so the parameter keeps to what both share:
@@ -98,28 +89,19 @@ export default function StorageItemsSection({
           table={
             <StorageItemsTable
               t={t}
-              canWriteItems={canWriteItems}
               filteredItems={filteredItems}
               behaviorMode={behaviorMode}
               onItemClick={onItemClick}
-              onConsumeItem={onConsumeItem}
-              onEditItem={onEditItem}
-              onDeleteItem={onDeleteItem}
-              isConsumePending={isConsumePending}
-              consumePendingId={consumePendingId}
-              isDeletePending={isDeletePending}
+              openItemId={openItemId}
               getCategoryName={getCategoryName}
             />
           }
           cards={
             <StorageItemsCards
               t={t}
-              canWriteItems={canWriteItems}
               filteredItems={filteredItems}
               onItemClick={onItemClick}
-              onConsumeItem={onConsumeItem}
-              isConsumePending={isConsumePending}
-              consumePendingId={consumePendingId}
+              openItemId={openItemId}
               getCategoryName={getCategoryName}
             />
           }

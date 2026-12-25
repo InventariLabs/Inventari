@@ -47,8 +47,7 @@
       "freezeDate": "Fecha de congelación",
       "storageDate": "Añadido",
       "expiryDate": "Caducidad",
-      "location": "Estante/Cajón",
-      "actions": "Acciones"
+      "location": "Estante/Cajón"
     },
     "empty": "Esta ubicación está vacía",
     "emptySubtitle": "Añade tu primer producto a esta ubicación",

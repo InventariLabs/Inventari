@@ -17,7 +17,7 @@ import {
 } from "@/modules/inventory/hooks/useScanActions";
 import { useScanStockConsume } from "@/modules/inventory/hooks/useScanStockConsume";
 import QuickAddModal from "@/modules/inventory/components/QuickAddModal";
-import QuickActionSheet from "@/modules/inventory/components/QuickActionSheet";
+import ProductCard from "@/modules/inventory/components/ProductCard";
 import ArchivedItemSheet from "../components/ArchivedItemSheet";
 import StockActionSheet from "../components/StockActionSheet";
 import ItemEditModal from "../components/ItemEditModal";
@@ -535,13 +535,13 @@ export default function ScanPage() {
         />
       )}
       {showQuickActions && scannedLabelData?.item && (
-        <QuickActionSheet
+        <ProductCard
           item={scannedLabelData.item!}
           onClose={() => {
             setShowQuickActions(false);
             resumeCamera();
           }}
-          onViewDetails={() => {
+          onEdit={() => {
             setEditingItemId(scannedLabelData.item!.id);
             setShowQuickActions(false);
             setShowEditModal(true);
