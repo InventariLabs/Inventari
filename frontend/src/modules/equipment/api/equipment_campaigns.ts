@@ -15,7 +15,7 @@ export type CampaignResponseRecord =
   components["schemas"]["CampaignResponseSchema"];
 export type ReminderRunResult = components["schemas"]["ReminderRunResult"];
 
-type Campaign = components["schemas"]["CampaignSchema"];
+export type Campaign = components["schemas"]["CampaignSchema"];
 
 type CampaignDetail = components["schemas"]["CampaignDetail"];
 

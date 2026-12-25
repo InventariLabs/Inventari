@@ -255,6 +255,9 @@ export { SettingsSaveBar } from "@/components/ui/SettingsSaveBar";
 // which step is due, the shell gives each its place (UI_GUIDELINES §11.4).
 export { PageActions } from "@/components/ui/PageActions";
 export type { PageAction } from "@/components/ui/PageActions";
+// The three-dots menu of one record: what a list row offers beside its tap.
+export { ActionMenu } from "@/components/ui/ActionMenu";
+export type { ActionMenuAction } from "@/components/ui/ActionMenu";
 // A record list below `md`: search with its one sheet, then framed rows
 // (UI_GUIDELINES §14.7). A module's list renders them in place of its cards.
 export {

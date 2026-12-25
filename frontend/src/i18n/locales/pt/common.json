@@ -125,7 +125,9 @@
     "preview_unavailable": "Não foi possível exibir a prévia por causa de um problema no servidor. O layout em si pode estar correto.",
     "noneTitle": "Ainda não há modelos",
     "preview_full_size": "Ver em tamanho real",
-    "preview_fit_width": "Ajustar à largura"
+    "preview_fit_width": "Ajustar à largura",
+    "count_one": "{{count}} modelo",
+    "count_other": "{{count}} modelos"
   },
   "navigation": {
     "allModules": "Todos os módulos",
@@ -1523,7 +1525,8 @@
     "archiveNamed": "Arquivar {{name}}",
     "cloneNamed": "Duplicar {{name}}",
     "closeToast": "Fechar notificação",
-    "toastsRegion": "Notificações"
+    "toastsRegion": "Notificações",
+    "actionsNamed": "Ações para {{name}}"
   },
   "dnd": {
     "instructions": "Para pegar um elemento arrastável, pressione a barra de espaço. Durante o arrasto, use as setas para mover o elemento. Pressione espaço novamente para soltar o elemento na nova posição, ou pressione Esc para cancelar.",

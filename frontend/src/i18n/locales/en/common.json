@@ -125,7 +125,9 @@
     "preview_unavailable": "The preview could not be rendered because of a server problem. The layout itself may be fine.",
     "noneTitle": "No templates yet",
     "preview_full_size": "Show at full size",
-    "preview_fit_width": "Fit to width"
+    "preview_fit_width": "Fit to width",
+    "count_one": "{{count}} template",
+    "count_other": "{{count}} templates"
   },
   "navigation": {
     "allModules": "All modules",
@@ -1519,7 +1521,8 @@
     "archiveNamed": "Archive {{name}}",
     "cloneNamed": "Clone {{name}}",
     "closeToast": "Close notification",
-    "toastsRegion": "Notifications"
+    "toastsRegion": "Notifications",
+    "actionsNamed": "Actions for {{name}}"
   },
   "dnd": {
     "instructions": "To pick up a draggable element, press the space bar. While dragging, use the arrow keys to move the element. Press space again to drop the element in its new position, or press escape to cancel.",

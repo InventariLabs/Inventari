@@ -125,7 +125,9 @@
     "preview_unavailable": "L'aperçu n'a pas pu être généré à cause d'un problème de serveur. La mise en page elle-même est peut-être correcte.",
     "noneTitle": "Aucun modèle pour l'instant",
     "preview_full_size": "Afficher en taille réelle",
-    "preview_fit_width": "Ajuster à la largeur"
+    "preview_fit_width": "Ajuster à la largeur",
+    "count_one": "{{count}} modèle",
+    "count_other": "{{count}} modèles"
   },
   "navigation": {
     "allModules": "Tous les modules",
@@ -1521,7 +1523,8 @@
     "archiveNamed": "Archiver {{name}}",
     "cloneNamed": "Dupliquer {{name}}",
     "closeToast": "Fermer la notification",
-    "toastsRegion": "Notifications"
+    "toastsRegion": "Notifications",
+    "actionsNamed": "Actions pour {{name}}"
   },
   "dnd": {
     "instructions": "Pour saisir un élément, appuyez sur la barre d'espace. Pendant le déplacement, utilisez les flèches pour le déplacer. Appuyez de nouveau sur la barre d'espace pour le déposer à sa nouvelle position, ou Échap pour annuler.",

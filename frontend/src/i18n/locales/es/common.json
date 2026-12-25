@@ -125,7 +125,9 @@
     "preview_unavailable": "No se pudo generar la vista previa por un problema del servidor. El diseño en sí puede estar bien.",
     "noneTitle": "Todavía no hay plantillas",
     "preview_full_size": "Ver a tamaño real",
-    "preview_fit_width": "Ajustar al ancho"
+    "preview_fit_width": "Ajustar al ancho",
+    "count_one": "{{count}} plantilla",
+    "count_other": "{{count}} plantillas"
   },
   "navigation": {
     "allModules": "Todos los módulos",
@@ -1521,7 +1523,8 @@
     "archiveNamed": "Archivar {{name}}",
     "cloneNamed": "Duplicar {{name}}",
     "closeToast": "Cerrar notificación",
-    "toastsRegion": "Notificaciones"
+    "toastsRegion": "Notificaciones",
+    "actionsNamed": "Acciones para {{name}}"
   },
   "dnd": {
     "instructions": "Para levantar un elemento, pulsa la barra espaciadora. Mientras arrastras, usa las flechas para moverlo. Pulsa la barra espaciadora de nuevo para soltarlo en su nueva posición, o escape para cancelar.",

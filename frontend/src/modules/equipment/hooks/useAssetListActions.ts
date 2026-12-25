@@ -441,10 +441,10 @@ export function useAssetListActions() {
     }
   }
 
-  function clearSelection() {
+  const clearSelection = useCallback(() => {
     setAllMatching(false);
     setSelectedIds(new Set());
-  }
+  }, []);
 
   function selectAllMatching() {
     setSelectedIds(new Set(items.map((i) => i.id)));
@@ -455,12 +455,9 @@ export function useAssetListActions() {
   // selectedIds spans the whole list while the checkboxes show one server
   // page, so keeping ids across a turn made "select all" compare a
   // cross-page count with the current page's length — a checkbox that lies.
-  // setSelectedIds directly: clearSelection is a new function every render
-  // and in the dependency array would turn this effect into a loop.
   useEffect(() => {
-    setSelectedIds(new Set());
-    setAllMatching(false);
-  }, [skip, archivedPagination.skip, listTab, archivedSearch]);
+    clearSelection();
+  }, [clearSelection, skip, archivedPagination.skip, listTab, archivedSearch]);
 
   const handleExport = useCallback(
     () => onePreparedAtATime("eq-export", () => downloadEquipmentExport(t)),

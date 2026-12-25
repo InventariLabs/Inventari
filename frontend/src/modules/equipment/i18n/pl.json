@@ -355,7 +355,13 @@
     "bulk_assigned_one": "Wydano {{count}} zasób — odbiorca: {{name}}",
     "bulk_assigned_few": "Wydano {{count}} zasoby — odbiorca: {{name}}",
     "bulk_assigned_many": "Wydano {{count}} zasobów — odbiorca: {{name}}",
-    "bulk_assigned_other": "Wydano {{count}} zasobów — odbiorca: {{name}}"
+    "bulk_assigned_other": "Wydano {{count}} zasobów — odbiorca: {{name}}",
+    "hide_retired": "Ukryj wycofane zasoby",
+    "archived_count_one": "{{count}} zarchiwizowany zasób",
+    "archived_count_few": "{{count}} zarchiwizowane zasoby",
+    "archived_count_many": "{{count}} zarchiwizowanych zasobów",
+    "archived_count_other": "{{count}} zarchiwizowanych zasobów",
+    "select": "Zaznacz"
   },
   "table": {
     "columns": {
@@ -443,7 +449,12 @@
     "category": "Kategoria",
     "noCategory": "Brak kategorii",
     "perUnitHint": "Model to wzorzec: niesie to, co wspólne dla wszystkich sztuk z niego utworzonych. Data zakupu, gwarancja i status należą do pojedynczego zasobu i ustawia się je przy nim.",
-    "nameHint": "Pełna nazwa handlowa. Producent ma własne pole — nie trzeba go tu powtarzać."
+    "nameHint": "Pełna nazwa handlowa. Producent ma własne pole — nie trzeba go tu powtarzać.",
+    "count_one": "{{count}} model",
+    "count_few": "{{count}} modele",
+    "count_many": "{{count}} modeli",
+    "count_other": "{{count}} modeli",
+    "clone": "Powiel"
   },
   "import": {
     "button": "Importuj",
@@ -698,7 +709,11 @@
       "name": "Kategoria",
       "assets": "Zasoby",
       "fields": "Pola"
-    }
+    },
+    "count_one": "{{count}} kategoria",
+    "count_few": "{{count}} kategorie",
+    "count_many": "{{count}} kategorii",
+    "count_other": "{{count}} kategorii"
   },
   "locationsPage": {
     "title": "Miejsca sprzętu",
@@ -708,7 +723,11 @@
     "equipmentTag": "Sprzęt",
     "search": "Szukaj miejsca…",
     "noResults": "Żadne miejsce nie pasuje do wyszukiwania",
-    "showMore": "Pokaż więcej"
+    "showMore": "Pokaż więcej",
+    "count_one": "{{count}} miejsce",
+    "count_few": "{{count}} miejsca",
+    "count_many": "{{count}} miejsc",
+    "count_other": "{{count}} miejsc"
   },
   "attestation": {
     "pageTitle": "Atestacje",
@@ -920,7 +939,11 @@
       "failed_many": "{{count}} e-maili nie udało się przekazać do wysyłki.",
       "failed_other": "{{count}} e-maili nie udało się przekazać do wysyłki."
     },
-    "copyLinkNamed": "Kopiuj link: {{name}}"
+    "copyLinkNamed": "Kopiuj link: {{name}}",
+    "count_one": "{{count}} atestacja",
+    "count_few": "{{count}} atestacje",
+    "count_many": "{{count}} atestacji",
+    "count_other": "{{count}} atestacji"
   },
   "attachments": {
     "title": "Załączniki",

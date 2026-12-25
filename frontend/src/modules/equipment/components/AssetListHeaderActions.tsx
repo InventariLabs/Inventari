@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Plus, FileDown, FileUp } from "lucide-react";
+import { CheckSquare, Plus, FileDown, FileUp } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import {
   PHONE_QUERY,
@@ -17,11 +17,20 @@ interface AssetListHeaderActionsProps {
   registerEmpty: boolean;
   onExport: () => void;
   onImport: () => void;
+  /** A phone's row has no checkbox until "Select" is pressed. */
+  selection: {
+    /** There is a row to tick and something to do with it. */
+    offered: boolean;
+    active: boolean;
+    onStart: () => void;
+    onStop: () => void;
+  };
 }
 
 /**
  * The asset list's header: Import, Export and "Add asset", in the order the
- * product list already uses. A phone has Import and Export in its menu.
+ * product list already uses. A phone has Import and Export in its menu,
+ * and Select, which gives the rows their checkboxes.
  *
  * Export stays for a reader: it downloads what this account is already
  * reading. Import and Add do not: a reader must not fill either one to the end
@@ -33,6 +42,7 @@ export function AssetListHeaderActions({
   registerEmpty,
   onExport,
   onImport,
+  selection,
 }: AssetListHeaderActionsProps) {
   const { t } = useTranslation("equipment");
   // The export runs through the Core items export, which checks `items:read`.
@@ -46,6 +56,21 @@ export function AssetListHeaderActions({
   const exporting = useExportPreparing("eq-export");
 
   if (useMediaQuery(PHONE_QUERY)) {
+    if (selection.active) {
+      return (
+        <div data-page-actions="row" className="flex justify-end">
+          <Button variant="outline" onClick={selection.onStop}>
+            {t("common:actions.cancel")}
+          </Button>
+        </div>
+      );
+    }
+    const select: PageAction = {
+      id: "select",
+      label: t("list.select"),
+      icon: <CheckSquare size={16} />,
+      onSelect: selection.onStart,
+    };
     const importAsset: PageAction = {
       id: "import",
       label: t("import.button", "Import"),
@@ -63,7 +88,7 @@ export function AssetListHeaderActions({
     };
     const add: PageAction = {
       id: "add",
-      label: t("dashboard.add_asset"),
+      label: t("common:actions.add"),
       icon: <Plus size={16} aria-hidden="true" />,
       role: "create",
       to: "/equipment/add",
@@ -71,7 +96,14 @@ export function AssetListHeaderActions({
     return (
       <PageActions
         actions={
-          canWrite ? [importAsset, exportRegister, add] : [exportRegister]
+          canWrite
+            ? [
+                ...(selection.offered ? [select] : []),
+                importAsset,
+                exportRegister,
+                add,
+              ]
+            : [exportRegister]
         }
       />
     );

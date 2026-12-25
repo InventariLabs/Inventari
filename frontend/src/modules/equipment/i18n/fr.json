@@ -308,7 +308,11 @@
     "clear_narrowed": "Retirer le filtre de cet emplacement",
     "export_nothing": "Il n'y a pas encore d'équipement à exporter.",
     "bulk_assigned_one": "{{count}} équipement remis à {{name}}",
-    "bulk_assigned_other": "{{count}} équipements remis à {{name}}"
+    "bulk_assigned_other": "{{count}} équipements remis à {{name}}",
+    "hide_retired": "Masquer les équipements retirés",
+    "archived_count_one": "{{count}} actif archivé",
+    "archived_count_other": "{{count}} actifs archivés",
+    "select": "Sélectionner"
   },
   "table": {
     "columns": {
@@ -396,7 +400,10 @@
     "category": "Catégorie",
     "noCategory": "Aucune catégorie",
     "perUnitHint": "Un modèle est un gabarit : il porte ce que partagent tous les actifs qui en découlent. Date d'achat, garantie et statut appartiennent à l'actif et se règlent sur lui.",
-    "nameHint": "Le nom commercial complet. Le fabricant a son propre champ — inutile de le répéter ici."
+    "nameHint": "Le nom commercial complet. Le fabricant a son propre champ — inutile de le répéter ici.",
+    "count_one": "{{count}} modèle",
+    "count_other": "{{count}} modèles",
+    "clone": "Dupliquer"
   },
   "import": {
     "button": "Importer",
@@ -637,7 +644,9 @@
       "name": "Catégorie",
       "assets": "Actifs",
       "fields": "Champs"
-    }
+    },
+    "count_one": "{{count}} catégorie",
+    "count_other": "{{count}} catégories"
   },
   "locationsPage": {
     "title": "Emplacements de l'équipement",
@@ -647,7 +656,9 @@
     "equipmentTag": "Équipement",
     "search": "Rechercher un emplacement…",
     "noResults": "Aucun emplacement ne correspond à la recherche",
-    "showMore": "Afficher plus"
+    "showMore": "Afficher plus",
+    "count_one": "{{count}} emplacement",
+    "count_other": "{{count}} emplacements"
   },
   "attestation": {
     "pageTitle": "Attestations",
@@ -835,7 +846,9 @@
       "failed_one": "{{count}} e-mail n’a pas pu être mis en file d’envoi.",
       "failed_other": "{{count}} e-mails n’ont pas pu être mis en file d’envoi."
     },
-    "copyLinkNamed": "Copier le lien de {{name}}"
+    "copyLinkNamed": "Copier le lien de {{name}}",
+    "count_one": "{{count}} attestation",
+    "count_other": "{{count}} attestations"
   },
   "attachments": {
     "title": "Pièces jointes",

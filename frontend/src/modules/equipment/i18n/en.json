@@ -301,7 +301,11 @@
     "clear_narrowed": "Stop filtering by this location",
     "export_nothing": "There are no assets to export yet.",
     "bulk_assigned_one": "Issued {{count}} asset to {{name}}",
-    "bulk_assigned_other": "Issued {{count}} assets to {{name}}"
+    "bulk_assigned_other": "Issued {{count}} assets to {{name}}",
+    "hide_retired": "Hide retired assets",
+    "archived_count_one": "{{count}} archived asset",
+    "archived_count_other": "{{count}} archived assets",
+    "select": "Select"
   },
   "table": {
     "columns": {
@@ -389,7 +393,10 @@
     "category": "Category",
     "noCategory": "No category",
     "perUnitHint": "A model is a template: it carries what every unit built from it shares. Purchase date, warranty and status belong to the individual asset and are set there.",
-    "nameHint": "The full commercial name. The manufacturer has its own field — you do not need to repeat it here."
+    "nameHint": "The full commercial name. The manufacturer has its own field — you do not need to repeat it here.",
+    "count_one": "{{count}} model",
+    "count_other": "{{count}} models",
+    "clone": "Clone"
   },
   "import": {
     "button": "Import",
@@ -630,7 +637,9 @@
       "name": "Category",
       "assets": "Assets",
       "fields": "Fields"
-    }
+    },
+    "count_one": "{{count}} category",
+    "count_other": "{{count}} categories"
   },
   "locationsPage": {
     "title": "Equipment Locations",
@@ -640,7 +649,9 @@
     "equipmentTag": "Equipment",
     "search": "Search locations…",
     "noResults": "No locations match your search",
-    "showMore": "Show more"
+    "showMore": "Show more",
+    "count_one": "{{count}} location",
+    "count_other": "{{count}} locations"
   },
   "attestation": {
     "pageTitle": "Attestations",
@@ -828,7 +839,9 @@
       "failed_one": "{{count}} email could not be queued.",
       "failed_other": "{{count}} emails could not be queued."
     },
-    "copyLinkNamed": "Copy link for {{name}}"
+    "copyLinkNamed": "Copy link for {{name}}",
+    "count_one": "{{count}} attestation",
+    "count_other": "{{count}} attestations"
   },
   "attachments": {
     "title": "Attachments",

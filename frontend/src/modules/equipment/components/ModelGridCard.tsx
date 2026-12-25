@@ -11,15 +11,7 @@ import {
 import type { CategoryDTO } from "@/types";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
 
-export function ModelGridCard({
-  model,
-  onEdit,
-  onClone,
-  onDelete,
-  isClonePending,
-  isDeletePending,
-  readOnly = false,
-}: {
+export interface ModelGridCardProps {
   model: EquipmentModel;
   onEdit: (m: EquipmentModel) => void;
   onClone: (m: EquipmentModel) => void;
@@ -28,7 +20,17 @@ export function ModelGridCard({
   isDeletePending: boolean;
   /** True drops the action row — the card stays, as a record to read. */
   readOnly?: boolean;
-}) {
+}
+
+export function ModelGridCard({
+  model,
+  onEdit,
+  onClone,
+  onDelete,
+  isClonePending,
+  isDeletePending,
+  readOnly = false,
+}: ModelGridCardProps) {
   const { t } = useTranslation("equipment");
   // The model carries category_id; its name has to be resolved and then
   // translated, like every other category label in this module. The
