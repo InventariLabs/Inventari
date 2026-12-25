@@ -283,7 +283,16 @@ test.describe("long names stay inside their row", () => {
         "xpath=ancestor::div[contains(@class,'rounded-2xl')][1]",
       );
       expectInside((await card.boundingBox())!, width);
-      const remove = card.getByRole("button", { name: /remove/i }).first();
+      await expectNoSidewaysScroll(page);
+
+      // A tap on the row opens the product's own card, which holds the action.
+      await name.getByRole("link", { name: LONG_NAME }).click();
+      const opened = page.getByRole("dialog", { name: LONG_NAME });
+      await expect(opened).toBeVisible();
+      const heading = opened.getByRole("heading", { name: LONG_NAME });
+      const headingClip = await laidOut(heading);
+      expect(headingClip.scroll).toBeLessThanOrEqual(headingClip.client);
+      const remove = opened.getByRole("button", { name: /^Remove 1/ });
       await expect(remove).toBeVisible();
       expectInside((await remove.boundingBox())!, width);
       await expectNoSidewaysScroll(page);
