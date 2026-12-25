@@ -71,6 +71,7 @@ const money = {
   shipped_gross: "61.50",
   owed_now: "61.50",
   balance_to_return: "0.00",
+  rest_to_pay: "0.00",
   payment_state: "unpaid",
   due_on: null,
 };
@@ -3356,6 +3357,68 @@ describe("an order on a phone", () => {
     expect(details.queryByText("Delivery address")).toBeNull();
     await user.click(details.getByRole("button", { name: /empty fields/ }));
     expect(details.getByText("Delivery address")).toBeInTheDocument();
+  });
+});
+
+describe("marking an order as paid", () => {
+  const serveOrder = (changes: Record<string, unknown>) =>
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({ ...order, documents: [], ...changes }),
+      ),
+    );
+  const open = () =>
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+  const due = { money: { ...money, rest_to_pay: "61.50" } };
+
+  it.each(["desktop", "phone"])(
+    "takes one press on a %s and sends no amount",
+    async (screenKind) => {
+      if (screenKind === "phone") mockPhoneViewport();
+      let sent: unknown;
+      serveOrder(due);
+      server.use(
+        http.post("/api/v1/sales/orders/:id/mark-paid", async ({ request }) => {
+          sent = await request.json();
+          return HttpResponse.json({}, { status: 201 });
+        }),
+      );
+      const user = open();
+
+      await user.click(
+        await screen.findByRole("button", { name: "Mark as paid" }),
+      );
+
+      await waitFor(() => expect(sent).toEqual({ version: order.version }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each<[string, Record<string, unknown>, string[]]>([
+    [
+      "nothing is missing",
+      { money: { ...money, rest_to_pay: "0.00" } },
+      ["sales:read", "sales:write"],
+    ],
+    [
+      "the order is still an offer",
+      { ...due, status: "OFFER", shipping_state: "offer" },
+      ["sales:read", "sales:write"],
+    ],
+    ["the reader may only look", due, ["sales:read"]],
+  ])("is not offered when %s", async (_, changes, permissions) => {
+    signInWith(permissions);
+    serveOrder(changes);
+    open();
+
+    await screen.findByText("Cafe Rose");
+    expect(
+      screen.queryByRole("button", { name: "Mark as paid" }),
+    ).not.toBeInTheDocument();
   });
 });
 

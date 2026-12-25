@@ -704,6 +704,7 @@ ERRORS_FR: ErrorMessages = {
     'sales_issue_waiting_approval': 'Le bon de sortie attend une validation — sa marchandise y est réservée',
     'sales_payment_amount_zero': 'Un paiement n’est pas nul',
     'sales_payment_method_unknown': 'Choisissez un mode de paiement dans la liste',
+    'sales_nothing_to_pay': 'Il ne reste rien à payer sur cette commande',
     'sales_no_dispatch_location': 'Choisissez d’où la marchandise est expédiée',
     'sales_stock_line_needs_product': 'Une ligne de stock nomme un produit',
     'sales_line_unit_not_product': 'Une ligne de produit se vend dans l’unité propre du produit — utilisez cette unité ou laissez l’unité vide',

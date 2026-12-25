@@ -2743,9 +2743,18 @@ keeps the number that program gave it.
 
 ### 16.6 Payments and what is owed
 
-**Record a payment** on the order asks for the **Amount**, the day it was
-**Paid on**, the **Method** and a **Note**; **Save payment** keeps it. The
-**Payments** card then shows:
+Inventari takes no money: it goes through your till or your accounting
+program, and you note on the order what arrived.
+
+**Mark as paid** in the **Payments** card records, in one press, everything
+still missing as a payment dated today: the order's whole value less returned
+goods, whether or not the goods have left, and only the rest after an advance.
+The button is there while something is missing, and not on an offer or an order
+still waiting to be confirmed.
+
+**Record a payment** is for an advance or a part: it asks for the **Amount**,
+the day it was **Paid on** and a **Note**; **Save payment** keeps it. The
+**Payments** card shows:
 
 - **Shipped value** — what has left, with tax;
 - **Paid** — the payments added up;
@@ -2757,7 +2766,8 @@ keeps the number that program gave it.
   order you closed or cancelled, and on one with goods returned once everything
   ordered has shipped.
 
-To give money back, record a payment with a negative amount.
+To give money back, or to take back a mark made by mistake, record a payment
+with a negative amount.
 
 ### 16.7 A return from the customer
 
@@ -2950,8 +2960,10 @@ can:
 - **Repeat an order** with **Same as last time**, which fills in the products
   still on offer, at today's prices.
 - **Follow it** under **Your orders**: whether it waits, was confirmed, sent
-  out or refused, what you changed when you confirmed, and what is left to pay
-  and by when. The page takes no payments.
+  out or refused, and what you changed when you confirmed. An order your
+  records have as paid in full says **Paid**, unless more was paid than it comes
+  to. Otherwise the page says nothing about money beyond the order's value and
+  the price of each line, and it takes no payments.
 - **Download the documents**: the **Confirmation** (PDF) once you confirmed
   the order, and a **Packing slip** (PDF) for each shipment that went out in
   packages (your own note on the order is left out of their confirmation).

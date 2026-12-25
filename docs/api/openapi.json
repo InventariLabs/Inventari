@@ -32603,6 +32603,67 @@
         }
       }
     },
+    "/api/v1/sales/orders/{order_id}/mark-paid": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Mark Paid",
+        "operationId": "mark_paid_api_v1_sales_orders__order_id__mark_paid_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkPaidRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/orders/{order_id}/payments": {
       "post": {
         "tags": [
@@ -78893,6 +78954,23 @@
         "title": "MarginUpdate",
         "description": "Persist user's preferred target margin for a template."
       },
+      "MarkPaidRequest": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "title": "MarkPaidRequest"
+      },
       "MealPlanCreate": {
         "properties": {
           "name": {
@@ -79901,6 +79979,10 @@
             "type": "string",
             "title": "Balance To Return"
           },
+          "rest_to_pay": {
+            "type": "string",
+            "title": "Rest To Pay"
+          },
           "payment_state": {
             "type": "string",
             "title": "Payment State"
@@ -79927,6 +80009,7 @@
           "shipped_gross",
           "owed_now",
           "balance_to_return",
+          "rest_to_pay",
           "payment_state",
           "due_on"
         ],
@@ -84550,33 +84633,9 @@
             ],
             "title": "Shipped On"
           },
-          "payment_state": {
-            "type": "string",
-            "title": "Payment State"
-          },
-          "paid": {
-            "type": "string",
-            "title": "Paid"
-          },
-          "owed_now": {
-            "type": "string",
-            "title": "Owed Now"
-          },
-          "balance_to_return": {
-            "type": "string",
-            "title": "Balance To Return"
-          },
-          "due_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due On"
+          "paid_in_full": {
+            "type": "boolean",
+            "title": "Paid In Full"
           },
           "customer_reference": {
             "anyOf": [
@@ -84640,11 +84699,7 @@
           "confirmed_at",
           "ended_at",
           "shipped_on",
-          "payment_state",
-          "paid",
-          "owed_now",
-          "balance_to_return",
-          "due_on",
+          "paid_in_full",
           "customer_reference",
           "note",
           "reason",

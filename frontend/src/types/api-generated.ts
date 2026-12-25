@@ -8722,6 +8722,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/orders/{order_id}/mark-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Paid */
+        post: operations["mark_paid_api_v1_sales_orders__order_id__mark_paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders/{order_id}/payments": {
         parameters: {
             query?: never;
@@ -23213,6 +23230,11 @@ export interface components {
             /** Target Margin Pct */
             target_margin_pct: number | string;
         };
+        /** MarkPaidRequest */
+        MarkPaidRequest: {
+            /** Version */
+            version?: number | null;
+        };
         /** MealPlanCreate */
         MealPlanCreate: {
             /** Name */
@@ -23624,6 +23646,8 @@ export interface components {
             owed_now: string;
             /** Balance To Return */
             balance_to_return: string;
+            /** Rest To Pay */
+            rest_to_pay: string;
             /** Payment State */
             payment_state: string;
             /** Due On */
@@ -25137,16 +25161,8 @@ export interface components {
             ended_at: string | null;
             /** Shipped On */
             shipped_on: string | null;
-            /** Payment State */
-            payment_state: string;
-            /** Paid */
-            paid: string;
-            /** Owed Now */
-            owed_now: string;
-            /** Balance To Return */
-            balance_to_return: string;
-            /** Due On */
-            due_on: string | null;
+            /** Paid In Full */
+            paid_in_full: boolean;
             /** Customer Reference */
             customer_reference: string | null;
             /** Note */
@@ -55136,6 +55152,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_paid_api_v1_sales_orders__order_id__mark_paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkPaidRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
                 };
             };
             /** @description Validation Error */

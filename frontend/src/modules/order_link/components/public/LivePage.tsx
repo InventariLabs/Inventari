@@ -146,7 +146,6 @@ export function LivePage({
               <div className="mx-auto w-full max-w-2xl">
                 <OrderHistory
                   token={token}
-                  seller={seller.name}
                   orders={content.orders}
                   taxed={taxed}
                   shownAbove={sentOrder.id}
@@ -158,7 +157,6 @@ export function LivePage({
             <>
               <OrderHistory
                 token={token}
-                seller={seller.name}
                 orders={top}
                 taxed={taxed}
                 onChange={openForm}
@@ -187,7 +185,6 @@ export function LivePage({
               />
               <OrderHistory
                 token={token}
-                seller={seller.name}
                 orders={others}
                 taxed={taxed}
                 title={top.length ? t("orders.other") : undefined}

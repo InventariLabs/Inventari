@@ -45,7 +45,7 @@ from ._orders import (
 from ._pricing import apply_money, discounted_unit_price
 from ._promises import release_promises, trim_promises
 from ._reserve import line_meta, read_documents, recompute, release_all, reserve
-from ._state import shipping_state
+from ._state import order_money, shipping_state
 from ._status_labels import order_status_label
 from .events import SalesEvent
 from .models import SalesOrder, SalesOrderDocument, SalesOrderLine, SalesPayment
@@ -603,6 +603,24 @@ async def add_payment(
     touch(order)
     await db.flush()
     return payment
+
+
+async def mark_paid(
+    db: AsyncSession,
+    org_id: UUID,
+    order_id: UUID,
+    version: int | None,
+    user_id: UUID,
+) -> SalesPayment:
+    """Record what is still missing as today's payment."""
+
+    # Worked out under the order's lock, so a second press finds nothing missing.
+    order = await load_order(db, org_id, order_id, for_update=True)
+    check_version(order, version)
+    rest = order_money(order).rest_to_pay
+    if rest <= ZERO:
+        raise ServiceRejectionError('sales_nothing_to_pay')
+    return await add_payment(db, org_id, order_id, PaymentCreate(amount=rest), user_id)
 
 
 async def _order_of_document(

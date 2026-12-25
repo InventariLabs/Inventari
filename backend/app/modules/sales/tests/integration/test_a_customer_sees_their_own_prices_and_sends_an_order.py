@@ -418,6 +418,7 @@ class TestSendingAndReadingBack:
             'owed_now',
             'balance_to_return',
             'due_on',
+            'overpaid',
             'customer_reference',
             'note',
             'reason',

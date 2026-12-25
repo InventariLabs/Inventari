@@ -535,6 +535,7 @@ def _customer_order(
         owed_now=money.owed_now,
         balance_to_return=money.balance_to_return,
         due_on=money.due_on,
+        overpaid=money.overpaid,
         customer_reference=order.customer_reference,
         note=asked.note if asked else None,
         reason=order.ended_reason if told else None,

@@ -262,6 +262,14 @@ export function useAddPayment() {
   );
 }
 
+export function useMarkPaid() {
+  return useAppMutation(
+    ({ id, version }: { id: string; version?: number }) =>
+      salesApi.markPaid(id, version),
+    invalidateSales,
+  );
+}
+
 export function useSendOrder() {
   return useAppMutation(salesApi.send, invalidateSales);
 }

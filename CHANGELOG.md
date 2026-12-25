@@ -94,6 +94,14 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- **Mark as paid** on a sales order records everything still missing in one
+  press, as a payment dated today, whether or not the goods have left. **Record
+  a payment** stays for an advance or a part and no longer asks for the method;
+  payments recorded with one still show it.
+- The customer's page behind an Order link says **Paid** once your records have
+  the order as paid in full, and otherwise says nothing about money beyond the
+  order's value and its lines: no amount owed, due day, amount paid or balance
+  to return.
 - From a tablet up, the warehouse list **To do** lines up. Its rows stand in one
   frame with thin lines between them, everyone's name starts at the same place,
   and the step buttons share one width and are outlined. The person is chosen

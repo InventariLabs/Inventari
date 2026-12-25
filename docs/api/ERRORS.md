@@ -867,6 +867,7 @@ apart.
 | `SALES_MESSAGE_NO_LINES` | No ordered goods were found in this message |
 | `SALES_NOTHING_SHORT` | {line} is not short of anything |
 | `SALES_NOTHING_TO_HAND_OVER` | Nothing is ready to hand over yet |
+| `SALES_NOTHING_TO_PAY` | Nothing is left to pay on this order |
 | `SALES_NOTHING_TO_RESERVE` | Nothing on the shelf to reserve right now |
 | `SALES_NO_DISPATCH_LOCATION` | Choose where the goods are dispatched from |
 | `SALES_OFFER_EXPIRED` | This offer was valid until {date} — set a new date to confirm it |

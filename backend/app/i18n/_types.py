@@ -83,6 +83,7 @@ class ErrorMessages(TypedDict):
     sales_issue_waiting_approval: str
     sales_payment_amount_zero: str
     sales_payment_method_unknown: str
+    sales_nothing_to_pay: str
     sales_no_dispatch_location: str
     sales_promise_not_found: str
     sales_promise_needs_confirmed: str
