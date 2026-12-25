@@ -101,6 +101,12 @@ const queryClient = new QueryClient({
   },
 });
 
+const mockToggle = (mutateAsync: ReturnType<typeof vi.fn>) =>
+  vi.mocked(useToggleShoppingItem).mockReturnValue({
+    mutateAsync,
+    isPending: false,
+  } as unknown as ReturnType<typeof useToggleShoppingItem>);
+
 describe("ShoppingListDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -264,10 +270,7 @@ describe("ShoppingListDetailPage", () => {
 
     const mockMutateAsync = vi.fn().mockResolvedValue(undefined);
     vi.mocked(useShoppingListDetail).mockReturnValue(makeQueryResult(mockList));
-    vi.mocked(useToggleShoppingItem).mockReturnValue({
-      mutateAsync: mockMutateAsync,
-      isPending: false,
-    } as unknown as ReturnType<typeof useToggleShoppingItem>);
+    mockToggle(mockMutateAsync);
 
     renderWithRouter("list-1");
 
@@ -323,10 +326,7 @@ describe("ShoppingListDetailPage", () => {
   it("draws a phone's list as rows with ticking outside and deleting behind a press", async () => {
     mockPhoneViewport();
     const toggle = vi.fn().mockResolvedValue(undefined);
-    vi.mocked(useToggleShoppingItem).mockReturnValue({
-      mutateAsync: toggle,
-      isPending: false,
-    } as unknown as ReturnType<typeof useToggleShoppingItem>);
+    mockToggle(toggle);
     const line = {
       unit: "pcs",
       is_purchased: false,

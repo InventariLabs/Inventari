@@ -17,6 +17,7 @@ interface RecipeFactsPhoneProps {
   canWrite: boolean;
   /** The photo, or the row that adds one. */
   photo: ReactNode;
+  allergenBadges: ReactNode;
   onEditRequest: () => void;
   tagInput: string;
   onTagInputChange: (value: string) => void;
@@ -65,6 +66,7 @@ export function RecipeFactsPhone({
   currency,
   canWrite,
   photo,
+  allergenBadges,
   onEditRequest,
   tagInput,
   onTagInputChange,
@@ -72,7 +74,7 @@ export function RecipeFactsPhone({
 }: RecipeFactsPhoneProps) {
   const { t } = useTranslation("recipes");
   const figures = useFigures({ nutritionCalories, cost, currency });
-  const allergens = recipe.allergens ?? [];
+  const hasAllergens = Boolean(recipe.allergens?.length);
   const tags = recipe.tags ?? [];
 
   return (
@@ -94,19 +96,11 @@ export function RecipeFactsPhone({
           <FieldRow
             label={t("allergens.title")}
             note={
-              allergens.length > 0
-                ? t("allergens.note")
-                : t("allergens.none_marked")
+              hasAllergens ? t("allergens.note") : t("allergens.none_marked")
             }
           >
-            {allergens.length > 0 ? (
-              <span className="flex flex-wrap gap-1.5">
-                {allergens.map((key) => (
-                  <Badge key={key} variant="warning">
-                    {t(`allergens.${key}`)}
-                  </Badge>
-                ))}
-              </span>
+            {hasAllergens ? (
+              <span className="flex flex-wrap gap-1.5">{allergenBadges}</span>
             ) : (
               "—"
             )}

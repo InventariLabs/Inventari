@@ -474,7 +474,7 @@ function IngredientLine({
                 onClick={home.toggle}
                 leftIcon={
                   <Home
-                    size={14}
+                    size={16}
                     fill={home.isExcluded ? "currentColor" : "none"}
                   />
                 }

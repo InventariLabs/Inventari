@@ -405,7 +405,12 @@ function Lines({
           <LineRow
             key={sent.line_id}
             name={<s className="font-normal text-on-muted">{sent.name}</s>}
-            detail={`${t("incoming.asked")}: ${formatQuantityLocalized(t, sent.quantity, sent.unit)}`}
+            detail={
+              <>
+                {t("incoming.asked")}:{" "}
+                {formatQuantityLocalized(t, sent.quantity, sent.unit)}
+              </>
+            }
             amount={<Badge variant="outline">{t("incoming.takenOff")}</Badge>}
           />
         ))}
@@ -574,7 +579,7 @@ function Line({
     </span>
   ) : line.is_stock && available !== null ? (
     <Availability
-      unit={line.unit}
+      line={line}
       available={available}
       placeKnown={Boolean(supply.data?.dispatch_location_id)}
       quantity={quantity}
@@ -586,7 +591,7 @@ function Line({
   const shortage =
     asked && available !== null ? (
       <Shortage
-        unit={line.unit}
+        line={line}
         canWrite={canWrite}
         name={line.name}
         asked={Number(asked.quantity)}
@@ -728,17 +733,17 @@ function Availability({
   placeKnown,
   quantity,
   planned,
-  unit,
+  line,
 }: {
   available: number;
   placeKnown: boolean;
   quantity: number;
   planned: boolean;
-  unit: string | null | undefined;
+  line: OrderLine;
 }) {
   const { t } = useTranslation("sales");
   const shownQty = (value: number) =>
-    formatQuantityLocalized(t, quantityOf(value), unit);
+    formatQuantityLocalized(t, quantityOf(value), line.unit);
   if (available >= quantity) {
     return (
       <span className="text-on-muted">
@@ -774,9 +779,9 @@ function Shortage({
   available,
   onQuantity,
   onRemove,
-  unit,
+  line,
 }: {
-  unit: string | null | undefined;
+  line: OrderLine;
   canWrite: boolean;
   name: string;
   asked: number;
@@ -787,7 +792,7 @@ function Shortage({
 }) {
   const { t } = useTranslation("sales");
   const shownQty = (value: number) =>
-    formatQuantityLocalized(t, quantityOf(value), unit);
+    formatQuantityLocalized(t, quantityOf(value), line.unit);
   if (available >= asked) return null;
   const choices =
     available > 0

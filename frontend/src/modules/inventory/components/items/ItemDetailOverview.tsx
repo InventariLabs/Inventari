@@ -148,7 +148,7 @@ function useFieldAnswers(
  * leaves the product as it is.
  */
 function LabelCode({ item, code }: { item: Item; code: string }) {
-  const { t } = useTranslation("labels");
+  const { t } = useTranslation(["items", "labels"]);
   const canWrite = useCanWrite("items");
   const { freeLabel, isFreeing, confirmDialogProps } = useFreeLabel();
   return (
@@ -160,10 +160,10 @@ function LabelCode({ item, code }: { item: Item; code: string }) {
           variant="ghost"
           className="min-h-11 px-2 text-xs sm:min-h-0 sm:py-1"
           disabled={isFreeing}
-          aria-label={t("actions.freeLabelNamed", { code })}
+          aria-label={t("labels:actions.freeLabelNamed", { code })}
           onClick={() => void freeLabel(code, item.name)}
         >
-          {t("actions.freeLabel")}
+          {t("labels:actions.freeLabel")}
         </Button>
       )}
       <ConfirmDialog {...confirmDialogProps} />

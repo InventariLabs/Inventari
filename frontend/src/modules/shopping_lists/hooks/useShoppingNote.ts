@@ -5,6 +5,7 @@ import type {
   ShoppingListItem,
   ShoppingNoteData,
 } from "@/modules/shopping_lists/types/shopping";
+import { unitLabel } from "@/lib/i18nHelpers";
 import { formatDateMedium, formatQuantityValue } from "@/utils/formatters";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 
@@ -44,12 +45,8 @@ function noteParts(
   if (!data || unitsFailed) return item.notes ? [item.notes] : [];
 
   const parts: string[] = [];
-  const unitLabel = (uomId: string | null | undefined) => {
-    if (!uomId) return "";
-    const symbol = uomsById.get(uomId);
-    if (!symbol) return "";
-    return t(`common:units.${symbol}`, { defaultValue: symbol });
-  };
+  const unitOf = (uomId: string | null | undefined) =>
+    uomId ? unitLabel(t, uomsById.get(uomId)) : "";
 
   if (data.needed_by) {
     parts.push(
@@ -61,7 +58,7 @@ function noteParts(
   const cs = data.check_stock;
   if (cs) {
     const stated = (qty: number | string, uomId: string | null) =>
-      [formatQuantityValue(qty), unitLabel(uomId)].filter(Boolean).join(" ");
+      [formatQuantityValue(qty), unitOf(uomId)].filter(Boolean).join(" ");
     parts.push(
       t("shopping_lists:notes.checkStock", {
         available: stated(cs.available_qty, cs.available_uom_id),

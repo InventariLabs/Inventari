@@ -87,6 +87,11 @@ export function RecipeHeroCard({
   t,
 }: RecipeHeroCardProps) {
   const isPhone = useRecordOnPhone();
+  const allergenBadges = recipe.allergens?.map((key) => (
+    <Badge key={key} variant="warning">
+      {t(`recipes:allergens.${key}`)}
+    </Badge>
+  ));
   if (isPhone) {
     return (
       <RecipeFactsPhone
@@ -106,6 +111,7 @@ export function RecipeHeroCard({
             onDelete={onDeleteImage}
           />
         }
+        allergenBadges={allergenBadges}
         onEditRequest={onEditRequest}
         tagInput={tagInput}
         onTagInputChange={onTagInputChange}
@@ -162,11 +168,7 @@ export function RecipeHeroCard({
               <AlertTriangle size={11} className="text-amber-600" />
               {t("recipes:allergens.title")}:
             </span>
-            {recipe.allergens.map((key) => (
-              <Badge key={key} variant="warning">
-                {t(`recipes:allergens.${key}`)}
-              </Badge>
-            ))}
+            {allergenBadges}
             <p className="basis-full text-xs text-on-muted">
               {t("recipes:allergens.note")}
             </p>
