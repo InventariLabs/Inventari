@@ -488,6 +488,10 @@ export default function ItemEditModal({
                     formData={formData}
                     onInputChange={handleInputChange}
                     sharedProduct={sharedProduct}
+                    expiryOffered={fieldDefinitions.some(
+                      (f) => f.key === "expiry_date" && f.visible,
+                    )}
+                    stored={item.template}
                   />
 
                   {moduleSections}

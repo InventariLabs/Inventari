@@ -875,57 +875,6 @@
         }
       }
     },
-    "Idempotency": {
-      "bases": [
-        "object"
-      ],
-      "init": [
-        {
-          "kind": "POSITIONAL_OR_KEYWORD",
-          "name": "db",
-          "required": true
-        },
-        {
-          "kind": "POSITIONAL_OR_KEYWORD",
-          "name": "organization_id",
-          "required": true
-        },
-        {
-          "kind": "POSITIONAL_OR_KEYWORD",
-          "name": "key",
-          "required": true
-        },
-        {
-          "kind": "POSITIONAL_OR_KEYWORD",
-          "name": "fingerprint",
-          "required": true
-        },
-        {
-          "kind": "POSITIONAL_OR_KEYWORD",
-          "name": "status_code",
-          "required": true
-        },
-        {
-          "kind": "POSITIONAL_OR_KEYWORD",
-          "name": "response_model",
-          "required": true
-        }
-      ],
-      "kind": "class",
-      "members": {
-        "run": {
-          "abstract": false,
-          "kind": "method",
-          "params": [
-            {
-              "kind": "POSITIONAL_OR_KEYWORD",
-              "name": "write",
-              "required": true
-            }
-          ]
-        }
-      }
-    },
     "InterceptorError": {
       "bases": [
         "Exception"
@@ -3622,31 +3571,6 @@
         {
           "kind": "VAR_POSITIONAL",
           "name": "names",
-          "required": false
-        }
-      ]
-    },
-    "idempotency": {
-      "kind": "function",
-      "params": [
-        {
-          "kind": "POSITIONAL_OR_KEYWORD",
-          "name": "request",
-          "required": true
-        },
-        {
-          "kind": "POSITIONAL_OR_KEYWORD",
-          "name": "idempotency_key",
-          "required": false
-        },
-        {
-          "kind": "POSITIONAL_OR_KEYWORD",
-          "name": "current_user",
-          "required": false
-        },
-        {
-          "kind": "POSITIONAL_OR_KEYWORD",
-          "name": "db",
           "required": false
         }
       ]

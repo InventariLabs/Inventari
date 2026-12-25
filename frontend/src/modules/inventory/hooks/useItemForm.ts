@@ -36,7 +36,7 @@ import {
 } from "@/modules/shared/hooks/useUoms";
 import { useModuleValidation } from "@/hooks/useModuleValidation";
 import { changedSince } from "@/modules/shared/hooks/useRecordFields";
-import { useFieldDefinitions } from "./useFieldDefinitions";
+import { useFieldDefinitions, useProfileContext } from "./useFieldDefinitions";
 import {
   useSaveAfterUnitAnswer,
   useUnitChoice,
@@ -192,6 +192,7 @@ function warnIfCategoryHidesFilledFields(
   t: (key: string, opts?: Record<string, unknown>) => string,
   resolveLabel: (field: FieldDefinition) => string,
   scanned: ScannedBatch | undefined,
+  profileContext: string | undefined,
 ): void {
   if (!nextCategory) return;
   const nextVisible = new Set(
@@ -200,6 +201,7 @@ function warnIfCategoryHidesFilledFields(
         selectedCategory: nextCategory,
         selectedStorage,
         uomCategoryName,
+        profileContext,
       }),
       scanned,
     )
@@ -713,6 +715,7 @@ export function useItemForm({
     [uomCategories, formData.uom_id],
   );
 
+  const profileContext = useProfileContext();
   // The visibility rules — the profile's context, the selected location's
   // tracked fields and the inventory-value switch — live in the sibling hook;
   // the form just consumes the list.
@@ -765,6 +768,7 @@ export function useItemForm({
               t,
               (f) => getLabel(f, tDyn),
               scanned,
+              profileContext,
             );
           }
           setFormData(
@@ -802,6 +806,7 @@ export function useItemForm({
       askIfDifferent,
       frozenDays,
       scanned,
+      profileContext,
     ],
   );
 

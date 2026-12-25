@@ -57,7 +57,6 @@ _PROSE_EMPHASIS = frozenset(
     {
         "Where a line's price comes from",
         'From the order',
-        'Made to order',
         'From the warehouse',
         'From a sheet',
         'Order',

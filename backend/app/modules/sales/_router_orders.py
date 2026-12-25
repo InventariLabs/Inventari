@@ -8,7 +8,6 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Query, Response, UploadFile
-from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
@@ -18,13 +17,11 @@ from app.core.file_import import analyze_import_file
 from app.core.module_sdk import (
     EntityNotFoundError,
     ForbiddenException,
-    Idempotency,
     KeysetPaginatedResponse,
     get_async_db,
     get_current_lang,
     get_current_user_context,
     get_error_message,
-    idempotency,
     map_service_errors,
     require_org,
 )
@@ -396,27 +393,12 @@ def _handover_route(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-        once: Idempotency = Depends(idempotency),
-    ) -> OrderOut | JSONResponse:
-        """Hand the order over; with ``made``, receive first what was made for it.
-
-        Recording goods as made is the warehouse's write, whoever takes the order.
-        """
-
-        if data.made is not None and not current_user.has_permission('warehouse:write'):
-            lang = get_current_lang()
-            raise ForbiddenException(
-                get_error_message('insufficient_permissions', lang), lang=lang
-            )
-
-        async def hand_over() -> OrderOut:
-            order = await _workflow.handover_order(
-                db, org_id, order_id, current_user.id, data.version, data.made
-            )
-            await journal_order(db, org_id, current_user.id, 'handover', order)
-            return await order_out(db, org_id, order)
-
-        return await once.run(hand_over)
+    ) -> OrderOut:
+        order = await _workflow.handover_order(
+            db, org_id, order_id, current_user.id, data.version
+        )
+        await journal_order(db, org_id, current_user.id, 'handover', order)
+        return await order_out(db, org_id, order)
 
 
 #: What a photograph may weigh; a browser sends it scaled well below this.

@@ -304,7 +304,6 @@
     "shippedValue": "Wartość wysłana",
     "paid": "Wpłacono",
     "owedNow": "Do zapłaty teraz",
-    "leftToPay": "Zostało do zapłaty za całe zamówienie",
     "balanceToReturn": "Do zwrotu",
     "dueOn": "Termin płatności",
     "documents": "Dokumenty wydania",
@@ -335,8 +334,7 @@
     "shipped": "Wydane",
     "cancelled": "Anulowane",
     "return_expected": "Zwrot w drodze",
-    "returned": "Zwrócone",
-    "made": "Zrobione do zamówienia"
+    "returned": "Zwrócone"
   },
   "invoice": {
     "title": "Faktura",
@@ -622,20 +620,6 @@
     "save": "Obiecaj",
     "order": "Zamów {{quantity}} u dostawcy",
     "orderNamed": "Zamów u dostawcy: {{name}}"
-  },
-  "made": {
-    "action": "Zrobione, wydaj",
-    "hint": "To, co zrobiono, zostanie przyjęte na stan, a potem całe zamówienie zostanie wydane. Oba dokumenty magazynowe powstają naraz albo żaden.",
-    "comesIn": "Wchodzi na stan: zrobione do tego zamówienia",
-    "goesOut": "Wychodzi do klienta",
-    "expiry": "Ważne do: {{name}}",
-    "confirm": "Zapisz i wydaj",
-    "hasRecipe": "{{name}} ma recepturę. Zaplanuj partię, żeby z magazynu zeszły też składniki. Gdy partia będzie gotowa, zamówienie da się wydać.",
-    "planRun": "Zaplanuj partię: {{name}}",
-    "planRunByOthers": "Partię musi zaplanować osoba z dostępem do produkcji.",
-    "waitsFor": "{{name}}, {{quantity}}: zamówienie czeka na ten towar",
-    "afterTheRest": "Czeka na resztę zamówienia",
-    "afterTheRestHint": "Gdy reszta będzie gotowa, wybierz tu ponownie „{{action}}”. Ten towar zostanie wtedy zapisany jako zrobiony, a całe zamówienie wydane."
   },
   "message": {
     "button": "Z wiadomości",

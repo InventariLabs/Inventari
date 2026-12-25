@@ -559,7 +559,14 @@ raise notifications in the bell.
 **How long a product keeps.** A product's **Edit product** form has a
 **Shelf life** section with three numbers of days, each optional: **Keeps for**
 (sealed), **After opening** and **Frozen**. Each one fills in a date where you
-date the goods, and every such date stays yours to change:
+date the goods, and every such date stays yours to change.
+
+The section is there when the form asks for an expiry date. That takes a food
+category, or a category of your own in an organization not set up for
+equipment and a warehouse; a location that lists the fields it tracks decides
+by whether the expiry date is on that list. A product with no category has the
+section, and so does one that already has one of the three numbers, so that
+you can correct it.
 
 - **Adding.** The product form fills in the expiry date as soon as it
   recognises the product — today plus *Keeps for* — unless you have already
@@ -2239,8 +2246,14 @@ The batch code is still assigned and printed, but no screen asks for it.
 
 ### 12.4 Ingredients, allergens and nutrition on the label
 
-The card of a product that goes into a recipe, or is made by one, has an **On
-the label** section:
+The card of a food product that goes into a recipe, or is made by one, has an
+**On the label** section. A product counts as food here by the rule of the
+expiry date (chapter 3.5), and so does everything that goes into food, directly
+or through a sub-recipe: flour has the section, and so do the box and the jar a
+cake is sold in, while a screw in the recipe of a shelf does not. A product
+with no category, or one that goes into a product with no category, has it too,
+as does a card that already has a name for the list or an allergen answer. The
+section holds:
 
 - **Name in an ingredient list** — what the product is called on a label: a
   legal food name (*Wheat flour* for *Flour T550*), or an INCI name for a
@@ -2260,7 +2273,10 @@ The **Label** tab of a recipe computes the made product's label from it:
   dough in a cake) is followed by its own ingredients in brackets. An
   ingredient written in pieces needs the card's weight of one piece to be
   placed; until then it is named and listed last. Ingredients nobody has
-  checked for allergens are named too.
+  checked for allergens are named too, those whose card has the **On the
+  label** section: the screw of a shelf is not. Where such an ingredient is
+  left out and no other card names an allergen, the tab says nothing about
+  allergens.
 - **Contains** and **May contain** — every allergen of every level, with the
   ingredients that bring it; one ticked on the made product itself is kept.
 - **Nutrition per 100 g** — energy, fat, saturates, carbohydrate, sugars,
@@ -2711,18 +2727,6 @@ clears the note about one that was cancelled or brought too little.
   to go, and the order reads **Partly shipped**, or **Partly picked up** when
   the customer collects. Press it again when the rest is there. Once everything
   has left, it reads **Shipped**, or **Picked up**.
-- **Made to order.** Goods you make for an order, such as a cake baked the day
-  it is collected, never have to be counted into stock first. **Made, hand
-  over** shows what is missing and will be recorded as received, and what goes
-  out; **Record and hand over** writes both documents at once and finishes the
-  order. What is already on the shelf is used first. It asks for an expiry date
-  when the product goes out by date or the customer asks for shelf life. A
-  product with a recipe in production is sent there instead, so that its
-  ingredients leave stock too. While production or a delivery is still to
-  bring part of the order, the step lists what the order waits for and what it
-  will record as made once the rest is ready. The button shows to people who
-  may change stock, and not when everything missing is already promised from a
-  run or a delivery.
 - **From the warehouse.** The delivery is an ordinary warehouse document,
   listed on the order under **Delivery documents**. Open it to pick, pack and
   ship it as chapter 10 describes. Picking less than the document asks for
@@ -2748,10 +2752,6 @@ keeps the number that program gave it.
 - **Owed now** — the shipped value less what was paid. Money taken before the
   goods leave is an advance: it lowers what will be owed and is never shown as
   too much;
-- **Left to pay on the whole order** — what the whole order still costs the
-  customer after what was paid, whether or not the goods have left. It shows
-  while it differs from **Owed now**; an order of 200 with 50 paid ahead says
-  150;
 - **Due on** — the day it has to be paid by, counted from the shipment;
 - **Balance to return** — what the customer paid too much. It shows on an
   order you closed or cancelled, and on one with goods returned once everything

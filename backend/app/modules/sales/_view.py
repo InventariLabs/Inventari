@@ -13,7 +13,6 @@ from app.core.public_api import core_api
 from ._customer import asked_of, same_as
 from ._documents import mail_reaches
 from ._invoice import order_records, record_out
-from ._made import lines_to_make
 from ._promises import is_on, unreserved
 from ._reserve import (
     DocumentRead,
@@ -145,7 +144,6 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
     symbols = {
         uom.id: uom.symbol for uom in await core_api.uoms.list_for_org_async(db, org_id)
     }
-    to_make = await lines_to_make(db, org_id, order, documents, place, reserved)
     lines: list[LineOut] = []
     for line in order.lines:
         held = reserved.get(line.id, ZERO)
@@ -154,7 +152,6 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         out.quantity_reserved = held
         out.quantity_sent_back = sent_back_named.get(line.id, ZERO)
         out.promises = line_promises(order, line)
-        out.to_make = to_make.get(line.id)
         out.reserve_state = (
             reserve_state(line, held) if order.status == 'CONFIRMED' else None
         )
