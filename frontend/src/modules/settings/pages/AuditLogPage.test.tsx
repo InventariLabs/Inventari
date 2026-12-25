@@ -294,6 +294,21 @@ describe("AuditLogPage", () => {
     ).toHaveTextContent("API key·inv_live_bbbbbb");
   });
 
+  it("offers an assistant in the member filter by its name", async () => {
+    server.use(
+      http.get("/api/v1/audit-log/members", () =>
+        HttpResponse.json([
+          { id: "as-1", name: "n8n (assistant)", email: null },
+        ]),
+      ),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByRole("option", { name: "n8n (assistant)" }),
+    ).toBeInTheDocument();
+  });
+
   it("says what the journal is instead of listing every action type", async () => {
     const header = renderPage();
 

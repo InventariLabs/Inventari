@@ -457,6 +457,8 @@ export const queryKeys = {
   apiKeys: {
     all: ["api-keys"] as const,
     capabilities: ["api-keys", "capabilities"] as const,
+    assistants: ["api-keys", "assistants"] as const,
+    assistantChoices: ["api-keys", "assistant-choices"] as const,
   },
 
   printing: {

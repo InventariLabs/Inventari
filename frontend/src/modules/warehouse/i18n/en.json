@@ -1957,7 +1957,14 @@
       "awaitingApproval": "{{number}} is waiting for approval; the goods move once it is approved",
       "failed": "The move could not be posted.",
       "loadFailed": "The replenishment proposal could not be loaded."
-    }
+    },
+    "phone": {
+      "delivery": "Delivery from {{subject}}",
+      "dispatch": "Dispatch for {{subject}}"
+    },
+    "rowMenu": "Actions for {{task}}",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines"
   },
   "shipping": {
     "title": "Shipping",
@@ -1972,7 +1979,7 @@
     "shippedAt": "Shipped",
     "shippedBy": "Shipped by",
     "linksTitle": "Tracking links",
-    "linksHint": "Add your carriers' tracking pages and a parcel's number opens its tracking. InPost, DHL, DPD, GLS, Poczta Polska, UPS and FedEx are linked without an entry here.",
+    "linksHint": "Add your carriers' tracking pages and a parcel's number opens its tracking. InPost, DHL, DPD, GLS, Hermes, Poczta Polska, UPS and FedEx are linked without an entry here.",
     "linksNone": "No links of your own yet",
     "linkTemplate": "Tracking link",
     "linkRemove": "Remove the link for {{carrier}}",

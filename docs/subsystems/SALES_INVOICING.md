@@ -64,7 +64,9 @@ A field is added only together with a new `version`; a snapshot test holds the
 shape.
 
 The same record downloads as CSV
-(`GET /api/v1/sales/invoice-records/{record_id}/csv`), one row per line:
+(`GET /api/v1/sales/invoice-records/{record_id}/csv`), one row per line. A
+program reads it, so it is separated by commas and writes a decimal dot whatever
+the language of the request:
 
 ```
 order_number, customer_order_number, shipment, shipment_date, payment_terms_days,

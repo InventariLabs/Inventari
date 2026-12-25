@@ -56,7 +56,11 @@
     "handOutNamed": "Entregar {{name}}",
     "expiredTitle": "Reservas cuyo periodo terminó",
     "expiredHint": "Ya no se pueden entregar. Amplía una a un nuevo periodo si el equipo está libre.",
-    "repairNoDate": "En reparación, sin fecha de vuelta"
+    "repairNoDate": "En reparación, sin fecha de vuelta",
+    "newShort": "Nueva",
+    "pickupsShort": "Por entregar",
+    "returnsShort": "Por recibir",
+    "quiet": "Hoy no sale ni vuelve nada."
   },
   "bookings": {
     "search": "Buscar",

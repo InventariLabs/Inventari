@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "@/hooks/queries/keys";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { signInWith, signOut } from "@/test/auth";
+import { mockResizableViewport } from "@/test/viewport";
 import { DocumentScanSessionNotice } from "../components/DocumentScanSessionNotice";
 import type { DocumentScanSession } from "../hooks/useDocumentScanSession";
 import type { WarehouseDocument } from "../types";
@@ -257,6 +258,22 @@ describe("DocumentScanSessionNotice", () => {
     );
     expect(api.receivingRelease).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["Discard scans", /Discarding puts back every scan/],
+    ["Complete and post stock", /Nothing was received/],
+  ])(
+    'keeps the question "%s" asks while the window narrows to a phone',
+    async (button, question) => {
+      const resize = mockResizableViewport();
+      renderNotice("receiving", { status: "paused", nothingCounted: true });
+      await userEvent.click(screen.getByRole("button", { name: button }));
+
+      resize(true);
+
+      expect(screen.getByRole("alertdialog")).toHaveTextContent(question);
+    },
+  );
 
   describe("a paused session", () => {
     it.each([

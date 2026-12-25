@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Building2, Users, UsersRound, Settings } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Slot } from "@/components/Slot";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
@@ -595,6 +596,10 @@ function PeopleCard() {
 
       <div className="divide-y divide-border">
         <OrganizationMembers />
+
+        {/* Who else works here — modules add their own kind of member.
+            Empty, the wrapper is hidden so no stray rule is drawn. */}
+        <Slot name="organization_people" className="empty:hidden" />
 
         {/* Registration requests — the superuser's; renders nothing when
             the queue is empty. */}

@@ -7,10 +7,8 @@ recognised as the document it was on the page.
 
 from __future__ import annotations
 
-from decimal import Decimal
-
 from app.core.utils import pick_by_lang
-from app.i18n.service import get_current_lang, writes_decimal_comma
+from app.i18n.service import get_current_lang
 
 from . import document_types as dt
 
@@ -180,13 +178,3 @@ def type_word(doc_type: str) -> str:
         pt=_TYPES_PT,
     )
     return words.get(dt.LEGACY_MAP.get(doc_type, doc_type), doc_type)
-
-
-def amount(value: Decimal | None) -> str:
-    """*value* as stored, with the decimal mark the reader's spreadsheet reads."""
-    if value is None:
-        return ''
-    stated = str(value)
-    return (
-        stated.replace('.', ',') if writes_decimal_comma(get_current_lang()) else stated
-    )

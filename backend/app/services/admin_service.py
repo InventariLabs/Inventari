@@ -29,7 +29,9 @@ class AdminService:
         now = datetime.now(UTC)
         last_24h = now - timedelta(hours=24)
 
-        total_users = await db.scalar(select(func.count(User.id)))
+        total_users = await db.scalar(
+            select(func.count(User.id)).where(User.is_assistant.is_(False))
+        )
         total_organizations = await db.scalar(select(func.count(Organization.id)))
         actions_24h = await db.scalar(
             select(func.count(ItemHistory.id)).where(ItemHistory.created_at >= last_24h)

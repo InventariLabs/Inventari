@@ -40,6 +40,7 @@ import {
 } from "@/utils/helpers";
 import { toAmount } from "@/utils/formatters";
 import { useAtPartnerName } from "@/module-sdk";
+import type { MeasuredRowProps } from "@/modules/shared/hooks/useWindowedRows";
 import { isOpenedRecord } from "./ItemUseBy";
 import { oneUnitOf } from "../../hooks/useAddOneUnit";
 import { removeTriggerWords } from "../../lib/removeAmount";
@@ -76,6 +77,8 @@ interface ItemTableRowProps {
   extraBeforeActions: ColumnContributorLike[];
   storages?: StorageLocationSummary[];
   categories?: CategoryDTO[];
+  /** From a windowed list, which measures the height of each row it draws. */
+  rowProps?: MeasuredRowProps;
 }
 
 /**
@@ -334,7 +337,6 @@ function LocationLink({
   );
 }
 
-/** A single virtualizable item row in the desktop table. */
 /** Remove 1 unit has nothing to take at zero, and waits for a press in flight. */
 function removeOneBlocked(inFlight: boolean, quantity: number): boolean {
   return inFlight || quantity <= 0;
@@ -356,6 +358,7 @@ function OpenedBadge({
   );
 }
 
+/** A single virtualizable item row in the desktop table. */
 function ItemTableRowBase({
   item,
   isSelected,
@@ -376,6 +379,7 @@ function ItemTableRowBase({
   extraBeforeActions,
   storages,
   categories,
+  rowProps,
 }: ItemTableRowProps) {
   const { t } = useTranslation(["items", "categories", "common"]);
 
@@ -463,7 +467,7 @@ function ItemTableRowBase({
   );
 
   return (
-    <tr data-testid="item-row" className="group">
+    <tr data-testid="item-row" className="group" {...rowProps}>
       {/* Selecting leads to the bulk actions, and all of them write. */}
       {canWrite && (
         <td className={cell}>

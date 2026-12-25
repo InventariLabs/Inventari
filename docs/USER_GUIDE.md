@@ -117,8 +117,9 @@ Workspace mode** (chapter 14).
 - **The module switcher**, next to the logo inside a module, jumps between
   modules without going back to the launcher.
 - **Search** — the **Search or jump to…** box, or ⌘K / Ctrl+K — finds products
-  by name, brand, barcode, label code or serial number, and recipes and
-  equipment when those modules are on. It also lists every module under
+  by name, brand, barcode, label code or serial number, recipes and
+  equipment when those modules are on, and with Sales on an order by its
+  number or its customer's name. It also lists every module under
   **Switch to**, and has **Quick actions**: **Add new product** and
   **Scan barcode** — and, with the Warehouse module on, **Scan document**, and
   with Sales on, **New order** (chapter 16). While Sales is off, an
@@ -1594,9 +1595,12 @@ one document or under **Packing**, or **Pick items** in the execution panel — 
 A completed document that was shipped shows a **Shipment** card: the carrier,
 the tracking number, the number of packages, when it was shipped and by whom.
 The tracking number opens the carrier's tracking page in a new tab when a link
-is known for that carrier. InPost, DHL, DPD, GLS, Poczta Polska, UPS and FedEx
-are known by themselves; for any other carrier add its link under **Tracking
-links** in Configuration (10.9). Without a link the number is shown as text.
+is known for that carrier. InPost, DHL, DPD, GLS, Poczta Polska, UPS, FedEx and
+Hermes are known by themselves; for any other carrier add its link under
+**Tracking links** in Configuration (10.9). Without a link the number is shown as
+text. DPD has a page per country: an organization in Poland, or with no country
+set, gets DPD Poland's, any other gets DPD Germany's. If your DPD parcels are
+found elsewhere, add your own **DPD** link there.
 
 The **Register** (10.8) shows **Carrier** and **Tracking** columns once
 anything in the chosen period was shipped. On a phone each shipped row names
@@ -2444,7 +2448,8 @@ a link to the source code; the rest is for administrators.
 - **General** — the organization's name, currency and time zone; the details
   printed on documents (tax ID, address, logo); and **People**: members and
   their roles, registration requests (the instance's superuser only),
-  **Invite User** and issued invitations.
+  **Invite User** and issued invitations, and, with API Keys on,
+  **Assistants** (below).
   Also whether products used by modules show in general lists, and whether
   permanent deletion is allowed — for archived products and for archived
   equipment assets alike. Changing the currency does not convert
@@ -2481,16 +2486,44 @@ a link to the source code; the rest is for administrators.
   for the print agent's queue (its blank-label modes need a key that reads
   products). Each key's permissions are
   listed beside it. A key is shown once and travels in the `X-API-Key` header.
+  A key made here acts as you; for an AI agent or an automation that should
+  act under its own name, add an assistant instead.
 - **Webhooks** (with its module on) — **Add webhook**: a URL, a signing secret
   and the events that call it, with delivery logs kept 30 days unless
 **Log retention (days)** says otherwise.
 - **Approvals**, **MCP Server** and **Statistics** — the settings of those modules.
 
+**Assistants** are accounts for an AI agent or an automation (n8n, Home
+Assistant, a script): a name, what it may do, and its own keys. There is no
+e-mail and no password, so nobody signs in as one; only its keys work. An
+administrator adds one under **Settings → General → People → Add assistant**
+(the **API Keys** module must be on) and is shown its first key once, in the
+same step.
+
+- **What it may do** is **Viewer**, **Member**, or one of your own roles. An
+  assistant can never be an administrator, approve or reject anything, manage
+  members, roles, settings or keys. Only roles without any of that are offered,
+  and if a role it holds is widened later, the extra permissions have no effect
+  on it and its row names them.
+- **Its keys** follow it: narrow what the assistant may do and every key is
+  narrowed at once. Each can be replaced or revoked, and **New key** adds
+  another.
+- **Its name** carries the mark *(assistant)*, so the history, documents and
+  the audit log say who did something and that it was not a person.
+- **Switch off** stops all its keys from their next request. What it did stays
+  in the history, and switching it on brings the keys back. When the last person
+  of an organization leaves it, moves to another one or has their account
+  erased, its assistants are switched off.
+- An approval workflow can name an assistant under **Who it applies to**, never
+  as an approver. It is not offered where only a person makes sense, such as
+  an assignee, and is sent no mail.
+
 The **MCP Server** module (it needs **API Keys**) lets an AI agent work with the
 workspace over the Model Context Protocol. Its page, opened from the **MCP
 Server** tile on the launcher, shows the address the agent connects to. The
 agent sends an API key that has **Use the MCP endpoint** in the `X-API-Key`
-header. It is offered only the tools the key's other permissions allow,
+header — an assistant's key (above) has it, and what the agent writes is then
+recorded under the assistant. It is offered only the tools the key's other permissions allow,
 described in the language it asks for, and a quantity it writes in an unclear
 form or finer than three decimals is refused instead of rounded. An
 administrator lists the hosts the address answers on under **Settings → MCP
@@ -2568,6 +2601,13 @@ actions of the search box.
    are in stock, or **Save as offer** to send a proposal that holds nothing.
    An offer can carry a date in **Offer valid until**.
 
+In a home organization the form is shorter: the customer, what and how many,
+**For when**, **Collected or delivered?** and a **Note**. The delivery address
+appears once you choose delivery. The other fields are under **More details**,
+whose line names every value inside, such as the customer's days to pay, so
+you see it without opening them. **Give a discount on a product** there adds
+**Discount %** to the lines.
+
 **Where a line's price comes from.** You do not type it: choosing a product
 shows its **Price before tax** for this customer. The order's page then says
 beside each line which price it was:
@@ -2577,7 +2617,9 @@ beside each line which price it was:
    from a larger quantity if the list says so;
 3. otherwise *base price*.
 
-A product with none of these asks you to type a price. To charge something else
+A product with none of these asks you to type a price. If you may set prices
+and the product has no price of its own yet, **Keep … as the price of …** under
+the line saves what you typed as its *base price* for the next orders. To charge something else
 on one order, save it, press **Edit** on the line and change **Price before tax
 and discount**; the line then reads *typed by hand*. An order keeps the prices
 it was written with: changing a price list later does not change it.
@@ -2596,8 +2638,11 @@ offer. An offer past its date asks for a new **Offer valid until** first.
 Confirming writes a delivery in the warehouse for the goods that are in stock
 and reserves them on it, so what is sold here cannot be sold again to someone
 else. The goods come from the place set on **Prices** under **Goods ship from**
-(16.9). If your warehouse asks for approval of deliveries, the line says
-*Reserved, waiting for approval* until someone decides.
+(16.9) and from every place under it, so a warehouse set there gives out what
+stands on its shelves; receiving and quarantine areas under it are left out.
+The delivery names the shelf each line is taken from. If your warehouse asks
+for approval of deliveries, the line says *Reserved, waiting for approval*
+until someone decides.
 
 A line with too little in stock is still confirmed: what is there is reserved,
 and the rest waits. When goods arrive for it, Start says so, and **Reserve what
@@ -2923,6 +2968,12 @@ appears at the bottom once you have changed something.
 ---
 
 ## 18. Key ideas
+
+- **CSV files.** A CSV file you download for a spreadsheet follows your interface
+  language. Where the language writes a decimal comma, columns are separated by
+  semicolons and numbers have a comma; in English, commas and a dot. Imports
+  read both. The CSV of an invoice record is for your invoicing program and keeps
+  commas and a dot in every language.
 
 - **Product and record.** A *product* is a thing you keep — "Earl Grey Tea,
   Orchard & Oak". A *record* is a quantity of it in one location, with its own

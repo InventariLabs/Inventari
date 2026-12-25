@@ -2105,7 +2105,16 @@
       "awaitingApproval": "{{number}} czeka na akceptację; towar przeniesie się po niej",
       "failed": "Nie udało się zaksięgować przesunięcia.",
       "loadFailed": "Nie udało się wczytać propozycji uzupełnienia."
-    }
+    },
+    "phone": {
+      "delivery": "Dostawa od {{subject}}",
+      "dispatch": "Wydanie dla {{subject}}"
+    },
+    "rowMenu": "Akcje: {{task}}",
+    "lines_one": "{{count}} pozycja",
+    "lines_few": "{{count}} pozycje",
+    "lines_many": "{{count}} pozycji",
+    "lines_other": "{{count}} pozycji"
   },
   "shipping": {
     "title": "Wysyłka",
@@ -2120,7 +2129,7 @@
     "shippedAt": "Wysłano",
     "shippedBy": "Nadane przez",
     "linksTitle": "Linki do śledzenia",
-    "linksHint": "Dodaj strony śledzenia swoich przewoźników, a numer przesyłki otworzy jej śledzenie. InPost, DHL, DPD, GLS, Poczta Polska, UPS i FedEx mają link bez wpisu tutaj.",
+    "linksHint": "Dodaj strony śledzenia swoich przewoźników, a numer przesyłki otworzy jej śledzenie. InPost, DHL, DPD, GLS, Hermes, Poczta Polska, UPS i FedEx mają link bez wpisu tutaj.",
     "linksNone": "Nie masz jeszcze własnych linków",
     "linkTemplate": "Link do śledzenia",
     "linkRemove": "Usuń link dla {{carrier}}",

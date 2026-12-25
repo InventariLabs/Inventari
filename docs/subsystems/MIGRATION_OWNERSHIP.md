@@ -205,6 +205,7 @@ stray import in this repository's chains and on a vanished helper.
 | Drift detection | `tests/integration/test_migration_doctor_drift.py` | `db doctor` stops catching the crash-loop state, or starts flagging a fresh install |
 | Architecture lint | `app/core/architecture_lint/` | Module with tables but no `versions/` directory |
 | Frozen imports | `tests/unit/test_migrations_import_no_application_code.py` | A core or module revision importing from `app` other than `app.core.migration_helpers`; `migration_helpers` losing a public name or gaining one nobody froze |
+| Blocking revisions | `backend/scripts/check_blocking_migrations.py` (`make lint`) | A new revision whose `upgrade()` builds a plain index on, or runs an unbatched `UPDATE`/`DELETE` over, a table it does not create |
 
 ## Revisions on a Table That Already Holds Rows
 
@@ -302,6 +303,24 @@ helper for either: the application code a revision may import is frozen
 (`tests/unit/test_migrations_import_no_application_code.py`), so the snippets
 above are written out in each revision.
 
+**`make lint` checks both forms.** `backend/scripts/check_blocking_migrations.py`
+reads what `upgrade()` of every core and module revision does and refuses an
+index built without `CONCURRENTLY` (a unique or primary key constraint builds
+one too) and an `UPDATE` or `DELETE` that is not batched, unless the same
+revision creates the table. `downgrade()` is not read. An exception is a table
+that cannot grow, or a revision that needs one consistent snapshot; its
+docstring names the table and gives the reason, and without a reason the check
+does not accept it:
+
+```text
+Blocks writes to widget_settings: one row per organization.
+```
+
+The revisions older than the check are frozen in
+`backend/scripts/blocking-migrations-baseline.json`, which only shrinks: a new
+revision is written in the documented form or states its exception, never added
+there.
+
 **How the chain reads against this.** Reviewed for a replay on a large database;
 the revisions are listed by what they would hold up there.
 
@@ -329,7 +348,17 @@ the revisions are listed by what they would hold up there.
   `006_reconcile_equipment_status` do the same to `items`; `recipes/003` and
   `006` (ingredients, picking items) are one `UPDATE` each. They shipped in 0.11.0 and ran on empty or demo-sized databases; they
   are the ones to rewrite in this form before they could run against a large
-  one, and a revision added from now on follows the section above.
+  one.
+- *Written after this section and still against it:* `po_received_unit01`
+  recounts every row of `purchase_order_lines` in one `UPDATE` and repairs
+  `purchase_orders` in a second; `recipes/017` fills `meal_plan_entries` in two
+  `UPDATE` statements over the whole table, and `recipes/018` builds a plain
+  index on `recipes`; `maker/026` copies shelf lives onto `product_templates` in
+  two `UPDATE` statements. They are released and stay as they are.
+  `doc_damaged_layers01`, `recipes/016`, `recipes/019` and `notifinbox01` are of
+  the same period and show the documented form.
+
+The baseline of the check holds the full set, small tables included.
 
 ## Core Migration Chain
 

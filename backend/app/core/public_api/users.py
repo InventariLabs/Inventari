@@ -14,11 +14,12 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UserDTO
+from app.core.contracts import AssistantDTO, UserContextDTO, UserDTO
 from app.core.logging import get_logger
 from app.core.public_api._access import reads, writes
 from app.core.public_api._scope import without_org_scope
 from app.i18n.service import get_default_language
+from app.services import assistant_service
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -139,8 +140,9 @@ class CoreUsersAPI:
         offset: int = 0,
         limit: int | None = None,
         search: str | None = None,
+        include_assistants: bool = False,
     ) -> list[UserDTO]:
-        """
+        """The organization's people, and its assistants when asked for.
 
         ``offset``/``limit``/``search`` are passed through to
         ``UserService``. When ``limit`` is ``None`` the full list is
@@ -155,6 +157,7 @@ class CoreUsersAPI:
             offset=offset,
             limit=limit,
             search=search,
+            include_assistants=include_assistants,
         )
         return [UserDTO.model_validate(u) for u in users]
 
@@ -185,6 +188,68 @@ class CoreUsersAPI:
 
         user = await UserService.get_by_id_in_org_async(db, user_id, organization_id)
         return UserDTO.model_validate(user) if user else None
+
+    @reads
+    async def list_assistants_async(
+        self, db: AsyncSession, organization_id: UUID
+    ) -> list[AssistantDTO]:
+        """The organization's assistant accounts."""
+        return await assistant_service.list_assistants_async(db, organization_id)
+
+    @reads
+    async def get_assistant_async(
+        self, db: AsyncSession, organization_id: UUID, assistant_id: UUID
+    ) -> AssistantDTO:
+        """One assistant; 404 for an id that is not one of this organization."""
+        return await assistant_service.get_assistant_async(
+            db, organization_id, assistant_id
+        )
+
+    @writes
+    async def create_assistant_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        *,
+        user: UserContextDTO,
+        name: str,
+        role: str | None,
+        role_id: UUID | None,
+        language: str,
+    ) -> AssistantDTO:
+        """Add an assistant account; the caller commits."""
+        return await assistant_service.create_assistant_async(
+            db,
+            organization_id,
+            actor_user_id=user.id,
+            name=name,
+            role=role,
+            role_id=role_id,
+            language=language,
+        )
+
+    @writes
+    async def update_assistant_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        assistant_id: UUID,
+        *,
+        user: UserContextDTO,
+        name: str | None,
+        is_active: bool | None,
+        language: str,
+    ) -> AssistantDTO:
+        """Rename an assistant or switch it off and on; the caller commits."""
+        return await assistant_service.update_assistant_async(
+            db,
+            organization_id,
+            assistant_id,
+            actor_user_id=user.id,
+            name=name,
+            is_active=is_active,
+            language=language,
+        )
 
     @reads
     async def count_async(self, db: AsyncSession, organization_id: UUID) -> int:
@@ -229,7 +294,7 @@ class CoreUsersAPI:
             action=AuditAction.UPDATE,
             target_type=AuditTargetType.ORG_MEMBER,
             target_id=user.id,
-            snapshot={'name': user.email, 'before': before, 'after': after},
+            snapshot={'name': user.journal_name, 'before': before, 'after': after},
             reason=reason,
         )
 

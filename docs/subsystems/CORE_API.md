@@ -384,6 +384,8 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `activate_or_deactivate_async` | `(db: AsyncSession, organization_id: UUID \| None, user_id: UUID, *, actor_user_id: UUID \| None=None) -> UserDTO \| None` | WRITE | Toggle a user's ``is_active`` flag. Returns updated user, or None. |
 | `block_async` | `(db: AsyncSession, organization_id: UUID \| None, user_id: UUID, reason: str \| None, *, actor_user_id: UUID \| None=None) -> UserDTO \| None` | WRITE | Block a user with optional reason. Returns updated user, or None. |
 | `count_async` | `(db: AsyncSession, organization_id: UUID) -> int` | READ | Async: count users in an organization (used by list_all_organizations). |
+| `create_assistant_async` | `(db: AsyncSession, organization_id: UUID, *, user: UserContextDTO, name: str, role: str \| None, role_id: UUID \| None, language: str) -> AssistantDTO` | WRITE | Add an assistant account; the caller commits. |
+| `get_assistant_async` | `(db: AsyncSession, organization_id: UUID, assistant_id: UUID) -> AssistantDTO` | READ | One assistant; 404 for an id that is not one of this organization. |
 | `get_async` | `(db: AsyncSession, organization_id: UUID \| None, user_id: UUID) -> UserProfileDTO \| None` | READ | Load a user profile, scoped to *organization_id*. |
 | `get_by_email_async` | `(db: AsyncSession, organization_id: UUID \| None, email: str) -> UserDTO \| None` | READ | Get a user DTO by email, scoped to *organization_id*. |
 | `get_by_id_in_org_async` | `(db: AsyncSession, user_id: UUID, organization_id: UUID) -> UserDTO \| None` | READ | Async: get a User DTO by id within a specific organization, or None. |
@@ -391,9 +393,11 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `get_first_system_user_async` | `(db: AsyncSession) -> UserDTO \| None` | READ | Return the oldest user across ALL organizations (org-less global read). |
 | `get_full_async` | `(db: AsyncSession, organization_id: UUID \| None, user_id: UUID) -> UserDTO \| None` | READ | — |
 | `list_all_async` | `(db: AsyncSession) -> list[UserDTO]` | READ | List all users (superuser view) with organization eagerly loaded. |
-| `list_org_members_async` | `(db: AsyncSession, organization_id: UUID, offset: int=0, limit: int \| None=None, search: str \| None=None) -> list[UserDTO]` | READ | ``offset``/``limit``/``search`` are passed through to ``UserService``. |
+| `list_assistants_async` | `(db: AsyncSession, organization_id: UUID) -> list[AssistantDTO]` | READ | The organization's assistant accounts. |
+| `list_org_members_async` | `(db: AsyncSession, organization_id: UUID, offset: int=0, limit: int \| None=None, search: str \| None=None, include_assistants: bool=False) -> list[UserDTO]` | READ | The organization's people, and its assistants when asked for. |
 | `promote_superuser_async` | `(db: AsyncSession, user_id: UUID) -> UserDTO \| None` | WRITE | Promote a user to superuser (startup repair only). |
 | `unblock_async` | `(db: AsyncSession, organization_id: UUID \| None, user_id: UUID, *, actor_user_id: UUID \| None=None) -> UserDTO \| None` | WRITE | Unblock a user. Returns updated user, or None. |
+| `update_assistant_async` | `(db: AsyncSession, organization_id: UUID, assistant_id: UUID, *, user: UserContextDTO, name: str \| None, is_active: bool \| None, language: str) -> AssistantDTO` | WRITE | Rename an assistant or switch it off and on; the caller commits. |
 
 ---
 
@@ -627,9 +631,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 344
+- **Total methods:** 348
 - **Namespaces:** 33
-- **Documented methods:** 344 (100%)
-- **READ methods:** 246 (72%)
-- **WRITE methods:** 98 (28%)
+- **Documented methods:** 348 (100%)
+- **READ methods:** 248 (71%)
+- **WRITE methods:** 100 (29%)
 

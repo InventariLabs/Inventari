@@ -51,3 +51,8 @@ export function holdsPermission(
 
   return user.permissions?.includes(permission) ?? false;
 }
+
+/** The hook's answer where no hook can run: a module's `searchProvider`. */
+export function signedInHolds(permission: string): boolean {
+  return holdsPermission(useAuthStore.getState().user, permission);
+}

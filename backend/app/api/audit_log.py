@@ -120,7 +120,8 @@ class AuditLogMember(BaseModel):
 
     id: UUID
     name: str | None = None
-    email: str
+    #: None for an assistant, which has no address.
+    email: str | None = None
 
 
 @router.get(
@@ -139,9 +140,15 @@ async def list_audit_log_members(
     administration role opens the log, and its member filter answers.
     """
     org_id = require_org(current_user)
-    members = await core_api.users.list_org_members_async(db, org_id)
+    members = await core_api.users.list_org_members_async(
+        db, org_id, include_assistants=True
+    )
     return [
-        AuditLogMember(id=member.id, name=member.full_name, email=member.email)
+        AuditLogMember(
+            id=member.id,
+            name=member.full_name,
+            email=None if member.is_assistant else member.email,
+        )
         for member in members
     ]
 

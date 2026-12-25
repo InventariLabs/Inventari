@@ -230,16 +230,18 @@ defineStepTask({
   walk: async (page, seed, viewport, steps) => {
     // The order is a task on the Start screen: one press opens the receipt
     // with the supplier, the goods and the counts filled in from it.
+    // A phone's row says what it is, a desktop's what to do with it.
+    const sentence =
+      viewport === "desktop"
+        ? `Receive delivery from ${seed.supplierName}`
+        : `Delivery from ${seed.supplierName}`;
     const task = page
-      .getByText(`Receive delivery from ${seed.supplierName}`)
+      .getByText(sentence)
       .locator("xpath=ancestor::*[.//button or self::button][1]");
     // The shared database holds more than a hundred older tasks; asking for
     // the rest of the list is the database's doing, not a step of the task.
     await steps.uncounted(() =>
-      showMoreUntilVisible(
-        page,
-        page.getByText(`Receive delivery from ${seed.supplierName}`),
-      ),
+      showMoreUntilVisible(page, page.getByText(sentence)),
     );
     await task
       .getByRole("button", {

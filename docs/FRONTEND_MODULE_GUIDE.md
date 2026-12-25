@@ -380,6 +380,7 @@ moduleRegistry.register({
 | `shopping_list_add_item` | Shopping list — add item modal | `listId`, `onClose`, `onSuccess` | Active |
 | `settings_ai_module_config` | Settings → AI tab | `{}` | Render site only (extension point) |
 | `settings_module_card` | App Store page (`/apps`) — standalone card | `{}` | Render site only (extension point) |
+| `organization_people` | Settings → organization — in the card of its people, under the member list | `{}` | Active |
 | `storage_detail_extra` | Location page → Settings tab — below the warehouse strip | `storageId`, `storageTypeCode` (may be undefined) | Render site only (extension point) |
 | `storage_tree_row_extra` | Location tree — beside each location's name | `storageId` | Active |
 | `storage_warehouse_strip` | Location page → Settings tab — below the location's settings | `storageId`, `storageName`, `fullPath`, `sequence` | Active |

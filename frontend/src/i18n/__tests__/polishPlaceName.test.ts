@@ -354,6 +354,7 @@ const AGREES_WITH_OWN_NOUN = new Map([
     "modules/recipes/i18n/pl.json import_export.review_unit_unrecognized_label",
     "'Nierozpoznana' is the jednostka",
   ],
+  ["modules/rentals/i18n/pl.json today.newShort", "'Nowa' is the rezerwacja"],
   [
     "modules/stock_takes/i18n/pl.json started",
     "'Rozpoczęta' is the inwentaryzacja",

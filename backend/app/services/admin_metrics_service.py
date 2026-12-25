@@ -68,6 +68,7 @@ async def list_org_metrics_async(db: AsyncSession) -> list[AdminOrgMetricsDTO]:
                     ItemHistory.created_at >= thirty_days_ago,
                 ),
             )
+            .where(User.is_assistant.is_(False))
             .group_by(User.id)
             .order_by(User.id)
         )

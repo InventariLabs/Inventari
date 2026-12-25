@@ -56,7 +56,11 @@
     "handOutNamed": "{{name}} ausgeben",
     "expiredTitle": "Buchungen mit abgelaufenem Zeitraum",
     "expiredHint": "Sie können nicht mehr ausgegeben werden. Verlängern Sie eine auf einen neuen Zeitraum, wenn das Equipment frei ist.",
-    "repairNoDate": "In Reparatur, kein Rückgabedatum"
+    "repairNoDate": "In Reparatur, kein Rückgabedatum",
+    "newShort": "Neu",
+    "pickupsShort": "Abholungen",
+    "returnsShort": "Rückgaben",
+    "quiet": "Heute geht nichts raus und nichts kommt zurück."
   },
   "bookings": {
     "search": "Suche",

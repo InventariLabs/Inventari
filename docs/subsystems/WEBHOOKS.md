@@ -223,7 +223,8 @@ find the dispatches among them. A completion without a shipment emits no
 for a hand-over without one, and `tracking_url` is `null` when there is no
 number or no template names the carrier — the organization's templates in
 the document profile are read first, then the built-in ones (InPost, DHL,
-DPD, GLS, Poczta Polska, UPS, FedEx). `package_count` is the dispatch's
+DPD, GLS, Poczta Polska, UPS, FedEx, Hermes; the DPD page is picked by the
+organization's country). `package_count` is the dispatch's
 packages, `0` when it was not packed.
 
 ### Goods on their way back — `document.returned`

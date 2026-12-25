@@ -430,6 +430,70 @@ describe("the start screen", () => {
   });
 });
 
+describe("the start screen on a phone", () => {
+  function serve(data: object) {
+    mockPhoneViewport();
+    server.use(http.get("/api/v1/sales/start", () => HttpResponse.json(data)));
+  }
+
+  it("sets the figures in one strip, late in red only above zero", async () => {
+    serve({ ...start, counts: { ...start.counts, late: 0 } });
+    renderPage(<StartPage />);
+
+    const late = await screen.findByText("Late", { selector: "span" });
+    expect(late.nextElementSibling).toHaveTextContent("0");
+    expect(late.nextElementSibling).not.toHaveClass("text-on-danger");
+    expect(screen.getByText("Owed now", { selector: "span" })).toBeVisible();
+    expect(screen.getByText("Goods arrived: 1")).toBeVisible();
+  });
+
+  it("draws an order to confirm as one row that opens it", async () => {
+    serve(startWithActions);
+    renderPage(<StartPage />);
+
+    const row = await screen.findByRole("link", {
+      name: /^Confirm the order from Cafe Rose/,
+    });
+    expect(row).toHaveAttribute("href", `/sales/orders/${ORDER_ID}`);
+    expect(row).toHaveTextContent("ZK/2026/045 · 3 lines · ");
+    expect(row).toHaveTextContent("To confirm");
+    expect(row).toHaveTextContent("Less Strawberry jam free than asked");
+    expect(screen.getByRole("combobox", { name: "Show" })).toBeVisible();
+    expect(screen.getByText("Late", { selector: "span" })).toBeVisible();
+    expect(
+      screen.getByText("Late", { selector: "span" }).nextElementSibling,
+    ).toHaveClass("text-on-danger");
+  });
+
+  it("keeps the create button beside the title and the rest in the menu", async () => {
+    serve(start);
+    const user = renderPage(<StartPage />);
+
+    expect(screen.getByRole("button", { name: "New" })).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "How it works" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+
+    const menu = screen.getByRole("dialog");
+    for (const name of ["How it works", "Import orders"])
+      expect(within(menu).getByRole("button", { name })).toBeVisible();
+  });
+
+  it("offers a reader the orders and nothing to write", async () => {
+    signInWith(["sales:read"]);
+    serve(startWithActions);
+    renderPage(<StartPage />);
+
+    expect(
+      await screen.findByRole("link", { name: /^Order from Cafe Rose/ }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "New" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("an order", () => {
   it("shows whose order it is on a phone, where the page header hides its subtitle", async () => {
     renderPage(

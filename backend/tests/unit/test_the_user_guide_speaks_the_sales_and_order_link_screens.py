@@ -182,6 +182,11 @@ def _texts(node: object) -> set[str]:
     return {node.rstrip('.')} if isinstance(node, str) else set()
 
 
+def _elided(text: str) -> str:
+    """A screen's template as the guide prints it: ``…`` for what it fills in."""
+    return re.sub(r'\{\{\w+\}\}', '…', text)
+
+
 def _section(start: str, end: str) -> str:
     beginning = _guide().index(start)
     return _guide()[beginning : _guide().index(end, beginning + 1)]
@@ -202,7 +207,8 @@ def _labels(markdown: str) -> set[str]:
 
 
 def test_every_bold_label_of_the_two_chapters_is_on_a_screen() -> None:
-    shown = _texts(_catalog('sales')) | _texts(_catalog('order_link'))
+    catalogs = _texts(_catalog('sales')) | _texts(_catalog('order_link'))
+    shown = {_elided(text) for text in catalogs}
     unknown = sorted(
         _labels(_chapters()) - shown - set(_ELSEWHERE) - set(_PROSE_EMPHASIS)
     )
@@ -224,10 +230,7 @@ def test_the_labels_taken_from_other_screens_are_theirs() -> None:
 def test_the_words_in_italics_are_the_screens() -> None:
     prose = re.sub(r'\s+', ' ', _BOLD.sub('', _chapters()))
     italics = set(_ITALIC.findall(prose))
-    shown = {
-        words: re.sub(r'\{\{\w+\}\}', '…', _value(*where))
-        for words, where in _ITALICS.items()
-    }
+    shown = {words: _elided(_value(*where)) for words, where in _ITALICS.items()}
     assert shown == {words: words for words in _ITALICS}
     assert italics == set(_ITALICS)
 

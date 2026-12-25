@@ -34,14 +34,14 @@ const HALF = "basis-[calc(50%-1px)]";
 // their row, so the hairlines never show an empty cell, and none gets narrower
 // than its longest unbreakable run: an amount with its currency wider than its
 // share sends a cell to the next row instead of breaking inside itself.
-function basisFor(count: number): string {
+function basisFor(count: number, phoneRow: boolean): string {
   switch (count) {
     case 1:
       return "basis-full";
     case 2:
       return HALF;
     case 3:
-      return "basis-full sm:basis-0";
+      return phoneRow ? "basis-0" : "basis-full sm:basis-0";
     case 4:
     case 5:
       return `${HALF} sm:basis-0`;
@@ -54,7 +54,8 @@ function basisFor(count: number): string {
 
 const CELL = "flex h-full flex-col gap-1 bg-surface-card px-5 py-4";
 
-function Cell({ item }: { item: StatItem }) {
+function Cell({ item, tight }: { item: StatItem; tight: boolean }) {
+  const cell = cn(CELL, tight && "px-3 sm:px-5");
   const body = (
     <>
       <span className="text-xs text-on-muted">{item.label}</span>
@@ -78,7 +79,7 @@ function Cell({ item }: { item: StatItem }) {
       <Link
         to={item.href}
         className={cn(
-          CELL,
+          cell,
           "transition-colors hover:bg-surface-raised",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500",
         )}
@@ -87,7 +88,7 @@ function Cell({ item }: { item: StatItem }) {
       </Link>
     );
   }
-  return <div className={CELL}>{body}</div>;
+  return <div className={cell}>{body}</div>;
 }
 
 /**
@@ -99,10 +100,17 @@ function Cell({ item }: { item: StatItem }) {
 export function StatStrip({
   items,
   className,
+  phoneRow = false,
 }: {
   items: readonly StatItem[];
   className?: string;
+  /**
+   * Keeps three short counts side by side on a phone, where three cells
+   * otherwise stack to leave room for amounts with their currency.
+   */
+  phoneRow?: boolean;
 }) {
+  const tight = phoneRow && items.length === 3;
   return (
     <div
       className={cn(
@@ -114,9 +122,12 @@ export function StatStrip({
         <div
           key={item.key}
           // `max-w-full` is what lets a run longer than the whole strip break.
-          className={cn("max-w-full shrink grow", basisFor(items.length))}
+          className={cn(
+            "max-w-full shrink grow",
+            basisFor(items.length, phoneRow),
+          )}
         >
-          <Cell item={item} />
+          <Cell item={item} tight={tight} />
         </div>
       ))}
     </div>

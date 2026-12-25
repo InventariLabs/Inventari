@@ -69,6 +69,22 @@
       "reason": "A label of the bottom bar takes a second line beside another step. The bar's buttons are 48 px high whatever their words, so it is read in full."
     },
     {
+      "match": "@320: wrapped: button \"start.actions.receive.title",
+      "reason": "The German name of the task is longer than half of a 320 px phone has room for beside the icon. The tile is made for two lines: the two of a row keep one height, and the name is read in full."
+    },
+    {
+      "match": "@320: wrapped: button \"start.actions.issue.title",
+      "reason": "The German name of the task is longer than half of a 320 px phone has room for beside the icon. The tile is made for two lines: the two of a row keep one height, and the name is read in full."
+    },
+    {
+      "match": "@390: wrapped: button \"start.actions.receive.title",
+      "reason": "The French name of the task is longer than half of a phone has room for beside the icon. The tile is made for two lines: the two of a row keep one height, and the name is read in full."
+    },
+    {
+      "match": "@390: wrapped: button \"start.actions.issue.title",
+      "reason": "The French name of the task is longer than half of a phone has room for beside the icon. The tile is made for two lines: the two of a row keep one height, and the name is read in full."
+    },
+    {
       "match": "@320: wrapped: button \"draftTitle\"",
       "reason": "The title of a draft document is its name in the list, not a label: it is read in full on two lines rather than cut."
     },

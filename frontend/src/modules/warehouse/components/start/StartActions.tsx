@@ -37,19 +37,23 @@ function ActionTile({
       size="row"
       onClick={onClick}
       className={cn(
-        "flex-col items-start gap-1.5 rounded-xl border p-4 text-left whitespace-normal shadow-sm transition-shadow hover:shadow-md md:p-5",
-        "min-h-24 md:min-h-32",
+        "items-center gap-2.5 rounded-xl border p-3 text-left whitespace-normal shadow-sm transition-shadow hover:shadow-md md:flex-col md:items-start md:gap-1.5 md:p-5",
+        "min-h-14 md:min-h-32",
         primary
           ? "border-primary-700 bg-primary-700 text-white hover:bg-primary-800"
           : "border-border bg-surface-card text-on hover:bg-surface-card",
       )}
     >
       <Icon
-        size={24}
         aria-hidden="true"
-        className={primary ? "text-white" : "text-on-primary"}
+        className={cn(
+          "size-5 shrink-0 md:size-6",
+          primary ? "text-white" : "text-on-primary",
+        )}
       />
-      <span className="text-base font-semibold tracking-tight">{title}</span>
+      <span className="min-w-0 break-words text-sm font-semibold tracking-tight md:text-base">
+        {title}
+      </span>
       <span
         className={cn(
           "max-md:hidden text-sm",

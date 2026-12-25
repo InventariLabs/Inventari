@@ -56,7 +56,11 @@
     "handOutNamed": "Remettre {{name}}",
     "expiredTitle": "Réservations dont la période est passée",
     "expiredHint": "Elles ne peuvent plus être remises. Prolongez-en une vers une nouvelle période si l'équipement est libre.",
-    "repairNoDate": "En réparation, sans date de retour"
+    "repairNoDate": "En réparation, sans date de retour",
+    "newShort": "Nouvelle",
+    "pickupsShort": "À remettre",
+    "returnsShort": "À récupérer",
+    "quiet": "Aujourd’hui, rien ne sort et rien ne rentre."
   },
   "bookings": {
     "search": "Rechercher",

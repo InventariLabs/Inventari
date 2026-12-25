@@ -9,19 +9,43 @@ A CSV cell has no notion of a literal, so user text that starts with ``=``,
 import csv
 import io
 from collections.abc import Iterable, Sequence
+from decimal import Decimal
 from typing import Any
 
 from app.core.export_hygiene import defuse
+from app.i18n.service import get_current_lang, writes_decimal_comma
 
 
-def rows_to_csv(header: Sequence[str], rows: Iterable[Iterable[Any]]) -> str:
+def rows_to_csv(
+    header: Sequence[str],
+    rows: Iterable[Iterable[Any]],
+    *,
+    for_reader: bool = False,
+) -> str:
     """The *header* and *rows* as CSV text, every data cell defused.
 
     The header is the application's own wording and is written as given.
+
+    *for_reader* marks a file a person opens in a spreadsheet. Where the
+    request's language writes a decimal comma, that spreadsheet splits columns
+    on ``;`` and reads ``2,5``, so the file is written that way, behind the
+    byte-order mark that makes it read as UTF-8. Give numbers as ``Decimal``
+    or ``float``: text is never rewritten. Leave it off for a file a program
+    reads, which keeps one form in every language.
     """
+    comma = for_reader and writes_decimal_comma(get_current_lang())
     buf = io.StringIO()
-    writer = csv.writer(buf)
+    if comma:
+        buf.write('\ufeff')
+    writer = csv.writer(buf, delimiter=';' if comma else ',')
     writer.writerow(header)
     for row in rows:
-        writer.writerow([defuse(value) for value in row])
+        writer.writerow(
+            [
+                str(value).replace('.', ',')
+                if comma and isinstance(value, Decimal | float)
+                else defuse(value)
+                for value in row
+            ]
+        )
     return buf.getvalue()

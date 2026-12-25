@@ -21,6 +21,14 @@ says what the release does rather than what changed since them.
   asset **Out of Use**: it cannot be checked out or booked until a passing one
   is recorded. Administrators are reminded ahead of a date and when it is
   overdue.
+- A shipment with Hermes links to the parcel's tracking page without any setup.
+- Assistants: an account for an AI agent or an automation, with its own name,
+  what it may do and its own keys, and no e-mail or password. With the API Keys
+  module on, an administrator adds one under **Settings → General → People**,
+  switches it off with one press, and history and the audit log name it, marked
+  as an assistant. It can never be an administrator, approve or reject. What it
+  may hold is a fixed list, so a permission a module brings is closed to it
+  until listed.
 - The customer's page behind an Order link says from which day a product that
   is not in stock can come: the first planned batch or open purchase that
   nobody was promised yet. Without one it stays "on order". A confirmed line
@@ -43,11 +51,33 @@ says what the release does rather than what changed since them.
   says what to write so that we can help, and opens your mail program; the app
   itself sends and stores nothing. The strip's two links to GitHub Discussions
   are now one.
+- In a home organization a new order asks only for the customer, what and how
+  many, at what price, for when, collected or delivered, and a note, in plain
+  words. The rest is under **More details**, whose line names every value it
+  holds, such as the customer's days to pay. The delivery address appears when
+  you choose delivery, and an order that is collected is saved without one.
+- A price typed on an order for a product that has none can be kept as the
+  product's price with one button under the line. Only people who may set
+  prices see it, and it never changes a price that exists.
+- The search box finds an order by its number and by the customer's name.
 - The installer names where to write when something is unclear or does not
   work, at the end of an installation and of an update.
 
 ### Changed
 
+- On a phone, the start screens of the warehouse, Sales and Rentals look alike.
+  The four warehouse actions are lower tiles, and the work is one list: what a
+  task is, its date, number and line count, and one button that says the step.
+  Discarding a draft and giving a task back are behind the row's three dots, a
+  short place name opens to its whole path on a tap, and a link above the list
+  appears while something waits for approval. Sales and Rentals show their
+  counts in one strip, a late count red only above zero, and keep **New**
+  beside the title with their other actions behind the three dots. Sales lists
+  what is to do as rows that open the order, and Rentals draws only the
+  sections that have something in them. The execution summary of a document is
+  a strip too. Wider screens keep their layout.
+- `POST /sales/orders` with `"delivery_address": null` saves the order without
+  an address. Leaving the key out takes the customer's address.
 - On a phone, Order link moves between **Links** and **Settings** from the bar
   at the bottom, as other modules do, instead of a row of links above each
   page. The Rentals bar also holds **Kits**, which stood under **More**.
@@ -57,6 +87,17 @@ says what the release does rather than what changed since them.
   used to break onto several lines.
 - On a phone, a settings screen names itself once, in the section picker under
   the top bar, instead of in the picker and again below it.
+- CSV files you download for a spreadsheet open in columns where the interface
+  language writes a decimal comma, such as German or Polish: semicolons between
+  columns, a comma in numbers, and accented letters that read right. That is the
+  document register and document list exports, the sales report, the stock take
+  report, the audit log, the ingredient values and the equipment import
+  template. In English they are written as before, and the invoice record's CSV,
+  which a program reads, is the same in every language. A script that reads one
+  of the others and sends such a language in `Accept-Language`, or none where
+  `DEFAULT_LANGUAGE` is such a language, gets the new form. For a module:
+  `rows_to_csv(..., for_reader=True)` writes it; without the argument nothing
+  changes.
 - `manage.py user create-admin` without `--lang` no longer pins a new account
   to English: while `DEFAULT_LANGUAGE` is `en`, the account takes the language
   of the browser that first signs in. `--lang en` keeps English, and any other
@@ -126,6 +167,18 @@ says what the release does rather than what changed since them.
 - The column headings of the offer on the customer's Order link page no longer
   break inside a word, such as *Disponibilidade* on a wide screen or
   *Verfügbarkeit* on a narrower one.
+- Sales takes goods from the place orders ship from **and every place under
+  it**, as a warehouse delivery does. A warehouse or a zone whose goods
+  stand on its shelves no longer reserves nothing when chosen. Receiving and quarantine
+  areas under the chosen place are left out, and the delivery names the shelf
+  of each line. A module can ask for the same with `hold_on_records_shelf` on
+  `warehouse_api.create_and_confirm_document_async`.
+- Confirming a warehouse delivery whose source has shelves under it passes
+  over stock too short-dated for a line that asks for a shelf life, such as a
+  Sales delivery sent back to draft and confirmed again.
+- On a computer, a list of 50 or more products no longer jumps while you
+  scroll it. The table counted every row as equally tall; it now takes the
+  height each row really has.
 - The Portuguese name of the Order link module is *Pedidos por link*. The
   former *Encomendas por ligação* read in Brazil as orders taken by phone
   call; the module's screens, the customer's page, its refusal messages and
@@ -133,6 +186,12 @@ says what the release does rather than what changed since them.
 - On a narrow phone, the Inventari wordmark in the top bar of the settings
   and other screens outside a module no longer runs into the search button.
   A subtitle that does not fit ends in an ellipsis.
+- A DPD shipment of an organization outside Poland links to DPD Germany's
+  tracking page instead of DPD Poland's, which does not find it. The country is
+  the organization's; with none set the link stays DPD Poland's.
+- In the CSV of the stock take report, the audit log and the document list, a
+  name or note that starts with `=`, `+`, `-` or `@` is read as text and no
+  longer run as a formula.
 - The first setup opens in your browser's language after an installation from
   a terminal that names no language, as most servers' do. It opened in English,
   whatever language the sign-in page was in.

@@ -1,5 +1,5 @@
-import { render, screen, waitFor, within } from "@/test/utils";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import type { Item } from "@/types";
 import { moduleRegistry } from "@/lib/moduleRegistry";
@@ -1284,5 +1284,47 @@ describe("ItemTable — two batches of one product", () => {
     expect(screen.getByText("Batch B-2")).toBeInTheDocument();
     // A serial number is its own batch and is marked already.
     expect(screen.queryByText("Batch SN-1")).not.toBeInTheDocument();
+  });
+});
+
+describe("ItemTable — a long list scrolled with the page", () => {
+  const ROW_HEIGHT = 100;
+  const items = Array.from({ length: 60 }, (_, i) => makeItem(String(i)));
+  const spacerAbove = (container: HTMLElement) =>
+    parseInt(
+      container.querySelector<HTMLElement>('tbody tr[aria-hidden="true"]')!
+        .style.height,
+      10,
+    );
+
+  // jsdom has no layout: every drawn row reports one height, and the list
+  // starts at the top of the page, so it moves up as the page scrolls.
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
+      ROW_HEIGHT,
+    );
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      () => ({ top: -window.scrollY }) as DOMRect,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.scrollY = 0;
+  });
+
+  it("stands in for the rows scrolled past with the height they had", async () => {
+    const { container } = render(<ItemTable {...baseProps} items={items} />);
+
+    window.scrollY = 3000;
+    fireEvent.scroll(window);
+
+    await waitFor(() =>
+      expect(screen.queryByText("Item 0")).not.toBeInTheDocument(),
+    );
+    // "Item 34" is the row at index 34: that many stand above it.
+    const [firstDrawn] = screen.getAllByTestId("item-name");
+    const first = Number(firstDrawn.textContent!.replace("Item ", ""));
+    expect(spacerAbove(container)).toBe(first * ROW_HEIGHT);
   });
 });

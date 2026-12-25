@@ -1957,7 +1957,14 @@
         "quarantine": "{{location}} é para mercadorias separadas do estoque, então não pode ser o local habitual de {{product}}.",
         "not_stock": "{{location}} não guarda estoque, então não pode ser o local habitual de {{product}}."
       }
-    }
+    },
+    "phone": {
+      "delivery": "Entrega de {{subject}}",
+      "dispatch": "Expedição para {{subject}}"
+    },
+    "rowMenu": "Ações de {{task}}",
+    "lines_one": "{{count}} linha",
+    "lines_other": "{{count}} linhas"
   },
   "shipping": {
     "title": "Expedição",
@@ -1972,7 +1979,7 @@
     "shippedAt": "Expedido em",
     "shippedBy": "Expedido por",
     "linksTitle": "Links de rastreamento",
-    "linksHint": "Adicione as páginas de rastreamento das suas transportadoras e o número de um pacote abrirá o rastreamento. InPost, DHL, DPD, GLS, Poczta Polska, UPS e FedEx têm link sem precisar de uma entrada aqui.",
+    "linksHint": "Adicione as páginas de rastreamento das suas transportadoras e o número de um pacote abrirá o rastreamento. InPost, DHL, DPD, GLS, Hermes, Poczta Polska, UPS e FedEx têm link sem precisar de uma entrada aqui.",
     "linksNone": "Nenhum link próprio ainda",
     "linkTemplate": "Link de rastreamento",
     "linkRemove": "Remover o link de {{carrier}}",

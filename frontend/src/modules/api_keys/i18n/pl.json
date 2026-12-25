@@ -95,5 +95,36 @@
   "scopes": {
     "printing": "Tylko drukowanie",
     "sales_invoicing": "Fakturowanie"
+  },
+  "assistants": {
+    "title": "Asystenci",
+    "description": "Asystent AI lub automatyzacja, która działa pod własną nazwą i ma własny klucz. Nigdy nie może akceptować, odrzucać ani administrować.",
+    "add": "Dodaj asystenta",
+    "addTitle": "Dodaj asystenta",
+    "renameTitle": "Zmień nazwę asystenta",
+    "namePlaceholder": "np. n8n, Home Assistant",
+    "mayDo": "Co może robić",
+    "never": "Nie może się zalogować, być administratorem ani niczego zaakceptować lub odrzucić.",
+    "keyNext": "Klucz zobaczysz raz, w następnym kroku.",
+    "rename": "Zmień nazwę",
+    "switchOff": "Wyłącz",
+    "switchOn": "Włącz",
+    "switchedOff": "Wyłączony",
+    "switchedOffToast": "Wyłączono: {{name}}. Od teraz klucze są odrzucane.",
+    "switchedOnToast": "Włączono ponownie: {{name}}.",
+    "newKey": "Nowy klucz",
+    "replace": "Wymień",
+    "replaceNamed": "Wymień {{name}}",
+    "replaceTitle": "Wymiana klucza",
+    "replaceMessage": "Stary klucz ({{name}}) od razu przestanie działać, a nowy zobaczysz tylko raz.",
+    "roleOf": "Co może robić {{name}}",
+    "roleChanged": "Zmieniono, co może robić asystent",
+    "none": "Nie ma jeszcze asystentów",
+    "noKey": "Brak aktywnego klucza, więc nic nie może działać jako ten asystent.",
+    "withoutEffect": "Jego rola daje też to, czego asystent nigdy nie może mieć, więc to nie działa: {{permissions}}",
+    "renameNamed": "Zmień nazwę: {{name}}",
+    "switchOffNamed": "Wyłącz: {{name}}",
+    "switchOnNamed": "Włącz: {{name}}",
+    "newKeyNamed": "Nowy klucz: {{name}}"
   }
 }

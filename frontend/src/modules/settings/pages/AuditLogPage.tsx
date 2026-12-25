@@ -410,9 +410,11 @@ export default function AuditLogPage() {
       ofKind.set(row.target_id, label);
       namesByKind.set(row.target_type, ofKind);
     }
-    const memberEmails = new Map<string, string>();
+    // An assistant has no address; it goes by its name.
+    const memberLabels = new Map<string, string>();
     for (const member of members) {
-      if (member.email) memberEmails.set(member.id, member.email);
+      const label = member.email ?? member.name;
+      if (label) memberLabels.set(member.id, label);
     }
     return (uuid: string, kind?: string) => {
       if (kind === "permission") {
@@ -430,7 +432,7 @@ export default function AuditLogPage() {
       const named = kind
         ? namesByKind.get(referenceTargetType(kind))?.get(uuid)
         : undefined;
-      return named ?? memberEmails.get(uuid) ?? null;
+      return named ?? memberLabels.get(uuid) ?? null;
     };
   }, [members, rows, organization, permissionLabel, categories, t]);
 
@@ -512,7 +514,7 @@ export default function AuditLogPage() {
             <option value="">{t("settings.audit.allUsers")}</option>
             {members.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.email}
+                {m.email ?? m.name}
               </option>
             ))}
           </NativeSelect>

@@ -56,7 +56,11 @@
     "handOutNamed": "Hand out {{name}}",
     "expiredTitle": "Reservations whose window passed",
     "expiredHint": "These can no longer be handed out. Extend one to a new window if the equipment is still free.",
-    "repairNoDate": "In repair, no return date"
+    "repairNoDate": "In repair, no return date",
+    "newShort": "New",
+    "pickupsShort": "To hand out",
+    "returnsShort": "To take back",
+    "quiet": "Nothing goes out or comes back today."
   },
   "bookings": {
     "search": "Search",

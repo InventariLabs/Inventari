@@ -277,7 +277,8 @@ async def create_order(
         fulfillment=data.fulfillment,
         customer_reference=data.customer_reference,
         delivery_address=data.delivery_address
-        or (terms.delivery_address if terms else None)
+        if data.delivery_address or 'delivery_address' in data.model_fields_set
+        else (terms.delivery_address if terms else None)
         or format_address(partner.address),
         payment_terms_days=data.payment_terms_days
         if data.payment_terms_days is not None

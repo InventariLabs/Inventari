@@ -1,3 +1,4 @@
+import { readsDecimalComma } from "@/utils/formatters";
 import { downloadBlob } from "@/utils/helpers";
 
 /**
@@ -9,23 +10,48 @@ import { downloadBlob } from "@/utils/helpers";
  * already stopped agreeing: two wrote the byte-order mark that makes a
  * spreadsheet read UTF-8 names, the third did not, so exported audit
  * entries arrived with mangled accents.
+ *
+ * The files are for a person's spreadsheet, so they follow the reader's
+ * language: where it writes a decimal comma, a spreadsheet splits columns on
+ * ";". Numbers are the caller's to write with the reader's mark.
  */
+
+export function csvDelimiter(): string {
+  return readsDecimalComma() ? ";" : ",";
+}
+
+/**
+ * Whether a spreadsheet would run the text as a formula. A plain number,
+ * "-12,5" included, is data. The backend's `export_hygiene` holds the same
+ * rule.
+ */
+function isFormulaLike(text: string): boolean {
+  const stripped = text.trimStart();
+  return (
+    /^[=+\-@]/.test(stripped) &&
+    Number.isNaN(Number(stripped.replace(",", ".")))
+  );
+}
 
 /**
  * A value as one CSV field: quoted only when it has to be.
  *
  * A quote inside a quoted field is doubled — that is the whole of RFC 4180
  * on the subject, and the reason a product named 12" Pan does not shift
- * every column after it.
+ * every column after it. A formula is defused with a leading tab.
  */
 export function csvCell(value: unknown): string {
-  const text = String(value ?? "");
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  const raw = String(value ?? "");
+  const text = isFormulaLike(raw) ? `\t${raw}` : raw;
+  return text.includes(csvDelimiter()) || /["\n]/.test(text)
+    ? `"${text.replace(/"/g, '""')}"`
+    : text;
 }
 
 /** Rows into one CSV document, header row included by the caller. */
 export function toCsv(rows: readonly (readonly unknown[])[]): string {
-  return rows.map((row) => row.map(csvCell).join(",")).join("\n");
+  const delimiter = csvDelimiter();
+  return rows.map((row) => row.map(csvCell).join(delimiter)).join("\n");
 }
 
 /**

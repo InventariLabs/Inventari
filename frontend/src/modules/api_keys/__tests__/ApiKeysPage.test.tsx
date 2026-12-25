@@ -200,6 +200,28 @@ describe("ApiKeysPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the assistant a key belongs to", async () => {
+    server.use(
+      http.get("/api/v1/api-keys", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...key,
+              created_by_email: null,
+              assistant_name: "n8n (assistant)",
+            },
+          ]),
+        ),
+      ),
+    );
+    renderPage();
+
+    // Once on the card, once in the table.
+    await waitFor(() =>
+      expect(screen.getAllByText("n8n (assistant)")).toHaveLength(2),
+    );
+  });
+
   it("shows who issued the key", async () => {
     renderPage();
 

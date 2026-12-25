@@ -7,8 +7,10 @@ export const usersApi = {
     return getEveryPage<User>("/users");
   },
 
-  getOrgMembers: async (): Promise<User[]> => {
-    return getEveryPage<User>("/users/org-members");
+  getOrgMembers: async (params?: {
+    include_assistants: boolean;
+  }): Promise<User[]> => {
+    return getEveryPage<User>("/users/org-members", params);
   },
 
   activate: async (userId: string): Promise<User> => {

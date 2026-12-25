@@ -9,8 +9,10 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { cn } from "@/lib/utils";
-import { formatDate, todayIso } from "@/utils/formatters";
+import { formatDate, formatDayMonth, todayIso } from "@/utils/formatters";
 import { isNumberedDocument } from "@/modules/warehouse/lib/documentTitle";
+import type { TranslateFn } from "@/types/i18n";
+import { WorkItemCompactRow } from "./WorkItemCompactRow";
 import {
   actionLabel,
   workItemNumber,
@@ -119,13 +121,14 @@ export function canAct(
   }
 }
 
-function DueText({ item }: { item: WorkItem }) {
+function DueText({ item, short }: { item: WorkItem; short?: boolean }) {
   const { t } = useTranslation("warehouse");
   if (!item.due_date) return null;
+  const day = short ? formatDayMonth : formatDate;
   if (item.overdue) {
     return (
       <span className="font-medium text-on-warning">
-        {t("todo.overdue", { date: formatDate(item.due_date) })}
+        {t("todo.overdue", { date: day(item.due_date) })}
       </span>
     );
   }
@@ -133,7 +136,7 @@ function DueText({ item }: { item: WorkItem }) {
     <span>
       {item.due_date.slice(0, 10) === todayIso()
         ? t("todo.today")
-        : formatDate(item.due_date)}
+        : day(item.due_date)}
     </span>
   );
 }
@@ -192,6 +195,32 @@ function TaskSentence({
   );
 }
 
+/** Whether the account may throw this task's draft away from the list. A
+ * draft that already carries the register's number is not discarded: it is
+ * cancelled on its own page so the number stays on record. */
+function mayDiscard(item: WorkItem, canWrite: boolean): boolean {
+  return (
+    canWrite &&
+    item.kind === "draft" &&
+    !isNumberedDocument({ number: item.number })
+  );
+}
+
+function StageBadge({ item }: { item: WorkItem }) {
+  const { t } = useTranslation("warehouse");
+  if (item.state !== "in_progress") return null;
+  return (
+    <Badge variant="outline">
+      {item.stage_holder_name
+        ? t("todo.stageWithHolder", {
+            stage: t("todo.stage.in_progress"),
+            name: item.stage_holder_name,
+          })
+        : t("todo.stage.in_progress")}
+    </Badge>
+  );
+}
+
 /** The way out of a draft the reader started: asks the page to confirm it. */
 function DraftDiscard({
   item,
@@ -205,10 +234,7 @@ function DraftDiscard({
   onDiscard?: (item: WorkItem) => void;
 }) {
   const { t } = useTranslation("warehouse");
-  if (!canWrite || item.kind !== "draft" || !onDiscard) return null;
-  // A draft that already carries the register's number is not discarded:
-  // it is cancelled on its own page so the number stays on record.
-  if (isNumberedDocument({ number: item.number })) return null;
+  if (!mayDiscard(item, canWrite) || !onDiscard) return null;
   return (
     <>
       <span
@@ -224,6 +250,60 @@ function DraftDiscard({
       >
         {t("todo.discardDraft")}
       </Button>
+    </>
+  );
+}
+
+/** The step's words on the row's button. */
+function rowVerb(t: TranslateFn, item: WorkItem, compact: boolean) {
+  // A phone's row has room for the step alone: "Receive", not what it is of.
+  return compact &&
+    item.next_action === "receive_delivery" &&
+    !item.action_label
+    ? t("todo.receive")
+    : actionLabel(t, item);
+}
+
+/** The boxes that stand before a task: done, for one's own, and the pick tick. */
+function RowCheckboxes({
+  item,
+  sentence,
+  canWrite,
+  selected,
+  onToggleSelect,
+  onToggleDone,
+}: {
+  item: WorkItem;
+  sentence: string;
+  canWrite: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
+  onToggleDone: (item: WorkItem, done: boolean) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <>
+      {item.kind === "custom" && canWrite && (
+        <Checkbox
+          checked={item.state === "done"}
+          onChange={(e) => onToggleDone(item, e.target.checked)}
+          aria-label={t("todo.markDone", { task: sentence })}
+        />
+      )}
+      {onToggleSelect && (
+        // The label is the 44 px target; the box inside stays 16 px.
+        <label className="-m-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto">
+          <input
+            type="checkbox"
+            checked={!!selected}
+            onChange={() => onToggleSelect(item.source_id)}
+            aria-label={t("bulk.selectAriaLabel", {
+              number: workItemNumber(t, item),
+            })}
+            className="h-4 w-4 shrink-0 cursor-pointer rounded border-border text-primary-600 focus:ring-primary-500"
+          />
+        </label>
+      )}
     </>
   );
 }
@@ -249,6 +329,7 @@ export function WorkItemRow({
   onReplenish,
   onTake,
   onGiveBack,
+  compact,
 }: {
   item: WorkItem;
   /** The holders of each grant, so a row offers only people who can do it. */
@@ -282,12 +363,18 @@ export function WorkItemRow({
    * for the reader, and backing out leaves it under their name.
    */
   onGiveBack?: (item: WorkItem) => void;
+  /**
+   * Draws the task as one row of a phone's list. ``leafPlace`` is the place's
+   * own name, ``item.place`` its whole path; ``userId`` is the reader, whose
+   * own name the row leaves out.
+   */
+  compact?: { leafPlace: string | null; userId?: string };
 }) {
   const { t } = useTranslation("warehouse");
   const navigate = useNavigate();
   const writes = useModuleWrites();
   const sentence = workItemSentence(t, item);
-  const verb = actionLabel(t, item);
+  const verb = rowVerb(t, item, Boolean(compact));
   const isCustom = item.kind === "custom";
   const done = item.state === "done";
   const startsCount = item.kind === "count" && !item.action_href;
@@ -300,51 +387,58 @@ export function WorkItemRow({
     else if (replenishes) onReplenish(item);
     else navigate(workItemTarget(item));
   };
+  const record = actionable ? null : workItemRecord(item);
+  const press = () =>
+    onTake && !item.assignee_id ? onTake(item, open) : open();
+  const checkboxes = (
+    <RowCheckboxes
+      item={item}
+      sentence={sentence}
+      canWrite={canWrite}
+      selected={selected}
+      onToggleSelect={onToggleSelect}
+      onToggleDone={onToggleDone}
+    />
+  );
+
+  if (compact) {
+    return (
+      <WorkItemCompactRow
+        item={item}
+        leafPlace={compact.leafPlace}
+        userId={compact.userId}
+        record={record}
+        checkboxes={checkboxes}
+        due={<DueText item={item} short />}
+        badges={
+          <>
+            <StockCoverBadge cover={item.stock_cover} />
+            <StageBadge item={item} />
+          </>
+        }
+        action={actionable ? { label: verb, onPress: press } : null}
+        onGiveBack={onGiveBack && (() => onGiveBack(item))}
+        onDiscard={
+          onDiscard && mayDiscard(item, canWrite)
+            ? () => onDiscard(item)
+            : undefined
+        }
+        onDelete={isCustom && canWrite ? () => onDelete(item) : undefined}
+      />
+    );
+  }
 
   return (
     <Card className="p-3 sm:p-4" data-testid="work-item">
       <div className="flex flex-wrap items-center gap-3">
-        {isCustom && canWrite && (
-          <Checkbox
-            checked={done}
-            onChange={(e) => onToggleDone(item, e.target.checked)}
-            aria-label={t("todo.markDone", { task: sentence })}
-          />
-        )}
-        {onToggleSelect && (
-          // The label is the 44 px target; the box inside stays 16 px.
-          <label className="-m-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto">
-            <input
-              type="checkbox"
-              checked={!!selected}
-              onChange={() => onToggleSelect(item.source_id)}
-              aria-label={t("bulk.selectAriaLabel", {
-                number: workItemNumber(t, item),
-              })}
-              className="h-4 w-4 shrink-0 cursor-pointer rounded border-border text-primary-600 focus:ring-primary-500"
-            />
-          </label>
-        )}
+        {checkboxes}
         {/* The basis keeps the sentence readable: a wide list of people moves
             to the next line rather than squeeze it. */}
         <div className="flex-1 min-w-0 basis-56">
           <div className="flex items-center gap-2 flex-wrap">
-            <TaskSentence
-              sentence={sentence}
-              record={actionable ? null : workItemRecord(item)}
-              done={done}
-            />
+            <TaskSentence sentence={sentence} record={record} done={done} />
             <StockCoverBadge cover={item.stock_cover} />
-            {item.state === "in_progress" && (
-              <Badge variant="outline">
-                {item.stage_holder_name
-                  ? t("todo.stageWithHolder", {
-                      stage: t("todo.stage.in_progress"),
-                      name: item.stage_holder_name,
-                    })
-                  : t("todo.stage.in_progress")}
-              </Badge>
-            )}
+            <StageBadge item={item} />
           </div>
           <div className="flex items-center gap-x-3 gap-y-0.5 text-xs text-on-secondary mt-0.5 flex-wrap">
             <DueText item={item} />
@@ -395,12 +489,7 @@ export function WorkItemRow({
           </Button>
         )}
         {actionable && (
-          <Button
-            className="max-sm:w-full"
-            onClick={() =>
-              onTake && !item.assignee_id ? onTake(item, open) : open()
-            }
-          >
+          <Button className="max-sm:w-full" onClick={press}>
             {verb}
           </Button>
         )}

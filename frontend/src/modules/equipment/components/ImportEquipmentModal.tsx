@@ -25,7 +25,7 @@ import { downloadBlob } from "@/utils/helpers";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { extractApiError, isServerRefusal } from "@/lib/errors";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { LocationCombobox } from "@/module-sdk";
+import { csvDelimiter, LocationCombobox, toCsv } from "@/module-sdk";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import {
   getCategoryLabel,
@@ -83,8 +83,11 @@ function sampleCsv(headers: string[]): Blob {
     "",
     "AVAILABLE",
   ];
-  const body = `${headers.join(",")}\n${example.slice(0, headers.length).join(",")}\n`;
-  return new Blob([body], { type: "text/csv;charset=utf-8" });
+  const body = `${toCsv([headers, example.slice(0, headers.length)])}\n`;
+  // A spreadsheet that splits on ";" also needs the byte-order mark to read
+  // the headers' accents.
+  const mark = csvDelimiter() === ";" ? "\uFEFF" : "";
+  return new Blob([mark + body], { type: "text/csv;charset=utf-8" });
 }
 
 interface ImportEquipmentModalProps {

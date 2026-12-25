@@ -267,6 +267,8 @@ apart.
 | `API_KEY_SCOPE_REFUSED` | This API key is limited to {scope} and cannot be used here |
 | `API_KEY_SCOPE_UNKNOWN` | There is no API key scope called "{scope}" |
 | `APPROVAL_APPROVE_INVALID_STATUS` | Only a request awaiting a decision can be approved. |
+| `APPROVAL_ASSISTANT_APPROVER` | An assistant cannot be an approver: it never approves or rejects. |
+| `APPROVAL_ASSISTANT_CANNOT_DECIDE` | An assistant cannot approve or reject. |
 | `APPROVAL_CANCEL_INVALID_STATUS` | Only an open request can be withdrawn. |
 | `APPROVAL_CANNOT_APPROVE_OWN_REQUEST` | You cannot approve your own request. |
 | `APPROVAL_CANNOT_REJECT_OWN_REQUEST` | You cannot reject your own request. |
@@ -299,6 +301,12 @@ apart.
 | `APPROVAL_WORKFLOW_REQUIRED_BUT_MISSING` | This needs an approval, but no active approval workflow exists for it. Create one, or drop the requirement. |
 | `ASSIGNMENT_ALREADY_RETURNED` | This equipment has already been confirmed as returned — no further confirmation is needed. |
 | `ASSIGNMENT_NOT_FOUND` | Assignment not found |
+| `ASSISTANT_CANNOT_BE_REMOVED` | An assistant is not removed. Switch it off instead; what it did stays in the history. |
+| `ASSISTANT_HOLDS_ROLE` | This role belongs to an assistant ({assistants}), which cannot hold: {permissions}. Give the assistant another role first. |
+| `ASSISTANT_LEVEL_REFUSED` | An assistant can only have one of these levels: {levels}. The others approve. |
+| `ASSISTANT_NAME_REQUIRED` | Give the assistant a name. |
+| `ASSISTANT_NOT_A_PERSON` | An assistant account cannot do this. An administrator manages it. |
+| `ASSISTANT_PERMISSIONS_REFUSED` | An assistant cannot hold these permissions: {permissions}. Approving, administration and settings stay with people. |
 | `ATTACHMENT_FILE_TYPE_INVALID` | Invalid file type: {file_type} |
 | `ATTESTATION_ASSIGNMENT_REQUIRED` | Select the asset you are reporting a problem with |
 | `ATTESTATION_COMPLETE_NOT_ALLOWED` | A campaign that is {status} cannot be completed |

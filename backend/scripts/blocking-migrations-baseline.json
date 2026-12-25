@@ -1,0 +1,178 @@
+{
+ "about": "Revisions older than the check that hold a large table up, and how. Written only by `python3 backend/scripts/check_blocking_migrations.py --write-baseline`, which removes entries and adds none.",
+ "revisions": {
+  "backend/app/modules/api_keys/migrations/versions/006_keys_keep_their_reach.py": [
+   "rows api_keys"
+  ],
+  "backend/app/modules/api_keys/migrations/versions/008_shorten_stored_key_prefixes.py": [
+   "rows api_keys"
+  ],
+  "backend/app/modules/approvals/migrations/versions/002_uq_workflow_org_target.py": [
+   "index approval_workflows"
+  ],
+  "backend/app/modules/approvals/migrations/versions/003_cancel_terminal_doc_requests.py": [
+   "rows approval_requests"
+  ],
+  "backend/app/modules/approvals/migrations/versions/005_archived_workflows.py": [
+   "index approval_workflows",
+   "rows approval_workflows"
+  ],
+  "backend/app/modules/equipment/migrations/versions/002_fix_seeded_storage_usage.py": [
+   "rows storage_locations"
+  ],
+  "backend/app/modules/equipment/migrations/versions/003_lowercase_assigned_to_email.py": [
+   "rows equipment_assignments"
+  ],
+  "backend/app/modules/equipment/migrations/versions/005_serial_number_to_column.py": [
+   "rows items"
+  ],
+  "backend/app/modules/equipment/migrations/versions/006_reconcile_equipment_status.py": [
+   "rows items"
+  ],
+  "backend/app/modules/equipment/migrations/versions/007_seed_handles_on_locations.py": [
+   "rows storage_locations"
+  ],
+  "backend/app/modules/equipment/migrations/versions/010_response_item_responded_at.py": [
+   "rows audit_response_items"
+  ],
+  "backend/app/modules/equipment/migrations/versions/011_campaign_closed_at.py": [
+   "rows audit_campaigns"
+  ],
+  "backend/app/modules/maker/migrations/versions/003_recipes_and_batch_yield.py": [
+   "index maker_bom_lines",
+   "rows maker_bom_lines",
+   "rows maker_production_orders"
+  ],
+  "backend/app/modules/maker/migrations/versions/009_add_order_number.py": [
+   "index maker_production_orders"
+  ],
+  "backend/app/modules/maker/migrations/versions/011_backfill_order_numbers.py": [
+   "rows maker_production_orders"
+  ],
+  "backend/app/modules/maker/migrations/versions/013_sort_order_not_null.py": [
+   "rows maker_recipe_cost_lines"
+  ],
+  "backend/app/modules/maker/migrations/versions/019_output_batch_and_papers.py": [
+   "rows maker_production_orders"
+  ],
+  "backend/app/modules/maker/migrations/versions/026_shelf_life_onto_the_card.py": [
+   "rows product_templates"
+  ],
+  "backend/app/modules/printing/migrations/versions/007_job_read_permission.py": [
+   "rows print_jobs"
+  ],
+  "backend/app/modules/printing/migrations/versions/008_pool_job_reads.py": [
+   "rows print_jobs"
+  ],
+  "backend/app/modules/purchase_orders/migrations/versions/po_linesrc01_add_source_reorder_rule.py": [
+   "index purchase_order_lines"
+  ],
+  "backend/app/modules/purchase_orders/migrations/versions/po_received_unit01_recount_in_order_unit.py": [
+   "rows purchase_order_lines",
+   "rows purchase_orders"
+  ],
+  "backend/app/modules/recipes/migrations/versions/003_backfill_ingredient_allergens.py": [
+   "rows recipe_ingredients"
+  ],
+  "backend/app/modules/recipes/migrations/versions/006_backfill_picking_trace_snapshot.py": [
+   "rows picking_session_items"
+  ],
+  "backend/app/modules/recipes/migrations/versions/011_image_url_keeps_the_key.py": [
+   "rows recipes"
+  ],
+  "backend/app/modules/recipes/migrations/versions/012_picking_session_plan_entry.py": [
+   "index picking_sessions"
+  ],
+  "backend/app/modules/recipes/migrations/versions/017_meal_plan_entry_created_at.py": [
+   "rows meal_plan_entries"
+  ],
+  "backend/app/modules/recipes/migrations/versions/018_cooked_amounts_and_leftovers.py": [
+   "index recipes"
+  ],
+  "backend/app/modules/rentals/migrations/versions/002_kits_and_reminders.py": [
+   "index rental_booking_lines"
+  ],
+  "backend/app/modules/sales/migrations/versions/005_customer_orders.py": [
+   "index sales_orders"
+  ],
+  "backend/app/modules/shopping_lists/migrations/versions/006_status_is_the_only_state.py": [
+   "rows shopping_lists"
+  ],
+  "backend/app/modules/stock_takes/migrations/versions/009_rows_name_their_shelf.py": [
+   "rows stock_take_items"
+  ],
+  "backend/app/modules/stock_takes/migrations/versions/012_a_count_names_its_schedule.py": [
+   "index stock_takes"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_core_fks01_anchor.py": [
+   "rows item_history",
+   "rows items",
+   "rows stock_reservations",
+   "rows stock_valuation_layers"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_corrects_line01_add_column.py": [
+   "index document_lines"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_held_by02_data.py": [
+   "rows documents"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_inv_period_uq01_unique.py": [
+   "index inventory_periods",
+   "rows inventory_periods"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_line_unit_backfill01_data.py": [
+   "rows document_lines"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_list_reads01_index_line_search_and_holds.py": [
+   "index document_lines",
+   "index documents"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_neutral_type_codes01_data.py": [
+   "rows document_profiles",
+   "rows document_templates",
+   "rows document_type_configs",
+   "rows documents"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_number_padding01_add_column.py": [
+   "rows document_profiles"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_pending_approval_fix01_data.py": [
+   "rows documents"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_pick_group01_add_group_and_lot.py": [
+   "rows wms_pick_lines"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_post_key01_add_column.py": [
+   "index documents"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_receiving01_add_table.py": [
+   "index document_lines"
+  ],
+  "backend/app/modules/warehouse/migrations/versions/doc_register_pagination01_add_index.py": [
+   "index documents"
+  ],
+  "backend/migrations/versions/fieldwords01_fill_the_seeded_option_words.py": [
+   "rows categories"
+  ],
+  "backend/migrations/versions/fknames01_call_the_foreign_keys_what_a_fresh_install_does.py": [
+   "index partners"
+  ],
+  "backend/migrations/versions/itemsname01_index_items_by_organization_and_name.py": [
+   "index items",
+   "index product_templates"
+  ],
+  "backend/migrations/versions/ledgertotals02_fill_stock_ledger_totals.py": [
+   "rows stock_ledger_totals"
+  ],
+  "backend/migrations/versions/listreads01_index_the_list_searches.py": [
+   "index items",
+   "index product_templates"
+  ],
+  "backend/migrations/versions/locnames01_one_name_per_level.py": [
+   "rows storage_locations"
+  ],
+  "backend/migrations/versions/locnames02_one_name_per_level_index.py": [
+   "index storage_locations"
+  ]
+ }
+}

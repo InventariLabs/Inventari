@@ -148,6 +148,7 @@ class OrderCreate(BaseModel):
     #: Delivered to the address, or collected in person.
     fulfillment: Fulfillment = 'delivery'
     customer_reference: str | None = Field(default=None, max_length=100)
+    #: Left out, the customer's own address is taken; ``null`` saves none.
     delivery_address: str | None = None
     payment_terms_days: int | None = Field(default=None, ge=0, le=365)
     note: str | None = None
