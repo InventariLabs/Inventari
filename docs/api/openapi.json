@@ -1623,6 +1623,51 @@
         }
       }
     },
+    "/api/v1/approvals/documents/{doc_id}/take-back": {
+      "post": {
+        "tags": [
+          "Approvals"
+        ],
+        "summary": "Take Document Back",
+        "description": "Take a document an assistant submitted back to a draft, to correct it.\n\nNothing is decided: the request is withdrawn, and whoever corrects the\ndraft confirms it under their own name. A document a person submitted is\ntheirs to withdraw, so it is refused here.",
+        "operationId": "take_document_back_api_v1_approvals_documents__doc_id__take_back_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/approvals/requests": {
       "get": {
         "tags": [
@@ -65018,6 +65063,11 @@
             ],
             "title": "Created By Name"
           },
+          "created_by_assistant": {
+            "type": "boolean",
+            "title": "Created By Assistant",
+            "default": false
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -96430,6 +96480,11 @@
               }
             ],
             "title": "Created By Name"
+          },
+          "created_by_assistant": {
+            "type": "boolean",
+            "title": "Created By Assistant",
+            "default": false
           },
           "created_at": {
             "type": "string",

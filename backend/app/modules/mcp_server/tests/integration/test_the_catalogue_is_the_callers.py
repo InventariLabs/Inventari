@@ -25,6 +25,7 @@ from app.modules.mcp_server.tests.conftest import issue_key
 _MODULE = Path(__file__).resolve().parents[2]
 _LANGUAGES = ['en', 'pl', 'de', 'fr', 'es', 'pt']
 _WRITES = {'create_item', 'correct_stock'}
+_RECEIPTS = {'prepare_receipt', 'get_receipt_status'}
 
 
 def _catalog(language: str) -> dict[str, str]:
@@ -38,6 +39,16 @@ def _tools(mcp_call, key: str, language: str = 'en') -> dict[str, dict[str, Any]
 
 
 @pytest.fixture
+def full_key(db_session: Session, mcp_org: Organization, mcp_user: User) -> str:
+    return issue_key(
+        db_session,
+        mcp_org,
+        mcp_user,
+        permissions=['mcp_server:use', *sorted(set(TOOL_PERMISSIONS.values()))],
+    )
+
+
+@pytest.fixture
 def write_only_key(db_session: Session, mcp_org: Organization, mcp_user: User) -> str:
     return issue_key(
         db_session, mcp_org, mcp_user, permissions=['mcp_server:use', 'items:write']
@@ -46,7 +57,9 @@ def write_only_key(db_session: Session, mcp_org: Organization, mcp_user: User) -
 
 class TestWhatIsOffered:
     def test_a_read_only_key_is_offered_no_write(self, mcp_call, mcp_key: str) -> None:
-        assert set(_tools(mcp_call, mcp_key)) == set(TOOL_PERMISSIONS) - _WRITES
+        offered = set(_tools(mcp_call, mcp_key))
+
+        assert offered == set(TOOL_PERMISSIONS) - _WRITES - _RECEIPTS
 
     def test_a_key_is_offered_the_tools_of_the_permission_it_holds(
         self, mcp_call, write_only_key: str
@@ -86,19 +99,21 @@ class TestWhatIsOffered:
 class TestTheLanguage:
     @pytest.mark.parametrize('language', _LANGUAGES)
     def test_every_text_of_the_catalogue_is_the_readers(
-        self, mcp_call, mcp_write_key: str, language: str
+        self, mcp_call, full_key: str, language: str
     ) -> None:
         texts = _catalog(language)
 
-        tools = _tools(mcp_call, mcp_write_key, language)
-        resources = mcp_call(mcp_write_key, 'resources/list', language=language)
+        tools = _tools(mcp_call, full_key, language)
+        resources = mcp_call(full_key, 'resources/list', language=language)
 
         assert set(tools) == set(TOOL_PERMISSIONS)
         for name, tool in tools.items():
             assert tool['title'] == texts[f'tool_{name}_title']
             assert tool['description'] == texts[f'tool_{name}_description']
-            for argument, schema in tool['inputSchema']['properties'].items():
-                assert schema['description'] == texts[f'tool_{name}_arg_{argument}']
+            described = tool['inputSchema']
+            for part in (described, *described.get('$defs', {}).values()):
+                for argument, schema in part['properties'].items():
+                    assert schema['description'] == texts[f'tool_{name}_arg_{argument}']
         for resource in resources.json()['result']['resources']:
             prefix = f'resource_{resource["name"].replace("-", "_")}'
             assert resource['title'] == texts[f'{prefix}_title']

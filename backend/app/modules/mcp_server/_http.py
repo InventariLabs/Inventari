@@ -44,13 +44,14 @@ from app.core.module_sdk import (
 )
 
 from ._catalogue import (
+    CHANGE_STOCK_AT_ONCE,
     RESOURCE_PERMISSIONS,
     TOOL_PERMISSIONS,
     instructions,
     offered_resources,
     offered_tools,
 )
-from ._identity import MODULE_NAME, current_identity
+from ._identity import MODULE_NAME, current_identity, refusal
 from .resources import register_resources
 from .tools import register_tools
 from .tools._quantity import QuantityError, WrittenNumber
@@ -78,24 +79,46 @@ def _expected(prop: dict[str, Any], schema: dict[str, Any]) -> str:
     return ' or '.join(kinds) or 'object'
 
 
+def _argument_at(
+    loc: tuple[int | str, ...], schema: dict[str, Any]
+) -> tuple[str, dict[str, Any]]:
+    """The argument a problem is about, and what the schema says of it.
+
+    A field of a list's entry is named with the entry: ``lines[0].quantity``.
+    The part of *loc* the schema does not know, a union's member, is dropped.
+    """
+    name = str(loc[0]) if loc else 'arguments'
+    prop = schema.get('properties', {}).get(name, {})
+    for step in loc[1:]:
+        if isinstance(step, int):
+            if 'items' not in prop:
+                break
+            name, prop = f'{name}[{step}]', prop['items']
+            definition = prop.get('$ref', '').removeprefix('#/$defs/')
+            prop = schema.get('$defs', {}).get(definition, prop)
+        else:
+            if step not in prop.get('properties', {}):
+                break
+            name, prop = f'{name}.{step}', prop['properties'][step]
+    return name, prop
+
+
 def _argument_refusal(schema: dict[str, Any], error: ValidationError) -> ToolError:
     """One named refusal for arguments that break a tool's input schema.
 
     Each argument at fault is named once, with what its schema says it is;
     the values the caller sent stay out of the answer and out of the log.
     """
-    properties = schema.get('properties', {})
     lang = get_current_lang()
     codes: list[str] = []
     sentences: list[str] = []
     named: set[str] = set()
     for problem in error.errors():
-        argument = str(problem['loc'][0]) if problem['loc'] else 'arguments'
+        argument, prop = _argument_at(problem['loc'], schema)
         # A union type fails once per member; the argument is named once.
         if argument in named:
             continue
         named.add(argument)
-        prop = properties.get(argument, {})
         missing = problem['type'] == 'missing'
         cause = problem.get('ctx', {}).get('error')
         codes.append('ARGUMENT_REQUIRED' if missing else 'ARGUMENT_INVALID')
@@ -103,6 +126,8 @@ def _argument_refusal(schema: dict[str, Any], error: ValidationError) -> ToolErr
             key = 'argument_required'
         elif isinstance(cause, QuantityError):
             key = cause.key
+        elif problem['type'] == 'extra_forbidden':
+            key = 'argument_unknown'
         else:
             key = 'argument_invalid'
         sentences.append(
@@ -111,6 +136,7 @@ def _argument_refusal(schema: dict[str, Any], error: ValidationError) -> ToolErr
                 key,
                 lang,
                 argument=argument,
+                field=str(problem['loc'][-1]) if problem['loc'] else argument,
                 expected=_expected(prop, schema),
                 description=prop.get('description', ''),
             ).strip()
@@ -140,7 +166,9 @@ async def _as_written(
     request keeps its body, and only that still has the literal.
     """
     request = context.request_context.request if context is not None else None
-    if request is None or not any(isinstance(v, float) for v in arguments.values()):
+    if request is None or not any(
+        isinstance(v, float | list) for v in arguments.values()
+    ):
         return arguments
     body = json.loads(
         await request.body(),
@@ -149,7 +177,7 @@ async def _as_written(
     )
     sent = body['params']['arguments']
     return {
-        name: sent[name] if isinstance(value, float) else value
+        name: sent[name] if isinstance(value, float | list) else value
         for name, value in arguments.items()
     }
 
@@ -192,7 +220,10 @@ class _InventariServer(MCPServer):
     ) -> Any:
         permission = TOOL_PERMISSIONS.get(name)
         if permission is not None:
-            current_identity().require(permission)
+            identity = current_identity()
+            identity.require(permission)
+            if identity.is_assistant and name in CHANGE_STOCK_AT_ONCE:
+                raise refusal('ASSISTANT_NOT_ALLOWED', 'assistant_prepares_only')
         arguments = await _as_written(arguments, context)
         try:
             return await super().call_tool(name, arguments, context)

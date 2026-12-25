@@ -70,6 +70,7 @@ export function warehouseDocument(
     notes: null,
     external_reference: null,
     is_opening: false,
+    created_by_assistant: false,
     stock_already_applied: false,
     stock_used_since: false,
     hold_stood_down: false,

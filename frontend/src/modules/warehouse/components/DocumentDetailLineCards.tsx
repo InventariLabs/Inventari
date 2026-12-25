@@ -31,6 +31,7 @@ import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { formatDate, formatDecimalQty, formatMoney } from "@/utils/formatters";
 import { useAdjustmentLinePlaces } from "@/modules/warehouse/hooks/useAdjustmentLinePlaces";
 import { LineProductName } from "@/modules/warehouse/components/LineProductName";
+import { UnmatchedLineBadge } from "@/modules/warehouse/components/UnmatchedLineBadge";
 
 interface DocumentDetailLineCardsProps {
   document: WarehouseDocument;
@@ -203,6 +204,7 @@ function LineCard({
               templateId={line.product_template_id}
             />
           </span>
+          <UnmatchedLineBadge document={document} line={line} />
           <ProductCode code={line.product_code} />
         </div>
         <div className="flex shrink-0 items-baseline gap-1.5 text-sm tabular-nums">

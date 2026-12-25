@@ -37,6 +37,16 @@ export function useRejectDocument() {
   );
 }
 
+export function useTakeBackDocument() {
+  return useAppMutation(
+    ({ docId }: { docId: string }) => documentApprovalApi.takeBack(docId),
+    (qc, _data, variables) => {
+      invalidation.documents(qc, variables.docId);
+      invalidation.approvals(qc);
+    },
+  );
+}
+
 /**
  * Fetch the latest approval request for a document.
  *

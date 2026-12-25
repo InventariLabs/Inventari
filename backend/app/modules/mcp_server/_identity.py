@@ -50,6 +50,9 @@ class McpIdentity:
     organization_id: UUID
     user_id: UUID
     key_prefix: str
+    #: An assistant's key prepares and a person approves, so the tools that
+    #: change stock at once are not for it.
+    is_assistant: bool = False
 
     def require(self, permission: str) -> None:
         """Refuse the call when the key does not hold *permission*.
@@ -86,6 +89,12 @@ def may(permission: str) -> bool:
     """
     identity = _current.get()
     return identity is None or identity.user.has_permission(permission)
+
+
+def is_assistant() -> bool:
+    """Whether the caller's key belongs to an assistant account."""
+    identity = _current.get()
+    return identity is not None and identity.is_assistant
 
 
 def current_identity() -> McpIdentity:

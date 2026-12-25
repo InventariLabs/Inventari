@@ -108,6 +108,15 @@ a threshold that never worked.
 | `equipment_checkout` | an active workflow exists; the module asks approvals to enforce it |
 | `purchase_order` | the purchase-order settings ask (`approval_required` for all, threshold, foreign currency) — the workflow then has to exist to carry it out |
 
+A document an assistant account submits always needs approval while a document
+workflow is active, whatever the profile or the requester scope says. With no
+workflow, or with the module off, nothing can hold it, so the warehouse refuses
+the assistant's confirmation and the document stays a draft that a person
+confirms. Withdrawing the request, or switching the workflow off, returns it to
+a draft too: nobody has decided. `POST /approvals/documents/{id}/take-back`
+does the same for a person who wants to correct such a document while it waits,
+and refuses one a person submitted.
+
 A document priced in a currency other than the limit's is held rather than
 weighed: the limit is written in one currency and nothing here converts, so
 the rule the purchase-order settings state applies to receipts, issues and

@@ -3642,6 +3642,88 @@
       },
       "kind": "model"
     },
+    "PreparedReceiptDTO": {
+      "fields": {
+        "already_prepared": {
+          "required": false,
+          "type": "<class 'bool'>"
+        },
+        "created_at": {
+          "required": true,
+          "type": "<class 'datetime.datetime'>"
+        },
+        "draft_reason": {
+          "required": false,
+          "type": "str | None"
+        },
+        "id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "lines": {
+          "required": false,
+          "type": "list[app.core.contracts._documents_dtos.PreparedReceiptLineDTO]"
+        },
+        "number": {
+          "required": false,
+          "type": "str | None"
+        },
+        "outcome": {
+          "required": true,
+          "type": "typing.Literal['waiting', 'approved', 'rejected']"
+        },
+        "rejection_reason": {
+          "required": false,
+          "type": "str | None"
+        },
+        "status": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "supplier_document_number": {
+          "required": false,
+          "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
+    "PreparedReceiptLineDTO": {
+      "fields": {
+        "batch_number": {
+          "required": false,
+          "type": "str | None"
+        },
+        "candidates": {
+          "required": false,
+          "type": "list[app.core.contracts._documents_dtos.ProductCandidateDTO]"
+        },
+        "expiry_date": {
+          "required": false,
+          "type": "datetime.date | None"
+        },
+        "line_number": {
+          "required": true,
+          "type": "<class 'int'>"
+        },
+        "name": {
+          "required": false,
+          "type": "str | None"
+        },
+        "product_template_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "quantity": {
+          "required": true,
+          "type": "<class 'decimal.Decimal'>"
+        },
+        "unit": {
+          "required": false,
+          "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
     "PreviousMeasurementDTO": {
       "fields": {
         "layer_quant_drift_count": {
@@ -3663,6 +3745,27 @@
         "quant_move_drift_total": {
           "required": true,
           "type": "<class 'decimal.Decimal'>"
+        }
+      },
+      "kind": "model"
+    },
+    "ProductCandidateDTO": {
+      "fields": {
+        "barcode": {
+          "required": false,
+          "type": "str | None"
+        },
+        "id": {
+          "required": true,
+          "type": "<class 'uuid.UUID'>"
+        },
+        "name": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "sku": {
+          "required": false,
+          "type": "str | None"
         }
       },
       "kind": "model"
@@ -4019,6 +4122,68 @@
         "uom_id": {
           "required": false,
           "type": "uuid.UUID | None"
+        }
+      },
+      "kind": "model"
+    },
+    "ReceiptLineToPrepareDTO": {
+      "fields": {
+        "barcode": {
+          "required": false,
+          "type": "str | None"
+        },
+        "batch_number": {
+          "required": false,
+          "type": "str | None"
+        },
+        "expiry_date": {
+          "required": false,
+          "type": "datetime.date | None"
+        },
+        "name": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "product_template_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "quantity": {
+          "required": true,
+          "type": "<class 'decimal.Decimal'>"
+        },
+        "sku": {
+          "required": false,
+          "type": "str | None"
+        },
+        "unit": {
+          "required": false,
+          "type": "str | None"
+        }
+      },
+      "kind": "model"
+    },
+    "ReceiptToPrepareDTO": {
+      "fields": {
+        "document_number": {
+          "required": true,
+          "type": "<class 'str'>"
+        },
+        "lines": {
+          "required": true,
+          "type": "list[app.core.contracts._documents_dtos.ReceiptLineToPrepareDTO]"
+        },
+        "location_id": {
+          "required": false,
+          "type": "uuid.UUID | None"
+        },
+        "notes": {
+          "required": false,
+          "type": "str | None"
+        },
+        "supplier": {
+          "required": true,
+          "type": "<class 'str'>"
         }
       },
       "kind": "model"

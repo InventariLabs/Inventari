@@ -54,6 +54,7 @@ from app.models.stock_move import StockMove, StockMoveReferenceType, StockMoveSt
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom, UomCategory
 from app.models.user import User
+from app.services.assistant_stock_guard import refuse_stock_change_by_assistant
 from app.services.storage._queries import descendant_ids_async
 
 
@@ -90,6 +91,7 @@ async def create_async(
         )
     if quantity is None or quantity <= 0:
         raise ContractViolationError('StockMove quantity must be > 0')
+    refuse_stock_change_by_assistant()
 
     move = StockMove(
         organization_id=organization_id,
@@ -143,6 +145,7 @@ async def record_async(
         )
     if quantity is None or quantity <= 0:
         raise ContractViolationError('StockMove quantity must be > 0')
+    refuse_stock_change_by_assistant()
     move = StockMove(
         id=uuid4(),
         organization_id=organization_id,

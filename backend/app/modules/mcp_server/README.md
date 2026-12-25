@@ -106,6 +106,8 @@ development stack: 45 seconds on 2026-11-14, with the correction registered as
 | `get_expiring_soon` | `items:read` | The expiry window, the forecast and a shelf count |
 | `create_item` | `items:write` | A record in its unit, its opening movement and the `mcp_create` reason on its history and journal row |
 | `correct_stock` | `items:write` | A counted quantity, posted as an adjustment with a required reason |
+| `prepare_receipt` | `warehouse:write` | One supplier document as one goods receipt, for a person to decide about; moves no stock |
+| `get_receipt_status` | `warehouse:read` | What became of that receipt: waiting, approved, or rejected and why |
 
 Two read-only resources answer workspace context:
 `inventari://org/overview` and `inventari://locations/tree`.
@@ -116,11 +118,34 @@ anyway is refused with `PERMISSION_REQUIRED`. The permission of each tool and
 resource is declared once, in `_catalogue.py`, for the list and the refusal
 alike.
 
+An assistant account's key is not offered `create_item` or `correct_stock`
+whatever it holds, and calling one is refused with `ASSISTANT_NOT_ALLOWED`: both
+change stock at once. A person's key keeps them.
+
 The titles, the descriptions, the argument descriptions and the server's
 `instructions` follow the request's `Accept-Language` and live in the module's
 `i18n/` catalog (`tool_*`, `resource_*`, `instructions*`). Names of tools,
 arguments and result fields are the contract and stay as they are, as do the
 English field descriptions of the output schemas.
+
+## A receipt a person decides about
+
+`prepare_receipt` writes one draft through `warehouse_api.prepare_receipt_async`:
+
+- **The supplier** is a partner's whole name, tax number or code. An unknown or
+  ambiguous one is refused with the partners it may be; none is added.
+- **A line** is matched by `product_template_id`, `barcode` or `sku` only. One
+  without a match is written with the paper's words and no product, and the
+  answer lists products with a similar name. The receipt cannot be confirmed
+  until a person chooses one.
+- **The same supplier document again** answers with the receipt that stands for
+  it (`already_prepared`), also when somebody typed it by hand before.
+- **An assistant's receipt** goes to the approver when a workflow for documents
+  is active and every line has a product. Otherwise it is a draft, and a person
+  confirming it is the approval. Approved, it is ready to receive; the stock
+  grows when somebody receives the goods.
+
+`get_receipt_status` reads `waiting`, `approved` or `rejected` with the reason.
 
 ## How the writes stay inside the stock posting rules
 

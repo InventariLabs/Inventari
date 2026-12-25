@@ -2646,5 +2646,22 @@
     "submit": "Book the sale",
     "settled": "Sale booked as {{number}}",
     "failed": "The settlement could not be booked"
+  },
+  "preparedReceipt": {
+    "title": "Prepared by {{name}}",
+    "titleUnnamed": "Prepared by an assistant",
+    "checkIt": "Check it against the supplier's document. Your answer covers the whole receipt, and stock changes only once the goods are received.",
+    "withApprover": "It is waiting for approval. Correcting it takes it back as a draft, and it is approved again after that.",
+    "unmatched_one": "{{count}} line has no product. Correct the receipt and choose one before you approve it.",
+    "unmatched_other": "{{count}} lines have no product. Correct the receipt and choose them before you approve it.",
+    "noProduct": "No product matched",
+    "approve": "Approve",
+    "correct": "Correct",
+    "reject": "Reject",
+    "approveTitle": "Approve this receipt?",
+    "approveMessage": "It is then ready to be received. Stock changes when the goods are counted in.",
+    "rejectTitle": "Reject this receipt?",
+    "rejectMessage": "It is cancelled and stock stays as it is. The assistant can read the reason you give.",
+    "keep": "Go back"
   }
 }

@@ -26,6 +26,8 @@ import { DocumentHeaderActions } from "@/modules/warehouse/components/ModuleDocu
 import { DocumentDetailExtra } from "@/modules/warehouse/components/DocumentLineExtra";
 import { DocumentExecutionSection } from "@/modules/warehouse/components/DocumentExecutionSection";
 import UnsavedCountNotice from "@/modules/warehouse/components/receiving/UnsavedCountNotice";
+import { PreparedReceiptPanel } from "@/modules/warehouse/components/PreparedReceiptPanel";
+import { awaitsAPerson } from "@/modules/warehouse/lib/preparedReceipt";
 import { ApprovalRequiredNotice } from "@/modules/warehouse/components/ApprovalRequiredNotice";
 import { DocumentApprovalCard } from "@/modules/warehouse/components/DocumentApprovalCard";
 import { DocumentDetailLinesCard } from "@/modules/warehouse/components/DocumentDetailLinesCard";
@@ -121,6 +123,20 @@ function speakingApproval<TApproval extends { status?: string }>(
 ): TApproval | null | undefined {
   if (approval?.status !== "REJECTED") return approval;
   return docStatus === "DRAFT" ? approval : null;
+}
+
+/** Whether the page asks a person to decide on a receipt an assistant
+ * prepared. A draft its approver rejected has its answer: the rejection
+ * banner speaks for it. */
+function asksForADecision(
+  doc: WarehouseDocument | undefined,
+  approval: { status?: string } | null | undefined,
+): boolean {
+  return (
+    !!doc &&
+    awaitsAPerson(doc) &&
+    speakingApproval(approval, doc.status)?.status !== "REJECTED"
+  );
 }
 
 /** The three fields the approval slot gets from this page, kept here so the
@@ -863,6 +879,7 @@ export default function DocumentDetailPage() {
 
   const { setHeader } = useModulePageHeader();
 
+  const decidesHere = asksForADecision(doc, approval);
   const canUndo = offersUndo(doc, corrections, correctionsFailed);
 
   useEffect(() => {
@@ -881,6 +898,7 @@ export default function DocumentDetailPage() {
           isCompletePending={completeDocument.isPending}
           isPostNowPending={postDocumentNow.isPending}
           isPlanned={mayBePlanned(doc.type, doc.scheduled_date, todayIso())}
+          decidedOnThePage={decidesHere}
           approvalRequired={facts.required}
           approvalUnknown={approvalUnknown}
           isPdfDownloading={isPdfDownloading}
@@ -919,6 +937,7 @@ export default function DocumentDetailPage() {
     postDocumentNow.isPending,
     duplicateMutation.isPending,
     facts.required,
+    decidesHere,
     approvalUnknown,
     canUndo,
     isUndoPending,
@@ -1039,6 +1058,15 @@ export default function DocumentDetailPage() {
           documentId={id ?? ""}
         />
       )}
+
+      <PreparedReceiptPanel
+        doc={doc}
+        waits={decidesHere}
+        sendsForApproval={facts.required}
+        onApprove={() => setConfirmAction("confirm")}
+        onCorrect={() => setEditOpen(true)}
+        onReject={() => setConfirmAction("cancel")}
+      />
 
       {showApprovalSlot && isModuleEnabled("approvals") && (
         <DocumentApprovalCard>

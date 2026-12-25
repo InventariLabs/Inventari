@@ -22,6 +22,14 @@ says what the release does rather than what changed since them.
   as an assistant. It can never be an administrator, approve or reject. What it
   may hold is a fixed list, so a permission a module brings is closed to it
   until listed.
+- An assistant prepares a goods receipt from a supplier's delivery note or
+  invoice, through the new MCP tool `prepare_receipt`, and a person decides
+  about it. The document page says who prepared it and takes one answer for
+  the whole receipt: approve, correct, or reject with a reason, which the
+  assistant can read back. A line it could not match to a product is marked
+  for you, and the same supplier document prepared twice is one receipt. Where
+  an approval workflow for documents is active, the receipt waits for its
+  approver.
 - The customer's page behind an Order link says from which day a product that
   is not in stock can come: the first planned batch or open purchase that
   nobody was promised yet. Without one it stays "on order". A confirmed line

@@ -2646,5 +2646,22 @@
     "submit": "Lançar a venda",
     "settled": "Venda lançada como {{number}}",
     "failed": "Não foi possível lançar o acerto"
+  },
+  "preparedReceipt": {
+    "title": "Preparado por {{name}}",
+    "titleUnnamed": "Preparado por um assistente",
+    "checkIt": "Compare com o documento do fornecedor. Sua decisão vale para todo o recebimento, e o estoque só muda quando a mercadoria é recebida.",
+    "withApprover": "Aguarda aprovação. Ao corrigi-lo, ele volta a ser rascunho e precisa ser aprovado de novo.",
+    "unmatched_one": "{{count}} linha não tem produto. Corrija o recebimento e escolha um antes de aprová-lo.",
+    "unmatched_other": "{{count}} linhas não têm produto. Corrija o recebimento e escolha-os antes de aprová-lo.",
+    "noProduct": "Nenhum produto associado",
+    "approve": "Aprovar",
+    "correct": "Corrigir",
+    "reject": "Rejeitar",
+    "approveTitle": "Aprovar este recebimento?",
+    "approveMessage": "Fica pronto para ser recebido. O estoque muda quando a mercadoria é contada.",
+    "rejectTitle": "Rejeitar este recebimento?",
+    "rejectMessage": "É cancelado e o estoque não muda. O assistente pode ler o motivo indicado.",
+    "keep": "Voltar"
   }
 }

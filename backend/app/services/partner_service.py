@@ -1,9 +1,10 @@
+import re
 import uuid
 from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any, Literal, cast
 
-from sqlalchemy import select, text
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -252,6 +253,40 @@ async def ids_named_like_async(
             Partner.organization_id == org_id,
             Partner.name.ilike(pattern),
         )
+    )
+    return list(rows.all())
+
+
+async def list_identified_by_async(
+    db: AsyncSession, org_id: uuid.UUID, text: str
+) -> list[Partner]:
+    """The active partners whose whole name, code or tax number is *text*.
+
+    Case and the space around words do not matter, nor does the punctuation a
+    tax number is printed with. A part of a name matches nobody.
+    """
+    wanted = ' '.join(text.split()).lower()
+    if not wanted:
+        return []
+    digits = re.sub(r'[^0-9a-z]', '', wanted)
+
+    def plain(column: Any) -> Any:
+        return func.lower(func.regexp_replace(func.trim(column), r'\s+', ' ', 'g'))
+
+    matches = [plain(Partner.name) == wanted, plain(Partner.code) == wanted]
+    if digits:
+        matches.append(
+            func.regexp_replace(func.lower(Partner.tax_id), '[^0-9a-z]', '', 'g')
+            == digits
+        )
+    rows = await db.scalars(
+        select(Partner)
+        .where(
+            Partner.organization_id == org_id,
+            Partner.is_active.is_(True),
+            or_(*matches),
+        )
+        .order_by(Partner.name, Partner.id)
     )
     return list(rows.all())
 

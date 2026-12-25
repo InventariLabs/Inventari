@@ -29,6 +29,7 @@ export const API_ROUTES = [
   "/api/v1/approvals/documents/{doc_id}/approve",
   "/api/v1/approvals/documents/{doc_id}/reject",
   "/api/v1/approvals/documents/{doc_id}/request-approval",
+  "/api/v1/approvals/documents/{doc_id}/take-back",
   "/api/v1/approvals/requests",
   "/api/v1/approvals/requests/{request_id}",
   "/api/v1/approvals/requests/{request_id}/approve",

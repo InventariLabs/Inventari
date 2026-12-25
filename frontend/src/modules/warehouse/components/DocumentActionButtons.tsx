@@ -123,6 +123,7 @@ interface DraftActionsProps {
   canDeleteDraft: boolean;
   docType: string;
   stockAlreadyApplied?: boolean;
+  decidedOnThePage?: boolean;
   approvalRequired: boolean;
   approvalUnknown?: boolean;
   isPostNowPending: boolean;
@@ -149,6 +150,7 @@ function draftActions({
   canDeleteDraft,
   docType,
   stockAlreadyApplied,
+  decidedOnThePage,
   approvalRequired,
   approvalUnknown,
   isPostNowPending,
@@ -177,15 +179,16 @@ function draftActions({
       ...remove,
     ];
   }
+  const edit: PageAction = {
+    id: "edit",
+    label: t("warehouse:actions.edit"),
+    icon: <Pencil size={14} />,
+    role: "second",
+    variant: "ghost",
+    onSelect: onEdit,
+  };
   return [
-    {
-      id: "edit",
-      label: t("warehouse:actions.edit"),
-      icon: <Pencil size={14} />,
-      role: "second",
-      variant: "ghost",
-      onSelect: onEdit,
-    },
+    ...(decidedOnThePage ? [] : [edit]),
     {
       id: "post-now",
       label: approvalRequired
@@ -194,11 +197,12 @@ function draftActions({
       icon: approvalRequired ? <Send size={14} /> : <PackageCheck size={14} />,
       // Whether this press posts or only asks for approval is not known, so
       // it cannot be offered as either, nor as the step that is due.
-      role: approvalUnknown ? undefined : "next",
+      role: approvalUnknown || decidedOnThePage ? undefined : "next",
+      variant: decidedOnThePage ? "outline" : undefined,
       disabled: approvalUnknown || isPostNowPending || isCompletePending,
       onSelect: onPostNow,
     },
-    ...cancel,
+    ...(decidedOnThePage ? [] : cancel),
     ...remove,
   ];
 }
@@ -529,6 +533,9 @@ interface DocumentActionButtonsProps {
    * draft action keeps the record and moves no stock, and the button says
    * so instead of offering one of the stock verbs. */
   stockAlreadyApplied?: boolean;
+  /** The page itself asks for the decision on this draft — approve, correct
+   * or reject — so the row leads with none of them. */
+  decidedOnThePage?: boolean;
   isApplyCorrectionPending: boolean;
   isCompletePending: boolean;
   isPostNowPending?: boolean;
@@ -598,6 +605,7 @@ export function DocumentActionButtons({
   backorderId,
   createdByModule,
   stockAlreadyApplied,
+  decidedOnThePage,
   isApplyCorrectionPending,
   isCompletePending,
   isPostNowPending = false,
@@ -703,6 +711,7 @@ export function DocumentActionButtons({
         canDeleteDraft,
         docType,
         stockAlreadyApplied,
+        decidedOnThePage,
         approvalRequired,
         approvalUnknown,
         isPostNowPending,

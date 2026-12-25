@@ -602,6 +602,14 @@ class ErrorMessages(TypedDict):
     assistant_cannot_be_removed: str
     approval_assistant_approver: str
     approval_assistant_cannot_decide: str
+    assistant_cannot_change_stock: str
+    document_assistant_cannot_commit: str
+    document_take_back_not_assistant: str
+    receipt_supplier_unknown: str
+    receipt_supplier_unknown_similar: str
+    receipt_supplier_ambiguous: str
+    receipt_line_product_unknown: str
+    receipt_line_unit_unknown: str
     module_not_found: str
     notification_not_found: str
     partner_not_found: str
