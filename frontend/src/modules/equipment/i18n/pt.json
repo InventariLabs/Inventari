@@ -845,8 +845,7 @@
     "type_other": "Outro",
     "confirmDeleteTitle": "Excluir anexo?",
     "confirmDeleteMessage": "Isto remove \"{{name}}\" permanentemente.",
-    "deleteFile": "Excluir {{name}}",
-    "openFile": "Abrir {{name}}"
+    "deleteFile": "Excluir {{name}}"
   },
   "mode": {
     "single": "Individual",

@@ -83,11 +83,37 @@ describe("AssetAttachmentsSection link gate", () => {
     expect(hrefs).toEqual(["/uploads/a.pdf", "https://cdn.example/b.pdf"]);
   });
 
-  it("names the file each link opens", async () => {
+  it("opens the file from its name, the row's only link", async () => {
     await renderWith(["/uploads/a.pdf"]);
+    const link = screen.getByRole("link", { name: "file-0.pdf" });
+    expect(link).toHaveAttribute("href", "/uploads/a.pdf");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("says a file the browser cannot show downloads", async () => {
+    server.use(
+      http.get("*/equipment/:id/attachments", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...attachment("0", "/uploads/a.xlsx"),
+              original_name: "costs.xlsx",
+              content_type:
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            },
+          ]),
+        ),
+      ),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AssetAttachmentsSection itemId="item-1" />
+      </QueryClientProvider>,
+    );
     expect(
-      screen.getByRole("link", { name: "Open file-0.pdf" }),
-    ).toHaveAttribute("href", "/uploads/a.pdf");
+      await screen.findByRole("link", { name: "costs.xlsx Download" }),
+    ).toHaveAttribute("href", "/uploads/a.xlsx");
   });
 });
 

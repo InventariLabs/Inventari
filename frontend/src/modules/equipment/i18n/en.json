@@ -845,8 +845,7 @@
     "type_other": "Other",
     "confirmDeleteTitle": "Delete attachment?",
     "confirmDeleteMessage": "This permanently removes \"{{name}}\".",
-    "deleteFile": "Delete {{name}}",
-    "openFile": "Open {{name}}"
+    "deleteFile": "Delete {{name}}"
   },
   "mode": {
     "single": "Single",
