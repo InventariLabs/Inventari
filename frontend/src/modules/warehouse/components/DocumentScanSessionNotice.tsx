@@ -110,7 +110,8 @@ export function DocumentScanSessionNotice(doors: ScanSessionDoors) {
           ))}
         </div>
       )}
-      {!isPhone && state.dialogs}
+      {/* At every width: an open question outlives the buttons that asked. */}
+      {state.dialogs}
     </div>
   );
 }
