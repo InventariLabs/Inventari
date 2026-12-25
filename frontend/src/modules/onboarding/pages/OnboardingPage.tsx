@@ -380,14 +380,6 @@ export default function OnboardingPage() {
     setStep("modules");
   }
 
-  function toggleModule(name: string) {
-    setModules((current) =>
-      current.includes(name)
-        ? current.filter((m) => m !== name)
-        : [...current, name],
-    );
-  }
-
   const closed = whyClosed(org, user, settingUp.current);
   const shutOut = forbidden || closed === "not-admin";
   useDocumentTitle(shutOut ? t("forbiddenTitle") : t(STEP_COPY[step].title));
@@ -442,7 +434,8 @@ export default function OnboardingPage() {
           <ModuleChoiceStep
             profile={activeProfile}
             selected={modules}
-            onToggle={toggleModule}
+            enabledModules={enabledModules}
+            onChange={setModules}
           />
         ) : isLoading || orgLoading ? (
           <LoadingSpinner />

@@ -10,11 +10,10 @@ import {
   BookOpen,
   File,
   Trash2,
-  Download,
   Loader2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Button, buttonVariants } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { Select } from "@/components/ui/Select";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -27,7 +26,7 @@ import {
 import { toast } from "sonner";
 import type { EquipmentAttachment } from "@/modules/equipment/api/equipment";
 import { formatBytes } from "@/utils/formatters";
-import { ATTACHMENT_FILE_ACCEPT } from "@/module-sdk";
+import { ATTACHMENT_FILE_ACCEPT, AttachmentLink } from "@/module-sdk";
 import { attachmentHrefOrNull } from "@/modules/equipment/lib/attachmentHref";
 import { QueryFailure } from "@/components/ui/QueryResult";
 
@@ -38,10 +37,6 @@ const FILE_TYPE_ICONS: Record<string, React.ReactNode> = {
   MANUAL: <BookOpen size={16} className="text-amber-500" />,
   OTHER: <File size={16} className="text-on-secondary" />,
 };
-
-function isImageContentType(ct: string): boolean {
-  return ct.startsWith("image/");
-}
 
 interface AssetAttachmentsSectionProps {
   itemId: string;
@@ -175,65 +170,56 @@ export function AssetAttachmentsSection({
           </p>
         ) : (
           <div className="space-y-2">
-            {attachments.map((att) => (
-              <div
-                key={att.id}
-                className="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-secondary group"
-              >
-                <div className="flex-shrink-0">
-                  {FILE_TYPE_ICONS[att.file_type] ?? FILE_TYPE_ICONS.OTHER}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    {att.original_name}
-                  </p>
-                  <p className="text-xs text-on-muted">
-                    {formatBytes(att.size_bytes)} &middot;{" "}
-                    {t(
-                      `attachments.type_${att.file_type.toLowerCase()}`,
-                      att.file_type,
+            {attachments.map((att) => {
+              const href = attachmentHrefOrNull(att.url);
+              return (
+                <div
+                  key={att.id}
+                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-secondary group"
+                >
+                  <div className="flex-shrink-0">
+                    {FILE_TYPE_ICONS[att.file_type] ?? FILE_TYPE_ICONS.OTHER}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    {href ? (
+                      <AttachmentLink
+                        href={href}
+                        name={att.original_name}
+                        contentType={att.content_type}
+                      />
+                    ) : (
+                      <p className="text-sm font-medium truncate">
+                        {att.original_name}
+                      </p>
                     )}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-                  {attachmentHrefOrNull(att.url) && (
-                    <a
-                      href={attachmentHrefOrNull(att.url)!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={t("attachments.openFile", {
-                        name: att.original_name,
-                      })}
-                      className={buttonVariants({
-                        variant: "ghost",
-                        size: "iconSm",
-                      })}
-                    >
-                      {isImageContentType(att.content_type) ? (
-                        <Camera size={14} className="text-on-muted" />
-                      ) : (
-                        <Download size={14} className="text-on-muted" />
+                    <p className="text-xs text-on-muted">
+                      {formatBytes(att.size_bytes)} &middot;{" "}
+                      {t(
+                        `attachments.type_${att.file_type.toLowerCase()}`,
+                        att.file_type,
                       )}
-                    </a>
-                  )}
-                  {canWrite && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="iconSm"
-                      onClick={() => handleDelete(att)}
-                      disabled={deleteMutation.isPending}
-                      aria-label={t("attachments.deleteFile", {
-                        name: att.original_name,
-                      })}
-                      className="rounded text-on-muted hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-                    >
-                      <Trash2 size={14} />
-                    </Button>
-                  )}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                    {canWrite && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="iconSm"
+                        onClick={() => handleDelete(att)}
+                        disabled={deleteMutation.isPending}
+                        aria-label={t("attachments.deleteFile", {
+                          name: att.original_name,
+                        })}
+                        className="rounded text-on-muted hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </CardContent>

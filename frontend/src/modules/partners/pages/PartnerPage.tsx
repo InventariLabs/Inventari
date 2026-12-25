@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Building2, Pencil, Power, PowerOff } from "lucide-react";
@@ -21,6 +21,7 @@ import {
   useModulePageHeader,
   useQueuedSearchParams,
   StaleRecordNotice,
+  PageActions,
 } from "@/module-sdk";
 import PartnerFormModal from "@/modules/partners/components/PartnerFormModal";
 import {
@@ -58,6 +59,11 @@ export default function PartnerPage() {
   const tab = asked && tabs.some((c) => c.tab.key === asked) ? asked : DATA_TAB;
   const [editing, setEditing] = useState(false);
   const { toggleActive, confirmDialogProps } = usePartnerToggleActive();
+  // The header's menu asks too, through the latest closure.
+  const toggle = useRef((_: Partner) => {});
+  useEffect(() => {
+    toggle.current = (subject) => void toggleActive(subject);
+  });
 
   useEffect(() => {
     setHeader({
@@ -68,18 +74,38 @@ export default function PartnerPage() {
       actions: partner ? (
         <div className="flex flex-wrap items-center gap-2">
           {canWrite && (
-            <Button
-              variant="outline"
-              leftIcon={<Pencil size={16} />}
-              onClick={() => setEditing(true)}
-            >
-              {t("actions.edit")}
-            </Button>
+            <PageActions
+              size="default"
+              actions={[
+                {
+                  id: "edit",
+                  label: t("actions.edit"),
+                  icon: <Pencil size={16} aria-hidden="true" />,
+                  variant: "outline",
+                  onSelect: () => setEditing(true),
+                },
+                {
+                  id: "toggle-active",
+                  label: partner.is_active
+                    ? t("actions.deactivate")
+                    : t("actions.activate"),
+                  icon: partner.is_active ? (
+                    <PowerOff size={16} aria-hidden="true" />
+                  ) : (
+                    <Power size={16} aria-hidden="true" />
+                  ),
+                  destructive: partner.is_active,
+                  // From `md` up it stands under the data it switches off.
+                  only: "phone",
+                  onSelect: () => toggle.current(partner),
+                },
+              ]}
+            />
           )}
           <TypedSlot
             name="partner_header_actions"
             data={{ partner }}
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center gap-2 empty:hidden"
           />
         </div>
       ) : undefined,
@@ -191,7 +217,7 @@ function PartnerDataTab({
       <PartnerStats partner={partner} />
       <PartnerGoodsSection partnerId={partner.id} partnerName={partner.name} />
       {canWrite && (
-        <div className="flex justify-end">
+        <div className="flex justify-end max-md:hidden">
           <Button
             variant={partner.is_active ? "ghostDanger" : "outline"}
             leftIcon={

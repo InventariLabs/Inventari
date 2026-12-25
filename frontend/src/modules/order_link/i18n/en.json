@@ -2,7 +2,6 @@
   "description": "Customers order from their own private page",
   "navigation": {
     "title": "Order link",
-    "views": "Order link views",
     "links": "Links",
     "settings": "Settings"
   },

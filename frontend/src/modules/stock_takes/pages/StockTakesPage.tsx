@@ -23,7 +23,7 @@ import type {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { Pagination } from "@/module-sdk";
+import { Pagination, PageActions } from "@/module-sdk";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatPercentLocale } from "@/utils/formatters";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -110,10 +110,10 @@ export default function StockTakesPage() {
   const [statusFilter, setStatusFilter] = useState(urlStatus(searchParams));
   const [offset, setOffset] = useState(0);
   const { confirm, confirmDialogProps } = useConfirm();
+  const navigate = useNavigate();
   const { setHeader } = useModulePageHeader();
   const backTo = useReturnTarget();
   const canWrite = useCanWrite("stock_takes");
-  const navigate = useNavigate();
 
   const {
     data: stockTakesData,
@@ -135,21 +135,26 @@ export default function StockTakesPage() {
       title: t("title"),
       backTo,
       actions: canWrite ? (
-        <div className="ml-auto flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            onClick={() => navigate("/inventory/stock-takes/count")}
-            leftIcon={<ClipboardCheck size={16} />}
-          >
-            {t("count.action")}
-          </Button>
-          <Button
-            onClick={() => setIsModalOpen(true)}
-            leftIcon={<Plus size={16} />}
-          >
-            {t("newStockTake")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "count",
+              label: t("count.action"),
+              icon: <ClipboardCheck size={16} aria-hidden="true" />,
+              variant: "outline",
+              onSelect: () => navigate("/inventory/stock-takes/count"),
+            },
+            {
+              id: "new",
+              label: t("newStockTake"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setIsModalOpen(true),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite, backTo, navigate]);

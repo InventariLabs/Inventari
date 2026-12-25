@@ -96,8 +96,10 @@ Under the choices, name the organization and pick its **Currency** and **Country
 is prefilled from the browser's language where it suggests one, and sets the
 standard tax rate and partner rules of the organization's documents. **Equipment & Warehouse**
 and **Custom** then show a second step, **What should it start with?**, where
-you tick modules on or off — for example Production, Warehouse, photo
-recognition, API keys or webhooks. **Get started** applies everything.
+you tick modules on or off — for example Sales, Order link, Production,
+Warehouse, photo recognition, API keys or webhooks. Ticking a module also ticks
+what it needs, and a module that another ticked one needs stays on until you
+untick that one. **Get started** applies everything.
 
 Nothing here is final. Modules can be switched at any time (**Settings →
 Modules**), and the whole choice can be changed later in **Settings →
@@ -266,6 +268,13 @@ On a shelf with several products, each product's limit is its own room, and
 the shelf is full when the shares add up to 100%: 20 of 40 bags of rice and
 25 of 50 kg of plums fill it. A product without a limit adds no share; the
 occupancy says that part of the shelf is not counted.
+
+**Occupancy**, linked from the warehouse's **Configuration** (chapter 10), shows
+every location at once with its fill. On a phone it shows one level at a time:
+tap a location to see what is inside it, and the link above its name, or the
+phone's back button, goes one level up. A shelf opens its products and
+**Set limits for this location**. A search or a filter there looks through the
+whole warehouse, whichever level you are on.
 
 ### A location at a partner
 

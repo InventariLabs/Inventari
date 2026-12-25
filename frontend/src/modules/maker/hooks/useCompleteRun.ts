@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -149,11 +149,14 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
   }
 
   /** A refusal from another door (starting the run) opens the same dialog. */
-  function showShortage(entries: ShortageEntry[], born: boolean) {
-    setShortages(entries);
-    setShortAtCreate(born);
-    setRefusedAt("start");
-  }
+  const showShortage = useCallback(
+    (entries: ShortageEntry[], born: boolean) => {
+      setShortages(entries);
+      setShortAtCreate(born);
+      setRefusedAt("start");
+    },
+    [],
+  );
 
   return {
     showShortage,

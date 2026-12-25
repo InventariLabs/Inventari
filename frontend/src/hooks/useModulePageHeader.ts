@@ -9,6 +9,13 @@ interface PageHeaderData {
   actions?: ReactNode;
   /** When set, the shell renders a back arrow button linking to this path. */
   backTo?: string;
+  /**
+   * The screen one level up, named above the title: for a phone that goes
+   * through a tree one level at a time, where the arrow in the app's bar says
+   * "back" but not to what. `onSelect` is the way there, so that a screen
+   * can pop the entry the reader came from instead of adding a second one.
+   */
+  parent?: { label: string; to: string; onSelect: () => void };
   /** Optional badge rendered next to the title (e.g. status). */
   statusBadge?: ReactNode;
 }

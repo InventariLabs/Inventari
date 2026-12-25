@@ -330,6 +330,74 @@ class TestOnAProductionInstance:
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+class TestAModuleThatRequiresIt:
+    """Order link cannot run without Sales, so it is kept off with it."""
+
+    @pytest.fixture(autouse=True)
+    def _sales_is_not_released(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(settings, 'ALLOW_UNRELEASED_MODULES', False)
+        sales = module_registry.get('sales')
+        assert sales is not None
+        monkeypatch.setattr(sales.metadata, 'not_released', True)
+
+    async def test_the_module_list_leaves_both_out(
+        self, real_async_client, real_async_db_session
+    ):
+        _, user = await _admin_of(real_async_db_session, ['core'])
+
+        response = await real_async_client.get(
+            '/api/v1/modules/available', headers=auth_headers_for(user)
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        names = {m['name'] for m in response.json()['items']}
+        assert not {'sales', 'order_link'} & names
+        assert 'warehouse' in names
+
+    async def test_onboarding_refuses_a_ticked_one(
+        self, real_async_db_session, async_test_user, async_test_household
+    ):
+        async_test_household.onboarding_completed = False
+        await real_async_db_session.flush()
+
+        with pytest.raises(ServiceRejectionError):
+            await apply_onboarding_profile_async(
+                real_async_db_session,
+                async_test_household,
+                'equipment_wms',
+                modules=['order_link'],
+                user=async_test_user,
+            )
+
+    async def test_a_profile_switch_leaves_both_out(
+        self, real_async_db_session, async_test_user, async_test_household
+    ):
+        async_test_household.enabled_modules = ['core']
+        async_test_household.active_profile_id = 'clean_core'
+        await real_async_db_session.flush()
+
+        plan = await apply_profile_switch(
+            db=real_async_db_session,
+            organization=async_test_household,
+            profile=_profile('warehouse', 'partners', 'order_link'),
+            modules=list(module_registry.get_all()),
+            user=async_test_user,
+        )
+
+        assert not {'sales', 'order_link'} & set(plan.final_enabled_modules)
+        assert 'warehouse' in plan.final_enabled_modules
+
+
+def test_modules_that_require_each_other_are_not_withheld(monkeypatch):
+    monkeypatch.setattr(settings, 'ALLOW_UNRELEASED_MODULES', False)
+    sales = module_registry.get('sales')
+    assert sales is not None
+    monkeypatch.setattr(sales.metadata, 'requires', ['order_link'])
+    assert module_safety.is_withheld('order_link') is False
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
 class TestOnADevelopmentStack:
     async def test_the_module_is_listed_and_can_be_switched_on(
         self, development, real_async_client, real_async_db_session

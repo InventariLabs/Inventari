@@ -4,10 +4,11 @@ import { Download } from "lucide-react";
 
 import {
   Badge,
-  Button,
   Card,
   EmptyState,
   NativeSelect,
+  PHONE_QUERY,
+  PageActions,
   QueryResult,
   StatStrip,
   Table,
@@ -15,6 +16,7 @@ import {
   downloadBlob,
   formatQuantityLocale,
   formatQuantityLocalized,
+  useMediaQuery,
   useModulePageHeader,
 } from "@/module-sdk";
 
@@ -39,45 +41,62 @@ export default function ReportPage() {
   const period = useMemo(() => periodOf(choice, today), [choice, today]);
   const report = useReport(period);
 
-  useEffect(() => {
+  // A phone's header is one row, so the period stands above the figures there.
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const periodSelect = useMemo(() => {
     const monthName = new Intl.DateTimeFormat(i18n.language, {
       month: "long",
       year: "numeric",
     });
-    setHeader({
-      title: t("report.title"),
-      subtitle: t("report.subtitle"),
-      actions: (
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <NativeSelect
-            aria-label={t("report.period")}
-            wrapperClassName="w-48"
-            value={choice}
-            onChange={(event) => setChoice(event.target.value)}
-          >
-            {months.map((month) => (
-              <option key={month.value} value={month.value}>
-                {monthName.format(month.first)}
-              </option>
-            ))}
-            <option value={LAST_TWELVE}>{t("report.lastTwelve")}</option>
-          </NativeSelect>
-          <Button
-            variant="outline"
-            leftIcon={<Download size={16} aria-hidden="true" />}
-            onClick={async () =>
+    return (
+      <NativeSelect
+        aria-label={t("report.period")}
+        wrapperClassName="w-48 max-md:w-full"
+        value={choice}
+        onChange={(event) => setChoice(event.target.value)}
+      >
+        {months.map((month) => (
+          <option key={month.value} value={month.value}>
+            {monthName.format(month.first)}
+          </option>
+        ))}
+        <option value={LAST_TWELVE}>{t("report.lastTwelve")}</option>
+      </NativeSelect>
+    );
+  }, [t, i18n.language, choice, months]);
+
+  useEffect(() => {
+    const download = (
+      <PageActions
+        size="default"
+        actions={[
+          {
+            id: "csv",
+            label: t("report.csv"),
+            icon: <Download size={16} aria-hidden="true" />,
+            variant: "outline",
+            onSelect: async () =>
               downloadBlob(
                 await salesApi.reportCsv(period),
                 `sales-${period.date_from}-${period.date_to}.csv`,
-              )
-            }
-          >
-            {t("report.csv")}
-          </Button>
+              ),
+          },
+        ]}
+      />
+    );
+    setHeader({
+      title: t("report.title"),
+      subtitle: t("report.subtitle"),
+      actions: isPhone ? (
+        download
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {periodSelect}
+          {download}
         </div>
       ),
     });
-  }, [setHeader, t, i18n.language, choice, months, period]);
+  }, [setHeader, t, isPhone, periodSelect, period]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -85,6 +104,7 @@ export default function ReportPage() {
       <p className="m-0 text-sm text-on-muted sm:hidden">
         {t("report.subtitle")}
       </p>
+      {isPhone ? <div className="print:hidden">{periodSelect}</div> : null}
       <QueryResult query={report}>
         {(data) => <Report data={data} />}
       </QueryResult>

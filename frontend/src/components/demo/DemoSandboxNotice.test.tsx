@@ -143,29 +143,43 @@ describe("DemoSandboxNotice", () => {
     ["on a desk", false],
     ["on a phone", true],
   ])(
-    "sends a question to Q&A and a missing feature to Ideas %s",
+    "opens the window that says where to write on a press only, %s",
     async (_, phone) => {
       setViewport(phone);
       renderOn(true);
 
-      const question = await screen.findByRole("link", {
-        name: "Ask a question",
+      const writeToUs = await screen.findByRole("button", {
+        name: "Write to us",
       });
-      const idea = screen.getByRole("link", {
-        name: "Suggest a feature or module",
-      });
-      const discussions =
-        "https://github.com/InventariLabs/Inventari/discussions/categories";
-      expect(question).toHaveAttribute("href", `${discussions}/q-a`);
-      expect(idea).toHaveAttribute("href", `${discussions}/ideas`);
-      // Both leave the demo open behind them, on one line of their own.
-      for (const link of [question, idea]) {
-        expect(link).toHaveAttribute("target", "_blank");
-        expect(link).toHaveAttribute("rel", "noopener noreferrer");
-      }
-      expect(question.parentElement).toBe(idea.parentElement);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      fireEvent.click(writeToUs);
+      expect(
+        await screen.findByRole("dialog", { name: "Write to us" }),
+      ).toBeInTheDocument();
+
+      fireEvent.keyDown(document, { key: "Escape" });
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      expect(writeToUs).toBeInTheDocument();
     },
   );
+
+  it("keeps one plain link to the discussions beside the button", async () => {
+    renderOn(true);
+
+    const discussions = await screen.findByRole("link", {
+      name: "Discussions on GitHub",
+    });
+    expect(discussions).toHaveAttribute(
+      "href",
+      "https://github.com/InventariLabs/Inventari/discussions",
+    );
+    // It leaves the demo open behind it.
+    expect(discussions).toHaveAttribute("target", "_blank");
+    expect(discussions).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
 
   it("claims nothing about an inbox it has no address for", async () => {
     const { queryClient } = renderOn(true);

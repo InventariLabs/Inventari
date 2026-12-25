@@ -31,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.context import build_module_context
 from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.interceptors import interceptor_pipeline
 from app.core.money import quantise
 from app.core.open_package import (
@@ -176,11 +176,13 @@ async def _pieces_left_async(
     """
     if left_uom_id is None or left_uom_id == item.uom_id:
         return quantise(left, STOCK_PLACES)
+    chosen = await get_uom_async(db, left_uom_id, item.organization_id)
+    if chosen is None:
+        raise EntityNotFoundError('uom')
     card_uom = await get_uom_async(db, item.uom_id) if item.uom_id else None
-    chosen = await get_uom_async(db, left_uom_id)
     ratio = (
         await _card_units_per_chosen_unit_async(db, card, card_uom, chosen)
-        if card is not None and card_uom is not None and chosen is not None
+        if card is not None and card_uom is not None
         else None
     )
     if ratio is None:
@@ -188,7 +190,7 @@ async def _pieces_left_async(
             'item_unit_not_convertible_to_card',
             product=item.name,
             template_unit=card_uom.symbol if card_uom else '—',
-            chosen_unit=chosen.symbol if chosen else '—',
+            chosen_unit=chosen.symbol,
         )
     return quantise(left * ratio, STOCK_PLACES)
 
@@ -241,7 +243,11 @@ async def use_partially_async(
             'use_partially_pack_has_no_measure', item_name=item.name
         )
 
-    chosen_unit = await get_uom_async(db, left_uom_id) if left_uom_id else None
+    chosen_unit = (
+        await get_uom_async(db, left_uom_id, item.organization_id)
+        if left_uom_id
+        else None
+    )
     left_unit = chosen_unit.symbol if chosen_unit else None
     when = datetime.now(UTC)
     already_open = is_open(item)

@@ -32,7 +32,8 @@ export interface ScrollRowProps extends React.HTMLAttributes<HTMLDivElement> {
  * shows an arrow over the faded content. A fade alone reads as a label that was
  * cut off.
  *
- * A child marked `aria-current="page"` is scrolled into view.
+ * A child marked `aria-current="page"`, or `data-current` where it is a filter
+ * and not a page, is scrolled into view.
  *
  * The children stay focusable, so a keyboard reaches the off-screen items by
  * tabbing; the container deliberately does not add a tab stop of its own.
@@ -57,7 +58,7 @@ export function ScrollRow({
   const trackRef = React.useRef<HTMLDivElement>(null);
   const { edges, measure } = useScrollEdges(trackRef, children);
 
-  useRevealCurrent(trackRef, '[aria-current="page"]', measure);
+  useRevealCurrent(trackRef, '[aria-current="page"], [data-current]', measure);
 
   const track = (
     <div

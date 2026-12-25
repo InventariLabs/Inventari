@@ -1517,6 +1517,11 @@ DEMO_PARTNERS = [
 # ---------------------------------------------------------------------------
 # Hierarchy definition
 # ---------------------------------------------------------------------------
+#: Where goods stand ready to be sent to a customer, whatever zone they are
+#: kept in otherwise.
+DISPATCH_ZONE = 'Dispatch'
+DISPATCH_SHELF = 'Dispatch Shelf'
+
 FOOD_HIERARCHY = [
     (
         'Main Warehouse',
@@ -1575,6 +1580,7 @@ FOOD_HIERARCHY = [
                     'Beverage Rack 2',
                 ],
             ),
+            DISPATCH_ZONE: ('PANTRY', 'STOCK', 'food', [DISPATCH_SHELF]),
         },
     ),
 ]
@@ -4277,8 +4283,19 @@ DEMO_SALES_CUSTOMERS = [
 ]
 
 
-def _sales_products_with_stock(db, org_id):
-    """Up to four food templates on a shelf with stock, with each record."""
+#: What stands on the dispatch shelf of each product the sales demo sells:
+#: enough for every order it writes, so confirming one reserves all its lines.
+DEMO_DISPATCH_STOCK = Decimal('40')
+
+#: Days ago that stock arrived: before the first order shipped from it.
+DEMO_DISPATCH_STOCK_AGE = 45
+
+
+def _sales_products_with_stock(db, org_id, dispatch_shelf):
+    """Up to four food templates on a shelf with stock, with each record.
+
+    The record on the dispatch shelf stands for its product where there is one.
+    """
     child_parents = {
         parent_id
         for (parent_id,) in db.query(StorageLocation.parent_id)
@@ -4300,7 +4317,11 @@ def _sales_products_with_stock(db, org_id):
             Item.template_id.isnot(None),
             Item.module_name.is_(None),
         )
-        .order_by(Item.quantity.desc(), Item.id)
+        .order_by(
+            (Item.storage_location_id == dispatch_shelf.id).desc(),
+            Item.quantity.desc(),
+            Item.id,
+        )
         .all()
     ):
         if item.storage_location_id in child_parents:
@@ -4324,6 +4345,49 @@ def _sales_products_with_stock(db, org_id):
         product.id: best_item_by_template[product.id] for product in products
     }
     return products, stock_items
+
+
+def _stock_the_dispatch_shelf(db, org_id, dispatch_shelf) -> int:
+    """Put the products the sales demo sells on the one shelf orders ship from.
+
+    An order draws from the exact place it ships from, so goods spread over
+    their zones could not leave on one delivery. Written before
+    ``_open_the_shelves``, which opens these records like every other.
+    """
+    from app.modules.sales.models import SalesOrder
+
+    if db.query(SalesOrder).filter(SalesOrder.organization_id == org_id).count():
+        return 0
+    products, records = _sales_products_with_stock(db, org_id, dispatch_shelf)
+    stocked = []
+    for product in products:
+        record = records[product.id]
+        if record.storage_location_id == dispatch_shelf.id:
+            continue
+        stocked.append(
+            Item(
+                id=uuid.uuid4(),
+                organization_id=org_id,
+                storage_location_id=dispatch_shelf.id,
+                category_id=record.category_id,
+                template_id=product.id,
+                name=product.name,
+                brand=product.brand,
+                uom_id=product.uom_id,
+                quantity=DEMO_DISPATCH_STOCK,
+                purchase_price=record.purchase_price,
+                currency=record.currency,
+                added_date=TODAY - timedelta(days=DEMO_DISPATCH_STOCK_AGE),
+                is_deleted=False,
+            )
+        )
+        # A product the low stock story put at its reorder point stays there.
+        if product.min_quantity:
+            product.min_quantity += float(DEMO_DISPATCH_STOCK)
+    _anchor_records(db, org_id, stocked)
+    db.add_all(stocked)
+    db.flush()
+    return len(stocked)
 
 
 def _record_sales_dispatch(
@@ -4445,14 +4509,15 @@ def _write_sales_invoice_record(
     )
 
 
-def _create_sales_demo(db, org_id, created_by) -> int:
+def _create_sales_demo(db, org_id, created_by, dispatch_shelf) -> int:
     """Orders around today, so the module's first screen has all its states.
 
     The café has an order that is partly shipped and late with an advance paid, and
     one shipped, paid and closed; the deli has an order that came in from its own link and
     waits to be confirmed; the shop has an offer. The Prices screen has base prices
     and one price list, and the partners' tabs have terms and orders to show. What
-    has shipped has its invoice record: one still to invoice, one invoiced.
+    has shipped has its invoice record: one still to invoice, one invoiced. Orders
+    ship from the dispatch shelf, so confirming the waiting one asks for no place.
     """
     from datetime import timedelta
 
@@ -4465,14 +4530,25 @@ def _create_sales_demo(db, org_id, created_by) -> int:
         SalesOrderLine,
         SalesPayment,
         SalesPriceList,
+        SalesSettings,
     )
     from app.modules.sales.schemas import Asked, AskedOrderLine
 
     if db.query(SalesOrder).filter(SalesOrder.organization_id == org_id).count():
         return 0
-    products, stock_items = _sales_products_with_stock(db, org_id)
+    products, stock_items = _sales_products_with_stock(db, org_id, dispatch_shelf)
     if len(products) < 3:
         return 0
+    if (
+        not db.query(SalesSettings)
+        .filter(SalesSettings.organization_id == org_id)
+        .count()
+    ):
+        db.add(
+            SalesSettings(
+                organization_id=org_id, dispatch_location_id=dispatch_shelf.id
+            )
+        )
 
     today = datetime.now(UTC).date()
     customers: list[Partner] = []
@@ -5697,13 +5773,15 @@ def _clean_module_extras(db, org_id) -> None:
 
     # The sales demo writes only its own tables and the three customers it
     # keeps partner profiles for; the orders go as a whole (lines, payments
-    # and documents cascade), then the prices, the list and the terms.
+    # and documents cascade), then the prices, the list, the terms and the
+    # setting that names the dispatch shelf.
     from app.modules.order_link.models import OrderLink
     from app.modules.sales.models import (
         SalesBasePrice,
         SalesCustomerTerms,
         SalesOrder,
         SalesPriceList,
+        SalesSettings,
     )
 
     # Their orders' rows cascade with the links.
@@ -5720,6 +5798,9 @@ def _clean_module_extras(db, org_id) -> None:
         synchronize_session=False
     )
     db.query(SalesBasePrice).filter(SalesBasePrice.organization_id == org_id).delete(
+        synchronize_session=False
+    )
+    db.query(SalesSettings).filter(SalesSettings.organization_id == org_id).delete(
         synchronize_session=False
     )
 
@@ -6289,6 +6370,13 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
         db.commit()
         say(f'  Stocked: {workshop_items} ingredient(s) for the workshop')
 
+    dispatch_shelf = locations[f'Pantry Building/{DISPATCH_ZONE}/{DISPATCH_SHELF}']
+    dispatch_items = 0
+    if 'sales' in enabled:
+        dispatch_items = _stock_the_dispatch_shelf(db, org_id, dispatch_shelf)
+        db.commit()
+        say(f'  Stocked: {dispatch_items} product(s) on the dispatch shelf')
+
     opened = _open_the_shelves(org_id, created_by)
     say(f'  Opened: {opened} records on the shelves, movement and cost layer each')
 
@@ -6313,7 +6401,7 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
 
     sales_orders = 0
     if 'sales' in enabled:
-        sales_orders = _create_sales_demo(db, org_id, created_by)
+        sales_orders = _create_sales_demo(db, org_id, created_by, dispatch_shelf)
         db.commit()
         say(f'  Created: {sales_orders} sales order(s)')
 
@@ -6339,12 +6427,13 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
     _number_the_walk(db, org_id, locations)
     db.commit()
 
+    added = food_items + equip_items + workshop_items + dispatch_items
     return {
         'storage_locations': len(locations),
         'product_templates': len(food_templates) + len(equip_templates),
         'partners': len(partners),
-        'items_added': food_items + equip_items + workshop_items,
-        'items_total': existing + food_items + equip_items + workshop_items,
+        'items_added': added,
+        'items_total': existing + added,
         'documents': documents,
         'purchase_orders': orders,
         'sales_orders': sales_orders,

@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import type { StorageLocationNode } from "@/types";
 import { TypedSlot } from "@/components/Slot";
-import { AttentionCard } from "@/module-sdk";
-import { Button } from "@/components/ui/Button";
+import { AttentionCard, PageActions } from "@/module-sdk";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanAddProduct } from "@/hooks/useCanWrite";
@@ -224,14 +223,19 @@ function useAddProductHeader() {
   useEffect(() => {
     setHeader({
       actions: canAddProduct ? (
-        <div className="ml-auto">
-          <Button
-            leftIcon={<Plus size={16} />}
-            onClick={() => navigate("/inventory/items/add")}
-          >
-            {t("items:addProduct")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "add-product",
+              label: t("items:addProduct"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => navigate("/inventory/items/add"),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canAddProduct, navigate]);

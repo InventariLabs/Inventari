@@ -29,11 +29,7 @@ export interface ListControlBarPrimaryTabsProps {
    * both start with "All" read as one filter in two states — name them.
    */
   label?: string;
-  /**
-   * Let a page's own handful of taps break onto another line instead of
-   * hiding their last labels past a phone's edge with only a scroll gesture
-   * to find them.
-   */
+  /** From `md:` up, let the tabs break onto another line (`TabsList`). */
   wrap?: boolean;
 }
 

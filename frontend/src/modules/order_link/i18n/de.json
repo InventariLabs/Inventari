@@ -2,7 +2,6 @@
   "description": "Kunden bestellen auf ihrer eigenen privaten Seite",
   "navigation": {
     "title": "Bestelllink",
-    "views": "Ansichten des Bestelllinks",
     "links": "Links",
     "settings": "Einstellungen"
   },

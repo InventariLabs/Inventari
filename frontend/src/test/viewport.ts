@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { expect, onTestFinished, vi } from "vitest";
 
 const widthIn = (query: string) =>
@@ -44,6 +44,39 @@ export function mockPhoneViewport(query = "(max-width: 767px)"): void {
  */
 export function mockWideViewport(query = "(min-width: 640px)"): void {
   answerOnly(query);
+}
+
+/**
+ * A window that changes width during a test, starting wide. The returned
+ * function narrows it to a phone or widens it again, telling every listening
+ * `useMediaQuery`.
+ */
+export function mockResizableViewport(): (phone: boolean) => void {
+  const before = vi.mocked(window.matchMedia).getMockImplementation();
+  onTestFinished(() => {
+    if (before) vi.mocked(window.matchMedia).mockImplementation(before);
+  });
+  let narrow = false;
+  const listeners = new Set<() => void>();
+  vi.mocked(window.matchMedia).mockImplementation((asked: string) => ({
+    get matches() {
+      return narrow && widthIn(asked) >= 390;
+    },
+    media: asked,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: (_type: string, listener: unknown) =>
+      listeners.add(listener as () => void),
+    removeEventListener: (_type: string, listener: unknown) =>
+      listeners.delete(listener as () => void),
+    dispatchEvent: vi.fn(),
+  }));
+  return (phone) =>
+    act(() => {
+      narrow = phone;
+      listeners.forEach((listener) => listener());
+    });
 }
 
 /**

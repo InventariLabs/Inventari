@@ -533,6 +533,7 @@
   "supply": {
     "failed": "Der Bestand konnte nicht gelesen werden.",
     "onShelf": "{{available}} sind verfügbar, {{quantity}} werden reserviert.",
+    "noPlace": "{{available}} sind verfügbar. Wie viel reserviert wird, hängt vom Versandort ab.",
     "short": "{{available}} verfügbar, es fehlen {{missing}}",
     "choices": "Woher der Rest von {{name}} kommt",
     "source": {

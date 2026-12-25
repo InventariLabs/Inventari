@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { CheckSquare, FolderPlus, Plus, Tag, Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { ActionMenu, type ActionMenuAction } from "@/components/ui/ActionMenu";
+import type { ActionMenuAction } from "@/components/ui/ActionMenu";
+import { PageActions, PHONE_QUERY, useMediaQuery } from "@/module-sdk";
 
 interface RecipesPageHeaderActionsProps {
   selectionMode: boolean;
@@ -24,11 +25,9 @@ interface RecipesPageHeaderActionsProps {
 }
 
 /**
- * One secondary action: an icon and its name, from `sm` up. Four unlabelled
+ * One secondary action from `md` up: an icon and its name. Four unlabelled
  * icons in a row make the reader guess four times and rank them by nothing;
- * `/maker` and `/inventory/items` both label theirs. On a phone there is no
- * room for four names, so these buttons give way to one "More actions" menu
- * that spells each of them out.
+ * `/maker` and `/inventory/items` both label theirs.
  *
  * The name is also on the button as `aria-label` and `title`.
  */
@@ -50,7 +49,7 @@ function SecondaryAction({
       title={label}
       aria-label={label}
       aria-pressed={active}
-      className="hidden gap-1.5 px-3 sm:inline-flex"
+      className="gap-1.5 px-3"
     >
       {icon}
       {label}
@@ -83,6 +82,7 @@ export function RecipesPageHeaderActions({
   onNewRecipe,
   canWrite = true,
 }: RecipesPageHeaderActionsProps) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
   if (!canWrite) return null;
 
   const tools: (ActionMenuAction & { active?: boolean })[] = [
@@ -125,15 +125,26 @@ export function RecipesPageHeaderActions({
       : []),
   ];
 
+  if (isPhone) {
+    return (
+      <PageActions
+        actions={[
+          ...tools,
+          {
+            id: "new-recipe",
+            label: t("recipes:actions.new_recipe"),
+            icon: <Plus size={16} aria-hidden="true" />,
+            role: "create",
+            variant: "primary",
+            onSelect: onNewRecipe,
+          },
+        ]}
+      />
+    );
+  }
+
   return (
     <div className="flex items-center gap-2 shrink-0 ml-auto">
-      {/* A phone has no room for four names: the tools collapse into one menu
-          that spells each out, beside the labelled primary action. */}
-      <ActionMenu
-        label={t("common:actions.more")}
-        actions={tools}
-        triggerClassName="sm:hidden border border-border"
-      />
       {tools.map(({ id, label, icon, active, onSelect }) => (
         <SecondaryAction
           key={id}

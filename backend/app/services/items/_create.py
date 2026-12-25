@@ -529,6 +529,9 @@ async def create_item_async(
 
     storage = await _ensure_storage_async(db, item_in, org_id)
     category = await _ensure_category_async(db, item_in.category_id, org_id)
+    for unit_id in (item_in.uom_id, item_in.weight_uom_id, item_in.volume_uom_id):
+        if unit_id is not None:
+            await _ensure_uom_async(db, unit_id, org_id)
     if item_in.serial_number:
         await _ensure_serial_unique_async(db, org_id, item_in.serial_number)
     item_data = keyed_by_column(item_in.model_dump(exclude_unset=True))

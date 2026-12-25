@@ -20,7 +20,6 @@ import {
 } from "@/module-sdk";
 
 import type { OrderLinkSettings, OrderLinkSettingsOut } from "../api/orderLink";
-import { OrderLinkTabs } from "../components/OrderLinkTabs";
 import {
   useOrderLinkSettings,
   useSaveOrderLinkSettings,
@@ -66,7 +65,6 @@ export default function SettingsPage() {
   return (
     <PageSaveProvider>
       <div className="space-y-6">
-        <OrderLinkTabs />
         <QueryResult query={settings}>
           {(saved) => <Form saved={saved} />}
         </QueryResult>

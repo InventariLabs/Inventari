@@ -15,6 +15,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
+import { mockPhoneViewport } from "@/test/viewport";
 import StoragesPage from "./StoragesPage";
 import { RouteFreshAtPath } from "@/App";
 import { useAuthStore } from "@/store/authStore";
@@ -975,14 +976,15 @@ describe("StoragesPage — one screen", () => {
     return last?.actions;
   };
 
-  it("aligns the header's Add location action to the right on a phone", async () => {
+  it("keeps Add location beside the title on a phone", async () => {
+    mockPhoneViewport();
     renderPage("/inventory/locations/zone");
     await screen.findByRole("heading", { name: "Dry Goods" });
     await waitFor(() => expect(headerActions()).toBeTruthy());
 
-    render(<>{headerActions()}</>);
+    render(<MemoryRouter>{headerActions()}</MemoryRouter>);
     const button = screen.getByRole("button", { name: "Add location" });
-    expect(button.parentElement).toHaveClass("ml-auto");
+    expect(button.parentElement).toHaveAttribute("data-page-actions", "row");
   });
 
   it("opens the wizard from the header's Add location button and closes it when nothing was typed", async () => {

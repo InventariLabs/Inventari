@@ -9,20 +9,10 @@ import { QueryFailure } from "@/components/ui/QueryResult";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { extractApiError } from "@/lib/errors";
 import { formatBytes } from "@/utils/formatters";
-import { ATTACHMENT_FILE_ACCEPT } from "@/module-sdk";
+import { ATTACHMENT_FILE_ACCEPT, AttachmentLink } from "@/module-sdk";
 import { useRunAttachments } from "@/modules/maker/hooks/useBatches";
+import { ownHref } from "@/modules/maker/lib/ownHref";
 import type { ProductionAttachment } from "@/modules/maker/types/maker";
-
-/** Only a path on this app's own origin is a link: `/uploads/...`. */
-function ownHref(url: string): string | null {
-  if (!url.startsWith("/")) return null;
-  try {
-    const here = window.location.origin;
-    return new URL(url, here).origin === here ? url : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The photos and files filed under a run — the filled jars, a thermometer
@@ -120,14 +110,11 @@ export function RunAttachmentsSection({ orderId }: { orderId: string }) {
                   {icon}
                   <div className="flex-1 min-w-0">
                     {href ? (
-                      <a
+                      <AttachmentLink
                         href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-medium text-primary-700 hover:underline truncate block"
-                      >
-                        {file.original_name}
-                      </a>
+                        name={file.original_name}
+                        contentType={file.content_type}
+                      />
                     ) : (
                       <p className="text-sm font-medium truncate">
                         {file.original_name}

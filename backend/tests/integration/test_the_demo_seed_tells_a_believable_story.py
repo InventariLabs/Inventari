@@ -68,6 +68,7 @@ from app.schemas.item import ItemQuantityUpdate
 from app.services.items import update_quantity
 from seed_demo_data import (
     DEMO_STORY_EXPIRED,
+    DISPATCH_ZONE,
     FOOD_TEMPLATES,
     FOOD_ZONE_BY_CATEGORY,
     MAKER_PLANNED_RUNS,
@@ -108,7 +109,8 @@ def _misplaced_food_records(
 
     Only a record standing on a real shelf has a zone to be checked against:
     a record a dispatch left with nothing stands in the virtual Consumed
-    place, which holds no stock and belongs to no zone.
+    place, which holds no stock and belongs to no zone. Goods in the dispatch
+    zone are ready to leave, so any category may stand there.
     """
     zone_by_name = {
         row[0]: FOOD_ZONE_BY_CATEGORY.get(row[3], 'Dry Goods') for row in FOOD_TEMPLATES
@@ -129,7 +131,7 @@ def _misplaced_food_records(
         if expected is None:
             continue
         actual = _zone_of(db, location_id)
-        if actual != expected:
+        if actual not in (expected, DISPATCH_ZONE):
             misplaced.append((name, actual, expected))
     return len(rows), misplaced
 

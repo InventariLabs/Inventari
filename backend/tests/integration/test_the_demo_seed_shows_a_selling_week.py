@@ -12,14 +12,18 @@ import uuid
 from decimal import Decimal
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
+from app.models.user import User
 from app.modules.order_link.models import OrderLink, OrderLinkOrder
 from app.modules.sales.models import (
     SalesBasePrice,
     SalesInvoiceRecord,
     SalesOrder,
     SalesPriceList,
+    SalesSettings,
 )
 from app.modules.warehouse.models import Document
 from seed_demo_data import clean_seed_data
@@ -32,6 +36,19 @@ pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 def seeded(demo_world) -> uuid.UUID:
     payload = demo_world('org-120', seeded_organization(items=120))
     return ids(payload)[0]
+
+
+@pytest.fixture
+def seller(seeded: uuid.UUID, db_session: Session) -> dict[str, str]:
+    """The organization's administrator, signed in."""
+    admin = (
+        db_session.query(User)
+        .filter(User.organization_id == seeded, User.role == 'admin')
+        .one()
+    )
+    admin.is_active = True
+    db_session.commit()
+    return auth_headers_for(admin.id)
 
 
 def _orders(db: Session, org_id: uuid.UUID) -> dict[str, SalesOrder]:
@@ -115,6 +132,56 @@ class TestTheSellingWeek:
         assert waiting is not None and waiting.status == 'AWAITING'
         assert waiting.partner_id == link.partner_id == row.partner_id
 
+    def test_confirming_the_waiting_order_reserves_it_without_asking_for_a_place(
+        self,
+        db_session: Session,
+        client: TestClient,
+        seeded: uuid.UUID,
+        seller: dict[str, str],
+    ) -> None:
+        waiting = _orders(db_session, seeded)['D003']
+
+        response = client.post(
+            f'/api/v1/sales/orders/{waiting.id}/confirm',
+            headers=seller,
+            json={},
+        )
+
+        assert response.status_code == 200, response.text
+        order = response.json()
+        assert order['status'] == 'CONFIRMED'
+        assert [Decimal(line['quantity_reserved']) for line in order['lines']] == [
+            Decimal('8'),
+            Decimal('2'),
+        ]
+        [link] = order['documents']
+        delivery = db_session.get(Document, uuid.UUID(link['document_id']))
+        assert (delivery.type, delivery.status) == ('OUT', 'CONFIRMED')
+        settings = (
+            db_session.query(SalesSettings)
+            .filter(SalesSettings.organization_id == seeded)
+            .one()
+        )
+        assert delivery.source_location_id == settings.dispatch_location_id
+
+    def test_every_product_the_shop_can_order_stands_where_orders_ship_from(
+        self,
+        db_session: Session,
+        client: TestClient,
+        seeded: uuid.UUID,
+        seller: dict[str, str],
+    ) -> None:
+        for price in db_session.query(SalesBasePrice).filter(
+            SalesBasePrice.organization_id == seeded
+        ):
+            response = client.get(
+                '/api/v1/sales/supply',
+                headers=seller,
+                params={'product_template_id': str(price.product_template_id)},
+            )
+            assert response.status_code == 200, response.text
+            assert Decimal(response.json()['available']) >= 10
+
     def test_what_shipped_has_a_completed_wz_the_report_counts(
         self, db_session: Session, seeded: uuid.UUID
     ) -> None:
@@ -153,7 +220,7 @@ class TestTheSellingWeek:
             assert 'SEED' not in (order.note or '')
             assert all('SEED' not in (line.name or '') for line in order.lines)
 
-    def test_cleaning_removes_the_orders_and_the_prices(
+    def test_cleaning_removes_the_orders_the_prices_and_the_setting(
         self, db_session: Session, seeded: uuid.UUID
     ) -> None:
         clean_seed_data(db_session, seeded)
@@ -161,6 +228,12 @@ class TestTheSellingWeek:
         assert (
             db_session.query(SalesBasePrice)
             .filter(SalesBasePrice.organization_id == seeded)
+            .count()
+            == 0
+        )
+        assert (
+            db_session.query(SalesSettings)
+            .filter(SalesSettings.organization_id == seeded)
             .count()
             == 0
         )

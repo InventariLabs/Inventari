@@ -903,8 +903,7 @@
     "type_other": "Другое",
     "confirmDeleteTitle": "Удалить вложение?",
     "confirmDeleteMessage": "Файл «{{name}}» будет удалён безвозвратно.",
-    "deleteFile": "Удалить {{name}}",
-    "openFile": "Открыть {{name}}"
+    "deleteFile": "Удалить {{name}}"
   },
   "mode": {
     "single": "Одиночный",

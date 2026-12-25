@@ -211,8 +211,8 @@ and the static assets the frontend serves.
 | `@standard-schema/utils` | 0.3.0 | MIT |  |
 | `@tanstack/query-core` | 5.108.7 | MIT |  |
 | `@tanstack/react-query` | 5.108.7 | MIT |  |
-| `@tanstack/react-virtual` | 3.15.2 | MIT |  |
-| `@tanstack/virtual-core` | 3.22.0 | MIT |  |
+| `@tanstack/react-virtual` | 3.15.3 | MIT |  |
+| `@tanstack/virtual-core` | 3.22.1 | MIT |  |
 | `@types/d3-array` | 3.2.2 | MIT |  |
 | `@types/d3-color` | 3.1.3 | MIT |  |
 | `@types/d3-ease` | 3.0.2 | MIT |  |
@@ -338,7 +338,7 @@ and the static assets the frontend serves.
 | `lines-and-columns` | 1.2.4 | MIT |  |
 | `longest-streak` | 3.1.0 | MIT |  |
 | `loose-envify` | 1.4.0 | MIT |  |
-| `lucide-react` | 1.93.0 | ISC |  |
+| `lucide-react` | 1.94.0 | ISC |  |
 | `math-intrinsics` | 1.1.0 | MIT |  |
 | `mdast-util-from-markdown` | 2.0.3 | MIT |  |
 | `mdast-util-mdx-expression` | 2.0.1 | MIT |  |

@@ -947,8 +947,7 @@
     "type_other": "Inne",
     "confirmDeleteTitle": "Usunąć załącznik?",
     "confirmDeleteMessage": "To trwale usunie „{{name}}”.",
-    "deleteFile": "Usuń {{name}}",
-    "openFile": "Otwórz {{name}}"
+    "deleteFile": "Usuń {{name}}"
   },
   "mode": {
     "single": "Pojedynczo",

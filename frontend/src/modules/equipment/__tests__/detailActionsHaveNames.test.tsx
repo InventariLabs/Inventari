@@ -1,6 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
+import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
 import { AssetDetailHeaderActions } from "@/modules/equipment/components/AssetDetailHeaderActions";
 
 vi.mock("sonner", () => ({
@@ -50,20 +52,6 @@ describe("icon controls on the asset detail header", () => {
     expect(screen.getByRole("button", { name: "Archive" })).toBeInTheDocument();
   });
 
-  it("writes each action's word on a phone, where no tooltip opens", () => {
-    renderActions();
-
-    const controls = [
-      [screen.getByRole("button", { name: "Change status" }), "Change status"],
-      [screen.getByRole("link", { name: "Edit asset" }), "Edit"],
-      [screen.getByRole("button", { name: "Retire" }), "Retire"],
-      [screen.getByRole("button", { name: "Archive" }), "Archive"],
-    ] as const;
-    for (const [control, word] of controls) {
-      expect(control).toHaveTextContent(word);
-    }
-  });
-
   it("says why retiring is unavailable, on the screen and in the name", () => {
     renderActions({
       status: "DEPLOYED",
@@ -102,5 +90,136 @@ describe("an archived asset's header", () => {
     expect(
       screen.queryByRole("button", { name: "Delete Permanently" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+/** No tooltip opens under a thumb, so every action is a word on a phone. */
+describe("the asset's actions on a phone", () => {
+  const openMenu = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    return within(await screen.findByRole("dialog"));
+  };
+  const held = {
+    status: "DEPLOYED",
+    activeAssignment: {
+      id: "a-1",
+      item_id: "item-1",
+      assigned_to_name: "Anna Kowalska",
+      checked_in_at: null,
+    },
+  };
+
+  it("fills Check Out in the bar and keeps the rest behind the three dots", async () => {
+    mockPhoneViewport();
+    renderActions();
+
+    expect(
+      within(screen.getByTestId("action-bar"))
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Check Out"]);
+
+    const menu = await openMenu();
+    for (const word of ["Change status", "Edit", "Retire", "Archive"]) {
+      expect(menu.getByRole("button", { name: word })).toBeEnabled();
+    }
+  });
+
+  it("fills Return while somebody holds the asset, and says why the rest waits", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    const onCheckin = vi.fn();
+    renderActions({ ...held, onCheckin });
+
+    const bar = within(screen.getByTestId("action-bar"));
+    expect(bar.queryByText("Check Out")).not.toBeInTheDocument();
+    await user.click(bar.getByRole("button", { name: "Return" }));
+    expect(onCheckin).toHaveBeenCalledWith(held.activeAssignment);
+
+    const menu = await openMenu();
+    expect(menu.getByRole("button", { name: /^Retire/ })).toBeDisabled();
+    expect(
+      menu.getByText("Cannot retire — return the asset first"),
+    ).toBeInTheDocument();
+  });
+
+  it("fills Record inspection for a failed asset, and says why its status waits", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    const onRecordInspection = vi.fn();
+    renderActions({ status: "OUT_OF_USE", onRecordInspection });
+
+    const bar = within(screen.getByTestId("action-bar"));
+    expect(bar.queryByText("Check Out")).not.toBeInTheDocument();
+    await user.click(bar.getByRole("button", { name: "Record inspection" }));
+    expect(onRecordInspection).toHaveBeenCalled();
+
+    const menu = await openMenu();
+    expect(menu.getByRole("button", { name: /^Change status/ })).toBeDisabled();
+    expect(
+      menu.getByText("An inspection with a passed result brings it back."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps Return beside the inspection while a failed asset is still held", () => {
+    mockPhoneViewport();
+    renderActions({
+      ...held,
+      status: "OUT_OF_USE",
+      onRecordInspection: vi.fn(),
+    });
+
+    const bar = within(screen.getByTestId("action-bar"));
+    expect(
+      bar.getByRole("button", { name: "Record inspection" }),
+    ).toBeInTheDocument();
+    expect(bar.getByRole("button", { name: "Return" })).toBeInTheDocument();
+  });
+
+  it("sets the status chosen in the sheet", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    const onChangeStatus = vi.fn();
+    renderActions({ onChangeStatus });
+
+    const menu = await openMenu();
+    await user.click(menu.getByRole("button", { name: "Change status" }));
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Maintenance" }),
+    );
+    expect(onChangeStatus).toHaveBeenCalledWith("MAINTENANCE");
+  });
+});
+
+describe("the asset's dialogs when the window changes width", () => {
+  it("keeps the question before a retired asset returns to service", async () => {
+    const resize = mockResizableViewport();
+    const user = userEvent.setup();
+    renderActions({ status: "RETIRED" });
+    await user.click(screen.getByRole("button", { name: "Change status" }));
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Available" }),
+    );
+    const question = screen.getByRole("alertdialog");
+
+    resize(true);
+    expect(screen.getByRole("alertdialog")).toBe(question);
+  });
+
+  it("keeps the status sheet opened from a phone's menu", async () => {
+    const resize = mockResizableViewport();
+    const user = userEvent.setup();
+    renderActions();
+    resize(true);
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Change status",
+      }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Change status" });
+
+    resize(false);
+    expect(screen.getByRole("dialog", { name: "Change status" })).toBe(sheet);
   });
 });

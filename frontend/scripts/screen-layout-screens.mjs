@@ -507,6 +507,7 @@ export const SCREENS = [
   "/warehouse/putaway-rules",
   "/warehouse/location-settings",
   "/warehouse/occupancy",
+  "/warehouse/occupancy/:location",
   "/warehouse/settings",
   "/warehouse/periods",
   "/warehouse/cost-variances",

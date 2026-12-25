@@ -860,8 +860,7 @@
     "type_other": "Autre",
     "confirmDeleteTitle": "Supprimer la pièce jointe ?",
     "confirmDeleteMessage": "Cela supprime définitivement « {{name}} ».",
-    "deleteFile": "Supprimer {{name}}",
-    "openFile": "Ouvrir {{name}}"
+    "deleteFile": "Supprimer {{name}}"
   },
   "mode": {
     "single": "Individuel",

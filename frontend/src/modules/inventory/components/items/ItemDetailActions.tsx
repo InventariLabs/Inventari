@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Edit2 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
 import { DeleteReasonDialog } from "@/modules/inventory/components/DeleteReasonDialog";
 import { MoveItemModal } from "@/modules/inventory/components/MoveItemModal";
 import { useItemQuickActions } from "@/modules/inventory/hooks/useItemQuickActions";
+import { PageActions, type PageAction } from "@/module-sdk";
 import type { Item } from "@/types";
 
 interface ItemDetailActionsProps {
@@ -18,8 +18,15 @@ interface ItemDetailActionsProps {
   onDeleted: () => void;
 }
 
-/** A label that does not fit half a phone takes a second line in its button. */
-const PHONE_CELL = "max-sm:h-auto max-sm:min-h-11 max-sm:px-3 max-sm:py-2";
+/**
+ * On a phone the bar adds a unit, or brings a used-up record back, with taking
+ * stock off beside it. A record that offers neither has no step that is due.
+ */
+const DUE: Record<string, PageAction["role"]> = {
+  add_one: "next",
+  bring_back: "next",
+  consume: "second",
+};
 
 /**
  * The product page's actions, in the page header: the stock actions the sheet
@@ -52,56 +59,32 @@ export function ItemDetailActions({
     inVirtualPlace,
   });
   if (!canWrite) return null;
-  const regular = actions.filter((action) => !action.danger);
-  const destructive = actions.filter((action) => action.danger);
+  const offered = actions.map((action): PageAction => ({
+    id: action.id,
+    label: action.label,
+    icon: <action.icon size={16} />,
+    role: DUE[action.id],
+    variant: action.danger ? "ghostDanger" : "outline",
+    destructive: action.danger,
+    separated: action.danger,
+    isLoading: action.isLoading,
+    disabled: action.disabled,
+    onSelect: action.onClick,
+  }));
+  const edit: PageAction = {
+    id: "edit",
+    label: t("common:actions.edit"),
+    icon: <Edit2 size={16} />,
+    variant: "primary",
+    onSelect: onEdit,
+  };
+  // Edit stands before the destructive action, which keeps the far end.
+  const firstDanger = offered.findIndex((action) => action.destructive);
+  offered.splice(firstDanger < 0 ? offered.length : firstDanger, 0, edit);
 
   return (
-    // Two even columns on a phone: left to wrap by their own widths, the
-    // longer languages broke the buttons into ragged rows.
-    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-      {regular.map((action) => (
-        <Button
-          key={action.id}
-          className={PHONE_CELL}
-          variant="outline"
-          leftIcon={<action.icon size={16} />}
-          onClick={action.onClick}
-          isLoading={action.isLoading}
-          disabled={action.disabled}
-        >
-          {action.label}
-        </Button>
-      ))}
-      <Button
-        className={PHONE_CELL}
-        variant="primary"
-        leftIcon={<Edit2 size={16} />}
-        onClick={onEdit}
-      >
-        {t("common:actions.edit")}
-      </Button>
-      {destructive.length > 0 && (
-        // On a phone the row wraps, and a divider alone left Delete a thumb's
-        // width from Edit: it takes a line of its own, at the far end.
-        <div className="col-span-2 flex basis-full justify-end gap-2 sm:basis-auto sm:items-center">
-          <span
-            aria-hidden="true"
-            className="hidden sm:block w-px h-5 shrink-0 bg-border"
-          />
-          {destructive.map((action) => (
-            <Button
-              key={action.id}
-              variant="ghostDanger"
-              leftIcon={<action.icon size={16} />}
-              onClick={action.onClick}
-              isLoading={action.isLoading}
-              disabled={action.disabled}
-            >
-              {action.label}
-            </Button>
-          ))}
-        </div>
-      )}
+    <>
+      <PageActions size="default" actions={offered} />
 
       <ConsumeDialog
         key={consumeDialog.item?.id ?? "closed"}
@@ -128,6 +111,6 @@ export function ItemDetailActions({
           onSuccess={() => setMoving(false)}
         />
       )}
-    </div>
+    </>
   );
 }

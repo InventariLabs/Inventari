@@ -120,10 +120,12 @@ async def update_item(
     # And the unit is checked for the same reason as on create: the record's
     # response embeds the unit definition, so an unchecked uom_id read
     # another organization's unit and ran conversions on its factor.
-    if update_data.get('uom_id') and user.organization_id is not None:
+    if user.organization_id is not None:
         from ._create import _ensure_uom_async
 
-        await _ensure_uom_async(db, update_data['uom_id'], user.organization_id)
+        for field in ('uom_id', 'weight_uom_id'):
+            if update_data.get(field):
+                await _ensure_uom_async(db, update_data[field], user.organization_id)
     # And the same guard for the column that decides who can see the record
     # at all: the list and the detail fetch are both scoped by the locations
     # the caller owns, so an unchecked storage_location_id handed the record

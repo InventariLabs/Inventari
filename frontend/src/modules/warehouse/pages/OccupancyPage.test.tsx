@@ -7,9 +7,18 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
+import { useMemo, useState } from "react";
+import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { act, render, screen, waitFor, within } from "@/test/utils";
+import { act, renderRouted, screen, waitFor, within } from "@/test/utils";
+import { PageHeader } from "@/components/ui/PageHeader";
+import {
+  PageHeaderContext,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
+import { onePage } from "@/test/mocks/page";
+import { useShellBack } from "@/hooks/useShellBack";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import i18n from "@/i18n/config";
@@ -38,6 +47,33 @@ function setWide(wide: boolean) {
     dispatchEvent: vi.fn(),
   })) as unknown as typeof window.matchMedia;
 }
+
+/** The app around the page: its address, its header and the browser's Back. */
+function Shell() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const shellBack = useShellBack("/warehouse", "/launcher");
+  const [data, setHeader] = useState<PageHeaderData>({});
+  const header = useMemo(() => ({ data, setHeader }), [data]);
+  return (
+    <PageHeaderContext.Provider value={header}>
+      <output data-testid="at">{pathname + search}</output>
+      <button onClick={() => navigate(-1)}>Browser back</button>
+      <button onClick={shellBack}>Shell back</button>
+      <PageHeader {...data} />
+      <Routes>
+        <Route
+          path="/warehouse/occupancy/:locationId?"
+          element={<OccupancyPage />}
+        />
+        <Route path="*" element={<p>Elsewhere</p>} />
+      </Routes>
+    </PageHeaderContext.Provider>
+  );
+}
+
+const renderPage = (address = "/warehouse/occupancy") =>
+  renderRouted(<Shell />, { address });
 
 /**
  * The floor's overview, each shelf's own read and the stock list's search,
@@ -74,6 +110,16 @@ afterEach(() => {
   signOut();
 });
 
+const strip = () =>
+  screen.queryByText("With a limit")?.parentElement?.parentElement
+    ?.parentElement;
+
+/** The figures at the top, as label and value; a phone's level has none. */
+const figures = () =>
+  [...(strip()?.children ?? [])].map((cell) =>
+    [...cell.querySelectorAll("span")].map((span) => span.textContent),
+  );
+
 const rowOf = (name: string) => screen.getByText(name).closest("tr")!;
 const findRow = async (name: string) =>
   (await screen.findByText(name)).closest("tr")!;
@@ -81,7 +127,7 @@ const findRow = async (name: string) =>
 describe("OccupancyPage — the tree", () => {
   it("reads the whole floor with one request and shows a bar and a number per limited shelf", async () => {
     const reads = serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge A");
     expect(reads).toHaveBeenCalledTimes(1);
@@ -99,7 +145,7 @@ describe("OccupancyPage — the tree", () => {
 
   it("draws no bar for a shelf without a limit and says so; an empty one says empty", async () => {
     serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Rack 1");
     const rack = within(rowOf("Rack 1"));
@@ -117,7 +163,7 @@ describe("OccupancyPage — the tree", () => {
 
   it("summarises a zone and averages over its limited shelves only", async () => {
     serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Cold");
     const zone = within(rowOf("Cold"));
@@ -135,7 +181,7 @@ describe("OccupancyPage — the tree", () => {
 
   it("says once that an empty location is empty", async () => {
     serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge D");
     expect(within(rowOf("Fridge D")).getAllByText("Empty")).toHaveLength(1);
@@ -153,7 +199,7 @@ describe("OccupancyPage — the tree", () => {
         : node,
     );
     serve({ ...floor, nodes });
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Cold");
     expect(
@@ -163,19 +209,51 @@ describe("OccupancyPage — the tree", () => {
 
   it("shows the counters from the server's totals", async () => {
     serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge A");
-    const counters = screen.getByText("Over the limit", {
-      selector: "dt",
-    }).parentElement!;
-    expect(within(counters).getByText("1")).toBeInTheDocument();
+    expect(figures()).toEqual([
+      ["Locations", "5"],
+      ["With a limit", "3"],
+      ["Full or nearly", "1"],
+      ["Over the limit", "1"],
+      ["Empty", "1"],
+    ]);
+    expect(document.querySelector("dl")).toBeNull();
+    const cells = strip()!.children;
+    expect(cells[2].querySelector(".text-on-warning")).toHaveTextContent("1");
+    expect(cells[3].querySelector(".text-on-danger")).toHaveTextContent("1");
+  });
+
+  it("says what a fill leaves out where some products have no limit", async () => {
+    serve();
+    renderPage();
+
+    await screen.findByText("Fridge B");
+    // 12 of 40 Gouda, beside butter nobody limited.
+    expect(
+      within(rowOf("Fridge B")).getByText("Unlimited products are not counted"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText("Unlimited products are not counted"),
+    ).toHaveLength(1);
+  });
+
+  it("shows the whole tree on the address of one level, under its own title", async () => {
+    serve();
+    renderPage("/warehouse/occupancy/Cold");
+
+    await screen.findByText("Rack 1");
+    expect(rowOf("Main")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Occupancy" }),
+    ).toBeInTheDocument();
   });
 
   it("folds a zone away", async () => {
     const user = userEvent.setup();
     serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge A");
     await user.click(screen.getByRole("button", { name: "Collapse Cold" }));
@@ -186,7 +264,7 @@ describe("OccupancyPage — the tree", () => {
   it("lists each product's share when a mixed shelf is opened", async () => {
     const user = userEvent.setup();
     const reads = serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge B");
     expect(screen.queryByText("Butter")).not.toBeInTheDocument();
@@ -218,7 +296,7 @@ describe("OccupancyPage — the tree", () => {
       ],
       totals: floor.totals,
     });
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Bin");
     expect(within(rowOf("Bin")).getByText("3 products")).toBeInTheDocument();
@@ -227,7 +305,7 @@ describe("OccupancyPage — the tree", () => {
   it("filters to the shelves over their limit and keeps the way to them", async () => {
     const user = userEvent.setup();
     serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge A");
     await user.click(screen.getByRole("tab", { name: "Over the limit" }));
@@ -240,7 +318,7 @@ describe("OccupancyPage — the tree", () => {
   it("finds where a product lies, with its quantity, and hides the rest", async () => {
     const user = userEvent.setup();
     serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge A");
     await user.type(
@@ -259,7 +337,7 @@ describe("OccupancyPage — the tree", () => {
     try {
       const user = userEvent.setup();
       serve();
-      render(<OccupancyPage />);
+      renderPage();
 
       await screen.findByText("Fridge A");
       await user.type(
@@ -290,7 +368,7 @@ describe("OccupancyPage — the tree", () => {
   it("shows the matching shelves of a folded zone while a search runs", async () => {
     const user = userEvent.setup();
     serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge A");
     await user.click(screen.getByRole("button", { name: "Collapse Cold" }));
@@ -313,7 +391,7 @@ describe("OccupancyPage — the tree", () => {
   it("asks the server where the product lies", async () => {
     const user = userEvent.setup();
     const reads = serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge A");
     await user.type(
@@ -338,7 +416,7 @@ describe("OccupancyPage — the tree", () => {
         });
       }),
     );
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge A");
     await user.type(
@@ -363,7 +441,7 @@ describe("OccupancyPage — the tree", () => {
         return HttpResponse.json(stockRowsMatching(search));
       }),
     );
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge A");
     await user.type(
@@ -394,7 +472,7 @@ describe("OccupancyPage — the tree", () => {
           : HttpResponse.json(shelfRead(String(params.id))),
       ),
     );
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge B");
     await user.click(screen.getByRole("button", { name: "Expand Fridge B" }));
@@ -411,7 +489,7 @@ describe("OccupancyPage — the tree", () => {
   it("says when nothing matches", async () => {
     const user = userEvent.setup();
     serve();
-    render(<OccupancyPage />);
+    renderPage();
 
     await screen.findByText("Fridge A");
     await user.type(
@@ -423,7 +501,7 @@ describe("OccupancyPage — the tree", () => {
 
   it("asks for a floor to be set up when there is none", async () => {
     serve({ nodes: [], totals: floor.totals });
-    render(<OccupancyPage />);
+    renderPage();
 
     expect(await screen.findByText("No locations yet")).toBeInTheDocument();
   });
@@ -432,7 +510,7 @@ describe("OccupancyPage — the tree", () => {
 describe("OccupancyPage — the map", () => {
   async function openMap() {
     const user = userEvent.setup();
-    render(<OccupancyPage />);
+    renderPage();
     await screen.findByText("Fridge A");
     await user.click(screen.getByRole("button", { name: /grid/i }));
     return user;
@@ -518,7 +596,7 @@ describe("OccupancyPage — the map", () => {
     };
     serve(crowded);
     const user = userEvent.setup();
-    render(<OccupancyPage />);
+    renderPage();
     await screen.findByText("S0");
     await user.click(screen.getByRole("button", { name: /grid/i }));
 
@@ -549,7 +627,7 @@ describe("OccupancyPage — the map", () => {
     };
     serve(crowded);
     const user = userEvent.setup();
-    render(<OccupancyPage />);
+    renderPage();
     await screen.findByText("S0");
     await user.click(screen.getByRole("button", { name: /grid/i }));
 
@@ -585,7 +663,7 @@ describe("OccupancyPage — the map", () => {
       totals: floor.totals,
     });
     const user = userEvent.setup();
-    render(<OccupancyPage />);
+    renderPage();
     await screen.findByText("Bare");
     await user.click(screen.getByRole("button", { name: /grid/i }));
 
@@ -645,7 +723,7 @@ describe("OccupancyPage — the map", () => {
       HTMLElement.prototype.scrollIntoView = original;
     });
     const user = userEvent.setup();
-    render(<OccupancyPage />);
+    renderPage();
     await screen.findByText("S0");
     await user.click(screen.getByRole("button", { name: /grid/i }));
 
@@ -679,7 +757,7 @@ describe("OccupancyPage — the map", () => {
     };
     serve(small);
     const user = userEvent.setup();
-    render(<OccupancyPage />);
+    renderPage();
     await screen.findByText("S1");
 
     await user.type(
@@ -719,15 +797,392 @@ describe("OccupancyPage — the map", () => {
   });
 });
 
-describe("OccupancyPage — on a phone", () => {
-  it("offers the tree only", async () => {
-    setWide(false);
-    serve();
-    render(<OccupancyPage />);
+/**
+ * A warehouse four levels deep, with goods standing on a location that holds
+ * others, a full shelf, one over its limit, an empty one and one without a
+ * limit, and a second warehouse with nothing in it.
+ */
+const deep: PutawayOccupancyOverview = {
+  totals: { ...floor.totals, shelves: 6 },
+  nodes: [
+    containerNode("Hall", null, 0, {
+      ...floor.totals,
+      shelves: 5,
+      with_limit: 2,
+      full: 1,
+      over: 1,
+      empty: 1,
+    }),
+    {
+      ...containerNode("Aisle", "Hall", 1, {
+        ...floor.totals,
+        shelves: 4,
+        with_limit: 1,
+        full: 0,
+        over: 1,
+        empty: 1,
+      }),
+      short_code: "AISLE-1",
+      cell: overviewCell("Aisle", "Aisle", [entry("Pallets", "7", null)]),
+    },
+    containerNode("Rack", "Aisle", 2, {
+      ...floor.totals,
+      shelves: 3,
+      with_limit: 1,
+      full: 0,
+      over: 1,
+      empty: 1,
+    }),
+    {
+      ...shelfNode("Bay", "Rack", 3, 10, [
+        entry("Gouda", "48", "40"),
+        entry("Butter", "14", null),
+      ]),
+      short_code: "BAY-10",
+    },
+    shelfNode("Free bin", "Rack", 3, 20, []),
+    shelfNode("Loose bin", "Rack", 3, 30, [entry("Flour", "30", null, "kg")]),
+    shelfNode("Full bin", "Hall", 1, 40, [entry("Gouda", "38", "40")]),
+    shelfNode("Yard", "", 0, 50, []),
+  ],
+};
+// The goods on the aisle itself, as its own read lists them.
+const serveDeep = () => {
+  const reads = serve(deep);
+  server.use(
+    http.get("/api/v1/warehouse/putaway/capacity", () =>
+      HttpResponse.json(onePage([])),
+    ),
+    http.get("/api/v1/warehouse/putaway/capacity-settings/:id", ({ params }) =>
+      HttpResponse.json({ location_id: params.id, single_product: false }),
+    ),
+    http.get("/api/v1/warehouse/putaway/occupancy/Aisle", () =>
+      HttpResponse.json({
+        locations: [
+          {
+            ...deep.nodes[1].cell,
+            entries: [entry("Pallets", "7", null)],
+          },
+        ],
+        signals: [],
+      }),
+    ),
+  );
+  return reads;
+};
 
-    await screen.findByText("Fridge A");
+const at = () => screen.getByTestId("at").textContent;
+const names = () =>
+  screen
+    .queryAllByRole("link")
+    .filter((link) => link.closest("li"))
+    .map((link) => link.querySelector("span span")?.textContent);
+const row = (name: string) =>
+  screen.getAllByRole("link").find((link) => {
+    const [first] = link.querySelectorAll("span span");
+    return link.closest("li") && first?.textContent === name;
+  })!;
+const title = () => screen.getByRole("heading", { level: 1 }).textContent;
+const OCC = "/warehouse/occupancy";
+
+describe("OccupancyPage — on a phone", () => {
+  beforeEach(() => setWide(false));
+
+  it("starts with the figures and the top-level locations only", async () => {
+    serveDeep();
+    renderPage();
+
+    await screen.findByText("Hall");
+    expect(names()).toEqual(["Hall", "Yard"]);
+    expect(row("Hall")).toHaveTextContent(
+      "5 locations · 1 full · 1 over the limit · 1 empty",
+    );
+    expect(row("Yard")).toHaveTextContent("YardEmpty");
+    expect(figures()).toHaveLength(5);
+    expect(document.querySelector("dl")).toBeNull();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /grid/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows a level's locations in walk order, unindented and without codes", async () => {
+    serveDeep();
+    renderPage(`${OCC}/Rack`);
+
+    await screen.findByText("Free bin");
+    expect(title()).toBe("Rack");
+    // The shell leaves a subtitle out on a phone unless the page asks for it.
+    expect(
+      screen.getByText(
+        "3 locations · 1 with a limit · 1 over the limit · 1 empty",
+      ),
+    ).not.toHaveClass("hidden");
+    expect(names()).toEqual(["Bay", "Free bin", "Loose bin"]);
+    expect(row("Bay")).toHaveTextContent(/2 products.*120%/);
+    expect(row("Free bin")).toHaveTextContent("Free binEmpty");
+    expect(row("Loose bin")).toHaveTextContent(/30\s*kg · Flour.*No limit/);
+    expect(screen.queryByText("BAY-10")).not.toBeInTheDocument();
+    for (const li of document.querySelectorAll("li")) {
+      expect(li.querySelector("[style*=padding]")).toBeNull();
+    }
+    // The figures are the whole warehouse's, so they stay at the start.
+    expect(figures()).toEqual([]);
+  });
+
+  it("goes down four levels and comes back through the same ones", async () => {
+    serveDeep();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Hall");
+
+    for (const name of ["Hall", "Aisle", "Rack", "Bay"]) {
+      await user.click(row(name));
+      expect(at()).toBe(`${OCC}/${name}`);
+      expect(title()).toBe(name);
+    }
+    const back = screen.getByRole("button", { name: "Browser back" });
+    for (const name of ["Rack", "Aisle", "Hall"]) {
+      await user.click(back);
+      expect(title()).toBe(name);
+    }
+    await user.click(back);
+    expect(at()).toBe(OCC);
+    expect(names()).toEqual(["Hall", "Yard"]);
+  });
+
+  it("goes up by the link over the title without adding to the history", async () => {
+    serveDeep();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Hall");
+    for (const name of ["Hall", "Aisle", "Rack"]) await user.click(row(name));
+
+    await user.click(screen.getByRole("link", { name: /Back.*Aisle/ }));
+    expect(title()).toBe("Aisle");
+    // Browser back goes on from there, it does not return to the rack.
+    await user.click(screen.getByRole("button", { name: "Browser back" }));
+    expect(title()).toBe("Hall");
+    await user.click(screen.getByRole("link", { name: /Back.*Occupancy/ }));
+    expect(at()).toBe(OCC);
+    expect(title()).toBe("Occupancy");
+  });
+
+  it("opens on the level its address names, with the way up", async () => {
+    serveDeep();
+    const user = userEvent.setup();
+    renderPage(`${OCC}/Bay`);
+
+    await screen.findByText("BAY-10");
+    expect(title()).toBe("Bay");
+    await user.click(screen.getByRole("link", { name: /Back.*Rack/ }));
+    expect(at()).toBe(`${OCC}/Rack`);
+  });
+
+  it("shows a shelf's code, its products with shares, and opens its limits", async () => {
+    const reads = serveDeep();
+    const user = userEvent.setup();
+    renderPage(`${OCC}/Bay`);
+
+    const butter = await screen.findByText("Butter");
+    expect(reads.shelfReads).toHaveBeenCalledWith("Bay");
+    expect(screen.getByText("BAY-10")).toBeInTheDocument();
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "120%");
+    const gouda = screen.getByText("Gouda").closest("li")!;
+    expect(gouda).toHaveTextContent(/48 of 40.*120% of its limit/);
+    expect(butter.closest("li")).toHaveTextContent(/14.*No limit/);
+    expect(
+      screen.getByText("Unlimited products are not counted"),
+    ).toBeInTheDocument();
+    // Nothing is inside a shelf, so there is nothing to search there.
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Set limits for this location" }),
+    );
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Bay");
+  });
+
+  it("closes a shelf's limits when the reader goes back from it", async () => {
+    serveDeep();
+    const user = userEvent.setup();
+    renderPage(`${OCC}/Rack`);
+    await user.click(
+      await screen.findByText("Bay").then((name) => name.closest("a")!),
+    );
+    const open = { name: "Set limits for this location" };
+    await user.click(await screen.findByRole("button", open));
+    await screen.findByRole("dialog");
+    // The open sheet hides the page from the accessibility tree.
+    await user.click(screen.getByText("Browser back"));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(title()).toBe("Rack");
+  });
+
+  it("does not speak of products left out where a shelf has no limit", async () => {
+    serveDeep();
+    renderPage(`${OCC}/Loose bin`);
+
+    await screen.findByText("Flour");
+    expect(screen.getAllByText("No limit")).toHaveLength(1);
+    expect(
+      screen.queryByText("Unlimited products are not counted"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows on a level the goods standing on the location itself, with its limits", async () => {
+    serveDeep();
+    const user = userEvent.setup();
+    renderPage(`${OCC}/Aisle`);
+
+    const here = within(
+      await screen.findByRole("region", { name: "Directly here" }),
+    );
+    expect(here.getByText("Pallets")).toBeInTheDocument();
+    expect(here.getByText("No limit")).toBeInTheDocument();
+    expect(here.getByText("AISLE-1")).toBeInTheDocument();
+    expect(names()).toEqual(["Rack"]);
+    await user.click(
+      here.getByRole("button", { name: "Set limits for this location" }),
+    );
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Aisle");
+  });
+
+  it.each([
+    ["Full and nearly full", "full", ["Bay", "Full bin"]],
+    ["Over the limit", "over", ["Bay"]],
+    ["Empty", "empty", ["Free bin", "Yard"]],
+    ["No limit", "noLimit", ["Aisle", "Loose bin"]],
+  ])(
+    "lists every shelf of the warehouse that is: %s, from any level, and returns to it",
+    async (label, value, shelves) => {
+      serveDeep();
+      const user = userEvent.setup();
+      renderPage(`${OCC}/Rack`);
+      await screen.findByText("Free bin");
+
+      await user.click(screen.getByRole("tab", { name: label }));
+      expect(at()).toBe(`${OCC}/Rack?show=${value}`);
+      expect(names()).toEqual(shelves);
+      expect(title()).toBe("Occupancy");
+      expect(
+        screen.getByText(new RegExp(`^${shelves.length}\\b.*location`)),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("tab", { name: "Everything" }));
+      expect(title()).toBe("Rack");
+      expect(names()).toEqual(["Bay", "Free bin", "Loose bin"]);
+    },
+  );
+
+  it("finds a product in the whole warehouse from any level, with the way to each shelf", async () => {
+    serveDeep();
+    const user = userEvent.setup();
+    renderPage(`${OCC}/Aisle`);
+    await screen.findByText("Rack");
+
+    await user.type(screen.getByRole("textbox"), "gouda");
+    await waitFor(() => expect(names()).toEqual(["Bay", "Full bin"]));
+    expect(row("Bay")).toHaveTextContent(/Hall › Aisle › Rack.*48.*Gouda/);
+    expect(row("Full bin")).toHaveTextContent(/Hall.*38.*Gouda.*95%/);
+
+    await user.clear(screen.getByRole("textbox"));
+    await waitFor(() => expect(title()).toBe("Aisle"));
+    expect(names()).toEqual(["Rack"]);
+  });
+
+  it("shows no location until the search has answered", async () => {
+    serveDeep();
+    server.use(http.get("/api/v1/stock-quants", () => new Promise(() => {})));
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Hall");
+
+    await user.type(screen.getByRole("textbox"), "gouda");
+    await waitFor(() => expect(names()).toEqual([]));
+    expect(screen.queryByText("No location matches.")).not.toBeInTheDocument();
+  });
+
+  it("leads from a found shelf to the level it is on, and Back to the results", async () => {
+    serveDeep();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Hall");
+    await user.click(screen.getByRole("tab", { name: "Over the limit" }));
+    await user.click(row("Bay"));
+    expect(title()).toBe("Bay");
+
+    await user.click(screen.getByRole("button", { name: "Browser back" }));
+    expect(names()).toEqual(["Bay"]);
+    expect(at()).toBe(`${OCC}?show=over`);
+
+    // The link names the rack, so it goes to the rack and not to the results —
+    // and from there on up, although the results are still the entry before.
+    await user.click(row("Bay"));
+    await user.click(screen.getByRole("link", { name: /Back.*Rack/ }));
+    expect(at()).toBe(`${OCC}/Rack`);
+    await user.click(screen.getByRole("link", { name: /Back.*Aisle/ }));
+    expect(at()).toBe(`${OCC}/Aisle`);
+    // The top level shares its path with the results, but it is not them.
+    await user.click(screen.getByRole("link", { name: /Back.*Hall/ }));
+    await user.click(screen.getByRole("link", { name: /Back.*Occupancy/ }));
+    expect(at()).toBe(OCC);
+    expect(names()).toEqual(["Hall", "Yard"]);
+  });
+
+  it("reads a filter it does not know as no filter", async () => {
+    serveDeep();
+    renderPage(`${OCC}?show=nothing`);
+
+    await screen.findByText("Hall");
+    expect(names()).toEqual(["Hall", "Yard"]);
+  });
+
+  it("says that an address leads to no location and offers the top level", async () => {
+    serveDeep();
+    const user = userEvent.setup();
+    renderPage(`${OCC}/archived-one`);
+
+    await screen.findByText("Location not found");
+    await user.click(screen.getByRole("link", { name: "Show all locations" }));
+    expect(at()).toBe(OCC);
+    expect(names()).toEqual(["Hall", "Yard"]);
+  });
+
+  it("keeps a location at the top when the one above it is not on the floor", async () => {
+    serve({
+      ...floor,
+      nodes: [shelfNode("Orphan", "archived", 0, 1, [])],
+    });
+    renderPage();
+
+    await screen.findByText("Orphan");
+    expect(names()).toEqual(["Orphan"]);
+  });
+
+  it("asks for a warehouse to be set up when there is none", async () => {
+    serve({ nodes: [], totals: { ...floor.totals, shelves: 0 } });
+    renderPage();
+
+    expect(await screen.findByText("No locations yet")).toBeInTheDocument();
+  });
+
+  it("offers a shelf's products again when they could not be read", async () => {
+    serveDeep();
+    server.use(
+      http.get(
+        "/api/v1/warehouse/putaway/occupancy/Bay",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    renderPage(`${OCC}/Bay`);
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /try again|retry/i }),
+    ).toBeInTheDocument();
   });
 });

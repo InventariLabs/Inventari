@@ -141,7 +141,8 @@ const ROUTES: ListRoute[] = [
   {
     name: "warehouse occupancy",
     path: "/warehouse/occupancy",
-    record: css("main ul > li"),
+    // The legend above the locations is a list too.
+    record: css('main li > a[href^="/warehouse/occupancy/"]'),
   },
   {
     name: "warehouse putaway rules",

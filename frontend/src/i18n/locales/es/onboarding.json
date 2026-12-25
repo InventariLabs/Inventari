@@ -21,6 +21,8 @@
   "moduleChoiceTitle": "¿Con qué debería empezar?",
   "moduleChoiceSubtitle": "Desmarque lo que no necesite y marque lo que sí. Nada de esto es permanente.",
   "moduleChoiceFooter": "Inventario, ubicaciones, categorías, estadísticas e impresión de etiquetas están siempre activos. Todo lo demás se cambia después en Ajustes → Módulos.",
+  "moduleChoiceBrings": "También activa: {{names}}.",
+  "moduleChoiceNeededBy": "Necesario para: {{names}}.",
   "continue": "Continuar",
   "back": "Atrás",
   "singleModuleName": "Solo un módulo",

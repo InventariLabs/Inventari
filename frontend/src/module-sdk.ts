@@ -106,6 +106,8 @@ export { useHasPermission } from "@/hooks/useHasPermission";
 export { useHasRole } from "@/hooks/useHasRole";
 // A module's name and description in the reader's language.
 export { useModuleLabels } from "@/hooks/useModuleLabels";
+// What else has to be switched on with a module, from the `requires` of each.
+export { missingRequirements } from "@/lib/moduleRequirements";
 // Whether archived records may be deleted for good: the organization's policy
 // and the account's `items:purge` right, which a screen offering the button
 // asks together.
@@ -198,6 +200,9 @@ export type { AttentionItem } from "@/components/ui/AttentionCard";
 // The figures at the top of an overview: one ruled strip, label above number.
 export { StatStrip } from "@/components/ui/StatStrip";
 export type { StatItem, StatTone } from "@/components/ui/StatStrip";
+// An attached file's name as the link that opens it, marked when the browser
+// can only download it.
+export { AttachmentLink } from "@/components/ui/AttachmentLink";
 export { BreakableEmail } from "@/components/ui/BreakableEmail";
 export { Button, buttonVariants } from "@/components/ui/Button";
 export { Checkbox } from "@/components/ui/Checkbox";

@@ -35,6 +35,7 @@ import {
 import { documentsApi } from "@/modules/warehouse/api/documents";
 import { DOCUMENT_TYPES } from "@/modules/warehouse/types";
 import { Button } from "@/components/ui/Button";
+import { ScrollRow } from "@/components/ui/ScrollRow";
 import { Card } from "@/components/ui/Card";
 import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
@@ -1362,23 +1363,24 @@ export default function DocumentRegisterPage() {
           </div>
 
           {/* Type chips */}
-          <div>
+          <div className="min-w-0 max-w-full">
             <p className={cn(FIELD_LABEL_CLASS, "mb-1.5")}>
               {t("register.docType")}
             </p>
-            <div className="flex flex-wrap gap-1">
+            <ScrollRow className="flex gap-1 md:flex-wrap">
               {typeOptions.map((t_opt) => (
                 <Button
                   key={t_opt}
                   type="button"
                   variant={typeFilter === t_opt ? "default" : "outline"}
                   aria-pressed={typeFilter === t_opt}
+                  data-current={typeFilter === t_opt || undefined}
                   size="sm"
                   onClick={() => filters.setFilter("type", t_opt)}
                   className={cn(
                     // One control height with the date fields beside them on
                     // a desktop, where `sm` alone is a 32 px chip.
-                    "px-2.5 md:h-10 rounded-md font-medium transition-colors",
+                    "shrink-0 px-2.5 md:h-10 rounded-md font-medium transition-colors",
                     typeFilter === t_opt && "border border-primary-600",
                   )}
                 >
@@ -1388,7 +1390,7 @@ export default function DocumentRegisterPage() {
                       t(`typesShort.${t_opt}`))}
                 </Button>
               ))}
-            </div>
+            </ScrollRow>
           </div>
 
           {/* Group by */}

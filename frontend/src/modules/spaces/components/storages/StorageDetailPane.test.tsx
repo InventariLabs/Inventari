@@ -8,6 +8,7 @@ import { signInWith, signOut } from "@/test/auth";
 import { makeStorageSummary } from "@/test/factories/storage";
 import type { StorageLocation } from "@/types";
 import { StorageDetailPane } from "./StorageDetailPane";
+import { mockPhoneViewport } from "@/test/viewport";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -48,12 +49,12 @@ beforeEach(() => {
     http.get("/api/v1/locations", () =>
       HttpResponse.json({ items: [], total: 0, limit: 50, offset: 0 }),
     ),
-    http.get("/api/v1/print/agents", () => HttpResponse.json([])),
   );
 });
 
 afterEach(() => {
   signOut();
+  enabledModulesMock.mockReturnValue([]);
 });
 
 function renderPane(shown: StorageLocation = storage) {
@@ -224,43 +225,91 @@ describe("StorageDetailPane — the header's actions", () => {
     expect(button.querySelector(".hidden")).toBeNull();
   });
 
-  it("keeps one action as a button on a phone and the rest in a menu", async () => {
+  it("puts every action behind the three dots on a phone", async () => {
+    mockPhoneViewport();
     const user = userEvent.setup();
     const props = renderPane();
 
-    // jsdom applies no breakpoint, so what a phone hides is read off the class.
     expect(
-      screen.getByRole("button", { name: "Add location inside" }),
-    ).not.toHaveClass("hidden");
-    for (const folded of [
-      screen.getByRole("link", { name: "Add product here" }),
-      screen.getByRole("button", { name: "Download label" }),
-      screen.getByRole("button", { name: "Move to…" }),
-    ]) {
-      expect(folded).toHaveClass("hidden", "sm:inline-flex");
-    }
+      screen.queryByRole("button", { name: "Add location inside" }),
+    ).not.toBeInTheDocument();
 
-    const menu = screen.getByRole("button", { name: "Actions for Shelf A" });
-    expect(menu).toHaveClass("sm:hidden");
-    await user.click(menu);
+    await user.click(screen.getByRole("button", { name: "More actions" }));
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog)
         .getAllByRole("button")
         .map((entry) => entry.textContent),
-    ).toEqual(["Add product here", "Download label", "Move to…"]);
+    ).toEqual([
+      "Add location inside",
+      "Add product here",
+      "Download label",
+      "Move to…",
+    ]);
 
     await user.click(within(dialog).getByRole("button", { name: "Move to…" }));
     expect(props.onMove).toHaveBeenCalledWith(["shelf-a"]);
   });
 
+  it("lists each printer behind the three dots on a phone", async () => {
+    enabledModulesMock.mockReturnValue(["printing"]);
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    server.use(
+      http.get("/api/v1/printing/agents", () =>
+        HttpResponse.json({
+          items: [
+            { id: "p-1", name: "Counter", online: true },
+            { id: "p-2", name: "Cold store", online: false },
+          ],
+          total: 2,
+          limit: 50,
+          offset: 0,
+        }),
+      ),
+    );
+    renderPane();
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    for (const printer of ["Counter", "Cold store"]) {
+      expect(
+        await screen.findByRole("button", {
+          name: `Send to printer · ${printer}`,
+        }),
+      ).toBeEnabled();
+    }
+    expect(screen.getByText("offline")).toBeInTheDocument();
+  });
+
+  it("offers no printer on a phone when their list could not be read", async () => {
+    enabledModulesMock.mockReturnValue(["printing"]);
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    const asked = vi.fn();
+    server.use(
+      http.get("/api/v1/printing/agents", () => {
+        asked();
+        return HttpResponse.json({ detail: "down" }, { status: 503 });
+      }),
+    );
+    renderPane();
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(
+      screen.getByRole("button", { name: "Download label" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Send to printer/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("opens the new product form on this location from the menu", async () => {
+    mockPhoneViewport();
     const user = userEvent.setup();
     const { search } = renderPane();
 
-    await user.click(
-      screen.getByRole("button", { name: "Actions for Shelf A" }),
-    );
+    await user.click(screen.getByRole("button", { name: "More actions" }));
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
         name: "Add product here",

@@ -21,6 +21,8 @@
   "moduleChoiceTitle": "Por onde começar?",
   "moduleChoiceSubtitle": "Desmarque o que você não precisa e marque o que precisa. Nada aqui é definitivo.",
   "moduleChoiceFooter": "Estoque, locais, categorias, estatísticas e impressão de etiquetas estão sempre ativos. Todo o resto pode ser alterado depois em Configurações → Módulos.",
+  "moduleChoiceBrings": "Também ativa: {{names}}.",
+  "moduleChoiceNeededBy": "Necessário para: {{names}}.",
   "continue": "Continuar",
   "back": "Voltar",
   "singleModuleName": "Apenas um módulo",

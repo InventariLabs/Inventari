@@ -7,6 +7,7 @@ import {
   EmptyState,
   ListControlBar,
   NativeSelect,
+  PageActions,
   Pagination,
   QueryResult,
   ReadOnlyNotice,
@@ -67,13 +68,19 @@ export default function OrdersPage() {
     setHeader({
       title: t("orders.title"),
       actions: canWrite ? (
-        <Link
-          to="/sales/orders/new"
-          className={buttonVariants({ variant: "primary" })}
-        >
-          <Plus className="mr-1.5 h-4 w-4" />
-          {t("start.newOrder")}
-        </Link>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new",
+              label: t("start.newOrder"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              to: "/sales/orders/new",
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [setHeader, t, canWrite]);

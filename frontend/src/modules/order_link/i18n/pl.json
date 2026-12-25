@@ -2,7 +2,6 @@
   "description": "Klienci zamawiają na własnej, prywatnej stronie",
   "navigation": {
     "title": "Zamówienia przez link",
-    "views": "Widoki zamówień przez link",
     "links": "Linki",
     "settings": "Ustawienia"
   },

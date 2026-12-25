@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { CircleCheckBig, Pencil, Send, Wallet, XCircle } from "lucide-react";
 
 import {
   Badge,
@@ -8,6 +9,8 @@ import {
   Card,
   ConfirmDialog,
   LoadingSpinner,
+  PageActions,
+  type PageAction,
   QueryError,
   ReadOnlyNotice,
   RecordNotFound,
@@ -119,6 +122,28 @@ function handoverAvailable(order: Order): boolean {
   );
 }
 
+type Step = "confirm" | "send" | "refuse" | "handover" | "reserve" | "payment";
+
+/**
+ * The step that is due in the order's state, and the one beside it: what a
+ * phone's bottom bar holds.
+ */
+function dueSteps(
+  order: Order,
+  canHandOver: boolean,
+  waiting: boolean,
+): { next?: Step; second?: Step } {
+  if (order.status === "OFFER") return { next: "confirm", second: "send" };
+  if (order.status === "AWAITING") {
+    return { next: "confirm", second: "refuse" };
+  }
+  if (canHandOver) {
+    return { next: "handover", second: waiting ? "reserve" : undefined };
+  }
+  if (waiting) return { next: "reserve" };
+  return Number(order.money.owed_now) > 0 ? { next: "payment" } : {};
+}
+
 function OrderBody({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
   const { setHeader } = useModulePageHeader();
@@ -141,6 +166,7 @@ function OrderBody({ order }: { order: Order }) {
   const waiting =
     confirmed && !sentBack && order.lines.some((l) => l.goods_available);
   const canHandOver = handoverAvailable(order);
+  const due = dueSteps(order, canHandOver, waiting);
   const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
   const handleConfirm = useCallback(
     (vars: { id: string; version?: number; validUntil?: string }) => {
@@ -156,6 +182,13 @@ function OrderBody({ order }: { order: Order }) {
       onError: (error) => handleRefusal(error, () => handoverOrder(vars)),
     });
   }, [handoverOrder, handleRefusal, order.id, order.version]);
+  const reserving = reserve.isPending;
+  const handleReserve = useCallback(() => {
+    const vars = { id: order.id, version: order.version };
+    reserveOrder(vars, {
+      onError: (error) => handleRefusal(error, () => reserveOrder(vars)),
+    });
+  }, [reserveOrder, handleRefusal, order.id, order.version]);
 
   useEffect(() => {
     setHeader({
@@ -168,6 +201,9 @@ function OrderBody({ order }: { order: Order }) {
           open={open}
           confirmed={confirmed}
           canHandOver={canHandOver}
+          waiting={waiting}
+          onReserve={handleReserve}
+          reserving={reserving}
           onDialog={setDialog}
           onConfirm={() =>
             handleConfirm({ id: order.id, version: order.version })
@@ -186,8 +222,11 @@ function OrderBody({ order }: { order: Order }) {
     open,
     confirmed,
     canHandOver,
+    waiting,
     handleConfirm,
     handleHandover,
+    handleReserve,
+    reserving,
     confirming,
     handingOver,
     sendOrder,
@@ -205,20 +244,12 @@ function OrderBody({ order }: { order: Order }) {
       {waiting && canWrite ? (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
           <p className="m-0 text-sm">{t("detail.goodsArrived")}</p>
+          {/* On a phone the step stands in the bar at the bottom. */}
           <Button
             variant="primary"
-            isLoading={reserve.isPending}
-            onClick={() =>
-              reserveOrder(
-                { id: order.id, version: order.version },
-                {
-                  onError: (error) =>
-                    handleRefusal(error, () =>
-                      reserveOrder({ id: order.id, version: order.version }),
-                    ),
-                },
-              )
-            }
+            className="max-md:hidden"
+            isLoading={reserving}
+            onClick={handleReserve}
           >
             {t("detail.reserveNow")}
           </Button>
@@ -226,7 +257,12 @@ function OrderBody({ order }: { order: Order }) {
       ) : null}
       <LinesCard order={order} canWrite={canWrite} onDialog={setDialog} />
       {open ? null : (
-        <MoneyCard order={order} canWrite={canWrite} onDialog={setDialog} />
+        <MoneyCard
+          order={order}
+          canWrite={canWrite}
+          paymentInBar={due.next === "payment"}
+          onDialog={setDialog}
+        />
       )}
       <DocumentsCard order={order} />
       <HeaderCard order={order} />
@@ -279,81 +315,119 @@ function HeaderActions({
   open,
   confirmed,
   canHandOver,
+  waiting,
   onDialog,
   onConfirm,
   onHandover,
+  onReserve,
   confirming,
   handingOver,
+  reserving,
   onSend,
 }: {
   order: Order;
   open: boolean;
   confirmed: boolean;
   canHandOver: boolean;
+  waiting: boolean;
   onDialog: (dialog: Dialog) => void;
   onConfirm: () => void;
   onHandover: () => void;
+  onReserve: () => void;
   confirming: boolean;
   handingOver: boolean;
+  reserving: boolean;
   onSend: () => void;
 }) {
   const { t } = useTranslation("sales");
   const ended = order.status === "CLOSED" || order.status === "CANCELLED";
   // Confirming an expired offer asks for the new date it stands until.
   const expired = order.shipping_state === "expired";
+  const due = dueSteps(order, canHandOver, waiting);
+  const roleOf = (step: Step): PageAction["role"] => {
+    if (due.next === step) return "next";
+    return due.second === step ? "second" : undefined;
+  };
+  const step = (
+    id: Step,
+    action: Omit<PageAction, "id" | "role">,
+  ): PageAction => ({ ...action, id, role: roleOf(id) });
+  const offered: Array<PageAction | false> = [
+    (open || confirmed) && {
+      id: "edit",
+      label: t("detail.editHeader"),
+      menuIcon: <Pencil size={16} />,
+      variant: "outline",
+      onSelect: () => onDialog({ kind: "header" }),
+    },
+    confirmed &&
+      canHandOver &&
+      step("handover", {
+        label: isPickup(order.fulfillment)
+          ? t("detail.handoverPickup")
+          : t("detail.handover"),
+        variant: "primary",
+        isLoading: handingOver,
+        onSelect: onHandover,
+      }),
+    order.status === "AWAITING" &&
+      step("refuse", {
+        label: t("end.refuseTitle"),
+        menuIcon: <XCircle size={16} />,
+        variant: "outline",
+        onSelect: () => onDialog({ kind: "end", action: "refuse" }),
+      }),
+    confirmed && {
+      id: "close",
+      label: t("end.closeTitle"),
+      menuIcon: <CircleCheckBig size={16} />,
+      variant: "outline",
+      onSelect: () => onDialog({ kind: "end", action: "close" }),
+    },
+    (open || confirmed) && {
+      id: "cancel",
+      label: t("end.cancelTitle"),
+      menuIcon: <XCircle size={16} />,
+      variant: "outline",
+      destructive: true,
+      onSelect: () => onDialog({ kind: "end", action: "cancel" }),
+    },
+    !ended &&
+      order.status !== "AWAITING" &&
+      step("send", {
+        label: t("detail.send"),
+        menuIcon: <Send size={16} />,
+        variant: "outline",
+        onSelect: onSend,
+      }),
+    open &&
+      step("confirm", {
+        label: t("detail.confirm"),
+        variant: "primary",
+        isLoading: confirming,
+        onSelect: expired ? () => onDialog({ kind: "confirm" }) : onConfirm,
+      }),
+    // These two have their button on the card they belong to from `md` up.
+    waiting &&
+      step("reserve", {
+        label: t("detail.reserveNow"),
+        only: "phone",
+        isLoading: reserving,
+        onSelect: onReserve,
+      }),
+    due.next === "payment" &&
+      step("payment", {
+        label: t("payment.record"),
+        menuIcon: <Wallet size={16} />,
+        only: "phone",
+        onSelect: () => onDialog({ kind: "payment" }),
+      }),
+  ];
   return (
-    <div className="flex flex-wrap gap-2">
-      {open || confirmed ? (
-        <Button variant="outline" onClick={() => onDialog({ kind: "header" })}>
-          {t("detail.editHeader")}
-        </Button>
-      ) : null}
-      {confirmed && canHandOver ? (
-        <Button variant="primary" isLoading={handingOver} onClick={onHandover}>
-          {isPickup(order.fulfillment)
-            ? t("detail.handoverPickup")
-            : t("detail.handover")}
-        </Button>
-      ) : null}
-      {order.status === "AWAITING" ? (
-        <Button
-          variant="outline"
-          onClick={() => onDialog({ kind: "end", action: "refuse" })}
-        >
-          {t("end.refuseTitle")}
-        </Button>
-      ) : null}
-      {confirmed ? (
-        <Button
-          variant="outline"
-          onClick={() => onDialog({ kind: "end", action: "close" })}
-        >
-          {t("end.closeTitle")}
-        </Button>
-      ) : null}
-      {open || confirmed ? (
-        <Button
-          variant="outline"
-          onClick={() => onDialog({ kind: "end", action: "cancel" })}
-        >
-          {t("end.cancelTitle")}
-        </Button>
-      ) : null}
-      {!ended && order.status !== "AWAITING" ? (
-        <Button variant="outline" onClick={onSend}>
-          {t("detail.send")}
-        </Button>
-      ) : null}
-      {open ? (
-        <Button
-          variant="primary"
-          isLoading={confirming}
-          onClick={expired ? () => onDialog({ kind: "confirm" }) : onConfirm}
-        >
-          {t("detail.confirm")}
-        </Button>
-      ) : null}
-    </div>
+    <PageActions
+      size="default"
+      actions={offered.filter((action) => action !== false)}
+    />
   );
 }
 
@@ -584,10 +658,12 @@ function LinesCard({
 function MoneyCard({
   order,
   canWrite,
+  paymentInBar,
   onDialog,
 }: {
   order: Order;
   canWrite: boolean;
+  paymentInBar: boolean;
   onDialog: (dialog: Dialog) => void;
 }) {
   const { t } = useTranslation("sales");
@@ -611,6 +687,7 @@ function MoneyCard({
         {canWrite ? (
           <Button
             variant="primary"
+            className={paymentInBar ? "max-md:hidden" : undefined}
             onClick={() => onDialog({ kind: "payment" })}
           >
             {t("payment.record")}

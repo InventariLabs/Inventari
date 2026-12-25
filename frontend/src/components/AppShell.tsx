@@ -407,7 +407,7 @@ export default function AppShell() {
           ) : (
             <Link
               to={homePath}
-              className="flex items-center gap-2 py-2.5 text-base font-semibold text-primary-600 shrink-0"
+              className="flex items-center gap-2 py-2.5 text-base font-semibold text-primary-600 min-w-0"
             >
               <BrandLogo subtitleKey={subtitleKey} />
             </Link>

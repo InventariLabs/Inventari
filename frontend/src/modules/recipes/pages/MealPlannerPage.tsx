@@ -35,7 +35,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { todayIso } from "@/utils/formatters";
 import { onOtherListsMessage } from "@/modules/shared/lib/shoppingOverlap";
-import { useQueuedSearchParams } from "@/module-sdk";
+import { useQueuedSearchParams, PageActions } from "@/module-sdk";
 
 const DEFAULT_SLOTS: MealSlot[] = ["BREAKFAST", "LUNCH", "DINNER"];
 const SLOT_ORDER: MealSlot[] = [...DEFAULT_SLOTS, "SNACK"];
@@ -132,10 +132,17 @@ export default function MealPlannerPage() {
       // Header CTA only when there are plans — the empty state has its own
       actions:
         plans.length > 0 && canWrite ? (
-          <Button onClick={openCreateModal} size="sm">
-            <Plus size={16} className="mr-1" />
-            {t("meal_planner.new_plan")}
-          </Button>
+          <PageActions
+            actions={[
+              {
+                id: "new-plan",
+                role: "create",
+                label: t("meal_planner.new_plan"),
+                icon: <Plus size={16} aria-hidden="true" />,
+                onSelect: openCreateModal,
+              },
+            ]}
+          />
         ) : undefined,
     });
   }, [t, setHeader, plans.length, canWrite]);

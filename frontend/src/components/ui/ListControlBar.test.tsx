@@ -108,13 +108,16 @@ describe("ListControlBar", () => {
       expect(onChange).toHaveBeenCalledWith("active");
     });
 
-    it("wraps page-level tabs so a phone shows every label", () => {
+    it("lets page-level tabs wrap from md up, and keeps a phone to one line", () => {
       render(<ListControlBar primaryTabs={{ ...tabs, wrap: true }} />);
 
       const list = screen.getByRole("tablist");
-      expect(list.className).toContain("flex-wrap");
-      expect(list.querySelector(".overflow-x-auto")).toBeNull();
-      expect(list.closest(".overflow-x-auto")).toBeNull();
+      const tokens = list.className.split(/\s+/);
+      expect(tokens).toContain("md:flex-wrap");
+      expect(tokens).not.toContain("flex-wrap");
+      // Below `md:` the tabs scroll on a track, which from `md:` up is not
+      // there for the layout.
+      expect(list.querySelector(".overflow-x-auto")).toHaveClass("md:contents");
     });
   });
 

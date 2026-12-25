@@ -35004,6 +35004,8 @@ export interface components {
          * @description What a short line can be given: the shelf now, and what is on its way.
          */
         SupplyOut: {
+            /** Dispatch Location Id */
+            dispatch_location_id: string | null;
             /** Available */
             available: string;
             /** Unit */

@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
 import { RecipeDetailActions } from "./RecipeDetailActions";
 import type { Recipe } from "../types/core";
 import {
@@ -138,21 +139,6 @@ describe("RecipeDetailActions", () => {
     expect(screen.queryByText("Take from stock")).not.toBeInTheDocument();
   });
 
-  it("hides the 'Cook a batch for stock' label below sm, keeping the icon", () => {
-    renderActions();
-    const label = screen.getByText("Cook a batch for stock");
-    expect(label).toHaveClass("hidden", "sm:inline");
-  });
-
-  it("keeps stock/meal-plan actions out of the phone header via the ⋯ menu", () => {
-    renderActions();
-    // Inline labeled group renders only from sm up; on phones the two
-    // actions live behind the ⋯ overflow button.
-    const cookButton = screen.getByTestId("cook-for-stock-button");
-    expect(cookButton).toHaveTextContent("Cook a batch for stock");
-    expect(cookButton.closest(".hidden.sm\\:flex")).not.toBeNull();
-  });
-
   it("frames the stock/meal-plan pair at the height of its neighbours", () => {
     renderActions();
     const frame = screen.getByTitle(
@@ -176,34 +162,13 @@ describe("RecipeDetailActions", () => {
     ).not.toHaveClass("sm:hidden");
   });
 
-  it("opens the ⋯ menu with the stock and meal-plan actions", () => {
-    renderActions();
-    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    expect(screen.getAllByText("Add to meal plan").length).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText("Cook a batch for stock").length,
-    ).toBeGreaterThan(0);
-  });
-
-  it("anchors the ⋯ menu to the trigger's left edge on a phone", () => {
+  it("anchors the ⋯ menu to the trigger's left edge", () => {
     renderActions();
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
 
-    // At 390 an end-aligned menu ran to the left screen edge, away from the
-    // button that opened it.
     expect(
       document.querySelector('[aria-label="More actions"][data-align="start"]'),
     ).not.toBeNull();
-  });
-
-  it("keeps the cook-action label readable inside the ⋯ menu", () => {
-    renderActions();
-    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    // Two matches once the menu opens: the header button (icon-only below
-    // sm) and the menu item. The menu only exists on phones, so its label
-    // must NOT carry the `hidden` class.
-    const labels = screen.getAllByText("Cook a batch for stock");
-    expect(labels.some((el) => !el.classList.contains("hidden"))).toBe(true);
   });
 
   it("adds the recipe to a meal plan from the header", () => {
@@ -230,46 +195,18 @@ describe("RecipeDetailActions", () => {
     expect(screen.getByTestId("meal-plan-picker-plan")).toBeInTheDocument();
   });
 
-  // The popper wrapper carries a `transform`, which makes it the containing
-  // block of anything `position: fixed` inside it: a sheet opened from within
-  // the menu was laid out against the 224 px menu, not the screen.
-  describe.each(["Add to meal plan", "Cook a batch for stock"])(
-    "the ⋯ menu action %s",
-    (label) => {
-      // The popover's own content is a `dialog` too; the sheet is the modal one.
-      const findSheet = () =>
-        waitFor(() => {
-          const found = document.querySelector<HTMLElement>(
-            "[role='dialog'][aria-modal='true']",
-          );
-          expect(found).not.toBeNull();
-          return found as HTMLElement;
-        });
+  it.each(["cook-for-stock-button", "add-to-meal-plan-button"])(
+    "keeps the sheet behind %s across a change of width",
+    (opener) => {
+      const resize = mockResizableViewport();
+      renderActions();
+      fireEvent.click(screen.getByTestId(opener));
+      const sheet = screen.getByRole("dialog");
 
-      const openFromMenu = () => {
-        renderActions();
-        fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-        const menu = document.querySelector<HTMLElement>(
-          "[data-radix-popper-content-wrapper]",
-        );
-        expect(menu).not.toBeNull();
-        fireEvent.click(within(menu as HTMLElement).getByText(label));
-      };
-
-      it("opens its sheet outside the menu, with no transformed ancestor", async () => {
-        openFromMenu();
-        const sheet = await findSheet();
-        expect(sheet.closest("[data-radix-popper-content-wrapper]")).toBeNull();
-      });
-
-      it("leaves the sheet open once the menu has closed", async () => {
-        openFromMenu();
-        const sheet = await findSheet();
-        expect(
-          document.querySelector("[data-radix-popper-content-wrapper]"),
-        ).toBeNull();
-        expect(sheet).toBeInTheDocument();
-      });
+      resize(true);
+      expect(screen.getByRole("dialog")).toBe(sheet);
+      resize(false);
+      expect(screen.getByRole("dialog")).toBe(sheet);
     },
   );
 
@@ -322,5 +259,75 @@ describe("RecipeDetailActions", () => {
       screen.getByRole("button", { name: "Duplicate" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Print" })).toBeInTheDocument();
+  });
+});
+
+describe("RecipeDetailActions on a phone", () => {
+  const barLabels = () =>
+    within(screen.getByRole("region", { name: "Actions" }))
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+
+  const openMenu = () => {
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    return screen.getByRole("dialog", { name: "More actions" });
+  };
+
+  it("puts cooking in the bar, with taking from stock beside it", () => {
+    mockPhoneViewport();
+    renderActions({ instructions: "Mix everything." });
+
+    expect(barLabels()).toEqual(["Take from stock", "Cook step by step"]);
+  });
+
+  it("makes a picking that is still open the due step", () => {
+    mockPhoneViewport();
+    renderActions({
+      instructions: "Mix everything.",
+      picking_open: true,
+    } as Partial<Recipe>);
+
+    expect(barLabels()).toEqual(["Cook step by step", "Resume picking"]);
+  });
+
+  it("takes from stock when there is nothing to cook by", () => {
+    mockPhoneViewport();
+    renderActions();
+
+    expect(barLabels()).toEqual(["Take from stock"]);
+  });
+
+  it("keeps every other action behind the three dots", () => {
+    mockPhoneViewport();
+    renderActions();
+    const menu = openMenu();
+
+    for (const name of [
+      "Favorite",
+      "Edit",
+      "Cook a batch for stock",
+      "Add to meal plan",
+      "Duplicate",
+      "Print",
+      "Delete",
+    ]) {
+      expect(within(menu).getByRole("button", { name })).toBeInTheDocument();
+    }
+  });
+
+  it.each([
+    ["Add to meal plan", /No meal plans|meal plan/i],
+    ["Cook a batch for stock", /^Cook Test Recipe$/],
+  ])("opens the sheet of %s once the menu has closed", async (label, shown) => {
+    mockPhoneViewport();
+    renderActions();
+    fireEvent.click(within(openMenu()).getByRole("button", { name: label }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "More actions" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent(shown);
   });
 });

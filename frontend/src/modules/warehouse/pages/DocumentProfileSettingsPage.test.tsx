@@ -996,13 +996,15 @@ describe("DocumentProfileSettingsPage — after the one-Save rework", () => {
     ).not.toHaveTextContent(/not saved/i);
   });
 
-  it("shows every section's tab at once on a phone", async () => {
+  it("keeps the section tabs to one scrolling line on a phone", async () => {
     renderPage(vi.fn(), "/?section=numbering");
     await screen.findByDisplayValue(profile.numbering_format);
 
-    // jsdom lays nothing out: the class is what breaks the row onto lines
-    // instead of letting it run off the screen.
-    expect(screen.getByRole("tablist")).toHaveClass("flex-wrap");
+    // jsdom lays nothing out: a track, and no wrapping, is what keeps the row
+    // to one line with its cut end marked.
+    const list = screen.getByRole("tablist");
+    expect(list).not.toHaveClass("flex-wrap");
+    expect(list.querySelector(".overflow-x-auto")).not.toBeNull();
   });
 });
 

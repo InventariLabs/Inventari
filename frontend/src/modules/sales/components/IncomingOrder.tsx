@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus } from "lucide-react";
+import { Plus, XCircle } from "lucide-react";
 
 import {
   Badge,
@@ -11,6 +11,7 @@ import {
   decimalForInput,
   FormSheetFooter,
   Input,
+  PageActions,
   Sheet,
   SheetBody,
   SheetHeader,
@@ -84,18 +85,27 @@ export function IncomingOrder({ order }: { order: Order }) {
       }),
       backTo: "/sales/orders",
       actions: canWrite ? (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setRefusing(true)}>
-            {t("incoming.refuse")}
-          </Button>
-          <Button
-            variant="primary"
-            isLoading={confirming}
-            onClick={() => after(confirmWith)}
-          >
-            {t("incoming.confirm")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "refuse",
+              label: t("incoming.refuse"),
+              menuIcon: <XCircle size={16} />,
+              role: "second",
+              variant: "outline",
+              onSelect: () => setRefusing(true),
+            },
+            {
+              id: "confirm",
+              label: t("incoming.confirm"),
+              role: "next",
+              variant: "primary",
+              isLoading: confirming,
+              onSelect: () => after(confirmWith),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [setHeader, t, order, canWrite, after, confirmWith, confirming]);
@@ -439,6 +449,7 @@ function Line({
             <Availability
               unit={line.unit}
               available={available}
+              placeKnown={Boolean(supply.data?.dispatch_location_id)}
               quantity={quantity}
               planned={(supply.data?.sources.length ?? 0) > 0}
             />
@@ -523,11 +534,13 @@ function QuantityField({
 
 function Availability({
   available,
+  placeKnown,
   quantity,
   planned,
   unit,
 }: {
   available: number;
+  placeKnown: boolean;
   quantity: number;
   planned: boolean;
   unit: string | null | undefined;
@@ -538,10 +551,12 @@ function Availability({
   if (available >= quantity) {
     return (
       <span className="text-on-muted">
-        {t("supply.onShelf", {
-          available: shownQty(available),
-          quantity: shownQty(quantity),
-        })}
+        {placeKnown
+          ? t("supply.onShelf", {
+              available: shownQty(available),
+              quantity: shownQty(quantity),
+            })
+          : t("supply.noPlace", { available: shownQty(available) })}
       </span>
     );
   }

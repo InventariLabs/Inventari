@@ -21,6 +21,8 @@
   "moduleChoiceTitle": "Avec quoi commencer ?",
   "moduleChoiceSubtitle": "Décochez ce dont vous n'avez pas besoin, cochez ce que vous voulez. Rien n'est définitif ici.",
   "moduleChoiceFooter": "Inventaire, emplacements, catégories, statistiques et impression d'étiquettes sont toujours actifs. Le reste se modifie plus tard dans Paramètres → Modules.",
+  "moduleChoiceBrings": "Active aussi : {{names}}.",
+  "moduleChoiceNeededBy": "Nécessaire pour : {{names}}.",
   "continue": "Continuer",
   "back": "Retour",
   "singleModuleName": "Un seul module",

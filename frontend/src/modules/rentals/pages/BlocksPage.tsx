@@ -21,6 +21,7 @@ import {
   useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
+  PageActions,
 } from "@/module-sdk";
 
 import type { AssetOption } from "../api/rentals";
@@ -83,10 +84,19 @@ export default function BlocksPage() {
     setHeader({
       title: t("title"),
       actions: canWrite ? (
-        <Button type="button" variant="primary" onClick={() => setOpen(true)}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          {t("blocks.newBlock")}
-        </Button>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new",
+              label: t("blocks.newBlock"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setOpen(true),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [setHeader, t, canWrite]);

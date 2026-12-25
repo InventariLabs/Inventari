@@ -782,9 +782,13 @@ does the same for its own tabs; one that must not goes inside a `<ScrollRow>` (`
   `containerClassName`; `className` lays out the entries.
 - A table or a calendar takes `arrows={false}` and only fades: an arrow as tall as the content would
   cover cells.
-- A page's own handful of sections, whose labels have to be read at once, takes `<TabsList wrap>` and
-  breaks onto a second line instead. A row of underlined links never wraps: the line under it belongs
-  to one row, and whatever stands beside it loses its place.
+- Below `md` a row that switches or filters what a page shows (tabs, a view switch, filter chips) is
+  one line and scrolls, with the entry in force brought into view: `aria-current="page"` on a link,
+  `data-current` on a filter chip; a `TabsList` does it for its own. The answers to a form question
+  or a setting may wrap, so that each can be read before one is picked.
+- From `md` up a page's own handful of sections may take `<TabsList wrap>` and break onto a second
+  line. A row of underlined links never wraps: the line under it belongs to one row, and whatever
+  stands beside it loses its place.
 
 ### 2.13a Destructive actions in a row are separated and coloured
 
@@ -847,6 +851,12 @@ rule, not an oversight to fix.
 A single-screen module draws no bar and no blank spacer in its place; its page
 title starts under the app bar. Do not add a placeholder tab or an empty band to
 stand in for it.
+
+Below `md` the module's views are in `MobileModuleNav`, the bar at the bottom, and
+nowhere else: a page draws no row of links to them, and its title is the first
+thing under the app bar (in the settings shell the section picker is that title).
+The manifest marks the views the bar holds with `mobileBar`, settings last; the
+rest go under **More**.
 
 ### 2.14a A module's settings live in the module, last in its nav
 
@@ -1403,8 +1413,7 @@ a page outside any shell writes itself.
 
 **Below `md` the header is one row**: the title, the status badge, then the three-dots menu at the right
 edge, and on a list the create button after it. No action takes a second row; `PageActions` (§11.4) sees to
-that, and `check:layout` fails a screen whose header actions stand on more than one row. Screens that still
-draw their own `actions` are listed in `scripts/screen-layout-exceptions.json`; the list only gets shorter.
+that, and `check:layout` fails a screen whose header actions stand on more than one row.
 From `md` up the actions stand right of the title and drop under it only when they do not fit beside it:
 
 ```tsx
@@ -1462,12 +1471,12 @@ setHeader({
 
 **Below `md`:**
 
-| `role`     | Where it stands on a phone                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------------- |
-| `"next"`   | The filled button, on the right of a bar fixed to the bottom of the screen                              |
-| `"second"` | The outline button on the left of that bar, of the same width; at most one, and never without a `next`  |
-| `"create"` | In the header row, right of the three dots; its icon alone when its words do not fit beside the title   |
-| none       | In the sheet behind the three dots, icon and label per row; a `destructive` one last, red, after a line |
+| `role`     | Where it stands on a phone                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------ |
+| `"next"`   | The filled button, on the right of a bar fixed to the bottom of the screen                                   |
+| `"second"` | The outline button on the left of that bar, of the same width; at most one, and never without a `next`       |
+| `"create"` | A list's create button or the way out of a mode: in the header, right of the three dots; icon alone if tight |
+| none       | In the sheet behind the three dots, icon and label per row; a `destructive` one last, red, after a line      |
 
 Both buttons of the bar are 48 px high whatever their words, so a label of the bar fits two lines at 320 px
 in every maintained language.
@@ -1634,6 +1643,10 @@ useEffect(() => {
   });
 }, [setHeader, po, partnerName, t]);
 ```
+
+A phone that goes through a tree one level at a time passes `parent` instead: a link above the title
+that names the level above (`OccupancyPage`). Give each level its own address, and let `onSelect` go
+through `useBackToScreen`, so the link and the phone's back button take the same step.
 
 ### 11.9 Settings pages
 

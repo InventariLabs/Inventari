@@ -18,11 +18,11 @@ describe("rentals navigation", () => {
     ]);
   });
 
-  it("shows three views in a phone's bottom bar and the rest under More", () => {
+  it("shows four views in a phone's bottom bar and the rest under More", () => {
     const onPhone = items.filter((item) => item.showOnMobile !== false);
     expect(onPhone).toHaveLength(items.length);
     expect(onPhone.filter((item) => item.mobileBar).map((i) => i.path)).toEqual(
-      ["/rentals", "/rentals/calendar", "/rentals/bookings"],
+      ["/rentals", "/rentals/calendar", "/rentals/bookings", "/rentals/kits"],
     );
   });
 });

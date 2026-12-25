@@ -446,6 +446,7 @@ class TestSetBindingAsync:
                 'app.core.public_api.ai_connections._persist_org_settings',
                 AsyncMock(side_effect=fake_persist),
             ),
+            patch.object(api._service, 'get_for_org', AsyncMock()),
             patch('app.services.audit_service.log_action_async', AsyncMock()),
         ):
             db = AsyncMock()
@@ -485,6 +486,7 @@ class TestSetBindingAsync:
                 'app.core.public_api.ai_connections._persist_org_settings',
                 AsyncMock(side_effect=fake_persist),
             ),
+            patch.object(api._service, 'get_for_org', AsyncMock()),
             patch('app.services.audit_service.log_action_async', AsyncMock()),
         ):
             db = AsyncMock()

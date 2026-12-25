@@ -323,6 +323,9 @@ describe.each([
     expect(chip("All")).toHaveAttribute("aria-pressed", "true");
     await user.click(chip("Delivery"));
     expect(chip("Delivery")).toHaveAttribute("aria-pressed", "true");
+    // What the phone's row of chips scrolls to.
+    expect(chip("Delivery")).toHaveAttribute("data-current");
+    expect(chip("All")).not.toHaveAttribute("data-current");
     expect(chip("All")).toHaveAttribute("aria-pressed", "false");
     await user.click(chip("Partner"));
     expect(chip("Partner")).toHaveAttribute("aria-pressed", "true");

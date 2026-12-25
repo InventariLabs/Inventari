@@ -273,11 +273,13 @@ export default function SettingsShell() {
             location,
           ),
         );
-        // A page the list does not name — a module's generic settings at
-        // `/settings/modules/:name` — is not General: the bar says what the
-        // page calls itself, and "Settings" until it has said so.
+        // The bar is the phone's page title, so it says what the page calls
+        // itself; a section of a page keeps its own name. A page the list
+        // does not name (`/settings/modules/:name`) is not General.
         const activeLabel =
-          active?.label ?? headerData.title ?? t("settings.title");
+          (active?.hash ? null : headerData.title) ||
+          active?.label ||
+          t("settings.title");
         const ActiveIcon = active?.icon ?? Settings;
 
         return (
@@ -297,19 +299,21 @@ export default function SettingsShell() {
                 <ChevronLeft size={16} />
               </Button>
 
-              <Button
-                size="content"
-                variant="ghost"
-                onClick={() => setMobileNavOpen(true)}
-                className="flex-1 justify-start gap-2 min-w-0 px-2 py-1.5 rounded-lg transition-colors"
-                aria-haspopup="dialog"
-              >
-                <ActiveIcon size={15} className="shrink-0 text-primary-600" />
-                <span className="text-sm font-semibold text-on truncate flex-1 text-left">
-                  {activeLabel}
-                </span>
-                <ChevronDown size={14} className="shrink-0 text-on-muted" />
-              </Button>
+              <h1 className="flex-1 min-w-0">
+                <Button
+                  size="content"
+                  variant="ghost"
+                  onClick={() => setMobileNavOpen(true)}
+                  className="w-full justify-start gap-2 min-w-0 min-h-11 px-2 py-1.5 rounded-lg transition-colors"
+                  aria-haspopup="dialog"
+                >
+                  <ActiveIcon size={16} className="shrink-0 text-primary-600" />
+                  <span className="text-lg font-semibold text-on truncate flex-1 text-left">
+                    {activeLabel}
+                  </span>
+                  <ChevronDown size={14} className="shrink-0 text-on-muted" />
+                </Button>
+              </h1>
             </div>
 
             {/* Mobile nav bottom sheet — the shared primitive, so the sheet
@@ -397,8 +401,10 @@ export default function SettingsShell() {
             subtitleOnPhone={headerData.subtitleOnPhone}
             actions={headerData.actions}
             backTo={headerData.backTo}
+            parent={headerData.parent}
             statusBadge={headerData.statusBadge}
-            className="sm:px-4 lg:px-6 pt-6 pb-2"
+            // Below `md:` the bar above is the title.
+            className="sm:px-4 lg:px-6 pt-3 md:pt-6 pb-2 max-md:[&_h1]:hidden"
           />
           <div className="px-0 sm:px-4 lg:px-6 pb-8 max-w-[1920px]">
             {/* One decision for the whole group (see settingsAccess.ts). The

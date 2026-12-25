@@ -12,6 +12,9 @@ import partnersFr from "@/modules/partners/i18n/fr.json";
 import partnersEs from "@/modules/partners/i18n/es.json";
 import partnersPt from "@/modules/partners/i18n/pt.json";
 
+import ptCommon from "@/i18n/locales/pt/common.json";
+import ptModules from "@/i18n/locales/pt/modules.json";
+
 import en from "../i18n/en.json";
 import pl from "../i18n/pl.json";
 import de from "../i18n/de.json";
@@ -84,4 +87,30 @@ describe("the order link's price labels", () => {
       expect(catalog.public.lineSum).toContain("{{gross}}");
     },
   );
+});
+
+describe("the order link's Portuguese", () => {
+  // A Brazilian reads "ligação" as a phone call. "Sob encomenda" (made to
+  // order) is the one Brazilian use of "encomenda" here.
+  const EUROPEAN = /ligaç|ligações|(?<!sob )encomend/i;
+
+  it("names the module for ordering through a link", () => {
+    expect(ptModules.modules.order_link.name).toBe("Pedidos por link");
+    expect(pt.navigation.title).toBe(ptModules.modules.order_link.name);
+  });
+
+  it.each([
+    ["module catalogue", pt],
+    ["module list entry", ptModules.modules.order_link],
+    [
+      "audit log",
+      [
+        ptCommon.settings.audit.actor.customerLink,
+        ptCommon.settings.audit.targetTypes.order_link,
+        ptCommon.settings.audit.orderLinkActions,
+      ],
+    ],
+  ])("says link and pedido in the %s", (_where, strings) => {
+    expect(JSON.stringify(strings)).not.toMatch(EUROPEAN);
+  });
 });

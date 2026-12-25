@@ -21,9 +21,9 @@ moduleRegistry.register({
   moduleNav: {
     basePath: "/order-link",
     items: [
-      { ...VIEWS[0], icon: Link2, order: 10, mobileBar: true },
-      // Settings come last, and on a phone are reached from the pages' row.
-      { ...VIEWS[1], icon: Settings, order: 20, showOnMobile: false },
+      { ...VIEWS[0], icon: Link2, order: 10 },
+      // Settings come last.
+      { ...VIEWS[1], icon: Settings, order: 20 },
     ].map(({ to, key, ...item }) => ({
       ...item,
       path: to,

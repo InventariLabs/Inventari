@@ -21,6 +21,8 @@
   "moduleChoiceTitle": "Womit soll es starten?",
   "moduleChoiceSubtitle": "Abwählen, was Sie nicht brauchen, auswählen, was Sie wollen. Nichts davon ist endgültig.",
   "moduleChoiceFooter": "Bestand, Lagerorte, Kategorien, Statistiken und Etikettendruck sind immer aktiv. Alles andere lässt sich später unter Einstellungen → Module ändern.",
+  "moduleChoiceBrings": "Schaltet auch ein: {{names}}.",
+  "moduleChoiceNeededBy": "Wird benötigt für: {{names}}.",
   "continue": "Weiter",
   "back": "Zurück",
   "singleModuleName": "Nur ein Modul",

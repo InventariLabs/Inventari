@@ -33,14 +33,43 @@ says what the release does rather than what changed since them.
   because it travels with the parcel. Whoever holds the confirmation can order
   in the customer's name. Another module adds its own block to the printout
   with `sales_api.register_confirmation_print_block`.
+- The first setup of **Equipment & Warehouse** offers Sales and Order link. A
+  module ticked there brings what it needs, and its row says so before you
+  tick it: Order link also turns on Sales. A module that a ticked one needs
+  stays on and names the one that needs it, so a new organization no longer
+  starts with Purchase Orders on and Warehouse off.
+- The public demo has a **Write to us** window, opened from the strip above
+  every screen. It gives contact@inventari.app with a button that copies it,
+  says what to write so that we can help, and opens your mail program; the app
+  itself sends and stores nothing. The strip's two links to GitHub Discussions
+  are now one.
+- The installer names where to write when something is unclear or does not
+  work, at the end of an installation and of an update.
 
 ### Changed
 
+- On a phone, Order link moves between **Links** and **Settings** from the bar
+  at the bottom, as other modules do, instead of a row of links above each
+  page. The Rentals bar also holds **Kits**, which stood under **More**.
+- On a phone, a row of tabs stays on one line. Where it does not fit, as on
+  stock movements, the warehouse history and settings, and the document types
+  of the register, it scrolls sideways with an arrow at the cut end. Those rows
+  used to break onto several lines.
+- On a phone, a settings screen names itself once, in the section picker under
+  the top bar, instead of in the picker and again below it.
 - `manage.py user create-admin` without `--lang` no longer pins a new account
   to English: while `DEFAULT_LANGUAGE` is `en`, the account takes the language
   of the browser that first signs in. `--lang en` keeps English, and any other
   `DEFAULT_LANGUAGE` is given to the account as before. Until that sign-in,
   `preferred_language` in the API's answers about the account is `null`.
+- The other modules' screens follow the same order on a phone. A header is one
+  row, with a three-dots menu and, on a list, the button that adds one. On a
+  single record the step that is due stands in a bar at the bottom of the
+  screen: **Confirm** or **Hand over** on a sales order, **Finish batch** on a
+  production run, **Check out** or **Check in** on a piece of equipment,
+  **Add 1** and **Remove 1** on a product, **Confirm** or **Receive delivery**
+  on a purchase order, **Cook step by step** on a recipe. No action is gone:
+  what is not in the bar is in the menu. Wider screens look as before.
 - The buttons of the warehouse's screens have one order on a phone. A
   document's header is one row: its number, its status and a three-dots menu.
   The step that is due stands in a bar at the bottom of the screen, such as
@@ -53,6 +82,15 @@ says what the release does rather than what changed since them.
   stays beside the title. Wider screens keep their buttons. For a module:
   `PageActions` and `ActionBar` in `@/module-sdk` give its screens the same
   header and bar, and `actions` still takes any element.
+- **Occupancy** in the warehouse shows one level at a time on a phone. It
+  starts with the top-level locations; tap one to see the locations inside it
+  and what stands directly on it, and tap a shelf for its products and its
+  limits. The link above the name and the phone's back button both go one
+  level up, and a reload stays where you were. A search or a filter lists the
+  matching shelves of the whole warehouse, each with its path. Wider screens
+  keep the tree and the map. A shelf without any limit no longer says that a
+  part of it is not counted. For a module: a page's header takes `parent`, a
+  link naming the screen one level up.
 - On an iPhone the top bar, the bar at the bottom, sheets and full screens
   such as the camera and cooking mode keep clear of the status bar, the notch
   and the home indicator, also when the phone is held sideways.
@@ -71,9 +109,30 @@ says what the release does rather than what changed since them.
   `hover:` classes follow without a change. A control that a hover brings back
   is hidden with `hoverable:md:opacity-0` instead of `md:opacity-0`, or a
   tablet never shows it.
+- An attached file opens from its name on an asset's card, by touch and by
+  keyboard. Only a file the browser cannot show, such as a spreadsheet,
+  says **Download**, and the download arrow beside images and PDF files is
+  gone. The files of a production batch, on its page and on its batch
+  record, and a product's file field follow the same rule, and the
+  product's page links the file where it printed its address. Save a PDF or
+  a picture from the tab it opens in. For a module: `AttachmentLink` in
+  `@/module-sdk` is that link.
 
 ### Fixed
 
+- On a phone, the create button beside a page's title no longer flickers
+  between its words and its icon alone. It happened where the two only just
+  did not fit, as on **Document templates** at 390 px with reduced motion on.
+- The column headings of the offer on the customer's Order link page no longer
+  break inside a word, such as *Disponibilidade* on a wide screen or
+  *Verfügbarkeit* on a narrower one.
+- The Portuguese name of the Order link module is *Pedidos por link*. The
+  former *Encomendas por ligação* read in Brazil as orders taken by phone
+  call; the module's screens, the customer's page, its refusal messages and
+  its audit entries now say *link* and *pedido*.
+- On a narrow phone, the Inventari wordmark in the top bar of the settings
+  and other screens outside a module no longer runs into the search button.
+  A subtitle that does not fit ends in an ellipsis.
 - The first setup opens in your browser's language after an installation from
   a terminal that names no language, as most servers' do. It opened in English,
   whatever language the sign-in page was in.
@@ -86,6 +145,21 @@ says what the release does rather than what changed since them.
 - A file you download stays available until you save the next one. It used to
   be withdrawn right after the press, too early for a phone browser that asks
   first, such as Safari on an iPhone.
+- For a module: one that `requires` a module marked `not_released` is kept off
+  a production instance together with it.
+- An order line no longer says how much will be reserved while it is not known
+  where the goods ship from. It says how much is in stock and that the
+  reservation depends on the place. `GET /sales/supply` names that place in
+  `dispatch_location_id`, empty when there is none.
+- In the demo, confirming the order a customer sent through their link reserves
+  its goods and writes the delivery. The demo set no place to ship from, so
+  confirming asked for one, and the first place offered reserved nothing.
+- An id of another organization's place, unit, product, category, print template
+  or AI connection is refused as an unknown one is. Sales settings and orders
+  took such a dispatch place, products, records and recipes such a unit, and a
+  production order, a document line, a document type's defaults and a label batch
+  such a place. An equipment model took such a category, and an attestation such
+  a place or category.
 
 ## v0.15.0 - 2026-12-24
 

@@ -1,11 +1,9 @@
 import { useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
-import { AttentionCard, useHasRole } from "@/module-sdk";
-import { buttonVariants } from "@/components/ui/Button";
+import { AttentionCard, useHasRole, PageActions } from "@/module-sdk";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { cn } from "@/lib/utils";
 import { allForbidden } from "@/lib/errors";
@@ -207,14 +205,19 @@ function useAddAssetHeader() {
   useEffect(() => {
     setHeader({
       actions: canWrite ? (
-        <div className="ml-auto">
-          {/* The anchor itself wears the button's classes: a link around a
-              <button> is two tab stops and two names for one action. */}
-          <Link to="/equipment/add" className={buttonVariants()}>
-            <Plus size={16} />
-            {t("dashboard.add_asset")}
-          </Link>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new",
+              label: t("dashboard.add_asset"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              to: "/equipment/add",
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);

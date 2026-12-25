@@ -150,6 +150,7 @@ const order = {
 
 function supplyIs(body: {
   available: string;
+  dispatch_location_id?: string | null;
   unit?: string;
   sources: unknown[];
   can_plan_run: boolean;
@@ -243,6 +244,27 @@ describe("a short line being typed", () => {
       await screen.findByText("12 kg available, 18 kg short."),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    [
+      null,
+      "40 available now. How much is reserved depends on where you ship from.",
+    ],
+    ["shelf-1", "40 available now, 30 will be reserved."],
+  ])(
+    "promises a covered line only from a known place (%s)",
+    async (place, text) => {
+      supplyIs({
+        available: "40.000",
+        dispatch_location_id: place,
+        sources: [],
+        can_plan_run: false,
+      });
+      renderShortLine();
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    },
+  );
 
   it("offers part now and the rest from a dated source, only what is there, or a backorder", async () => {
     supplyIs({ available: "12.000", sources: [run], can_plan_run: true });
