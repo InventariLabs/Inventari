@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { addDays, format } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 
@@ -246,25 +247,27 @@ describe("goods made to order", () => {
   });
 
   it("asks for an expiry date where the goods need one", async () => {
+    const suggested = format(addDays(new Date(), 5), "yyyy-MM-dd");
+    const chosen = format(addDays(new Date(), 6), "yyyy-MM-dd");
     const sent = sentHandovers();
     const user = openOrder(
       withLine({
-        to_make: { ...toMake, needs_expiry: true, expiry_date: "2026-12-30" },
+        to_make: { ...toMake, needs_expiry: true, expiry_date: suggested },
       }),
     );
     await user.click(
       await screen.findByRole("button", { name: "Made, hand over" }),
     );
     const day = await screen.findByLabelText("Expiry date: Birthday cake");
-    expect(day).toHaveValue("2026-12-30");
+    expect(day).toHaveValue(suggested);
     await user.clear(day);
     const save = screen.getByRole("button", { name: "Record and hand over" });
     expect(save).toBeDisabled();
-    await user.type(day, "2026-12-31");
+    await user.type(day, chosen);
     await user.click(save);
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]!.body).toMatchObject({
-      made: [{ expiry_date: "2026-12-31" }],
+      made: [{ expiry_date: chosen }],
     });
   });
 
