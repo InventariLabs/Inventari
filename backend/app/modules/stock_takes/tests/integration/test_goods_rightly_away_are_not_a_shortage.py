@@ -555,6 +555,27 @@ class TestEquipmentOut:
         _lend(client, headers, record['id'], assigned_to_name='Alex Doe')
         return record
 
+    def test_a_close_that_posts_nothing_still_says_who_has_it(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        shelf: StorageLocation,
+        drill: dict[str, Any],
+    ) -> None:
+        count = _Count(client, headers, shelf)
+
+        closed = client.post(
+            f'{count.url}/complete',
+            headers=headers,
+            json={'apply_adjustments': False},
+        )
+
+        assert closed.status_code == status.HTTP_200_OK, closed.text
+        later = client.get(f'{count.url}/report', headers=headers).json()
+        for report in (closed.json(), later):
+            assert report['not_counted'] == 0
+            assert report['all_items'][0]['away']['out_with'] == 'Alex Doe'
+
     def test_closing_the_location_leaves_it_alone(
         self,
         client: TestClient,
