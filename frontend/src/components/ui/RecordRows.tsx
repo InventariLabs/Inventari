@@ -198,8 +198,7 @@ export function LineRow({
       )}
     </>
   );
-  const box =
-    "flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2.5 text-left";
+  const box = "flex min-w-0 flex-1 items-center gap-3 text-left";
   return (
     <div data-testid={testId}>
       <div className="flex items-center gap-2">
@@ -211,7 +210,10 @@ export function LineRow({
             size="content"
             aria-expanded={open}
             onClick={() => setOpen((was) => !was)}
-            className={cn(box, "justify-start px-0 hover:bg-transparent")}
+            className={cn(
+              box,
+              "min-h-14 justify-start px-0 py-2.5 hover:bg-transparent",
+            )}
           >
             {face}
             <ChevronRight
@@ -224,7 +226,7 @@ export function LineRow({
             />
           </Button>
         ) : (
-          <div className={box}>{face}</div>
+          <div className={cn(box, "min-h-14 py-2.5")}>{face}</div>
         )}
       </div>
       {opens && open && <div className="space-y-2 pb-3">{children}</div>}
