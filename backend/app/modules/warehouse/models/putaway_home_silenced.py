@@ -1,9 +1,5 @@
-"""Products whose put-away never asks for a home shelf.
-
-The put-away screen offers to make the shelf a worker used the product's home.
-A person who keeps a product wherever it fits answers "do not ask again for
-this product"; that answer is one row here, and removing the row asks again.
-"""
+"""Products whose put-away never asks for a home shelf; removing the row asks
+again."""
 
 from __future__ import annotations
 

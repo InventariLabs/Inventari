@@ -39864,7 +39864,7 @@
           "Warehouse"
         ],
         "summary": "List Cost Variances",
-        "description": "A page of the organization's variances in a period, newest first.\n\nPart of no stock value: the list and its sums are the whole of what the\nfigures do. The sums cover the whole period, not the page, and are kept\nper currency because a variance is never converted.",
+        "description": "A page of the organization's variances in a period, newest first.\n\nThey are part of no stock value. The sums cover the whole period, not the\npage, per currency: a variance is never converted.",
         "operationId": "list_cost_variances_api_v1_warehouse_cost_variances_get",
         "security": [
           {
@@ -39963,7 +39963,7 @@
           "Warehouse"
         ],
         "summary": "Create Document",
-        "description": "Create a DRAFT document.\n\n``Idempotency-Key`` names the save: the same key sent again (a retry\nafter the answer was lost) is answered with the draft the first save\nwrote instead of a second draft.",
+        "description": "Create a DRAFT document.\n\nSending the same ``Idempotency-Key`` again (a retry after a lost answer)\nreturns the draft the first call wrote.",
         "operationId": "create_document_api_v1_warehouse_documents_post",
         "security": [
           {
@@ -40031,7 +40031,7 @@
           "Warehouse"
         ],
         "summary": "List Documents",
-        "description": "The documents list: one summed row per document, its lines left out.\n\nThe document's own screen (``GET /documents/{id}``) carries the lines.",
+        "description": "The documents list: one summed row per document, without lines.\n\n``GET /documents/{id}`` carries the lines.",
         "operationId": "list_documents_api_v1_warehouse_documents_get",
         "security": [
           {
@@ -40409,7 +40409,7 @@
           "Warehouse"
         ],
         "summary": "Download Documents Pdf",
-        "description": "The chosen documents as one PDF, in the order of ``ids``.\n\nOne request instead of one download per document. All or nothing: a\ndocument that is not confirmed or completed (or not the organization's)\nrefuses the whole file, naming every one at fault, so a stack of paper is\nnever silently shorter than the selection.",
+        "description": "The chosen documents as one PDF, in the order of ``ids``.\n\nAll or nothing: a document that is not confirmed or completed (or not the\norganization's) refuses the whole file, naming every one at fault, so the\nstack is never silently short.",
         "operationId": "download_documents_pdf_api_v1_warehouse_documents_pdf_get",
         "security": [
           {
@@ -40476,7 +40476,7 @@
           "Warehouse"
         ],
         "summary": "Post New Document",
-        "description": "Create a document from scratch and post it, in one transaction.\n\nThe one-screen actions (receipt, dispatch, move) send a whole document\nhere instead of writing a draft and walking it through two more calls.\nCreation, confirmation and completion run the same service functions as\nthe step-by-step doors, in one transaction, so a refusal writes nothing.\n\n``Idempotency-Key`` names the press: the same key sent again (a double\nclick, a retry after the answer was lost) is answered with the document\nthe first press made instead of posting a second one.\n\nA surplus past the over-receipt tolerance is a question for a holder of\nthe permission: answered 409 ``SURPLUS_NEEDS_CONFIRMATION``, naming the\nsurplus and its line, until the same press comes back with\n``confirm_surplus``.",
+        "description": "Create a document and post it in one transaction.\n\nFor the one-screen receipt, dispatch and move. It runs the same steps as\ncreating, confirming and completing separately, so a refusal writes nothing.\n\nSending the same ``Idempotency-Key`` again (a double click, a retry) returns\nthe document the first call made instead of posting another.\n\nA surplus past the over-receipt tolerance, from a holder of the permission,\nis answered 409 ``SURPLUS_NEEDS_CONFIRMATION`` naming the surplus and its\nline, until the request is repeated with ``confirm_surplus``.",
         "operationId": "post_new_document_api_v1_warehouse_documents_post_post",
         "security": [
           {
@@ -40556,7 +40556,7 @@
           "Warehouse"
         ],
         "summary": "Get Document",
-        "description": "One document, with the version an edit names in ``If-Match`` as the ETag.",
+        "description": "One document; the ETag is the version an edit sends as ``If-Match``.",
         "operationId": "get_document_api_v1_warehouse_documents__doc_id__get",
         "security": [
           {
@@ -40989,7 +40989,7 @@
           "Warehouse"
         ],
         "summary": "Add Cost Variance",
-        "description": "Record a delivery cost that reached no product.\n\nThe choice a posted receipt gives instead of the refusal: the amount is\nkept with its reason and reported, and the stock value does not move.",
+        "description": "Record a delivery cost that reached no product.\n\nA posted receipt's alternative to the refusal: the amount and its reason are\nkept and reported, and the stock value does not move.",
         "operationId": "add_cost_variance_api_v1_warehouse_documents__doc_id__cost_variances_post",
         "security": [
           {
@@ -41113,7 +41113,7 @@
           "Warehouse"
         ],
         "summary": "Duplicate Document",
-        "description": "Create a new DRAFT document as a copy of ``doc_id``.\n\nCopies type, partner, locations, scheduled_date, notes, external_reference,\nthe currency the prices were written in, a scrap's or a return's reason,\nand all lines (expected_quantity, template, name/brand/barcode, uom,\nbatch, serial, expiry, unit_price, tax_rate). A scheduled_date in a closed\nmonth becomes today; a closed current month refuses (PERIOD_CLOSED).\nThe duplicate always starts in DRAFT with an identifier of its own \u2014 even\nif the source is COMPLETED or CANCELLED \u2014 and takes a number when it is\nconfirmed. Done quantities are NOT copied. A copy of a return is a return\nof the same document and is refused when that has too little left to give\nback; a correction is refused (DOCUMENT_CORRECTION_NOT_DUPLICABLE).",
+        "description": "Create a new DRAFT document as a copy of ``doc_id``.\n\nCopies type, partner, locations, scheduled_date, notes, external_reference,\ncurrency, a scrap's or return's reason and all lines (expected_quantity,\ntemplate, name/brand/barcode, uom, batch, serial, expiry, unit_price,\ntax_rate), but not done quantities. A scheduled_date in a closed month\nbecomes today; a closed current month is refused (PERIOD_CLOSED). The copy\nis a DRAFT whatever the source's status and takes a number on confirmation.\nA copy of a return is a return of the same document, refused when too little\nis left to give back; a correction is refused\n(DOCUMENT_CORRECTION_NOT_DUPLICABLE).",
         "operationId": "duplicate_document_api_v1_warehouse_documents__doc_id__duplicate_post",
         "security": [
           {
@@ -41339,7 +41339,7 @@
           "Warehouse"
         ],
         "summary": "List Receipt Home Shelf Offers",
-        "description": "Which shelves a posted receipt in one step offers as a product's home.\n\nOne entry for each product whose line was put on a shelf other than the\nsuggested one; empty when the warehouse keeps no fixed places, receives in\ntwo steps (the put-away asks) or the product's question was silenced.",
+        "description": "Which shelves a posted one-step receipt offers as a product's home.\n\nOne entry per product whose line went to another shelf than the suggested\none. Empty without fixed places or in two steps (the put-away asks);\nsilenced products are left out.",
         "operationId": "list_receipt_home_shelf_offers_api_v1_warehouse_documents__doc_id__home_shelf_offers_get",
         "security": [
           {
@@ -41452,7 +41452,7 @@
           "Warehouse"
         ],
         "summary": "Import Pasted Lines",
-        "description": "Import lines from pasted clipboard text into a DRAFT document.\n\nMirrors :path:`/{doc_id}/import-lines` but accepts raw text instead of\na file upload. Reuses the same column-mapping and line-building pipeline.",
+        "description": "Import lines from pasted text into a DRAFT document.\n\nColumns map and lines are built as for ``/{doc_id}/import-lines``.",
         "operationId": "import_pasted_lines_api_v1_warehouse_documents__doc_id__import_paste_post",
         "security": [
           {
@@ -41514,7 +41514,7 @@
           "Warehouse"
         ],
         "summary": "Set Line Target",
-        "description": "Name (or clear) the shelf one receipt line will land on.\n\nThe response is the whole document, the line's plan already recomputed:\nthe picker's change and the preview it refreshes are one round trip.",
+        "description": "Name (or clear) the shelf one receipt line will land on.\n\nReturns the whole document with the line's plan recomputed.",
         "operationId": "set_line_target_api_v1_warehouse_documents__doc_id__lines__line_id__patch",
         "security": [
           {
@@ -41671,7 +41671,7 @@
           "Warehouse"
         ],
         "summary": "Set Document Meta Data",
-        "description": "Replace one module's own fields on the document; ``{}`` removes them.\n\nOther modules' fields stay as they are. Open until the document is\ncompleted or cancelled, so a field a pre-post check asks for can still be\nfilled in on a confirmed document.",
+        "description": "Replace one module's own fields on the document; ``{}`` removes them.\n\nOther modules' fields stay. Open until the document is completed or\ncancelled, so a confirmed one can still get a field a pre-post check needs.",
         "operationId": "set_document_meta_data_api_v1_warehouse_documents__doc_id__meta_data__module__put",
         "security": [
           {
@@ -42628,7 +42628,7 @@
           "Warehouse"
         ],
         "summary": "Post Document",
-        "description": "Confirm and complete a draft in one transaction.\n\nThe whole movement the draft describes is posted as planned. Where the\nprofile requires an approval the call parks the document in\nPENDING_APPROVAL instead, and the approval that releases it completes it.\nThe body carries no quantities \u2014 only the lot and expiry a receipt's\nexecution screen asked for.",
+        "description": "Confirm and complete a draft in one transaction.\n\nPosts the draft as planned; where the profile requires an approval, parks it\nin PENDING_APPROVAL instead and the releasing approval completes it. The body\ncarries no quantities, only a receipt's lot and expiry.",
         "operationId": "post_document_api_v1_warehouse_documents__doc_id__post_post",
         "security": [
           {
@@ -42697,7 +42697,7 @@
           "Warehouse"
         ],
         "summary": "Undo Document Endpoint",
-        "description": "Reverse a just-posted receipt, issue or move in one transaction.\n\nAnswers with the reversing correction: it is a document of the register\nin its own right, and its number is what the original's history names.\nWhere an approval stands in front of the correction, the reversal waits at\nPENDING_APPROVAL and posts when the approval is granted.",
+        "description": "Reverse a just-posted receipt, issue or move in one transaction.\n\nAnswers with the reversing correction, its own document in the register,\nwhich the original's history names by number. Behind an approval it waits at\nPENDING_APPROVAL and posts when granted.",
         "operationId": "undo_document_endpoint_api_v1_warehouse_documents__doc_id__undo_post",
         "security": [
           {
@@ -43160,7 +43160,7 @@
           "Warehouse"
         ],
         "summary": "Download Session Pick List",
-        "description": "The paper pick list of a session \u2014 over all its dispatches, in the screen's order.\n\nPrinting belongs to nobody in particular: the sheet is a read of the\nsession, so it is not held to the session's owner.",
+        "description": "The paper pick list of a session, all its dispatches, in the screen's order.\n\nAny reader may print it: it is not held to the session's owner.",
         "operationId": "download_session_pick_list_api_v1_warehouse_documents__document_id__picking__session_id__pick_list_get",
         "security": [
           {
@@ -44697,7 +44697,7 @@
           "Warehouse"
         ],
         "summary": "Parse Pasted Lines",
-        "description": "Parse pasted clipboard text and return a preview.\n\nShares the response schema with :path:`/import/analyze` so the frontend\ncan reuse the same preview UI for both file uploads and pasted text.",
+        "description": "Preview pasted clipboard text, in the shape ``/import/analyze`` returns.",
         "operationId": "parse_pasted_lines_api_v1_warehouse_import_parse_paste_post",
         "requestBody": {
           "content": {
@@ -44747,7 +44747,7 @@
           "Warehouse"
         ],
         "summary": "Settle With Partner",
-        "description": "Post what sold at a partner's place as one dispatch to that partner.\n\nEach line gives what sold or what is left on the shelf; what is left is\ntaken off what the records say is there. What sold leaves the place at\nthe price given, posted in one press; the rest stays. ``Idempotency-Key``\nnames the press, as on ``POST /documents/post``.",
+        "description": "Post what sold at a partner's place as one dispatch to that partner.\n\nEach line gives what sold, or what is left there, in which case the rest of\nthe recorded stock counts as sold. Only what sold leaves, at the price given,\nposted in one press. ``Idempotency-Key`` names the press, as on\n``POST /documents/post``.",
         "operationId": "settle_with_partner_api_v1_warehouse_partner_settlements_post",
         "security": [
           {
@@ -45195,7 +45195,7 @@
           "Warehouse"
         ],
         "summary": "Picking Coverage",
-        "description": "The dispatches of a selection whose lines stock cannot cover.\n\nAsked before a session starts, so the person learns at the start \u2014 not at\nthe shelf \u2014 which documents will come back short and by how much.",
+        "description": "The dispatches of a selection whose lines stock cannot cover.\n\nAsked before a session starts, so the person learns then which documents will\ncome back short and by how much.",
         "operationId": "picking_coverage_api_v1_warehouse_picking_coverage_post",
         "requestBody": {
           "content": {
@@ -45245,7 +45245,7 @@
           "Warehouse"
         ],
         "summary": "Start Picking Documents",
-        "description": "One picking session over several confirmed dispatches.\n\nThe session is reached afterwards through any of its documents, under\nthe same per-document routes a single-document session uses.",
+        "description": "One picking session over several confirmed dispatches.\n\nThe session is then reached through any of its documents, on the same\nper-document routes as a single one.",
         "operationId": "start_picking_documents_api_v1_warehouse_picking_start_post",
         "requestBody": {
           "content": {
@@ -45784,7 +45784,7 @@
           "Warehouse"
         ],
         "summary": "List Pick Order Strategies",
-        "description": "Every pick order the registry holds, for the warehouse settings' chooser.\n\nThe default is among them \u2014 registered the same way as a module's own \u2014\nand each is offered under the label its owning module's catalogue gives\nit (``label_key``). A module switched off for the organization still\nlists; its strategy walks the default until the module is back, which is\nwhat a saved choice needs it to do.",
+        "description": "Every registered pick order, for the warehouse settings' chooser.\n\nThe default is among them; each carries its module's ``label_key``. A module\nswitched off for the organization is still listed, so a saved choice\nsurvives; its strategy walks the default until the module is back.",
         "operationId": "list_pick_order_strategies_api_v1_warehouse_profile_pick_order_strategies_get",
         "responses": {
           "200": {
@@ -46309,7 +46309,7 @@
           "Warehouse"
         ],
         "summary": "List Putaway Location Settings",
-        "description": "Every shelf whose product mix was chosen, in one answer.\n\nA shelf nobody restricted has no row \u2014 mixed is the default \u2014 so this\nlists the restrictions that exist rather than a row per location, and a\nreader can tell a chosen \"different products\" from a shelf that was\nnever touched. The settings screen reads all of them for the warehouse\nit shows instead of asking once per row.",
+        "description": "Every shelf whose product mix was chosen.\n\nA shelf with no row is mixed (the default), so only chosen ones are listed.",
         "operationId": "list_putaway_location_settings_api_v1_warehouse_putaway_capacity_settings_get",
         "security": [
           {
@@ -46837,7 +46837,7 @@
           "Warehouse"
         ],
         "summary": "Get Putaway Occupancy",
-        "description": "Occupancy of every shelf under one location, plus the two\nsentences the company overview quotes: which shelf is nearly full, and\nhow many open receipt lines have nowhere to go.\n\nA shelf's fill is the sum of its products' shares (``shelf_fill``), the\nsame sum the putaway planner decides by. A location with no limit at\nall carries no percentage \u2014 an unlimited shelf's fill is not zero, it is\nundefined, and inventing one from a count of records would be a lie\nwith a colour on it.",
+        "description": "Occupancy of every shelf under one location, plus the nearly full shelf\nand the number of open receipt lines with nowhere to go.\n\nA shelf's fill is the sum of its products' shares, as the putaway planner\ncounts it. A shelf with no limit carries no percentage: its fill is\nundefined, not zero.",
         "operationId": "get_putaway_occupancy_api_v1_warehouse_putaway_occupancy__location_id__get",
         "security": [
           {
@@ -46889,7 +46889,7 @@
           "Warehouse"
         ],
         "summary": "Preview Receipt Putaway",
-        "description": "Where a receipt's lines will land, before the receipt exists.\n\nThe one-screen form asks this as the reader fills it in, so the shelf\nand the reason are visible \u2014 and can be corrected \u2014 before anything is\nposted. The answer comes from ``ReceiptLocationPlanner``, the same\ndecision the executor runs, so the preview cannot drift from the\nbooking. Nothing is stored: the plan is computed from the rules as they\nstand now, exactly as the document read does.",
+        "description": "Where a receipt's lines will land, before the receipt exists.\n\nComputed by the same planner that books the receipt, from the rules as they\nstand now. Nothing is stored.",
         "operationId": "preview_receipt_putaway_api_v1_warehouse_putaway_preview_post",
         "requestBody": {
           "content": {
@@ -47008,7 +47008,7 @@
           "Warehouse"
         ],
         "summary": "Put Warehouse Receiving",
-        "description": "Receive in one step, or into the receiving area with putaway later;\nkeep fixed places per product, or store wherever there is room.\n\nTwo steps make the warehouse's receiving area at once, inside it.",
+        "description": "Receive in one step, or into the receiving area with putaway later; keep\nfixed places per product, or store wherever there is room.\n\nChoosing two steps makes the warehouse's receiving area at once, inside it.",
         "operationId": "put_warehouse_receiving_api_v1_warehouse_putaway_receiving_modes__warehouse_id__put",
         "security": [
           {
@@ -49183,7 +49183,7 @@
           "Warehouse"
         ],
         "summary": "List Work Item Assignees",
-        "description": "Who a task can be given to, by the grant each kind of task needs.\n\nA document, a putaway or a hand-typed task is ``warehouse:write`` work; a\ncount, a production run and a replenishment open another module's screen\nand need that module's write. The picker in the screen offers, row by\nrow, the people who hold everything that row's action needs.",
+        "description": "Who a task can be given to, by the grant each kind of task needs.\n\nA document, a putaway or a hand-typed task is ``warehouse:write`` work; a\ncount, a production run and a replenishment need the write of the module\nwhose screen they open. A row offers the people holding all it needs.",
         "operationId": "list_work_item_assignees_api_v1_warehouse_work_items_assignees_get",
         "responses": {
           "200": {
@@ -49455,7 +49455,7 @@
           "Warehouse"
         ],
         "summary": "Assign Work Item",
-        "description": "Give a task to a person, or send it back to nobody with ``null``.\n\n``only_if_unassigned`` claims a task that is still nobody's and answers\n409 when somebody else took it first, so a person tapping a stale row\ndoes not take it from its holder.",
+        "description": "Give a task to a person, or send it back to nobody with ``null``.\n\n``only_if_unassigned`` claims a task still nobody's and answers 409 when\nsomebody else took it first.",
         "operationId": "assign_work_item_api_v1_warehouse_work_items__source_kind___source_id__assignee_put",
         "security": [
           {
@@ -52084,7 +52084,7 @@
           "status"
         ],
         "title": "ApprovalDecisionSnapshot",
-        "description": "One stage's verdict, as the timeline draws it.\n\n``decided_at`` is the fact the approval rung shows, and\n``decided_by``/``decided_by_name`` name the approver of that stage.\nThe document's own ``confirmed_at``/``confirmed_by`` are the\nconfirmation's \u2014 the approval is a moment of its own and does not\noverwrite it."
+        "description": "One approval stage's verdict, for the timeline.\n\nThe document's ``confirmed_at``/``confirmed_by`` belong to its confirmation;\nthe approval does not overwrite them."
       },
       "ApprovalRequestSchema": {
         "properties": {
@@ -61331,7 +61331,7 @@
           "has_more"
         ],
         "title": "CostVariancesList",
-        "description": "A page of the costs that reached no product, with the sums of all.\n\n``totals`` is per currency and covers the whole period, not the page: a\nvariance is never converted, so two currencies are two sums."
+        "description": "A page of costs that reached no product.\n\n``totals`` covers the whole period, not the page, one sum per currency:\nvariances are never converted."
       },
       "CountedLocation": {
         "properties": {
@@ -63675,7 +63675,7 @@
         },
         "type": "object",
         "title": "DocumentLineTargetUpdate",
-        "description": "One receipt line's own destination. ``None`` clears the line's say \u2014\nthe line goes back to following the rule and the document."
+        "description": "One receipt line's own destination. ``None`` clears it, so the line follows\nthe rule and the document again."
       },
       "DocumentLineTracking": {
         "properties": {
@@ -63726,7 +63726,7 @@
           "line_id"
         ],
         "title": "DocumentLineTracking",
-        "description": "The lot and expiry read off a pack for one receipt line.\n\nA one-step posting books every line as planned, so it has no per-line\nquantities to answer with \u2014 only the tracking the execution screen's\nlot-and-expiry question collected. The values land on the line exactly\nas a receiving scan's do."
+        "description": "The lot and expiry read off a pack for one receipt line.\n\nA one-step posting books every line as planned, so it carries only this\ntracking, landing on the line as a receiving scan's does."
       },
       "DocumentListLineSchema": {
         "properties": {
@@ -63810,7 +63810,7 @@
           "has_more"
         ],
         "title": "DocumentListResponse",
-        "description": "Paginated document list \u2014 the canonical envelope.\n\nBoth endpoints already accepted ``limit``/``offset`` query params, so\n``limit``, ``offset`` and ``has_more`` report real values rather than\ninvented ones."
+        "description": "Paginated document list."
       },
       "DocumentListRowSchema": {
         "properties": {
@@ -64194,7 +64194,7 @@
           "module_lines"
         ],
         "title": "DocumentListRowSchema",
-        "description": "A document as the documents list shows it, without its lines.\n\nThe list prints a sentence, a count and a progress bar per document; the\nlines themselves are the document's own screen. Carried whole, they made\na page of fifty documents a megabyte. What the row needs from them is\nsummed here: ``line_count``, ``unit_progress`` and the first two lines\n(``first_lines``), which name the product of a one-line document.\n``module_lines`` are the lines a module's column can read \u2014 those that\ncarry fields of a module \u2014 and no others."
+        "description": "A document as the documents list shows it, without its lines.\n\n``line_count``, ``unit_progress`` and the first two lines (``first_lines``)\nsummarise them; ``module_lines`` holds only the lines carrying a module's\nfields."
       },
       "DocumentListUnitSchema": {
         "properties": {
@@ -66301,7 +66301,7 @@
           "done"
         ],
         "title": "DocumentUnitProgressSchema",
-        "description": "What a document's lines in one unit planned and did, summed.\n\nKept per unit: 20 pcs and 12.5 kg are not 32.5 of anything. A sum is only\none product's own measure when the unit holds one product; ``product_count``\nsays whether the figure adds several together and the reader has to show\nfinished positions instead."
+        "description": "What a document's lines in one unit planned and did, summed.\n\nKept per unit: 20 pcs and 12.5 kg do not add up. When ``product_count`` is\nabove one the sum mixes products, and finished positions should be shown\ninstead."
       },
       "DocumentUpdate": {
         "properties": {
@@ -66444,7 +66444,7 @@
           "quarantine"
         ],
         "title": "DocumentsTodoDecisions",
-        "description": "What waits on a person's answer rather than on the floor's work.\n\nThree kinds, each opening the screen where its decision is taken: a\nbackorder draft is confirmed or cancelled on its document, a document\nwaiting for approval is approved or rejected there, and goods in\nquarantine are released or written off \u2014 a batch on its own screen, a\nreceipt's held quantity with the transfer or scrap off the quarantine\nshelf. Reading this block decides nothing."
+        "description": "What waits on a person's answer rather than on the floor's work.\n\nA backorder draft is confirmed or cancelled on its document, a pending\napproval is decided there, and quarantined goods are released or written off\n(a batch on its own screen, a receipt's held quantity by transfer or scrap\noff the quarantine shelf). Reading this decides nothing."
       },
       "DocumentsTodoResponse": {
         "properties": {
@@ -66469,7 +66469,7 @@
           "work_items"
         ],
         "title": "DocumentsTodoResponse",
-        "description": "To do's tasks, the two document lists they are partly built from, and\nthe decisions waiting on a person."
+        "description": "To do's tasks, the two document lists they are partly built from, and the\ndecisions waiting on a person."
       },
       "DocumentsTodoSection": {
         "properties": {
@@ -66491,7 +66491,7 @@
           "total"
         ],
         "title": "DocumentsTodoSection",
-        "description": "One side of the floor's queue: its rows and the server's own count.\n\nThe count describes every matching document, not the rows that fit in the\npage \u2014 the two must agree when the queue is longer than one screen.\n\nNot a pagination envelope on purpose (``docs/subsystems/PAGINATION.md``,\n*Sections of a dashboard*): a section is one capped slice of a screen\nthat holds several of them, answered by one request. It has no page to\nask for, so ``limit``/``offset``/``has_more`` would promise a walk that\ndoes not exist; the screen reads more than the cap from the document list."
+        "description": "One side of the floor's queue: its rows and the server's own count.\n\n``total`` counts every matching document, not only the rows returned. It is a\ncapped slice of a dashboard with no pagination\n(``docs/subsystems/PAGINATION.md``); the document list reads past the cap."
       },
       "EmailDeliveryCoverage": {
         "type": "string",
@@ -67885,7 +67885,7 @@
           "weight"
         ],
         "title": "ExtraCostAllocation",
-        "description": "How one invoice is spread over the goods it arrived with.\n\n``VALUE`` is the default because a shipment is usually charged in\nproportion to what it is worth; ``WEIGHT`` is what a haulier actually\nbills for; ``QUANTITY`` is the fallback that works when nobody typed a\nprice \u2014 such a line has an unknown cost basis, and a share of a total of\nzero is a division by zero, not a cost."
+        "description": "How one invoice is spread over the goods it arrived with.\n\n``VALUE`` is the default, ``WEIGHT`` is what a haulier bills by, and\n``QUANTITY`` works even when nobody typed a price."
       },
       "ExtraCostCreate": {
         "properties": {
@@ -67949,7 +67949,7 @@
           "other"
         ],
         "title": "ExtraCostKind",
-        "description": "What the extra invoice was for.\n\nCountable, unlike a note. The four cover what a small importer actually\nreceives; anything else is OTHER with a note beside it."
+        "description": "What the extra invoice was for; anything else is OTHER, with a note."
       },
       "ExtraCostLinePreview": {
         "properties": {
@@ -68878,7 +68878,7 @@
           "location_id"
         ],
         "title": "HomeShelfOffer",
-        "description": "What a put-away says about the shelf the goods were put on.\n\n``set``: the product has no home shelf and this one is offered. ``change``:\nit has another and this one is offered in its place. ``refused``: this\nshelf cannot be a home, and ``reason`` (``receiving``, ``quarantine`` or\n``not_stock``) says why."
+        "description": "What a put-away says about the shelf the goods were put on.\n\n``set``: the product has no home shelf and this one is offered. ``change``:\nit has another, and this one is offered instead. ``refused``: this shelf\ncannot be a home; ``reason`` says why."
       },
       "HomeShelfOut": {
         "properties": {
@@ -69235,7 +69235,7 @@
         },
         "type": "object",
         "title": "ImportPreviewRow",
-        "description": "A single row from the import preview.\n\nColumns are dynamic (driven by the source file's headers), so the row is\nrepresented as a flat dict mapping column name \u2192 primitive value. The model\nserialises back to the underlying dict, preserving the wire format the\nfrontend already expects."
+        "description": "A preview row: column name (from the file's header) to value."
       },
       "ImportRowOutcome": {
         "properties": {
@@ -80445,7 +80445,7 @@
           "stubs_created"
         ],
         "title": "OpeningStockImportResponse",
-        "description": "What an opening-stock sheet became: one draft receipt, or nothing.\n\n``document_id`` is None when no row could be read \u2014 no draft is left\nbehind for the reader to find empty. The counts and the refused rows\ntake the shape every spreadsheet import reports."
+        "description": "What an opening-stock sheet became: one draft receipt, or nothing.\n\n``document_id`` is None when no row could be read: no empty draft is left."
       },
       "OrderCreate": {
         "properties": {
@@ -90121,7 +90121,7 @@
           "is_default"
         ],
         "title": "PickOrderStrategySchema",
-        "description": "One registered pick order, for the warehouse settings' chooser.\n\n``label_key`` is where the owning module's catalogue holds the words for\nit \u2014 the full form (``<module>:pickOrderStrategies.<name>``) the screen\nreads and falls back to the bare name on. ``is_default`` marks the walk\nused when nothing is chosen."
+        "description": "One registered pick order, for the warehouse settings' chooser.\n\n``label_key`` (``<module>:pickOrderStrategies.<name>``) translates it, with\nthe bare name as fallback. ``is_default`` marks the order walked when none\nis chosen."
       },
       "PickingItemSchema": {
         "properties": {
@@ -90964,7 +90964,7 @@
         },
         "type": "object",
         "title": "PriceHintResponse",
-        "description": "suggested unit price for a product on a document.\n\n``source`` is ``pricelist`` (partner offer), ``last_purchase``\n(most recent priced receipt) or ``None`` when no price is known."
+        "description": "Suggested unit price for a product on a document.\n\n``source`` is ``pricelist`` (partner offer), ``last_purchase`` (latest priced\nreceipt) or ``None`` when no price is known."
       },
       "PriceLine": {
         "properties": {
@@ -92516,7 +92516,7 @@
           "name"
         ],
         "title": "ProductSearchResult",
-        "description": "Result from product search endpoint.\n\nTwo searches share this shape. Without ``location_id`` the endpoint ranks\nproduct templates, and ``item_id`` is absent. With one it ranks the stock\nstanding in that location, and every result names the item a dispatch line\nhas to reference \u2014 ``product_template_id`` is then whatever the item is\ncatalogued as, which may be nothing at all."
+        "description": "A product search result.\n\nWithout ``location_id`` the search ranks product templates and ``item_id`` is\nabsent. With one it ranks the stock there: ``item_id`` is the record a\ndispatch line has to reference, and ``product_template_id`` may be empty."
       },
       "ProductTaxRateOut": {
         "properties": {
@@ -97147,7 +97147,7 @@
           "max_quantity"
         ],
         "title": "PutawayCapacityUpdate",
-        "description": "Only the number moves; shelf and product are the entry's identity."
+        "description": "Only the number changes; shelf and product identify the entry."
       },
       "PutawayDo": {
         "properties": {
@@ -97173,7 +97173,7 @@
           "location_id"
         ],
         "title": "PutawayDo",
-        "description": "The shelf the goods were carried to \u2014 the suggestion, or another.\n\n``scanned_code`` is the label the worker read at that shelf. The profile\nmay ask for it before the goods go on: the server resolves it then, so a\nscan is something the shelf answered rather than something the screen\nclaims."
+        "description": "The shelf the goods were carried to, suggested or not.\n\n``scanned_code`` is the shelf label read. When the profile asks for it, the\nserver resolves it, so a screen cannot merely claim a scan."
       },
       "PutawayDone": {
         "properties": {
@@ -97810,7 +97810,7 @@
           "currency"
         ],
         "title": "PutawayDone",
-        "description": "The posted move, and what the put-away has to say about the shelf.\n\n``home_shelf`` is the offer to make the shelf the product's home (or why\nit cannot be one); it is empty when nothing is to be asked."
+        "description": "The posted move. ``home_shelf`` offers to make the shelf the product's\nhome, or says why it cannot be; empty when there is nothing to ask."
       },
       "PutawayLocationSettingOut": {
         "properties": {
@@ -97958,7 +97958,7 @@
           "items_count"
         ],
         "title": "PutawayOccupancyCell",
-        "description": "One shelf in the occupancy grid.\n\n``fill`` is the shelf's fill in percent: the sum of every limited\nproduct's share, the same sum the putaway planner decides by.\n``status`` reads it as ``empty`` / ``no_limit`` / ``ok`` /\n``nearly_full`` (from 85%) / ``over``; ``unmeasured`` says a product\nstands here without a limit, so part of the shelf is not counted.\n``capacity_used`` / ``capacity_max`` are the pair of the product taking\nthe largest share, and ``capacity_product_name`` says whose. All of\nthem are null on a shelf nobody limited \u2014 such a cell shows\n``items_count`` instead of a percentage.\n\n``entries`` lists every product on the shelf in the read of one\nlocation. The overview of the whole floor lists the limited products\nonly \u2014 the segments of the bar \u2014 and the one product of a shelf that\nholds one; ``products`` counts them all, and the reader asks the\nlocation's own read for the rest."
+        "description": "One shelf in the occupancy grid.\n\n``fill`` is the sum in percent of every limited product's share, as the\nputaway planner decides. ``status`` is ``empty`` / ``no_limit`` / ``ok`` /\n``nearly_full`` (from 85%) / ``over``; ``unmeasured`` means a product without\na limit stands here uncounted. ``capacity_used`` / ``capacity_max`` belong\nto the product with the largest share, named by ``capacity_product_name``.\n``fill`` and the capacity fields are null on an unlimited shelf, which shows\n``items_count`` instead.\n\n``entries`` lists every product in one location's read. The whole-floor\noverview lists only limited products, and the product of a single-product\nshelf; ``products`` counts them all."
       },
       "PutawayOccupancyEntry": {
         "properties": {
@@ -98024,7 +98024,7 @@
           "share"
         ],
         "title": "PutawayOccupancyEntry",
-        "description": "One product on a shelf: what stands there against its limit.\n\nQuantities speak the product's stock unit \u2014 the same unit the limit\nwas declared in, so the two compare without a conversion. ``share`` is\nthe product's part of the shelf in percent; the shelf's fill is the sum\nof them. A product without a limit here has neither a limit nor a\nshare: it is unmeasured, not zero."
+        "description": "One product on a shelf: what stands there against its limit.\n\nQuantities are in the product's stock unit, like the limit. ``share`` is its\npart of the shelf in percent. Without a limit here there is no share:\nunmeasured, not zero."
       },
       "PutawayOccupancyNode": {
         "properties": {
@@ -98113,7 +98113,7 @@
           "summary"
         ],
         "title": "PutawayOccupancyNode",
-        "description": "One location of the occupancy tree, in walk order.\n\nThe list is depth first and each parent stands before its children, so a\nreader folds a branch by skipping the rows deeper than it. ``cell`` is set\non a shelf (a location with nothing under it, or one that holds stock or\na limit itself); ``summary`` on a location that has others under it."
+        "description": "One location of the occupancy tree.\n\nListed depth first, parents before children. ``cell`` is set on a shelf (no\nchildren, or holding stock or a limit itself), ``summary`` on a location with\nothers under it."
       },
       "PutawayOccupancyOut": {
         "properties": {
@@ -98159,7 +98159,7 @@
           "totals"
         ],
         "title": "PutawayOccupancyOverview",
-        "description": "Every warehouse and shelf of the organization in one answer.\n\nThe cells carry their fill, not their contents: a floor of two thousand\nshelves holds hundreds of thousands of product groups, and sending them\nall made the answer tens of megabytes and tens of seconds."
+        "description": "Every warehouse and shelf of the organization in one answer.\n\nCells carry fill, not contents: all product groups of a large floor would\nmake the answer tens of megabytes."
       },
       "PutawayOccupancySignal": {
         "properties": {
@@ -98218,7 +98218,7 @@
           "code"
         ],
         "title": "PutawayOccupancySignal",
-        "description": "A sentence the company overview quotes.\n\nTwo shapes behind one code field: a shelf that is nearly full names the\nshelf and its fill; the count of receipt lines with nowhere to go names\nonly a count. The unused half stays null rather than becoming a second\nendpoint."
+        "description": "A sentence the company overview quotes.\n\nA nearly full shelf names the shelf and fill; receipt lines with nowhere to\ngo carry only a count. The unused fields stay null."
       },
       "PutawayOccupancySummary": {
         "properties": {
@@ -98264,7 +98264,7 @@
           "average_fill"
         ],
         "title": "PutawayOccupancySummary",
-        "description": "What a location holds, counted over the shelves under it.\n\n``average_fill`` is taken over the shelves with a limit only \u2014 a shelf\nnobody limited has no fill, and counting it as zero would make a\nwarehouse of unlimited shelves look empty. A shelf past its limit counts\nas 100% there, so one overflow does not hide ten shelves with room.\n``full`` includes the shelves over their limit."
+        "description": "What a location holds, counted over the shelves under it.\n\n``average_fill`` covers limited shelves only (unlimited ones have no fill),\neach capped at 100% so one overflow does not hide shelves with room.\n``full`` includes shelves over their limit."
       },
       "PutawayPreviewLineIn": {
         "properties": {
@@ -98346,7 +98346,7 @@
           "quantity"
         ],
         "title": "PutawayPreviewLineIn",
-        "description": "One line of a receipt the receive screen has not saved yet.\n\nThe fields mirror what the executor reads off a document line: the\nrecord (or catalogue product), the quantity in the unit it was stated\nin, and the shelf the worker named over the plan."
+        "description": "One line of a receipt the receive screen has not saved yet.\n\nFields mirror a document line: record or catalogue product, quantity in its\nstated unit, and the shelf named over the plan."
       },
       "PutawayPreviewLineOut": {
         "properties": {
@@ -98477,7 +98477,7 @@
           "planned_source"
         ],
         "title": "PutawayPreviewLineOut",
-        "description": "Where one unsaved line will land, and who decided.\n\nNamed exactly as ``DocumentLine``'s plan fields so the same sentence\ncomponent and the same reading rule serve the saved document and the\nform being filled in."
+        "description": "Where one unsaved line will land, and who decided.\n\nField names match ``DocumentLine``'s plan fields so one component serves the\nsaved document and the form."
       },
       "PutawayPreviewRequest": {
         "properties": {
@@ -98502,7 +98502,7 @@
           "lines"
         ],
         "title": "PutawayPreviewRequest",
-        "description": "Where a delivery is going, and the lines it brings.\n\n``target_location_id`` is the document's destination \u2014 the shelf a rule\nloses to and the one an unruled line lands on."
+        "description": "Where a delivery is going, and the lines it brings.\n\n``target_location_id`` is the document's destination: rules override it, and\nunruled lines land on it."
       },
       "PutawayRuleCreate": {
         "properties": {
@@ -98588,7 +98588,7 @@
         },
         "type": "object",
         "title": "PutawayRuleCreate",
-        "description": "At least one match key and one target shelf must be set.\n\n``location_ids`` is the rule's ordered list \u2014 the resolver walks it in\norder, first fit wins. ``target_location_id`` still works and reads as\na list of one, so existing callers keep speaking the old shape; it is\nthe deprecated spelling."
+        "description": "At least one match key and one target shelf must be set.\n\n``location_ids`` is the rule's ordered list, walked in order, first fit wins.\n``target_location_id`` is the deprecated spelling of a list of one."
       },
       "PutawayRuleLocationOut": {
         "properties": {
@@ -99016,7 +99016,7 @@
           "quantity"
         ],
         "title": "QuarantineHoldSchema",
-        "description": "Goods waiting for somebody to release them or write them off.\n\nA named batch names itself. Goods held without one are named by the\nreceipt that placed them on the quarantine shelf and by the product the\ndecision is about, so the reader recognizes the row and reaches the\nreceipt or the shelf that holds it. The quantity is what is still held,\nnot what the receipt once set aside."
+        "description": "Goods waiting for somebody to release them or write them off.\n\nA batch names itself; goods held without one are named by the receipt that\nquarantined them and the product. ``quantity`` is what is still held."
       },
       "QuarantineTodoSection": {
         "properties": {
@@ -102444,7 +102444,7 @@
           "total_gross"
         ],
         "title": "RegisterDirectionTotal",
-        "description": "One side of the window's money: what came in, what went out, or other.\n\nA register over every type adds receipts and issues into one figure, and\nthat figure says nothing about either. The summary and each group keep\nthe flat totals (they still equal the rows under them) and break the same\nmoney down by the direction the goods moved. Write-offs left stock, so\nthey count with the issues; a transfer, a correction and an adjustment\nare neither side and stay ``other``."
+        "description": "One side of the window's money: what came in, what went out, or other.\n\nReceipts and issues do not add up to one meaningful figure. Write-offs count\nwith the issues; transfers, corrections and adjustments are ``other``. The\nflat totals still equal the rows under them."
       },
       "RegisterDocumentRow": {
         "properties": {
@@ -102722,7 +102722,7 @@
           "total_gross"
         ],
         "title": "RegisterGroup",
-        "description": "One group in the register summary (grouped by type/partner/location/month).\n\nCarries the sums for the whole window, no rows \u2014 the documents come from\n``GET /warehouse/register/rows`` one page at a time."
+        "description": "One group of the register summary (by type, partner, location or month).\n\nSums for the whole window, no rows: those come from\n``GET /warehouse/register/rows``, a page at a time."
       },
       "RegisterResponse": {
         "properties": {
@@ -117454,7 +117454,7 @@
         },
         "type": "object",
         "title": "WorkItemAssign",
-        "description": "Who a task is for; ``null`` leaves it with nobody.\n\n``only_if_unassigned`` makes the write a claim: the task is given to\n``assignee_id`` only while nobody holds it, and a task somebody else has\ntaken in the meantime is refused rather than taken from them."
+        "description": "Who a task is for; ``null`` leaves it with nobody.\n\nWith ``only_if_unassigned`` the write is a claim: a task somebody else has\ntaken is refused, not taken from them."
       },
       "WorkItemAssignees": {
         "properties": {
@@ -117484,7 +117484,7 @@
           "by_permission"
         ],
         "title": "WorkItemAssignees",
-        "description": "The members a task can be given to: those who hold what doing it needs.\n\n``user_ids`` is everyone who could do a task of some kind. The kinds differ\nin what they need \u2014 a count is ``stock_takes:write``, a run ``maker:write``,\na replenishment both the warehouse's and the orders' \u2014 so\n``by_permission`` names the holders of each, and a picker offers the people\nwho hold everything its row needs."
+        "description": "The members a task can be given to.\n\n``user_ids`` is everyone who could do some kind of task. Kinds need different\npermissions (a count ``stock_takes:write``, a run ``maker:write``, a\nreplenishment both the warehouse's and the orders'), so ``by_permission``\nnames the holders of each, and a picker offers those holding all its row\nneeds."
       },
       "WorkItemCustomCreate": {
         "properties": {
@@ -117571,7 +117571,7 @@
         },
         "type": "object",
         "title": "WorkItemMeasures",
-        "description": "What this week's work says about the floor, from the records alone.\n\n``dock_to_stock_seconds`` averages, over the receipts posted this week,\nthe time from the first scan of the delivery to its posting; a receipt\nnobody scanned has no arrival and is left out of ``dock_to_stock_count``.\n``shipped_same_day`` of ``shipped_total`` dispatches posted this week left\non the day they were raised."
+        "description": "This week's work on the floor, from the records alone.\n\n``dock_to_stock_seconds`` averages first scan to posting over receipts posted\nthis week; unscanned ones are left out of ``dock_to_stock_count``.\n``shipped_same_day`` of ``shipped_total`` dispatches posted this week left\nthe day they were raised."
       },
       "WorkItemSchema": {
         "properties": {
@@ -117877,7 +117877,7 @@
           "source_id"
         ],
         "title": "WorkItemSchema",
-        "description": "A task, with the one next action and the record that action opens.\n\n``state`` is read from what has happened to the source, never typed in:\nnothing recorded is ``todo``, an open session or recorded quantities is\n``in_progress``, a source posted or recorded in the last day is ``done``\n(listed only when asked for), and a cancelled one is not a task.\nA custom task is ``done`` when it is ticked, which nothing else can say."
+        "description": "A task, with its one next action and the record that action opens.\n\n``state`` is derived from the source: nothing recorded is ``todo``; an open\nsession or recorded quantities, ``in_progress``; posted or recorded in the\nlast day, ``done`` (listed only when asked for); a cancelled source is no\ntask. A custom task is ``done`` when ticked."
       },
       "WorkItemsSection": {
         "properties": {

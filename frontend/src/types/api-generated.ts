@@ -10521,9 +10521,8 @@ export interface paths {
          * List Cost Variances
          * @description A page of the organization's variances in a period, newest first.
          *
-         *     Part of no stock value: the list and its sums are the whole of what the
-         *     figures do. The sums cover the whole period, not the page, and are kept
-         *     per currency because a variance is never converted.
+         *     They are part of no stock value. The sums cover the whole period, not the
+         *     page, per currency: a variance is never converted.
          */
         get: operations["list_cost_variances_api_v1_warehouse_cost_variances_get"];
         put?: never;
@@ -10543,9 +10542,9 @@ export interface paths {
         };
         /**
          * List Documents
-         * @description The documents list: one summed row per document, its lines left out.
+         * @description The documents list: one summed row per document, without lines.
          *
-         *     The document's own screen (``GET /documents/{id}``) carries the lines.
+         *     ``GET /documents/{id}`` carries the lines.
          */
         get: operations["list_documents_api_v1_warehouse_documents_get"];
         put?: never;
@@ -10553,9 +10552,8 @@ export interface paths {
          * Create Document
          * @description Create a DRAFT document.
          *
-         *     ``Idempotency-Key`` names the save: the same key sent again (a retry
-         *     after the answer was lost) is answered with the draft the first save
-         *     wrote instead of a second draft.
+         *     Sending the same ``Idempotency-Key`` again (a retry after a lost answer)
+         *     returns the draft the first call wrote.
          */
         post: operations["create_document_api_v1_warehouse_documents_post"];
         delete?: never;
@@ -10592,10 +10590,9 @@ export interface paths {
          * Download Documents Pdf
          * @description The chosen documents as one PDF, in the order of ``ids``.
          *
-         *     One request instead of one download per document. All or nothing: a
-         *     document that is not confirmed or completed (or not the organization's)
-         *     refuses the whole file, naming every one at fault, so a stack of paper is
-         *     never silently shorter than the selection.
+         *     All or nothing: a document that is not confirmed or completed (or not the
+         *     organization's) refuses the whole file, naming every one at fault, so the
+         *     stack is never silently short.
          */
         get: operations["download_documents_pdf_api_v1_warehouse_documents_pdf_get"];
         put?: never;
@@ -10617,21 +10614,17 @@ export interface paths {
         put?: never;
         /**
          * Post New Document
-         * @description Create a document from scratch and post it, in one transaction.
+         * @description Create a document and post it in one transaction.
          *
-         *     The one-screen actions (receipt, dispatch, move) send a whole document
-         *     here instead of writing a draft and walking it through two more calls.
-         *     Creation, confirmation and completion run the same service functions as
-         *     the step-by-step doors, in one transaction, so a refusal writes nothing.
+         *     For the one-screen receipt, dispatch and move. It runs the same steps as
+         *     creating, confirming and completing separately, so a refusal writes nothing.
          *
-         *     ``Idempotency-Key`` names the press: the same key sent again (a double
-         *     click, a retry after the answer was lost) is answered with the document
-         *     the first press made instead of posting a second one.
+         *     Sending the same ``Idempotency-Key`` again (a double click, a retry) returns
+         *     the document the first call made instead of posting another.
          *
-         *     A surplus past the over-receipt tolerance is a question for a holder of
-         *     the permission: answered 409 ``SURPLUS_NEEDS_CONFIRMATION``, naming the
-         *     surplus and its line, until the same press comes back with
-         *     ``confirm_surplus``.
+         *     A surplus past the over-receipt tolerance, from a holder of the permission,
+         *     is answered 409 ``SURPLUS_NEEDS_CONFIRMATION`` naming the surplus and its
+         *     line, until the request is repeated with ``confirm_surplus``.
          */
         post: operations["post_new_document_api_v1_warehouse_documents_post_post"];
         delete?: never;
@@ -10649,7 +10642,7 @@ export interface paths {
         };
         /**
          * Get Document
-         * @description One document, with the version an edit names in ``If-Match`` as the ETag.
+         * @description One document; the ETag is the version an edit sends as ``If-Match``.
          */
         get: operations["get_document_api_v1_warehouse_documents__doc_id__get"];
         /**
@@ -10746,8 +10739,8 @@ export interface paths {
          * Add Cost Variance
          * @description Record a delivery cost that reached no product.
          *
-         *     The choice a posted receipt gives instead of the refusal: the amount is
-         *     kept with its reason and reported, and the stock value does not move.
+         *     A posted receipt's alternative to the refusal: the amount and its reason are
+         *     kept and reported, and the stock value does not move.
          */
         post: operations["add_cost_variance_api_v1_warehouse_documents__doc_id__cost_variances_post"];
         delete?: never;
@@ -10790,15 +10783,14 @@ export interface paths {
          * @description Create a new DRAFT document as a copy of ``doc_id``.
          *
          *     Copies type, partner, locations, scheduled_date, notes, external_reference,
-         *     the currency the prices were written in, a scrap's or a return's reason,
-         *     and all lines (expected_quantity, template, name/brand/barcode, uom,
-         *     batch, serial, expiry, unit_price, tax_rate). A scheduled_date in a closed
-         *     month becomes today; a closed current month refuses (PERIOD_CLOSED).
-         *     The duplicate always starts in DRAFT with an identifier of its own — even
-         *     if the source is COMPLETED or CANCELLED — and takes a number when it is
-         *     confirmed. Done quantities are NOT copied. A copy of a return is a return
-         *     of the same document and is refused when that has too little left to give
-         *     back; a correction is refused (DOCUMENT_CORRECTION_NOT_DUPLICABLE).
+         *     currency, a scrap's or return's reason and all lines (expected_quantity,
+         *     template, name/brand/barcode, uom, batch, serial, expiry, unit_price,
+         *     tax_rate), but not done quantities. A scheduled_date in a closed month
+         *     becomes today; a closed current month is refused (PERIOD_CLOSED). The copy
+         *     is a DRAFT whatever the source's status and takes a number on confirmation.
+         *     A copy of a return is a return of the same document, refused when too little
+         *     is left to give back; a correction is refused
+         *     (DOCUMENT_CORRECTION_NOT_DUPLICABLE).
          */
         post: operations["duplicate_document_api_v1_warehouse_documents__doc_id__duplicate_post"];
         delete?: never;
@@ -10860,11 +10852,11 @@ export interface paths {
         };
         /**
          * List Receipt Home Shelf Offers
-         * @description Which shelves a posted receipt in one step offers as a product's home.
+         * @description Which shelves a posted one-step receipt offers as a product's home.
          *
-         *     One entry for each product whose line was put on a shelf other than the
-         *     suggested one; empty when the warehouse keeps no fixed places, receives in
-         *     two steps (the put-away asks) or the product's question was silenced.
+         *     One entry per product whose line went to another shelf than the suggested
+         *     one. Empty without fixed places or in two steps (the put-away asks);
+         *     silenced products are left out.
          */
         get: operations["list_receipt_home_shelf_offers_api_v1_warehouse_documents__doc_id__home_shelf_offers_get"];
         put?: never;
@@ -10903,10 +10895,9 @@ export interface paths {
         put?: never;
         /**
          * Import Pasted Lines
-         * @description Import lines from pasted clipboard text into a DRAFT document.
+         * @description Import lines from pasted text into a DRAFT document.
          *
-         *     Mirrors :path:`/{doc_id}/import-lines` but accepts raw text instead of
-         *     a file upload. Reuses the same column-mapping and line-building pipeline.
+         *     Columns map and lines are built as for ``/{doc_id}/import-lines``.
          */
         post: operations["import_pasted_lines_api_v1_warehouse_documents__doc_id__import_paste_post"];
         delete?: never;
@@ -10932,8 +10923,7 @@ export interface paths {
          * Set Line Target
          * @description Name (or clear) the shelf one receipt line will land on.
          *
-         *     The response is the whole document, the line's plan already recomputed:
-         *     the picker's change and the preview it refreshes are one round trip.
+         *     Returns the whole document with the line's plan recomputed.
          */
         patch: operations["set_line_target_api_v1_warehouse_documents__doc_id__lines__line_id__patch"];
         trace?: never;
@@ -10970,9 +10960,8 @@ export interface paths {
          * Set Document Meta Data
          * @description Replace one module's own fields on the document; ``{}`` removes them.
          *
-         *     Other modules' fields stay as they are. Open until the document is
-         *     completed or cancelled, so a field a pre-post check asks for can still be
-         *     filled in on a confirmed document.
+         *     Other modules' fields stay. Open until the document is completed or
+         *     cancelled, so a confirmed one can still get a field a pre-post check needs.
          */
         put: operations["set_document_meta_data_api_v1_warehouse_documents__doc_id__meta_data__module__put"];
         post?: never;
@@ -11228,11 +11217,9 @@ export interface paths {
          * Post Document
          * @description Confirm and complete a draft in one transaction.
          *
-         *     The whole movement the draft describes is posted as planned. Where the
-         *     profile requires an approval the call parks the document in
-         *     PENDING_APPROVAL instead, and the approval that releases it completes it.
-         *     The body carries no quantities — only the lot and expiry a receipt's
-         *     execution screen asked for.
+         *     Posts the draft as planned; where the profile requires an approval, parks it
+         *     in PENDING_APPROVAL instead and the releasing approval completes it. The body
+         *     carries no quantities, only a receipt's lot and expiry.
          */
         post: operations["post_document_api_v1_warehouse_documents__doc_id__post_post"];
         delete?: never;
@@ -11254,10 +11241,9 @@ export interface paths {
          * Undo Document Endpoint
          * @description Reverse a just-posted receipt, issue or move in one transaction.
          *
-         *     Answers with the reversing correction: it is a document of the register
-         *     in its own right, and its number is what the original's history names.
-         *     Where an approval stands in front of the correction, the reversal waits at
-         *     PENDING_APPROVAL and posts when the approval is granted.
+         *     Answers with the reversing correction, its own document in the register,
+         *     which the original's history names by number. Behind an approval it waits at
+         *     PENDING_APPROVAL and posts when granted.
          */
         post: operations["undo_document_endpoint_api_v1_warehouse_documents__doc_id__undo_post"];
         delete?: never;
@@ -11397,10 +11383,9 @@ export interface paths {
         };
         /**
          * Download Session Pick List
-         * @description The paper pick list of a session — over all its dispatches, in the screen's order.
+         * @description The paper pick list of a session, all its dispatches, in the screen's order.
          *
-         *     Printing belongs to nobody in particular: the sheet is a read of the
-         *     session, so it is not held to the session's owner.
+         *     Any reader may print it: it is not held to the session's owner.
          */
         get: operations["download_session_pick_list_api_v1_warehouse_documents__document_id__picking__session_id__pick_list_get"];
         put?: never;
@@ -11838,10 +11823,7 @@ export interface paths {
         put?: never;
         /**
          * Parse Pasted Lines
-         * @description Parse pasted clipboard text and return a preview.
-         *
-         *     Shares the response schema with :path:`/import/analyze` so the frontend
-         *     can reuse the same preview UI for both file uploads and pasted text.
+         * @description Preview pasted clipboard text, in the shape ``/import/analyze`` returns.
          */
         post: operations["parse_pasted_lines_api_v1_warehouse_import_parse_paste_post"];
         delete?: never;
@@ -11863,10 +11845,10 @@ export interface paths {
          * Settle With Partner
          * @description Post what sold at a partner's place as one dispatch to that partner.
          *
-         *     Each line gives what sold or what is left on the shelf; what is left is
-         *     taken off what the records say is there. What sold leaves the place at
-         *     the price given, posted in one press; the rest stays. ``Idempotency-Key``
-         *     names the press, as on ``POST /documents/post``.
+         *     Each line gives what sold, or what is left there, in which case the rest of
+         *     the recorded stock counts as sold. Only what sold leaves, at the price given,
+         *     posted in one press. ``Idempotency-Key`` names the press, as on
+         *     ``POST /documents/post``.
          */
         post: operations["settle_with_partner_api_v1_warehouse_partner_settlements_post"];
         delete?: never;
@@ -11979,8 +11961,8 @@ export interface paths {
          * Picking Coverage
          * @description The dispatches of a selection whose lines stock cannot cover.
          *
-         *     Asked before a session starts, so the person learns at the start — not at
-         *     the shelf — which documents will come back short and by how much.
+         *     Asked before a session starts, so the person learns then which documents will
+         *     come back short and by how much.
          */
         post: operations["picking_coverage_api_v1_warehouse_picking_coverage_post"];
         delete?: never;
@@ -12002,8 +11984,8 @@ export interface paths {
          * Start Picking Documents
          * @description One picking session over several confirmed dispatches.
          *
-         *     The session is reached afterwards through any of its documents, under
-         *     the same per-document routes a single-document session uses.
+         *     The session is then reached through any of its documents, on the same
+         *     per-document routes as a single one.
          */
         post: operations["start_picking_documents_api_v1_warehouse_picking_start_post"];
         delete?: never;
@@ -12143,13 +12125,11 @@ export interface paths {
         };
         /**
          * List Pick Order Strategies
-         * @description Every pick order the registry holds, for the warehouse settings' chooser.
+         * @description Every registered pick order, for the warehouse settings' chooser.
          *
-         *     The default is among them — registered the same way as a module's own —
-         *     and each is offered under the label its owning module's catalogue gives
-         *     it (``label_key``). A module switched off for the organization still
-         *     lists; its strategy walks the default until the module is back, which is
-         *     what a saved choice needs it to do.
+         *     The default is among them; each carries its module's ``label_key``. A module
+         *     switched off for the organization is still listed, so a saved choice
+         *     survives; its strategy walks the default until the module is back.
          */
         get: operations["list_pick_order_strategies_api_v1_warehouse_profile_pick_order_strategies_get"];
         put?: never;
@@ -12258,13 +12238,9 @@ export interface paths {
         };
         /**
          * List Putaway Location Settings
-         * @description Every shelf whose product mix was chosen, in one answer.
+         * @description Every shelf whose product mix was chosen.
          *
-         *     A shelf nobody restricted has no row — mixed is the default — so this
-         *     lists the restrictions that exist rather than a row per location, and a
-         *     reader can tell a chosen "different products" from a shelf that was
-         *     never touched. The settings screen reads all of them for the warehouse
-         *     it shows instead of asking once per row.
+         *     A shelf with no row is mixed (the default), so only chosen ones are listed.
          */
         get: operations["list_putaway_location_settings_api_v1_warehouse_putaway_capacity_settings_get"];
         put?: never;
@@ -12413,15 +12389,12 @@ export interface paths {
         };
         /**
          * Get Putaway Occupancy
-         * @description Occupancy of every shelf under one location, plus the two
-         *     sentences the company overview quotes: which shelf is nearly full, and
-         *     how many open receipt lines have nowhere to go.
+         * @description Occupancy of every shelf under one location, plus the nearly full shelf
+         *     and the number of open receipt lines with nowhere to go.
          *
-         *     A shelf's fill is the sum of its products' shares (``shelf_fill``), the
-         *     same sum the putaway planner decides by. A location with no limit at
-         *     all carries no percentage — an unlimited shelf's fill is not zero, it is
-         *     undefined, and inventing one from a count of records would be a lie
-         *     with a colour on it.
+         *     A shelf's fill is the sum of its products' shares, as the putaway planner
+         *     counts it. A shelf with no limit carries no percentage: its fill is
+         *     undefined, not zero.
          */
         get: operations["get_putaway_occupancy_api_v1_warehouse_putaway_occupancy__location_id__get"];
         put?: never;
@@ -12445,12 +12418,8 @@ export interface paths {
          * Preview Receipt Putaway
          * @description Where a receipt's lines will land, before the receipt exists.
          *
-         *     The one-screen form asks this as the reader fills it in, so the shelf
-         *     and the reason are visible — and can be corrected — before anything is
-         *     posted. The answer comes from ``ReceiptLocationPlanner``, the same
-         *     decision the executor runs, so the preview cannot drift from the
-         *     booking. Nothing is stored: the plan is computed from the rules as they
-         *     stand now, exactly as the document read does.
+         *     Computed by the same planner that books the receipt, from the rules as they
+         *     stand now. Nothing is stored.
          */
         post: operations["preview_receipt_putaway_api_v1_warehouse_putaway_preview_post"];
         delete?: never;
@@ -12489,10 +12458,10 @@ export interface paths {
         get?: never;
         /**
          * Put Warehouse Receiving
-         * @description Receive in one step, or into the receiving area with putaway later;
-         *     keep fixed places per product, or store wherever there is room.
+         * @description Receive in one step, or into the receiving area with putaway later; keep
+         *     fixed places per product, or store wherever there is room.
          *
-         *     Two steps make the warehouse's receiving area at once, inside it.
+         *     Choosing two steps makes the warehouse's receiving area at once, inside it.
          */
         put: operations["put_warehouse_receiving_api_v1_warehouse_putaway_receiving_modes__warehouse_id__put"];
         post?: never;
@@ -13022,9 +12991,8 @@ export interface paths {
          * @description Who a task can be given to, by the grant each kind of task needs.
          *
          *     A document, a putaway or a hand-typed task is ``warehouse:write`` work; a
-         *     count, a production run and a replenishment open another module's screen
-         *     and need that module's write. The picker in the screen offers, row by
-         *     row, the people who hold everything that row's action needs.
+         *     count, a production run and a replenishment need the write of the module
+         *     whose screen they open. A row offers the people holding all it needs.
          */
         get: operations["list_work_item_assignees_api_v1_warehouse_work_items_assignees_get"];
         put?: never;
@@ -13150,9 +13118,8 @@ export interface paths {
          * Assign Work Item
          * @description Give a task to a person, or send it back to nobody with ``null``.
          *
-         *     ``only_if_unassigned`` claims a task that is still nobody's and answers
-         *     409 when somebody else took it first, so a person tapping a stale row
-         *     does not take it from its holder.
+         *     ``only_if_unassigned`` claims a task still nobody's and answers 409 when
+         *     somebody else took it first.
          */
         put: operations["assign_work_item_api_v1_warehouse_work_items__source_kind___source_id__assignee_put"];
         post?: never;
@@ -14049,13 +14016,10 @@ export interface components {
         };
         /**
          * ApprovalDecisionSnapshot
-         * @description One stage's verdict, as the timeline draws it.
+         * @description One approval stage's verdict, for the timeline.
          *
-         *     ``decided_at`` is the fact the approval rung shows, and
-         *     ``decided_by``/``decided_by_name`` name the approver of that stage.
-         *     The document's own ``confirmed_at``/``confirmed_by`` are the
-         *     confirmation's — the approval is a moment of its own and does not
-         *     overwrite it.
+         *     The document's ``confirmed_at``/``confirmed_by`` belong to its confirmation;
+         *     the approval does not overwrite them.
          */
         ApprovalDecisionSnapshot: {
             /** Status */
@@ -17355,10 +17319,10 @@ export interface components {
         };
         /**
          * CostVariancesList
-         * @description A page of the costs that reached no product, with the sums of all.
+         * @description A page of costs that reached no product.
          *
-         *     ``totals`` is per currency and covers the whole period, not the page: a
-         *     variance is never converted, so two currencies are two sums.
+         *     ``totals`` covers the whole period, not the page, one sum per currency:
+         *     variances are never converted.
          */
         CostVariancesList: {
             /** Items */
@@ -18017,8 +17981,8 @@ export interface components {
         DocumentLineStatus: "PENDING" | "DONE" | "PARTIAL" | "EXCEPTION";
         /**
          * DocumentLineTargetUpdate
-         * @description One receipt line's own destination. ``None`` clears the line's say —
-         *     the line goes back to following the rule and the document.
+         * @description One receipt line's own destination. ``None`` clears it, so the line follows
+         *     the rule and the document again.
          */
         DocumentLineTargetUpdate: {
             /** Target Location Id */
@@ -18028,10 +17992,8 @@ export interface components {
          * DocumentLineTracking
          * @description The lot and expiry read off a pack for one receipt line.
          *
-         *     A one-step posting books every line as planned, so it has no per-line
-         *     quantities to answer with — only the tracking the execution screen's
-         *     lot-and-expiry question collected. The values land on the line exactly
-         *     as a receiving scan's do.
+         *     A one-step posting books every line as planned, so it carries only this
+         *     tracking, landing on the line as a receiving scan's does.
          */
         DocumentLineTracking: {
             /**
@@ -18061,11 +18023,7 @@ export interface components {
         };
         /**
          * DocumentListResponse
-         * @description Paginated document list — the canonical envelope.
-         *
-         *     Both endpoints already accepted ``limit``/``offset`` query params, so
-         *     ``limit``, ``offset`` and ``has_more`` report real values rather than
-         *     invented ones.
+         * @description Paginated document list.
          */
         DocumentListResponse: {
             /** Items */
@@ -18088,13 +18046,9 @@ export interface components {
          * DocumentListRowSchema
          * @description A document as the documents list shows it, without its lines.
          *
-         *     The list prints a sentence, a count and a progress bar per document; the
-         *     lines themselves are the document's own screen. Carried whole, they made
-         *     a page of fifty documents a megabyte. What the row needs from them is
-         *     summed here: ``line_count``, ``unit_progress`` and the first two lines
-         *     (``first_lines``), which name the product of a one-line document.
-         *     ``module_lines`` are the lines a module's column can read — those that
-         *     carry fields of a module — and no others.
+         *     ``line_count``, ``unit_progress`` and the first two lines (``first_lines``)
+         *     summarise them; ``module_lines`` holds only the lines carrying a module's
+         *     fields.
          */
         DocumentListRowSchema: {
             /**
@@ -18789,10 +18743,9 @@ export interface components {
          * DocumentUnitProgressSchema
          * @description What a document's lines in one unit planned and did, summed.
          *
-         *     Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything. A sum is only
-         *     one product's own measure when the unit holds one product; ``product_count``
-         *     says whether the figure adds several together and the reader has to show
-         *     finished positions instead.
+         *     Kept per unit: 20 pcs and 12.5 kg do not add up. When ``product_count`` is
+         *     above one the sum mixes products, and finished positions should be shown
+         *     instead.
          */
         DocumentUnitProgressSchema: {
             /** Unit */
@@ -18837,12 +18790,10 @@ export interface components {
          * DocumentsTodoDecisions
          * @description What waits on a person's answer rather than on the floor's work.
          *
-         *     Three kinds, each opening the screen where its decision is taken: a
-         *     backorder draft is confirmed or cancelled on its document, a document
-         *     waiting for approval is approved or rejected there, and goods in
-         *     quarantine are released or written off — a batch on its own screen, a
-         *     receipt's held quantity with the transfer or scrap off the quarantine
-         *     shelf. Reading this block decides nothing.
+         *     A backorder draft is confirmed or cancelled on its document, a pending
+         *     approval is decided there, and quarantined goods are released or written off
+         *     (a batch on its own screen, a receipt's held quantity by transfer or scrap
+         *     off the quarantine shelf). Reading this decides nothing.
          */
         DocumentsTodoDecisions: {
             backorders: components["schemas"]["DocumentsTodoSection"];
@@ -18851,8 +18802,8 @@ export interface components {
         };
         /**
          * DocumentsTodoResponse
-         * @description To do's tasks, the two document lists they are partly built from, and
-         *     the decisions waiting on a person.
+         * @description To do's tasks, the two document lists they are partly built from, and the
+         *     decisions waiting on a person.
          */
         DocumentsTodoResponse: {
             inbound: components["schemas"]["DocumentsTodoSection"];
@@ -18864,14 +18815,9 @@ export interface components {
          * DocumentsTodoSection
          * @description One side of the floor's queue: its rows and the server's own count.
          *
-         *     The count describes every matching document, not the rows that fit in the
-         *     page — the two must agree when the queue is longer than one screen.
-         *
-         *     Not a pagination envelope on purpose (``docs/subsystems/PAGINATION.md``,
-         *     *Sections of a dashboard*): a section is one capped slice of a screen
-         *     that holds several of them, answered by one request. It has no page to
-         *     ask for, so ``limit``/``offset``/``has_more`` would promise a walk that
-         *     does not exist; the screen reads more than the cap from the document list.
+         *     ``total`` counts every matching document, not only the rows returned. It is a
+         *     capped slice of a dashboard with no pagination
+         *     (``docs/subsystems/PAGINATION.md``); the document list reads past the cap.
          */
         DocumentsTodoSection: {
             /** Items */
@@ -19326,11 +19272,8 @@ export interface components {
          * ExtraCostAllocation
          * @description How one invoice is spread over the goods it arrived with.
          *
-         *     ``VALUE`` is the default because a shipment is usually charged in
-         *     proportion to what it is worth; ``WEIGHT`` is what a haulier actually
-         *     bills for; ``QUANTITY`` is the fallback that works when nobody typed a
-         *     price — such a line has an unknown cost basis, and a share of a total of
-         *     zero is a division by zero, not a cost.
+         *     ``VALUE`` is the default, ``WEIGHT`` is what a haulier bills by, and
+         *     ``QUANTITY`` works even when nobody typed a price.
          * @enum {string}
          */
         ExtraCostAllocation: "value" | "quantity" | "weight";
@@ -19347,10 +19290,7 @@ export interface components {
         };
         /**
          * ExtraCostKind
-         * @description What the extra invoice was for.
-         *
-         *     Countable, unlike a note. The four cover what a small importer actually
-         *     receives; anything else is OTHER with a note beside it.
+         * @description What the extra invoice was for; anything else is OTHER, with a note.
          * @enum {string}
          */
         ExtraCostKind: "freight" | "duty" | "insurance" | "other";
@@ -19705,9 +19645,8 @@ export interface components {
          * @description What a put-away says about the shelf the goods were put on.
          *
          *     ``set``: the product has no home shelf and this one is offered. ``change``:
-         *     it has another and this one is offered in its place. ``refused``: this
-         *     shelf cannot be a home, and ``reason`` (``receiving``, ``quarantine`` or
-         *     ``not_stock``) says why.
+         *     it has another, and this one is offered instead. ``refused``: this shelf
+         *     cannot be a home; ``reason`` says why.
          */
         HomeShelfOffer: {
             /**
@@ -19927,12 +19866,7 @@ export interface components {
         };
         /**
          * ImportPreviewRow
-         * @description A single row from the import preview.
-         *
-         *     Columns are dynamic (driven by the source file's headers), so the row is
-         *     represented as a flat dict mapping column name → primitive value. The model
-         *     serialises back to the underlying dict, preserving the wire format the
-         *     frontend already expects.
+         * @description A preview row: column name (from the file's header) to value.
          */
         ImportPreviewRow: {
             [key: string]: string | number | null;
@@ -23824,9 +23758,7 @@ export interface components {
          * OpeningStockImportResponse
          * @description What an opening-stock sheet became: one draft receipt, or nothing.
          *
-         *     ``document_id`` is None when no row could be read — no draft is left
-         *     behind for the reader to find empty. The counts and the refused rows
-         *     take the shape every spreadsheet import reports.
+         *     ``document_id`` is None when no row could be read: no empty draft is left.
          */
         OpeningStockImportResponse: {
             /** Document Id */
@@ -27403,10 +27335,9 @@ export interface components {
          * PickOrderStrategySchema
          * @description One registered pick order, for the warehouse settings' chooser.
          *
-         *     ``label_key`` is where the owning module's catalogue holds the words for
-         *     it — the full form (``<module>:pickOrderStrategies.<name>``) the screen
-         *     reads and falls back to the bare name on. ``is_default`` marks the walk
-         *     used when nothing is chosen.
+         *     ``label_key`` (``<module>:pickOrderStrategies.<name>``) translates it, with
+         *     the bare name as fallback. ``is_default`` marks the order walked when none
+         *     is chosen.
          */
         PickOrderStrategySchema: {
             /** Name */
@@ -27674,10 +27605,10 @@ export interface components {
         };
         /**
          * PriceHintResponse
-         * @description suggested unit price for a product on a document.
+         * @description Suggested unit price for a product on a document.
          *
-         *     ``source`` is ``pricelist`` (partner offer), ``last_purchase``
-         *     (most recent priced receipt) or ``None`` when no price is known.
+         *     ``source`` is ``pricelist`` (partner offer), ``last_purchase`` (latest priced
+         *     receipt) or ``None`` when no price is known.
          */
         PriceHintResponse: {
             /** Unit Price */
@@ -28160,13 +28091,11 @@ export interface components {
         };
         /**
          * ProductSearchResult
-         * @description Result from product search endpoint.
+         * @description A product search result.
          *
-         *     Two searches share this shape. Without ``location_id`` the endpoint ranks
-         *     product templates, and ``item_id`` is absent. With one it ranks the stock
-         *     standing in that location, and every result names the item a dispatch line
-         *     has to reference — ``product_template_id`` is then whatever the item is
-         *     catalogued as, which may be nothing at all.
+         *     Without ``location_id`` the search ranks product templates and ``item_id`` is
+         *     absent. With one it ranks the stock there: ``item_id`` is the record a
+         *     dispatch line has to reference, and ``product_template_id`` may be empty.
          */
         ProductSearchResult: {
             /** Product Template Id */
@@ -29677,7 +29606,7 @@ export interface components {
         };
         /**
          * PutawayCapacityUpdate
-         * @description Only the number moves; shelf and product are the entry's identity.
+         * @description Only the number changes; shelf and product identify the entry.
          */
         PutawayCapacityUpdate: {
             /** Max Quantity */
@@ -29685,12 +29614,10 @@ export interface components {
         };
         /**
          * PutawayDo
-         * @description The shelf the goods were carried to — the suggestion, or another.
+         * @description The shelf the goods were carried to, suggested or not.
          *
-         *     ``scanned_code`` is the label the worker read at that shelf. The profile
-         *     may ask for it before the goods go on: the server resolves it then, so a
-         *     scan is something the shelf answered rather than something the screen
-         *     claims.
+         *     ``scanned_code`` is the shelf label read. When the profile asks for it, the
+         *     server resolves it, so a screen cannot merely claim a scan.
          */
         PutawayDo: {
             /**
@@ -29703,10 +29630,8 @@ export interface components {
         };
         /**
          * PutawayDone
-         * @description The posted move, and what the put-away has to say about the shelf.
-         *
-         *     ``home_shelf`` is the offer to make the shelf the product's home (or why
-         *     it cannot be one); it is empty when nothing is to be asked.
+         * @description The posted move. ``home_shelf`` offers to make the shelf the product's
+         *     home, or says why it cannot be; empty when there is nothing to ask.
          */
         PutawayDone: {
             /**
@@ -29892,21 +29817,17 @@ export interface components {
          * PutawayOccupancyCell
          * @description One shelf in the occupancy grid.
          *
-         *     ``fill`` is the shelf's fill in percent: the sum of every limited
-         *     product's share, the same sum the putaway planner decides by.
-         *     ``status`` reads it as ``empty`` / ``no_limit`` / ``ok`` /
-         *     ``nearly_full`` (from 85%) / ``over``; ``unmeasured`` says a product
-         *     stands here without a limit, so part of the shelf is not counted.
-         *     ``capacity_used`` / ``capacity_max`` are the pair of the product taking
-         *     the largest share, and ``capacity_product_name`` says whose. All of
-         *     them are null on a shelf nobody limited — such a cell shows
-         *     ``items_count`` instead of a percentage.
+         *     ``fill`` is the sum in percent of every limited product's share, as the
+         *     putaway planner decides. ``status`` is ``empty`` / ``no_limit`` / ``ok`` /
+         *     ``nearly_full`` (from 85%) / ``over``; ``unmeasured`` means a product without
+         *     a limit stands here uncounted. ``capacity_used`` / ``capacity_max`` belong
+         *     to the product with the largest share, named by ``capacity_product_name``.
+         *     ``fill`` and the capacity fields are null on an unlimited shelf, which shows
+         *     ``items_count`` instead.
          *
-         *     ``entries`` lists every product on the shelf in the read of one
-         *     location. The overview of the whole floor lists the limited products
-         *     only — the segments of the bar — and the one product of a shelf that
-         *     holds one; ``products`` counts them all, and the reader asks the
-         *     location's own read for the rest.
+         *     ``entries`` lists every product in one location's read. The whole-floor
+         *     overview lists only limited products, and the product of a single-product
+         *     shelf; ``products`` counts them all.
          */
         PutawayOccupancyCell: {
             /**
@@ -29944,11 +29865,9 @@ export interface components {
          * PutawayOccupancyEntry
          * @description One product on a shelf: what stands there against its limit.
          *
-         *     Quantities speak the product's stock unit — the same unit the limit
-         *     was declared in, so the two compare without a conversion. ``share`` is
-         *     the product's part of the shelf in percent; the shelf's fill is the sum
-         *     of them. A product without a limit here has neither a limit nor a
-         *     share: it is unmeasured, not zero.
+         *     Quantities are in the product's stock unit, like the limit. ``share`` is its
+         *     part of the shelf in percent. Without a limit here there is no share:
+         *     unmeasured, not zero.
          */
         PutawayOccupancyEntry: {
             /**
@@ -29969,12 +29888,11 @@ export interface components {
         };
         /**
          * PutawayOccupancyNode
-         * @description One location of the occupancy tree, in walk order.
+         * @description One location of the occupancy tree.
          *
-         *     The list is depth first and each parent stands before its children, so a
-         *     reader folds a branch by skipping the rows deeper than it. ``cell`` is set
-         *     on a shelf (a location with nothing under it, or one that holds stock or
-         *     a limit itself); ``summary`` on a location that has others under it.
+         *     Listed depth first, parents before children. ``cell`` is set on a shelf (no
+         *     children, or holding stock or a limit itself), ``summary`` on a location with
+         *     others under it.
          */
         PutawayOccupancyNode: {
             /**
@@ -30011,9 +29929,8 @@ export interface components {
          * PutawayOccupancyOverview
          * @description Every warehouse and shelf of the organization in one answer.
          *
-         *     The cells carry their fill, not their contents: a floor of two thousand
-         *     shelves holds hundreds of thousands of product groups, and sending them
-         *     all made the answer tens of megabytes and tens of seconds.
+         *     Cells carry fill, not contents: all product groups of a large floor would
+         *     make the answer tens of megabytes.
          */
         PutawayOccupancyOverview: {
             /** Nodes */
@@ -30024,10 +29941,8 @@ export interface components {
          * PutawayOccupancySignal
          * @description A sentence the company overview quotes.
          *
-         *     Two shapes behind one code field: a shelf that is nearly full names the
-         *     shelf and its fill; the count of receipt lines with nowhere to go names
-         *     only a count. The unused half stays null rather than becoming a second
-         *     endpoint.
+         *     A nearly full shelf names the shelf and fill; receipt lines with nowhere to
+         *     go carry only a count. The unused fields stay null.
          */
         PutawayOccupancySignal: {
             /** Code */
@@ -30045,11 +29960,9 @@ export interface components {
          * PutawayOccupancySummary
          * @description What a location holds, counted over the shelves under it.
          *
-         *     ``average_fill`` is taken over the shelves with a limit only — a shelf
-         *     nobody limited has no fill, and counting it as zero would make a
-         *     warehouse of unlimited shelves look empty. A shelf past its limit counts
-         *     as 100% there, so one overflow does not hide ten shelves with room.
-         *     ``full`` includes the shelves over their limit.
+         *     ``average_fill`` covers limited shelves only (unlimited ones have no fill),
+         *     each capped at 100% so one overflow does not hide shelves with room.
+         *     ``full`` includes shelves over their limit.
          */
         PutawayOccupancySummary: {
             /** Shelves */
@@ -30069,9 +29982,8 @@ export interface components {
          * PutawayPreviewLineIn
          * @description One line of a receipt the receive screen has not saved yet.
          *
-         *     The fields mirror what the executor reads off a document line: the
-         *     record (or catalogue product), the quantity in the unit it was stated
-         *     in, and the shelf the worker named over the plan.
+         *     Fields mirror a document line: record or catalogue product, quantity in its
+         *     stated unit, and the shelf named over the plan.
          */
         PutawayPreviewLineIn: {
             /** Item Id */
@@ -30091,9 +30003,8 @@ export interface components {
          * PutawayPreviewLineOut
          * @description Where one unsaved line will land, and who decided.
          *
-         *     Named exactly as ``DocumentLine``'s plan fields so the same sentence
-         *     component and the same reading rule serve the saved document and the
-         *     form being filled in.
+         *     Field names match ``DocumentLine``'s plan fields so one component serves the
+         *     saved document and the form.
          */
         PutawayPreviewLineOut: {
             /** Planned Location Id */
@@ -30128,8 +30039,8 @@ export interface components {
          * PutawayPreviewRequest
          * @description Where a delivery is going, and the lines it brings.
          *
-         *     ``target_location_id`` is the document's destination — the shelf a rule
-         *     loses to and the one an unruled line lands on.
+         *     ``target_location_id`` is the document's destination: rules override it, and
+         *     unruled lines land on it.
          */
         PutawayPreviewRequest: {
             /**
@@ -30144,10 +30055,8 @@ export interface components {
          * PutawayRuleCreate
          * @description At least one match key and one target shelf must be set.
          *
-         *     ``location_ids`` is the rule's ordered list — the resolver walks it in
-         *     order, first fit wins. ``target_location_id`` still works and reads as
-         *     a list of one, so existing callers keep speaking the old shape; it is
-         *     the deprecated spelling.
+         *     ``location_ids`` is the rule's ordered list, walked in order, first fit wins.
+         *     ``target_location_id`` is the deprecated spelling of a list of one.
          */
         PutawayRuleCreate: {
             /** Product Template Id */
@@ -30257,11 +30166,8 @@ export interface components {
          * QuarantineHoldSchema
          * @description Goods waiting for somebody to release them or write them off.
          *
-         *     A named batch names itself. Goods held without one are named by the
-         *     receipt that placed them on the quarantine shelf and by the product the
-         *     decision is about, so the reader recognizes the row and reaches the
-         *     receipt or the shelf that holds it. The quantity is what is still held,
-         *     not what the receipt once set aside.
+         *     A batch names itself; goods held without one are named by the receipt that
+         *     quarantined them and the product. ``quantity`` is what is still held.
          */
         QuarantineHoldSchema: {
             /** Lot Id */
@@ -31494,12 +31400,9 @@ export interface components {
          * RegisterDirectionTotal
          * @description One side of the window's money: what came in, what went out, or other.
          *
-         *     A register over every type adds receipts and issues into one figure, and
-         *     that figure says nothing about either. The summary and each group keep
-         *     the flat totals (they still equal the rows under them) and break the same
-         *     money down by the direction the goods moved. Write-offs left stock, so
-         *     they count with the issues; a transfer, a correction and an adjustment
-         *     are neither side and stay ``other``.
+         *     Receipts and issues do not add up to one meaningful figure. Write-offs count
+         *     with the issues; transfers, corrections and adjustments are ``other``. The
+         *     flat totals still equal the rows under them.
          */
         RegisterDirectionTotal: {
             /**
@@ -31571,10 +31474,10 @@ export interface components {
         };
         /**
          * RegisterGroup
-         * @description One group in the register summary (grouped by type/partner/location/month).
+         * @description One group of the register summary (by type, partner, location or month).
          *
-         *     Carries the sums for the whole window, no rows — the documents come from
-         *     ``GET /warehouse/register/rows`` one page at a time.
+         *     Sums for the whole window, no rows: those come from
+         *     ``GET /warehouse/register/rows``, a page at a time.
          */
         RegisterGroup: {
             /** Key */
@@ -37088,9 +36991,8 @@ export interface components {
          * WorkItemAssign
          * @description Who a task is for; ``null`` leaves it with nobody.
          *
-         *     ``only_if_unassigned`` makes the write a claim: the task is given to
-         *     ``assignee_id`` only while nobody holds it, and a task somebody else has
-         *     taken in the meantime is refused rather than taken from them.
+         *     With ``only_if_unassigned`` the write is a claim: a task somebody else has
+         *     taken is refused, not taken from them.
          */
         WorkItemAssign: {
             /** Assignee Id */
@@ -37100,13 +37002,13 @@ export interface components {
         };
         /**
          * WorkItemAssignees
-         * @description The members a task can be given to: those who hold what doing it needs.
+         * @description The members a task can be given to.
          *
-         *     ``user_ids`` is everyone who could do a task of some kind. The kinds differ
-         *     in what they need — a count is ``stock_takes:write``, a run ``maker:write``,
-         *     a replenishment both the warehouse's and the orders' — so
-         *     ``by_permission`` names the holders of each, and a picker offers the people
-         *     who hold everything its row needs.
+         *     ``user_ids`` is everyone who could do some kind of task. Kinds need different
+         *     permissions (a count ``stock_takes:write``, a run ``maker:write``, a
+         *     replenishment both the warehouse's and the orders'), so ``by_permission``
+         *     names the holders of each, and a picker offers those holding all its row
+         *     needs.
          */
         WorkItemAssignees: {
             /** User Ids */
@@ -37138,13 +37040,12 @@ export interface components {
         };
         /**
          * WorkItemMeasures
-         * @description What this week's work says about the floor, from the records alone.
+         * @description This week's work on the floor, from the records alone.
          *
-         *     ``dock_to_stock_seconds`` averages, over the receipts posted this week,
-         *     the time from the first scan of the delivery to its posting; a receipt
-         *     nobody scanned has no arrival and is left out of ``dock_to_stock_count``.
+         *     ``dock_to_stock_seconds`` averages first scan to posting over receipts posted
+         *     this week; unscanned ones are left out of ``dock_to_stock_count``.
          *     ``shipped_same_day`` of ``shipped_total`` dispatches posted this week left
-         *     on the day they were raised.
+         *     the day they were raised.
          */
         WorkItemMeasures: {
             /** Dock To Stock Seconds */
@@ -37167,13 +37068,12 @@ export interface components {
         };
         /**
          * WorkItemSchema
-         * @description A task, with the one next action and the record that action opens.
+         * @description A task, with its one next action and the record that action opens.
          *
-         *     ``state`` is read from what has happened to the source, never typed in:
-         *     nothing recorded is ``todo``, an open session or recorded quantities is
-         *     ``in_progress``, a source posted or recorded in the last day is ``done``
-         *     (listed only when asked for), and a cancelled one is not a task.
-         *     A custom task is ``done`` when it is ticked, which nothing else can say.
+         *     ``state`` is derived from the source: nothing recorded is ``todo``; an open
+         *     session or recorded quantities, ``in_progress``; posted or recorded in the
+         *     last day, ``done`` (listed only when asked for); a cancelled source is no
+         *     task. A custom task is ``done`` when ticked.
          */
         WorkItemSchema: {
             /** Key */

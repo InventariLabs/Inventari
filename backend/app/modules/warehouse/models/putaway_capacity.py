@@ -1,10 +1,7 @@
-"""Putaway capacity models — how much a shelf holds, per product.
+"""Putaway capacity models: how much of a product a shelf holds.
 
-Beside the PutawayRule whose decision they sharpen, in the documents
-module: the consumer is the receipt planner (resolver picks the first
-location the goods fit), and the company overview reads occupancy from
-the same rows. Core stays neutral; a home without this module never
-sets a capacity and never sees one.
+The receipt planner and the company overview's occupancy read these rows. They
+belong to the documents module, so core stays neutral.
 """
 
 from __future__ import annotations
@@ -30,9 +27,7 @@ from app.core.module_sdk import CoreModelBase
 class PutawayCapacity(CoreModelBase):
     """The most of one product one location holds, in the product's stock unit.
 
-    Unique per (organization, location, product): one shelf, one honest
-    number per product. A location with no rows has no limit — the
-    org-wide default that keeps every existing organization unchanged.
+    Unique per (organization, location, product). No row means no limit.
     """
 
     __tablename__ = 'putaway_capacity'
@@ -59,9 +54,7 @@ class PutawayCapacity(CoreModelBase):
         ForeignKey('product_templates.id', ondelete='CASCADE'),
         nullable=False,
     )
-    # In the product's stock unit — the unit every stock number for this
-    # product already speaks, so the capacity compares against the shelf's
-    # quants without a conversion.
+    # In the product's stock unit, so it compares against quants unconverted.
     max_quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -71,9 +64,8 @@ class PutawayCapacity(CoreModelBase):
 class PutawayLocationSetting(CoreModelBase):
     """Whether a location takes a single product only, or a mix.
 
-    Mixed is the default — absent row means mixed — so the flag only
-    exists where somebody chose to restrict a shelf. The resolver reads it
-    to refuse a product into a shelf that another product already owns.
+    No row means mixed. The resolver reads it to refuse a product into a shelf
+    another product already owns.
     """
 
     __tablename__ = 'putaway_location_settings'

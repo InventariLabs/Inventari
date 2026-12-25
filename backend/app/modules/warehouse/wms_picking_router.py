@@ -131,11 +131,8 @@ def _progress(lines: list[WmsPickLine]) -> dict[str, int]:
 def _document_progress(
     doc: Document, lines: list[WmsPickLine]
 ) -> WmsPickDocumentProgressOut:
-    """Where one document of the session stands — the session's rule, per document.
-
-    Resolved the way a session over that document alone would close: short
-    when a line came up short or was skipped (either leaves the dispatch
-    without all of its goods), all picked otherwise.
+    """Where one document of the session stands, as a session over it alone would
+    close: short when a line came up short or was skipped, else all picked.
     """
     if not lines or any(ln.status == 'pending' for ln in lines):
         status = 'picking'
@@ -186,15 +183,12 @@ async def _session_to_out(
         if destination
         else None
     )
-    # Each line's shelf, fetched once per distinct shelf: the card reads the
-    # label's code and the name under it, and the location may have been
-    # renamed since the session started.
+    # Fetched now, not at session start: a shelf may have been renamed since.
     shelves = {
         loc.id: loc for loc in await _shelves_async(db, session.organization_id, lines)
     }
-    # The code a worker scans for each: the shelf's own, or its pool label's.
-    # The card shows it and the shelf confirmation follows it, so a place with
-    # only a label is still asked for.
+    # The code a worker scans for each shelf, its own or its pool label's, so a
+    # place with only a label is still asked for.
     shelf_codes = {
         shelf_id: await core_api.locations.scannable_code_async(
             db, session.organization_id, shelf_id
@@ -261,9 +255,7 @@ async def start_picking(
         )
         return await _session_to_out(db, session)
     except SessionHeldByOtherUserError as exc:
-        # Same envelope as every other operation on a held session: the id
-        # the take-over and release doors take and the holder's name the
-        # dialog shows.
+        # The envelope of every operation on a held session.
         raise _session_held_conflict(exc) from exc
 
 
@@ -275,8 +267,8 @@ async def picking_coverage(
 ) -> WmsPickCoverageOut:
     """The dispatches of a selection whose lines stock cannot cover.
 
-    Asked before a session starts, so the person learns at the start — not at
-    the shelf — which documents will come back short and by how much.
+    Asked before a session starts, so the person learns then which documents will
+    come back short and by how much.
     """
     org_id = require_org(current_user)
     found = await uncovered_documents_async(db, org_id, data.document_ids)
@@ -308,8 +300,8 @@ async def start_picking_documents(
 ) -> WmsPickSessionOut:
     """One picking session over several confirmed dispatches.
 
-    The session is reached afterwards through any of its documents, under
-    the same per-document routes a single-document session uses.
+    The session is then reached through any of its documents, on the same
+    per-document routes as a single one.
     """
     org_id = require_org(current_user)
     try:
@@ -520,9 +512,8 @@ async def cancel_picking(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> None:
     org_id = require_org(current_user)
-    # The holder's own act: a screen that has lost this session — a
-    # stale tab after a handover — must not discard the scans somebody else
-    # is working. Letting go of another person's session is the release door.
+    # The holder's own act: a stale tab after a handover must not discard somebody
+    # else's scans. Releasing another's session is the release door.
     await _get_owned_session_for_document_async(
         db,
         session_id=session_id,
@@ -545,9 +536,8 @@ async def pause_picking(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> None:
     org_id = require_org(current_user)
-    # The holder closing the sheet: the scans stay and the document is free
-    # to be completed or continued by anyone. A stale tab after a handover
-    # must not pause the session somebody else is working in.
+    # The holder closing the sheet: scans stay, and anyone may complete or
+    # continue the document. A stale tab must not pause another's session.
     session = await _get_owned_session_for_document_async(
         db,
         session_id=session_id,
@@ -573,9 +563,8 @@ async def release_picking(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> None:
     org_id = require_org(current_user)
-    # The release path: anyone may put a session back — the button says it
-    # discards the holder's scans — but only through the document the
-    # session is actually under.
+    # Anyone may put a session back, discarding the holder's scans, but only
+    # through a document the session is under.
     await _get_session_for_document_async(
         db,
         session_id=session_id,
@@ -597,8 +586,8 @@ async def take_over_picking(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> WmsPickSessionOut:
     org_id = require_org(current_user)
-    # The handover path: the session moves to the caller with its scans, so
-    # unlike the operations it asks for the document and not for the holder.
+    # The session moves to the caller with its scans: check the document, not the
+    # holder.
     session = await _get_session_for_document_async(
         db,
         session_id=session_id,
@@ -674,10 +663,9 @@ async def download_session_pick_list(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Response:
-    """The paper pick list of a session — over all its dispatches, in the screen's order.
+    """The paper pick list of a session, all its dispatches, in the screen's order.
 
-    Printing belongs to nobody in particular: the sheet is a read of the
-    session, so it is not held to the session's owner.
+    Any reader may print it: it is not held to the session's owner.
     """
     org_id = require_org(current_user)
     session = await _get_session_for_document_async(

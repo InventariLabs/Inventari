@@ -1,16 +1,10 @@
-"""Opening stock — a spreadsheet becomes one draft receipt.
+"""Opening stock: a spreadsheet becomes one draft receipt.
 
-The moment a company leaves its spreadsheet is the moment it types its whole
-stock into the app, one receipt line at a time. This takes the sheet instead:
-every row becomes a line of one draft receipt flagged as opening stock, each
-row's product found by barcode, SKU or name or founded on the way, so that
-posting the draft carries every price into the cost layers and every lot in
-the sheet into the lot register. A row the importer cannot read is reported
-with its reason and holds nothing else up.
-
-The draft is a receipt like any other from here on — reviewed, confirmed and
-completed by the same hands — except that it names no supplier: nobody sold
-the company its own stock.
+Each row finds its product by barcode, SKU or name, or founds one
+(``create_stubs_for_unmatched``), so posting carries every price into the cost
+layers and every lot into the lot register. An unreadable row is reported with
+its reason and holds nothing up. The draft names no supplier: nobody sold the
+company its own stock.
 """
 
 from __future__ import annotations
@@ -109,16 +103,14 @@ async def import_opening_stock(
     }
 
     if report['imported'] == 0:
-        # Nothing to review: a draft with no lines would only be found empty.
-        # The caller's commit applies the delete — nothing of this import
-        # can survive it.
+        # A draft with no lines is nothing to review; the caller's commit applies
+        # the delete.
         await db.delete(doc)
         return report
 
     await db.refresh(doc, attribute_names=['lines'])
-    # The profile's tax rate goes on every line the way the form's path puts
-    # it there; without it the gross is None and the list shows a draft of
-    # fifty priced lines worth nothing.
+    # The profile's tax rate on every line, as the form path does: without it
+    # gross is None and the list shows the priced draft as worth nothing.
     await _apply_line_tax_rates(db, org_id, profile, doc.lines)
     recompute_document_values(doc)
     await core_api.audit_log.log_action_async(
@@ -130,7 +122,6 @@ async def import_opening_stock(
         target_id=doc.id,
         snapshot={'number': doc.number, 'type': doc.type, 'opening_stock': True},
     )
-    # One unit of work: the draft, its lines and the entry above land with
-    # the caller's commit, or none of them do.
+    # One unit of work: draft, lines and log entry land with the caller's commit.
     await db.flush()
     return {**report, 'document_id': str(doc.id), 'number': doc.number}

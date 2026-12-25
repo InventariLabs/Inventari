@@ -1,9 +1,7 @@
 """Packages under a dispatch, and what each one holds.
 
-Packing sits between "all picked" and completion: the picked goods go into
-boxes, each box gets a number within its document and, optionally, a weight,
-and the slip and the label printed for it carry the same code. Packing is
-optional — a document with no packages completes as it always did — and a
+Packing is optional and sits between "all picked" and completion. A package is
+numbered within its document, and its slip and label carry the same code. A
 completed document's packages are a record, not a workspace.
 """
 
@@ -80,8 +78,7 @@ class DocumentPackageLine(CoreModelBase):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    #: Not ``package_id``: that name belonged to the handling units the
-    #: stock model dropped, and this is a document's package, not one.
+    #: Not ``package_id``: a document's package, not a stock handling unit.
     document_package_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('document_packages.id', ondelete='CASCADE'),
         nullable=False,

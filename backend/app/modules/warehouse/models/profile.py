@@ -31,14 +31,10 @@ class TaxHandling(StrEnum):
     PER_LINE_RATE = 'PER_LINE_RATE'
 
 
-#: How a document number is shaped when nobody has said otherwise.
-#:
-#: One constant serves the column's default, the "Simple" preset and the
-#: numbering code. Three separate defaults would apply by call order: the
-#: first document of an organization is numbered before its profile exists,
-#: so it would get the numbering code's width and every later document the
-#: preset's (IN/2026/0001, then IN/2026/002). Two defaults for one question
-#: is a bug waiting for its next field; this is the one place the answer lives.
+#: How a document number is shaped when nobody has said otherwise. The column
+#: default, the "Simple" preset and the numbering code all read it: an
+#: organization's first document is numbered before its profile exists and must
+#: match the later ones.
 DEFAULT_NUMBERING_FORMAT = '{TYPE}/{YEAR}/{SEQ:03d}'
 DEFAULT_NUMBER_PADDING = 3
 
@@ -65,10 +61,8 @@ class DocumentProfile(CoreModelBase):
     default_tax_rate: Mapped[Decimal | None] = mapped_column(
         Numeric(5, 2), nullable=True
     )
-    # Tri-state: ``None`` is "the profile states no opinion" and the
-    # organization's country answers (``country_tax_rules``); True or False
-    # is an explicit entry and wins over the country. Presets write None —
-    # whether a partner needs a tax id is law, not a way of working.
+    # Tri-state: None states no opinion and the organization's country answers
+    # (``country_tax_rules``); True or False wins over it. Presets write None.
     require_partner_tax_id: Mapped[bool | None] = mapped_column(nullable=True)
     require_unit_price: Mapped[bool] = mapped_column(default=False)
     # When on, a picking or receiving session expects the shelf's label to be
@@ -84,18 +78,9 @@ class DocumentProfile(CoreModelBase):
     )
     type_labels: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     default_unit: Mapped[str] = mapped_column(String(20), nullable=False, default='pcs')
-    # ``None`` here is the column's unset state, not a third answer: every
-    # path that CREATES a profile writes the preset's list explicitly —
-    # ``create_default_profile`` spreads the Simple preset,
-    # ``apply_preset`` assigns each key before commit — so no created row
-    # holds NULL. One entrance can still put it there:
-    # ``PUT /warehouse/profile`` rewrites every field present in the
-    # payload, so an explicit JSON ``null`` lands in the column, and a
-    # reader must treat it the same as ``[]``. Deliberately no
-    # ORM ``default=list``: with every creation path naming the list, a column
-    # default would be one more dormant default-of-defaults, and dropping
-    # the nullability would buy a migration for a state no creation path
-    # produces.
+    # Every path that creates a profile writes the list, but ``PUT
+    # /warehouse/profile`` stores an explicit JSON null, which a reader must
+    # treat as ``[]``. No ORM default on purpose.
     visible_line_fields: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     print_template: Mapped[str] = mapped_column(
         String(50), nullable=False, default='auto'
@@ -117,14 +102,11 @@ class DocumentProfile(CoreModelBase):
     approval_required_for_types: Mapped[list[str] | None] = mapped_column(
         JSON, nullable=True
     )
-    # The pick-order strategy the warehouse is walked by — a name the
-    # registry holds (``pick_order_strategies``). ``None`` is "nothing
-    # chosen", which walks the default; so does a name whose module is
-    # switched off, so a choice survives its module's holidays.
+    # A name from ``pick_order_strategies``. None, or a name whose module is
+    # switched off, walks the default, so the choice outlives a switch-off.
     pick_order_strategy: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    # Carrier name → tracking link template with ``{tracking_number}``, read
-    # before the built-in ones (``shipment_service.tracking_url``). ``None``
-    # and ``{}`` both mean "the built-in templates only".
+    # Carrier name → link template with ``{tracking_number}``, read before the
+    # built-in ones. None and ``{}`` both mean built-in only.
     tracking_url_templates: Mapped[dict[str, str] | None] = mapped_column(
         JSON, nullable=True
     )
@@ -196,10 +178,9 @@ class TaxRate(CoreModelBase):
 class TaxRateAssignment(CoreModelBase):
     """One product or one category naming the rate its document lines take.
 
-    A row names exactly one of the two. The product's own row wins over its
-    category's; neither is the organization's default, which stays on the
-    profile and the country. Deleting the rate deletes the rows that named
-    it, and the goods fall back to that default.
+    A row names exactly one. The product's row wins over its category's; with
+    neither, the profile's and country's default applies, as it does once the
+    rate is deleted (its rows go with it).
     """
 
     __tablename__ = 'tax_rate_assignments'
@@ -208,8 +189,7 @@ class TaxRateAssignment(CoreModelBase):
             'num_nonnulls(product_template_id, category_id) = 1',
             name='ck_tax_rate_assignments_one_target',
         ),
-        # A NULL is distinct from every other NULL, so each pair is unique
-        # only among the rows that name that kind of target.
+        # NULLs are distinct, so each pair is unique only among rows of its kind.
         UniqueConstraint(
             'organization_id',
             'product_template_id',

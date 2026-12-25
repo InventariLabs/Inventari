@@ -65,12 +65,9 @@ from .wms_receiving_service import (
 router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
 
 
-#: Receiving reuses the picking machinery down to the table name, so a line
-#: taken in full is stored as ``picked``. Nothing in receiving has ever had
-#: that word: its screen, its summary and its label map are all written
-#: against ``received``. Translating here — the one place a stored line
-#: becomes a receiving line — is what stops a reloaded session from showing
-#: a received line as pending, with the buttons to receive it a second time.
+#: Stored lines use the picking words, so a line taken in full is ``picked``.
+#: Untranslated, a reloaded session would show it pending and offer to receive it
+#: again.
 _STORED_TO_RECEIVING_STATUS: dict[str, ReceiveLineStatus] = {
     'pending': 'pending',
     'picked': 'received',
@@ -79,11 +76,8 @@ _STORED_TO_RECEIVING_STATUS: dict[str, ReceiveLineStatus] = {
 }
 
 
-#: What a receiving line repeats from its document line: the plan, the
-#: shelf somebody named by hand, and how much of the count is held back.
-#: Listed once here, so a field added to the document line and forgotten
-#: here shows up as a missing name rather than as a screen quietly short of
-#: a sentence.
+#: What a receiving line repeats from its document line: the plan, the shelf
+#: named by hand and how much is held back.
 _PLAN_FIELDS = (
     'product_code',
     'held_quantity',
@@ -107,16 +101,10 @@ _PLAN_FIELDS = (
 async def _receipt_plans(
     db: AsyncSession, org_id: UUID, document_id: UUID
 ) -> dict[UUID, dict[str, Any]]:
-    """Planned shelf per document line, keyed by that line's id.
+    """Planned shelf per document line id, plus whether an order stands behind it.
 
-    With it rides what else the floor card reads off the document line:
-    whether an order stands behind it.
-
-    Goes through ``attach_receipt_plans`` — the one function the document
-    read and the executor both use — and copies what it left on the ORM
-    objects. A second decision function for the floor screen is precisely
-    what would let the preview and the booking drift apart, which is why the
-    planner was made shared to begin with.
+    Through ``attach_receipt_plans``, as the document read and the executor, so
+    the floor preview and the booking cannot drift apart.
     """
     doc = await get_document(db, org_id, document_id)
     if doc is None:
@@ -234,9 +222,7 @@ async def start_receiving(
         )
         return await _session_to_out(db, org_id, session)
     except SessionHeldByOtherUserError as exc:
-        # Same envelope as every other operation on a held session: the id
-        # the take-over and release doors take and the holder's name the
-        # dialog shows.
+        # The envelope of every operation on a held session.
         raise _session_held_conflict(exc) from exc
 
 
@@ -456,9 +442,8 @@ async def cancel_receiving(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> None:
     org_id = require_org(current_user)
-    # The holder's own act: a screen that has lost this session — a
-    # stale tab after a handover — must not discard the scans somebody else
-    # is working. Letting go of another person's session is the release door.
+    # The holder's own act: a stale tab after a handover must not discard somebody
+    # else's scans. Releasing another's session is the release door.
     await _get_owned_session_for_document_async(
         db,
         session_id=session_id,
@@ -481,9 +466,8 @@ async def pause_receiving(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> None:
     org_id = require_org(current_user)
-    # The holder closing the sheet: the scans stay and the document is free
-    # to be completed or continued by anyone. A stale tab after a handover
-    # must not pause the session somebody else is working in.
+    # The holder closing the sheet: scans stay, and anyone may complete or
+    # continue the document. A stale tab must not pause another's session.
     session = await _get_owned_session_for_document_async(
         db,
         session_id=session_id,
@@ -509,9 +493,8 @@ async def release_receiving(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> None:
     org_id = require_org(current_user)
-    # The release path: anyone may put a session back — the button says it
-    # discards the holder's scans — but only through the document the
-    # session is actually under.
+    # Anyone may put a session back, discarding the holder's scans, but only
+    # through the document the session is under.
     await _get_session_for_document_async(
         db,
         session_id=session_id,
@@ -533,8 +516,8 @@ async def take_over_receiving(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> WmsReceiveSessionOut:
     org_id = require_org(current_user)
-    # The handover path: the session moves to the caller with its scans, so
-    # unlike the operations it asks for the document and not for the holder.
+    # The session moves to the caller with its scans: check the document, not the
+    # holder.
     session = await _get_session_for_document_async(
         db,
         session_id=session_id,

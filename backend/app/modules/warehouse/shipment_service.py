@@ -1,17 +1,13 @@
-"""Shipping a dispatch: the hand-over its completion records, and where to track it.
+"""Shipping a dispatch: the hand-over its completion records, and its tracking.
 
-Shipping is a record, not a carrier integration. The carrier's system prints
-the label; Inventari keeps which carrier took the goods, under which tracking
-number, when and by whom — written by ``complete_document`` in the same
-transaction as the stock, so a dispatch whose stock did not post has no
-shipment either. "Ship" is the completion with two more fields, and the
-document keeps its statuses.
+A record, not a carrier integration: which carrier took the goods, under what
+tracking number, when and by whom, written by ``complete_document`` in the
+stock's transaction. The document keeps its statuses.
 
-A tracking link is resolved on read, not stored: the organization's own
-templates (``DocumentProfile.tracking_url_templates``) first, then the
-built-in ones below, matched on the carrier name as the operator typed it.
-DPD's built-in page also depends on the organization's country. A carrier
-neither names gets no link, and the number is shown as it is.
+A tracking link is resolved on read: the organization's templates
+(``DocumentProfile.tracking_url_templates``), then the built-in ones, matched on
+the carrier name as typed (DPD's also on the country). A carrier neither names
+gets no link.
 """
 
 from __future__ import annotations
@@ -34,9 +30,8 @@ from .events import DocumentEvent
 from .models import Document, DocumentPackage, DocumentProfile, DocumentShipment
 from .shipment_schemas import DocumentShipmentSchema, ShipmentCreate
 
-#: The carriers whose tracking page needs no setup. Keys are normalised
-#: names (``_carrier_key``); an organization's template for the same name
-#: wins.
+#: Carriers whose tracking page needs no setup, by normalised name
+#: (``_carrier_key``); an organization's template for the same name wins.
 BUILT_IN_TRACKING_URLS: dict[str, str] = {
     'inpost': 'https://inpost.pl/sledzenie-przesylek?number={tracking_number}',
     'dhl': 'https://www.dhl.com/global-en/home/tracking.html?tracking-id={tracking_number}',
@@ -48,9 +43,8 @@ BUILT_IN_TRACKING_URLS: dict[str, str] = {
     'hermes': 'https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation#{tracking_number}',
 }
 
-#: DPD runs a company per country and the 'dpd' address above is DPD Polska's,
-#: which an organization in Poland, or one that names no country, gets. The
-#: others get DPD Germany's, in German at home and in English elsewhere.
+#: The 'dpd' address above is DPD Polska's, for an organization in Poland or with
+#: no country. Others get DPD Germany's: German at home, English elsewhere.
 _DPD_GERMANY = 'https://my.dpd.de/redirect.aspx?action=1&parcelno={tracking_number}'
 _DPD_ABROAD = (
     'https://my.dpd.de/redirect.aspx?action=1&locale=en_EN&parcelno={tracking_number}'
@@ -63,10 +57,8 @@ _UNRESERVED = frozenset(string.ascii_letters + string.digits + '-._~')
 
 
 def _percent_encode(text: str) -> str:
-    """``urllib.parse.quote(text, safe='')``, which the module may not import.
-
-    The safety scan reads ``urllib`` as the network capability, and this
-    module does not reach the network: it only puts a number into a link.
+    """``urllib.parse.quote(text, safe='')``, which the module may not import: the
+    safety scan reads ``urllib`` as the network capability.
     """
     return ''.join(
         char if char in _UNRESERVED else ''.join(f'%{b:02X}' for b in char.encode())
@@ -154,8 +146,7 @@ async def attach_shipments_async(
 ) -> None:
     """Populate the transient ``shipment`` of each dispatch that has one.
 
-    The same few queries for any number of documents, and the organization's
-    link settings are read only when there is a shipment.
+    A fixed number of queries; link settings are read only if there is one.
     """
     doc_ids = [doc.id for doc in docs if dt.is_dispatch(doc.type)]
     if not doc_ids:

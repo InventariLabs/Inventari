@@ -27,11 +27,8 @@ from .schemas import (
     PickOrderStrategySchema,
 )
 
-# Both journaling endpoints here cut their key universe from the profile's
-# fields — `update_profile` from `data.model_fields_set`, the preset
-# endpoint from a preset dict whose keys are profile fields too — so the
-# snapshot-key exporter reads this pair the way it reads a dict literal
-# (`AGENTS.md §3`: the declaration sits beside the writer it speaks for).
+# Both journaling endpoints below take their keys from the profile's fields, so
+# the snapshot-key exporter reads this pair as it would a dict literal.
 AUDIT_PAYLOAD_SCHEMA = ('DocumentProfileUpdate', 'DocumentProfile')
 
 router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
@@ -106,13 +103,11 @@ async def update_profile(
 async def list_pick_order_strategies(
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> list[PickOrderStrategySchema]:
-    """Every pick order the registry holds, for the warehouse settings' chooser.
+    """Every registered pick order, for the warehouse settings' chooser.
 
-    The default is among them — registered the same way as a module's own —
-    and each is offered under the label its owning module's catalogue gives
-    it (``label_key``). A module switched off for the organization still
-    lists; its strategy walks the default until the module is back, which is
-    what a saved choice needs it to do.
+    The default is among them; each carries its module's ``label_key``. A module
+    switched off for the organization is still listed, so a saved choice
+    survives; its strategy walks the default until the module is back.
     """
     from .pick_order_strategies import (
         DEFAULT_PICK_ORDER_STRATEGY,
@@ -140,9 +135,8 @@ async def apply_profile_preset(
     org_id: UUID = Depends(require_org),
 ) -> DocumentProfileSchema:
     profile = await services.get_or_create_profile(db, org_id)
-    # An unknown preset is the service's 400 refusal; the keys lookup below
-    # must not turn that refusal into a 500, so it answers empty for a name
-    # nobody declares and journals nothing.
+    # An unknown preset is the service's 400; empty keys keep this lookup from
+    # turning it into a 500, and nothing is journalled.
     keys = set(services.PRESETS[preset]) if preset in services.PRESETS else set()
     before = {
         key: value for key, value in record_settings(profile).items() if key in keys

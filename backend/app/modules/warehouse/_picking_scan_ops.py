@@ -1,9 +1,7 @@
-"""Picking's scan matching — the two doors, then the shared rule.
+"""Picking's scan matching: finding the line by barcode.
 
-A picking scan arrives by barcode, and finding the line is what picking
-does differently from receiving. Everything after a match — the
-CONFIRMED gate, the over-quantity refusal, writing the quantity, closing
-the session — is ``_wms_scan_ops.execute_scan_async``, shared by both.
+Everything after a match is ``_wms_scan_ops.execute_scan_async``, shared with
+receiving.
 """
 
 from __future__ import annotations
@@ -40,10 +38,7 @@ async def scan_pick_async(
 ) -> ScanAnswer:
     """Pick *quantity* off the line the scan matches.
 
-    A scan reports one physical handling, so it moves the quantity the
-    picker declared -- not the whole line. Receiving has always worked
-    that way; picking closed the line on the first scan, which turned one
-    unit in the hand into four on the document.
+    A scan moves the quantity the picker declared, not the whole line.
     """
     session = await _get_active_session_async(db, session_id, org_id)
 
@@ -98,11 +93,10 @@ async def refuse_short_pick_unconfirmed_async(
     line_id: UUID,
     quantity: Decimal,
 ) -> ScanAnswer | None:
-    """The scan's shelf refusal for a quantity keyed in by hand.
+    """The scan's shelf refusal for a quantity keyed in by hand (short pick).
 
-    The short-pick button records a quantity without a scan, so it answers to
-    the same rule: goods taken (quantity above zero) need the shelf confirmed;
-    "nothing came of this line" stays free.
+    Goods taken (quantity above zero) need the shelf confirmed; "nothing came of
+    this line" stays free.
     """
     if quantity <= 0:
         return None
@@ -187,8 +181,8 @@ async def _pick_by_barcode_async(
                 ),
             )
         if skipped is not None:
-            # Nothing was picked of it, so "already picked: 0 of N" would be
-            # false; the line was put off, and Undo skip brings it back.
+            # Nothing was picked, so "already picked: 0 of N" would be false;
+            # Undo skip brings the line back.
             return scan_response(
                 PICKING,
                 'line_skipped',

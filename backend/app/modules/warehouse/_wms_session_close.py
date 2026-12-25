@@ -1,11 +1,8 @@
-"""Closing a WMS session — the one rule both directions answer to.
+"""Closing a WMS session, one rule for both directions.
 
-Picking and receiving run on the same two tables and differ only in the name
-of their short-terminal status. The frontend flips to its own "completed"
-summary as soon as the last line resolves and has never called the explicit
-complete endpoint, so an ``active`` session left behind blocks the document
-from ever completing or being cancelled. Receiving learned that the hard way;
-picking carried the same defect until this module gave both the same answer.
+The frontend shows "completed" once the last line resolves and never calls the
+complete endpoint, so resolving must close the session: an ``active`` one blocks
+the document from being completed or cancelled.
 """
 
 from __future__ import annotations
@@ -45,13 +42,13 @@ from .packing_service import assert_pick_not_packed_async
 
 RESOLVED_STATUSES = ('picked', 'short', 'skipped')
 
-#: Session ``meta_data`` keys of a transfer that confirms its destination by
-#: scan: the shelf the goods are taken to, and the mark that its label was read.
+#: Session ``meta_data`` keys of a transfer confirming its destination by scan:
+#: the target shelf, and the mark that its label was read.
 DESTINATION_KEY = 'destination_shelf_id'
 DESTINATION_SCANNED_KEY = 'destination_scanned'
 
-#: Session ``meta_data`` key of what the document held back before the session
-#: counted anything, per document line id.
+#: Session ``meta_data`` key: per document line, what it held back before the
+#: session counted anything.
 STATED_HELD_KEY = 'stated_held'
 
 
@@ -71,8 +68,7 @@ def stated_held(lines: Iterable[DocumentLine]) -> dict[str, dict[str, str | None
 def clear_line_answer(session: WmsPickSession, doc_line: DocumentLine) -> None:
     """Take the session's count and reason off a document line.
 
-    The held quantity the document stated before the session is not the
-    session's to drop, so it comes back with its reason.
+    The held quantity stated before the session comes back with its reason.
     """
     stated = (session.meta_data or {}).get(STATED_HELD_KEY, {}).get(str(doc_line.id))
     doc_line.done_quantity = Decimal('0')
@@ -97,8 +93,7 @@ def destination_awaited(
 ) -> UUID | None:
     """The shelf whose label still has to be scanned before the session ends.
 
-    Only once the lines are answered and something was actually taken: a
-    transfer in which nothing moved has no destination to confirm.
+    Only once lines are answered and something was taken.
     """
     destination = destination_to_scan(session)
     if destination is None:
@@ -118,11 +113,10 @@ async def lot_covers_async(
     lot_id: UUID,
     quantity: Decimal,
 ) -> bool:
-    """Whether *lot_id* alone can give *quantity* (in the line's unit) at the line's shelf.
+    """Whether *lot_id* alone can give *quantity* (line's unit) at the line's shelf.
 
-    What the document itself holds counts as available to it; what other
-    documents hold does not. What the document's other lines already take
-    from the batch is not available to this one.
+    The document's own holds are available to it, others' are not, nor what its
+    other lines already take from the batch.
     """
     stock_quantity = await core_api.uoms.to_stock_uom_async(
         db, doc.organization_id, template_id, quantity, doc_line.uom_id
@@ -204,10 +198,8 @@ async def _taken_by_other_lines_async(
 ) -> Decimal:
     """What the open sessions' other lines of the document take from *lot_id*.
 
-    A line still being picked from the batch takes what it expects (less
-    what it took from other batches), a resolved one what it picked from it:
-    two lines of one product cannot both be given a batch that has stock for
-    one of them.
+    A pending line takes what it expects (less other batches), a resolved one
+    what it picked, so two lines cannot both be given stock that serves one.
     """
     await db.flush()
     rows = (
@@ -247,13 +239,11 @@ async def _taken_by_other_lines_async(
 async def _lots_picked_async(
     db: AsyncSession, line: WmsPickLine
 ) -> list[tuple[UUID, str, Decimal]]:
-    """The batches the line ended up taking from, and how much from each.
+    """The batches the line took from, and how much from each.
 
-    The scans tallied what they took. The line's final total can differ --
-    counted rather than scanned, or lowered by a count that supersedes the
-    scans -- so the tallies are made to add up to it: a surplus belongs to the
-    batch the line stood on, a deficit comes off the last batches scanned. A
-    line that never named a batch has none, and the strategy serves it.
+    Scan tallies are made to add up to the line's final total (counts may differ):
+    a surplus goes to the line's batch, a deficit comes off the last scanned. A
+    line that never named a batch has none; the strategy serves it.
     """
     parts = [
         (t.lot_id, t.lot_name, t.quantity) for t in await lot_tallies_async(db, line.id)
@@ -284,10 +274,8 @@ async def _split_document_line_async(
 ) -> None:
     """Write the document line once per batch it was picked from.
 
-    The line keeps the first batch and what is still to pick; each other
-    batch becomes a line of its own, picked in full -- the shape of one order
-    line served by several batches. Their rows follow the line, so the
-    numbers of the document stay in order.
+    The line keeps the first batch and what is still to pick; each other batch
+    becomes a sibling line picked in full, keeping line numbers in order.
     """
     first_quantity = parts[0][2]
     others = parts[1:]
@@ -317,20 +305,13 @@ async def _split_document_line_async(
 async def pin_picked_lots_async(db: AsyncSession, lines: Sequence[WmsPickLine]) -> None:
     """Make the document name the batches the picker took.
 
-    Completing the document draws by the batch its line names and, where the
-    line names none, by the product's strategy over every active batch --
-    whatever was physically picked. A pick line that stood for a batch
-    (planned, or the one a scan named) hands it to the document line, so the
-    books lose the batch that left the shelf. A line picked from several
-    batches is split into one document line per batch, so the books name each
-    of them.
+    Completion draws by the line's batch, else by the product's strategy over all
+    active batches, whatever was picked. So a pick line's batch goes to the
+    document line, split into one line per batch when there are several.
 
-    A line the document itself pinned to a batch keeps it. A line that holds
-    a batch holds it to the end: planning names a batch only when it alone
-    covers the line and every scan checks that, so a batch that cannot cover
-    what was picked from it here went off since -- quarantined, or drawn by
-    another document. The closing is refused then, rather than left to the
-    strategy to book another batch than the one that left the shelf.
+    A line the document pinned to a batch (or serial) keeps it. A batch short of
+    what was picked (quarantined or drawn elsewhere since) refuses the closing
+    rather than letting another batch be booked.
     """
     for line in lines:
         if line.status not in ('picked', 'short') or line.picked_quantity <= 0:
@@ -339,11 +320,9 @@ async def pin_picked_lots_async(db: AsyncSession, lines: Sequence[WmsPickLine]) 
         if not parts:
             continue
         doc_line = await db.get(DocumentLine, line.document_line_id)
-        # the line's own document: a session over several dispatches holds
-        # lines of each.
+        # The line's own document: a session may hold several dispatches.
         doc = await db.get(Document, doc_line.document_id) if doc_line else None
-        # a line built by a scan names only its record, whose product is the
-        # one the plan resolved and the picker took.
+        # A scanned line names only its record; take that product.
         template_id = _line_template_id(doc_line) if doc_line else None
         if (
             doc is None
@@ -378,18 +357,12 @@ async def journal_session_async(
 ) -> None:
     """One journal entry per document of the session, saying what it now is.
 
-    Written when a session closes and when it is cancelled — the acts that
-    decide whether a document can be completed — and when one opens over
-    several dispatches, which is the only record that they were picked
-    together. The single scans in between
-    are not journaled: each one moves a line's tally, and the document's
-    completion records the tally that stood.
+    Written on close, cancel, and opening over several dispatches (the only
+    record they were picked together); single scans are not journaled.
 
-    *docs* is the session's documents when the caller has them in hand —
-    the start does — and they are read otherwise. *extra* is what the act
-    adds to every entry's snapshot: a handover names both people there.
-    *per_document* adds to one document's entry only: a discard names, on
-    each dispatch, the scans that dispatch lost.
+    *docs* is the session's documents if at hand, else they are read. *extra* is
+    added to every entry (a handover names both people), *per_document* to one
+    document's only (a discard names the scans it lost).
     """
     if docs is not None:
         document_ids = [doc.id for doc in docs]
@@ -431,10 +404,8 @@ async def document_lines_resolved_async(
 ) -> bool:
     """Whether every line the session holds for *document_id* is resolved.
 
-    A session over several dispatches resolves them one at a time: a
-    dispatch whose lines are all answered is done with the session and may
-    be completed, while the session goes on for the others. A document the
-    session holds no line of is not resolved — the empty session's rule.
+    A resolved dispatch may be completed while the session goes on for others. A
+    document with no lines in the session is not resolved.
     """
     statuses = (
         await db.scalars(
@@ -465,13 +436,12 @@ async def close_session_if_complete_async(
     ).all()
     if not lines or not all(ln.status in RESOLVED_STATUSES for ln in lines):
         return
-    # a transfer that confirms its destination ends with that scan.
+    # A transfer confirming its destination ends with that scan.
     if destination_awaited(session, lines) is not None:
         return
     has_short = any(ln.status == 'short' for ln in lines)
     if short_status == PICKING.short_status:
-        # while the session is still open: the lines' claims on a batch are
-        # read from it.
+        # While still open: lines' claims on a batch are read from the session.
         await pin_picked_lots_async(db, lines)
     session.status = short_status if has_short else 'completed'
     session.completed_at = datetime.now(UTC)
@@ -480,11 +450,10 @@ async def close_session_if_complete_async(
 
 
 async def lock_session_documents_async(db: AsyncSession, session_id: UUID) -> None:
-    """Take the rows of the documents a session holds lines of, until commit.
+    """Lock the rows of the documents a session holds lines of, until commit.
 
-    Taken in one order, after the session and before its lines: a completion
-    or a cancel in flight finishes first, and what is read afterwards says
-    which documents it closed. A closed document keeps its lines.
+    In one order, after the session and before its lines, so a completion or
+    cancel in flight finishes first. A closed document keeps its lines.
     """
     await db.execute(
         select(Document.id)
@@ -505,30 +474,16 @@ async def rollback_session_lines_async(
 ) -> dict[UUID, list[str]]:
     """Undo everything a session wrote, so cancelling leaves no orphan quantity.
 
-    A line scanned part-way stays ``pending`` with a quantity on it, and a
-    skipped line writes a discrepancy code. Filtering on the resolved statuses
-    alone left both behind: the document went on showing a receipt that no
-    finished session had made, and nothing on it said who had put it there. A
-    cancelled session is a session that did not happen, so every line it wrote
-    goes back — and only those, because a line it never touched may carry a
-    quantity from an earlier session. What the document held back before the
-    session stays on it (see :func:`clear_line_answer`). A document the session already let go
-    of, and that was completed or cancelled since, keeps its lines: they are
-    that document's record now, not the session's.
+    Part-scanned ``pending`` lines and skipped ones count too, not only resolved
+    ones; untouched lines may carry an earlier session's quantity. What
+    the document held before stays (see :func:`clear_line_answer`). Documents
+    completed or cancelled since release keep their lines; which are still open
+    is read under row locks (:func:`lock_session_documents_async`).
 
-    What a package already holds does not go back with the rest: the goods
-    are in a box, and dropping ``done_quantity`` under them would leave the
-    box saying more left than the dispatch ships until completion found out.
-    Every line is checked before any of them is put back, so the refusal
-    names the packed line whether it stands first or last and leaves the
-    session exactly as it was.
+    A package's goods cannot be taken back: every line is checked before any is
+    reset, so a refusal leaves the session as it was.
 
-    Returns what was dropped, per document, as ``"<product>: <quantity>"``
-    for every line that had something scanned, so the journal can say what a
-    discard cost.
-
-    Which documents are still open is read under their row locks (see
-    :func:`lock_session_documents_async`).
+    Returns the dropped ``"<product>: <quantity>"`` per document, for the journal.
     """
     await lock_session_documents_async(db, session.id)
     touched = (
@@ -548,9 +503,7 @@ async def rollback_session_lines_async(
         )
     ).all()
 
-    # The document line beside each touched line, read once: the guard below
-    # and the reset over the same pairs, with no second round of queries
-    # between them.
+    # Read once, for the guard and the reset below.
     doc_lines = await document_lines_by_id_async(
         db, [line.document_line_id for line in touched]
     )

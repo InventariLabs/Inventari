@@ -7,10 +7,7 @@ from .schemas import DocumentSchema
 
 
 class PutawayDone(DocumentSchema):
-    """The posted move, and what the put-away has to say about the shelf.
-
-    ``home_shelf`` is the offer to make the shelf the product's home (or why
-    it cannot be one); it is empty when nothing is to be asked.
-    """
+    """The posted move. ``home_shelf`` offers to make the shelf the product's
+    home, or says why it cannot be; empty when there is nothing to ask."""
 
     home_shelf: HomeShelfOffer | None = None

@@ -1,20 +1,13 @@
-"""The scan rule both WMS directions answer to.
+"""The scan rule both WMS directions share, parameterised by ``WmsDirection``.
 
-Picking and receiving match a scan differently — picking by barcode,
-receiving with the already-received answer and the line's own barcode —
-but once a line is matched the rule is one: refuse when the
-document left CONFIRMED, answer a quantity past the line's own figure, write
-the counted quantity on the session line and the document line, close the
-session when the last line resolves. That rule was copied per direction and
-drifted with the vocabulary; it lives here once, parameterised by
-``WmsDirection``.
+For a matched line: refuse if the document left CONFIRMED, answer a quantity past
+the line's figure, write the count on the session and document lines, close the
+session when the last line resolves.
 
-What past the figure means depends on the policy handed in. Picking refuses
-it, as it always has. Receiving (``may_exceed_over_receipt`` is not None)
-allows it within the organization's over-receipt tolerance, and past that
-only for a holder of the over-receipt permission — the same gate the office
-doors ask (see ``_over_receipt``). A surplus line carries its reason code
-either way.
+Picking refuses a quantity past the figure. Receiving
+(``may_exceed_over_receipt`` not None) allows it within the over-receipt
+tolerance, beyond that only to a holder of the permission (``_over_receipt``); a
+surplus line carries its reason code either way.
 """
 
 from __future__ import annotations
@@ -67,9 +60,7 @@ def scan_response(
 ) -> ScanAnswer:
     """The scan envelope, under the direction's name for the quantity.
 
-    Each router reads these dicts through its own response model, which
-    keeps only the fields its direction declares — receiving's schema has no
-    ``bin_location`` and simply ignores it here.
+    Each router's response model drops the fields its direction does not declare.
     """
     answer: ScanAnswer = {
         'status': status,
@@ -106,21 +97,16 @@ async def _lot_the_scan_names_async(
 ) -> tuple[bool, StockLotDTO | None]:
     """Check the lot code a scan read off the label against the line's lot.
 
-    Returns ``(accepted, adopted)``. A code that is the line's lot passes
-    with *adopted* None. Another lot of the same product is the lot that is
-    physically leaving: it comes back as *adopted* for the caller to put on
-    the line once the scan is accepted, so completion books what was picked.
-    A code no lot of the product answers to, any other lot where the
-    document itself names the batch, or any lot once some of the quantity
-    picked on the line names none (the strategy served it), is refused -- a
-    quantity picked from no batch cannot be relabelled. Once the quantity
-    picked is all accounted for by batches, another batch is the next one
-    the line is picked from, and completion books each.
+    Returns ``(accepted, adopted)``. The line's own lot passes with ``adopted``
+    None. Another lot of the product is what is physically leaving: it returns as
+    ``adopted``, for the caller to put on the line once the scan is accepted.
 
-    The exact name is the read of the unique key's row. A code typed in
-    another case still names the same batch, so only a code that misses the
-    key reads the product's names, to keep the case-insensitive entry a
-    handheld scanner has always been allowed.
+    Refused: a code no lot of the product answers to; another lot where the
+    document names the batch or serial; another lot while part of the line's
+    picked quantity names none (it cannot be relabelled).
+
+    Codes match case-insensitively, for handheld scanners; the product's lots are
+    all read only when the exact name misses.
     """
     code = lot_code.strip().casefold()
     if not code or code == (line.lot_name or '').casefold():
@@ -157,12 +143,10 @@ async def execute_scan_async(
 ) -> ScanAnswer:
     """Apply one matched scan to its line, and answer what happened.
 
-    *may_exceed_over_receipt* is receiving's policy switch: ``None`` keeps
-    the plain over-quantity refusal picking has always had, ``False``/``True``
-    allow the over-receipt tolerance and say whether the caller holds the
-    permission to go past it. *lot_code* is the batch the picker read off the
-    label, checked against the line's own; it needs *template_id*, the product
-    the scan resolved to.
+    ``may_exceed_over_receipt``: ``None`` refuses any excess (picking); ``False``
+    or ``True`` allow the over-receipt tolerance and say whether the caller may
+    go past it. ``lot_code`` is the batch read off the label; it needs
+    ``template_id``.
     """
     doc_line = await db.scalar(
         select(DocumentLine).where(
@@ -170,10 +154,8 @@ async def execute_scan_async(
         )
     )
 
-    # Reject scan if the line's document is not CONFIRMED
-    # (completed/cancelled). The line's own document, not the session's
-    # first: a session over several dispatches goes on after one of them
-    # was completed, and its others are still to be picked.
+    # The line's own document, not the session's first: a session over several
+    # goes on after one of them was completed.
     doc = await db.scalar(
         select(Document)
         .where(
@@ -188,12 +170,8 @@ async def execute_scan_async(
             message=f'Cannot {direction.verb}: document is {doc.status}',
         )
 
-    # The caller matched this line before the document lock was taken, so
-    # what it holds is the snapshot from before every competitor this lock
-    # waited for — a parallel scan, a short, an undo. The plain identity map
-    # would hand that same stale object back on any re-select, so the row is
-    # re-read under its own lock with the map refreshed: the arithmetic and
-    # the over-quantity guard below see what the last committed writer left.
+    # The caller matched the line before the document lock, so it is re-read under
+    # its own lock with the identity map refreshed, or the guards see stale data.
     locked_line = await db.scalar(
         select(WmsPickLine)
         .where(WmsPickLine.id == line.id)
@@ -282,16 +260,13 @@ async def execute_scan_async(
         Decimal('0'),
     )
     if named_lot_id is not None and template_id and doc and doc_line:
-        # The line is booked from the batches it was picked from, each for
-        # what it gave, so a quantity that this batch cannot give is refused
-        # here, whether the scan names it or continues a line already started:
-        # the rest comes from the next batch, scanned with its label.
+        # Each batch is booked for what it gave, so a quantity this one cannot
+        # give is refused, on a first scan or a continued line: the rest comes
+        # from the next batch, scanned with its label.
         if not await lot_covers_async(
             db, doc, doc_line, template_id, named_lot_id, taken_from_lot + quantity
         ):
-            # its own word, so the screen says the batch is too small rather
-            # than that it is the wrong one; the batch named is the one that
-            # cannot give it.
+            # Its own status: the batch named is too small, not the wrong one.
             return scan_response(
                 direction,
                 'lot_too_small',
@@ -311,9 +286,8 @@ async def execute_scan_async(
 
     planned_lot_name: str | None = None
     if adopted is not None:
-        # only now: a refused scan leaves the lot as it found it. Only the
-        # first lot contradicts the plan; the next lot of a line picked from
-        # several is the line going as it must.
+        # Only now, so a refused scan leaves the lot alone. Only the first lot
+        # contradicts the plan.
         if line.picked_quantity == 0:
             planned_lot_name = line.lot_name
         line.lot_id = adopted.id
@@ -325,19 +299,15 @@ async def execute_scan_async(
     if named_lot_id is not None and lot_name:
         await tally_lot_async(db, line, named_lot_id, lot_name, quantity)
     line.picked_quantity = new_qty
-    # the stored word is 'picked' for both directions; only the wire word
-    # differs, and the response below carries that one.
+    # Both directions store 'picked'; only the wire word differs.
     line.status = 'picked' if new_qty >= line.expected_quantity else 'pending'
 
     if doc_line:
         doc_line.done_quantity = new_qty
-        # A pending line has nothing confirmed by hand; a mark an earlier
-        # session left on the document line does not outlive the new count.
+        # Overwrites a hand-confirmed mark an earlier session may have left.
         doc_line.unscanned_quantity = line.unscanned_quantity
         if over_expected:
-            # a surplus records why, the way a short line does: the code
-            # travels with the line into the document, where the office
-            # reads it — in its own language — and completion keeps it.
+            # A surplus records why, as a short line does; completion keeps it.
             doc_line.discrepancy_code = SURPLUS_CODE
             doc_line.discrepancy_reason = None
 
@@ -351,8 +321,7 @@ async def execute_scan_async(
         and destination_awaited(session, all_lines) is None
     )
 
-    # once the last line resolves, close the session — an `active`
-    # session left behind blocks the document from ever completing.
+    # A session left ``active`` would block the document from ever completing.
     await close_session_if_complete_async(
         db, session, short_status=direction.short_status
     )

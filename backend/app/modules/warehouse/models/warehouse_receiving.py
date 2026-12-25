@@ -1,18 +1,11 @@
-"""How a warehouse receives: in one go, or into a receiving area first.
+"""How a warehouse receives: in one step, or into a receiving area first.
 
-A small shop puts the delivery on the shelf as it unpacks it; a larger
-warehouse unloads at the dock and has somebody else carry the goods to the
-shelves later. The choice is made per warehouse — a top-level location —
-and the absence of a row is the default, one step, so every organization
-that never chose keeps receiving exactly as before.
-
-In two steps a receipt lands its goods in the warehouse's receiving area,
-a location made inside the warehouse when the mode is first used, and the
-goods standing there are the putaway tasks of To do until they are moved.
-
-The same row says whether the warehouse keeps fixed places (the default) or
-stores goods wherever there is room (``free_placement``); only the first asks a
-worker whether the shelf they used is now a product's home.
+The choice is per warehouse (a top-level location); no row means one step. In
+two steps a receipt lands in the warehouse's receiving area, made when first
+used, and goods standing there are To do's putaway tasks until moved. The same
+row says whether the warehouse keeps fixed places (the default) or stores
+wherever there is room (``free_placement``); only the first asks whether a used
+shelf is now a product's home.
 """
 
 from __future__ import annotations
@@ -52,16 +45,14 @@ class WarehouseReceiving(CoreModelBase):
     two_step: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default='false'
     )
-    #: A warehouse that stores wherever there is room (pallet stores,
-    #: logistics): a product has no home shelf there, so put-away never asks
-    #: whether to make one. Off by default — a home or a small business keeps
-    #: fixed places.
+    #: Stores wherever there is room (pallet stores, logistics): no home shelves,
+    #: so put-away never asks. Off by default.
     free_placement: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default='false'
     )
     #: Where two-step receipts land. Kept when the mode is switched back, so
-    #: goods still waiting there stay tasks; empty once the location is gone,
-    #: and made again the next time a receipt needs it.
+    #: waiting goods stay tasks; empty once the location is gone, and made again
+    #: when a receipt next needs it.
     receiving_location_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('storage_locations.id', ondelete='SET NULL'),
         nullable=True,
