@@ -33089,6 +33089,11 @@ export interface components {
             /** Promised Date */
             promised_date: string | null;
             /**
+             * Late
+             * @default false
+             */
+            late: boolean;
+            /**
              * Urgent
              * @default false
              */

@@ -299,6 +299,52 @@ describe("the start screen", () => {
     expect(screen.getByText(/SO\/2026\/007/)).toBeInTheDocument();
   });
 
+  it("lists under Late every order the tile counts, whatever its next step", async () => {
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          ...start,
+          counts: { ...start.counts, late: 1, to_confirm: 1 },
+          todo: [
+            {
+              order_id: "66666666-6666-4666-8666-666666666666",
+              number: "SO/2026/006",
+              partner_name: "Cafe Mint",
+              kind: "confirm",
+              promised_date: null,
+              late: false,
+            },
+            {
+              order_id: ORDER_ID,
+              number: "SO/2026/007",
+              partner_name: "Cafe Rose",
+              kind: "arrived",
+              promised_date: "2026-01-05",
+              late: true,
+            },
+            {
+              order_id: "77777777-7777-4777-8777-777777777777",
+              number: "SO/2026/008",
+              partner_name: "Cafe Lime",
+              kind: "ready",
+              promised_date: null,
+              late: false,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderPage(<StartPage />);
+    const hint = /A customer's order reserves nothing/;
+    expect(await screen.findByText(hint)).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Show"), "Late");
+
+    expect(screen.getByText(/SO\/2026\/007/)).toBeInTheDocument();
+    expect(screen.queryByText(/SO\/2026\/00[68]/)).not.toBeInTheDocument();
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
   it("keeps the to-do heading at the top of its card, level with the filter", async () => {
     renderPage(<StartPage />);
     const heading = await screen.findByRole("heading", { name: /To do/ });

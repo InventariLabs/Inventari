@@ -123,6 +123,37 @@ class TestAChangedSourceIsShown:
         )
         assert _on_start(client, headers, order)['kind'] == 'changed'
 
+    def test_a_late_order_with_a_change_is_still_listed_as_late(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        making: None,
+        customer: Partner,
+        syrup: ProductTemplate,
+        shelf: StorageLocation,
+        in_days: InDays,
+    ) -> None:
+        run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
+        overdue = _waiting(
+            client,
+            headers,
+            customer,
+            syrup,
+            'run',
+            run,
+            '10',
+            promised_date=in_days(-1),
+        )
+        in_time = _waiting(client, headers, customer, syrup, 'run', run, '10')
+
+        client.post(f'{RUNS}/{run}/cancel', headers=headers, json={})
+
+        item = _on_start(client, headers, overdue)
+        assert (item['kind'], item['late']) == ('changed', True)
+        assert _on_start(client, headers, in_time)['late'] is False
+        start = client.get(f'{API}/start', headers=headers).json()
+        assert start['counts']['late'] == 1
+
     def test_a_run_planned_smaller_keeps_the_first_promises_whole(
         self,
         client: TestClient,

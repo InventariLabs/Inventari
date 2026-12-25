@@ -154,6 +154,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- **Late** in the filter on the Sales start screen lists every order its tile
+  counts, also one whose next step is something else, such as goods that have
+  arrived or a changed delivery. The note about confirming customers' orders
+  shows only while such an order is listed.
 - On a phone, the create button beside a page's title no longer flickers
   between its words and its icon alone. It happened where the two only just
   did not fit, as on **Document templates** at 390 px with reduced motion on.

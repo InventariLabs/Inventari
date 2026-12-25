@@ -888,6 +888,9 @@ class StartTodo(BaseModel):
     #: ``invoice_failed`` or ``confirm``.
     kind: str
     promised_date: date | None
+    #: Past its promised date: the Late tile counts it and the Late filter lists
+    #: it, whatever the row's next step is.
+    late: bool = False
     urgent: bool = False
     document_id: UUID | None = None
     document_number: str | None = None

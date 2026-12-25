@@ -106286,6 +106286,11 @@
             ],
             "title": "Promised Date"
           },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "default": false
+          },
           "urgent": {
             "type": "boolean",
             "title": "Urgent",
