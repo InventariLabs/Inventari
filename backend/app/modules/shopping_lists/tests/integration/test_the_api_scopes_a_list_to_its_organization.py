@@ -163,3 +163,27 @@ class TestReadItems:
         )
 
         assert [item.name for item in items] == ['Flour']
+
+    @pytest.mark.asyncio
+    async def test_the_lines_read_in_the_order_of_the_list(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_user: User,
+        my_list: ShoppingList,
+    ) -> None:
+        """An urgent line leads although it was added last."""
+        await shopping_lists_api.add_items_async(
+            real_async_db_session,
+            my_list.id,
+            [
+                ShoppingListItemCreateDTO(name='Flour', quantity=1),
+                ShoppingListItemCreateDTO(name='Yeast', quantity=1, priority=2),
+            ],
+            _org_of(async_test_user),
+        )
+
+        items = await shopping_lists_api.get_list_items_async(
+            real_async_db_session, my_list.id, _org_of(async_test_user)
+        )
+
+        assert [item.name for item in items] == ['Yeast', 'Flour']

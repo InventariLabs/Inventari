@@ -4,7 +4,15 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import (
+    ColumnElement,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -80,6 +88,7 @@ class ShoppingList(Base):
         'app.modules.shopping_lists.models.ShoppingListItem',
         back_populates='shopping_list',
         cascade='all, delete-orphan',
+        order_by=lambda: ShoppingListItem.in_list_order(),
     )
 
 
@@ -165,6 +174,14 @@ class ShoppingListItem(Base):
     category: Mapped['Category | None'] = relationship(lazy='selectin')
     purchaser: Mapped['User | None'] = relationship(foreign_keys=[purchased_by])
     uom: Mapped['Uom | None'] = relationship(lazy='joined', foreign_keys=[uom_id])
+
+    @classmethod
+    def in_list_order(cls) -> tuple[ColumnElement[Any], ...]:
+        """The order the lines of one list are read in: urgent first, then as added.
+
+        Without it PostgreSQL hands back a line that was just ticked last.
+        """
+        return cls.priority.desc(), cls.created_at.asc(), cls.id.asc()
 
 
 class ShoppingListHistory(Base):

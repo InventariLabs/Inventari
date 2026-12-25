@@ -313,11 +313,5 @@ async def get_list_items_filtered(
     elif purchased_filter == PURCHASED_FILTER_PENDING:
         stmt = stmt.where(ShoppingListItem.is_purchased.is_(False))
     # PURCHASED_FILTER_ALL: no extra where clause
-    result = await db.execute(
-        stmt.order_by(
-            ShoppingListItem.priority.desc(),
-            ShoppingListItem.created_at.asc(),
-            ShoppingListItem.id,
-        )
-    )
+    result = await db.execute(stmt.order_by(*ShoppingListItem.in_list_order()))
     return list(result.scalars().all())
