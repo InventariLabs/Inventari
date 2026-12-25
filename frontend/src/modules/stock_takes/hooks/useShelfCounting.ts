@@ -166,18 +166,6 @@ export function useShelfCounting({
     );
   };
 
-  /** Close the refused location with the answer; a failure stays with the
-   * question that is still open. */
-  const answerHeldAtClose = async (heldCounted: boolean) => {
-    if (!heldAtClose) return;
-    const closed = await closeMutation.mutateAsync({
-      locationId: heldAtClose.shelfId,
-      heldCounted,
-    });
-    setHeldAtClose(null);
-    heldAtClose.onClosed(closed);
-  };
-
   const countFoundOnShelf = (itemId: string, onShelf: CountedLocation) => {
     onDone();
     let failedId = itemId;
@@ -243,8 +231,8 @@ export function useShelfCounting({
     countFoundOnShelf,
     closeShelf,
     isClosing: closeMutation.isPending,
+    closeMutation,
     heldAtClose,
-    answerHeldAtClose,
     dismissHeldAtClose: () => setHeldAtClose(null),
     /**
      * A location label from outside the count: refused, naming the count's

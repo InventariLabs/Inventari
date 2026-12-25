@@ -333,6 +333,32 @@ describe("goods rightly away from the shelf", () => {
     },
   );
 
+  it("keeps the question open with the reason when the answered close fails", async () => {
+    closeAsksFirst();
+    await renderPage();
+
+    const dialog = await closeUntilAsked();
+    server.use(
+      http.post("/api/v1/stock-takes/1/locations/:locationId/close", () =>
+        HttpResponse.json(
+          { detail: "The stock take is closed" },
+          { status: 409 },
+        ),
+      ),
+    );
+    await userEvent.click(
+      within(dialog).getByRole("radio", { name: /^Set aside/ }),
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close location" }),
+    );
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The stock take is closed",
+    );
+    expect(screen.getByLabelText("Counted quantity of Widget")).toHaveValue("");
+  });
+
   it("closes nothing when the question about reserved goods is dismissed", async () => {
     closeAsksFirst();
     await renderPage();

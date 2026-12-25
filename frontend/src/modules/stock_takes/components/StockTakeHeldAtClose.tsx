@@ -18,9 +18,20 @@ interface Props {
  */
 export default function StockTakeHeldAtClose({ counting, lines }: Props) {
   const { t } = useTranslation(["stock_takes"]);
-  const { heldAtClose, answerHeldAtClose, dismissHeldAtClose } = counting;
+  const { heldAtClose, closeMutation, dismissHeldAtClose } = counting;
   const [answer, setAnswer] = useState("");
   useEffect(() => setAnswer(""), [heldAtClose]);
+
+  // Awaited by the dialog, so a failure stays with the question still open.
+  const closeWithAnswer = async () => {
+    if (!heldAtClose) return;
+    const closed = await closeMutation.mutateAsync({
+      locationId: heldAtClose.shelfId,
+      heldCounted: answer === "counted",
+    });
+    dismissHeldAtClose();
+    heldAtClose.onClosed(closed);
+  };
 
   return (
     <ConfirmDialog
@@ -33,7 +44,7 @@ export default function StockTakeHeldAtClose({ counting, lines }: Props) {
       confirmDisabled={answer === ""}
       missing={answer === "" ? [t("heldAtClose.where")] : []}
       errorFallback={t("errors.saveFailed")}
-      onConfirm={() => answerHeldAtClose(answer === "counted")}
+      onConfirm={closeWithAnswer}
       onCancel={dismissHeldAtClose}
     >
       <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-5 text-sm text-on">
