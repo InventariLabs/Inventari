@@ -61,7 +61,7 @@ const TODO_KEYS = {
 function matches(filter: Filter, todo: StartTodo): boolean {
   if (filter === "all") return true;
   if (filter === "confirm") return todo.kind === "confirm";
-  if (filter === "late") return todo.kind === "late";
+  if (filter === "late") return todo.late;
   return todo.waiting;
 }
 
@@ -264,7 +264,7 @@ function StartBody({
               ),
             )}
           </ul>
-          {toConfirm ? (
+          {todo.some((item) => item.kind === "confirm") ? (
             <p className="m-0 border-t border-border px-4 py-3 text-sm text-on-muted">
               {t("start.confirmHint")}
             </p>

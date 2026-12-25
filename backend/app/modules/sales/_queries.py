@@ -450,6 +450,7 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
         if w.kind in {'waiting', 'arrived', 'sent_back', 'changed'}
         or (w.waits if w.waits is not None else _waits(w.order))
     }
+    late = {id(w) for w in work if is_late(w.order, today)}
 
     todo = [
         await _to_confirm(
@@ -465,6 +466,7 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
             fulfillment=w.order.fulfillment,
             kind=w.kind,
             promised_date=w.order.promised_date,
+            late=id(w) in late,
             urgent=w.order.urgent,
             document_id=w.document_id,
             document_number=w.document_number,
@@ -496,7 +498,7 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
     owed_rows.sort(key=lambda row: (row.due_on or date.max, row.number))
     return StartOut(
         counts=StartCounts(
-            late=sum(1 for w in work if is_late(w.order, today)),
+            late=len(late),
             ready_to_ship=sum(
                 1
                 for w in work
