@@ -8,6 +8,9 @@ export function useLabelFacts(templateId: string | null | undefined) {
     queryKey: queryKeys.maker.labelFacts(templateId ?? ""),
     queryFn: () => labellingApi.facts(templateId as string),
     enabled: !!templateId,
+    // Carries how the products this one goes into are filed, which changes
+    // on screens that know nothing of labels.
+    staleTime: 0,
   });
 }
 

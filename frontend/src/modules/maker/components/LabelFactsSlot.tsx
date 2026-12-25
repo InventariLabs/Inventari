@@ -5,11 +5,14 @@ import { Tag } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/module-sdk";
+import {
+  useCountsAsFood,
+  type FoodSubject,
+} from "@/modules/inventory/moduleApi";
 import { Input } from "@/components/ui/Input";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useCanManage } from "@/hooks/useCanWrite";
 import { extractApiError } from "@/lib/errors";
-import { useWhereUsed } from "@/modules/maker/hooks/useBom";
 import {
   useLabelFacts,
   useSetLabelFacts,
@@ -27,7 +30,22 @@ import type {
 import type { Item } from "@/types";
 
 interface LabelFactsSlotProps {
-  data?: { item?: Item };
+  data?: { item?: Item; formData?: Record<string, unknown> };
+}
+
+/** The record as the open form has it: a category or a place picked there
+ *  answers before it is saved. */
+function subjectOf(
+  item: Item | undefined,
+  formData: Record<string, unknown> | undefined,
+): FoodSubject {
+  const metadata = (formData?.metadata ?? item?.metadata) as
+    Record<string, unknown> | undefined;
+  return {
+    categoryId: (formData?.category_id ?? item?.category_id) as string | null,
+    locationId: (formData?.location_id ?? item?.location_id) as string | null,
+    scannedAsFood: Boolean(metadata?.off_enriched),
+  };
 }
 
 function asUpdate(facts: LabelFacts): LabelFactsUpdate {
@@ -219,15 +237,34 @@ function LabelReadFailed({
   );
 }
 
-/** Whether the card has a label to speak of: a made product, one a BOM
- *  uses, or one that already has facts. */
-function hasLabel(facts: LabelFacts, usedIn: number): boolean {
+/**
+ * Whether the card has a label to speak of: the product counts as food, goes
+ * into one that does, or already has facts. A product filed under no category
+ * says nothing about itself, so being made or used in a recipe is enough for
+ * it, on the card and as what an ingredient goes into.
+ */
+function useHasLabel(
+  facts: LabelFacts | undefined,
+  subject: FoodSubject,
+): boolean {
+  const usedIn = facts?.used_in ?? [];
+  const countsAsFood = useCountsAsFood([
+    subject,
+    // A category that is not food does not speak for a place that tracks
+    // food, nor the other way round: either one is enough.
+    ...usedIn.flatMap((use) => [
+      { categoryId: use.category_id, locationId: use.location_id },
+      { categoryId: use.category_id },
+    ]),
+  ]);
+  if (!facts) return false;
   return (
-    Boolean(facts.recipe_id) ||
-    usedIn > 0 ||
     facts.allergens != null ||
     facts.may_contain.length > 0 ||
-    Boolean(facts.label_name)
+    Boolean(facts.label_name) ||
+    (!subject.categoryId && (Boolean(facts.recipe_id) || usedIn.length > 0)) ||
+    usedIn.some((use) => !use.category_id) ||
+    countsAsFood === true
   );
 }
 
@@ -310,18 +347,16 @@ function FromRecipe({ facts }: { facts: LabelFacts }) {
  * ingredients that bring it.
  *
  * The facts are the maker module's own record, saved as they change — the
- * card's Save writes the product's Core fields only.
- * Shown for a product that is made, goes into a formula or already has
- * facts; a product no formula touches has no list to be in.
+ * card's Save writes the product's Core fields only. See `useHasLabel` for
+ * which products show them.
  */
 export function LabelFactsSlot({ data }: LabelFactsSlotProps) {
   const { t } = useTranslation("maker");
   const canManage = useCanManage("maker");
   const templateId = data?.item?.template_id ?? null;
   const factsQuery = useLabelFacts(templateId);
-  const whereUsedQuery = useWhereUsed(templateId ?? undefined);
   const { data: facts } = factsQuery;
-  const { data: whereUsed, isError: whereUsedFailed } = whereUsedQuery;
+  const hasLabel = useHasLabel(facts, subjectOf(data?.item, data?.formData));
   const save = useSetLabelFacts(templateId ?? "");
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
@@ -331,19 +366,15 @@ export function LabelFactsSlot({ data }: LabelFactsSlotProps) {
   if (!templateId) return null;
   // Nothing rendered means "no label to speak of"; a failed read must not
   // pass for it, so it says the answer is missing.
-  if (factsQuery.isError || whereUsedFailed) {
+  if (factsQuery.isError) {
     return (
       <LabelReadFailed
-        error={factsQuery.error ?? whereUsedQuery.error}
-        onRetry={() => {
-          void factsQuery.refetch();
-          void whereUsedQuery.refetch();
-        }}
+        error={factsQuery.error}
+        onRetry={() => void factsQuery.refetch()}
       />
     );
   }
-  if (!facts) return null;
-  if (!hasLabel(facts, whereUsed?.items.length ?? 0)) return null;
+  if (!facts || !hasLabel) return null;
 
   const commit = async (change: Partial<LabelFactsUpdate>) => {
     try {

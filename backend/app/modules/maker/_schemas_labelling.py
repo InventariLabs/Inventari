@@ -56,6 +56,14 @@ class LabelAllergen(BaseModel):
     declared_on_product: bool
 
 
+class LabelUsedIn(BaseModel):
+    """How one record of a product this one goes into is filed: its category
+    and its place. Both null for a product with no record."""
+
+    category_id: UUID | None = None
+    location_id: UUID | None = None
+
+
 class LabelFactsRead(BaseModel):
     """What a product's card says for its label, and what its recipe adds.
 
@@ -63,7 +71,8 @@ class LabelFactsRead(BaseModel):
     to confirm. ``derived_*`` come from the product's default recipe when it is
     made (``recipe_id``, ``recipe_name``), each with the ingredients that bring
     it. A product may have several recipes, and a batch made by another is
-    labelled from that one.
+    labelled from that one. ``used_in`` covers every product this one goes
+    into, through sub-recipes too; empty when it goes into none.
     """
 
     product_template_id: UUID
@@ -75,6 +84,7 @@ class LabelFactsRead(BaseModel):
     recipe_name: str | None = None
     derived_allergens: list[LabelAllergen] = Field(default_factory=list)
     derived_may_contain: list[LabelAllergen] = Field(default_factory=list)
+    used_in: list[LabelUsedIn] = Field(default_factory=list)
 
 
 class LabelIngredient(BaseModel):

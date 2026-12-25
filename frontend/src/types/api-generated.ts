@@ -21919,7 +21919,8 @@ export interface components {
          *     to confirm. ``derived_*`` come from the product's default recipe when it is
          *     made (``recipe_id``, ``recipe_name``), each with the ingredients that bring
          *     it. A product may have several recipes, and a batch made by another is
-         *     labelled from that one.
+         *     labelled from that one. ``used_in`` covers every product this one goes
+         *     into, through sub-recipes too; empty when it goes into none.
          */
         LabelFactsRead: {
             /**
@@ -21943,6 +21944,8 @@ export interface components {
             derived_allergens?: components["schemas"]["LabelAllergen"][];
             /** Derived May Contain */
             derived_may_contain?: components["schemas"]["LabelAllergen"][];
+            /** Used In */
+            used_in?: components["schemas"]["LabelUsedIn"][];
         };
         /**
          * LabelFactsUpdate
@@ -22216,6 +22219,17 @@ export interface components {
             name: string;
             /** Suggested Allergens */
             suggested_allergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soy" | "milk" | "nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+        };
+        /**
+         * LabelUsedIn
+         * @description How one record of a product this one goes into is filed: its category
+         *     and its place. Both null for a product with no record.
+         */
+        LabelUsedIn: {
+            /** Category Id */
+            category_id?: string | null;
+            /** Location Id */
+            location_id?: string | null;
         };
         /**
          * LanguageUpdate

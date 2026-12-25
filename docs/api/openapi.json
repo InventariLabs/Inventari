@@ -75182,6 +75182,13 @@
             },
             "type": "array",
             "title": "Derived May Contain"
+          },
+          "used_in": {
+            "items": {
+              "$ref": "#/components/schemas/LabelUsedIn"
+            },
+            "type": "array",
+            "title": "Used In"
           }
         },
         "type": "object",
@@ -75193,7 +75200,7 @@
           "suggested_allergens"
         ],
         "title": "LabelFactsRead",
-        "description": "What a product's card says for its label, and what its recipe adds.\n\n``suggested_allergens`` is what the product's name suggests, for a person\nto confirm. ``derived_*`` come from the product's default recipe when it is\nmade (``recipe_id``, ``recipe_name``), each with the ingredients that bring\nit. A product may have several recipes, and a batch made by another is\nlabelled from that one."
+        "description": "What a product's card says for its label, and what its recipe adds.\n\n``suggested_allergens`` is what the product's name suggests, for a person\nto confirm. ``derived_*`` come from the product's default recipe when it is\nmade (``recipe_id``, ``recipe_name``), each with the ingredients that bring\nit. A product may have several recipes, and a batch made by another is\nlabelled from that one. ``used_in`` covers every product this one goes\ninto, through sub-recipes too; empty when it goes into none."
       },
       "LabelFactsUpdate": {
         "properties": {
@@ -76002,6 +76009,37 @@
         ],
         "title": "LabelUnchecked",
         "description": "An ingredient nobody has checked for allergens, and what its name suggests."
+      },
+      "LabelUsedIn": {
+        "properties": {
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          }
+        },
+        "type": "object",
+        "title": "LabelUsedIn",
+        "description": "How one record of a product this one goes into is filed: its category\nand its place. Both null for a product with no record."
       },
       "LanguageUpdate": {
         "properties": {

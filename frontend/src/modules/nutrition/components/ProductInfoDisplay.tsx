@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityLocale } from "@/utils/formatters";
-import { FOOD_CONTEXTS } from "@/config/systemFields";
+import { useCountsAsFood } from "@/modules/inventory/moduleApi";
 import CommunityDataNote from "./CommunityDataNote";
 
 const FOOD_TYPE_CODES = new Set([
@@ -18,12 +18,11 @@ interface Props {
   data?: {
     formData?: Record<string, unknown>;
     storageTypeCode?: string;
-    categoryContextTag?: string | null;
   };
 }
 
 const ProductInfoDisplay: React.FC<Props> = ({ data }) => {
-  const { formData = {}, storageTypeCode, categoryContextTag } = data || {};
+  const { formData = {}, storageTypeCode } = data || {};
   const { t } = useTranslation(["nutrition", "common"]);
   const [showFullIngredients, setShowFullIngredients] = useState(false);
 
@@ -36,15 +35,22 @@ const ProductInfoDisplay: React.FC<Props> = ({ data }) => {
       (v) => v !== undefined && v !== null && v !== "",
     );
   const hasFoodData = Boolean(ingredients) || hasNutritionValues;
+  const categoryId = formData.category_id as string | undefined;
+  const countsAsFood = useCountsAsFood([
+    {
+      categoryId,
+      locationId: formData.location_id as string | undefined,
+      scannedAsFood: Boolean(metadata.off_enriched),
+    },
+  ]);
 
   // Don't render for non-food storage types (unless already has food data from migration)
   if (storageTypeCode && !FOOD_TYPE_CODES.has(storageTypeCode)) {
     return null;
   }
 
-  // A category of another vertical (equipment) says this is not food, whatever
-  // the scan found.
-  if (categoryContextTag && !FOOD_CONTEXTS.includes(categoryContextTag)) {
+  // A chosen category that makes this not food wins over what the scan found.
+  if (categoryId && !countsAsFood) {
     return null;
   }
 

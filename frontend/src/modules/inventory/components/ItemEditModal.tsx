@@ -453,6 +453,10 @@ export default function ItemEditModal({
                 formData={formData}
                 onInputChange={handleInputChange}
                 sharedProduct={item.template?.organization_id === null}
+                expiryOffered={fieldDefinitions.some(
+                  (f) => f.key === "expiry_date" && f.visible,
+                )}
+                stored={item.template}
               />
 
               <ValuationSection

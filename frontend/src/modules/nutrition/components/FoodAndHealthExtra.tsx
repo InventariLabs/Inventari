@@ -14,6 +14,7 @@ import { productNutrition } from "../productNutrition";
 import { Button } from "@/components/ui/Button";
 import { useModules } from "@/contexts/ModulesContext";
 import { useCanWrite } from "@/module-sdk";
+import { useCountsAsFood } from "@/modules/inventory/moduleApi";
 import type { RegisterBeforeSubmit } from "@/lib/moduleRegistry";
 
 interface FoodNutrition {
@@ -69,6 +70,18 @@ function writableTemplate(
   return canWrite ? templateId : null;
 }
 
+/** Whether the category picked on the form makes this product not food. */
+function useFiledAsNotFood(data: Props["data"]): boolean {
+  const categoryId = data?.formData?.category_id as string | undefined;
+  const countsAsFood = useCountsAsFood([
+    {
+      categoryId,
+      locationId: data?.formData?.location_id as string | undefined,
+    },
+  ]);
+  return Boolean(categoryId) && !countsAsFood;
+}
+
 const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
   const { t } = useTranslation(["nutrition", "common"]);
   const tDyn = makeTDynamic(t);
@@ -83,6 +96,7 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
   // back refused — so both entries hide (the same gate applied to
   // quick add).
   const { visionEnabled, canWrite } = useRoutesIn();
+  const notFood = useFiledAsNotFood(data);
 
   if (!item) return null;
 
@@ -108,6 +122,8 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
   // answered every manual save with "No data".
   const values = productNutrition(item);
   const hasData = metadata.off_enriched || values || ingredients;
+  // Stored figures stay where they can be corrected.
+  if (notFood && !hasData) return null;
 
   const getLevelColor = (level: string) => {
     switch (level) {

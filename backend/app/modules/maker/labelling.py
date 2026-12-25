@@ -44,7 +44,7 @@ from app.core.contracts import (
     ProductTemplateDTO,
     UomDTO,
 )
-from app.core.db_utils import acquire_advisory_lock
+from app.core.db_utils import acquire_advisory_lock, in_ids
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.module_sdk import pick_by_lang
 from app.core.public_api import core_api
@@ -184,6 +184,28 @@ async def set_facts_async(
     row.may_contain = list(facts.may_contain)
     await db.flush()
     return facts
+
+
+async def used_in_async(
+    db: AsyncSession, organization_id: UUID, template_id: UUID
+) -> set[UUID]:
+    """Every product *template_id* goes into, through any recipe and any depth."""
+    found: set[UUID] = set()
+    level = {template_id}
+    while level:
+        outputs = await db.scalars(
+            select(MakerRecipe.output_template_id)
+            .join(BoMLine, BoMLine.recipe_id == MakerRecipe.id)
+            .where(
+                BoMLine.organization_id == organization_id,
+                MakerRecipe.organization_id == organization_id,
+                in_ids(BoMLine.child_template_id, level),
+            )
+            .distinct()
+        )
+        level = set(outputs.all()) - found
+        found |= level
+    return found
 
 
 @dataclass(frozen=True)

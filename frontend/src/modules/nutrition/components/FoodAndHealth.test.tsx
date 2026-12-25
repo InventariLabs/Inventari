@@ -1,12 +1,13 @@
-import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import NutritionSummary from "@/modules/nutrition/components/NutritionSummary";
 import ProductInfoDisplay from "@/modules/nutrition/components/ProductInfoDisplay";
 import FoodAndHealthExtra from "@/modules/nutrition/components/FoodAndHealthExtra";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import { withLanguage } from "@/test/mocks/i18n";
+import { onePage } from "@/test/mocks/page";
+import { server } from "@/test/mocks/server";
+import { render, screen, fireEvent, waitFor } from "@/test/utils";
 import { signInWith, signOut } from "@/test/auth";
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
@@ -196,15 +197,6 @@ describe("ProductInfoDisplay", () => {
 
 // ── FoodAndHealthExtra ────────────────────────────────────────────────────────
 
-const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
-};
-
 describe("FoodAndHealthExtra", () => {
   const foodItem = {
     id: "item-1",
@@ -217,9 +209,7 @@ describe("FoodAndHealthExtra", () => {
   };
 
   it("renders nothing when no item data", () => {
-    const { container } = render(<FoodAndHealthExtra data={{}} />, {
-      wrapper: createWrapper(),
-    });
+    const { container } = render(<FoodAndHealthExtra data={{}} />);
     expect(container.firstChild).toBeNull();
   });
 
@@ -231,7 +221,6 @@ describe("FoodAndHealthExtra", () => {
           storageType: { type_code: "TOOLS" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
     expect(container.firstChild).toBeNull();
   });
@@ -244,7 +233,6 @@ describe("FoodAndHealthExtra", () => {
           storageType: { type_code: "FRIDGE" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
     // Energy value should be rendered
     expect(screen.getByText("50")).toBeInTheDocument();
@@ -258,7 +246,6 @@ describe("FoodAndHealthExtra", () => {
           storageType: { type_code: "PANTRY" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
     expect(screen.getByText("B")).toBeInTheDocument();
   });
@@ -271,7 +258,6 @@ describe("FoodAndHealthExtra", () => {
           storageType: { type_code: "FRIDGE" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
     // Should have a scan/camera trigger button
     const cameraButtons = screen.getAllByRole("button");
@@ -286,7 +272,6 @@ describe("FoodAndHealthExtra", () => {
           storageType: { type_code: "FRIDGE" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
     const scanBtn = screen.getAllByRole("button")[0];
     fireEvent.click(scanBtn);
@@ -301,7 +286,6 @@ describe("FoodAndHealthExtra", () => {
           storageType: { type_code: "FRIDGE" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
     const scanBtn = screen.getAllByRole("button")[0];
     fireEvent.click(scanBtn);
@@ -317,9 +301,39 @@ describe("FoodAndHealthExtra", () => {
           item: foodItem as never,
         }}
       />,
-      { wrapper: createWrapper() },
     );
     expect(screen.getByText("50")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["offers nothing to fill in", {}, false],
+    ["keeps the figures it has", foodItem.metadata, true],
+  ])("under a category that is not food, %s", async (_case, metadata, kept) => {
+    server.use(
+      http.get("*/api/v1/categories", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "tools",
+              name: "Tools",
+              context_tag: "equipment",
+              sort_order: 1,
+              field_definitions: [],
+            },
+          ]),
+        ),
+      ),
+    );
+    const { container } = render(
+      <FoodAndHealthExtra
+        data={{
+          item: { ...foodItem, metadata } as never,
+          formData: { category_id: "tools" },
+        }}
+      />,
+    );
+
+    await waitFor(() => expect(Boolean(container.firstChild)).toBe(kept));
   });
 });
 
@@ -376,7 +390,6 @@ describe("nutrition figures speak the reader's mark", () => {
             storageType: { type_code: "FRIDGE" },
           }}
         />,
-        { wrapper: createWrapper() },
       );
 
       expect(screen.getByText("12,5")).toBeInTheDocument();
@@ -402,7 +415,6 @@ describe("FoodAndHealthExtra with nothing recorded yet", () => {
           storageType: { type_code: "PANTRY" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
 
     const manual = screen.getByRole("button", {
@@ -425,7 +437,6 @@ describe("FoodAndHealthExtra with nothing recorded yet", () => {
           storageType: { type_code: "PANTRY" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
 
     expect(
@@ -455,7 +466,6 @@ describe("FoodAndHealthExtra for an account that may only read", () => {
           storageType: { type_code: "PANTRY" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
 
     expect(
@@ -484,7 +494,6 @@ describe("FoodAndHealthExtra for an account that may only read", () => {
           storageType: { type_code: "PANTRY" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
 
     expect(
@@ -520,7 +529,6 @@ describe("FoodAndHealthExtra when the vision module is disabled", () => {
           storageType: { type_code: "FRIDGE" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
 
     expect(
@@ -538,7 +546,6 @@ describe("FoodAndHealthExtra when the vision module is disabled", () => {
           storageType: { type_code: "PANTRY" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
 
     expect(
@@ -559,7 +566,6 @@ describe("FoodAndHealthExtra when the vision module is disabled", () => {
           storageType: { type_code: "PANTRY" },
         }}
       />,
-      { wrapper: createWrapper() },
     );
 
     expect(

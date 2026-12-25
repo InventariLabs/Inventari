@@ -29,6 +29,7 @@ from ._schemas_labelling import (
     LabelNutrientGap,
     LabelNutrition,
     LabelUnchecked,
+    LabelUsedIn,
     RecipeLabelRead,
 )
 
@@ -80,6 +81,18 @@ def _nutrition(nutrition: labelling.Nutrition | None) -> LabelNutrition | None:
     )
 
 
+async def _used_in(
+    db: AsyncSession, org_id: UUID, template_id: UUID
+) -> list[LabelUsedIn]:
+    outputs = await labelling.used_in_async(db, org_id, template_id)
+    filing = await core_api.items.filing_by_template_async(db, org_id, outputs)
+    pairs = {pair for output in outputs for pair in filing.get(output, [(None, None)])}
+    return [
+        LabelUsedIn(category_id=category_id, location_id=location_id)
+        for category_id, location_id in sorted(pairs, key=str)
+    ]
+
+
 async def _facts_read(
     db: AsyncSession, org_id: UUID, template_id: UUID
 ) -> LabelFactsRead:
@@ -107,6 +120,7 @@ async def _facts_read(
         recipe_name=recipe.name if composition is not None and recipe else None,
         derived_allergens=_allergens(composition.allergens) if composition else [],
         derived_may_contain=_allergens(composition.may_contain) if composition else [],
+        used_in=await _used_in(db, org_id, template_id),
     )
 
 

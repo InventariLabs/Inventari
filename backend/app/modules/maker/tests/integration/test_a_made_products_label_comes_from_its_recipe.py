@@ -21,12 +21,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.audit_log import AuditLog
+from app.models.category import Category
+from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
+from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.modules.maker._schemas_labelling import AllergenKey
 from app.modules.maker.models import BoMLine, MakerRecipe
 from app.modules.recipes.recipes_api import recipes_api
+from tests.integration._shelf import post_on_shelf
 
 pytestmark = pytest.mark.integration
 
@@ -191,6 +195,124 @@ class TestTheProductCardCarriesItsAllergens:
             json={'allergens': ['chocolate']},
         )
         assert response.status_code == 422
+
+
+class TestWhereTheProductGoes:
+    """The card carries where each product made from this one is filed, so a
+    screen can tell an ingredient of food from an ingredient of a shelf."""
+
+    def test_every_level_up_with_the_category_and_place_of_its_records(
+        self,
+        client: TestClient,
+        db_session: Session,
+        mk_org: Organization,
+        mk_auth_headers: dict[str, str],
+        mk_input_loc: StorageLocation,
+    ) -> None:
+        g = _uom(db_session, 'g')
+        jar = _product(db_session, mk_org, 'Jar', uom=g)
+        filling = _product(db_session, mk_org, 'Filling', uom=g)
+        cake = _product(db_session, mk_org, 'Cake', uom=g)
+        _recipe(
+            db_session,
+            mk_org,
+            filling,
+            [(jar, '1', g, '0')],
+            yield_qty='1',
+            yield_uom=g,
+        )
+        _recipe(
+            db_session,
+            mk_org,
+            cake,
+            [(filling, '1', g, '0')],
+            yield_qty='1',
+            yield_uom=g,
+        )
+        bakery = Category(organization_id=mk_org.id, name='Bakery')
+        db_session.add(bakery)
+        db_session.commit()
+        record = post_on_shelf(client, mk_auth_headers, cake, mk_input_loc.id, '1')
+        item = db_session.get(Item, uuid.UUID(record['id']))
+        assert item is not None
+        item.category_id = bakery.id
+        db_session.commit()
+
+        card = client.get(f'{FACTS}/{jar.id}', headers=mk_auth_headers)
+
+        assert card.status_code == 200, card.text
+        # The filling has no record, so nothing says where it is filed.
+        assert sorted(card.json()['used_in'], key=str) == sorted(
+            [
+                {'category_id': None, 'location_id': None},
+                {
+                    'category_id': str(bakery.id),
+                    'location_id': str(mk_input_loc.id),
+                },
+            ],
+            key=str,
+        )
+        # What goes into nothing answers with nothing.
+        top = client.get(f'{FACTS}/{cake.id}', headers=mk_auth_headers)
+        assert top.json()['used_in'] == []
+
+    def test_recipes_that_take_each_other_are_walked_once(
+        self,
+        client: TestClient,
+        db_session: Session,
+        mk_org: Organization,
+        mk_auth_headers: dict[str, str],
+    ) -> None:
+        g = _uom(db_session, 'g')
+        flour = _product(db_session, mk_org, 'Flour', uom=g)
+        starter = _product(db_session, mk_org, 'Starter', uom=g)
+        dough = _product(db_session, mk_org, 'Mother dough', uom=g)
+        for output, taken in (
+            (dough, [starter, flour]),
+            (starter, [dough]),
+        ):
+            _recipe(
+                db_session,
+                mk_org,
+                output,
+                [(child, '1', g, '0') for child in taken],
+                yield_qty='2',
+                yield_uom=g,
+            )
+
+        card = client.get(f'{FACTS}/{flour.id}', headers=mk_auth_headers)
+
+        assert card.status_code == 200, card.text
+        assert card.json()['used_in'] == [{'category_id': None, 'location_id': None}]
+
+    def test_another_organizations_recipe_is_not_read(
+        self,
+        client: TestClient,
+        db_session: Session,
+        mk_org: Organization,
+        mk_auth_headers: dict[str, str],
+    ) -> None:
+        g = _uom(db_session, 'g')
+        jar = _product(db_session, mk_org, 'Jar', uom=g)
+        # A catalogue card both organizations may use.
+        jar.organization_id = None
+        other = Organization(name=f'Other {uuid.uuid4().hex[:6]}')
+        db_session.add(other)
+        db_session.flush()
+        jam = _product(db_session, other, 'Jam', uom=g)
+        _recipe(
+            db_session,
+            other,
+            jam,
+            [(jar, '1', g, '0')],
+            yield_qty='1',
+            yield_uom=g,
+        )
+
+        card = client.get(f'{FACTS}/{jar.id}', headers=mk_auth_headers)
+
+        assert card.status_code == 200, card.text
+        assert card.json()['used_in'] == []
 
 
 class TestTheIngredientList:
