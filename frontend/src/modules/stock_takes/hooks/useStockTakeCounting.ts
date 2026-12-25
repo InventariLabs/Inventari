@@ -32,6 +32,7 @@ import {
   decimalsAllowedBy,
   fitsUnitStep,
 } from "@/modules/stock_takes/countingQuantity";
+import { useRecordOnPhone } from "@/module-sdk";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 
@@ -250,7 +251,7 @@ export function useStockTakeCounting(id: string | undefined) {
     handleQuantityChange: applyQuantityChange,
     handleQuantityStep: applyQuantityStep,
     oneMoreThan,
-  } = useCountingDrafts(stockTake);
+  } = useCountingDrafts(stockTake, useRecordOnPhone());
 
   const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
   const saveErrorsRef = useRef<Record<string, string>>({});

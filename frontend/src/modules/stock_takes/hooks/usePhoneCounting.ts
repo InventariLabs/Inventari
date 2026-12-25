@@ -24,6 +24,8 @@ interface Options {
   visibleIds: string[];
   /** A row nobody has counted: no number saved and none in its box. */
   isUncounted: (itemId: string) => boolean;
+  /** A row whose box holds what the server does not know yet. */
+  isUnsaved: (itemId: string) => boolean;
   /** Start saving a row; false when it is refused before it is sent. */
   onSave: (itemId: string) => boolean;
 }
@@ -41,12 +43,16 @@ export function usePhoneCounting({
   enabled,
   visibleIds,
   isUncounted,
+  isUnsaved,
   onSave,
 }: Options) {
   // `undefined` until the rows are there to choose from.
   const [openId, setOpenId] = useState<string | null | undefined>();
   if (enabled && openId === undefined && visibleIds.length > 0) {
-    setOpenId(visibleIds.find(isUncounted) ?? null);
+    // What a reload brought back unsaved comes before what is left to count.
+    setOpenId(
+      visibleIds.find(isUnsaved) ?? visibleIds.find(isUncounted) ?? null,
+    );
   }
 
   const arrived = useRef(false);

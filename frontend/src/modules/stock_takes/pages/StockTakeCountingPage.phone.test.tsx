@@ -117,10 +117,17 @@ const renderPage = async () => {
   return view;
 };
 
+/** The page goes away as in a reload: no screen is left, the tab stays. */
+const reload = (view: { unmount: () => void }) => {
+  const kept = Object.entries({ ...sessionStorage });
+  view.unmount();
+  for (const [key, value] of kept) sessionStorage.setItem(key, value);
+};
+
 const boxes = () =>
   screen.queryAllByRole("textbox", { name: /counted quantity/i });
 const boxOf = (id: string) =>
-  screen.getByRole("textbox", { name: new RegExp(`Product ${id}`) });
+  screen.getByRole("textbox", { name: `Counted quantity of Product ${id}` });
 const row = (id: string) =>
   screen
     .getAllByTestId("stock-take-item-card")
@@ -227,6 +234,53 @@ describe("counting on a phone", () => {
     await user.click(openRow("01"));
 
     expect(boxOf("01")).toHaveValue("5");
+  });
+
+  it("brings an unsaved amount and its note back after a reload, with the row open", async () => {
+    saved = { "line-02": 8 };
+    serve(3);
+    const user = userEvent.setup();
+    const view = await renderPage();
+    await user.click(openRow("03"));
+    await user.click(
+      screen.getByRole("button", { name: "Add a note: Product 03" }),
+    );
+    await user.keyboard("dented");
+    fireEvent.change(boxOf("03"), { target: { value: "2," } });
+
+    reload(view);
+    await renderPage();
+
+    expect(boxes()).toEqual([boxOf("03")]);
+    expect(boxOf("03")).toHaveValue("2,");
+    expect(within(row("03")).getByText("Not saved")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("dented")).toBeInTheDocument();
+    expect(patches).toEqual([]);
+  });
+
+  it("takes the server's number over one that was saved before the reload", async () => {
+    serve(2);
+    const view = await renderPage();
+    fireEvent.change(boxOf("01"), { target: { value: "5" } });
+    // The save arrived; its answer was lost with the page.
+    saved = { "line-01": 5 };
+
+    reload(view);
+    await renderPage();
+
+    expect(boxes()).toEqual([boxOf("02")]);
+    expect(within(row("01")).queryByText("Not saved")).toBeNull();
+  });
+
+  it("forgets an unsaved amount when the count is left", async () => {
+    serve(2);
+    const view = await renderPage();
+    fireEvent.change(boxOf("01"), { target: { value: "5" } });
+
+    view.unmount();
+    await renderPage();
+
+    expect(boxOf("01")).toHaveValue("");
   });
 
   it("opens the row a scan names, and only that one", async () => {

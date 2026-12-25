@@ -15,7 +15,8 @@ says what the release does rather than what changed since them.
 ### Added
 
 - `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
-  text box the way the reader's language writes it.
+  text box the way the reader's language writes it, and `readSessionJson` and
+  `writeSessionJson`, which remember a value for the browser tab.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys
@@ -144,8 +145,9 @@ says what the release does rather than what changed since them.
     the product being counted has its field open; **Save** opens the next
     uncounted one with the cursor in its field, and a difference is visible on
     the row. The place filter, adding a product and cancelling are in the `⋯`
-    menu, finishing is the button at the bottom. **Count a place** lists its
-    places the same way.
+    menu, finishing is the button at the bottom. An amount that was not saved
+    is still there when the browser reloads the page. **Count a place** lists
+    its places the same way.
   - Prices have the price field at the end of each product's row. Tax and where
     the price comes from open with a tap on the name, a refused price says why
     on its row, and the line above the rows names the price list shown. The

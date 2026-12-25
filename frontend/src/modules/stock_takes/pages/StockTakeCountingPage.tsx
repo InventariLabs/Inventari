@@ -156,6 +156,7 @@ export default function StockTakeCountingPage() {
     enabled: onPhone && canWrite && inProgress,
     visibleIds,
     isUncounted,
+    isUnsaved,
     onSave: startSave,
   });
   /** On a phone a row that was found is the row that is open. A filter that
