@@ -316,6 +316,7 @@ class ErrorMessages(TypedDict):
     pagination_cursor_invalid: str
     webhook_url_scheme: str
     webhook_url_no_hostname: str
+    webhook_event_types_unknown: str
     picking_already_picked: str
     picking_unit_mismatch: str
     picking_picked: str
@@ -1127,6 +1128,7 @@ class ErrorMessages(TypedDict):
     recipe_ingredient_price_above_ceiling: str
     recipe_ingredient_calories_above_ceiling: str
     picking_quantity_above_ceiling: str
+    picking_servings_out_of_range: str
     leftovers_more_than_cooked: str
     leftovers_product_required: str
     leftovers_amount_required: str
@@ -1135,6 +1137,7 @@ class ErrorMessages(TypedDict):
     ingredient_default_value_above_ceiling: str
     unit_conversion_quantity_above_ceiling: str
     recipe_import_url_required: str
+    recipe_picture_address_invalid: str
     recipe_scrape_fetch_failed: str
     recipe_scrape_encoding_unsupported: str
     recipe_scrape_empty: str

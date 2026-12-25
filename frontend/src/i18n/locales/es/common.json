@@ -973,7 +973,19 @@
         "scope_list": "Lista de precios",
         "scope_customer": "Precios del cliente",
         "availability_words": "En palabras",
-        "availability_exact": "Cantidades exactas"
+        "availability_exact": "Cantidades exactas",
+        "FIFO": "Primero lo recibido antes",
+        "FEFO": "Primero lo que caduca antes",
+        "POST": "POST",
+        "PUT": "PUT",
+        "old_status_draft": "Borrador",
+        "old_status_in_progress": "En curso",
+        "old_status_completed": "Completado",
+        "old_status_cancelled": "Cancelado",
+        "new_status_draft": "Borrador",
+        "new_status_in_progress": "En curso",
+        "new_status_completed": "Completado",
+        "new_status_cancelled": "Cancelado"
       },
       "rentalActions": {
         "PICKUP": "Entrega",

@@ -237,6 +237,7 @@ export default function EquipmentLocationsPage() {
     isError,
     error,
     refetch,
+    isPlaceholderData,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
@@ -415,7 +416,8 @@ export default function EquipmentLocationsPage() {
 
       {isError ? (
         <QueryError error={error} onRetry={() => refetch()} />
-      ) : isLoading ? (
+      ) : isLoading || (isPlaceholderData && locations.length === 0) ? (
+        // An empty answer to the last search is not the answer to this one.
         <LoadingSpinner />
       ) : !needle && locations.length === 0 && !showAddForm ? (
         <EmptyState

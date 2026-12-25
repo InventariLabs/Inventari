@@ -296,13 +296,20 @@ export function DocumentLinesEditor({
   const { t, i18n } = useTranslation(["warehouse", "scan"]);
   const hasTorch = useTorchAvailable();
   const dateLang = i18n.language?.substring(0, 2) ?? "en";
-  const { results, elsewhere, reserved, isLoading, search, clearSearch } =
-    useProductSearch({
-      locationId: stockLocationId,
-      stockOnly: needsStockRow,
-      merge: mergeStockRows,
-      partnerId,
-    });
+  const {
+    results,
+    elsewhere,
+    reserved,
+    isLoading,
+    error,
+    search,
+    clearSearch,
+  } = useProductSearch({
+    locationId: stockLocationId,
+    stockOnly: needsStockRow,
+    merge: mergeStockRows,
+    partnerId,
+  });
 
   const lineItems = useMemo<LineItem[]>(
     () => lines.map((line) => ({ ...line, key: line._key })),
@@ -544,6 +551,7 @@ export function DocumentLinesEditor({
       search={{
         results,
         isLoading,
+        error,
         scope:
           stockLocationId && stockLocationName && onChangeSource
             ? {

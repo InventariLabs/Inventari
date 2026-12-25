@@ -256,6 +256,7 @@ ERRORS_DE: ErrorMessages = {
     'pagination_cursor_invalid': 'Ungültiger oder abgelaufener Paginierungs-Cursor',
     'webhook_url_scheme': 'Für Webhooks sind nur {schemes}-Adressen erlaubt.',
     'webhook_url_no_hostname': 'Die Webhook-Adresse muss einen Hostnamen enthalten, z. B. https://example.com/hook.',
+    'webhook_event_types_unknown': 'Diese Installation sendet folgende Ereignisse nicht: {events}. Entferne sie aus dem Webhook und speichere erneut.',
     'picking_already_picked': '{name} wurde bereits kommissioniert',
     'picking_unit_mismatch': (
         'Einheiten für {name} sind nicht vergleichbar — Rezept und Bestand '
@@ -1287,6 +1288,7 @@ ERRORS_DE: ErrorMessages = {
     'recipe_ingredient_price_above_ceiling': "Der Preis der Zutat '{ingredient}' ist größer, als ein Rezept fasst — höchstens {ceiling}",
     'recipe_ingredient_calories_above_ceiling': "Die Kalorien der Zutat '{ingredient}' sind mehr, als ein Rezept fasst — höchstens {ceiling}",
     'picking_quantity_above_ceiling': "Die umgerechnete Menge der Zutat '{ingredient}' ist größer, als eine Kommissionierungssitzung fasst — höchstens {ceiling}. Wähle weniger Portionen",
+    'picking_servings_out_of_range': 'Wähle zwischen 1 und {maximum} Portionen',
     'leftovers_more_than_cooked': 'Von den {cooked} gekochten Portionen sind nur noch {left} zum Wegräumen übrig',
     'leftovers_product_required': 'Gib das Produkt an, als das die Reste eingelagert werden',
     'leftovers_amount_required': '{product} wird nicht in Stück gezählt, gib also an, wie viel du wegräumst',
@@ -1295,6 +1297,7 @@ ERRORS_DE: ErrorMessages = {
     'ingredient_default_value_above_ceiling': "Ein Nährwert der Zutat '{ingredient}' ist größer, als sich speichern lässt — höchstens {ceiling}",
     'unit_conversion_quantity_above_ceiling': 'Die metrische Menge ist größer, als eine Einheitenumrechnung fasst — höchstens {ceiling}',
     'recipe_import_url_required': 'Für den URL-Import ist eine URL erforderlich',
+    'recipe_picture_address_invalid': 'Das Rezeptbild braucht eine Webadresse, die mit http:// oder https:// beginnt',
     'recipe_scrape_fetch_failed': 'Jina Reader konnte {url} nicht abrufen: {error}',
     'recipe_scrape_encoding_unsupported': 'Jina Reader hat komprimierte Inhalte zurückgegeben, die nicht sicher gelesen werden können. Verwenden Sie eine andere Importmethode.',
     'recipe_scrape_empty': 'Jina Reader lieferte für {url} keinen Inhalt',

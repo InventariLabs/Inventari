@@ -13,6 +13,7 @@ from pydantic import (
 )
 
 from app.core.contracts import UomInfoDTO
+from app.core.exceptions import ServiceRejectionError
 from app.core.module_sdk import PRICE_MAX, PRICE_SCALE, PaginatedResponse
 
 from ._schemas_import import (  # noqa: F401
@@ -183,7 +184,7 @@ class DocumentLineCreate(BaseModel):
     @classmethod
     def reject_null_bytes(cls, v: str | None) -> str | None:
         if v is not None and '\x00' in v:
-            raise ValueError('must not contain null bytes')
+            raise ServiceRejectionError('text_has_a_null_character')
         return v
 
     @model_validator(mode='after')
@@ -211,7 +212,7 @@ class DocumentCreate(BaseModel):
     @classmethod
     def reject_null_bytes_notes(cls, v: str | None) -> str | None:
         if v is not None and '\x00' in v:
-            raise ValueError('notes must not contain null bytes')
+            raise ServiceRejectionError('text_has_a_null_character')
         return v
 
     @field_validator('type')

@@ -3,6 +3,7 @@ import { X, Sparkles, Package, Loader2, Minus, Plus, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import Button from "@/components/ui/Button";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { Sheet, SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { toast } from "sonner";
 import type {
@@ -126,10 +127,14 @@ export default function ReplenishSuggestionsModal({
   // every source it knows unless it is asked otherwise, and that is how a
   // button promising to replenish shortages opened a screenful of
   // products that had *expired*.
-  const { data: suggestionsData, isLoading } = useShoppingSuggestionsPreview(
-    isOpen,
-    REPLENISH_SUGGESTION_SOURCES,
-  );
+  const {
+    data: suggestionsData,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useShoppingSuggestionsPreview(isOpen, REPLENISH_SUGGESTION_SOURCES);
+  const unread = isError && !suggestionsData;
 
   const suggestions = useMemo(
     () => suggestionsData?.suggestions || [],
@@ -284,6 +289,9 @@ export default function ReplenishSuggestionsModal({
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-5 space-y-2">
+        {!unread && (
+          <StaleRecordNotice error={error} onRetry={() => void refetch()} />
+        )}
         {isLoading ? (
           <div className="py-12 flex flex-col items-center justify-center gap-3">
             <Loader2 className="animate-spin text-primary-600" size={32} />
@@ -291,6 +299,8 @@ export default function ReplenishSuggestionsModal({
               {t("messages.loading")}
             </p>
           </div>
+        ) : unread ? (
+          <QueryError error={error} onRetry={() => void refetch()} />
         ) : suggestions.length === 0 ? (
           <div className="py-24 text-center">
             <div className="w-16 h-16 bg-surface text-on-muted rounded-full flex items-center justify-center mx-auto mb-4">
@@ -431,6 +441,7 @@ export default function ReplenishSuggestionsModal({
             onClick={handleConfirm}
             disabled={
               addItemsMutation.isPending ||
+              unread ||
               (suggestions.length > 0 && selectedKeys.length === 0)
             }
           >

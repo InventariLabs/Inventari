@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import { onePage } from "@/test/mocks/page";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
-import { gate, settle } from "@/test/time";
+import { gate, settle, turns } from "@/test/time";
 import { server } from "@/test/mocks/server";
 import { scanWithHardwareScanner } from "@/test/scanner";
 import { signInWith, signOut } from "@/test/auth";
@@ -899,6 +899,65 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
         /The Location filter limits the search to Main Warehouse/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("does not say nothing matches while the next search is still being answered", async () => {
+    serveOverview({ tree: [{ ...warehouse, children: [shelfB, shelfC] }] });
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf B");
+    const search = screen.getByPlaceholderText(
+      "Search by location name or code",
+    );
+    await userEvent.type(search, "Shelf Bz");
+    await screen.findByText(
+      'No location in Main Warehouse matches "Shelf Bz".',
+    );
+
+    const nextAnswer = gate();
+    const here = vi.fn();
+    const everywhere = vi.fn();
+    server.use(
+      http.get("/api/v1/locations", async ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        if (params.get("q") !== "shelf b") return;
+        if (!params.has("under")) return everywhere();
+        here();
+        await nextAnswer.promise;
+      }),
+    );
+    await userEvent.type(search, "{Backspace}");
+
+    // The search over every location, asked when this one holds no match,
+    // answers first; it is not asked before this one has answered.
+    await waitFor(() => expect(here).toHaveBeenCalled());
+    await turns();
+    expect(everywhere).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText(/No location in Main Warehouse matches/),
+    ).not.toBeInTheDocument();
+
+    nextAnswer.open();
+    expect(await screen.findByText("Shelf B")).toBeInTheDocument();
+  });
+
+  it("counts no results for a search that failed", async () => {
+    serveOverview({ tree: [{ ...warehouse, children: [shelfB, shelfC] }] });
+    server.use(
+      http.get("/api/v1/locations", ({ request }) =>
+        new URL(request.url).searchParams.get("q")
+          ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
+          : undefined,
+      ),
+    );
+    render(<DocumentsLocationsPage />);
+    await screen.findByText("Shelf B");
+    await userEvent.type(
+      screen.getByPlaceholderText("Search by location name or code"),
+      "zzz",
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Try again");
+    expect(screen.queryByText("0 results")).not.toBeInTheDocument();
   });
 
   it("lists a shelf from another place and moves the filter to it", async () => {

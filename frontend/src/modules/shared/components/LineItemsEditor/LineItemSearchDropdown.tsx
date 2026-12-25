@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { placeListPanel, type ListPanelPlace } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import type { LineItemProduct, LineItemSearchScope } from "./types";
 import { formatDate, formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -14,6 +15,9 @@ import { readableSku } from "@/lib/readableSku";
 interface LineItemSearchDropdownProps {
   results: LineItemProduct[];
   isLoading: boolean;
+  /** Why the search could not be answered: said instead of "no results". */
+  error?: string | null;
+  onRetry?: () => void;
   selectedIndex: number;
   lineName: string;
   noResultsLabel: string;
@@ -78,6 +82,8 @@ function twinHint(product: LineItemProduct): string | null {
 export function LineItemSearchDropdown({
   results,
   isLoading,
+  error,
+  onRetry,
   selectedIndex,
   lineName,
   noResultsLabel,
@@ -277,6 +283,16 @@ export function LineItemSearchDropdown({
         </div>
       </Button>
     ))
+  ) : error ? (
+    // Pressing Retry must not blur the input: the panel closes with the focus.
+    <div role="presentation" onMouseDown={(e) => e.preventDefault()}>
+      <InlineQueryError
+        error={error}
+        message={error}
+        onRetry={onRetry}
+        className="px-3 py-2"
+      />
+    </div>
   ) : (
     <>
       <p className="text-xs text-on-muted text-center py-2">

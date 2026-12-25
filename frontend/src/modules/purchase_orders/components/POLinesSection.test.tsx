@@ -38,22 +38,26 @@ vi.mock("@/hooks/useUomPrecision", async (importOriginal) => ({
   }),
 }));
 
+const productSearch = vi.hoisted(() => ({ error: null as string | null }));
 vi.mock("@/modules/warehouse/moduleApi", () => ({
   useProductSearch: () => ({
-    results: [
-      {
-        product_template_id: "tpl-1",
-        name: "Ground coffee",
-        purchase_price: "45.00",
-      },
-      { product_template_id: "tpl-2", name: "Ground cocoa" },
-      {
-        product_template_id: "tpl-3",
-        name: "Taxed goods",
-        tax_rate: "23",
-      },
-    ],
+    results: productSearch.error
+      ? []
+      : [
+          {
+            product_template_id: "tpl-1",
+            name: "Ground coffee",
+            purchase_price: "45.00",
+          },
+          { product_template_id: "tpl-2", name: "Ground cocoa" },
+          {
+            product_template_id: "tpl-3",
+            name: "Taxed goods",
+            tax_rate: "23",
+          },
+        ],
     isLoading: false,
+    error: productSearch.error,
     search: vi.fn(),
     clearSearch: vi.fn(),
   }),
@@ -318,5 +322,24 @@ describe("POLinesSection product pick", () => {
 
       expect(screen.getAllByDisplayValue("40").length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe("POLinesSection — a product search that failed", () => {
+  it("says the search failed instead of that no product was found", async () => {
+    productSearch.error = "Product search failed";
+    try {
+      renderSection({ ...emptyLine, name: "Ground coffee" });
+      await userEvent.click(screen.getAllByRole("combobox")[0]);
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Product search failed",
+      );
+      expect(
+        screen.getByRole("button", { name: "Try again" }),
+      ).toBeInTheDocument();
+    } finally {
+      productSearch.error = null;
+    }
   });
 });

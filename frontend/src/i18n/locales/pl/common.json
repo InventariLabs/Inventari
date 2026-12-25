@@ -975,7 +975,19 @@
         "scope_list": "Cennik",
         "scope_customer": "Ceny klienta",
         "availability_words": "Słownie",
-        "availability_exact": "Dokładne ilości"
+        "availability_exact": "Dokładne ilości",
+        "FIFO": "Najpierw najwcześniej przyjęte",
+        "FEFO": "Najpierw z najkrótszym terminem",
+        "POST": "POST",
+        "PUT": "PUT",
+        "old_status_draft": "Szkic",
+        "old_status_in_progress": "W toku",
+        "old_status_completed": "Zakończona",
+        "old_status_cancelled": "Anulowana",
+        "new_status_draft": "Szkic",
+        "new_status_in_progress": "W toku",
+        "new_status_completed": "Zakończona",
+        "new_status_cancelled": "Anulowana"
       },
       "rentalActions": {
         "PICKUP": "Wydanie",

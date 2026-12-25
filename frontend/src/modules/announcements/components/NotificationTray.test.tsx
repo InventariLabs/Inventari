@@ -28,6 +28,33 @@ const mockNotifications = [
   },
 ];
 
+describe("NotificationTray — a read that failed", () => {
+  it("says the notifications could not be loaded, and reads them again on Retry", async () => {
+    let failing = true;
+    server.use(
+      http.get("/api/v1/notifications", () =>
+        failing
+          ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
+          : HttpResponse.json(onePage(mockNotifications)),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<NotificationTray />);
+    await user.click(screen.getByRole("button", { name: "Notifications" }));
+
+    const drawer = await screen.findByRole("dialog");
+    expect(await within(drawer).findByRole("alert")).toBeInTheDocument();
+    // An unread count of zero would be an answer nobody gave.
+    expect(within(drawer).queryByText(/unread/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("All caught up!")).not.toBeInTheDocument();
+
+    failing = false;
+    await user.click(within(drawer).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Low stock alert")).toBeInTheDocument();
+    expect(within(drawer).queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
 describe("NotificationTray", () => {
   beforeEach(() => {
     vi.clearAllMocks();

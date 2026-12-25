@@ -4,16 +4,12 @@ import type {
   UnitConversionCreate,
   UnitConversionUpdate,
 } from "@/modules/recipes/types/nutrition-defaults";
+import { queryKeys } from "@/hooks/queries/keys";
 import { useModuleQuery } from "@/hooks/queries/useModuleQuery";
-
-const keys = {
-  all: ["unitConversions"] as const,
-  list: (lang: string) => [...keys.all, "list", lang] as const,
-};
 
 export function useUnitConversions(lang = "en") {
   return useModuleQuery("recipes", {
-    queryKey: keys.list(lang),
+    queryKey: queryKeys.recipes.unitConversionsList(lang),
     queryFn: () => recipesApi.listUnitConversions({ lang }),
     staleTime: 60_000,
   });
@@ -23,7 +19,7 @@ export function useCreateUnitConversion() {
   return useAppMutation(
     (data: UnitConversionCreate) => recipesApi.createUnitConversion(data),
     (qc) => {
-      qc.invalidateQueries({ queryKey: keys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.recipes.unitConversions });
     },
   );
 }
@@ -33,7 +29,7 @@ export function useUpdateUnitConversion() {
     ({ id, data }: { id: string; data: UnitConversionUpdate }) =>
       recipesApi.updateUnitConversion(id, data),
     (qc) => {
-      qc.invalidateQueries({ queryKey: keys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.recipes.unitConversions });
     },
   );
 }
@@ -42,7 +38,7 @@ export function useDeleteUnitConversion() {
   return useAppMutation(
     (id: string) => recipesApi.deleteUnitConversion(id),
     (qc) => {
-      qc.invalidateQueries({ queryKey: keys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.recipes.unitConversions });
     },
   );
 }

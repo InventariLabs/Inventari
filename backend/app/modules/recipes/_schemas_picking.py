@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.exceptions import ServiceRejectionError
+
 from ._schemas_recipe import INGREDIENT_QUANTITY_MAX
 
 #: Without a ceiling ``scale=1e9`` would have availability computed across the whole
@@ -101,11 +103,11 @@ class PickingStartRequest(BaseModel):
 
     @field_validator('servings')
     @classmethod
-    def servings_positive(cls, v: int) -> int:
-        if v < 1:
-            raise ValueError('servings must be >= 1')
-        if v > MAX_SERVINGS:
-            raise ValueError(f'servings must be <= {MAX_SERVINGS}')
+    def servings_in_range(cls, v: int) -> int:
+        if not 1 <= v <= MAX_SERVINGS:
+            raise ServiceRejectionError(
+                'picking_servings_out_of_range', maximum=MAX_SERVINGS
+            )
         return v
 
 

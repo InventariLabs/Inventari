@@ -21,6 +21,7 @@ import {
   useDeleteNotification,
 } from "@/modules/announcements/hooks/useNotifications";
 import { Button } from "@/components/ui/Button";
+import { QueryError } from "@/module-sdk";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 export default function NotificationTray() {
@@ -41,7 +42,13 @@ export default function NotificationTray() {
     };
   }, [isOpen]);
 
-  const { data: notifications, isLoading } = useNotifications();
+  const {
+    data: notifications,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useNotifications();
   const markReadMutation = useMarkNotificationRead();
   const markAllReadMutation = useMarkAllNotificationsRead();
   const deleteMutation = useDeleteNotification();
@@ -121,9 +128,11 @@ export default function NotificationTray() {
                     >
                       {t("notifications.title")}
                     </h3>
-                    <p className="text-xs text-on-secondary font-medium uppercase tracking-wider">
-                      {t("notifications.unreadCount", { count: unreadCount })}
-                    </p>
+                    {notifications && (
+                      <p className="text-xs text-on-secondary font-medium uppercase tracking-wider">
+                        {t("notifications.unreadCount", { count: unreadCount })}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -157,6 +166,9 @@ export default function NotificationTray() {
                       {t("notifications.loading")}
                     </p>
                   </div>
+                ) : isError && !notifications ? (
+                  // A later poll that fails keeps the list already on screen.
+                  <QueryError error={error} onRetry={() => void refetch()} />
                 ) : notifications?.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-20 px-10 text-center">
                     <div className="w-20 h-20 bg-surface text-on-muted rounded-3xl flex items-center justify-center mb-6">

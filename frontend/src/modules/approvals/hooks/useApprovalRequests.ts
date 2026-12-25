@@ -5,18 +5,6 @@ import { approvalsApi } from "@/modules/approvals/api/approvals";
 import { useModuleQuery } from "@/hooks/queries/useModuleQuery";
 import { queryKeys } from "@/hooks/queries/keys";
 
-const requestKeys = {
-  all: queryKeys.approvals.requests,
-  list: (filters?: {
-    target_type?: string;
-    status?: string;
-    search?: string;
-    offset?: number;
-    limit?: number;
-  }) => [...queryKeys.approvals.requests, "list", filters] as const,
-  detail: (id: string) => [...queryKeys.approvals.requests, id] as const,
-};
-
 export function useApprovalRequests(
   params?: {
     target_type?: string;
@@ -35,7 +23,7 @@ export function useApprovalRequests(
   },
 ) {
   return useModuleQuery("approvals", {
-    queryKey: requestKeys.list(params),
+    queryKey: queryKeys.approvals.requestList(params),
     queryFn: () => approvalsApi.listRequests(params),
     extraEnabled: options?.extraEnabled,
   });
@@ -46,7 +34,7 @@ export function useRequestApproval() {
     ({ targetType, targetId }: { targetType: string; targetId: string }) =>
       approvalsApi.requestApproval(targetType, targetId),
     (qc) => {
-      qc.invalidateQueries({ queryKey: requestKeys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.approvals.requests });
       // the documents "Awaiting My Approval" queue renders the same
       // requests — refresh it so the card transitions without a reload.
       qc.invalidateQueries({ queryKey: queryKeys.documents.awaitingApproval });
@@ -59,7 +47,7 @@ export function useApproveStage() {
     ({ id, notes }: { id: string; notes?: string }) =>
       approvalsApi.approveStage(id, notes),
     (qc) => {
-      qc.invalidateQueries({ queryKey: requestKeys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.approvals.requests });
       // the documents "Awaiting My Approval" queue renders the same
       // requests — refresh it so the card transitions without a reload.
       qc.invalidateQueries({ queryKey: queryKeys.documents.awaitingApproval });
@@ -75,7 +63,7 @@ export function useRejectRequest() {
     ({ id, notes }: { id: string; notes?: string }) =>
       approvalsApi.rejectRequest(id, notes),
     (qc) => {
-      qc.invalidateQueries({ queryKey: requestKeys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.approvals.requests });
       // the documents "Awaiting My Approval" queue renders the same
       // requests — refresh it so the card transitions without a reload.
       qc.invalidateQueries({ queryKey: queryKeys.documents.awaitingApproval });
@@ -90,7 +78,7 @@ export function useCancelRequest() {
   return useAppMutation(
     ({ id }: { id: string }) => approvalsApi.cancelRequest(id),
     (qc) => {
-      qc.invalidateQueries({ queryKey: requestKeys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.approvals.requests });
       // the documents "Awaiting My Approval" queue renders the same
       // requests — refresh it so the card transitions without a reload.
       qc.invalidateQueries({ queryKey: queryKeys.documents.awaitingApproval });

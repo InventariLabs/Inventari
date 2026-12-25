@@ -314,6 +314,20 @@ says what the release does rather than what changed since them.
   production order, a document line, a document type's defaults and a label batch
   such a place. An equipment model took such a category, and an attestation such
   a place or category.
+- A list that could not be loaded says so and offers **Try again**. The
+  notifications and the product search on an order or a document line answered
+  as if there was nothing to show, and that search offered to add the product
+  you were looking for as a new one. The window with what to reorder says when
+  its suggestions could not be refreshed.
+- Recipes and warehouse locations no longer count 0 results when the list could
+  not be loaded, and equipment and warehouse locations no longer say that
+  nothing matches while your next search is still being answered.
+- The audit log says in which order a category or a product is issued in the
+  words of its form, instead of FIFO and FEFO.
+- Four refusals that came in English come in your language: cooking for more
+  servings than one cooking can hold, importing a recipe whose picture has no
+  full web address, saving a webhook that still holds an event that is no
+  longer sent, and a text with a character that cannot be stored.
 
 ## v0.15.0 - 2026-12-24
 

@@ -210,6 +210,8 @@ function useLineItemPicker({
     dropdown: {
       results: search.results,
       isLoading: search.isLoading,
+      error: search.error,
+      onRetry: () => search.onQuery(line.name),
       scope: search.scope,
       selectedIndex,
       lineName: line.name,

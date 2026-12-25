@@ -175,6 +175,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'pagination_cursor_invalid': 'Invalid or expired pagination cursor',
         'webhook_url_scheme': 'Only {schemes} addresses are allowed for webhooks.',
         'webhook_url_no_hostname': 'The webhook address must include a host name, for example https://example.com/hook.',
+        'webhook_event_types_unknown': 'This installation does not send these events: {events}. Remove them from the webhook and save again.',
         'picking_already_picked': '{name} has already been picked',
         'picking_unit_mismatch': (
             'Cannot compare units for {name} — the recipe and the stock use '
@@ -1303,6 +1304,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'recipe_ingredient_price_above_ceiling': "The price of ingredient '{ingredient}' is past what a recipe holds — the largest is {ceiling}",
         'recipe_ingredient_calories_above_ceiling': "The calories of ingredient '{ingredient}' are past what a recipe holds — the largest is {ceiling}",
         'picking_quantity_above_ceiling': "The scaled amount of ingredient '{ingredient}' is past what a picking holds — the largest is {ceiling}. Choose fewer servings",
+        'picking_servings_out_of_range': 'Choose between 1 and {maximum} servings',
         'leftovers_more_than_cooked': 'Only {left} of the {cooked} portions cooked are left to put away',
         'leftovers_product_required': 'Name the product the leftovers go into stock as',
         'leftovers_amount_required': '{product} is not counted in pieces, so say how much of it you are putting away',
@@ -1311,6 +1313,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'ingredient_default_value_above_ceiling': "A nutrition value of ingredient '{ingredient}' is past what can be stored — the largest is {ceiling}",
         'unit_conversion_quantity_above_ceiling': 'The metric amount is past what a unit conversion holds — the largest is {ceiling}',
         'recipe_import_url_required': 'url required for url import',
+        'recipe_picture_address_invalid': "The recipe's picture needs a web address that starts with http:// or https://",
         'recipe_scrape_fetch_failed': 'Jina Reader fetch failed for {url}: {error}',
         'recipe_scrape_encoding_unsupported': 'Jina Reader returned compressed content that cannot be read safely. Try another import method.',
         'recipe_scrape_empty': 'Jina Reader returned empty content for {url}',
@@ -1553,6 +1556,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'pagination_cursor_invalid': 'Nieprawidłowy lub wygasły kursor stronicowania',
         'webhook_url_scheme': 'Dla webhooków dozwolone są tylko adresy {schemes}.',
         'webhook_url_no_hostname': 'Adres webhooka musi zawierać nazwę hosta, na przykład https://example.com/hook.',
+        'webhook_event_types_unknown': 'Ta instalacja nie wysyła tych zdarzeń: {events}. Usuń je z webhooka i zapisz ponownie.',
         'picking_already_picked': '{name} już zebrano',
         'picking_unit_mismatch': (
             'Nie da się porównać jednostek dla: {name} — przepis i stan '
@@ -2688,6 +2692,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'recipe_ingredient_price_above_ceiling': 'Cena składnika „{ingredient}” przekracza to, co mieści przepis — najwięcej {ceiling}',
         'recipe_ingredient_calories_above_ceiling': 'Kaloryczność składnika „{ingredient}” przekracza to, co mieści przepis — najwięcej {ceiling}',
         'picking_quantity_above_ceiling': 'Przeliczona ilość składnika „{ingredient}” przekracza to, co mieści sesja zbierania — najwięcej {ceiling}. Wybierz mniej porcji',
+        'picking_servings_out_of_range': 'Wybierz od 1 do {maximum} porcji',
         'leftovers_more_than_cooked': 'Do odłożenia zostało tylko {left} z {cooked} ugotowanych porcji',
         'leftovers_product_required': 'Wskaż produkt, pod którym resztki trafią na stan',
         'leftovers_amount_required': '{product} nie jest liczony w sztukach, więc podaj, ile go odkładasz',
@@ -2696,6 +2701,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'ingredient_default_value_above_ceiling': 'Wartość odżywcza składnika „{ingredient}” przekracza to, co da się zapisać — najwięcej {ceiling}',
         'unit_conversion_quantity_above_ceiling': 'Ilość metryczna przekracza to, co mieści przelicznik jednostek — najwięcej {ceiling}',
         'recipe_import_url_required': 'Import z adresu URL wymaga adresu',
+        'recipe_picture_address_invalid': 'Zdjęcie przepisu musi mieć adres internetowy zaczynający się od http:// lub https://',
         'recipe_scrape_fetch_failed': 'Nie udało się pobrać strony {url} przez Jina Reader: {error}',
         'recipe_scrape_encoding_unsupported': 'Jina Reader zwrócił skompresowaną treść, której nie można bezpiecznie odczytać. Spróbuj innego sposobu importu.',
         'recipe_scrape_empty': 'Jina Reader zwrócił pustą treść dla {url}',

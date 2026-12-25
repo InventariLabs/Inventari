@@ -128,7 +128,12 @@ function sortFilterChips(
 /** The control bar's chips: cook scope on the "available" tab, sort elsewhere. */
 function secondaryChips(
   t: TFunction,
-  view: { tab: FilterTab; cookScope: CookScope; sort: "newest" | "name" },
+  view: {
+    tab: FilterTab;
+    cookScope: CookScope;
+    sort: "newest" | "name";
+    failed: boolean;
+  },
   [ready, almost]: [number, number],
   set: {
     setCookScope: (scope: CookScope) => void;
@@ -136,6 +141,8 @@ function secondaryChips(
     setPage: (page: number) => void;
   },
 ): ListControlBarSecondaryFilter[] {
+  // The cook chips carry counts, and a failed read has none to give.
+  if (view.tab === "available" && view.failed) return [];
   return view.tab === "available"
     ? cookScopeChips(t, view.cookScope, { ready, almost }, (next) => {
         set.setCookScope(next);
@@ -167,12 +174,13 @@ function unwrapRecipeList(
   tab: FilterTab,
   listData: { items?: RecipeList[]; total?: number } | undefined,
   availableRecipes: RecipeList[] | undefined,
-): { recipes: RecipeList[]; total: number } {
-  if (tab === "available") {
-    const recipes = availableRecipes ?? [];
-    return { recipes, total: recipes.length };
-  }
-  return { recipes: listData?.items ?? [], total: listData?.total ?? 0 };
+  failed: boolean,
+): { recipes: RecipeList[]; total: number; count: number | undefined } {
+  const available = tab === "available";
+  const recipes = (available ? availableRecipes : listData?.items) ?? [];
+  const total = available ? recipes.length : (listData?.total ?? 0);
+  // A failed read has no count to show.
+  return { recipes, total, count: failed ? undefined : total };
 }
 
 /**
@@ -407,10 +415,11 @@ export default function RecipesPage() {
   const tagColorMap = new Map(allTags.map((tg) => [tg.name, tg.color ?? null]));
 
   // unwrap {items, total} (all/favorites) or array (available)
-  const { recipes, total } = unwrapRecipeList(
+  const { recipes, total, count } = unwrapRecipeList(
     tab,
     activeQuery.data as { items?: RecipeList[]; total?: number } | undefined,
     cookScope === "ready" ? readyRecipes : almostRecipes,
+    activeQuery.isError,
   );
   const { isLoading, isError, error: queryError } = activeQuery;
 
@@ -702,11 +711,11 @@ export default function RecipesPage() {
                 // sort chips (all/favorites tabs) + the real result count
                 secondaryFilters={secondaryChips(
                   t,
-                  { tab, cookScope, sort },
+                  { tab, cookScope, sort, failed: isError },
                   [readyRecipes.length, almostRecipes.length],
                   { setCookScope, setSort, setPage },
                 )}
-                resultCount={total}
+                resultCount={count}
                 resultCountLabel={t("filters.results", { count: total })}
               />
             )}

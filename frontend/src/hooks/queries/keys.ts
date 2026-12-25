@@ -228,6 +228,14 @@ export const queryKeys = {
      * answer for the whole set, so the ids are part of the key. */
     ingredientStockUnits: (ids: string[]) =>
       ["ingredient-stock-units", ids] as const,
+    ingredientDefaults: ["ingredientDefaults"] as const,
+    ingredientDefaultsList: (params: unknown) =>
+      ["ingredientDefaults", "list", params] as const,
+    ingredientDefaultsLookup: (name: string, lang: string) =>
+      ["ingredientDefaults", "lookup", name, lang] as const,
+    unitConversions: ["unitConversions"] as const,
+    unitConversionsList: (lang: string) =>
+      ["unitConversions", "list", lang] as const,
   },
 
   mealPlans: {
@@ -532,6 +540,8 @@ export const queryKeys = {
     workflowWaiting: (id: string) =>
       ["approvals", "workflows", "waiting", id] as const,
     requests: ["approvals", "requests"] as const,
+    requestList: (filters?: unknown) =>
+      ["approvals", "requests", "list", filters] as const,
   },
 
   commandPalette: {

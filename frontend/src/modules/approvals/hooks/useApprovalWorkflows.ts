@@ -12,13 +12,9 @@ import {
 import { queryKeys } from "@/hooks/queries/keys";
 import { useModuleQuery } from "@/hooks/queries/useModuleQuery";
 
-const workflowKeys = {
-  all: queryKeys.approvals.workflows,
-};
-
 export function useApprovalWorkflows() {
   return useModuleQuery("approvals", {
-    queryKey: workflowKeys.all,
+    queryKey: queryKeys.approvals.workflows,
     queryFn: () => approvalsApi.listWorkflows(),
     // Every row carries what the workflow holds, worked out from other
     // modules' settings — a change there never invalidates this key. Held for
@@ -62,7 +58,7 @@ export function useCreateWorkflow() {
   return useAppMutation(
     (data: WorkflowCreateInput) => approvalsApi.createWorkflow(data),
     (qc) => {
-      qc.invalidateQueries({ queryKey: workflowKeys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.approvals.workflows });
     },
   );
 }
@@ -72,7 +68,7 @@ export function useUpdateWorkflow() {
     ({ id, data }: { id: string; data: WorkflowUpdateInput }) =>
       approvalsApi.updateWorkflow(id, data),
     (qc) => {
-      qc.invalidateQueries({ queryKey: workflowKeys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.approvals.workflows });
       // Switching a workflow off releases its open requests, which clears
       // their notices on the server — refresh the bell.
       invalidation.notifications(qc);
@@ -89,7 +85,7 @@ export function useDeleteWorkflow() {
       // log a 404, so that one entry is left out of the refresh.
       const waitingKey = queryKeys.approvals.workflowWaiting(id);
       qc.invalidateQueries({
-        queryKey: workflowKeys.all,
+        queryKey: queryKeys.approvals.workflows,
         predicate: (query) =>
           JSON.stringify(query.queryKey) !== JSON.stringify(waitingKey),
       });

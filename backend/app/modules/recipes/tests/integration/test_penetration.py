@@ -24,6 +24,7 @@ from starlette.testclient import TestClient
 from app.core.limiter import limiter
 from app.core.testing import bearer
 from app.i18n import SUPPORTED_LANGUAGES
+from app.i18n.service import get_error_message
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
@@ -807,13 +808,23 @@ class TestInjectionAttacks:
     def test_null_bytes_in_name_rejected(
         self, client: TestClient, auth_headers: dict[str, str]
     ) -> None:
-        """FIXED: Null bytes now rejected by field_validator."""
-        r = client.post(
-            RECIPE_URL,
-            json=_recipe_payload(name='Recipe\x00Name'),
-            headers=auth_headers,
+        """A null character is refused in the reader's language, on both writes."""
+        headers = {**auth_headers, 'Accept-Language': 'pl'}
+        saved = client.post(RECIPE_URL, json=_recipe_payload(), headers=headers)
+
+        created = client.post(
+            RECIPE_URL, json=_recipe_payload(name='Recipe\x00Name'), headers=headers
         )
-        assert r.status_code == 422
+        updated = client.put(
+            f'{RECIPE_URL}/{saved.json()["id"]}',
+            json={'name': 'Recipe\x00Name'},
+            headers=headers,
+        )
+
+        sentence = get_error_message('text_has_a_null_character', 'pl')
+        for r in (created, updated):
+            assert r.status_code == 422, r.text
+            assert r.json()['detail'][0]['msg'] == sentence
 
 
 # ══════════════════════════════════════════════════════════════════════════════

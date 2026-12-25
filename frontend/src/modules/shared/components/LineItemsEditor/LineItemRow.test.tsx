@@ -59,6 +59,7 @@ const makeProps = () => ({
   search: {
     results: [] as LineItemProduct[],
     isLoading: false,
+    error: null,
     onQuery: vi.fn(),
     onClear: vi.fn(),
   },
@@ -521,6 +522,7 @@ describe("LineItemRow suggestion semantics", () => {
             product("pt-2", "MacBook Air"),
           ],
           isLoading: false,
+          error: null,
           onQuery: vi.fn(),
           onClear: vi.fn(),
         }}
@@ -728,5 +730,39 @@ describe("LineItemRow — unit choices", () => {
       expect.any(Function),
       convertibleTo,
     );
+  });
+});
+
+describe("LineItemRow — a search that failed", () => {
+  it("says so with a retry, and does not offer to make the product", async () => {
+    const onQuery = vi.fn();
+    render(
+      <LineItemRow
+        {...makeProps()}
+        line={makeLine({ name: "Widget" })}
+        search={{
+          ...makeProps().search,
+          error: "Product search failed",
+          createNew: { label: (name) => `Add ${name}`, onCreate: vi.fn() },
+          onQuery,
+        }}
+      />,
+    );
+    const input = screen.getByRole("combobox", { name: "Item" });
+    await userEvent.click(input);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Product search failed",
+    );
+    expect(screen.queryByText(makeLabels().noResults)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add Widget" }),
+    ).not.toBeInTheDocument();
+
+    onQuery.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onQuery).toHaveBeenCalledWith("Widget");
+    // The panel lives as long as the input has the focus.
+    expect(input).toHaveFocus();
   });
 });

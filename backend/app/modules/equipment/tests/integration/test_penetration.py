@@ -21,6 +21,7 @@ import pytest
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.i18n.service import get_error_message
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
 
@@ -1164,13 +1165,16 @@ class TestInjection:
     def test_null_bytes_in_model_name_rejected(
         self, client: TestClient, eq_auth_headers: dict[str, str]
     ) -> None:
-        """FIXED: Null bytes in model name now rejected by field_validator."""
+        """A null character in a model name is refused in the reader's language."""
         r = client.post(
             f'{EQUIPMENT_URL}/models',
-            headers=eq_auth_headers,
+            headers={**eq_auth_headers, 'Accept-Language': 'pl'},
             json={'name': 'Model\x00Name'},
         )
         assert r.status_code == 422
+        assert r.json()['detail'][0]['msg'] == get_error_message(
+            'text_has_a_null_character', 'pl'
+        )
 
     def test_unicode_in_model_name(
         self, client: TestClient, eq_auth_headers: dict[str, str]

@@ -180,9 +180,8 @@ class WebhookEndpointCreate(BaseModel):
         allowed = valid_event_types()
         unknown = [e for e in v if e not in allowed]
         if unknown:
-            raise ValueError(
-                f'Unknown event type(s): {", ".join(unknown)}. '
-                f'Valid values: {", ".join(sorted(allowed))}'
+            raise ServiceRejectionError(
+                'webhook_event_types_unknown', events=', '.join(unknown)
             )
         return list(set(v))  # deduplicate
 
@@ -206,7 +205,9 @@ class WebhookEndpointUpdate(BaseModel):
             return v
         unknown = [e for e in v if e not in valid_event_types()]
         if unknown:
-            raise ValueError(f'Unknown event type(s): {", ".join(unknown)}.')
+            raise ServiceRejectionError(
+                'webhook_event_types_unknown', events=', '.join(unknown)
+            )
         return list(set(v))
 
 
