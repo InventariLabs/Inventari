@@ -8,8 +8,8 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * Unit tests cannot pin this: JSDOM has no layout, so a class-name assertion
  * passes on a bar whose last action starts beyond the screen edge. At 390 px
  * every action of the selection bar, and the archive's way back, must lie
- * inside the viewport without a sideways swipe; the minus on a product row
- * keeps its 44 px box with nothing laid over its centre; and any six records
+ * inside the viewport without a sideways swipe; a product row is one tap
+ * target over its whole width; and any six records
  * of the product and the document list are whole on the screen together,
  * three receipts in progress among them and the note on another currency
  * above the documents.
@@ -145,7 +145,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
-  test("the product rows' minus keeps a 44 px box that nothing overlaps", async ({
+  test("a product row is one tap target that opens its card", async ({
     page,
   }) => {
     const names = [1, 2, 3].map((n) => `${runTag} card ${n}`);
@@ -167,64 +167,35 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
         .getByPlaceholder(/search/i)
         .first()
         .fill(runTag);
-      const consume = page.getByRole("button", { name: "Remove 1" });
-      await expect(consume).toHaveCount(names.length, { timeout: 15000 });
+      const rows = page.getByTestId("item-row");
+      await expect(rows).toHaveCount(names.length, { timeout: 15000 });
 
-      // The minus of every adjacent row: the boxes, their pairwise overlap,
-      // and what the browser finds at each centre, where the row's own tap
-      // target lies underneath. Each button is scrolled into view first -- the
-      // last row sits under the phone's bottom bar -- and its box is kept in
-      // page coordinates.
-      const buttons = consume.filter({ visible: true });
-      await expect(buttons).toHaveCount(names.length);
-      const targets: {
-        label: string | null;
-        x: number;
-        y: number;
-        w: number;
-        h: number;
-        hitsItself: boolean;
-      }[] = [];
-      for (const button of await buttons.all()) {
-        targets.push(
-          await button.evaluate((b) => {
-            // "If needed" leaves a button that only peeks out from under the
-            // bottom bar where it is; the middle of the screen is clear.
-            b.scrollIntoView({ block: "center" });
-            const r = b.getBoundingClientRect();
+      // What the browser finds at both ends and the middle of every row is
+      // that row's own button, so nothing in it takes the tap for itself.
+      for (const row of await rows.all()) {
+        const hits = await row.evaluate((li) => {
+          // The last row sits under the phone's bottom bar until scrolled.
+          li.scrollIntoView({ block: "center" });
+          const button = li.querySelector("h3 button");
+          const r = li.getBoundingClientRect();
+          return [0.05, 0.5, 0.95].map((at) => {
             const hit = document.elementFromPoint(
-              r.x + r.width / 2,
+              r.x + r.width * at,
               r.y + r.height / 2,
             );
-            return {
-              label: b.getAttribute("aria-label"),
-              x: r.x + window.scrollX,
-              y: r.y + window.scrollY,
-              w: r.width,
-              h: r.height,
-              hitsItself: !!hit && b.contains(hit),
-            };
-          }),
-        );
+            return !!button && !!hit && button.contains(hit);
+          });
+        });
+        expect(hits).toEqual([true, true, true]);
       }
-      expect(targets).toHaveLength(names.length);
-      for (const target of targets) {
-        expect(target.w, `${target.label} width`).toBeGreaterThanOrEqual(44);
-        expect(target.h, `${target.label} height`).toBeGreaterThanOrEqual(44);
-        expect(target.hitsItself, `${target.label} centre`).toBe(true);
-      }
-      for (let i = 0; i < targets.length; i++) {
-        for (let j = i + 1; j < targets.length; j++) {
-          const a = targets[i];
-          const b = targets[j];
-          const overlaps =
-            a.x < b.x + b.w - 0.5 &&
-            b.x < a.x + a.w - 0.5 &&
-            a.y < b.y + b.h - 0.5 &&
-            b.y < a.y + a.h - 0.5;
-          expect(overlaps, `targets ${i} and ${j} overlap`).toBe(false);
-        }
-      }
+
+      const row = rows.first();
+      const name = await row.getByRole("heading").innerText();
+      await row.click();
+      const card = page.getByRole("dialog", { name, exact: true });
+      await expect(
+        card.getByRole("button", { name: /^Remove 1/ }),
+      ).toBeVisible();
     } finally {
       for (const id of ids) await api.deleteItem(token, id).catch(() => {});
     }

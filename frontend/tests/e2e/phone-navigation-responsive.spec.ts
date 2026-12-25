@@ -106,12 +106,13 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
         { capture: true, once: true },
       ),
     );
-    // The row itself opens the product's page.
+    // The row opens the product's card, which links to its page.
     await page.getByRole("heading", { name, level: 3 }).click();
     const tappedAt = Number(
       await page.evaluate(() => document.body.dataset.tappedAt),
     );
     expect(tappedAt).toBeGreaterThan(500);
+    await page.getByRole("link", { name: "Product details" }).click();
 
     // The product's own name is on the first screen, not above it.
     const heading = page.getByRole("heading", { name, level: 1 });
@@ -166,6 +167,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
       [...document.querySelectorAll<HTMLElement>("h3 button")].at(-1)!.click();
       return y;
     });
+    await page.getByRole("link", { name: "Product details" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     await page.getByRole("button", { name: "Back" }).click();
@@ -195,8 +197,9 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     await expect(page).toHaveURL(/search=/);
 
     // The query is the product's whole name: its row, once the list has
-    // narrowed to it, opens the product's page.
+    // narrowed to it, opens the product's card, which links to its page.
     await page.getByRole("heading", { name: query, level: 3 }).click();
+    await page.getByRole("link", { name: "Product details" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     await page.getByRole("button", { name: "Back" }).click();

@@ -19,7 +19,11 @@ import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
 import { withLanguage } from "@/test/mocks/i18n";
 import { itemsApi } from "@/lib/api/items";
-import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
+import {
+  mockPhoneViewport,
+  mockResizableViewport,
+  mockWideViewport,
+} from "@/test/viewport";
 import { makeStorageSummary } from "@/test/factories/storage";
 import ProductCard from "./ProductCard";
 import { ItemDetailActions } from "./items/ItemDetailActions";
@@ -598,6 +602,33 @@ describe("ProductCard — docked or a sheet", () => {
     );
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  // Turning a tablet crosses the width: what was typed must outlive it.
+  it.each([
+    ["docked", "a sheet"],
+    ["a sheet", "docked"],
+  ])(
+    "keeps a dialog of its own when the window turns it from %s to %s",
+    async (before, after) => {
+      // The card only reads whether its query matches, so one that the test
+      // can turn on and off stands for the width it docks from.
+      signInWith(["items:read", "items:write", "items:delete"]);
+      const setMatching = mockResizableViewport();
+      const query = "(max-width: 400px)";
+      const panel = () => screen.getByRole("dialog", { name: "Olive oil" });
+      const isSheet = () => panel().getAttribute("aria-modal") === "true";
+      render(card({ item: record, dockFrom: query }));
+      setMatching(before === "docked");
+
+      await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+      await userEvent.type(screen.getByLabelText(/notes/i), "Spilled");
+      setMatching(after === "docked");
+      expect(screen.getByLabelText(/notes/i)).toHaveValue("Spilled");
+
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(isSheet()).toBe(after === "a sheet"));
+    },
+  );
 
   it("is a modal sheet below that width", () => {
     render(card({ item: record, dockFrom: from }));

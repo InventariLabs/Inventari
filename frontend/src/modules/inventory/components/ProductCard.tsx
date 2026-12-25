@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ChevronRight, FileText, X } from "lucide-react";
@@ -62,7 +62,7 @@ export default function ProductCard({
   dockFrom,
 }: ProductCardProps) {
   const titleId = useId();
-  const docked = useMediaQuery(dockFrom ?? "not all");
+  const { docked, setCovered } = useCardShape(dockFrom);
   const card = (
     // Keyed by the record: a dialog opened for one product does not carry on
     // over the next.
@@ -73,6 +73,7 @@ export default function ProductCard({
       docked={docked}
       onClose={onClose}
       onEdit={onEdit}
+      onCovered={setCovered}
     />
   );
 
@@ -91,18 +92,39 @@ export default function ProductCard({
   );
 }
 
+/**
+ * Docked or a sheet, as the window's width says. The other shape is a new
+ * frame around the card, which would throw away what a dialog opened from it
+ * holds and would raise a sheet over a form standing on the card: both wait
+ * until nothing is over it.
+ */
+function useCardShape(dockFrom: string | undefined) {
+  const wide = useMediaQuery(dockFrom ?? "not all");
+  const [docked, setDocked] = useState(wide);
+  const [covered, setCovered] = useState(false);
+  if (docked !== wide && !covered) {
+    // A sheet over a docked card is somebody else's, such as the edit form.
+    const under = docked && document.querySelector('[aria-modal="true"]');
+    if (!under) setDocked(wide);
+  }
+  return { docked, setCovered };
+}
+
 function CardContent({
   item,
   titleId,
   docked,
   onClose,
   onEdit,
+  onCovered,
 }: {
   item: Item;
   titleId: string;
   docked: boolean;
   onClose: () => void;
   onEdit: () => void;
+  /** Says whether a dialog or a sheet of the card's own is open. */
+  onCovered: (covered: boolean) => void;
 }) {
   const { t } = useTranslation(["items", "common"]);
   const phone = useMediaQuery(PHONE_QUERY);
@@ -121,6 +143,12 @@ function CardContent({
       onStockAlert: () => setAlerting(true),
       onEdit,
     });
+  const covered =
+    moving || alerting || deleteDialog.open || consumeDialog.item !== null;
+  useEffect(() => {
+    onCovered(covered);
+    return () => onCovered(false);
+  }, [covered, onCovered]);
 
   return (
     <>

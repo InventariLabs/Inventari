@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
+import { openProductCard } from "./helpers/product-card";
 
 /**
  * BoM entry UX: from an item's edit modal, the maker module surfaces a
@@ -59,12 +60,8 @@ test.describe("Maker — BoM entry from item view", () => {
       .getByTestId("item-name")
       .filter({ hasText: itemName });
     await expect(itemNameCell).toBeVisible({ timeout: 15000 });
-    await page
-      .getByTestId("item-row")
-      .filter({ hasText: itemName })
-      .getByRole("button", { name: "Edit" })
-      .click();
-    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 5000 });
+    const card = await openProductCard(page, itemName);
+    await card.getByRole("button", { name: "Edit", exact: true }).click();
 
     const entryLink = page.getByTestId("maker-bom-entry-link");
     await expect(entryLink).toBeVisible({ timeout: 5000 });

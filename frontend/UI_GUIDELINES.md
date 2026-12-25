@@ -1156,6 +1156,8 @@ no screen draws a second window of the same actions.
   the open row is marked, and Escape or the close button closes it. What is fixed at the bottom of
   the page clears it by `var(--dock-width)`.
 - **A sheet** (§4.3) below that width, after a scan and on a phone.
+- A window that crosses that width changes the card's shape only once nothing stands over it, so a
+  tablet turned in the middle of a question keeps what was typed.
 - The card's title is the record's name, it takes the focus when it opens and returns it to the row
   when it closes.
 - The actions, their words and their rules are defined once (`useItemQuickActions`) for the card and

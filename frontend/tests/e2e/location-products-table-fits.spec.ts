@@ -6,14 +6,14 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * A location's product table measured beside the location tree.
  *
  * The table scrolls sideways, so columns too wide for the card hide the row's
- * last action with nothing on screen to say so, and jsdom has no layout to
+ * last column with nothing on screen to say so, and jsdom has no layout to
  * show it. The category and the shelf are long here on purpose: they are what
  * the table has to make room for.
  */
 // The tree stands beside the table at every one of these widths, from the
 // tablet where the card is narrowest to the desktop where the tree takes more.
 for (const width of [768, 900, 1024, 1280, 1440]) {
-  test(`${width}px: a location's products keep their actions in view`, async ({
+  test(`${width}px: a location's products table fits beside the tree`, async ({
     page,
     request,
     authenticatedPage,
@@ -60,9 +60,9 @@ for (const width of [768, 900, 1024, 1280, 1440]) {
       // Folded under the name or in columns of their own, never gone.
       await expect(row).toContainText("2099");
       // Down the page only: the table has no sideways scroll left to take.
-      const remove = row.getByRole("button", { name: "Delete" });
-      await remove.scrollIntoViewIfNeeded();
-      await expect(remove).toBeInViewport({ ratio: 1 });
+      const last = row.getByRole("cell").last();
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ ratio: 1 });
     } finally {
       if (itemId) await api.deleteItem(token, itemId);
       // A place that took stock keeps its history and may refuse to go; the
