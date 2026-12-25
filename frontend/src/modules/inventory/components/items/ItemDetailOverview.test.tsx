@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -13,6 +13,7 @@ import {
   makeStorageSummary,
 } from "@/test/factories/storage";
 import { settle } from "@/test/time";
+import { mockPhoneViewport } from "@/test/viewport";
 import { buildItem } from "@/test/factories/item";
 
 // The link to the product's shelves is offered where a module records
@@ -83,6 +84,9 @@ function renderOverview(props: {
     </QueryWrapper>,
   );
 }
+
+const day = (offset: number) =>
+  format(addDays(new Date(), offset), "yyyy-MM-dd");
 
 describe("ItemDetailOverview — where the record is", () => {
   it("says a record is used up, not the name of the system's place for it", () => {
@@ -564,9 +568,6 @@ describe("ItemDetailOverview — a product held in several records", () => {
 });
 
 describe("ItemDetailOverview — marking an expiry date", () => {
-  const day = (offset: number) =>
-    format(addDays(new Date(), offset), "yyyy-MM-dd");
-
   it("marks a past expiry date as expired, as the list does", () => {
     renderOverview({
       item: item({ expiry_date: day(-10), location_id: "loc-1" }),
@@ -625,5 +626,46 @@ describe("ItemDetailOverview — marking an expiry date", () => {
     });
 
     expect(screen.queryByText("Expiry date")).toBeNull();
+  });
+});
+
+describe("ItemDetailOverview — on a phone", () => {
+  it("draws the record as rows, with the shelf and the dates above the fold", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    renderOverview({
+      item: item({
+        quantity: "4",
+        location_id: "loc-1",
+        expiry_date: day(30),
+        brand: "Dairy Farm",
+        description: null,
+      }),
+      storages: [shelf],
+    });
+
+    const first = within(screen.getByTestId("item-fields"));
+    expect(first.getByText("Cold Storage")).toBeInTheDocument();
+    expect(first.getByText("Expiry date")).toBeInTheDocument();
+    // The amount is the figure above, not one more row.
+    expect(first.queryByText("Quantity")).toBeNull();
+    expect(screen.getByText("Quantity")).toBeInTheDocument();
+
+    const rest = within(screen.getByTestId("item-more-fields"));
+    expect(rest.getByText("Dairy Farm")).toBeInTheDocument();
+    expect(rest.queryByText("Description / notes")).toBeNull();
+    await user.click(rest.getByRole("button", { name: /empty fields/ }));
+    expect(rest.getByText("Description / notes")).toBeInTheDocument();
+  });
+
+  it("keeps the way back of a used-up record beside its place", () => {
+    mockPhoneViewport();
+    renderOverview({ item: item({}), storages: [shelf, consumed] });
+
+    const first = within(screen.getByTestId("item-fields"));
+    expect(first.getByText("Out of stock")).toBeInTheDocument();
+    expect(
+      first.getByText(/brings it back to a location/i),
+    ).toBeInTheDocument();
   });
 });

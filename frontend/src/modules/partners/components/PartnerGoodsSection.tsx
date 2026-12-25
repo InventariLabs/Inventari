@@ -1,13 +1,20 @@
 import { useTranslation } from "react-i18next";
 import { MapPin } from "lucide-react";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { formatQuantityLocalized, TypedSlot } from "@/module-sdk";
+import {
+  formatQuantityLocalized,
+  LineRow,
+  RecordFrame,
+  TypedSlot,
+} from "@/module-sdk";
 import { formatDecimalQty, formatMoney } from "@/utils/formatters";
 import { usePartnerStock } from "@/modules/partners/hooks/usePartners";
 
 interface PartnerGoodsSectionProps {
   partnerId: string;
   partnerName: string;
+  /** Drawn as a frame of rows, on the partner's page on a phone. */
+  asFrame?: boolean;
 }
 
 /**
@@ -20,6 +27,7 @@ interface PartnerGoodsSectionProps {
 export function PartnerGoodsSection({
   partnerId,
   partnerName,
+  asFrame = false,
 }: PartnerGoodsSectionProps) {
   const { t, i18n } = useTranslation(["partners", "common"]);
   const lang = i18n.language?.substring(0, 2) ?? "en";
@@ -41,6 +49,63 @@ export function PartnerGoodsSection({
   const money = (value: string | null | undefined) =>
     value == null ? "—" : formatMoney(value, data.currency ?? undefined, lang);
 
+  const places = data.places
+    .map((place) => place.full_path ?? place.name)
+    .join(", ");
+  const extra = (
+    <TypedSlot
+      name="partner_goods_extra"
+      data={{
+        partnerId,
+        partnerName,
+        places: data.places.map((place) => ({
+          id: place.id,
+          name: place.name,
+          fullPath: place.full_path ?? null,
+        })),
+      }}
+    />
+  );
+
+  if (asFrame) {
+    return (
+      <RecordFrame
+        title={t("partners:goods.title")}
+        data-testid="partner-goods"
+      >
+        <p className="py-3 text-sm text-on-secondary [overflow-wrap:anywhere]">
+          {places}
+        </p>
+        {data.lines.length === 0 ? (
+          <p className="py-3 text-sm text-on-muted">
+            {t("partners:goods.empty")}
+          </p>
+        ) : (
+          <>
+            {data.lines.map((line) => (
+              <LineRow
+                key={line.product_template_id}
+                testId="partner-goods-row"
+                name={line.product_name}
+                amount={formatQuantityLocalized(
+                  t,
+                  formatDecimalQty(line.quantity),
+                  line.uom_symbol,
+                )}
+                amountDetail={money(line.value)}
+              />
+            ))}
+            <LineRow
+              name={t("partners:goods.total")}
+              amount={money(data.total_value)}
+            />
+          </>
+        )}
+        <div className="py-3 empty:hidden">{extra}</div>
+      </RecordFrame>
+    );
+  }
+
   return (
     <section className="mt-5 space-y-3" aria-labelledby="partner-goods-heading">
       <h3
@@ -51,7 +116,7 @@ export function PartnerGoodsSection({
       </h3>
       <p className="inline-flex items-start gap-1 text-sm text-on-secondary">
         <MapPin size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
-        {data.places.map((place) => place.full_path ?? place.name).join(", ")}
+        {places}
       </p>
       {data.lines.length === 0 ? (
         <p className="text-sm text-on-muted">{t("partners:goods.empty")}</p>
@@ -106,18 +171,7 @@ export function PartnerGoodsSection({
           </tfoot>
         </table>
       )}
-      <TypedSlot
-        name="partner_goods_extra"
-        data={{
-          partnerId,
-          partnerName,
-          places: data.places.map((place) => ({
-            id: place.id,
-            name: place.name,
-            fullPath: place.full_path ?? null,
-          })),
-        }}
-      />
+      {extra}
     </section>
   );
 }

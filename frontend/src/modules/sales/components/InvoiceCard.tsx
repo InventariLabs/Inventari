@@ -8,6 +8,8 @@ import {
   ConfirmDialog,
   FormSheetFooter,
   Input,
+  LineRow,
+  RecordFrame,
   Sheet,
   SheetBody,
   SheetHeader,
@@ -15,6 +17,7 @@ import {
   formatDateInZone,
   downloadBlob,
   useFormGuard,
+  useRecordOnPhone,
 } from "@/module-sdk";
 
 import { salesApi, type InvoiceRecord, type Order } from "../api/sales";
@@ -47,50 +50,68 @@ export function InvoiceCard({
   canWrite: boolean;
 }) {
   const { t } = useTranslation("sales");
+  const onPhone = useRecordOnPhone();
   const records = order.invoice_records;
   const open = order.status === "OFFER" || order.status === "AWAITING";
   if (open && records.length === 0) return null;
   const ended = order.status === "CLOSED" || order.status === "CANCELLED";
+  const nothing =
+    records.length === 0 ? (
+      <>
+        {order.external_invoice_number ? (
+          <p className="m-0 text-sm">
+            {t("invoice.number")}:{" "}
+            <strong>{order.external_invoice_number}</strong>
+          </p>
+        ) : null}
+        <p className="m-0 text-sm">
+          {ended ? t("invoice.nothing") : t("invoice.notYet")}
+        </p>
+      </>
+    ) : null;
+  const pdf =
+    order.status === "CANCELLED" ? null : (
+      <div>
+        <Button
+          variant="outline"
+          onClick={async () =>
+            downloadBlob(
+              await salesApi.pdf(order.id),
+              `${order.number.replace("/", "-")}.pdf`,
+            )
+          }
+        >
+          {t("invoice.pdf")}
+        </Button>
+      </div>
+    );
+  const rows = records.map((record) => (
+    <RecordRow key={record.id} record={record} canWrite={canWrite} />
+  ));
+
+  if (onPhone) {
+    return (
+      <RecordFrame title={t("invoice.title")} data-testid="order-invoices">
+        <div className="space-y-2 py-3">
+          <p className="text-sm text-on-muted">{t("invoice.hint")}</p>
+          {nothing}
+        </div>
+        {rows}
+        {pdf ? <div className="py-3">{pdf}</div> : null}
+      </RecordFrame>
+    );
+  }
+
   return (
     <Card className="p-0">
       <div className="flex flex-col gap-2 p-4">
         <h2 className="m-0 text-base font-semibold">{t("invoice.title")}</h2>
         <p className="m-0 text-sm text-on-muted">{t("invoice.hint")}</p>
-        {records.length === 0 ? (
-          <>
-            {order.external_invoice_number ? (
-              <p className="m-0 text-sm">
-                {t("invoice.number")}:{" "}
-                <strong>{order.external_invoice_number}</strong>
-              </p>
-            ) : null}
-            <p className="m-0 text-sm">
-              {ended ? t("invoice.nothing") : t("invoice.notYet")}
-            </p>
-          </>
-        ) : null}
-        {order.status === "CANCELLED" ? null : (
-          <div>
-            <Button
-              variant="outline"
-              onClick={async () =>
-                downloadBlob(
-                  await salesApi.pdf(order.id),
-                  `${order.number.replace("/", "-")}.pdf`,
-                )
-              }
-            >
-              {t("invoice.pdf")}
-            </Button>
-          </div>
-        )}
+        {nothing}
+        {pdf}
       </div>
       {records.length > 0 ? (
-        <ul className="m-0 list-none p-0">
-          {records.map((record) => (
-            <RecordRow key={record.id} record={record} canWrite={canWrite} />
-          ))}
-        </ul>
+        <ul className="m-0 list-none p-0">{rows}</ul>
       ) : null}
     </Card>
   );
@@ -104,6 +125,7 @@ function RecordRow({
   canWrite: boolean;
 }) {
   const { t } = useTranslation("sales");
+  const onPhone = useRecordOnPhone();
   const money = useMoney();
   const reopen = useReopenRecord();
   const [copied, setCopied] = useState(false);
@@ -112,6 +134,131 @@ function RecordRow({
   const state = STATES[record.state];
   const answered = record.state === "invoiced" || record.state === "settled";
   const title = data.shipment ?? t("invoice.services");
+  const number = answered ? (
+    <p className="m-0 text-sm">
+      {t("invoice.number")}:{" "}
+      {record.invoice_url ? (
+        <a
+          href={record.invoice_url}
+          target="_blank"
+          rel="noreferrer"
+          className="font-semibold text-on-primary underline"
+        >
+          {record.invoice_number}
+        </a>
+      ) : (
+        <strong>{record.invoice_number}</strong>
+      )}
+    </p>
+  ) : null;
+  const failure =
+    record.state === "failed" ? (
+      <p className="m-0 text-sm">
+        {record.failure_reason}
+        <span className="block text-on-muted">
+          {record.retry_may_help
+            ? t("invoice.retryMayHelp")
+            : t("invoice.needsYou")}
+        </span>
+      </p>
+    ) : null;
+  const actions = (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        onClick={async () =>
+          setCopied(
+            await copyTextOrExplain(record.text, t("common:copy.failed")),
+          )
+        }
+      >
+        {copied ? t("invoice.copied") : t("invoice.copy")}
+      </Button>
+      <Button
+        variant="outline"
+        onClick={async () =>
+          downloadBlob(
+            await salesApi.recordCsv(record.id),
+            fileName(record, "csv"),
+          )
+        }
+      >
+        {t("invoice.csv")}
+      </Button>
+      <Button
+        variant="outline"
+        onClick={() =>
+          downloadBlob(
+            new Blob([JSON.stringify(data, null, 2)], {
+              type: "application/json",
+            }),
+            fileName(record, "json"),
+          )
+        }
+      >
+        {t("invoice.json")}
+      </Button>
+      {canWrite && !answered ? (
+        <Button variant="outline" onClick={() => setDialog("number")}>
+          {t("invoice.enterNumber")}
+        </Button>
+      ) : null}
+      {canWrite && record.state !== "ready" ? (
+        <Button variant="outline" onClick={() => setDialog("reopen")}>
+          {t("invoice.reopen")}
+        </Button>
+      ) : null}
+    </div>
+  );
+  const dialogs = (
+    <>
+      {dialog === "number" ? (
+        <NumberSheet record={record} onClose={() => setDialog(null)} />
+      ) : null}
+      <ConfirmDialog
+        open={dialog === "reopen"}
+        title={t("invoice.reopenTitle")}
+        message={t("invoice.reopenHint")}
+        confirmLabel={t("invoice.reopen")}
+        variant="warning"
+        onConfirm={async () => {
+          await reopen.mutateAsync(record.id);
+          setDialog(null);
+        }}
+        onCancel={() => setDialog(null)}
+      />
+    </>
+  );
+
+  if (onPhone) {
+    return (
+      <div>
+        <LineRow
+          testId="order-invoice"
+          name={title}
+          detail={
+            <span className="flex flex-wrap items-center gap-2">
+              {data.shipment_date
+                ? formatDateInZone(data.shipment_date, undefined)
+                : null}
+              <Badge variant={state.variant}>{t(state.label)}</Badge>
+            </span>
+          }
+          amount={money(data.total_gross, data.currency)}
+        >
+          {actions}
+        </LineRow>
+        {/* The number and what went wrong are the answer the row is read for,
+            and the number may be a link, which a pressed row cannot hold. */}
+        <div className="space-y-2 pb-3 empty:hidden">
+          {number}
+          {failure}
+        </div>
+        {dialogs}
+      </div>
+    );
+  }
+
   return (
     <li
       className="flex flex-col gap-2 border-t border-border px-4 py-3"
@@ -133,94 +280,10 @@ function RecordRow({
           </span>
         </span>
       </div>
-      {answered ? (
-        <p className="m-0 text-sm">
-          {t("invoice.number")}:{" "}
-          {record.invoice_url ? (
-            <a
-              href={record.invoice_url}
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold text-on-primary underline"
-            >
-              {record.invoice_number}
-            </a>
-          ) : (
-            <strong>{record.invoice_number}</strong>
-          )}
-        </p>
-      ) : null}
-      {record.state === "failed" ? (
-        <p className="m-0 text-sm">
-          {record.failure_reason}
-          <span className="block text-on-muted">
-            {record.retry_may_help
-              ? t("invoice.retryMayHelp")
-              : t("invoice.needsYou")}
-          </span>
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          onClick={async () =>
-            setCopied(
-              await copyTextOrExplain(record.text, t("common:copy.failed")),
-            )
-          }
-        >
-          {copied ? t("invoice.copied") : t("invoice.copy")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={async () =>
-            downloadBlob(
-              await salesApi.recordCsv(record.id),
-              fileName(record, "csv"),
-            )
-          }
-        >
-          {t("invoice.csv")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() =>
-            downloadBlob(
-              new Blob([JSON.stringify(data, null, 2)], {
-                type: "application/json",
-              }),
-              fileName(record, "json"),
-            )
-          }
-        >
-          {t("invoice.json")}
-        </Button>
-        {canWrite && !answered ? (
-          <Button variant="outline" onClick={() => setDialog("number")}>
-            {t("invoice.enterNumber")}
-          </Button>
-        ) : null}
-        {canWrite && record.state !== "ready" ? (
-          <Button variant="outline" onClick={() => setDialog("reopen")}>
-            {t("invoice.reopen")}
-          </Button>
-        ) : null}
-      </div>
-      {dialog === "number" ? (
-        <NumberSheet record={record} onClose={() => setDialog(null)} />
-      ) : null}
-      <ConfirmDialog
-        open={dialog === "reopen"}
-        title={t("invoice.reopenTitle")}
-        message={t("invoice.reopenHint")}
-        confirmLabel={t("invoice.reopen")}
-        variant="warning"
-        onConfirm={async () => {
-          await reopen.mutateAsync(record.id);
-          setDialog(null);
-        }}
-        onCancel={() => setDialog(null)}
-      />
+      {number}
+      {failure}
+      {actions}
+      {dialogs}
     </li>
   );
 }

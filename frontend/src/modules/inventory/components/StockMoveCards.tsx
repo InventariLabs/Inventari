@@ -30,6 +30,8 @@ interface StockMoveCardsProps {
   moves: StockMoveRow[];
   /** False on a product's own card — the header already names the product. */
   showProduct?: boolean;
+  /** Rows of the frame around them, not a card each. */
+  asRows?: boolean;
 }
 
 /** One end of a movement: a place's path, or the word for the world outside,
@@ -51,6 +53,7 @@ function MoveEnd({
 export function StockMoveCards({
   moves,
   showProduct = true,
+  asRows = false,
 }: StockMoveCardsProps) {
   const { t } = useTranslation(["inventory", "common", "items"]);
   const sourceLink = useMoveSourceLink();
@@ -74,7 +77,7 @@ export function StockMoveCards({
   const outsideTo = t("inventory:moves.outsideTo");
 
   return (
-    <ul className="space-y-3">
+    <ul className={asRows ? "divide-y divide-border" : "space-y-3"}>
       {moves.map((move) => {
         const carried = relocation(move);
         const route = readMoveRoute(
@@ -96,7 +99,11 @@ export function StockMoveCards({
         return (
           <li
             key={move.id}
-            className="bg-surface-card rounded-xl shadow-sm border border-border p-4 space-y-2"
+            className={
+              asRows
+                ? "space-y-1 py-3 text-sm"
+                : "bg-surface-card rounded-xl shadow-sm border border-border p-4 space-y-2"
+            }
           >
             <div className="flex items-start justify-between gap-3">
               {/* Something has to anchor the card. Where the product is a

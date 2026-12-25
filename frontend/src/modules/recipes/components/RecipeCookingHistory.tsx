@@ -109,7 +109,7 @@ export default function RecipeCookingHistory({
         {historyQuery.data?.map((session) => (
           <div
             key={session.session_id}
-            className="border border-border rounded-xl p-3"
+            className="border border-border rounded-xl p-3 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:px-0 max-md:pb-0"
           >
             <div className="flex items-center justify-between gap-2">
               <div>

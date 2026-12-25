@@ -385,6 +385,12 @@ const CASES: Case[] = [
         is_supplier: true,
         is_customer: false,
       },
+      [`partners/${ID}/stock`]: {
+        places: [],
+        lines: [],
+        total_value: null,
+        currency: null,
+      },
     },
     shows: "ACME",
   },

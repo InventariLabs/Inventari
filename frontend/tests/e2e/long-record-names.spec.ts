@@ -440,7 +440,7 @@ test.describe("long names stay inside their row", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/recipes/${recipeId}`);
 
-      const row = page.getByTestId("ingredient-name").first();
+      const row = page.getByTestId("ingredient-line").first();
       await expect(row).toBeVisible({ timeout: 15000 });
       const amount = row.getByText("123 g", { exact: true });
       await expect(amount).toBeVisible();

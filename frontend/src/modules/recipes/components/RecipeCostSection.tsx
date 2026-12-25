@@ -95,11 +95,11 @@ export default function RecipeCostSection({
             )}
 
             {/* Per-ingredient breakdown */}
-            <div className="divide-y divide-border border border-border rounded-xl overflow-hidden text-xs">
+            <div className="divide-y divide-border border border-border rounded-xl overflow-hidden text-xs max-md:rounded-none max-md:border-x-0 max-md:border-b-0">
               {data.ingredients.map((ing) => (
                 <div
                   key={ing.ingredient_name}
-                  className="flex items-center justify-between px-3 py-2"
+                  className="flex items-center justify-between px-3 py-2 max-md:gap-3 max-md:px-0"
                 >
                   <span className="text-on-secondary">
                     {ing.ingredient_name}

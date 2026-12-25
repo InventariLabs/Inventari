@@ -12,11 +12,10 @@
  * learned something a single derived number would have hidden.
  */
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -38,15 +37,12 @@ import {
 import type { LotStatus } from "@/lib/api/stockLots";
 import { RecentStockMoves } from "../components/moves/RecentStockMoves";
 import { LotTrace } from "../components/lots/LotTrace";
-
-/** Held, quarantined and recalled all mean "do not ship it" — say which. */
-const STATUS_TONE: Record<string, "success" | "warning" | "danger"> = {
-  active: "success",
-  quarantined: "warning",
-  held: "warning",
-  expired: "danger",
-  recalled: "danger",
-};
+import { LotStatusBadge } from "../components/lots/LotStatusBadge";
+import {
+  LotDecisionsPhone,
+  LotRecordPhone,
+} from "../components/lots/LotRecordPhone";
+import { useRecordOnPhone } from "@/module-sdk";
 
 const STATUSES: LotStatus[] = [
   "active",
@@ -74,6 +70,7 @@ export default function StockLotPage() {
   const { setHeader } = useModulePageHeader();
   const [pending, setPending] = useState<LotStatusRequest | null>(null);
   const setStatus = useSetLotStatus();
+  const isPhone = useRecordOnPhone();
 
   // Holding a batch back is a stock write, the same as the list row.
   const canWrite = useCanWrite("items");
@@ -144,32 +141,67 @@ export default function StockLotPage() {
   const quantity = (value: string | number) =>
     formatQuantityLocalized(t, formatDecimalQty(value), lot.uom_symbol);
 
+  const statusMenu = canWrite && (
+    <ActionMenu
+      label={t("inventory:lots.actionsFor", { name: lot.name })}
+      actions={STATUSES.filter((value) => value !== lot.status).map(
+        (value) => ({
+          id: value,
+          label: t(`inventory:lots.setTo.${value}`),
+          onSelect: () =>
+            setPending({
+              lotId: lot.id,
+              lotName: lot.name,
+              status: value,
+            }),
+        }),
+      )}
+    />
+  );
+  const moves = (
+    <RecentStockMoves
+      showProduct={false}
+      filters={{ lot_id: lot.id }}
+      caption={t("inventory:lot.trailCaption")}
+      emptyTitle={t("inventory:lot.empty.title")}
+      emptyDescription={t("inventory:lot.empty.description")}
+      phoneFrame={{ title: t("inventory:lot.trailHeading") }}
+    />
+  );
+  const dialog = (
+    <LotStatusDialog
+      request={pending}
+      onConfirm={change}
+      onCancel={() => setPending(null)}
+    />
+  );
+
+  if (isPhone) {
+    return (
+      <div className="flex flex-col gap-4">
+        <ReadOnlyNotice module="items" />
+        <StaleRecordNotice error={error} onRetry={() => void refetch()} />
+        <LotRecordPhone
+          lot={lot}
+          quantity={quantity}
+          placeName={placeName}
+          statusMenu={statusMenu}
+        />
+        <LotTrace lotId={lot.id} />
+        <LotDecisionsPhone lot={lot} />
+        {moves}
+        {dialog}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="items" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <Card className="p-6 space-y-5">
-        {/* The product is the page's subtitle only, and that subtitle is
-            hidden below `sm`: a reader who arrived from a scan or a link on a
-            phone then cannot tell what they are about to put on hold. It is
-            named here where the subtitle is absent, linking to the product's
-            own stock. */}
-        {lot.product_name && (
-          <h2 className="text-base font-semibold text-on break-words sm:hidden">
-            <Link
-              to={`/inventory/stock?template=${lot.product_template_id}`}
-              className="hover:underline"
-            >
-              {lot.product_name}
-            </Link>
-          </h2>
-        )}
         <div className="flex flex-wrap items-center gap-3">
-          <Badge variant={STATUS_TONE[lot.status] ?? "secondary"}>
-            {t(`inventory:lot.status.${lot.status}`, {
-              defaultValue: lot.status,
-            })}
-          </Badge>
+          <LotStatusBadge status={lot.status} />
           {/* Why, next to what. This is the screen somebody opens on the day
               of a recall, and "quarantined" without the notice number is the
               half of the answer they did not come for. */}
@@ -190,25 +222,7 @@ export default function StockLotPage() {
               batch's state, so changing it starts here and not only in the
               list row. Beside that state, where the "⋯" says what it acts
               on; in the header it floated on a line of its own on a phone. */}
-          {canWrite && (
-            <div className="ml-auto">
-              <ActionMenu
-                label={t("inventory:lots.actionsFor", { name: lot.name })}
-                actions={STATUSES.filter((value) => value !== lot.status).map(
-                  (value) => ({
-                    id: value,
-                    label: t(`inventory:lots.setTo.${value}`),
-                    onSelect: () =>
-                      setPending({
-                        lotId: lot.id,
-                        lotName: lot.name,
-                        status: value,
-                      }),
-                  }),
-                )}
-              />
-            </div>
-          )}
+          {statusMenu && <div className="ml-auto">{statusMenu}</div>}
         </div>
 
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
@@ -292,11 +306,7 @@ export default function StockLotPage() {
                   <span className="text-sm tabular-nums text-on-secondary whitespace-nowrap">
                     {entry.at ? formatDate(entry.at) : "—"}
                   </span>
-                  <Badge variant={STATUS_TONE[entry.status] ?? "secondary"}>
-                    {t(`inventory:lot.status.${entry.status}`, {
-                      defaultValue: entry.status,
-                    })}
-                  </Badge>
+                  <LotStatusBadge status={entry.status} />
                   {entry.reason && (
                     <span className="text-sm text-on break-words">
                       {entry.reason}
@@ -312,20 +322,10 @@ export default function StockLotPage() {
             </ul>
           </Card>
         )}
-        <RecentStockMoves
-          showProduct={false}
-          filters={{ lot_id: lot.id }}
-          caption={t("inventory:lot.trailCaption")}
-          emptyTitle={t("inventory:lot.empty.title")}
-          emptyDescription={t("inventory:lot.empty.description")}
-        />
+        {moves}
       </section>
 
-      <LotStatusDialog
-        request={pending}
-        onConfirm={change}
-        onCancel={() => setPending(null)}
-      />
+      {dialog}
     </div>
   );
 }

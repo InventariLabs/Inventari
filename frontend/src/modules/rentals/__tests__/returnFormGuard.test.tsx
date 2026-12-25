@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -9,6 +9,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import { withModules } from "@/test/moduleList";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
@@ -269,5 +270,47 @@ describe("the return form and the way out of the page", () => {
       await screen.findByRole("checkbox", { name: "Projektor 4K #3 · PRJ-3" }),
     ).toBeChecked();
     expect(screen.getAllByLabelText("Note")[1]).toHaveValue("");
+  });
+});
+
+describe("a booking on a phone", () => {
+  it("draws the return, the facts and the history as rows", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...pickedBooking,
+          borrower_email: "jan@x.example",
+        }),
+      ),
+    );
+    const { user } = renderDetail();
+
+    const unit = within(await screen.findByTestId("booking-return-unit"));
+    const name = "Projektor 4K #1 · PRJ-1";
+    expect(unit.getByRole("checkbox", { name })).toBeChecked();
+    expect(unit.queryByLabelText("Note")).toBeNull();
+    await user.click(unit.getByRole("button", { name: new RegExp(name) }));
+    await user.click(unit.getByRole("button", { name: /^Damaged/ }));
+    await user.type(unit.getByLabelText("Note"), "cracked lens");
+    // The closed row says what was chosen and typed.
+    await user.click(unit.getByRole("button", { name: new RegExp(name) }));
+    expect(unit.getByText(/^Damaged.* · cracked lens$/)).toBeInTheDocument();
+    // A unit left out has no condition to set.
+    await user.click(unit.getByRole("checkbox", { name }));
+    expect(unit.getByText("Stays out — not returned now")).toBeInTheDocument();
+    expect(unit.queryByRole("button")).toBeNull();
+
+    const fields = within(screen.getByTestId("booking-fields"));
+    expect(fields.getByText("Jan Wiśniewski")).toBeInTheDocument();
+    expect(
+      fields.getByRole("button", { name: "Show 1 empty field" }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("booking-equipment")).getByText(name),
+    ).toBeInTheDocument();
+    const history = within(screen.getByTestId("booking-history"));
+    expect(history.getByText("Handed out")).toBeInTheDocument();
+    expect(history.getByText(/Marta Kowalska/)).toBeInTheDocument();
   });
 });
