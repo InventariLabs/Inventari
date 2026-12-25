@@ -5,6 +5,9 @@ import {
   Card,
   InlineQueryError,
   LocationCombobox,
+  Sheet,
+  SheetBody,
+  SheetHeader,
   extractApiError,
 } from "@/module-sdk";
 
@@ -16,7 +19,7 @@ import { useSalesSettings, useSaveSettings } from "../hooks/useSales";
  * It is saved as it is chosen: it sits on the prices screen, whose prices save
  * as their fields are left, and a Save button there would read as theirs.
  */
-export function SettingsCard() {
+function ShipsFromField() {
   const { t } = useTranslation("sales");
   const settings = useSalesSettings();
   const save = useSaveSettings();
@@ -33,35 +36,61 @@ export function SettingsCard() {
       toast.error(extractApiError(error, t("common:errors.actionFailed")));
     }
   };
+  return settings.isError && settings.data === undefined ? (
+    // The stored place is unknown, so there is nothing to show or save.
+    <InlineQueryError
+      error={settings.error}
+      onRetry={() => void settings.refetch()}
+    />
+  ) : (
+    <div className="w-full sm:w-72">
+      <LocationCombobox
+        id="sales-dispatch-location"
+        label={t("settings.dispatch")}
+        title={t("settings.dispatch")}
+        value={value}
+        onChange={(next) => void choose(next)}
+        disabled={settings.data === undefined}
+        placeholder={t("settings.default")}
+        searchPlaceholder={t("common.search")}
+        emptyMessage={t("common.noResults")}
+        clearable
+        clearLabel={t("settings.default")}
+      />
+    </div>
+  );
+}
+
+/** Where orders ship from, as a card beside the prices. */
+export function SettingsCard() {
+  const { t } = useTranslation("sales");
   return (
     <Card className="flex flex-wrap items-end gap-3 p-4">
       <div className="min-w-0 flex-[1_1_260px]">
         <h2 className="m-0 text-base font-semibold">{t("settings.title")}</h2>
         <p className="m-0 mt-1 text-sm text-on-muted">{t("settings.hint")}</p>
       </div>
-      {settings.isError && settings.data === undefined ? (
-        // The stored place is unknown, so there is nothing to show or save.
-        <InlineQueryError
-          error={settings.error}
-          onRetry={() => void settings.refetch()}
-        />
-      ) : (
-        <div className="w-full sm:w-72">
-          <LocationCombobox
-            id="sales-dispatch-location"
-            label={t("settings.dispatch")}
-            title={t("settings.dispatch")}
-            value={value}
-            onChange={(next) => void choose(next)}
-            disabled={settings.data === undefined}
-            placeholder={t("settings.default")}
-            searchPlaceholder={t("common.search")}
-            emptyMessage={t("common.noResults")}
-            clearable
-            clearLabel={t("settings.default")}
-          />
-        </div>
-      )}
+      <ShipsFromField />
     </Card>
+  );
+}
+
+/** The same choice on a phone, opened from the page's menu. */
+export function ShipsFromSheet({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("sales");
+  return (
+    <Sheet open={open} onClose={onClose} aria-label={t("settings.title")}>
+      <SheetHeader title={t("settings.title")} onClose={onClose} />
+      <SheetBody className="space-y-4 p-5">
+        <p className="m-0 text-sm text-on-secondary">{t("settings.hint")}</p>
+        <ShipsFromField />
+      </SheetBody>
+    </Sheet>
   );
 }

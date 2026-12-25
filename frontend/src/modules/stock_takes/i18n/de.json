@@ -12,7 +12,9 @@
     "discrepanciesDetected_one": "1 Abweichung erkannt",
     "discrepanciesDetected_other": "{{count}} Abweichungen erkannt",
     "unsaved_one": "1 Zeile mit nicht gespeicherten Änderungen",
-    "unsaved_other": "{{count}} Zeilen mit nicht gespeicherten Änderungen"
+    "unsaved_other": "{{count}} Zeilen mit nicht gespeicherten Änderungen",
+    "counted": "Gezählt",
+    "countedShort": "{{counted}} von {{total}}"
   },
   "differencesBadge_one": "{{count}} Unterschied",
   "differencesBadge_other": "{{count}} Unterschiede",
@@ -92,7 +94,8 @@
     "here": "In dieser Inventur",
     "elsewhere": "An anderen Orten der Organisation",
     "failed": "Die Suche ist fehlgeschlagen, daher wird hier nichts angezeigt. Versuchen Sie es erneut.",
-    "noMatch": "Nichts passt zu „{{query}}“. Prüfen Sie Code oder Name oder legen Sie unten ein neues Produkt an."
+    "noMatch": "Nichts passt zu „{{query}}“. Prüfen Sie Code oder Name oder legen Sie unten ein neues Produkt an.",
+    "placeholderShort": "Produktname oder Code…"
   },
   "item": {
     "barcode": "Barcode",
@@ -118,7 +121,14 @@
     "increaseCountInUnit": "Ein {{unit}} mehr: {{name}}",
     "lot": "Charge {{lot}}",
     "record": "Bestand {{position}} von {{of}}",
-    "added": "erfasst {{date}}"
+    "added": "erfasst {{date}}",
+    "expectedShort": "erwartet",
+    "expectedAmount": "erwartet {{amount}}",
+    "countedShort": "gezählt",
+    "countPlaceholder": "Wie viel?",
+    "addNote": "Notiz hinzufügen",
+    "countAgainShort": "Erneut zählen",
+    "reasonNeeded": "Grund angeben"
   },
   "actions": {
     "cancel": "Abbrechen",
@@ -206,7 +216,9 @@
   "outsideItems": {
     "title_one": "1 Produkt außerhalb der Inventur befindet sich an diesem Ort",
     "title_other": "{{count}} Produkte außerhalb der Inventur befinden sich an diesem Ort",
-    "add": "Als Überschuss hinzufügen"
+    "add": "Als Überschuss hinzufügen",
+    "short_one": "{{count}} Produkt fehlt auf der Liste",
+    "short_other": "{{count}} Produkte fehlen auf der Liste"
   },
   "addNewItemForm": {
     "nameLabel": "Name",
@@ -299,7 +311,9 @@
     "lastCounted_other": "Zuletzt vor {{count}} Tagen gezählt",
     "underWay": "Wird gezählt",
     "noPlacesTitle": "Noch keine Lagerplätze zum Zählen",
-    "noPlacesDescription": "Legen Sie einen Lagerplatz an und lagern Sie Ware darauf, dann kann er hier gezählt werden."
+    "noPlacesDescription": "Legen Sie einen Lagerplatz an und lagern Sie Ware darauf, dann kann er hier gezählt werden.",
+    "searchOrLabel": "Lagerplatz oder Etikettencode",
+    "chosen": "ausgewählt"
   },
   "posting": {
     "adjusted": "Die Differenzen wurden gebucht als Bestandskorrektur",

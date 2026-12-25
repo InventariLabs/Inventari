@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { render, screen, within } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
@@ -124,39 +124,39 @@ describe("ReorderRulesTable with no rules yet", () => {
 });
 
 describe("ReorderRulesTable on a phone", () => {
-  it("lists a rule as a card with every figure and its actions in view", async () => {
-    phone.value = true;
-    try {
-      const onEdit = vi.fn();
-      renderTable(
-        [
-          {
-            ...rule,
-            preferred_partner_id: "p-1",
-          } as unknown as ReorderRule,
-        ],
-        { onEdit },
-      );
+  afterEach(() => {
+    phone.value = false;
+  });
 
-      expect(screen.queryByRole("table")).not.toBeInTheDocument();
-      const card = screen.getByText("Latte cups").closest("li") as HTMLElement;
-      expect(within(card).getByText("Safety stock")).toBeInTheDocument();
-      expect(within(card).getByText(/Preferred supplier/)).toBeInTheDocument();
-      await userEvent.click(
-        within(card).getByRole("button", { name: "Edit Latte cups" }),
-      );
-      expect(onEdit).toHaveBeenCalledOnce();
-      const del = within(card).getByRole("button", {
-        name: "Delete Latte cups",
-      });
-      // A thumb needs the 44 px floor, not the table's compact 32 px.
-      expect(del).toHaveClass("h-11", "w-11");
-      expect(del).not.toHaveClass("h-8");
-      expect(
-        within(card).getByRole("button", { name: "Edit Latte cups" }),
-      ).toHaveClass("h-11", "w-11");
-    } finally {
-      phone.value = false;
-    }
+  it("lists a rule as a row and opens one at a time for the rest of it", async () => {
+    phone.value = true;
+    const onEdit = vi.fn();
+    const onDelete = vi.fn();
+    const other = { ...rule, id: "rule-2", product_name: "Lids" };
+    renderTable([rule, other], { onEdit, onDelete });
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const [cups, lids] = screen.getAllByRole("listitem");
+    expect(cups).toHaveTextContent("Cold Storage");
+    expect(cups).toHaveTextContent("20 / 40 pcs.Min / Max");
+    expect(cups).not.toHaveTextContent("Safety stock");
+
+    await userEvent.click(
+      within(cups).getByRole("button", { name: "Latte cups" }),
+    );
+    expect(cups).toHaveTextContent("Safety stock10 pcs.");
+    expect(cups).toHaveTextContent("Preferred supplier—");
+    await userEvent.click(
+      within(cups).getByRole("button", { name: "Edit Latte cups" }),
+    );
+    expect(onEdit).toHaveBeenCalledWith(rule);
+    await userEvent.click(
+      within(cups).getByRole("button", { name: "Delete Latte cups" }),
+    );
+    expect(onDelete).toHaveBeenCalledWith(rule);
+
+    await userEvent.click(within(lids).getByRole("button", { name: "Lids" }));
+    expect(lids).toHaveTextContent("Safety stock");
+    expect(cups).not.toHaveTextContent("Safety stock");
   });
 });

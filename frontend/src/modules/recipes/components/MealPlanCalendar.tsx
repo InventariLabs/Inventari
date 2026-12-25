@@ -10,6 +10,7 @@ import {
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { MealPlanScroller } from "./MealPlanScroller";
 import { MealPlanCell } from "./MealPlanCell";
+import { MealPlanDayList } from "./MealPlanDayList";
 import type {
   MealPlan,
   MealPlanEntry,
@@ -152,65 +153,18 @@ export function MealPlanCalendar({
         onDragEnd={handleDragEnd}
         accessibility={dndA11y}
       >
-        {/* One day at a time, each meal on a full-width row. Meals side by
-            side would leave a cell 85px on a phone — narrower than the grid
-            this replaces — and a plan can carry four of them. */}
-        <div className="space-y-5">
-          {days.map((day) => {
-            const dateStr = format(day, "yyyy-MM-dd");
-            const isPast = isBefore(day, today);
-            const isToday = isSameDay(day, today);
-            return (
-              <section key={dateStr} className="space-y-2">
-                <h3
-                  aria-current={isToday ? "date" : undefined}
-                  className={cn(
-                    "flex items-baseline gap-2 border-b border-border pb-1",
-                    isToday && "border-primary-500 bg-primary-50 px-2",
-                  )}
-                >
-                  <span className="text-xs font-medium uppercase text-on-muted">
-                    {format(day, "EEE", { locale: dateFnsLocale() })}
-                  </span>
-                  <span className="text-sm font-semibold text-on">
-                    {format(day, "d MMM", { locale: dateFnsLocale() })}
-                  </span>
-                  {isToday && (
-                    <span className="ml-auto text-xs font-medium text-on-primary">
-                      {todayLabel}
-                    </span>
-                  )}
-                </h3>
-                {activeSlots.map((slot) => {
-                  const slotLabel = t(
-                    `meal_planner.slots.${slot.toLowerCase()}`,
-                  );
-                  return (
-                    <div key={slot} className="space-y-1">
-                      <p className="text-xs font-medium text-on-muted">
-                        {slotLabel}
-                      </p>
-                      <MealPlanCell
-                        date={dateStr}
-                        slot={slot}
-                        slotLabel={slotLabel}
-                        entries={
-                          entriesBySlotAndDate.get(`${dateStr}::${slot}`) ?? []
-                        }
-                        isPast={isPast}
-                        canWrite={canWrite}
-                        onAdd={onAddEntry}
-                        onRemove={onRemoveEntry}
-                        onCook={onCookEntry}
-                        t={t}
-                      />
-                    </div>
-                  );
-                })}
-              </section>
-            );
-          })}
-        </div>
+        <MealPlanDayList
+          days={days}
+          slots={activeSlots}
+          entriesOf={(date, slot) =>
+            entriesBySlotAndDate.get(`${date}::${slot}`) ?? []
+          }
+          canWrite={canWrite}
+          onAdd={onAddEntry}
+          onRemove={onRemoveEntry}
+          onCook={onCookEntry}
+          t={t}
+        />
       </DndContext>
     );
   }

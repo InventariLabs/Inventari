@@ -294,6 +294,8 @@ test.describe("text in a narrow column", () => {
     );
     await page.setViewportSize(PHONE);
     await page.goto("/purchase-orders/reorder-rules");
+    // The safety stock is in the part a tap on the rule's row opens.
+    await page.getByRole("button", { name: "Latte cups", exact: true }).click();
     const label = page.getByText("Zapas bezpieczeństwa").first();
     await expect(label).toBeVisible({ timeout: 15000 });
     expect(await textLines(label)).toBe(1);

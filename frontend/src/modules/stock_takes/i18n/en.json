@@ -12,7 +12,9 @@
     "discrepanciesDetected_one": "1 discrepancy detected",
     "discrepanciesDetected_other": "{{count}} discrepancies detected",
     "unsaved_one": "1 line has changes that are not saved",
-    "unsaved_other": "{{count}} lines have changes that are not saved"
+    "unsaved_other": "{{count}} lines have changes that are not saved",
+    "counted": "Counted",
+    "countedShort": "{{counted}} of {{total}}"
   },
   "differencesBadge_one": "{{count}} difference",
   "differencesBadge_other": "{{count}} differences",
@@ -92,7 +94,8 @@
     "here": "In this count",
     "elsewhere": "Elsewhere in the organization",
     "failed": "The search failed, so nothing is listed here. Try again.",
-    "noMatch": "Nothing matches “{{query}}”. Check the code or the name, or add it as a new product below."
+    "noMatch": "Nothing matches “{{query}}”. Check the code or the name, or add it as a new product below.",
+    "placeholderShort": "Product name or code…"
   },
   "item": {
     "barcode": "Barcode",
@@ -118,7 +121,14 @@
     "increaseCountInUnit": "One more {{unit}} of {{name}}",
     "lot": "Batch {{lot}}",
     "record": "Record {{position}} of {{of}}",
-    "added": "added {{date}}"
+    "added": "added {{date}}",
+    "expectedShort": "expected",
+    "expectedAmount": "expected {{amount}}",
+    "countedShort": "counted",
+    "countPlaceholder": "How many?",
+    "addNote": "Add a note",
+    "countAgainShort": "Count again",
+    "reasonNeeded": "Reason needed"
   },
   "actions": {
     "cancel": "Cancel",
@@ -206,7 +216,9 @@
   "outsideItems": {
     "title_one": "1 product outside the stock take is in this location",
     "title_other": "{{count}} products outside the stock take are in this location",
-    "add": "Add as surplus"
+    "add": "Add as surplus",
+    "short_one": "{{count}} product not on the list is here",
+    "short_other": "{{count}} products not on the list are here"
   },
   "addNewItemForm": {
     "nameLabel": "Name",
@@ -299,7 +311,9 @@
     "lastCounted_other": "Last counted {{count}} days ago",
     "underWay": "Being counted",
     "noPlacesTitle": "No locations to count yet",
-    "noPlacesDescription": "Add a location and put goods on it, and it can be counted here."
+    "noPlacesDescription": "Add a location and put goods on it, and it can be counted here.",
+    "searchOrLabel": "Location name or label code",
+    "chosen": "chosen"
   },
   "posting": {
     "adjusted": "The differences were posted as stock adjustment",

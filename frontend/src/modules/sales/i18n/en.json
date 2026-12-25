@@ -404,8 +404,13 @@
       "removeNamed": "Remove the list {{name}}",
       "removeRowNamed": "Remove the row for {{name}}",
       "removeRowTitle": "Remove the price for {{name}}?",
-      "removeRowHint": "Later orders are priced without it. Orders already made keep their prices."
-    }
+      "removeRowHint": "Later orders are priced without it. Orders already made keep their prices.",
+      "hintShort": "Own prices for customers and from a quantity"
+    },
+    "perUnit": "per {{unit}}",
+    "costOf": "cost {{cost}}",
+    "marginOf": "profit {{margin}}",
+    "none": "no price"
   },
   "settings": {
     "title": "Where orders ship from",

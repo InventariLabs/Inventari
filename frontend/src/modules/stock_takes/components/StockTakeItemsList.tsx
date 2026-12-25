@@ -1,15 +1,17 @@
 import { useTranslation } from "react-i18next";
 import { Package } from "lucide-react";
-import type { Item } from "@/types";
 import { toAmount } from "@/utils/formatters";
-import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import type { StockTakeDiscrepancyCode } from "@/modules/stock_takes/discrepancyCodes";
-import StockTakeItemCard from "./StockTakeItemCard";
-import { numberTwins, recordMarks } from "@/modules/stock_takes/recordMarks";
+import {
+  countRows,
+  type CountRowsQuery,
+} from "@/modules/stock_takes/countRows";
+import type { PhoneCounting } from "@/modules/stock_takes/hooks/usePhoneCounting";
+import { PhoneList } from "@/module-sdk";
+import StockTakeItemCard, { type StockTakeRowProps } from "./StockTakeItemCard";
+import StockTakePhoneRow from "./StockTakePhoneRow";
 
-interface Props {
-  allItemIds: string[];
-  showDiscrepancies: boolean;
+interface Props extends CountRowsQuery {
   countedQuantities: Record<string, string>;
   notes: Record<string, string>;
   reasons: Record<
@@ -22,12 +24,6 @@ interface Props {
   stockTakeStatus: string;
   blindMode: boolean;
   isUpdatePending: boolean;
-  locationLevelFilter: string;
-  /** The shelf being counted: only its rows are shown. */
-  shelfId: string | null;
-  getItemById: (id: string) => Item | undefined;
-  getStockTakeItem: (id: string) => StockTakeItem | undefined;
-  hasDiscrepancy: (id: string) => boolean;
   getDiscrepancyType: (id: string) => "missing" | "surplus" | null;
   isUnsaved: (id: string) => boolean;
   onNoteChange: (itemId: string, value: string) => void;
@@ -39,6 +35,8 @@ interface Props {
   onQuantityStep: (itemId: string, delta: number) => void;
   onSave: (itemId: string) => void;
   onRequestRecount: (itemId: string) => void;
+  /** On a phone the rows are closed but one, and this is which. */
+  phone?: Pick<PhoneCounting, "openId" | "onToggle" | "onSaveAndNext">;
 }
 
 export default function StockTakeItemsList({
@@ -66,62 +64,23 @@ export default function StockTakeItemsList({
   onQuantityStep,
   onSave,
   onRequestRecount,
+  phone,
 }: Props) {
   const { t } = useTranslation(["stock_takes"]);
-  const filteredIds = showDiscrepancies
-    ? allItemIds.filter(hasDiscrepancy)
-    : allItemIds;
-
-  const addedAt = (itemId: string) => getItemById(itemId)?.created_at ?? "";
-
-  // walk the rack in one pass — items with a location code come
-  // first (sorted by code, then by name); uncoded items last by name.
-  const orderedIds = [...filteredIds].sort((a, b) => {
-    const locA = getStockTakeItem(a)?.shelf_location ?? "";
-    const locB = getStockTakeItem(b)?.shelf_location ?? "";
-    const nameA = getItemById(a)?.name ?? getStockTakeItem(a)?.item_name ?? "";
-    const nameB = getItemById(b)?.name ?? getStockTakeItem(b)?.item_name ?? "";
-    const keyA = `${locA === "" ? "\uffff" : locA} ${nameA}`;
-    const keyB = `${locB === "" ? "\uffff" : locB} ${nameB}`;
-    // Records of one product on one shelf in the order they came in, the
-    // order their numbers below follow.
-    return keyA.localeCompare(keyB) || addedAt(a).localeCompare(addedAt(b));
+  const { visibleIds, twinOf, shelfHasRows } = countRows(t, {
+    allItemIds,
+    showDiscrepancies,
+    locationLevelFilter,
+    shelfId,
+    getItemById,
+    getStockTakeItem,
+    hasDiscrepancy,
   });
-
-  // Receipts into one place leave one record each, and nothing but where
-  // they came from tells them apart: the rows of one product, batch and
-  // place are numbered in the order they were added and carry that moment,
-  // so neither the eye nor a screen reader meets the same row twice. Grouped
-  // over the whole count, not the rows a filter leaves, so a row keeps its
-  // number when the discrepancy filter hides its siblings.
-  const twinOf = numberTwins(
-    allItemIds.map((itemId) => ({
-      id: itemId,
-      key: [
-        getStockTakeItem(itemId)?.location_id,
-        getItemById(itemId)?.name ?? getStockTakeItem(itemId)?.item_name,
-        ...recordMarks(t, getItemById(itemId), getStockTakeItem(itemId)),
-      ].join("|"),
-      added: addedAt(itemId),
-    })),
-    (a, b) => a.localeCompare(b),
-  );
-
-  const levelMatches = (itemId: string): boolean => {
-    if (!locationLevelFilter) return true;
-    const loc = getStockTakeItem(itemId)?.shelf_location ?? "";
-    return loc.split("-")[0] === locationLevelFilter;
-  };
-  const onShelf = (itemId: string): boolean =>
-    !shelfId || getStockTakeItem(itemId)?.location_id === shelfId;
-  const visibleIds = orderedIds.filter(
-    (itemId) => levelMatches(itemId) && onShelf(itemId),
-  );
 
   if (visibleIds.length === 0) {
     // "Nothing was expected here" is a statement about the shelf, so it is
     // made only when the shelf has no row at all — not when a filter hides them.
-    const shelfMessage = allItemIds.some(onShelf)
+    const shelfMessage = shelfHasRows
       ? t("stock_takes:shelf.hidden")
       : t("stock_takes:shelf.empty");
     return (
@@ -139,50 +98,67 @@ export default function StockTakeItemsList({
     );
   }
 
+  const rowProps = (itemId: string): StockTakeRowProps => {
+    const item = getItemById(itemId);
+    const stockTakeItem = getStockTakeItem(itemId);
+    const counted = countedQuantities[itemId] ?? "";
+    const savedCount = toAmount(stockTakeItem?.counted_quantity);
+    const discrepancy = getDiscrepancyType(itemId);
+    // an uncounted line is not "saved" — only an explicit
+    // count equal to the server value disables the save button.
+    const isSaved = counted !== "" && !isUnsaved(itemId);
+
+    return {
+      itemId,
+      item,
+      stockTakeItem,
+      counted,
+      savedCount,
+      discrepancy,
+      twin: twinOf.get(itemId) ?? null,
+      isSaved,
+      isUnsaved: isUnsaved(itemId),
+      awaitingRecount: Boolean(stockTakeItem?.recount_requested),
+      counts: stockTakeItem?.counts ?? [],
+      onRequestRecount,
+      isUpdatePending,
+      isInProgress: stockTakeStatus === "in_progress",
+      blindMode,
+      saveError: saveErrors[itemId] ?? null,
+      note: notes[itemId] || "",
+      reasonCode: reasons[itemId]?.code ?? "",
+      reasonNote: reasons[itemId]?.note ?? "",
+      showReasonErrors: Boolean(triedToSave[itemId]),
+      reasonRequired,
+      onReasonChange,
+      onNoteChange,
+      onQuantityChange,
+      onQuantityStep,
+      onSave,
+    };
+  };
+
+  if (phone) {
+    return (
+      <PhoneList>
+        {visibleIds.map((itemId) => (
+          <StockTakePhoneRow
+            key={itemId}
+            {...rowProps(itemId)}
+            open={phone.openId === itemId}
+            onToggle={phone.onToggle}
+            onSaveAndNext={phone.onSaveAndNext}
+          />
+        ))}
+      </PhoneList>
+    );
+  }
+
   return (
     <div className="space-y-2">
-      {visibleIds.map((itemId) => {
-        const item = getItemById(itemId);
-        const stockTakeItem = getStockTakeItem(itemId);
-        const counted = countedQuantities[itemId] ?? "";
-        const savedCount = toAmount(stockTakeItem?.counted_quantity);
-        const discrepancy = getDiscrepancyType(itemId);
-        // an uncounted line is not "saved" — only an explicit
-        // count equal to the server value disables the save button.
-        const isSaved = counted !== "" && !isUnsaved(itemId);
-
-        return (
-          <StockTakeItemCard
-            key={itemId}
-            itemId={itemId}
-            item={item}
-            stockTakeItem={stockTakeItem}
-            counted={counted}
-            savedCount={savedCount}
-            discrepancy={discrepancy}
-            twin={twinOf.get(itemId) ?? null}
-            isSaved={isSaved}
-            isUnsaved={isUnsaved(itemId)}
-            awaitingRecount={Boolean(stockTakeItem?.recount_requested)}
-            counts={stockTakeItem?.counts ?? []}
-            onRequestRecount={onRequestRecount}
-            isUpdatePending={isUpdatePending}
-            isInProgress={stockTakeStatus === "in_progress"}
-            blindMode={blindMode}
-            saveError={saveErrors[itemId] ?? null}
-            note={notes[itemId] || ""}
-            reasonCode={reasons[itemId]?.code ?? ""}
-            reasonNote={reasons[itemId]?.note ?? ""}
-            showReasonErrors={Boolean(triedToSave[itemId])}
-            reasonRequired={reasonRequired}
-            onReasonChange={onReasonChange}
-            onNoteChange={onNoteChange}
-            onQuantityChange={onQuantityChange}
-            onQuantityStep={onQuantityStep}
-            onSave={onSave}
-          />
-        );
-      })}
+      {visibleIds.map((itemId) => (
+        <StockTakeItemCard key={itemId} {...rowProps(itemId)} />
+      ))}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import { toast } from "sonner";
 import {
   PageHeaderContext,
@@ -291,6 +292,21 @@ describe("MealPlanDetailPage slot conflict dialog", () => {
   });
 
   afterEach(() => signOut());
+
+  it("opens the settings in a sheet on a phone", async () => {
+    updatePlanMock.mockResolvedValueOnce(planFixture());
+    mockPhoneViewport();
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Plan settings" }),
+    );
+
+    const sheet = await screen.findByRole("dialog", { name: "Plan settings" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Dinner" }));
+    expect(updatePlanMock).toHaveBeenCalledOnce();
+  });
 
   it("shows a dialog naming the conflicting slot and entry count, and re-sends the PATCH with the removal flag on confirm", async () => {
     updatePlanMock

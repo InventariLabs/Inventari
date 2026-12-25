@@ -12,7 +12,9 @@
     "discrepanciesDetected_one": "1 divergência detectada",
     "discrepanciesDetected_other": "{{count}} divergências detectadas",
     "unsaved_one": "1 linha com alterações não salvas",
-    "unsaved_other": "{{count}} linhas com alterações não salvas"
+    "unsaved_other": "{{count}} linhas com alterações não salvas",
+    "counted": "Contados",
+    "countedShort": "{{counted}} de {{total}}"
   },
   "differencesBadge_one": "{{count}} diferença",
   "differencesBadge_other": "{{count}} diferenças",
@@ -92,7 +94,8 @@
     "here": "Nesta contagem",
     "elsewhere": "Em outros pontos da organização",
     "failed": "A pesquisa falhou, por isso nada é listado aqui. Tente novamente.",
-    "noMatch": "Nada corresponde a “{{query}}”. Confira o código ou o nome, ou adicione um produto novo abaixo."
+    "noMatch": "Nada corresponde a “{{query}}”. Confira o código ou o nome, ou adicione um produto novo abaixo.",
+    "placeholderShort": "Nome ou código…"
   },
   "item": {
     "barcode": "Código de barras",
@@ -118,7 +121,14 @@
     "increaseCountInUnit": "Um {{unit}} a mais de {{name}}",
     "lot": "Lote {{lot}}",
     "record": "Registro {{position}} de {{of}}",
-    "added": "adicionado em {{date}}"
+    "added": "adicionado em {{date}}",
+    "expectedShort": "esperado",
+    "expectedAmount": "esperado {{amount}}",
+    "countedShort": "contado",
+    "countPlaceholder": "Quanto?",
+    "addNote": "Adicionar uma observação",
+    "countAgainShort": "Contar novamente",
+    "reasonNeeded": "Falta o motivo"
   },
   "actions": {
     "cancel": "Cancelar",
@@ -206,7 +216,9 @@
   "outsideItems": {
     "title_one": "1 produto fora da contagem de estoque está neste local",
     "title_other": "{{count}} produtos fora da contagem de estoque estão neste local",
-    "add": "Adicionar como sobra"
+    "add": "Adicionar como sobra",
+    "short_one": "{{count}} produto fora da lista",
+    "short_other": "{{count}} produtos fora da lista"
   },
   "addNewItemForm": {
     "nameLabel": "Nome",
@@ -299,7 +311,9 @@
     "lastCounted_other": "Última contagem há {{count}} dias",
     "underWay": "Sendo contado",
     "noPlacesTitle": "Nenhum local para contar ainda",
-    "noPlacesDescription": "Adicione um local e coloque mercadorias nele, e ele poderá ser contado aqui."
+    "noPlacesDescription": "Adicione um local e coloque mercadorias nele, e ele poderá ser contado aqui.",
+    "searchOrLabel": "Nome do local ou código da etiqueta",
+    "chosen": "escolhido"
   },
   "posting": {
     "adjusted": "As diferenças foram lançadas como ajuste de estoque",

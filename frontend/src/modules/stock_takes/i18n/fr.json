@@ -12,7 +12,9 @@
     "discrepanciesDetected_one": "1 écart détecté",
     "discrepanciesDetected_other": "{{count}} écarts détectés",
     "unsaved_one": "1 ligne avec des modifications non enregistrées",
-    "unsaved_other": "{{count}} lignes avec des modifications non enregistrées"
+    "unsaved_other": "{{count}} lignes avec des modifications non enregistrées",
+    "counted": "Comptés",
+    "countedShort": "{{counted}} sur {{total}}"
   },
   "differencesBadge_one": "{{count}} écart",
   "differencesBadge_other": "{{count}} écarts",
@@ -92,7 +94,8 @@
     "here": "Dans cet inventaire",
     "elsewhere": "Ailleurs dans l’organisation",
     "failed": "La recherche a échoué, rien n’est donc affiché ici. Réessayez.",
-    "noMatch": "Rien ne correspond à « {{query}} ». Vérifiez le code ou le nom, ou ajoutez un nouveau produit ci-dessous."
+    "noMatch": "Rien ne correspond à « {{query}} ». Vérifiez le code ou le nom, ou ajoutez un nouveau produit ci-dessous.",
+    "placeholderShort": "Nom ou code du produit…"
   },
   "item": {
     "barcode": "Code-barres",
@@ -118,7 +121,14 @@
     "increaseCountInUnit": "Un {{unit}} de plus : {{name}}",
     "lot": "Lot {{lot}}",
     "record": "Enregistrement {{position}} sur {{of}}",
-    "added": "ajouté le {{date}}"
+    "added": "ajouté le {{date}}",
+    "expectedShort": "attendu",
+    "expectedAmount": "attendu {{amount}}",
+    "countedShort": "compté",
+    "countPlaceholder": "Combien ?",
+    "addNote": "Ajouter une note",
+    "countAgainShort": "Recompter",
+    "reasonNeeded": "Motif à indiquer"
   },
   "actions": {
     "cancel": "Annuler",
@@ -206,7 +216,9 @@
   "outsideItems": {
     "title_one": "1 produit hors inventaire se trouve dans cet emplacement",
     "title_other": "{{count}} produits hors inventaire se trouvent dans cet emplacement",
-    "add": "Ajouter comme surplus"
+    "add": "Ajouter comme surplus",
+    "short_one": "{{count}} produit hors liste ici",
+    "short_other": "{{count}} produits hors liste ici"
   },
   "addNewItemForm": {
     "nameLabel": "Nom",
@@ -300,7 +312,9 @@
     "lastCounted_other": "Compté il y a {{count}} jours",
     "underWay": "Comptage en cours",
     "noPlacesTitle": "Aucun emplacement à compter pour l’instant",
-    "noPlacesDescription": "Ajoutez un emplacement et déposez-y des articles : il pourra alors être compté ici."
+    "noPlacesDescription": "Ajoutez un emplacement et déposez-y des articles : il pourra alors être compté ici.",
+    "searchOrLabel": "Emplacement ou code d’étiquette",
+    "chosen": "choisi"
   },
   "posting": {
     "adjusted": "Les écarts ont été enregistrés comme ajustement de stock",

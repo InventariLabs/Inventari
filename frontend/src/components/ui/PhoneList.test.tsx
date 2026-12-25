@@ -85,4 +85,26 @@ describe("PhoneListRow", () => {
     expect(onOpen).toHaveBeenCalledOnce();
     expect(screen.getByRole("listitem")).toHaveTextContent("3 kg");
   });
+
+  it("opens in place, says so, and keeps what it holds out of the way when closed", () => {
+    const row = (expanded: boolean) => (
+      <PhoneList>
+        <PhoneListRow
+          title="Milk"
+          onOpen={() => {}}
+          expanded={expanded}
+          panel={<p>The box to count in</p>}
+        />
+      </PhoneList>
+    );
+    const { rerender } = render(row(false));
+    const name = screen.getByRole("button", { name: "Milk" });
+    expect(name).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("The box to count in")).not.toBeInTheDocument();
+
+    rerender(row(true));
+
+    expect(name).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("The box to count in")).toBeInTheDocument();
+  });
 });

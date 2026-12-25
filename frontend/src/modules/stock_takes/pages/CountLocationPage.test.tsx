@@ -12,6 +12,7 @@ import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import { serveLocations } from "@/test/serveLocations";
 import { onePage } from "@/test/mocks/page";
+import { mockPhoneViewport } from "@/test/viewport";
 
 const camera = vi.hoisted(() => ({
   onCode: (_code: string) => {},
@@ -341,5 +342,70 @@ describe("CountLocationPage — scanning and failing", () => {
     expect(
       await screen.findByRole("button", { name: /Shelf A/ }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("CountLocationPage on a phone", () => {
+  beforeEach(() => {
+    mockPhoneViewport();
+    requests = serveLocations([
+      storage("f", "Fridge A"),
+      { ...storage("a", "Door"), parent_id: "f" },
+      storage("b", "Shelf B"),
+    ]);
+  });
+
+  it("names each place once, with where it stands under it", async () => {
+    renderPage();
+
+    const row = (await screen.findByText("Door")).closest("li")!;
+    expect(row).toHaveTextContent(/^DoorFridge A · Last counted 3 days ago$/);
+  });
+
+  it("starts the count of the tapped place from the bar at the bottom", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Door");
+    expect(screen.queryByTestId("action-bar")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: /Blind count/ }));
+    await user.click(screen.getByRole("button", { name: "Door" }));
+    const bar = within(screen.getByTestId("action-bar"));
+    // The bar says the whole path: the row alone does not tell two doors apart.
+    expect(bar.getByText("Fridge A › Door")).toBeInTheDocument();
+    await user.click(bar.getByRole("button", { name: "Start counting" }));
+
+    expect(await screen.findByText("counting screen")).toBeInTheDocument();
+    expect(created).toMatchObject({ location_id: "a", blind_mode: true });
+  });
+
+  it("takes a label's code in the search field, and leaves a place's name alone", async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    server.use(
+      http.get("/api/v1/labels/scan/:code", ({ params }) => {
+        asked.push(String(params.code));
+        return HttpResponse.json({
+          status: "storage_context",
+          label_code: params.code,
+          action: "set_storage_context",
+          location: { id: "b", name: "Shelf B" },
+        });
+      }),
+    );
+    renderPage();
+    await screen.findByText("Door");
+    const field = screen.getByRole("textbox", { name: /label code/i });
+
+    await user.type(field, "doo{Enter}");
+    expect(asked).toEqual([]);
+    await user.clear(field);
+    await user.type(field, "LOC-B{Enter}");
+
+    expect(
+      await screen.findByRole("button", { name: "Start counting" }),
+    ).toBeEnabled();
+    expect(asked).toEqual(["LOC-B"]);
+    expect(field).toHaveValue("");
   });
 });

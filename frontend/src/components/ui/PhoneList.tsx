@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SlidersHorizontal } from "lucide-react";
+import { ChevronRight, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -200,6 +200,13 @@ export interface PhoneListRowProps extends Omit<
   leading?: React.ReactNode;
   /** A checkbox before the row, while the list is selecting. */
   selection?: { checked: boolean; onChange: () => void; label: string };
+  /**
+   * A row that opens in place: whether it is open now. The row then ends in an
+   * arrow, unless a control stands there.
+   */
+  expanded?: boolean;
+  /** What the open row holds, under the row and as wide as it. */
+  panel?: React.ReactNode;
   /** What a swipe uncovers, and how far the row has moved over it. */
   underlay?: React.ReactNode;
   contentStyle?: React.CSSProperties;
@@ -216,6 +223,8 @@ export function PhoneListRow({
   action,
   leading,
   selection,
+  expanded,
+  panel,
   underlay,
   contentStyle,
   className,
@@ -259,6 +268,7 @@ export function PhoneListRow({
               <button
                 type="button"
                 onClick={onOpen}
+                aria-expanded={expanded}
                 className="min-h-6 max-w-full rounded text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500"
               >
                 <span className="line-clamp-2 break-words">{title}</span>
@@ -292,7 +302,18 @@ export function PhoneListRow({
         {action && (
           <div className="relative z-10 shrink-0 self-center">{action}</div>
         )}
+        {expanded !== undefined && !action && (
+          <ChevronRight
+            size={16}
+            aria-hidden="true"
+            className={cn(
+              "shrink-0 self-center text-on-muted transition-transform",
+              expanded && "rotate-90",
+            )}
+          />
+        )}
       </div>
+      {expanded && panel && <div className="px-3 pb-3">{panel}</div>}
     </li>
   );
 }

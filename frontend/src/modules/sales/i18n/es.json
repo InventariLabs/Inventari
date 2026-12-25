@@ -404,8 +404,13 @@
       "removeNamed": "Quitar la lista {{name}}",
       "removeRowNamed": "Quitar la fila de {{name}}",
       "removeRowTitle": "¿Quitar el precio de {{name}}?",
-      "removeRowHint": "Los pedidos posteriores se valoran sin él. Los pedidos ya hechos conservan sus precios."
-    }
+      "removeRowHint": "Los pedidos posteriores se valoran sin él. Los pedidos ya hechos conservan sus precios.",
+      "hintShort": "Precios propios por cliente y desde una cantidad"
+    },
+    "perUnit": "por {{unit}}",
+    "costOf": "coste {{cost}}",
+    "marginOf": "ganancia {{margin}}",
+    "none": "sin precio"
   },
   "settings": {
     "title": "Desde dónde salen los pedidos",

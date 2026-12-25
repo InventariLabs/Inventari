@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
+import { StockTakeProgressLine } from "./StockTakePhoneTop";
 
 interface Props {
   countedCount: number;
@@ -7,6 +8,9 @@ interface Props {
   progress: number;
   discrepanciesCount: number;
   unsavedCount: number;
+  /** One line and no frame, with the products found outside the list. */
+  phone?: boolean;
+  surplusCount?: number;
 }
 
 /**
@@ -22,8 +26,21 @@ export default function StockTakeProgress({
   progress,
   discrepanciesCount,
   unsavedCount,
+  phone = false,
+  surplusCount = 0,
 }: Props) {
   const { t } = useTranslation(["stock_takes"]);
+  if (phone) {
+    return (
+      <StockTakeProgressLine
+        countedCount={countedCount}
+        totalCount={totalCount}
+        progress={progress}
+        surplusCount={surplusCount}
+        unsavedCount={unsavedCount}
+      />
+    );
+  }
   return (
     <div className="bg-surface-card rounded-xl p-4 border shadow-sm">
       <div className="flex items-center justify-between mb-2">

@@ -5,7 +5,12 @@ import { ChevronRight, Search, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { ScannerReadyHint } from "@/components/ui/ScannerReadyHint";
-import { useCameraFillsScreen } from "@/module-sdk";
+import {
+  Sheet,
+  SheetBody,
+  SheetHeader,
+  useCameraFillsScreen,
+} from "@/module-sdk";
 import {
   SCANNER_INPUT_ATTRIBUTE,
   useScannerInput,
@@ -18,6 +23,9 @@ import StockTakeAddItemForm from "./StockTakeAddItemForm";
 import StockTakeScanCamera from "./StockTakeScanCamera";
 
 interface Props {
+  /** A phone joins the camera to the field and opens the new product's form
+   * from the page's menu; the row being counted has the cursor, not the search. */
+  phone?: boolean;
   status: string;
   searchQuery: string;
   onSearchChange: (value: string) => void;
@@ -54,6 +62,7 @@ interface Props {
 }
 
 export default function StockTakeSearchSection({
+  phone = false,
   status,
   searchQuery,
   onSearchChange,
@@ -90,10 +99,10 @@ export default function StockTakeSearchSection({
   const isCounting = status === "in_progress";
 
   useEffect(() => {
-    if (isCounting) {
+    if (isCounting && !phone) {
       searchInputRef.current?.focus();
     }
-  }, [isCounting]);
+  }, [isCounting, phone]);
 
   // A scanner's code counts wherever the focus is — in the search box too,
   // which is where it usually is.
@@ -185,68 +194,100 @@ export default function StockTakeSearchSection({
     </>
   );
 
+  const field = (
+    <Input
+      ref={searchInputRef}
+      data-testid="stock-take-counting-input"
+      type="text"
+      className={phone ? "rounded-r-none" : undefined}
+      value={searchQuery}
+      onChange={(e) => onSearchChange(e.target.value)}
+      onKeyDown={(e) => {
+        // Enter counts what was typed, the way a scan does: a code names
+        // the row and saves it; anything else stays here as a search.
+        if (e.key === "Enter" && searchQuery.trim()) {
+          e.preventDefault();
+          onSubmitCode(searchQuery);
+        }
+      }}
+      placeholder={t(phone ? "search.placeholderShort" : "search.placeholder")}
+      aria-label={t("search.placeholder")}
+      leftIcon={<Search size={20} className="text-on-muted" />}
+      autoComplete="off"
+      {...{ [SCANNER_INPUT_ATTRIBUTE]: "" }}
+    />
+  );
+  const camera = (
+    <StockTakeScanCamera
+      open={scanning}
+      onOpenChange={setScanning}
+      onCode={onSubmitCode}
+      status={progress}
+      field={phone ? field : undefined}
+    >
+      {searchNote || searchQuery.length >= 2 ? found : scanAnswer}
+    </StockTakeScanCamera>
+  );
+  const addNewButton = (
+    <Button
+      size="content"
+      variant="ghost"
+      onClick={onToggleAddNewItem}
+      className="mt-2 px-0 text-primary-700 hover:underline hover:bg-transparent active:bg-transparent active:scale-100 min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+    >
+      <Plus size={16} />
+      {t("addNewItem")}
+    </Button>
+  );
+  const addForm = (
+    <StockTakeAddItemForm
+      name={newItemName}
+      barcode={newItemBarcode}
+      quantity={newItemQuantity}
+      categoryId={newItemCategoryId}
+      uomId={newItemUomId}
+      isPending={createPending}
+      error={createError}
+      onNameChange={onNewItemNameChange}
+      onBarcodeChange={onNewItemBarcodeChange}
+      onQuantityChange={onNewItemQuantityChange}
+      onCategoryIdChange={onNewItemCategoryIdChange}
+      onUomIdChange={onNewItemUomIdChange}
+      onSubmit={onCreateNewItem}
+    />
+  );
+
+  if (phone) {
+    return (
+      <div>
+        {camera}
+        {!inCamera && found}
+        {/* A code nothing here carries is most often a product to add. */}
+        {searchNote === "missed" && searchQuery.length >= 2 && addNewButton}
+        <Sheet
+          open={isAddingNewItem}
+          onClose={onToggleAddNewItem}
+          aria-label={t("addNewItem")}
+        >
+          <SheetHeader title={t("addNewItem")} onClose={onToggleAddNewItem} />
+          <SheetBody className="p-5">{addForm}</SheetBody>
+        </Sheet>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-surface-card rounded-xl p-4 border shadow-sm">
       <div>
-        <Input
-          ref={searchInputRef}
-          data-testid="stock-take-counting-input"
-          type="text"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          onKeyDown={(e) => {
-            // Enter counts what was typed, the way a scan does: a code names
-            // the row and saves it; anything else stays here as a search.
-            if (e.key === "Enter" && searchQuery.trim()) {
-              e.preventDefault();
-              onSubmitCode(searchQuery);
-            }
-          }}
-          placeholder={t("search.placeholder")}
-          aria-label={t("search.placeholder")}
-          leftIcon={<Search size={20} className="text-on-muted" />}
-          autoComplete="off"
-          {...{ [SCANNER_INPUT_ATTRIBUTE]: "" }}
-        />
+        {field}
         <ScannerReadyHint className="mt-1.5" />
       </div>
 
       {!inCamera && found}
-      <StockTakeScanCamera
-        open={scanning}
-        onOpenChange={setScanning}
-        onCode={onSubmitCode}
-        status={progress}
-      >
-        {searchNote || searchQuery.length >= 2 ? found : scanAnswer}
-      </StockTakeScanCamera>
-      <Button
-        size="content"
-        variant="ghost"
-        onClick={onToggleAddNewItem}
-        className="mt-2 px-0 text-primary-700 hover:underline hover:bg-transparent active:bg-transparent active:scale-100 min-h-11 md:min-h-0 min-w-11 md:min-w-0"
-      >
-        <Plus size={16} />
-        {t("addNewItem")}
-      </Button>
+      {camera}
+      {addNewButton}
 
-      {isAddingNewItem && (
-        <StockTakeAddItemForm
-          name={newItemName}
-          barcode={newItemBarcode}
-          quantity={newItemQuantity}
-          categoryId={newItemCategoryId}
-          uomId={newItemUomId}
-          isPending={createPending}
-          error={createError}
-          onNameChange={onNewItemNameChange}
-          onBarcodeChange={onNewItemBarcodeChange}
-          onQuantityChange={onNewItemQuantityChange}
-          onCategoryIdChange={onNewItemCategoryIdChange}
-          onUomIdChange={onNewItemUomIdChange}
-          onSubmit={onCreateNewItem}
-        />
-      )}
+      {isAddingNewItem && addForm}
     </div>
   );
 }

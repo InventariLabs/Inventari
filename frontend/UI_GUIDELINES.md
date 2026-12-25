@@ -1960,3 +1960,12 @@ next step, "select" among them, are in the menu.
 - Codes, secondary facts and the rest of the actions are on the record's own page. Whatever leaves
   a row's menu has to be reachable there first.
 - `selection` draws the checkbox, only while the list is selecting.
+
+**A row that opens in place** (`expanded`, `panel`) is for work done on the rows themselves, such as
+counting a stock take, and for a record with no page of its own, such as a reorder rule:
+
+- One row is open at a time, and what is typed in it survives opening another.
+- Where the rows are worked through in order, saving closes the row and opens the next one with the
+  cursor in its field, so the keyboard stays up and nothing has to be scrolled back to.
+- A value edited on most visits is a field in the row (`action`), and why it was refused stands in
+  the row's `footer`. What only the open row says, or offers, is in its `panel`.
