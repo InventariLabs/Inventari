@@ -73,9 +73,7 @@ describe("ItemDetailActions", () => {
 
     await user.click(screen.getByRole("button", { name: "More actions" }));
     const menu = await screen.findByRole("dialog", { name: "More actions" });
-    await user.click(
-      within(menu).getByRole("button", { name: "Stock alert" }),
-    );
+    await user.click(within(menu).getByRole("button", { name: "Stock alert" }));
 
     expect(
       await screen.findByRole("dialog", { name: "Minimum stock alert" }),
