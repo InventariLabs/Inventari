@@ -14,6 +14,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit_actor import current_api_key_name
+from app.core.import_run import current_import
 from app.core.logging import get_logger
 from app.core.posting_batch import current_batch
 from app.models.item import Item
@@ -22,16 +23,18 @@ from app.models.item_history import ItemAction, ItemHistory
 logger = get_logger(__name__)
 
 
-def _naming_the_key(changes: dict[str, object]) -> dict[str, object]:
-    """*changes*, naming the API key that made them when one did.
+def _naming_the_source(changes: dict[str, object]) -> dict[str, object]:
+    """*changes*, naming the API key and the imported file behind them.
 
     The row's ``user_id`` is the key's owner, so without this a machine's
-    change reads as that person's own.
+    change reads as that person's own, and a file's as typed by hand.
     """
-    key_name = current_api_key_name()
-    if key_name is None:
-        return changes
-    return {**changes, 'api_key_name': key_name}
+    source: dict[str, object] = {}
+    if (key_name := current_api_key_name()) is not None:
+        source['api_key_name'] = key_name
+    if (run := current_import()) is not None:
+        source['import_file'] = run.filename
+    return {**changes, **source} if source else changes
 
 
 async def log_async(
@@ -48,7 +51,7 @@ async def log_async(
         organization_id=organization_id,
         user_id=user_id,
         action=action,
-        changes=_naming_the_key(changes),
+        changes=_naming_the_source(changes),
     )
     db.add(entry)
     await db.flush()
@@ -76,7 +79,7 @@ async def log_history_async(
         item_id=item.id,
         organization_id=item.organization_id,
         action=action.value,
-        changes=jsonable_encoder(_naming_the_key(changes)),
+        changes=jsonable_encoder(_naming_the_source(changes)),
         user_id=user_id,
         source_document_id=source_document_id,
     )

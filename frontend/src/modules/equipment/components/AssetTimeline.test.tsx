@@ -93,6 +93,31 @@ describe("AssetTimeline", () => {
     expect(screen.queryByText("No history yet")).not.toBeInTheDocument();
   });
 
+  it("names the file on what an import wrote, the creation included", () => {
+    useAssetTimelineMock.mockReturnValue(
+      read({
+        data: [
+          event({ kind: "created", changes: { import_file: "laptops.csv" } }),
+          event({
+            kind: "record_changed",
+            action: "UPDATED",
+            changes: {
+              old: { brand: "Dell" },
+              new: { brand: "Lenovo" },
+              import_file: "monday.csv",
+            },
+          }),
+        ],
+      }),
+    );
+
+    render(<AssetTimeline item={item} />);
+
+    expect(screen.getByText("Import from laptops.csv")).toBeInTheDocument();
+    expect(screen.getByText("Import from monday.csv")).toBeInTheDocument();
+    expect(screen.queryByText("Asset created")).not.toBeInTheDocument();
+  });
+
   it("shows status changes, including a retirement and its reversal", () => {
     useAssetTimelineMock.mockReturnValue(
       read({

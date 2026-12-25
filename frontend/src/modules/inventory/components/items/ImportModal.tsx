@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { itemsApi } from "@/lib/api/items";
 import { storagesApi } from "@/lib/api/storages";
@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { ImportWizardSheet } from "@/components/import/ImportWizardSheet";
-import type { MappingField } from "@/components/import/types";
+import type { ImportMapping, MappingField } from "@/components/import/types";
 import { useImportItems } from "@/modules/inventory/hooks/useItemMutations";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
@@ -23,6 +23,7 @@ import type {
   StorageLocationSummary,
 } from "@/types";
 import { locationFieldKey, suggestMapping } from "./importMapping";
+import { ImportOverwriteWarning } from "./ImportOverwriteWarning";
 import { ImportRepeatWarning } from "./ImportRepeatWarning";
 import { ImportResultDetails } from "./ImportResultDetails";
 import {
@@ -253,6 +254,14 @@ export default function ImportModal({ onClose }: Props) {
     })),
   ];
 
+  /** The mapping as the import receives it, and so as it is checked. */
+  const sent = (mapping: ImportMapping) =>
+    priceOffered ? mapping : { ...mapping, purchase_price: "" };
+
+  // The import is what confirms the warning, so it waits for the check to
+  // answer; a check that failed says so and holds nothing back.
+  const checking = useIsFetching({ queryKey: queryKeys.items.importChecks });
+
   /** The first line a reader sees. It names what the file did: the products
    *  it made, the records it added to products that were already there, and in
    *  the overwrite mode the rows it overwrote, and those left alone — "Added 2 products" over a row
@@ -294,6 +303,7 @@ export default function ImportModal({ onClose }: Props) {
       // "no categories", and processing would fail every row of them. The
       // same for the price: run before that answer, it would be left out.
       canRun={
+        checking === 0 &&
         categories !== undefined &&
         (showInventoryValue || pricePlaces !== undefined)
       }
@@ -313,7 +323,7 @@ export default function ImportModal({ onClose }: Props) {
       run={(file, mapping, onProgress) =>
         importMutation.mutateAsync({
           file,
-          mapping: priceOffered ? mapping : { ...mapping, purchase_price: "" },
+          mapping: sent(mapping),
           createLocations: canWriteStorages && createLocations,
           createCategories: canWriteCategories && createCategories,
           onLabelMatch,
@@ -392,6 +402,18 @@ export default function ImportModal({ onClose }: Props) {
             <p className="mt-2 text-sm text-on-secondary">
               {t(`items:import.labelMatch.notes.${onLabelMatch}`)}
             </p>
+            {onLabelMatch === "overwrite" && file && (
+              <ImportOverwriteWarning
+                file={file}
+                mapping={sent(mapping)}
+                countAsOne={reading.countAsOne}
+                choices={{
+                  locationSlash: reading.locationSlash,
+                  createLocations: canWriteStorages && createLocations,
+                  createCategories: canWriteCategories && createCategories,
+                }}
+              />
+            )}
             {onLabelMatch === "add" && file && (
               <ImportRepeatWarning
                 file={file}

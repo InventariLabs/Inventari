@@ -22,6 +22,7 @@ import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import {
   idsIn,
+  importTitle,
   parseChanges,
   UNIT_CHOSEN_REASON,
   type HistoryUnit,
@@ -225,8 +226,9 @@ function HistoryEntry({ entry, locationName, unit }: HistoryEntryProps) {
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-medium text-on">
-            {t(labelKey, { defaultValue: entry.action })}
+          <span className="text-xs font-medium text-on break-words">
+            {importTitle(entry.changes, t) ??
+              t(labelKey, { defaultValue: entry.action })}
           </span>
           <span
             className="text-[10px] text-on-muted cursor-help"

@@ -48,6 +48,7 @@ class TestExecuteEquipmentImport:
         df = pd.DataFrame({'name': [None], 'serial': ['SN-001']})
         mock_read.return_value = df
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         result = await execute_equipment_import(
@@ -73,6 +74,7 @@ class TestExecuteEquipmentImport:
         mock_read.return_value = df
         mock_resolve.return_value = None
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         result = await execute_equipment_import(
@@ -108,6 +110,7 @@ class TestExecuteEquipmentImport:
         mock_cat.return_value = None
         mock_core.items.create_async = AsyncMock(return_value=MagicMock(id=uuid4()))
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         # the serial dedup lookup must report "no existing item".
         lookup_result = MagicMock()
         lookup_result.scalars.return_value.first.return_value = None
@@ -146,6 +149,7 @@ class TestExecuteEquipmentImport:
         mock_cat.return_value = None
         mock_core.items.create_async = AsyncMock(return_value=MagicMock(id=uuid4()))
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         result = await execute_equipment_import(
@@ -175,6 +179,7 @@ class TestExecuteEquipmentImport:
         mock_cat.return_value = None
         mock_core.items.create_async = AsyncMock(side_effect=SQLAlchemyError('db fail'))
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         result = await execute_equipment_import(
@@ -204,6 +209,7 @@ class TestExecuteEquipmentImport:
         mock_cat.return_value = str(cat_id)
         mock_core.items.create_async = AsyncMock(return_value=MagicMock(id=uuid4()))
         db = _session()
+        mock_core.audit_log.log_action_async = AsyncMock()
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         result = await execute_equipment_import(

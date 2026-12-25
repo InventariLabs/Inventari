@@ -87,6 +87,17 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- A product import says which stock it will overwrite. In **Overwrite** mode,
+  still the default, a file that would change the quantity of anything already
+  here lists the changes before it is imported: product, place, the number now
+  and after. A row that leaves the quantity as it is is not listed.
+- The logs name an import and its file. What an import added or changed reads
+  **Import from** the file in the history, an overwritten quantity is a
+  movement with the source **Import** instead of **Correction** alone, and the
+  audit log gets one entry per import with its mode and counts. This covers
+  product sheets, Grocy databases and equipment sheets. Earlier entries stay as
+  they were. For a script reading the movements: such a row now carries
+  `reference_type` `import` with `reason` `correction`.
 - From a tablet up, the warehouse list **To do** lines up. Its rows stand in one
   frame with thin lines between them, everyone's name starts at the same place,
   and the step buttons share one width and are outlined. The person is chosen

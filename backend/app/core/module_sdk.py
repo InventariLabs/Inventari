@@ -129,6 +129,7 @@ from app.core.file_reference import (
 from app.core.grocy_file import GrocyFile, GrocyShoppingListEntry
 from app.core.gs1 import Gs1Code, parse_gs1
 from app.core.held_back_locations import register_held_back_locations
+from app.core.import_run import import_run
 from app.core.import_sheet import SheetColumns, cell_text, read_sheet
 from app.core.interceptors import InterceptorPipeline, interceptor_pipeline
 from app.core.limiter import limiter
@@ -312,6 +313,7 @@ __all__ = [
     'hit_constraint',
     'idempotency',
     'if_match_holds',
+    'import_run',
     'interceptor_pipeline',
     'is_marked_open',
     'is_open_remainder',

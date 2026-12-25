@@ -308,6 +308,17 @@
       "foundedSuppliers_few": "Utworzono {{count}} dostawców",
       "foundedSuppliers_many": "Utworzono {{count}} dostawców",
       "foundedSuppliers_other": "Utworzono {{count}} dostawcy"
+    },
+    "overwriteWarning": {
+      "checking": "Sprawdzam, które stany zmieni ten plik…",
+      "title_one": "Ten plik nadpisze stan {{count}} produktu",
+      "title_few": "Ten plik nadpisze stany {{count}} produktów",
+      "title_many": "Ten plik nadpisze stany {{count}} produktów",
+      "title_other": "Ten plik nadpisze stany {{count}} produktu",
+      "more_one": "i jeszcze {{count}}",
+      "more_few": "i jeszcze {{count}}",
+      "more_many": "i jeszcze {{count}}",
+      "more_other": "i jeszcze {{count}}"
     }
   },
   "quantityHints": {
@@ -606,7 +617,8 @@
     "daysAgo_other": "{{count}} dni temu",
     "restoredFromArchive": "Przywrócono z archiwum",
     "openedLeft": "Zostało {{amount}}",
-    "openedNothingLeft": "Nic nie zostało"
+    "openedNothingLeft": "Nic nie zostało",
+    "importedFrom": "Import z pliku {{file}}"
   },
   "setStockAlert": "Ustaw alert stanu",
   "itemNotFound": "Produkt nie został znaleziony",

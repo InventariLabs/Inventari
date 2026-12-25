@@ -466,6 +466,22 @@ alert** and a **Sublocation**.
   position. In **Add anyway** mode, a file with any row that finds stock already
   here says how many of its rows will add their quantities again before it is
   imported.
+- In **Overwrite** mode, a file that would change the quantity of anything
+  already here says so before it is imported: how many products, and for the
+  first few the product, the place and the number now and after, such as
+  "Blue mug, Main warehouse: 6 → 10", with the rest counted. A row that leaves
+  the quantity as it is does not count. **Process Import** is the confirmation;
+  no second question follows. What only the import itself refuses, such as a
+  serial number another position already has, is not foreseen.
+- The logs keep the import apart from a change typed by hand. In a product's
+  history, what an import added or changed reads **Import from** and the file's
+  name, under the person who ran it and the API key, if one did. A quantity it
+  overwrote is a movement with the source **Import**, still marked as a
+  correction. The audit log gets one entry for the whole import — the file, the
+  mode and how many rows were added, updated, skipped and failed — and the
+  entries of the single records name the file too. What was imported before
+  keeps the entries it had. All of this holds for a Grocy database and an
+  equipment sheet as well; the warning is the product sheet's only.
 - The result lists every row that was added, filed under a product already
   here, updated or left alone, with the product it was matched to and what
   matched it: a barcode, say, or the name.

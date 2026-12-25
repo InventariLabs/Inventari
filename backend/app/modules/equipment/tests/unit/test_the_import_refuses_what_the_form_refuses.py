@@ -54,6 +54,7 @@ class TestImportRefusesWhatTheFormRefuses:
             patch('app.core.public_api.core_api') as core,
         ):
             core.items.create_async = AsyncMock(return_value=MagicMock(id=uuid4()))
+            core.audit_log.log_action_async = AsyncMock()
             yield read_file
 
     async def test_a_status_outside_the_four_fails_the_row(self, _stubs: Any) -> None:

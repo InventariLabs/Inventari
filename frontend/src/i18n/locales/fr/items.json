@@ -280,6 +280,15 @@
       "skipped_other": "{{count}} entrées étaient déjà là depuis un déménagement précédent et ont été ignorées.",
       "foundedSuppliers_one": "{{count}} fournisseur créé",
       "foundedSuppliers_other": "{{count}} fournisseurs créés"
+    },
+    "overwriteWarning": {
+      "checking": "Vérification des stocks que ce fichier va modifier…",
+      "title_one": "Ce fichier va écraser le stock de {{count}} produit",
+      "title_many": "Ce fichier va écraser le stock de {{count}} de produits",
+      "title_other": "Ce fichier va écraser le stock de {{count}} produits",
+      "more_one": "et {{count}} autre",
+      "more_many": "et {{count}} d’autres",
+      "more_other": "et {{count}} autres"
     }
   },
   "quantityHints": {
@@ -557,7 +566,8 @@
     "daysAgo_other": "il y a {{count}} jours",
     "restoredFromArchive": "Restauré depuis les archives",
     "openedLeft": "Reste {{amount}}",
-    "openedNothingLeft": "Il n'en reste rien"
+    "openedNothingLeft": "Il n'en reste rien",
+    "importedFrom": "Import depuis {{file}}"
   },
   "setStockAlert": "Définir une alerte de stock",
   "itemNotFound": "Produit introuvable",

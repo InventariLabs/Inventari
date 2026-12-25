@@ -280,6 +280,15 @@
       "skipped_other": "{{count}} entradas ya estaban aquí de una mudanza anterior y se omitieron.",
       "foundedSuppliers_one": "{{count}} proveedor creado",
       "foundedSuppliers_other": "{{count}} proveedores creados"
+    },
+    "overwriteWarning": {
+      "checking": "Comprobando qué existencias cambiará este archivo…",
+      "title_one": "Este archivo sobrescribirá las existencias de {{count}} producto",
+      "title_many": "Este archivo sobrescribirá las existencias de {{count}} de productos",
+      "title_other": "Este archivo sobrescribirá las existencias de {{count}} productos",
+      "more_one": "y {{count}} más",
+      "more_many": "y {{count}} más",
+      "more_other": "y {{count}} más"
     }
   },
   "quantityHints": {
@@ -557,7 +566,8 @@
     "daysAgo_other": "hace {{count}} días",
     "restoredFromArchive": "Restaurado desde el archivo",
     "openedLeft": "Quedan {{amount}}",
-    "openedNothingLeft": "No queda nada"
+    "openedNothingLeft": "No queda nada",
+    "importedFrom": "Importación desde {{file}}"
   },
   "setStockAlert": "Establecer alerta de stock",
   "itemNotFound": "Producto no encontrado",

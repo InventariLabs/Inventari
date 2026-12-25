@@ -279,6 +279,13 @@
       "skipped_other": "{{count}} Einträge waren schon von einem früheren Umzug da und wurden übersprungen.",
       "foundedSuppliers_one": "{{count}} Lieferant angelegt",
       "foundedSuppliers_other": "{{count}} Lieferanten angelegt"
+    },
+    "overwriteWarning": {
+      "checking": "Es wird geprüft, welche Bestände diese Datei ändert…",
+      "title_one": "Diese Datei überschreibt den Bestand von {{count}} Produkt",
+      "title_other": "Diese Datei überschreibt den Bestand von {{count}} Produkten",
+      "more_one": "und {{count}} weitere",
+      "more_other": "und {{count}} weitere"
     }
   },
   "quantityHints": {
@@ -556,7 +563,8 @@
     "daysAgo_other": "vor {{count}} Tagen",
     "restoredFromArchive": "Aus dem Archiv wiederhergestellt",
     "openedLeft": "{{amount}} übrig",
-    "openedNothingLeft": "Nichts mehr übrig"
+    "openedNothingLeft": "Nichts mehr übrig",
+    "importedFrom": "Import aus {{file}}"
   },
   "setStockAlert": "Bestandsalarm festlegen",
   "itemNotFound": "Produkt nicht gefunden",

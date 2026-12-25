@@ -280,6 +280,15 @@
       "skipped_other": "{{count}} itens já estavam aqui de uma mudança anterior e foram ignorados.",
       "foundedSuppliers_one": "{{count}} fornecedor criado",
       "foundedSuppliers_other": "{{count}} fornecedores criados"
+    },
+    "overwriteWarning": {
+      "checking": "Verificando qual estoque este arquivo vai alterar…",
+      "title_one": "Este arquivo vai sobrescrever o estoque de {{count}} produto",
+      "title_many": "Este arquivo vai sobrescrever o estoque de {{count}} de produtos",
+      "title_other": "Este arquivo vai sobrescrever o estoque de {{count}} produtos",
+      "more_one": "e mais {{count}}",
+      "more_many": "e mais {{count}}",
+      "more_other": "e mais {{count}}"
     }
   },
   "quantityHints": {
@@ -557,7 +566,8 @@
     "unitChosen": {
       "entered": "Informado {{entered}}, mantido como {{kept}}",
       "unit": "Informado em {{chosen_unit}} — o produto é mantido em {{template_unit}}"
-    }
+    },
+    "importedFrom": "Importação de {{file}}"
   },
   "setStockAlert": "Definir alerta de estoque",
   "itemNotFound": "Produto não encontrado",

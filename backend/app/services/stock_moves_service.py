@@ -244,11 +244,17 @@ def _not_a_correction() -> ColumnElement[bool]:
     A quantity corrected up or down touches one shelf; its row carries the
     shelf as the destination or the origin only because a movement needs at
     least one end. It did not arrive from outside or leave to outside, so the
-    Received and Issued questions do not answer with it.
+    Received and Issued questions do not answer with it. A file import's
+    overwrite of a count carries the import as its source and says it is a
+    correction in its reason.
     """
-    return or_(
-        StockMove.reference_type.is_(None),
-        StockMove.reference_type != StockMoveReferenceType.CORRECTION.value,
+    correction = StockMoveReferenceType.CORRECTION.value
+    return and_(
+        or_(
+            StockMove.reference_type.is_(None),
+            StockMove.reference_type != correction,
+        ),
+        or_(StockMove.reason.is_(None), StockMove.reason != correction),
     )
 
 

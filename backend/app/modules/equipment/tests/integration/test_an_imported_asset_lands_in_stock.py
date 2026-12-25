@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ModuleTestHelper, ShelfRow
+from app.models.audit_log import AuditLog
 from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
@@ -141,6 +142,49 @@ class TestEveryAssetDoorLandsInStock:
             status.HTTP_200_OK,
             status.HTTP_201_CREATED,
         ), resp.text
+
+    def test_the_import_is_named_in_the_movement_and_the_journal(
+        self,
+        client: TestClient,
+        stock_headers: dict[str, str],
+        stock_location: StorageLocation,
+        stock_category: Category,
+        db_session: Session,
+    ) -> None:
+        # The register, and so its timeline, lists what an equipment category holds.
+        stock_category.context_tag = 'equipment'
+        db_session.commit()
+        self._import_asset(client, stock_headers, stock_location, stock_category)
+
+        db_session.expire_all()
+        org_id = stock_location.organization_id
+        [move] = db_session.query(StockMove).filter_by(organization_id=org_id).all()
+        assert move.reference_type == 'import'
+        entries = db_session.query(AuditLog).filter_by(organization_id=org_id).all()
+        [entry] = [e for e in entries if e.target_type == 'import']
+        assert entry.snapshot == {
+            'name': 'assets.csv',
+            'mode': 'SKIP',
+            'created': 1,
+            'updated': 0,
+            'skipped': 0,
+            'failed': 0,
+        }
+        of_records = [e for e in entries if e.target_type != 'import']
+        assert of_records
+        assert all(
+            (e.meta_data or {}).get('import') == {'file': 'assets.csv'}
+            for e in of_records
+        )
+
+        [asset] = db_session.query(Item).filter_by(organization_id=org_id).all()
+        timeline = client.get(
+            f'/api/v1/equipment/assets/{asset.id}/timeline',
+            headers=stock_headers,
+        )
+        assert timeline.status_code == status.HTTP_200_OK, timeline.text
+        [opening] = [e for e in timeline.json()['events'] if e['kind'] == 'created']
+        assert opening['changes'] == {'import_file': 'assets.csv'}
 
     def test_import_bulk_and_api_end_with_the_same_stock(
         self,
