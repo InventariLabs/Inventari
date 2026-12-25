@@ -409,7 +409,7 @@
     },
     "perUnit": "per {{unit}}",
     "costOf": "cost {{cost}}",
-    "marginOf": "profit {{margin}}",
+    "marginOf": "profit {{percent}}",
     "none": "no price"
   },
   "settings": {

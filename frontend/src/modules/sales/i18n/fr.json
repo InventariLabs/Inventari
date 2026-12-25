@@ -409,7 +409,7 @@
     },
     "perUnit": "par {{unit}}",
     "costOf": "coût {{cost}}",
-    "marginOf": "bénéfice {{margin}}",
+    "marginOf": "bénéfice {{percent}}",
     "none": "sans prix"
   },
   "settings": {

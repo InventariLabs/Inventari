@@ -63,7 +63,7 @@ function PriceRow({
       t("prices.costOf", { cost: costText(t, money, line, currency) }),
     withMargin &&
       line.margin_percent &&
-      t("prices.marginOf", { margin: marginText(line) }),
+      t("prices.marginOf", { percent: marginText(line) }),
   ].filter(Boolean);
   return (
     <PhoneListRow

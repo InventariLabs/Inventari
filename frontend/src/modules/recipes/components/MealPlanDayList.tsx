@@ -344,7 +344,7 @@ function DishLine({
               type="button"
               variant="outline"
               size="sm"
-              leftIcon={<ChefHat size={14} aria-hidden="true" />}
+              leftIcon={<ChefHat size={16} aria-hidden="true" />}
               onClick={() => onCook(entry.id)}
               aria-label={t(
                 entry.picking_open
@@ -366,7 +366,7 @@ function DishLine({
                 type="button"
                 variant="ghostDanger"
                 size="sm"
-                leftIcon={<X size={14} aria-hidden="true" />}
+                leftIcon={<X size={16} aria-hidden="true" />}
                 onClick={() => onRemove(entry.id)}
                 aria-label={t("recipes:meal_planner.remove_entry_named", {
                   recipe: entry.recipe_name,

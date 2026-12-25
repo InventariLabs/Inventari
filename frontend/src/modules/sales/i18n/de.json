@@ -409,7 +409,7 @@
     },
     "perUnit": "pro {{unit}}",
     "costOf": "Kosten {{cost}}",
-    "marginOf": "Gewinn {{margin}}",
+    "marginOf": "Gewinn {{percent}}",
     "none": "kein Preis"
   },
   "settings": {

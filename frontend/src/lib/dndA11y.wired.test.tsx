@@ -862,9 +862,10 @@ describe("every drag context in the tree takes its words and its keyboard from t
   const LABELLED_SURFACES = [
     "src/modules/launcher/components/Launcher.tsx",
     "src/modules/recipes/components/CollectionsPanel.tsx",
-    "src/modules/recipes/components/MealPlanCell.tsx",
+    "src/modules/recipes/components/MealPlanDayList.tsx",
     "src/modules/recipes/components/MealPlanEntryCard.tsx",
     "src/modules/recipes/components/RecipeCard.tsx",
+    "src/modules/recipes/hooks/useMealSlotDrop.ts",
   ] as const;
 
   interface DragLabelRead {

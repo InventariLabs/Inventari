@@ -417,7 +417,7 @@
     },
     "perUnit": "za {{unit}}",
     "costOf": "koszt {{cost}}",
-    "marginOf": "zarobek {{margin}}",
+    "marginOf": "zarobek {{percent}}",
     "none": "brak ceny"
   },
   "settings": {
