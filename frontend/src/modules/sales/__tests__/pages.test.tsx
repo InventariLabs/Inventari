@@ -3358,3 +3358,46 @@ describe("an order on a phone", () => {
     expect(details.getByText("Delivery address")).toBeInTheDocument();
   });
 });
+
+describe("a confirmed order whose goods are not in stock", () => {
+  it.each(["desktop", "phone"])(
+    "offers no hand-over on a %s",
+    async (screenKind) => {
+      if (screenKind === "phone") mockPhoneViewport();
+      server.use(
+        http.get("/api/v1/sales/orders/:id", () =>
+          HttpResponse.json({
+            ...order,
+            shipping_state: "confirmed",
+            money: { ...money, shipped_gross: "0.00", owed_now: "0.00" },
+            documents: [],
+            lines: [
+              {
+                ...line,
+                quantity_shipped: "0",
+                quantity_reserved: "0.000",
+                reserve_state: "none",
+              },
+            ],
+          }),
+        ),
+      );
+      const user = renderPage(
+        <OrderDetailPage />,
+        `/sales/orders/${ORDER_ID}`,
+        "/sales/orders/:id",
+      );
+      // A phone keeps the steps that are not due behind the menu.
+      if (screenKind === "phone") {
+        await user.click(
+          (await screen.findAllByRole("button", { name: "More actions" }))[0]!,
+        );
+      }
+
+      await screen.findByRole("button", { name: "Edit details" });
+      expect(
+        screen.queryByRole("button", { name: /hand over/i, hidden: true }),
+      ).toBeNull();
+    },
+  );
+});
