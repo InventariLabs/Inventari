@@ -22,6 +22,7 @@ import {
 } from "@/modules/warehouse/types";
 import { useSessionCompletion } from "./usePickingHandOff";
 import { useConfirmRefusalToast } from "./useConfirmRefusalToast";
+import { useHashWindow } from "./useHashWindow";
 import { useReceiptExpiryQuestion } from "./useReceiptExpiryQuestion";
 
 /** Which irreversible step the detail page's confirm dialog is asking about. */
@@ -292,7 +293,7 @@ export function useDocumentActions({
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [isPdfDownloading, setIsPdfDownloading] = useState(false);
   const toastConfirmRefusal = useConfirmRefusalToast(doc?.partner_id);
-  const [executionOpen, setExecutionOpen] = useState(false);
+  const [executionOpen, setExecutionOpen] = useHashWindow("#execute");
   const door = useExecuteDoor(doc, executionOpen, setExecutionOpen);
 
   const handleDownloadPdf = useCallback(() => {
@@ -330,7 +331,7 @@ export function useDocumentActions({
         t,
         setExecutionOpen,
       }),
-    [navigate, runUndo, t],
+    [navigate, runUndo, setExecutionOpen, t],
   );
 
   const reportPostNow = useCallback(
