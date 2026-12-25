@@ -298,6 +298,7 @@
     "shippedValue": "Valor enviado",
     "paid": "Pago",
     "owedNow": "A pagar agora",
+    "leftToPay": "Falta pagar de toda a encomenda",
     "balanceToReturn": "A devolver",
     "dueOn": "Vence em",
     "documents": "Documentos de entrega",
@@ -326,7 +327,8 @@
     "shipped": "Enviado",
     "cancelled": "Cancelado",
     "return_expected": "Devolução esperada",
-    "returned": "Devolvido"
+    "returned": "Devolvido",
+    "made": "Feito para a encomenda"
   },
   "invoice": {
     "title": "Fatura",
@@ -607,6 +609,16 @@
     "save": "Prometer",
     "order": "Encomendar {{quantity}} ao fornecedor",
     "orderNamed": "Encomendar ao fornecedor: {{name}}"
+  },
+  "made": {
+    "action": "Feito, entregar",
+    "hint": "O que fez é registado como recebido e depois sai toda a encomenda. Os dois documentos de armazém são criados de uma vez, ou nenhum.",
+    "comesIn": "Entra: feito para esta encomenda",
+    "goesOut": "Sai para o cliente",
+    "expiry": "Data de validade: {{name}}",
+    "confirm": "Registar e entregar",
+    "hasRecipe": "{{name}} tem uma receita. Planeie um lote para que os ingredientes também saiam do stock. Quando o lote estiver pronto, a encomenda pode ser entregue.",
+    "planRun": "Planear um lote: {{name}}"
   },
   "message": {
     "button": "De uma mensagem",

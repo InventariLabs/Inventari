@@ -65,6 +65,7 @@ from .schemas import (
     WantedLine,
 )
 
+ZERO = Decimal('0')
 #: How long after a replacement the old link still offers to send the new one.
 RESEND_WINDOW = timedelta(days=30)
 RESEND_EVERY = timedelta(days=1)
@@ -408,7 +409,7 @@ async def basket(
                 unit_price=line.unit_price,
                 net=line.net,
                 gross=line.gross,
-                short=exact and line.quantity > free[line.product_template_id],
+                short=exact and ZERO < free[line.product_template_id] < line.quantity,
             )
             for line in priced.lines
         ],

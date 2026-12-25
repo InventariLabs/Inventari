@@ -1,0 +1,380 @@
+import React from "react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+
+import { server } from "@/test/mocks/server";
+import { signInWith, signOut } from "@/test/auth";
+import { withModules } from "@/test/moduleList";
+import { mockPhoneViewport } from "@/test/viewport";
+import { ModulesProvider } from "@/contexts/ModulesContext";
+import {
+  PageHeaderContext,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
+
+import OrderDetailPage from "../pages/OrderDetailPage";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
+
+// The real DateInput is a popover calendar; these tests only need the day
+// the screen sends.
+vi.mock("@/components/ui/DateInput", () => ({
+  DateInput: (props: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+  }) => (
+    <input
+      aria-label={props.label}
+      value={props.value}
+      onChange={(event) => props.onChange(event.target.value)}
+    />
+  ),
+}));
+
+const ORDER_ID = "33333333-3333-4333-8333-333333333333";
+const LINE_ID = "55555555-5555-4555-8555-555555555555";
+
+const toMake = {
+  quantity: "2.000",
+  blocked: null as string | null,
+  needs_expiry: false,
+  expiry_date: null as string | null,
+};
+
+const cake = {
+  id: LINE_ID,
+  line_number: 1,
+  product_template_id: "11111111-1111-4111-8111-111111111111",
+  name: "Birthday cake",
+  is_stock: true,
+  quantity: "3.000",
+  uom_id: null,
+  list_price: "200.000000",
+  price_source: "base",
+  price_source_name: null,
+  discount_percent: "0",
+  unit_price: "200.00",
+  tax_rate: "0",
+  promised_date: null,
+  line_net: "600.00",
+  line_tax: "0.00",
+  line_gross: "600.00",
+  quantity_shipped: "0.000",
+  quantity_returned: "0.000",
+  quantity_reserved: "0.000",
+  note: null,
+  reserve_state: "none",
+  goods_available: null as string | null,
+  locked_reason: null,
+  promises: [] as unknown[],
+  to_make: toMake as typeof toMake | null,
+};
+
+const order = {
+  id: ORDER_ID,
+  number: "SO/2026/001",
+  status: "CONFIRMED",
+  urgent: false,
+  shipping_state: "confirmed",
+  origin: "typed",
+  partner_id: null,
+  partner_name: "Anna",
+  promised_date: null,
+  customer_reference: null,
+  delivery_address: null,
+  payment_terms_days: null,
+  note: null,
+  currency: "EUR",
+  exchange_rate: null,
+  valid_until: null,
+  dispatch_location_id: null,
+  version: 3,
+  ended_by: null,
+  ended_reason: null,
+  ended_at: null,
+  last_shipped_on: null,
+  external_invoice_number: null,
+  confirmed_at: null,
+  created_at: "2026-12-01T10:00:00Z",
+  late: false,
+  money: {
+    total_net: "600.00",
+    total_tax: "0.00",
+    total_gross: "600.00",
+    paid: "50.00",
+    shipped_gross: "0.00",
+    owed_now: "0.00",
+    left_to_pay: "550.00",
+    balance_to_return: "0.00",
+    payment_state: "partial",
+    due_on: null,
+  },
+  lines: [cake],
+  documents: [] as unknown[],
+  payments: [],
+  invoice_records: [],
+};
+
+function openOrder(shown: typeof order) {
+  server.use(
+    http.get("/api/v1/sales/orders/:id", () => HttpResponse.json(shown)),
+  );
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  function HeaderHost({ children }: { children: React.ReactNode }) {
+    const [data, setData] = React.useState<PageHeaderData>({});
+    return (
+      <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
+        {data.actions}
+        {children}
+      </PageHeaderContext.Provider>
+    );
+  }
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ModulesProvider>
+        <MemoryRouter initialEntries={[`/sales/orders/${ORDER_ID}`]}>
+          <HeaderHost>
+            <Routes>
+              <Route path="/sales/orders/:id" element={<OrderDetailPage />} />
+            </Routes>
+          </HeaderHost>
+        </MemoryRouter>
+      </ModulesProvider>
+    </QueryClientProvider>,
+  );
+  return userEvent.setup();
+}
+
+const withLine = (changes: Partial<typeof cake>) => ({
+  ...order,
+  lines: [{ ...cake, ...changes }],
+});
+
+const sentHandovers = () => {
+  const sent: Array<{ body: unknown; key: string | null }> = [];
+  server.use(
+    http.post("/api/v1/sales/orders/:id/handover", async ({ request }) => {
+      sent.push({
+        body: await request.json(),
+        key: request.headers.get("Idempotency-Key"),
+      });
+      return HttpResponse.json(order);
+    }),
+  );
+  return sent;
+};
+
+beforeEach(() => {
+  signInWith(["sales:read", "sales:write", "warehouse:write"]);
+  withModules("sales", "warehouse", "maker");
+});
+
+afterEach(() => {
+  signOut();
+});
+
+describe("goods made to order", () => {
+  it("shows what comes in and what goes out before it writes them", async () => {
+    const sent = sentHandovers();
+    const user = openOrder(order);
+    await user.click(
+      await screen.findByRole("button", { name: "Made, hand over" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Made, hand over",
+    });
+    expect(
+      within(
+        within(sheet).getByRole("list", {
+          name: "Comes in: made for this order",
+        }),
+      ).getByRole("listitem"),
+    ).toHaveTextContent(/Birthday cake2$/);
+    expect(
+      within(
+        within(sheet).getByRole("list", { name: "Goes out to the customer" }),
+      ).getByRole("listitem"),
+    ).toHaveTextContent(/Birthday cake3$/);
+    expect(sent).toHaveLength(0);
+
+    await user.click(
+      within(sheet).getByRole("button", { name: "Record and hand over" }),
+    );
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.body).toEqual({
+      version: 3,
+      made: [{ line_id: LINE_ID, quantity: "2.000", expiry_date: null }],
+    });
+    expect(sent[0]!.key).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("sends the same key again when the first answer was lost", async () => {
+    const keys: Array<string | null> = [];
+    const user = openOrder(order);
+    server.use(
+      http.post("/api/v1/sales/orders/:id/handover", ({ request }) => {
+        keys.push(request.headers.get("Idempotency-Key"));
+        return keys.length === 1
+          ? HttpResponse.error()
+          : HttpResponse.json(order);
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Made, hand over" }),
+    );
+    const save = await screen.findByRole("button", {
+      name: "Record and hand over",
+    });
+    await user.click(save);
+    await waitFor(() => expect(keys).toHaveLength(1));
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() => expect(keys).toHaveLength(2));
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("asks for an expiry date where the goods need one", async () => {
+    const sent = sentHandovers();
+    const user = openOrder(
+      withLine({
+        to_make: { ...toMake, needs_expiry: true, expiry_date: "2026-12-30" },
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Made, hand over" }),
+    );
+    const day = await screen.findByLabelText("Expiry date: Birthday cake");
+    expect(day).toHaveValue("2026-12-30");
+    await user.clear(day);
+    const save = screen.getByRole("button", { name: "Record and hand over" });
+    expect(save).toBeDisabled();
+    await user.type(day, "2026-12-31");
+    await user.click(save);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.body).toMatchObject({
+      made: [{ expiry_date: "2026-12-31" }],
+    });
+  });
+
+  it("sends a product with a recipe to production instead", async () => {
+    signInWith(["sales:read", "sales:write", "warehouse:write", "maker:write"]);
+    server.use(
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({ available: "0", sources: [], can_plan_run: true }),
+      ),
+    );
+    const user = openOrder(
+      withLine({ to_make: { ...toMake, blocked: "recipe" } }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Made, hand over" }),
+    );
+    expect(
+      await screen.findByText(/Birthday cake has a recipe/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Record and hand over" }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Plan a run: Birthday cake" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Source for Birthday cake" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByLabelText("Quantity")).toHaveValue("2");
+  });
+
+  it.each([
+    ["the person may not post stock", ["sales:read", "sales:write"], order],
+    [
+      "a run or a delivery is to bring the goods",
+      ["sales:read", "sales:write", "warehouse:write"],
+      withLine({ to_make: { ...toMake, blocked: "promise" } }),
+    ],
+    [
+      "nothing is missing",
+      ["sales:read", "sales:write", "warehouse:write"],
+      withLine({ to_make: null }),
+    ],
+  ])("is not offered when %s", async (_why, permissions, shown) => {
+    signInWith(permissions);
+    openOrder(shown);
+    expect(await screen.findByText("Birthday cake")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Edit details" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Made, hand over" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("stands in the bar of a phone, beside a hand-over of what is there", async () => {
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport();
+    try {
+      openOrder(withLine({ quantity_reserved: "1.000" }));
+      const bar = (
+        await screen.findByRole("button", { name: "Made, hand over" })
+      ).parentElement!;
+      expect(
+        within(bar)
+          .getAllByRole("button")
+          .map((button) => button.textContent),
+      ).toEqual(["Made, hand over", "Hand over the order"]);
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
+  });
+});
+
+describe("the money of an order", () => {
+  it("says what is left on the whole order before anything ships", async () => {
+    openOrder(order);
+    const left = await screen.findByText("Left to pay on the whole order");
+    expect(left.nextElementSibling).toHaveTextContent("550.00");
+    expect(screen.getByText("Owed now").nextElementSibling).toHaveTextContent(
+      "0.00",
+    );
+  });
+
+  it("names one figure once what is left is owed now", async () => {
+    openOrder({
+      ...order,
+      money: { ...order.money, shipped_gross: "600.00", owed_now: "550.00" },
+    });
+    expect(
+      (await screen.findByText("Owed now")).nextElementSibling,
+    ).toHaveTextContent("550.00");
+    expect(
+      screen.queryByText("Left to pay on the whole order"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lists the receipt of made goods among the documents", async () => {
+    openOrder({
+      ...order,
+      documents: [
+        {
+          document_id: "66666666-6666-4666-8666-666666666666",
+          number: "IPR/2026/0001",
+          status: "COMPLETED",
+          held_by: null,
+          state: "made",
+        },
+      ],
+    });
+    expect(await screen.findByText("Made for the order")).toBeInTheDocument();
+  });
+});

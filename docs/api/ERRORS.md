@@ -848,6 +848,11 @@ apart.
 | `SALES_LINE_SHIPPED` | {line} has already shipped, so its price and its quantity below what shipped cannot change |
 | `SALES_LINE_UNIT_NOT_PRODUCT` | A product line is sold in the product’s own unit — use that unit or leave the unit empty |
 | `SALES_LINK_ORDER_CANNOT_MOVE` | An order sent through a customer’s link stays with that customer |
+| `SALES_MADE_CHANGED` | What is missing for this order has changed since you looked — check it and try again |
+| `SALES_MADE_HAS_RECIPE` | {line} is made in production — plan a run for it, so its ingredients leave stock too |
+| `SALES_MADE_NEEDS_APPROVAL` | A document for these goods needs approval, so the order cannot be finished in one step — nothing was recorded |
+| `SALES_MADE_NOT_COVERED` | {line} cannot go out as recorded: check its expiry date and how much shelf life this customer asks for — nothing was recorded |
+| `SALES_MADE_PROMISED` | {line} already waits for a run or a delivery — wait for it, or take the promise back first |
 | `SALES_MESSAGE_NOT_UNDERSTOOD` | The AI connection could not read an order from this — try again, or type the order in |
 | `SALES_MESSAGE_NO_LINES` | No ordered goods were found in this message |
 | `SALES_NOTHING_SHORT` | {line} is not short of anything |

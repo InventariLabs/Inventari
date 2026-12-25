@@ -13,6 +13,7 @@ import {
   type InvoiceOutcome,
   type LineInput,
   type LineUpdate,
+  type MadeLine,
   type OrderListParams,
   type OrderUpdate,
   type PaymentCreate,
@@ -94,8 +95,15 @@ export function useReserveOrder() {
 
 export function useHandoverOrder() {
   return useAppMutation(
-    ({ id, version }: { id: string; version?: number }) =>
-      salesApi.handover(id, version),
+    ({
+      id,
+      version,
+      made,
+    }: {
+      id: string;
+      version?: number;
+      made?: MadeLine[];
+    }) => salesApi.handover(id, { version, made }),
     // The goods left stock and completed their WZ, which other screens show too.
     (qc) => qc.invalidateQueries(),
   );

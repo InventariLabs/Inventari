@@ -16,6 +16,8 @@ says what the release does rather than what changed since them.
 
 - `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
   text box the way the reader's language writes it.
+- For a module: `app.core.module_sdk` exports `Idempotency` and `idempotency`, so
+  a write sent again after its answer was lost gets the first answer.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys
@@ -57,6 +59,12 @@ says what the release does rather than what changed since them.
 - The search box finds an order by its number and by the customer's name.
 - The installer names where to write when something is unclear or does not
   work, at the end of an installation and of an update.
+- An order for goods made to order is finished in one step. **Made, hand over**
+  shows what will be recorded as made and what goes out, then writes the
+  receipt and the goods issue together. Only what is missing is added to what
+  is on the shelf, and a product with a recipe is sent to production instead.
+- An order says what is left to pay on the whole of it. With 50 paid ahead on
+  an order of 200 it says 150 before anything is handed over.
 
 ### Changed
 
@@ -167,6 +175,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The customer's order page no longer warns that not everything comes at once
+  about a product with none in stock, which is made to order. The warning stays
+  where some is in stock and more is asked for.
 - **Late** in the filter on the Sales start screen lists every order its tile
   counts, also one whose next step is something else, such as goods that have
   arrived or a changed delivery. The note about confirming customers' orders

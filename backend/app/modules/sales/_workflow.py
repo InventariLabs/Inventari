@@ -32,6 +32,7 @@ from app.modules.warehouse.warehouse_api import (
 
 from ._documents import mail_confirmation, mail_refusal
 from ._invoice import write_services_record
+from ._made import receive_made, refuse_unless_covered
 from ._orders import (
     MODULE,
     PLAN_STATUSES,
@@ -49,7 +50,13 @@ from ._state import shipping_state
 from ._status_labels import order_status_label
 from .events import SalesEvent
 from .models import SalesOrder, SalesOrderDocument, SalesOrderLine, SalesPayment
-from .schemas import PAYMENT_METHODS, LineUpdate, OrderLineInput, PaymentCreate
+from .schemas import (
+    PAYMENT_METHODS,
+    LineUpdate,
+    MadeLine,
+    OrderLineInput,
+    PaymentCreate,
+)
 
 ZERO = Decimal('0')
 
@@ -169,7 +176,12 @@ async def reserve_now(
 
 
 async def handover_order(
-    db: AsyncSession, org_id: UUID, order_id: UUID, user_id: UUID, version: int | None
+    db: AsyncSession,
+    org_id: UUID,
+    order_id: UUID,
+    user_id: UUID,
+    version: int | None,
+    made: Sequence[MadeLine] | None = None,
 ) -> SalesOrder:
     """Hand over what is on the shelf for the order, completing its WZs as held.
 
@@ -177,6 +189,9 @@ async def handover_order(
     the shelf is handed over in one press; whatever is still missing stays
     owed. A WZ back in draft or waiting for approval refuses first, the way
     reserving does. Returns the order read back with what shipped.
+
+    With ``made``, what the shelf lacks is received first as made for the order,
+    and then the whole order leaves or nothing is written.
     """
 
     order = await load_order(db, org_id, order_id, for_update=True)
@@ -185,15 +200,18 @@ async def handover_order(
     today = await core_api.organizations.today_async(db, org_id)
     if shipping_state(order, today) == 'shipped':
         raise ServiceRejectionError('sales_state_forbids', status='shipped')
+    if made is not None:
+        await receive_made(db, org_id, order, made, user_id)
     outcome = await reserve(db, org_id, order, user_id)
     if outcome.waiting_for_draft:
         raise ServiceRejectionError('sales_issue_sent_back')
     if outcome.waiting_for_approval:
         raise ServiceRejectionError('sales_issue_waiting_approval')
+    documents = await read_documents(db, org_id, order)
+    if made is not None:
+        refuse_unless_covered(order, documents)
     open_docs = [
-        doc
-        for doc in await read_documents(db, org_id, order)
-        if doc.status == 'CONFIRMED' and not doc.brings_back
+        doc for doc in documents if doc.status == 'CONFIRMED' and not doc.brings_back
     ]
     if not open_docs:
         raise ServiceRejectionError('sales_nothing_to_hand_over')
