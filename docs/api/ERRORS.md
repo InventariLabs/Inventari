@@ -461,7 +461,7 @@ apart.
 | `EQUIPMENT_ASSIGNMENT_ALREADY_ACTIVE` | Asset already has an active assignment |
 | `EQUIPMENT_ASSIGNMENT_NEEDS_PERSON_OR_LOCATION` | Name the person receiving the asset or the location it is deployed to, not both |
 | `EQUIPMENT_BULK_ITEM_FAILED` | This asset could not be changed. |
-| `EQUIPMENT_CANNOT_CHECKOUT_GONE` | This asset cannot be issued: it has no stock left (issued out, scrapped or used up). Bring the stock back first. |
+| `EQUIPMENT_CANNOT_CHECKOUT_GONE` | This asset cannot be issued: it has no stock left (issued out, scrapped or consumed). Bring the stock back first. |
 | `EQUIPMENT_CANNOT_CHECKOUT_IN_MAINTENANCE` | Cannot check out an asset that is in maintenance; set it to Available first |
 | `EQUIPMENT_CANNOT_CHECKOUT_OUT_OF_USE` | This asset is out of use after a failed inspection. Record a passing inspection to bring it back. |
 | `EQUIPMENT_CANNOT_CHECKOUT_RETIRED` | Cannot check out a retired asset |
@@ -805,7 +805,7 @@ apart.
 | `RELOCATION_BLOCKED_BY_RESERVATIONS` | Cannot move item: source stock has outstanding reservations. Release or fulfill them first. |
 | `RELOCATION_DESTINATION_FOREIGN` | Cannot move item: the destination is not this organization. |
 | `REMOVAL_STRATEGY_OF_SHARED_PRODUCT` | This product comes from the shared catalogue, so the order its stock leaves in is the catalogue's and cannot be changed for one organization. |
-| `RENTAL_ASSET_GONE` | This unit cannot be booked: it has no stock left (issued out, scrapped or used up) |
+| `RENTAL_ASSET_GONE` | This unit cannot be booked: it has no stock left (issued out, scrapped or consumed) |
 | `RENTAL_ASSET_LINE_QUANTITY` | An asset line asks for one unit |
 | `RENTAL_ASSET_NOT_BOOKABLE` | This unit cannot be booked |
 | `RENTAL_AVAILABILITY_NEEDS_TARGET` | Ask for availability of an asset or a model |

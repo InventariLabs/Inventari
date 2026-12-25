@@ -127,7 +127,7 @@ export function checkoutOfferable(
 }
 
 /**
- * No stock left: issued out, scrapped or used up. The quantity is what says
+ * No stock left: issued out, scrapped or consumed. The quantity is what says
  * whether the unit exists, whatever its equipment status reads.
  */
 export function isGone(item: { quantity?: number | string | null }): boolean {
