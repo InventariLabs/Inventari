@@ -91,6 +91,7 @@
       "returned": "Returned",
       "block": "Service (block)",
       "maintenance": "Maintenance (no date)",
+      "outOfUse": "Out of use",
       "buffer": "Buffer time",
       "now": "Now"
     },
@@ -152,6 +153,7 @@
     "doesNotFit": "Only {{available}} of {{requested}} are free in this window",
     "blocked": "In service until {{date}} · {{reason}}",
     "inMaintenance": "In repair, no return date",
+    "outOfUse": "Out of use: failed its inspection",
     "heldOpen": "{{name}}, from {{from}} until it is returned",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Reduce to {{count}} unit",
@@ -177,6 +179,8 @@
     "bookAgainHint": "Copied from the booking of {{name}}. Pick new dates and check the lines before saving.",
     "openRepair": "Open the repair",
     "openRepairNamed": "Open the repair of {{name}}",
+    "openInspections": "Open the inspections",
+    "openInspectionsNamed": "Open the inspections of {{name}}",
     "needLine": "Choose what is being lent"
   },
   "detail": {

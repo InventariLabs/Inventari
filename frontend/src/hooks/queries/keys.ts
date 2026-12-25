@@ -397,6 +397,12 @@ export const queryKeys = {
       itemLogs: (itemId: string) =>
         ["equipment", "maintenance", "item", itemId] as const,
     },
+    inspections: {
+      terms: (params: unknown) =>
+        ["equipment", "inspections", "terms", params] as const,
+      plans: (params: unknown) =>
+        ["equipment", "inspections", "plans", params] as const,
+    },
     timeline: (itemId: string) => ["equipment", "timeline", itemId] as const,
     templates: ["equipment", "templates"] as const,
     placeholders: ["equipment", "placeholders"] as const,

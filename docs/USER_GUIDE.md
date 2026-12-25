@@ -1014,6 +1014,7 @@ their book value. The **Rentals** module on top of it books assets ahead (9.6).
   **Status** or **Location**, **Assign** them, **Return Selected**, **Retire
   Selected**, **Archive** or **Print labels**.
 - **My Assets** — what is checked out to you.
+- **Inspections** — what is due again and when (9.7).
 - **Locations** and **Categories** — where equipment stands, and the kinds of
   equipment, each with its own fields.
 - **Templates** — handover and return protocol layouts, and **Equipment Models**
@@ -1046,7 +1047,7 @@ over the useful life — and **Attachments** such as invoices and manuals),
 | **Check Out** | Hands an available asset to a person — from the partner directory, or by name and email — with an expected return date. |
 | **Return** | Takes it back (the button is labelled **Return**). **Return Condition** *Damaged* or *Needs Repair* puts the asset into maintenance. |
 | **Request Approval** | Shown when the Approvals module holds checkouts of this kind. An approved request covers one checkout, shown as *Approved for the next checkout*. |
-| **Change status** | Between **Available** and **Maintenance**. It is the way out of maintenance. |
+| **Change status** | Between **Available** and **Maintenance**. It is the way out of maintenance, not out of **Out of Use** (9.7). |
 | **Edit asset** | Opens the form that changes the asset's fields. |
 | **Retire** | The asset stays in the register but can no longer be checked out. Not while it is checked out. |
 | **Archive** | Moves it to **Archived**, from where **Restore** brings it back and, when permanent deletion is allowed in **Settings**, **Delete Permanently** removes it. |
@@ -1060,6 +1061,8 @@ line names a free one; the refusal names the unit the draw would take.
 Give a person's **email** when you check something out to them: it is how the
 asset appears under their **My Assets** and how an attestation reaches them.
 
+**Maintenance** shows the inspection plans that cover the asset (9.7) and, under
+them, one history of inspections and repairs.
 **Maintenance → Add Entry** records a repair, cleaning, upgrade or inspection
 with its date, cost and technician, and the next scheduled maintenance. An
 entry does not change the asset's status; use **Change status** when work
@@ -1164,6 +1167,39 @@ stick a label on them, to know which is which on the shelf.
 - **Service blocks** keeps a unit out of bookings for a time you set, and
   **Settings** holds **Buffer time**, which keeps hours free before and after
   every booking of a model or a category.
+
+### 9.7 Inspections
+
+For what comes round again: a boiler service, smoke alarms, the car's roadworthiness
+test, a ladder or a fire extinguisher at work.
+
+**Plans → Add plan** asks what it **applies to** — a **Category** or **One
+asset** — then the **Plan name**, **How often** in months, the **First due
+date**, how many days to **Remind ahead** and **Who usually does it**. A plan
+for a category gives every asset in it a due date of its own, assets added to
+the category later included. A plan can be edited; an asset's page adds a plan
+for that asset alone under **Maintenance**.
+
+**Due** lists one row for each asset and plan, the overdue ones first, with a
+search, a category filter and **All**, **Overdue**, **Within 30 days** and
+**Later**.
+
+**Record inspection** takes the result (**Passed** or **Failed**), the date, the
+cost, who performed it, a note and a file or photo, and shows the next due date
+before you save. That date counts from the day of the inspection, not from the
+day it was due. Tick several rows to record one visit in one form: each asset
+gets its own history entry and its own next due date, and the cost of the whole
+visit is split evenly between them. Record one that failed on its own. If some
+entries cannot be saved, the form says which and why, and saving again does not
+record the others twice.
+
+A **failed** inspection takes the asset **Out of Use**. Until a passing one is
+recorded it cannot be checked out or booked, here or in Rentals; it can still
+be retired.
+
+The organization's administrators are notified of each date once ahead, by the
+plan's days, and once when it is overdue. A date a plan reminds of is not also
+announced for the next maintenance of a service entry.
 
 ---
 

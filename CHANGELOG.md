@@ -16,6 +16,13 @@ says what the release does rather than what changed since them.
 
 - `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
   text box the way the reader's language writes it.
+- Equipment has **Inspections**: plans that repeat every few months, for one
+  asset or a whole category, a list of what is overdue and coming up, and a
+  record of each inspection with its result, cost, performer, note and file.
+  Several assets can be recorded from one visit. A failed inspection takes the
+  asset **Out of Use**: it cannot be checked out or booked until a passing one
+  is recorded. Administrators are reminded ahead of a date and when it is
+  overdue.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys

@@ -62,6 +62,7 @@ const BAR_KIND_KEYS: Record<string, string> = {
   returned: "calendar.legend.returned",
   block: "calendar.legend.block",
   maintenance: "form.inMaintenance",
+  out_of_use: "form.outOfUse",
   buffer: "calendar.legend.buffer",
 };
 

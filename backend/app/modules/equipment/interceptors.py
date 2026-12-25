@@ -14,6 +14,7 @@ from app.core.contracts import (
     DocumentToPostDTO,
     QuantConsumptionDTO,
 )
+from app.core.exceptions import rejection_code
 from app.core.interceptors import InterceptorError, ItemInterceptor, StorageInterceptor
 from app.core.logging import get_logger
 from app.core.module_scope import get_context_tags_of
@@ -23,6 +24,9 @@ from app.i18n.service import (
     get_error_message,
     get_module_error_message,
 )
+
+from ._inspection_state import has_open_failure_async
+from .status_machine import OUT_OF_USE
 
 logger = get_logger(__name__)
 
@@ -37,6 +41,25 @@ def _incoming_status(changes: Mapping[str, object]) -> str | None:
         return None
     value = namespace.get('equipment_status')
     return str(value) if value else None
+
+
+def _with_status(changes: Mapping[str, object], status: str) -> dict[str, object]:
+    """*changes* writing *status*, whatever else they write."""
+    key = 'metadata' if 'metadata' in changes else 'meta_data'
+    incoming = changes.get(key)
+    meta_data = incoming if isinstance(incoming, dict) else {}
+    namespace = meta_data.get('equipment')
+    equipment_ns = {
+        **(namespace if isinstance(namespace, dict) else {}),
+        'equipment_status': status,
+    }
+    return {**changes, key: {**meta_data, 'equipment': equipment_ns}}
+
+
+def _refusal(key: str) -> InterceptorError:
+    return InterceptorError(
+        get_error_message(key, get_current_lang()), error_code=rejection_code(key)
+    )
 
 
 async def _filed_as_equipment(
@@ -77,6 +100,8 @@ class EquipmentItemInterceptor(ItemInterceptor):
             equipment_ns = {}
         if not equipment_ns.get('equipment_status'):
             equipment_ns['equipment_status'] = 'AVAILABLE'
+        elif equipment_ns['equipment_status'] == OUT_OF_USE:
+            raise _refusal('equipment_status_out_of_use_by_inspection')
         meta_data['equipment'] = equipment_ns
         # Both keys point at the one mutated dict, because callers read either.
         data['meta_data'] = meta_data
@@ -87,21 +112,23 @@ class EquipmentItemInterceptor(ItemInterceptor):
     async def before_update(
         self, item_id: UUID, changes: dict[str, Any], context: ModuleContext
     ) -> dict[str, Any]:
-        """Keep the status and the assignment telling the same story.
+        """Keep the status telling the same story as the records behind it.
 
         Checkout sets DEPLOYED and check-in clears it, so DEPLOYED is refused
-        without an open assignment and AVAILABLE with one. A row already in the
-        status being written passes: it must stay editable.
+        without an open assignment and AVAILABLE with one. An asset out of use
+        stays so until a passing inspection is recorded; it can only be retired.
+        A row already in the status being written passes: it must stay editable.
         """
-        status = _incoming_status(changes)
-        if status not in ('DEPLOYED', 'AVAILABLE'):
+        # An update replaces ``meta_data`` whole, so one that leaves the status
+        # out would drop it.
+        if 'meta_data' not in changes and 'metadata' not in changes:
             return changes
+        status = _incoming_status(changes)
 
         db = context._db
         if db is None or not context.organization_id:
             return changes
 
-        from app.core.public_api import core_api
         from app.modules.equipment.models import EquipmentAssignment
 
         org_id = UUID(str(context.organization_id))
@@ -113,6 +140,20 @@ class EquipmentItemInterceptor(ItemInterceptor):
         )
         if current == status:
             return changes
+
+        if current == OUT_OF_USE:
+            if status is None:
+                return _with_status(changes, OUT_OF_USE)
+            if status != 'RETIRED':
+                raise _refusal('equipment_status_out_of_use')
+            return changes
+        if status == OUT_OF_USE:
+            raise _refusal('equipment_status_out_of_use_by_inspection')
+        if status not in ('DEPLOYED', 'AVAILABLE'):
+            return changes
+        if current == 'RETIRED' and await has_open_failure_async(db, org_id, item_id):
+            # Coming back from retirement does not make it fit to use.
+            return _with_status(changes, OUT_OF_USE)
 
         active = (
             (

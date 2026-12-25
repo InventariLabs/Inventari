@@ -790,7 +790,12 @@
         "seller_email_language": "Idioma do e-mail",
         "contact_phone": "Telefone na página",
         "contact_email": "E-mail na página",
-        "typed_unit_price": "Preço informado"
+        "typed_unit_price": "Preço informado",
+        "first_due_date": "Primeiro prazo",
+        "inspection_result": "Resultado da revisão",
+        "interval_months": "Periodicidade (meses)",
+        "reminder_days": "Lembrete (dias antes)",
+        "usual_performer": "Quem costuma fazer"
       },
       "showWholeChange": "Mostrar a alteração completa",
       "showLess": "Mostrar menos",
@@ -856,6 +861,7 @@
         "stock_lot": "Lote",
         "equipment_assignment": "Retirada de equipamento",
         "equipment_asset": "Patrimônio",
+        "equipment_inspection_plan": "Plano de revisões",
         "equipment_maintenance": "Registro de manutenção",
         "product_template": "Modelo de produto",
         "equipment_attestation": "Atestado",

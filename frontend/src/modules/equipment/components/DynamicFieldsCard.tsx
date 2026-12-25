@@ -20,6 +20,7 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
   AVAILABLE: "status.available",
   DEPLOYED: "status.deployed",
   MAINTENANCE: "status.maintenance",
+  OUT_OF_USE: "status.out_of_use",
   RETIRED: "status.retired",
 };
 
@@ -40,7 +41,7 @@ function statusOptions(
   current: string,
   handedOut: boolean,
 ): string[] {
-  if (handedOut) return current ? [current] : [];
+  if (handedOut || current === "OUT_OF_USE") return current ? [current] : [];
   const settable = options.filter(
     (opt) => !(CONSEQUENCE_STATUSES as string[]).includes(opt),
   );

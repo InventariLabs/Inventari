@@ -43,9 +43,10 @@ export interface ChoiceGroupProps {
   /**
    * `wrap` flows chips along the line; `grid` gives every option a column
    * (stacked on a phone when the options carry descriptions);
-   * `grid2` is for a pair of options whose explanations need the width.
+   * `grid2` is for a pair of options whose explanations need the width;
+   * `pair` keeps two short answers side by side on a phone too.
    */
-  layout?: "wrap" | "grid" | "grid2";
+  layout?: "wrap" | "grid" | "grid2" | "pair";
   className?: string;
 }
 
@@ -135,7 +136,9 @@ export function ChoiceGroup({
               )
             : layout === "grid2"
               ? "grid grid-cols-1 sm:grid-cols-2 gap-2"
-              : "flex flex-wrap gap-2",
+              : layout === "pair"
+                ? "grid grid-cols-2 gap-2"
+                : "flex flex-wrap gap-2",
         )}
       >
         {options.map((option, index) => {
@@ -155,9 +158,10 @@ export function ChoiceGroup({
               className={cn(
                 // 44px on a phone, as a chip's `py-1` alone is 26.
                 "min-h-11 transition-colors md:min-h-0",
-                layout === "grid" || layout === "grid2"
-                  ? "rounded-lg px-3 py-2 text-left"
-                  : "rounded-full px-3 py-1",
+                layout === "wrap"
+                  ? "rounded-full px-3 py-1"
+                  : "rounded-lg px-3 py-2",
+                (layout === "grid" || layout === "grid2") && "text-left",
                 option.description
                   ? "flex-col items-start justify-start text-sm"
                   : "text-xs",

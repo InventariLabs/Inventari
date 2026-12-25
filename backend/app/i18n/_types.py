@@ -635,6 +635,15 @@ class ErrorMessages(TypedDict):
     maintenance_log_not_found: str
     equipment_cannot_checkout_retired: str
     equipment_cannot_checkout_in_maintenance: str
+    inspection_plan_not_found: str
+    equipment_cannot_checkout_out_of_use: str
+    equipment_status_out_of_use: str
+    equipment_status_out_of_use_by_inspection: str
+    equipment_inspection_date_in_future: str
+    equipment_inspection_too_many: str
+    equipment_inspection_no_term: str
+    equipment_inspection_entry_invalid: str
+    equipment_inspection_plan_target: str
     equipment_assignment_needs_person_or_location: str
     equipment_bulk_scope_too_large: str
     equipment_assignment_already_active: str

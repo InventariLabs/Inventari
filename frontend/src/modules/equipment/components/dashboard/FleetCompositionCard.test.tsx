@@ -53,7 +53,7 @@ describe("FleetCompositionCard — more categories than it draws", () => {
       key: `row-${i}`,
       category: null,
       count: 1,
-      segments: { issued: 0, service: 0, warn: 0, ok: 1 },
+      segments: { issued: 0, service: 0, out: 0, warn: 0, ok: 1 },
     }));
 
     render(

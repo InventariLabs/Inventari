@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -11,6 +12,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    Uuid,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -137,6 +139,19 @@ class EquipmentMaintenanceLog(Base):
     __tablename__ = 'equipment_maintenance_logs'
     __table_args__ = (
         Index('ix_eq_maintenance_org_item', 'organization_id', 'item_id'),
+        Index(
+            'uq_eq_maintenance_record_term',
+            'organization_id',
+            'record_key',
+            'plan_id',
+            'item_id',
+            unique=True,
+            postgresql_where=text('record_key IS NOT NULL'),
+        ),
+        CheckConstraint(
+            "inspection_result IN ('PASSED', 'FAILED')",
+            name='ck_eq_maintenance_inspection_result',
+        ),
         {'keep_existing': True},
     )
 
@@ -167,6 +182,20 @@ class EquipmentMaintenanceLog(Base):
     )
     next_maintenance_at: Mapped[date | None] = mapped_column(Date)
 
+    # Set on an entry that records a planned inspection, and only there.
+    plan_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('equipment_inspection_plans.id', ondelete='SET NULL'),
+        nullable=True,
+    )
+    # PASSED | FAILED
+    inspection_result: Mapped[str | None] = mapped_column(String(10))
+    attachment_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('equipment_attachments.id', ondelete='SET NULL'),
+        nullable=True,
+    )
+    # Names one filled-in form, so sending it again records each term once.
+    record_key: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+
     created_by: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('users.id', ondelete='SET NULL')
     )
@@ -180,6 +209,92 @@ class EquipmentMaintenanceLog(Base):
     )
 
     item: Mapped['Item'] = relationship(lazy='selectin')
+    attachment: Mapped['EquipmentAttachment | None'] = relationship(lazy='selectin')
+
+
+class EquipmentInspectionPlan(Base):
+    """A recurring inspection of one asset, or of every asset of a category."""
+
+    __tablename__ = 'equipment_inspection_plans'
+    __table_args__ = (
+        CheckConstraint(
+            '(category_id IS NULL) <> (item_id IS NULL)',
+            name='ck_eq_inspection_plans_one_target',
+        ),
+        CheckConstraint('interval_months > 0', name='ck_eq_inspection_plans_interval'),
+        CheckConstraint('reminder_days >= 0', name='ck_eq_inspection_plans_lead'),
+        {'keep_existing': True},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('organizations.id', ondelete='CASCADE'),
+        index=True,
+    )
+
+    name: Mapped[str] = mapped_column(String(255))
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('categories.id', ondelete='CASCADE'),
+        nullable=True,
+    )
+    item_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('items.id', ondelete='CASCADE'),
+        nullable=True,
+    )
+    interval_months: Mapped[int]
+    first_due_date: Mapped[date] = mapped_column(Date)
+    reminder_days: Mapped[int] = mapped_column(default=30)
+    usual_performer: Mapped[str | None] = mapped_column(String(255))
+
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey('users.id', ondelete='SET NULL'),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+
+class EquipmentInspectionReminder(Base):
+    """A reminder already sent for one due term, so it is sent once."""
+
+    __tablename__ = 'equipment_inspection_reminders'
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('AHEAD', 'OVERDUE')", name='ck_eq_inspection_reminders_kind'
+        ),
+        Index(
+            'uq_eq_inspection_reminders_term',
+            'plan_id',
+            'item_id',
+            'due_date',
+            'kind',
+            unique=True,
+        ),
+        {'keep_existing': True},
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('organizations.id', ondelete='CASCADE'),
+        index=True,
+    )
+    plan_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('equipment_inspection_plans.id', ondelete='CASCADE')
+    )
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey('items.id', ondelete='CASCADE')
+    )
+    due_date: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(10))
+    sent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
 
 
 class AuditCampaign(Base):

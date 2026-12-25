@@ -71,13 +71,20 @@ _COMMON_EQUIPMENT_TAIL = [
         'label': 'Status',
         'visible': True,
         'required': False,
-        'options': ['AVAILABLE', 'DEPLOYED', 'MAINTENANCE', 'RETIRED'],
+        'options': [
+            'AVAILABLE',
+            'DEPLOYED',
+            'MAINTENANCE',
+            'RETIRED',
+            'OUT_OF_USE',
+        ],
         # The same keys this module's own screens use, so a status has one name.
         'options_i18n': {
             'AVAILABLE': 'equipment:status.available',
             'DEPLOYED': 'equipment:status.deployed',
             'MAINTENANCE': 'equipment:status.maintenance',
             'RETIRED': 'equipment:status.retired',
+            'OUT_OF_USE': 'equipment:status.out_of_use',
         },
     },
 ]

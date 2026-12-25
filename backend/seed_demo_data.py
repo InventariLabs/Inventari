@@ -3813,6 +3813,30 @@ DEMO_MAINTENANCE = [
 ]
 
 
+#: (name, a word of the asset it is written for, whole category, every N months,
+#: days from today to the first due date, usual performer)
+DEMO_INSPECTION_PLANS = [
+    (
+        'Firmware and health check',
+        'PowerEdge',
+        True,
+        6,
+        20,
+        'Northgate IT Distribution',
+    ),
+    ('Firmware review', 'Catalyst', True, 6, -5, None),
+    ('Electrical safety test', 'OptiPlex', True, 12, 90, 'Northgate IT Distribution'),
+    ('Battery replacement', 'Smart-UPS', False, 36, -12, 'Northgate IT Distribution'),
+]
+
+#: (the plan, by its asset word, result, days ago, note)
+DEMO_INSPECTIONS = [
+    ('PowerEdge', 'PASSED', 170, 'Firmware current, no hardware alerts.'),
+    ('Catalyst', 'PASSED', 2, 'Updated to the recommended release.'),
+    ('OptiPlex', 'FAILED', 2, 'Damaged power cord, insulation exposed.'),
+]
+
+
 #: Who the demo lends to. A school and a foundation are the two lenders'
 #: customers a visitor recognizes; the other two are people outside the system.
 DEMO_RENTAL_BORROWERS = [
@@ -4864,6 +4888,104 @@ def _set_equipment_status(item, status: str) -> None:
     item.meta_data = meta
 
 
+def _create_inspection_demo(db, org_id, created_by) -> int:
+    """Inspection plans with terms overdue, coming up and far off.
+
+    One desktop failed its safety test and is out of use, so the overview of
+    inspections has every state a visitor can meet. Returns the plan count.
+    """
+    from app.modules.equipment.models import (
+        EquipmentInspectionPlan,
+        EquipmentMaintenanceLog,
+    )
+
+    if (
+        db.query(EquipmentInspectionPlan)
+        .filter(EquipmentInspectionPlan.organization_id == org_id)
+        .count()
+    ):
+        return 0
+
+    assets = (
+        db.query(Item)
+        .filter(Item.organization_id == org_id, Item.is_deleted.is_(False))
+        .order_by(Item.serial_number)
+    )
+    currency = _org_currency(db, org_id)
+    plans = {}
+    for (
+        name,
+        fragment,
+        whole_category,
+        months,
+        due_in,
+        performer,
+    ) in DEMO_INSPECTION_PLANS:
+        item = assets.filter(Item.name.ilike(f'%{fragment}%')).first()
+        if item is None:
+            continue
+        plan = EquipmentInspectionPlan(
+            id=uuid.uuid4(),
+            organization_id=org_id,
+            name=name,
+            category_id=item.category_id if whole_category else None,
+            item_id=None if whole_category else item.id,
+            interval_months=months,
+            first_due_date=TODAY + timedelta(days=due_in),
+            reminder_days=30,
+            usual_performer=performer,
+            created_by=created_by,
+        )
+        db.add(plan)
+        plans[fragment] = plan
+    db.flush()
+
+    for fragment, result, days_ago, note in DEMO_INSPECTIONS:
+        plan = plans.get(fragment)
+        if plan is None:
+            continue
+        # Any asset the plan covers that is on the shelf: who holds which is
+        # drawn at random by the steps before this one.
+        covered = assets.filter(
+            Item.category_id == plan.category_id
+            if plan.category_id
+            else Item.id == plan.item_id
+        )
+        item = next(
+            (
+                asset
+                for asset in covered.all()
+                if (asset.meta_data or {}).get('equipment', {}).get('equipment_status')
+                == 'AVAILABLE'
+            ),
+            None,
+        )
+        if item is None:
+            continue
+        db.add(
+            EquipmentMaintenanceLog(
+                id=uuid.uuid4(),
+                organization_id=org_id,
+                item_id=item.id,
+                maintenance_type='INSPECTION',
+                title=plan.name,
+                description=note,
+                cost=Decimal('45.00'),
+                currency=currency,
+                performed_at=TODAY - timedelta(days=days_ago),
+                performed_by=plan.usual_performer,
+                plan_id=plan.id,
+                inspection_result=result,
+                created_by=created_by,
+            )
+        )
+        if result == 'FAILED':
+            _set_equipment_status(item, 'OUT_OF_USE')
+
+    db.flush()
+    return len(plans)
+
+
 def _create_maintenance_demo(db, org_id, created_by) -> int:
     """One asset in the workshop, one with a service history.
 
@@ -5608,12 +5730,19 @@ def _clean_module_extras(db, org_id) -> None:
     ``--clean`` that skipped them left the seeder's own idempotence guards
     satisfied on an organization that no longer held the rows — the next run
     reported success and seeded neither. The meal plan and its shopping list
-    are the same case; maintenance logs cascade with their items.
+    are the same case; maintenance logs cascade with their items, and so do the
+    inspection plans of one asset but not those of a category.
     """
+    from app.modules.equipment.models import EquipmentInspectionPlan
     from app.modules.recipes.models.meal_plan import MealPlan
     from app.modules.recipes.models.recipe import Recipe, RecipeIngredient
     from app.modules.shopping_lists.models import ShoppingList
     from app.modules.stock_takes.models import StockTake
+
+    db.query(EquipmentInspectionPlan).filter(
+        EquipmentInspectionPlan.organization_id == org_id,
+        EquipmentInspectionPlan.name.in_([name for name, *_ in DEMO_INSPECTION_PLANS]),
+    ).delete(synchronize_session=False)
 
     # Entries cascade with the plan, items with the list.
     db.query(MealPlan).filter(
@@ -6005,6 +6134,13 @@ def _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say) -> dict
             'rental_bookings',
             'rental booking(s)',
             lambda: _create_rentals_demo(db, org_id, created_by),
+        ),
+        # After the bookings, so an asset taken out of use is one nobody holds.
+        (
+            'equipment',
+            'inspection_plans',
+            'inspection plan(s)',
+            lambda: _create_inspection_demo(db, org_id, created_by),
         ),
         (
             'order_link',

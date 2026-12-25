@@ -55,8 +55,20 @@ describe("bucketFleet", () => {
       ["laptops", 3],
       ["phones", 1],
     ]);
-    expect(rows[0].segments).toEqual({ warn: 0, issued: 1, service: 1, ok: 1 });
-    expect(rows[1].segments).toEqual({ warn: 0, issued: 1, service: 0, ok: 0 });
+    expect(rows[0].segments).toEqual({
+      warn: 0,
+      issued: 1,
+      service: 1,
+      out: 0,
+      ok: 1,
+    });
+    expect(rows[1].segments).toEqual({
+      warn: 0,
+      issued: 1,
+      service: 0,
+      out: 0,
+      ok: 0,
+    });
     expect(rows[0].category?.name).toBe("Laptops");
   });
 
@@ -67,7 +79,27 @@ describe("bucketFleet", () => {
       [asset("a", { status: "MAINTENANCE", holder: "K. Nowak" })],
       none,
     );
-    expect(rows[0].segments).toEqual({ warn: 0, issued: 1, service: 0, ok: 0 });
+    expect(rows[0].segments).toEqual({
+      warn: 0,
+      issued: 1,
+      service: 0,
+      out: 0,
+      ok: 0,
+    });
+  });
+
+  it("counts an asset out of use apart from those ready to hand out", () => {
+    const rows = bucketFleet(
+      [asset("a", { status: "OUT_OF_USE" }), asset("b")],
+      new Set(["a"]),
+    );
+    expect(rows[0].segments).toEqual({
+      warn: 0,
+      issued: 0,
+      service: 0,
+      out: 1,
+      ok: 1,
+    });
   });
 
   it("marks an ending warranty only on what stands on the shelf, so 'checked out' counts every held asset", () => {
@@ -80,7 +112,13 @@ describe("bucketFleet", () => {
       ],
       new Set(["a", "b", "c"]),
     );
-    expect(rows[0].segments).toEqual({ warn: 1, issued: 1, service: 1, ok: 1 });
+    expect(rows[0].segments).toEqual({
+      warn: 1,
+      issued: 1,
+      service: 1,
+      out: 0,
+      ok: 1,
+    });
   });
 
   it("leaves a retired asset out of the fleet unless somebody still holds it", () => {
@@ -93,7 +131,13 @@ describe("bucketFleet", () => {
       none,
     );
     expect(rows[0].count).toBe(2);
-    expect(rows[0].segments).toEqual({ warn: 0, issued: 1, service: 0, ok: 1 });
+    expect(rows[0].segments).toEqual({
+      warn: 0,
+      issued: 1,
+      service: 0,
+      out: 0,
+      ok: 1,
+    });
   });
 
   it("gives assets filed under no category a row of their own, last", () => {

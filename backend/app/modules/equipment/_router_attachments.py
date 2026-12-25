@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from uuid import UUID
 
 from fastapi import (
@@ -33,6 +35,34 @@ from .schemas import AttachmentSchema
 router = APIRouter()
 
 
+@contextmanager
+def _upload_refusals() -> Iterator[None]:
+    """Answer a refused upload with the statuses an item attachment gives.
+
+    ``map_service_errors`` would turn every one of them into a 400.
+    """
+    try:
+        yield
+    except FileTooLargeError as exc:
+        raise AppException(
+            status_code=413, code='FILE_TOO_LARGE', message=str(exc)
+        ) from exc
+    except FileSignatureMismatchError as exc:
+        raise AppException(
+            status_code=400, code='FILE_SIGNATURE_MISMATCH', message=str(exc)
+        ) from exc
+    except FileTypeNotAllowedError as exc:
+        raise AppException(
+            status_code=415, code='FILE_TYPE_NOT_ALLOWED', message=str(exc)
+        ) from exc
+
+
+def check_upload(content: bytes, content_type: str) -> None:
+    """Refuse a file an asset could not keep, before anything is saved."""
+    with _upload_refusals():
+        attachment_service.check_file(content, content_type)
+
+
 @router.get(
     '/{item_id}/attachments', response_model=PaginatedResponse[AttachmentSchema]
 )
@@ -61,9 +91,7 @@ async def upload_attachment(
     org_id: UUID = Depends(require_org),
 ) -> AttachmentSchema:
     content = await file.read()
-    # The same statuses as an item attachment's refusals (``api/attachments.py``);
-    # ``map_service_errors`` would turn every one of them into a 400.
-    try:
+    with _upload_refusals():
         return await attachment_service.upload_attachment(
             db,
             org_id,
@@ -74,18 +102,6 @@ async def upload_attachment(
             content_type=file.content_type or 'application/octet-stream',
             file_type=file_type,
         )
-    except FileTooLargeError as exc:
-        raise AppException(
-            status_code=413, code='FILE_TOO_LARGE', message=str(exc)
-        ) from exc
-    except FileSignatureMismatchError as exc:
-        raise AppException(
-            status_code=400, code='FILE_SIGNATURE_MISMATCH', message=str(exc)
-        ) from exc
-    except FileTypeNotAllowedError as exc:
-        raise AppException(
-            status_code=415, code='FILE_TYPE_NOT_ALLOWED', message=str(exc)
-        ) from exc
 
 
 @router.delete('/{item_id}/attachments/{attachment_id}', status_code=204)

@@ -8,7 +8,7 @@ import "@/modules/equipment/module";
  * Categories/Templates were unreachable on mobile (`showOnMobile: false` and
  * no item had `mobileBar`, so AppShell rendered everything in the bar and
  * never showed the "More" panel). The module now exposes all 8 pages on
- * mobile: 4 in the bottom bar, 3 under "More" (AppShell logic in
+ * mobile: 4 in the bottom bar, the rest under "More" (AppShell logic in
  * AppShell.tsx:101-113).
  */
 
@@ -16,9 +16,9 @@ describe("equipment module — mobile navigation", () => {
   const nav = moduleRegistry.getModuleNav("equipment");
   const mobile = (nav?.items ?? []).filter((i) => i.showOnMobile !== false);
 
-  it("exposes all 8 pages on mobile (no showOnMobile: false)", () => {
+  it("exposes all 9 pages on mobile (no showOnMobile: false)", () => {
     expect(nav).toBeDefined();
-    expect(mobile).toHaveLength(8);
+    expect(mobile).toHaveLength(9);
     const paths = mobile.map((i) => i.path);
     expect(paths).toContain("/equipment/categories");
     expect(paths).toContain("/equipment/templates");
@@ -38,7 +38,7 @@ describe("equipment module — mobile navigation", () => {
     );
   });
 
-  it("puts exactly 4 items in the bottom bar and 4 under More", () => {
+  it("puts exactly 4 items in the bottom bar and 5 under More", () => {
     const bar = mobile.filter((i) => i.mobileBar);
     const more = mobile.filter((i) => !i.mobileBar);
     expect(bar.map((i) => i.path).sort()).toEqual(
@@ -54,6 +54,7 @@ describe("equipment module — mobile navigation", () => {
         "/equipment/categories",
         "/equipment/templates",
         "/equipment/campaigns",
+        "/equipment/inspections",
         "/equipment/settings",
       ].sort(),
     );
