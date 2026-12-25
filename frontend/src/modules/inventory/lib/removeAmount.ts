@@ -16,29 +16,17 @@ export function asksForRemoveAmount(
 }
 
 /**
- * The words of a button that opens the remove sheet: the label it shows and
- * the name a screen reader hears, which adds the product. They promise one
- * unit only where the sheet opens on one, so the button never names an amount
- * the sheet does not offer.
+ * The words on the button that opens the remove sheet. They promise one unit
+ * only where the sheet opens on one, so the button never names an amount the
+ * sheet does not offer.
  */
-export function removeTriggerWords(
-  t: TranslateFn,
-  item: Item,
-): { label: string; name: string } {
-  if (asksForRemoveAmount(item)) {
-    return {
-      label: t("items:actions.consume"),
-      name: t("items:actions.consumeFor", { name: item.name }),
-    };
-  }
+export function removeTriggerLabel(t: TranslateFn, item: Item): string {
+  if (asksForRemoveAmount(item)) return t("items:actions.consume");
   const amount = formatQuantityLocalized(
     t,
     1,
     item.uom?.symbol,
     item.uom?.rounding,
   );
-  return {
-    label: t("items:actions.consume1unit", { amount }),
-    name: t("items:actions.consume1unitFor", { name: item.name, amount }),
-  };
+  return t("items:actions.consume1unit", { amount });
 }

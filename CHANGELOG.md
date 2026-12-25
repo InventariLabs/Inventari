@@ -14,8 +14,16 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- For a module: `@/modules/inventory/moduleApi` exports `useCountsAsFood`
+  and, for many products at once, `useFoodRule`, which answer whether a product
+  counts as food by the rule the product form asks an expiry date by;
+  `core_api.items.filing_by_template_async` answers where each product's
+  records are filed and stand; and a product's label facts, and the unchecked
+  ingredients of a recipe's label, list in `used_in` the same for everything
+  made from the product.
 - `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
-  text box the way the reader's language writes it.
+  text box the way the reader's language writes it, and `readSessionJson` and
+  `writeSessionJson`, which remember a value for the browser tab.
 - Equipment has **Inspections**: plans that repeat every few months, for one
   asset or a whole category, a list of what is overdue and coming up, and a
   record of each inspection with its result, cost, performer, note and file.
@@ -23,10 +31,6 @@ says what the release does rather than what changed since them.
   asset **Out of Use**: it cannot be checked out or booked until a passing one
   is recorded. Administrators are reminded ahead of a date and when it is
   overdue.
-- For a module: `app.core.module_sdk` exports `Idempotency` and `idempotency`, so
-  a write sent again after its answer was lost gets the first answer.
-  text box the way the reader's language writes it, and `readSessionJson` and
-  `writeSessionJson`, which remember a value for the browser tab.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys
@@ -76,14 +80,6 @@ says what the release does rather than what changed since them.
 - The search box finds an order by its number and by the customer's name.
 - The installer names where to write when something is unclear or does not
   work, at the end of an installation and of an update.
-- An order for goods made to order is finished in one step. **Made, hand over**
-  shows what will be recorded as made and what goes out, then writes the
-  receipt and the goods issue together. Only what is missing is added to what
-  is on the shelf, and a product with a recipe is sent to production instead.
-  The rest of the order is listed beside it, and is finished when the run is
-  done.
-- An order says what is left to pay on the whole of it. With 50 paid ahead on
-  an order of 200 it says 150 before anything is handed over.
 
 ### Changed
 
@@ -95,6 +91,22 @@ says what the release does rather than what changed since them.
   done with a round mark, so it is not mistaken for the box that selects a
   dispatch, and the bar for selected dispatches is inside the list. Where the
   window is too narrow for both, the day's activity moves below the list.
+- A product opens the same way from the product list, from a place's contents
+  and after a scan: as a card with its quantity, place, batch and date and its
+  actions in words. The rows carry no action buttons any more. On a wide
+  computer screen the card stays docked at the right and the list beside it
+  stays usable: a click on another row swaps the card, and Escape or the close
+  button closes it. On a narrower screen it opens as a sheet, and on a phone as
+  a sheet from the bottom, with removing and adding first, then moving, the
+  stock alert, editing, the product's page and deleting. A scanned product's
+  barcode still lists every place it stands in and takes a new delivery there; a
+  tap on one of them now opens its card over the list. In the list the codes
+  are one quiet line under the name, and the name is a link, so a middle or
+  Ctrl click opens the product's page in a new tab. Removing from a place's
+  contents asks for the amount and the reason, and deleting from there takes
+  the permission to delete products. The product's page offers the stock alert
+  on a computer too. For a module: `DockedPanel` in `@/module-sdk` docks such
+  a card beside its own list.
 - On a phone, the start screens of the warehouse, Sales and Rentals look alike.
   The four warehouse actions are lower tiles, and the work is one list: what a
   task is, its date, number and line count, and one button that says the step.
@@ -202,10 +214,9 @@ says what the release does rather than what changed since them.
   three times as many records. The header is one row, and every filter and the
   sorting are in one sheet, opened by the button at the end of the search field,
   which shows how many filters are on. Records are rows in one frame: a product
-  has its quantity and a remove button, a document its amount, its status and
-  its menu. A product's code and menu are no longer on its row. Search still
-  finds the code, and what the menu did is on the product's page, where setting
-  a stock alert is new. The note about hidden products is now a short count
+  has its quantity, a document its amount, its status and its menu. A product's
+  code and menu are no longer on its row, and search still finds the code. The
+  note about hidden products is now a short count
   beside the number of records; tap it for the explanation. On the document
   list, selecting and opening stock are under the three dots. For a module:
   `PhoneListTop`, `PhoneList`, `PhoneListRow` and `Switch` in `@/module-sdk`
@@ -254,6 +265,15 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A thing that is not food is no longer asked about food. The product form
+  showed **Shelf life** on a printer, and a screw used in the recipe of a shelf
+  got **On the label** with *Allergens not checked yet*. Both now follow the
+  category and the location, as the expiry date does, as do the nutrition boxes
+  of the form. Shelf life stays where a product already has one of its numbers.
+  The label box stays on food, on everything that goes into food through any
+  recipe, such as the box of a cake, and on a card already answered. The
+  **Label** tab of a recipe no longer names an ingredient without that box as
+  not checked, nor says that no ingredient's card names an allergen.
 - The customer's order page no longer warns that not everything comes at once
   about a product with none in stock, which is made to order. The warning stays
   where some is in stock and more is asked for.

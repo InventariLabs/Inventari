@@ -3,6 +3,7 @@ import type { Locator, Page, Request } from "@playwright/test";
 import { ApiHelper } from "./helpers/api";
 import { countApiReads } from "./helpers/request-budget";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
+import { openProductCard } from "./helpers/product-card";
 
 /** Measured at 21 reads on a fresh install, with headroom for a couple more: raise it with a reason. */
 const ITEM_LIST_READ_BUDGET = 25;
@@ -202,14 +203,13 @@ test.describe("Items — CRUD flow", () => {
     await expect(page.locator("body")).not.toContainText(/error|błąd/i);
   });
 
-  test("opens the product's page from its name, with Edit and the actions in its header", async ({
+  test("opens the product's card from its name, and from there its page with the actions in the header", async ({
     page,
     authenticatedPage,
   }) => {
-    await page
-      .getByTestId("item-name")
-      .filter({ hasText: lowStockName })
-      .click();
+    const card = await openProductCard(page, lowStockName);
+    await expect(page).toHaveURL(/\/inventory\/items$/);
+    await card.getByRole("link", { name: "Product details" }).click();
 
     await expect(page).toHaveURL(/\/inventory\/items\/[0-9a-f-]{36}$/);
     await expect(
@@ -236,6 +236,95 @@ test.describe("Items — CRUD flow", () => {
     ).toBeVisible({ timeout: 10000 });
   });
 
+  // The suite's desktop window is 1280 px wide, where the card is docked
+  // beside the list.
+  test("the docked card leaves the list usable, swaps with a row and closes by keyboard", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    const first = await openProductCard(page, lowStockName);
+
+    // Away from the name too: the whole row opens the card.
+    const other = page.getByTestId("item-row").filter({ hasText: expiredName });
+    await other.getByRole("cell").last().click();
+    const second = page.getByRole("dialog", { name: expiredName, exact: true });
+    await expect(second).toBeVisible();
+    await expect(first).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await expect(second).toHaveCount(0);
+    const link = other.getByRole("link", { name: expiredName, exact: true });
+    await expect(link).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(second).toBeFocused();
+    await page.keyboard.press("Escape");
+
+    const [tab] = await Promise.all([
+      page.context().waitForEvent("page"),
+      link.click({ modifiers: ["ControlOrMeta"] }),
+    ]);
+    await expect(tab).toHaveURL(/\/inventory\/items\/[0-9a-f-]{36}$/);
+    await tab.close();
+    await expect(second).toHaveCount(0);
+  });
+
+  // A wide window gives the place's column more than its name takes, which
+  // only a real layout can show.
+  test("a click beside a place's name opens the card, not the place", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.setViewportSize({ width: 1694, height: 900 });
+    const row = page.getByTestId("item-row").filter({ hasText: lowStockName });
+    const toPlace = 'a[href^="/inventory/locations/"]';
+    const place = row.locator(toPlace);
+    const cell = row.getByRole("cell").filter({ has: page.locator(toPlace) });
+    await expect(place).toBeVisible();
+
+    const link = (await place.boundingBox())!;
+    const box = (await cell.boundingBox())!;
+    const blank = box.x + box.width - (link.x + link.width);
+    expect(blank).toBeGreaterThan(20);
+    // Through the cell, which scrolls to it: a row may stand below the fold.
+    await cell.click({
+      position: {
+        x: link.x - box.x + link.width + blank / 2,
+        y: link.y - box.y + 5,
+      },
+    });
+
+    await expect(
+      page.getByRole("dialog", { name: lowStockName, exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/inventory\/items$/);
+  });
+
+  // Between a phone and a desktop the list is cards. The name's link is
+  // stretched over the whole card, which only a real layout can show.
+  test("on a tablet a tap anywhere on a product's row opens its card", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    const row = page.getByTestId("item-row").filter({ hasText: lowStockName });
+    await expect(row.getByRole("link", { name: lowStockName })).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+    const card = page.getByRole("dialog", { name: lowStockName, exact: true });
+
+    // The quantity on the left, the middle, and the empty right end.
+    for (const at of [0.05, 0.5, 0.97]) {
+      const box = (await row.boundingBox())!;
+      await row.click({
+        position: { x: box.width * at, y: box.height / 2 },
+      });
+      await expect(card).toBeVisible();
+      await expect(page).toHaveURL(/\/inventory\/items$/);
+      await page.keyboard.press("Escape");
+      await expect(card).toHaveCount(0);
+    }
+  });
+
   test("edits an item name and quantity", async ({
     page,
     authenticatedPage,
@@ -245,12 +334,8 @@ test.describe("Items — CRUD flow", () => {
     ).toBeVisible({
       timeout: 15000,
     });
-    // The pencil opens the Edit form; the name opens the product's page.
-    await page
-      .getByTestId("item-row")
-      .filter({ hasText: expiringName })
-      .getByRole("button", { name: "Edit" })
-      .click();
+    const card = await openProductCard(page, expiringName);
+    await card.getByRole("button", { name: "Edit", exact: true }).click();
 
     const dialog = page.locator('[role="dialog"]').filter({
       has: page.getByRole("heading", { name: "Edit product" }),
@@ -279,16 +364,14 @@ test.describe("Items — CRUD flow", () => {
     expiringName = newName;
   });
 
-  test("consumes an item via the row action", async ({
+  test("consumes an item from its card", async ({
     page,
     authenticatedPage,
   }) => {
-    const row = page.getByTestId("item-row").filter({ hasText: lowStockName });
-    await expect(row).toBeVisible({ timeout: 10000 });
-
-    // The row's "Remove 1" button asks how much and why before it takes
+    // The card's "Remove 1" button asks how much and why before it takes
     // stock off the shelf.
-    await row.getByRole("button", { name: "Remove 1" }).click();
+    const card = await openProductCard(page, lowStockName);
+    await card.getByRole("button", { name: /^Remove 1/ }).click();
     const dialog = page.getByRole("alertdialog", {
       name: "Remove from stock",
     });
@@ -317,11 +400,8 @@ test.describe("Items — CRUD flow", () => {
     ).toBeVisible({
       timeout: 15000,
     });
-    await page
-      .getByTestId("item-row")
-      .filter({ hasText: expiredName })
-      .getByRole("button", { name: `Delete ${expiredName}`, exact: true })
-      .click();
+    const card = await openProductCard(page, expiredName);
+    await card.getByRole("button", { name: "Delete", exact: true }).click();
 
     // Deleting a record asks for its reason first (DeleteReasonDialog): the
     // confirm button stays disabled until one is picked, so the deletion
@@ -402,13 +482,10 @@ test.describe("Items — modal backdrop guard", () => {
     ).toBeVisible({
       timeout: 15000,
     });
-    await page
-      .getByTestId("item-row")
-      .filter({ hasText: itemName })
-      .getByRole("button", { name: "Edit" })
-      .click();
+    const card = await openProductCard(page, itemName);
+    await card.getByRole("button", { name: "Edit", exact: true }).click();
 
-    // The pencil opens the dialog headed "Edit product".
+    // The card's Edit opens the dialog headed "Edit product".
     const dialog = page.locator('[role="dialog"]').filter({
       has: page.getByRole("heading", { name: "Edit product" }),
     });

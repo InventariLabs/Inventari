@@ -77,7 +77,6 @@ function renderActions(
   over: Partial<Parameters<typeof useItemsPageActions>[0]> = {},
 ) {
   const setConsumeDialogItem = vi.fn();
-  const setDeleteReasonItem = vi.fn();
   const view = renderHook(
     () =>
       useItemsPageActions({
@@ -85,7 +84,6 @@ function renderActions(
         storageFilter: "",
         exportParams: { search: "fl" },
         setConsumeDialogItem,
-        setDeleteReasonItem,
         ...over,
       }),
     {
@@ -94,7 +92,7 @@ function renderActions(
       ),
     },
   );
-  return { ...view, setConsumeDialogItem, setDeleteReasonItem };
+  return { ...view, setConsumeDialogItem };
 }
 
 function lastOptions(mock: ReturnType<typeof vi.fn>): MutateOptions {
@@ -102,8 +100,8 @@ function lastOptions(mock: ReturnType<typeof vi.fn>): MutateOptions {
 }
 
 /**
- * The page's row handlers: a consume or delete that opens the wrong dialog
- * (or none), "+1" sending the old quantity, a failed remove with no message,
+ * The page's row handlers: a consume that opens the wrong dialog (or none),
+ * a failed remove with no message,
  * or an export that never downloads or names the file after the wrong
  * location — each is a click that looks dead or lies to the reader.
  */
@@ -115,40 +113,14 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
     vi.spyOn(toast, "loading").mockImplementation(() => "");
   });
 
-  it("opens the consume and delete dialogs on the row's own item, and ignores an unknown id", () => {
-    const { result, setConsumeDialogItem, setDeleteReasonItem } =
-      renderActions();
+  it("opens the consume dialog on the row's own item, and ignores an unknown id", () => {
+    const { result, setConsumeDialogItem } = renderActions();
 
     result.current.handleConsume("item-1");
-    result.current.handleDelete("item-1");
     result.current.handleConsume("missing");
-    result.current.handleDelete("missing");
 
     expect(setConsumeDialogItem).toHaveBeenCalledTimes(1);
     expect(setConsumeDialogItem).toHaveBeenCalledWith(flour);
-    expect(setDeleteReasonItem).toHaveBeenCalledTimes(1);
-    expect(setDeleteReasonItem).toHaveBeenCalledWith(flour);
-  });
-
-  it("toasts the delete only once it succeeded", async () => {
-    const { result } = renderActions();
-    mocks.deleteMutateAsync.mockRejectedValueOnce(new Error("x"));
-    await expect(
-      result.current.deleteMutation.mutateAsync("item-1", "DAMAGED", "dropped"),
-    ).rejects.toThrow("x");
-    expect(toast.success).not.toHaveBeenCalled();
-
-    mocks.deleteMutateAsync.mockResolvedValueOnce(undefined);
-    await act(() =>
-      result.current.deleteMutation.mutateAsync("item-1", "DAMAGED", "dropped"),
-    );
-
-    expect(mocks.deleteMutateAsync).toHaveBeenLastCalledWith({
-      itemId: "item-1",
-      reason: "DAMAGED",
-      notes: "dropped",
-    });
-    expect(toast.success).toHaveBeenCalledWith("Product deleted");
   });
 
   it("names a failed consume and a failed discard differently", () => {
@@ -207,24 +179,6 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
     ];
     expect(options?.action?.label).toBe("Undo");
     expect(options?.cancel?.label).toBe("Open record");
-  });
-
-  it("adds one unit to the row's record, as a step", () => {
-    const { result } = renderActions();
-
-    result.current.handleAddOne("item-1");
-    result.current.handleAddOne("missing");
-
-    expect(mocks.quantityMutate).toHaveBeenCalledTimes(1);
-    expect(mocks.quantityMutate).toHaveBeenCalledWith(
-      { itemId: "item-1", quantity: 1 },
-      expect.any(Object),
-    );
-    lastOptions(mocks.quantityMutate).onSuccess?.({ quantity: "3" });
-    expect(toast.success).toHaveBeenCalledWith(
-      "Added 1 — 3 in stock",
-      expect.any(Object),
-    );
   });
 
   it("exports the list's own rows into a file named after the filtered location", async () => {

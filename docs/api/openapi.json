@@ -32170,7 +32170,6 @@
           "Sales"
         ],
         "summary": "Handover",
-        "description": "Hand the order over; with ``made``, receive first what was made for it.\n\nRecording goods as made is the warehouse's write, whoever takes the order.",
         "operationId": "handover_api_v1_sales_orders__order_id__handover_post",
         "security": [
           {
@@ -32189,24 +32188,6 @@
               "type": "string",
               "format": "uuid",
               "title": "Order Id"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 8,
-                  "maxLength": 64
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Idempotency-Key"
             }
           }
         ],
@@ -68626,21 +68607,6 @@
               }
             ],
             "title": "Version"
-          },
-          "made": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/MadeLine"
-                },
-                "type": "array",
-                "minItems": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Made"
           }
         },
         "type": "object",
@@ -75182,6 +75148,13 @@
             },
             "type": "array",
             "title": "Derived May Contain"
+          },
+          "used_in": {
+            "items": {
+              "$ref": "#/components/schemas/LabelFiling"
+            },
+            "type": "array",
+            "title": "Used In"
           }
         },
         "type": "object",
@@ -75193,7 +75166,7 @@
           "suggested_allergens"
         ],
         "title": "LabelFactsRead",
-        "description": "What a product's card says for its label, and what its recipe adds.\n\n``suggested_allergens`` is what the product's name suggests, for a person\nto confirm. ``derived_*`` come from the product's default recipe when it is\nmade (``recipe_id``, ``recipe_name``), each with the ingredients that bring\nit. A product may have several recipes, and a batch made by another is\nlabelled from that one."
+        "description": "What a product's card says for its label, and what its recipe adds.\n\n``suggested_allergens`` is what the product's name suggests, for a person\nto confirm. ``derived_*`` come from the product's default recipe when it is\nmade (``recipe_id``, ``recipe_name``), each with the ingredients that bring\nit. A product may have several recipes, and a batch made by another is\nlabelled from that one. ``used_in`` covers every product this one goes\ninto, through sub-recipes too; empty when it goes into none."
       },
       "LabelFactsUpdate": {
         "properties": {
@@ -75268,6 +75241,37 @@
         "type": "object",
         "title": "LabelFactsUpdate",
         "description": "Input for PUT /labelling/products/{template_id}.\n\n``allergens: null`` means nobody has checked them; an empty list means the\nproduct contains none. Leaving everything empty clears the card."
+      },
+      "LabelFiling": {
+        "properties": {
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          }
+        },
+        "type": "object",
+        "title": "LabelFiling",
+        "description": "How one record of a product is filed: its category and its place. Both\nnull for a product with no record."
       },
       "LabelFromCodesRequest": {
         "properties": {
@@ -75992,16 +75996,32 @@
             },
             "type": "array",
             "title": "Suggested Allergens"
+          },
+          "filed_in": {
+            "items": {
+              "$ref": "#/components/schemas/LabelFiling"
+            },
+            "type": "array",
+            "title": "Filed In"
+          },
+          "used_in": {
+            "items": {
+              "$ref": "#/components/schemas/LabelFiling"
+            },
+            "type": "array",
+            "title": "Used In"
           }
         },
         "type": "object",
         "required": [
           "template_id",
           "name",
-          "suggested_allergens"
+          "suggested_allergens",
+          "filed_in",
+          "used_in"
         ],
         "title": "LabelUnchecked",
-        "description": "An ingredient nobody has checked for allergens, and what its name suggests."
+        "description": "An ingredient nobody has checked for allergens, and what its name suggests.\n\n``filed_in`` is how its own records are filed, ``used_in`` how those of\nevery product it goes into are: what tells an ingredient of food from a\nscrew."
       },
       "LanguageUpdate": {
         "properties": {
@@ -76482,16 +76502,6 @@
             },
             "type": "array",
             "title": "Promises"
-          },
-          "to_make": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LineToMake"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
@@ -76637,52 +76647,6 @@
           "resolved_count"
         ],
         "title": "LineSchema"
-      },
-      "LineToMake": {
-        "properties": {
-          "quantity": {
-            "type": "string",
-            "title": "Quantity"
-          },
-          "blocked": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "recipe",
-                  "promise"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Blocked"
-          },
-          "needs_expiry": {
-            "type": "boolean",
-            "title": "Needs Expiry",
-            "default": false
-          },
-          "expiry_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expiry Date"
-          }
-        },
-        "type": "object",
-        "required": [
-          "quantity"
-        ],
-        "title": "LineToMake",
-        "description": "What a line lacks at the dispatch place, to record as made and hand over."
       },
       "LineUpdate": {
         "properties": {
@@ -77850,46 +77814,6 @@
         ],
         "title": "LowStockProduct",
         "description": "One product the tile's low-stock number counts \u2014 see ``low_stock``."
-      },
-      "MadeLine": {
-        "properties": {
-          "line_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Line Id"
-          },
-          "quantity": {
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Quantity"
-          },
-          "expiry_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expiry Date"
-          }
-        },
-        "type": "object",
-        "required": [
-          "line_id",
-          "quantity"
-        ],
-        "title": "MadeLine",
-        "description": "Goods made for an order line that the dispatch place does not hold."
       },
       "MaintenanceAttachment": {
         "properties": {
@@ -79493,10 +79417,6 @@
             "type": "string",
             "title": "Owed Now"
           },
-          "left_to_pay": {
-            "type": "string",
-            "title": "Left To Pay"
-          },
           "balance_to_return": {
             "type": "string",
             "title": "Balance To Return"
@@ -79526,7 +79446,6 @@
           "paid",
           "shipped_gross",
           "owed_now",
-          "left_to_pay",
           "balance_to_return",
           "payment_state",
           "due_on"

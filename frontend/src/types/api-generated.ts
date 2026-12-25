@@ -8642,12 +8642,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Handover
-         * @description Hand the order over; with ``made``, receive first what was made for it.
-         *
-         *     Recording goods as made is the warehouse's write, whoever takes the order.
-         */
+        /** Handover */
         post: operations["handover_api_v1_sales_orders__order_id__handover_post"];
         delete?: never;
         options?: never;
@@ -19652,8 +19647,6 @@ export interface components {
         HandoverRequest: {
             /** Version */
             version?: number | null;
-            /** Made */
-            made?: components["schemas"]["MadeLine"][] | null;
         };
         /**
          * HeldLine
@@ -21919,7 +21912,8 @@ export interface components {
          *     to confirm. ``derived_*`` come from the product's default recipe when it is
          *     made (``recipe_id``, ``recipe_name``), each with the ingredients that bring
          *     it. A product may have several recipes, and a batch made by another is
-         *     labelled from that one.
+         *     labelled from that one. ``used_in`` covers every product this one goes
+         *     into, through sub-recipes too; empty when it goes into none.
          */
         LabelFactsRead: {
             /**
@@ -21943,6 +21937,8 @@ export interface components {
             derived_allergens?: components["schemas"]["LabelAllergen"][];
             /** Derived May Contain */
             derived_may_contain?: components["schemas"]["LabelAllergen"][];
+            /** Used In */
+            used_in?: components["schemas"]["LabelFiling"][];
         };
         /**
          * LabelFactsUpdate
@@ -21958,6 +21954,17 @@ export interface components {
             allergens?: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soy" | "milk" | "nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[] | null;
             /** May Contain */
             may_contain?: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soy" | "milk" | "nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+        };
+        /**
+         * LabelFiling
+         * @description How one record of a product is filed: its category and its place. Both
+         *     null for a product with no record.
+         */
+        LabelFiling: {
+            /** Category Id */
+            category_id?: string | null;
+            /** Location Id */
+            location_id?: string | null;
         };
         /**
          * LabelFromCodesRequest
@@ -22205,6 +22212,10 @@ export interface components {
         /**
          * LabelUnchecked
          * @description An ingredient nobody has checked for allergens, and what its name suggests.
+         *
+         *     ``filed_in`` is how its own records are filed, ``used_in`` how those of
+         *     every product it goes into are: what tells an ingredient of food from a
+         *     screw.
          */
         LabelUnchecked: {
             /**
@@ -22216,6 +22227,10 @@ export interface components {
             name: string;
             /** Suggested Allergens */
             suggested_allergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soy" | "milk" | "nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+            /** Filed In */
+            filed_in: components["schemas"]["LabelFiling"][];
+            /** Used In */
+            used_in: components["schemas"]["LabelFiling"][];
         };
         /**
          * LanguageUpdate
@@ -22358,7 +22373,6 @@ export interface components {
             locked_reason?: string | null;
             /** Promises */
             promises?: components["schemas"]["PromiseOut"][];
-            to_make?: components["schemas"]["LineToMake"] | null;
         };
         /**
          * LineRestatementSchema
@@ -22400,23 +22414,6 @@ export interface components {
             kit_name?: string | null;
             /** Units */
             units?: components["schemas"]["UnitSchema"][];
-        };
-        /**
-         * LineToMake
-         * @description What a line lacks at the dispatch place, to record as made and hand over.
-         */
-        LineToMake: {
-            /** Quantity */
-            quantity: string;
-            /** Blocked */
-            blocked?: ("recipe" | "promise") | null;
-            /**
-             * Needs Expiry
-             * @default false
-             */
-            needs_expiry: boolean;
-            /** Expiry Date */
-            expiry_date?: string | null;
         };
         /**
          * LineUpdate
@@ -22900,21 +22897,6 @@ export interface components {
             item_id?: string | null;
             /** Uom Symbol */
             uom_symbol?: string | null;
-        };
-        /**
-         * MadeLine
-         * @description Goods made for an order line that the dispatch place does not hold.
-         */
-        MadeLine: {
-            /**
-             * Line Id
-             * Format: uuid
-             */
-            line_id: string;
-            /** Quantity */
-            quantity: number | string;
-            /** Expiry Date */
-            expiry_date?: string | null;
         };
         /** MaintenanceAttachment */
         MaintenanceAttachment: {
@@ -23525,8 +23507,6 @@ export interface components {
             shipped_gross: string;
             /** Owed Now */
             owed_now: string;
-            /** Left To Pay */
-            left_to_pay: string;
             /** Balance To Return */
             balance_to_return: string;
             /** Payment State */
@@ -54829,9 +54809,7 @@ export interface operations {
     handover_api_v1_sales_orders__order_id__handover_post: {
         parameters: {
             query?: never;
-            header?: {
-                "idempotency-key"?: string | null;
-            };
+            header?: never;
             path: {
                 order_id: string;
             };

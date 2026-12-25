@@ -132,7 +132,6 @@
     "countShort_other": "{{count}} ukrytej"
   },
   "actions": {
-    "edit": "Edytuj",
     "delete": "Usuń",
     "confirmDelete": "Czy na pewno chcesz usunąć ten produkt?",
     "confirmDispose": "Czy na pewno chcesz zlikwidować ten zasób?",
@@ -140,18 +139,9 @@
     "save": "Zapisz zmiany",
     "cancel": "Anuluj",
     "consume1unit": "Zdejmij {{amount}}",
-    "itemActions": "Akcje produktu",
-    "itemActionsFor": "Akcje produktu: {{name}}",
     "selectItems": "Zaznacz produkty",
     "select": "Zaznacz {{name}}",
-    "addOneUnit": "Dodaj {{amount}}",
     "consume": "Zdejmij",
-    "consume1unitFor": "Zdejmij {{amount}}: {{name}}",
-    "consumeFor": "Zdejmij część: {{name}}",
-    "addOneUnitFor": "Dodaj {{amount}}: {{name}}",
-    "editFor": "Edytuj {{name}}",
-    "deleteFor": "Usuń {{name}}",
-    "bringBackFor": "Przywróć {{name}} na miejsce",
     "openAssetPage": "Otwórz stronę zasobu"
   },
   "import": {
@@ -374,7 +364,6 @@
     "fileAttached": "Plik załączony",
     "fileUploadFailed": "Nie udało się wgrać pliku",
     "imageRemoveFailed": "Nie udało się usunąć zdjęcia",
-    "productImageAlt": "Zdjęcie produktu {{name}}",
     "fileUploadFailedAttachment": "Nie udało się wgrać pliku załącznika",
     "unitLookupFailed": "Nie udało się sprawdzić, w jakiej jednostce prowadzony jest ten produkt. Spróbuj zapisać ponownie.",
     "quantityConverted": "Ilość przeliczona na nową jednostkę: {{from}} = {{to}}",
@@ -619,9 +608,7 @@
     "openedLeft": "Zostało {{amount}}",
     "openedNothingLeft": "Nic nie zostało"
   },
-  "stockAlert": "Alert stanu",
   "setStockAlert": "Ustaw alert stanu",
-  "setStockAlertForItem": "Ustaw alert stanu dla „{{name}}”",
   "itemNotFound": "Produkt nie został znaleziony",
   "itemNotFoundDescription": "Szukany produkt został usunięty lub nigdy nie istniał.",
   "onlyLowStock": "Kończy się",
@@ -637,7 +624,9 @@
     "batch": "Partia {{name}}",
     "opened": "Otwarte",
     "lowStock": "Mało",
-    "noUnitRecorded": "Ten produkt nie ma zapisanej jednostki miary"
+    "noUnitRecorded": "Ten produkt nie ma zapisanej jednostki miary",
+    "batchInline": "partia {{name}}",
+    "expiresInline": "ważne do {{date}}"
   },
   "loadingProducts": "Ładowanie produktów…",
   "valuation": {
@@ -687,7 +676,6 @@
   },
   "deletionReasonPlaceholder": "— wybierz powód —",
   "quickActions": {
-    "consume": "Zdejmij {{amount}}",
     "addOne": "Dodaj {{amount}}",
     "move": "Przenieś",
     "delete": "Usuń",

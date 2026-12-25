@@ -36,6 +36,7 @@ from app.services.items._query_listing import (
     list_with_template_async,
 )
 from app.services.items._query_lookup import (
+    filing_by_template_async,
     find_by_barcode_async,
     find_stock_row_async,
 )
@@ -412,6 +413,19 @@ class CoreItemsReadMixin:
             source_category_id=source_category_id,
             template_id=template_id,
         )
+
+    @reads
+    async def filing_by_template_async(
+        self, db: AsyncSession, organization_id: UUID, template_ids: set[UUID]
+    ) -> dict[UUID, list[tuple[UUID | None, UUID]]]:
+        """Where each product's records are filed and stand: the distinct
+        ``(category_id, location_id)`` pairs, used-up records among them.
+
+        For a module that judges a product by the categories and places it is
+        kept under, a product itself having neither. A product with no record
+        is absent.
+        """
+        return await filing_by_template_async(db, organization_id, template_ids)
 
     @reads
     async def find_by_barcode_async(

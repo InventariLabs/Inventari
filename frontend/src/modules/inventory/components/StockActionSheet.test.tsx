@@ -63,6 +63,7 @@ describe("StockActionSheet", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
       />,
       { wrapper: createWrapper() },
     );
@@ -95,6 +96,7 @@ describe("StockActionSheet", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
       />,
       { wrapper: createWrapper() },
     );
@@ -124,6 +126,7 @@ describe("StockActionSheet", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
       />,
       { wrapper: createWrapper() },
     );
@@ -140,6 +143,7 @@ describe("StockActionSheet", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
       />,
       { wrapper: createWrapper() },
     );
@@ -158,6 +162,7 @@ describe("StockActionSheet", () => {
         onConsume={onConsume}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
       />,
       { wrapper: createWrapper() },
     );
@@ -183,6 +188,7 @@ describe("StockActionSheet", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
         onAddToShoppingList={vi.fn()}
       />,
       { wrapper: createWrapper() },
@@ -209,6 +215,7 @@ describe("StockActionSheet", () => {
           onConsume={vi.fn()}
           onAddOne={vi.fn()}
           onAdd={vi.fn()}
+          onOpenRecord={vi.fn()}
         />,
         { wrapper: createWrapper() },
       );
@@ -240,6 +247,7 @@ describe("StockActionSheet", () => {
           onConsume={vi.fn()}
           onAddOne={vi.fn()}
           onAdd={vi.fn()}
+          onOpenRecord={vi.fn()}
         />,
         { wrapper: createWrapper() },
       );
@@ -276,6 +284,7 @@ describe("StockActionSheet", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
       />,
       { wrapper: createWrapper() },
     );
@@ -305,6 +314,7 @@ describe("StockActionSheet", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
       />,
       { wrapper: createWrapper() },
     );
@@ -327,6 +337,7 @@ describe("StockActionSheet", () => {
           onConsume={vi.fn()}
           onAddOne={vi.fn()}
           onAdd={vi.fn()}
+          onOpenRecord={vi.fn()}
         />,
         { wrapper: createWrapper() },
       );
@@ -363,6 +374,7 @@ describe("StockActionSheet", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
       />,
       { wrapper: createWrapper() },
     );
@@ -387,6 +399,7 @@ describe("StockActionSheet", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
       />,
       { wrapper: createWrapper() },
     );
@@ -423,9 +436,11 @@ describe("StockActionSheet", () => {
           onConsume={vi.fn()}
           onAddOne={vi.fn()}
           onAdd={vi.fn()}
+          onOpenRecord={onOpenRecord}
         />,
         { wrapper: createWrapper() },
       );
+    const onOpenRecord = vi.fn();
 
     it("says where the record stands, its batch and what is reserved", () => {
       renderOne();
@@ -439,10 +454,17 @@ describe("StockActionSheet", () => {
       ).toBeInTheDocument();
     });
 
-    it("opens the record when its row is tapped", () => {
+    it("asks for the record's card when its row is tapped, and leaves no page", () => {
+      navigate.mockClear();
       renderOne();
-      fireEvent.click(screen.getByText("Warehouse → Rack 4 → Shelf 2"));
-      expect(navigate).toHaveBeenCalledWith("/inventory/items/item-9");
+      const place = screen.getByText("Warehouse → Rack 4 → Shelf 2");
+      expect(place.closest("button")).toHaveAttribute(
+        "aria-haspopup",
+        "dialog",
+      );
+      fireEvent.click(place);
+      expect(onOpenRecord).toHaveBeenCalledWith("item-9");
+      expect(navigate).not.toHaveBeenCalled();
     });
 
     it("opens the detail page, not an edit form, for a single record", () => {

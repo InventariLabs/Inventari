@@ -90,7 +90,13 @@ describe("useItemQuickActions", () => {
   it("asks the amount and reason before taking one unit, as the list does", async () => {
     const onDone = vi.fn();
     const { result } = renderHook(
-      () => useItemQuickActions(kgItem(), { onDone, onMove: vi.fn() }),
+      () =>
+        useItemQuickActions(kgItem(), {
+          onDone,
+          onMove: vi.fn(),
+          onEdit: vi.fn(),
+          onStockAlert: vi.fn(),
+        }),
       { wrapper },
     );
 

@@ -132,14 +132,6 @@
       "jsx-a11y/click-events-have-key-events": 1,
       "jsx-a11y/no-static-element-interactions": 1
     },
-    "src/modules/spaces/components/StorageItems/StorageItemsCards.tsx": {
-      "jsx-a11y/click-events-have-key-events": 1,
-      "jsx-a11y/no-static-element-interactions": 1
-    },
-    "src/modules/spaces/components/StorageItems/StorageItemsTable.tsx": {
-      "jsx-a11y/click-events-have-key-events": 1,
-      "jsx-a11y/no-static-element-interactions": 1
-    },
     "src/modules/warehouse/components/DocumentImportModal.tsx": {
       "jsx-a11y/click-events-have-key-events": 1,
       "jsx-a11y/no-static-element-interactions": 1

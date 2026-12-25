@@ -17,7 +17,8 @@ import {
 } from "@/modules/inventory/hooks/useScanActions";
 import { useScanStockConsume } from "@/modules/inventory/hooks/useScanStockConsume";
 import QuickAddModal from "@/modules/inventory/components/QuickAddModal";
-import QuickActionSheet from "@/modules/inventory/components/QuickActionSheet";
+import ProductCard from "@/modules/inventory/components/ProductCard";
+import { useScanPickedRecord } from "@/modules/inventory/hooks/useScanPickedRecord";
 import ArchivedItemSheet from "../components/ArchivedItemSheet";
 import StockActionSheet from "../components/StockActionSheet";
 import ItemEditModal from "../components/ItemEditModal";
@@ -423,6 +424,16 @@ export default function ScanPage() {
   const { consumeFrom: handleStockConsume, consumeDialog } =
     useScanStockConsume(scannedLabelData, refreshStockSheet);
 
+  const { picked, pick: pickRecord, drop: dropPicked } = useScanPickedRecord();
+
+  /** The card or the edit form opened from the stock window may have changed
+   * what it lists. */
+  const rereadStockSheet = useCallback(() => {
+    refreshStockSheet().catch((error: unknown) => {
+      toast.error(extractApiError(error, tScan("errorScanning")));
+    });
+  }, [refreshStockSheet, tScan]);
+
   const handleStockAddOne = useCallback(
     async (itemId: string) => {
       try {
@@ -535,13 +546,13 @@ export default function ScanPage() {
         />
       )}
       {showQuickActions && scannedLabelData?.item && (
-        <QuickActionSheet
+        <ProductCard
           item={scannedLabelData.item!}
           onClose={() => {
             setShowQuickActions(false);
             resumeCamera();
           }}
-          onViewDetails={() => {
+          onEdit={() => {
             setEditingItemId(scannedLabelData.item!.id);
             setShowQuickActions(false);
             setShowEditModal(true);
@@ -553,7 +564,8 @@ export default function ScanPage() {
           itemId={editingItemId}
           onClose={() => {
             setShowEditModal(false);
-            resumeCamera();
+            if (showStockActions) rereadStockSheet();
+            else resumeCamera();
           }}
         />
       )}
@@ -580,7 +592,9 @@ export default function ScanPage() {
         }}
       />
       {consumeDialog}
-      {showStockActions && scannedLabelData && (
+      {/* Put aside for the edit form, which is no sheet of the stack: Escape
+          would close the window under it. */}
+      {showStockActions && scannedLabelData && !showEditModal && (
         <StockActionSheet
           canWrite={canWrite}
           canAddProduct={canAddProduct}
@@ -596,6 +610,22 @@ export default function ScanPage() {
           onAddToShoppingList={
             canAddToShoppingList ? handleAddToShoppingList : undefined
           }
+          onOpenRecord={(itemId) => void pickRecord(itemId)}
+        />
+      )}
+      {/* After the stock window, so the card stands over it. */}
+      {picked && (
+        <ProductCard
+          item={picked}
+          onClose={() => {
+            dropPicked();
+            rereadStockSheet();
+          }}
+          onEdit={() => {
+            setEditingItemId(picked.id);
+            dropPicked();
+            setShowEditModal(true);
+          }}
         />
       )}
     </>

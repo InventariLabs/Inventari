@@ -9,7 +9,6 @@ import {
   useDeleteStorage,
   useCreateStorageHierarchy,
 } from "./useStorageMutations";
-import { useDeleteItemFromStorage } from "@/modules/spaces/hooks/useStorageItemMutations";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 
@@ -199,34 +198,5 @@ describe("useCreateStorageHierarchy", () => {
     act(() => result.current.mutate({ steps: [{ name: "Pantry" }] }));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-  });
-});
-
-describe("useDeleteItemFromStorage", () => {
-  it("deletes the product with its reason and notes, and refreshes the location's lists", async () => {
-    let request: { url: string; body: unknown } | undefined;
-    server.use(
-      http.delete("/api/v1/items/:id", async ({ request: req }) => {
-        request = { url: new URL(req.url).pathname, body: await req.json() };
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
-    const { result } = renderHook(() => useDeleteItemFromStorage("s1"), {
-      wrapper: createWrapper(),
-    });
-
-    act(() => {
-      result.current.mutate({
-        itemId: "item-9",
-        reason: "EXPIRED",
-        notes: "went off",
-      });
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(request).toEqual({
-      url: "/api/v1/items/item-9",
-      body: { reason: "EXPIRED", notes: "went off" },
-    });
   });
 });

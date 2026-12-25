@@ -123,7 +123,6 @@
     "countShort_other": "{{count}} ausgeblendet"
   },
   "actions": {
-    "edit": "Bearbeiten",
     "delete": "Löschen",
     "confirmDelete": "Möchten Sie dieses Produkt wirklich löschen?",
     "confirmDispose": "Dieses Gerät wirklich entsorgen?",
@@ -131,18 +130,9 @@
     "save": "Speichern",
     "cancel": "Abbrechen",
     "consume1unit": "{{amount}} entfernen",
-    "itemActions": "Produktaktionen",
-    "itemActionsFor": "Produktaktionen: {{name}}",
     "selectItems": "Produkte auswählen",
     "select": "{{name}} auswählen",
-    "addOneUnit": "{{amount}} hinzufügen",
     "consume": "Entfernen",
-    "consume1unitFor": "{{amount}} von {{name}} entfernen",
-    "consumeFor": "Etwas von {{name}} entfernen",
-    "addOneUnitFor": "{{amount}} zu {{name}} hinzufügen",
-    "editFor": "{{name}} bearbeiten",
-    "deleteFor": "{{name}} löschen",
-    "bringBackFor": "{{name}} an den Lagerort zurückbringen",
     "openAssetPage": "Seite des Geräts öffnen"
   },
   "import": {
@@ -332,7 +322,6 @@
     "fileAttached": "Datei angehängt",
     "fileUploadFailed": "Datei-Upload fehlgeschlagen",
     "imageRemoveFailed": "Das Foto konnte nicht entfernt werden",
-    "productImageAlt": "Produktbild {{name}}",
     "fileUploadFailedAttachment": "Upload der Anhangsdatei fehlgeschlagen",
     "unitLookupFailed": "Es konnte nicht geprüft werden, in welcher Einheit dieses Produkt geführt wird. Versuchen Sie das Speichern erneut.",
     "quantityConverted": "Menge in die neue Einheit umgerechnet: {{from}} = {{to}}",
@@ -569,9 +558,7 @@
     "openedLeft": "{{amount}} übrig",
     "openedNothingLeft": "Nichts mehr übrig"
   },
-  "stockAlert": "Bestandsalarm",
   "setStockAlert": "Bestandsalarm festlegen",
-  "setStockAlertForItem": "Bestandsalarm für „{{name}}“ festlegen",
   "itemNotFound": "Produkt nicht gefunden",
   "itemNotFoundDescription": "Das gesuchte Produkt wurde entfernt oder existierte nie.",
   "onlyLowStock": "Wird knapp",
@@ -583,7 +570,9 @@
     "batch": "Charge {{name}}",
     "opened": "Geöffnet",
     "lowStock": "Knapp",
-    "noUnitRecorded": "Für dieses Produkt ist keine Maßeinheit hinterlegt"
+    "noUnitRecorded": "Für dieses Produkt ist keine Maßeinheit hinterlegt",
+    "batchInline": "Charge {{name}}",
+    "expiresInline": "haltbar bis {{date}}"
   },
   "loadingProducts": "Produkte werden geladen…",
   "valuation": {
@@ -633,7 +622,6 @@
   },
   "deletionReasonPlaceholder": "— Grund wählen —",
   "quickActions": {
-    "consume": "{{amount}} entfernen",
     "addOne": "{{amount}} hinzufügen",
     "move": "Verschieben",
     "delete": "Löschen",

@@ -89,4 +89,51 @@ test.describe("Scan — barcode & QR code flow", () => {
       sheet.getByRole("button", { name: "Attach to an existing product" }),
     ).toBeVisible();
   });
+
+  test("a record tapped after a product scan opens its card over the list", async ({
+    page,
+    baseURL,
+    playwright,
+  }) => {
+    const api = new ApiHelper(await playwright.request.newContext({ baseURL }));
+    const { access_token } = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
+    const barcode = String(Date.now());
+    const name = `Scanned stock ${barcode}`;
+    const storage = await api.createStorage(access_token, {
+      name: `Scanned place ${barcode}`,
+    });
+    const item = await api.createItem(access_token, {
+      name,
+      barcode,
+      quantity: 2,
+      location_id: storage.id,
+    });
+
+    try {
+      const field = page.getByTestId("manual-barcode-input");
+      await expect(field).toBeFocused({ timeout: 15000 });
+      await field.fill(barcode);
+      await field.press("Enter");
+
+      const record = page.locator(
+        '[role="dialog"] button[aria-haspopup="dialog"]',
+      );
+      await expect(record).toHaveCount(1, { timeout: 10000 });
+      await record.click();
+
+      const card = page.getByRole("dialog", { name });
+      const details = card.getByRole("link", { name: "Product details" });
+      await expect(details).toBeVisible();
+      // The card is on top: a real click lands on it, not on the list below.
+      await details.click({ trial: true });
+
+      await page.keyboard.press("Escape");
+      await expect(details).toBeHidden();
+      await expect(record).toBeVisible();
+    } finally {
+      await api.deleteItem(access_token, item.id);
+      // The place keeps the product's movements, so it may refuse to go.
+      await api.deleteStorage(access_token, storage.id).catch(() => {});
+    }
+  });
 });

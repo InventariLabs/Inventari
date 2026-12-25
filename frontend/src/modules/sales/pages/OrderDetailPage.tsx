@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  CircleCheckBig,
-  PackageCheck,
-  Pencil,
-  Send,
-  Wallet,
-  XCircle,
-} from "lucide-react";
+import { CircleCheckBig, Pencil, Send, Wallet, XCircle } from "lucide-react";
 
 import {
   AddRow,
@@ -33,7 +26,6 @@ import {
   formatQuantityLocalized,
   isNotFoundError,
   useCanWrite,
-  useHasPermission,
   useModulePageHeader,
   useRecordOnPhone,
 } from "@/module-sdk";
@@ -60,7 +52,6 @@ import {
   PaymentStateBadge,
   PriceSource,
 } from "../components/OrderStateBadge";
-import { MadeSheet } from "../components/MadeSheet";
 import { LinePromises, PromiseSheet } from "../components/Promises";
 import { LinkNoEmailHint } from "../components/LinkNoEmailHint";
 import { ReturnSheet, canComeBack } from "../components/ReturnSheet";
@@ -84,7 +75,6 @@ type Dialog =
   | { kind: "addLines" }
   | { kind: "confirm" }
   | { kind: "return" }
-  | { kind: "made" }
   | { kind: "line"; line: OrderLine }
   | { kind: "promise"; line: OrderLine; quantity: number }
   | { kind: "end"; action: "cancel" | "close" | "refuse" };
@@ -140,30 +130,7 @@ function handoverAvailable(order: Order): boolean {
   );
 }
 
-/**
- * The step that says the order's goods were made. It is offered while a line
- * lacks goods that neither a run nor a delivery is to bring, and due once
- * pressing it leads somewhere: to the hand-over, or to planning a run. In
- * between it only shows what the order waits for.
- */
-function useMadeStep(order: Order): { canMake: boolean; makeDue: boolean } {
-  const mayReceive = useHasPermission("warehouse:write");
-  const mayPlan = useHasPermission("maker:write");
-  const blocks = order.lines.flatMap((line) =>
-    line.to_make ? [line.to_make.blocked ?? null] : [],
-  );
-  return {
-    canMake: mayReceive && blocks.some((blocked) => blocked !== "promise"),
-    makeDue:
-      mayReceive &&
-      blocks.length > 0 &&
-      (blocks.every((blocked) => blocked === null) ||
-        (mayPlan && blocks.includes("recipe"))),
-  };
-}
-
-type Step =
-  "confirm" | "send" | "refuse" | "handover" | "made" | "reserve" | "payment";
+type Step = "confirm" | "send" | "refuse" | "handover" | "reserve" | "payment";
 
 /**
  * The step that is due in the order's state, and the one beside it: what a
@@ -172,18 +139,15 @@ type Step =
 function dueSteps(
   order: Order,
   canHandOver: boolean,
-  makeDue: boolean,
   waiting: boolean,
 ): { next?: Step; second?: Step } {
   if (order.status === "OFFER") return { next: "confirm", second: "send" };
   if (order.status === "AWAITING") {
     return { next: "confirm", second: "refuse" };
   }
-  if (canHandOver && makeDue) return { next: "handover", second: "made" };
   if (canHandOver) {
     return { next: "handover", second: waiting ? "reserve" : undefined };
   }
-  if (makeDue) return { next: "made" };
   if (waiting) return { next: "reserve" };
   return Number(order.money.owed_now) > 0 ? { next: "payment" } : {};
 }
@@ -209,8 +173,7 @@ function OrderBody({ order }: { order: Order }) {
   const waiting =
     confirmed && !sentBack && order.lines.some((l) => l.goods_available);
   const canHandOver = handoverAvailable(order);
-  const { canMake, makeDue } = useMadeStep(order);
-  const due = dueSteps(order, canHandOver, makeDue, waiting);
+  const due = dueSteps(order, canHandOver, waiting);
   const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
   const handleConfirm = useCallback(
     (vars: { id: string; version?: number; validUntil?: string }) => {
@@ -245,8 +208,6 @@ function OrderBody({ order }: { order: Order }) {
           open={open}
           confirmed={confirmed}
           canHandOver={canHandOver}
-          canMake={canMake}
-          makeDue={makeDue}
           waiting={waiting}
           onReserve={handleReserve}
           reserving={reserving}
@@ -268,8 +229,6 @@ function OrderBody({ order }: { order: Order }) {
     open,
     confirmed,
     canHandOver,
-    canMake,
-    makeDue,
     waiting,
     handleConfirm,
     handleHandover,
@@ -317,12 +276,12 @@ function OrderBody({ order }: { order: Order }) {
       {dialog?.kind === "return" ? (
         <ReturnSheet order={order} onClose={() => setDialog(null)} />
       ) : null}
-      {dialog ? (
-        <SourceDialog
+      {dialog?.kind === "promise" ? (
+        <PromiseSheet
           order={order}
-          dialog={dialog}
-          canMake={canMake}
-          onDialog={setDialog}
+          line={dialog.line}
+          quantity={dialog.quantity}
+          onClose={() => setDialog(null)}
         />
       ) : null}
       {dialog?.kind === "line" ? (
@@ -344,49 +303,11 @@ function OrderBody({ order }: { order: Order }) {
   );
 }
 
-/** The sheets that say where goods the order lacks come from. */
-function SourceDialog({
-  order,
-  dialog,
-  canMake,
-  onDialog,
-}: {
-  order: Order;
-  dialog: Dialog;
-  canMake: boolean;
-  onDialog: (dialog: Dialog | null) => void;
-}) {
-  if (dialog.kind === "made" && canMake) {
-    return (
-      <MadeSheet
-        order={order}
-        onFindSource={(line, quantity) =>
-          onDialog({ kind: "promise", line, quantity })
-        }
-        onClose={() => onDialog(null)}
-      />
-    );
-  }
-  if (dialog.kind === "promise") {
-    return (
-      <PromiseSheet
-        order={order}
-        line={dialog.line}
-        quantity={dialog.quantity}
-        onClose={() => onDialog(null)}
-      />
-    );
-  }
-  return null;
-}
-
 function HeaderActions({
   order,
   open,
   confirmed,
   canHandOver,
-  canMake,
-  makeDue,
   waiting,
   onDialog,
   onConfirm,
@@ -401,8 +322,6 @@ function HeaderActions({
   open: boolean;
   confirmed: boolean;
   canHandOver: boolean;
-  canMake: boolean;
-  makeDue: boolean;
   waiting: boolean;
   onDialog: (dialog: Dialog) => void;
   onConfirm: () => void;
@@ -417,7 +336,7 @@ function HeaderActions({
   const ended = order.status === "CLOSED" || order.status === "CANCELLED";
   // Confirming an expired offer asks for the new date it stands until.
   const expired = order.shipping_state === "expired";
-  const due = dueSteps(order, canHandOver, makeDue, waiting);
+  const due = dueSteps(order, canHandOver, waiting);
   const roleOf = (step: Step): PageAction["role"] => {
     if (due.next === step) return "next";
     return due.second === step ? "second" : undefined;
@@ -443,13 +362,6 @@ function HeaderActions({
         variant: "primary",
         isLoading: handingOver,
         onSelect: onHandover,
-      }),
-    canMake &&
-      step("made", {
-        label: t("made.action"),
-        menuIcon: <PackageCheck size={16} />,
-        variant: due.next === "made" ? "primary" : "outline",
-        onSelect: () => onDialog({ kind: "made" }),
       }),
     order.status === "AWAITING" &&
       step("refuse", {
@@ -992,12 +904,6 @@ function MoneyCard({
     [t("detail.paid"), money(totals.paid, order.currency)],
     [t("detail.owedNow"), money(totals.owed_now, order.currency)],
   ];
-  if (Number(totals.left_to_pay) !== Number(totals.owed_now)) {
-    rows.push([
-      t("detail.leftToPay"),
-      money(totals.left_to_pay, order.currency),
-    ]);
-  }
   if (Number(totals.balance_to_return) > 0) {
     rows.push([
       t("detail.balanceToReturn"),
@@ -1119,11 +1025,7 @@ function DocumentsCard({ order }: { order: Order }) {
   const state = (doc: Order["documents"][number]) => (
     <Badge
       variant={
-        doc.state === "shipped" ||
-        doc.state === "returned" ||
-        doc.state === "made"
-          ? "success"
-          : "info"
+        doc.state === "shipped" || doc.state === "returned" ? "success" : "info"
       }
     >
       <DocumentStateLabel state={doc.state} />

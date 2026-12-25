@@ -1,10 +1,8 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { Minus, TrendingDown } from "lucide-react";
+import { TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import Button from "@/components/ui/Button";
 import { PhoneListRow } from "@/module-sdk";
-import { Tooltip } from "@/components/ui/Tooltip";
 import {
   badgeQuantity,
   usePartialPackage,
@@ -13,7 +11,6 @@ import { partialPackageSentence } from "@/utils/partialPackage";
 import { toAmount } from "@/utils/formatters";
 import type { Item, StorageLocationSummary } from "@/types";
 import { emptiedFromPath } from "../../lib/emptiedFrom";
-import { removeTriggerWords } from "../../lib/removeAmount";
 import ExpiryChip from "./ExpiryChip";
 import { isOpenedRecord } from "./ItemUseBy";
 import { useCardSwipe } from "./useCardSwipe";
@@ -25,12 +22,11 @@ interface ItemPhoneRowProps {
   storages?: StorageLocationSummary[];
   onItemClick: (item: Item) => void;
   onConsume: (itemId: string) => void;
-  /** Whether to offer consuming and the swipe gestures. */
+  /** Whether to offer the swipe gestures. */
   canWrite?: boolean;
-  consumingId: string | null;
   isSelected: boolean;
   onToggleSelect: (id: string) => void;
-  /** The row gets its checkbox, a tap selects, swipe and the minus stand down. */
+  /** The row gets its checkbox, a tap selects, swipes stand down. */
   selectionMode?: boolean;
   onSwipeExit?: SwipeExit;
   /** First row of the list: play the one-time swipe affordance. */
@@ -39,15 +35,14 @@ interface ItemPhoneRowProps {
 
 /**
  * One record of the product list on a phone: the name, where it is and which
- * batch, anything about it that asks for attention, then the quantity and the
- * minus. Everything else about it is on the product's page.
+ * batch, anything about it that asks for attention, then the quantity. A tap
+ * opens the product's card, which has the actions.
  */
 export default memo(function ItemPhoneRow({
   item,
   storages,
   onItemClick,
   onConsume,
-  consumingId,
   isSelected,
   onToggleSelect,
   selectionMode = false,
@@ -96,15 +91,6 @@ export default memo(function ItemPhoneRow({
           ) : undefined
         }
         value={[badge.number, badge.unit].filter(Boolean).join(" ")}
-        action={
-          !selectionMode && canWrite ? (
-            <RemoveButton
-              item={item}
-              pending={consumingId === item.id}
-              onConsume={onConsume}
-            />
-          ) : undefined
-        }
       >
         <QuietLines item={item} storages={storages} />
       </PhoneListRow>
@@ -168,35 +154,5 @@ function QuietLines({
         )}
       </div>
     </div>
-  );
-}
-
-function RemoveButton({
-  item,
-  pending,
-  onConsume,
-}: {
-  item: Item;
-  pending: boolean;
-  onConsume: (itemId: string) => void;
-}) {
-  const { t } = useTranslation("items");
-  const remove = removeTriggerWords(t, item);
-  return (
-    <Button
-      size="icon"
-      variant="ghost"
-      onClick={() => onConsume(item.id)}
-      disabled={pending || (toAmount(item.quantity) ?? 0) <= 0}
-      className="relative group/tooltip rounded-xl shadow-none bg-surface-raised text-on-secondary hover:bg-surface-inset hover:text-on"
-      aria-label={remove.name}
-    >
-      {pending ? (
-        <span className="text-[10px] font-medium">…</span>
-      ) : (
-        <Minus size={16} />
-      )}
-      <Tooltip label={remove.label} side="left" />
-    </Button>
   );
 }

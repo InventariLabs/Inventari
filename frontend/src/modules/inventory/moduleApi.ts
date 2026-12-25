@@ -8,11 +8,11 @@
  */
 // The category form, which equipment opens for its own category kind.
 export { CategoryFormModal } from "./components/CategoryFormModal";
-// What a location's contents list opens on one item: its actions and the move.
-export { default as QuickActionSheet } from "./components/QuickActionSheet";
-export { MoveItemModal } from "./components/MoveItemModal";
-// Delete asks for a reason here as it does on the items list.
-export { DeleteReasonDialog } from "./components/DeleteReasonDialog";
+// The card a row of a list of products opens, with the row's name link, its
+// click and which row is open, for a location's contents list.
+export { default as ProductCard } from "./components/ProductCard";
+export { openOnRowClick, ProductNameLink } from "./components/productRow";
+export { useOpenRow } from "./hooks/useOpenRow";
 // How a row of a record's history reads, for the asset card's own timeline.
 export { historyLines, idsIn } from "./utils/historyChanges";
 export { getQuantityChangeIcon as historyAction } from "./components/items/ItemHistoryTimeline";
@@ -22,3 +22,10 @@ export { recordsMovements } from "./constants/movementModules";
 export { useItemSearch } from "./hooks/useItems";
 export { useCreateItem } from "./hooks/useItemMutations";
 export { useStockExit } from "./hooks/useStockExit";
+// Whether a product counts as food, by the rule its form asks an expiry date
+// by, for a module with something to say about food only.
+export {
+  useCountsAsFood,
+  useFoodRule,
+  type FoodSubject,
+} from "./hooks/useCountsAsFood";

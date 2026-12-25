@@ -503,7 +503,8 @@ export default function AppShell() {
         className={cn(
           // Clears the home indicator and, on a phone, the fixed bar over it,
           // so the last list row or form control is never hidden behind them.
-          "pt-14 pb-[env(safe-area-inset-bottom,0px)]",
+          // A panel docked at the right edge takes its width from the page.
+          "pt-14 pb-[env(safe-area-inset-bottom,0px)] pr-[var(--dock-width,0px)]",
           hasBottomBar &&
             "pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:pb-[env(safe-area-inset-bottom,0px)]",
         )}

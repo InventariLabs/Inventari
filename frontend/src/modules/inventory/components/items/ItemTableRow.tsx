@@ -1,31 +1,15 @@
 import {
-  isInVirtualPlace,
   isVirtualUsage,
   virtualUsageLabel,
 } from "@/modules/shared/lib/storageUsage";
-import { emptiedFromId, emptiedFromPath } from "../../lib/emptiedFrom";
-import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
-import { memo, useLayoutEffect, useRef } from "react";
+import { emptiedFromPath } from "../../lib/emptiedFrom";
+import { Fragment, memo, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import {
-  QrCode,
-  Barcode,
-  Bell,
-  Minus,
-  Edit2,
-  Trash2,
-  Hash,
-  Plus,
-  RotateCcw,
-  TrendingDown,
-  Tag,
-} from "lucide-react";
+import { TrendingDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Checkbox } from "@/components/ui/Checkbox";
-import Button from "@/components/ui/Button";
-import { Tooltip } from "@/components/ui/Tooltip";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import {
   badgeQuantity,
@@ -42,12 +26,10 @@ import { toAmount } from "@/utils/formatters";
 import { useAtPartnerName } from "@/module-sdk";
 import type { MeasuredRowProps } from "@/modules/shared/hooks/useWindowedRows";
 import { isOpenedRecord } from "./ItemUseBy";
-import { oneUnitOf } from "../../hooks/useAddOneUnit";
-import { removeTriggerWords } from "../../lib/removeAmount";
+import { openOnRowClick, ProductNameLink } from "../productRow";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
-import BatchName from "./BatchName";
 import ExpiryChip from "./ExpiryChip";
 
 interface ColumnContributorLike {
@@ -58,19 +40,12 @@ interface ColumnContributorLike {
 interface ItemTableRowProps {
   item: Item;
   isSelected: boolean;
+  /** The card of this row is the one open. */
+  isOpen: boolean;
   onItemClick: (item: Item) => void;
-  onConsume: (itemId: string) => void;
-  onAddOne: (itemId: string) => void;
-  onBringBack?: (itemId: string) => void;
-  onEdit: (itemId: string) => void;
-  onDelete: (itemId: string) => void;
-  onSetThreshold: (item: Item) => void;
-  /** Whether to offer the row's actions — all of them write. */
+  /** Whether the row may be selected — the bulk actions all write. */
   canWrite?: boolean;
-  /** Whether the row may offer Delete — `items:delete`, a narrower key. */
-  canDelete?: boolean;
   onToggleSelect: (id: string) => void;
-  consumingId: string | null;
   showFreezeDate: boolean;
   showExpiryDate: boolean;
   extraBeforeName: ColumnContributorLike[];
@@ -179,81 +154,6 @@ function ItemLocation({
 }
 
 /**
- * "+1", where a unit can be added: not to a used-up record, an asset, or
- * a record a serial number already names as one unit. A record a used-up
- * shelf still remembers offers the way back to that shelf instead.
- */
-function AddOneButton({
-  item,
-  storages,
-  label,
-  name,
-  onAddOne,
-  onBringBack,
-  bringBackLabel,
-  bringBackName,
-}: {
-  item: Item;
-  storages: StorageLocationSummary[] | undefined;
-  label: string;
-  name: string;
-  onAddOne: (itemId: string) => void;
-  onBringBack?: (itemId: string) => void;
-  bringBackLabel: string;
-  bringBackName: string;
-}) {
-  if (isInVirtualPlace(item.location_id, storages)) {
-    if (
-      onBringBack &&
-      (toAmount(item.quantity) ?? 0) <= 0 &&
-      emptiedFromId(item) !== null &&
-      !isEquipmentRecord(item)
-    ) {
-      return (
-        <Button
-          size="iconSm"
-          variant="ghost"
-          onClick={() => onBringBack(item.id)}
-          className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
-          aria-label={bringBackName}
-        >
-          <RotateCcw size={16} />
-          <Tooltip label={bringBackLabel} />
-        </Button>
-      );
-    }
-    return (
-      <span
-        aria-hidden="true"
-        data-testid="item-add-one-spacer"
-        className="inline-block h-8 w-8 shrink-0"
-      />
-    );
-  }
-  if (isEquipmentRecord(item) || item.serial_number) {
-    return (
-      <span
-        aria-hidden="true"
-        data-testid="item-add-one-spacer"
-        className="inline-block h-8 w-8 shrink-0"
-      />
-    );
-  }
-  return (
-    <Button
-      size="iconSm"
-      variant="ghost"
-      onClick={() => onAddOne(item.id)}
-      className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
-      aria-label={name}
-    >
-      <Plus size={16} />
-      <Tooltip label={label} />
-    </Button>
-  );
-}
-
-/**
  * The road to a place, in the two lines the cell gives it. A longer one loses
  * levels from its middle: the site and the place that holds the leaf are what
  * tell two shelves of one name apart.
@@ -312,7 +212,8 @@ function LocationLink({
     <Link
       to={`/inventory/locations/${locationId}`}
       className={cn(
-        "block min-w-0 text-sm text-on-secondary underline decoration-border underline-offset-2 hover:text-accent-700 hover:decoration-accent-600 transition-colors",
+        // Only as wide as its text: the rest of the cell is the row's.
+        "block w-fit min-w-0 text-sm text-on-secondary underline decoration-border underline-offset-2 hover:text-accent-700 hover:decoration-accent-600 transition-colors",
         // A partner's name makes a long leaf, which a narrow column stacks
         // a word to a line.
         atPartnerPlace && "min-w-56",
@@ -337,11 +238,6 @@ function LocationLink({
   );
 }
 
-/** Remove 1 unit has nothing to take at zero, and waits for a press in flight. */
-function removeOneBlocked(inFlight: boolean, quantity: number): boolean {
-  return inFlight || quantity <= 0;
-}
-
 /** An opened package sits beside the sealed ones of the same product. */
 function OpenedBadge({
   item,
@@ -358,21 +254,62 @@ function OpenedBadge({
   );
 }
 
+/**
+ * The codes a product is found by and the batch that tells two records of it
+ * apart, as one quiet line under the name.
+ */
+function IdentityLine({
+  item,
+  category,
+}: {
+  item: Item;
+  category: string | null;
+}) {
+  const { t } = useTranslation("items");
+  // A serial number names its own batch, and is listed as the serial.
+  const batch = item.lot_name !== item.serial_number ? item.lot_name : null;
+  const codes = [item.label_code ?? productCode(item), itemSku(item)];
+  const all: {
+    text: string | null | undefined;
+    code?: true;
+    title?: string;
+  }[] = [
+    ...codes.map((text) => ({ text, code: true as const })),
+    {
+      text: item.serial_number,
+      code: true,
+      title: t("items:fields.serial_number"),
+    },
+    { text: batch && t("items:stock.batchInline", { name: batch }) },
+    { text: category },
+  ];
+  const parts = all.filter((part) => part.text);
+  if (parts.length === 0) return null;
+  return (
+    <p data-testid="item-identity" className="mt-1 text-xs text-on-muted">
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 && " · "}
+          <span
+            className={cn("[overflow-wrap:anywhere]", part.code && "font-mono")}
+            title={part.title}
+          >
+            {part.text}
+          </span>
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
 /** A single virtualizable item row in the desktop table. */
 function ItemTableRowBase({
   item,
   isSelected,
+  isOpen,
   onItemClick,
-  onConsume,
-  onAddOne,
-  onBringBack,
-  onEdit,
-  onDelete,
-  onSetThreshold,
   onToggleSelect,
   canWrite = true,
-  canDelete,
-  consumingId,
   showFreezeDate,
   showExpiryDate,
   extraBeforeName,
@@ -401,26 +338,16 @@ function ItemTableRowBase({
     partial,
   );
 
-  // The row's icon actions say what they do in one place: these words are
-  // the accessible name and the tooltip both, so the two cannot drift.
-  const oneUnit = oneUnitOf(t, item);
-  const remove = removeTriggerWords(t, item);
-  const addOneLabel = t("items:actions.addOneUnit", { amount: oneUnit });
-  const bringBackLabel = t("items:quickActions.bringBack");
-  const editLabel = t("items:actions.edit");
-  // Every row carries the same three words, so the accessible name adds the
-  // product; it still starts with the tooltip's text (WCAG 2.5.3).
-  const forProduct = { name: item.name, amount: oneUnit };
-
   // A real table, not a stack of cards: hairline row dividers via border-b,
   // no per-row boxes. The border lives on the cells because a `<tr>` cannot
   // carry one with the table's `border-separate`.
-  const cell = `px-4 py-2 align-middle border-b transition-colors ${
+  const cell = cn(
+    "px-4 py-2 align-middle border-b transition-colors",
     isSelected
       ? "bg-accent-50/30 border-accent-200"
-      : "bg-surface-card border-border group-hover:bg-surface-raised"
-  }`;
-  const lastCell = `${cell} pr-4`;
+      : "bg-surface-card border-border group-hover:bg-surface-raised",
+    isOpen && "bg-surface-raised",
+  );
 
   const quantityContent = (
     <>
@@ -467,10 +394,16 @@ function ItemTableRowBase({
   );
 
   return (
-    <tr data-testid="item-row" className="group" {...rowProps}>
-      {/* Selecting leads to the bulk actions, and all of them write. */}
+    <tr
+      data-testid="item-row"
+      className="group cursor-pointer"
+      onClick={openOnRowClick(() => onItemClick(item))}
+      {...rowProps}
+    >
+      {/* Selecting leads to the bulk actions, and all of them write. A press
+          beside the box is meant for the box, not for the card. */}
       {canWrite && (
-        <td className={cell}>
+        <td className={cell} data-row-skip="">
           <Checkbox
             checked={isSelected}
             onChange={() => onToggleSelect(item.id)}
@@ -483,19 +416,9 @@ function ItemTableRowBase({
         </td>
       )}
 
-      {/* Product Info — the row's primary target is a real button, so the
-          product is reachable by keyboard. Its accessible name is computed
-          from the content (name, brand, code, SKU, category) rather than
-          pinned to an aria-label, which would silence all of it. */}
+      {/* Product — the name is the row's link; the codes under it are text. */}
       <td className={cell}>
-        {/* eslint-disable-next-line no-restricted-syntax -- full-width content target with the row's own layout, not a chrome button; Button variants would impose padding/height/rounding */}
-        <button
-          type="button"
-          // The focus ring is the app's, not Chrome's default outline — the
-          // same token set `<Button>` uses.
-          className="flex w-full items-center gap-4 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          onClick={() => onItemClick(item)}
-        >
+        <div className="flex items-center gap-4">
           {item.image_url ? (
             <img
               src={item.image_url}
@@ -508,57 +431,33 @@ function ItemTableRowBase({
           ) : null}
           <div className="min-w-0">
             <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
-              <p
-                data-testid="item-name"
-                className="self-center text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight line-clamp-2 break-words"
-                title={item.name}
+              <ProductNameLink
+                itemId={item.id}
+                onOpen={() => onItemClick(item)}
+                open={isOpen}
+                className="min-w-0 self-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {item.name}
-              </p>
+                <span
+                  data-testid="item-name"
+                  className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight line-clamp-2 break-words"
+                  title={item.name}
+                >
+                  {item.name}
+                </span>
+              </ProductNameLink>
               {item.brand && (
                 <span className="row-name text-[10px] font-medium text-on-secondary uppercase tracking-tight bg-surface-raised px-1.5 py-0.5 rounded">
                   {item.brand}
                 </span>
               )}
-            </div>
-            <div className="flex flex-wrap gap-1.5 mt-1">
-              {item.label_code ? (
-                <span className="flex items-center gap-1 font-mono font-semibold text-[10px] text-accent-700 bg-accent-50 px-1.5 py-0.5 rounded border border-accent-100 uppercase tracking-tighter">
-                  <QrCode size={10} />
-                  {item.label_code}
-                </span>
-              ) : productCode(item) ? (
-                <span className="flex items-center gap-1 font-mono font-semibold text-[10px] text-on-secondary bg-surface-raised px-1.5 py-0.5 rounded border border-border uppercase tracking-tighter">
-                  <Barcode size={10} />
-                  {productCode(item)}
-                </span>
-              ) : null}
-              {itemSku(item) && (
-                <span className="flex items-center gap-1 font-mono font-semibold text-[10px] text-on-secondary bg-surface-raised px-1.5 py-0.5 rounded border border-border uppercase tracking-tighter">
-                  <Tag size={10} />
-                  {itemSku(item)}
-                </span>
-              )}
-              {item.serial_number && (
-                <span
-                  className="flex items-center gap-1 font-mono font-semibold text-[10px] text-on-secondary bg-surface-raised px-1.5 py-0.5 rounded border border-border uppercase tracking-tighter"
-                  title={t("items:fields.serial_number")}
-                >
-                  <Hash size={10} />
-                  {item.serial_number}
-                </span>
-              )}
-              <BatchName item={item} />
               <OpenedBadge item={item} t={t} />
-              {getCategoryName(item.category_id, categories, t) && (
-                <span className="flex items-center gap-1.5 text-[10px] font-medium text-on-secondary bg-surface-raised px-1.5 py-0.5 rounded uppercase tracking-wider">
-                  <span className="w-2 h-2 rounded-full bg-current opacity-50 shrink-0" />
-                  {getCategoryName(item.category_id, categories, t)}
-                </span>
-              )}
             </div>
+            <IdentityLine
+              item={item}
+              category={getCategoryName(item.category_id, categories, t)}
+            />
           </div>
-        </button>
+        </div>
       </td>
 
       {/* Extra columns: position=after-name */}
@@ -604,7 +503,7 @@ function ItemTableRowBase({
           )}
           {/* A figure, not a control: a click on a quantity that opened
               "Set stock alert" gave no warning of it. The alert has its own
-              button among the row's actions. */}
+              action on the row's card. */}
           <div className="flex flex-col items-end gap-0.5 px-2 py-1">
             {quantityContent}
           </div>
@@ -642,116 +541,7 @@ function ItemTableRowBase({
           {c.render(item)}
         </td>
       ))}
-
-      {/* Actions — always visible: contrast comes from the colour tokens,
-          not from an opacity that reads as "disabled" and never exists on a
- touch screen (UI_GUIDELINES §2.9). */}
-      {canWrite && (
-        <td className={lastCell}>
-          <div className="flex items-center justify-end gap-1">
-            {/* Each icon-only button carries its words in a tooltip of the
-                app's own, on hover and on keyboard focus — `title` answers
-                hover only and stacks a second bubble beside this one. The
-                `aria-label` begins with the tooltip's words and adds the
-                product, so "activate Remove 1 unit" still lands on the
-                control (WCAG 2.5.3) and each row's buttons tell apart. */}
-            <Button
-              size="iconSm"
-              variant="ghost"
-              onClick={() => onConsume(item.id)}
-              disabled={removeOneBlocked(consumingId === item.id, qty)}
-              className="relative group/tooltip text-on-muted hover:text-accent-600 hover:bg-accent-50"
-              aria-label={remove.name}
-            >
-              {consumingId === item.id ? (
-                <span className="text-[10px] font-medium">…</span>
-              ) : (
-                <Minus size={16} />
-              )}
-              <Tooltip label={remove.label} />
-            </Button>
-            {/* The opposite of the button beside it. "+1" existed only in the
-              actions sheet, one click deeper than the action it undoes. */}
-            <AddOneButton
-              item={item}
-              storages={storages}
-              label={addOneLabel}
-              name={t("items:actions.addOneUnitFor", forProduct)}
-              onAddOne={onAddOne}
-              onBringBack={onBringBack}
-              bringBackLabel={bringBackLabel}
-              bringBackName={t("items:actions.bringBackFor", {
-                name: item.name,
-              })}
-            />
-            <Button
-              size="iconSm"
-              variant="ghost"
-              onClick={() => onSetThreshold(item)}
-              className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
-              aria-label={t("items:setStockAlertForItem", forProduct)}
-            >
-              <Bell size={16} />
-              <Tooltip label={t("items:setStockAlert")} />
-            </Button>
-            <Button
-              size="iconSm"
-              variant="ghost"
-              onClick={() => onEdit(item.id)}
-              className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
-              aria-label={t("items:actions.editFor", forProduct)}
-            >
-              <Edit2 size={16} />
-              <Tooltip label={editLabel} />
-            </Button>
-            <DeleteAction
-              canDelete={canDelete}
-              label={t("items:actions.delete")}
-              name={t("items:actions.deleteFor", forProduct)}
-              onClick={() => onDelete(item.id)}
-            />
-          </div>
-        </td>
-      )}
     </tr>
-  );
-}
-
-/**
- * The row's destructive action, and the line that separates it from the safe
- * ones: flush against a safe action it read as one cluster (§2.13a), and with
- * nothing to separate, the line would point at the edit button. Marked at
- * rest, not only on hover — on touch, pre-tap hover never happens.
- *
- * A reader without `items:delete` gets nothing: the endpoint checks the
- * narrower key, and a dimmed button the API would refuse is still an offer.
- */
-function DeleteAction({
-  canDelete,
-  label,
-  name,
-  onClick,
-}: {
-  canDelete?: boolean;
-  label: string;
-  name: string;
-  onClick: () => void;
-}) {
-  if (!canDelete) return null;
-  return (
-    <>
-      <span aria-hidden="true" className="w-px h-5 shrink-0 bg-border mx-1" />
-      <Button
-        size="iconSm"
-        variant="ghostDanger"
-        onClick={onClick}
-        className="relative group/tooltip"
-        aria-label={name}
-      >
-        <Trash2 size={16} />
-        <Tooltip label={label} />
-      </Button>
-    </>
   );
 }
 

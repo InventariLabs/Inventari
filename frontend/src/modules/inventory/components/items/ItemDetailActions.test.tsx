@@ -34,13 +34,20 @@ function renderActions() {
 describe("ItemDetailActions", () => {
   afterEach(() => signOut());
 
-  it("offers the stock actions, Edit and a separated Delete to a writer", () => {
+  it("offers the stock actions, the alert, Edit and a separated Delete to a writer", () => {
     signInWith(["items:read", "items:write", "items:delete", "locations:read"]);
     renderActions();
 
     expect(
       screen.getAllByRole("button").map((b) => b.textContent?.trim()),
-    ).toEqual(["Remove 1", "Add 1", "Move", "Edit", "Delete"]);
+    ).toEqual([
+      "Remove 1",
+      "Add 1",
+      "Move",
+      "Set stock alert",
+      "Edit",
+      "Delete",
+    ]);
   });
 
   it("puts adding and removing in a phone's bar, the rest in its menu", async () => {
@@ -62,7 +69,7 @@ describe("ItemDetailActions", () => {
       within(menu)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Move", "Stock alert", "Edit", "Delete"]);
+    ).toEqual(["Move", "Set stock alert", "Edit", "Delete"]);
   });
 
   it("sets the stock alert from the page on a phone", async () => {
@@ -73,7 +80,9 @@ describe("ItemDetailActions", () => {
 
     await user.click(screen.getByRole("button", { name: "More actions" }));
     const menu = await screen.findByRole("dialog", { name: "More actions" });
-    await user.click(within(menu).getByRole("button", { name: "Stock alert" }));
+    await user.click(
+      within(menu).getByRole("button", { name: "Set stock alert" }),
+    );
 
     expect(
       await screen.findByRole("dialog", { name: "Minimum stock alert" }),
@@ -86,7 +95,7 @@ describe("ItemDetailActions", () => {
 
     expect(
       screen.getAllByRole("button").map((b) => b.textContent?.trim()),
-    ).toEqual(["Remove 1", "Add 1", "Edit"]);
+    ).toEqual(["Remove 1", "Add 1", "Set stock alert", "Edit"]);
   });
 
   it("offers nothing to an account that cannot write", () => {

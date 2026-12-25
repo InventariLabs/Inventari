@@ -123,7 +123,6 @@
     "countShort_other": "{{count}} ocultas"
   },
   "actions": {
-    "edit": "Editar",
     "delete": "Eliminar",
     "confirmDelete": "¿Está seguro de que desea eliminar este producto?",
     "confirmDispose": "¿Está seguro de que desea desechar este activo?",
@@ -131,18 +130,9 @@
     "save": "Guardar",
     "cancel": "Cancelar",
     "consume1unit": "Retirar {{amount}}",
-    "itemActions": "Acciones del producto",
-    "itemActionsFor": "Acciones del producto: {{name}}",
     "selectItems": "Seleccionar productos",
     "select": "Seleccionar {{name}}",
-    "addOneUnit": "Añadir {{amount}}",
     "consume": "Retirar",
-    "consume1unitFor": "Retirar {{amount}} de {{name}}",
-    "consumeFor": "Retirar parte de {{name}}",
-    "addOneUnitFor": "Añadir {{amount}} a {{name}}",
-    "editFor": "Editar {{name}}",
-    "deleteFor": "Eliminar {{name}}",
-    "bringBackFor": "Devolver {{name}} a su ubicación",
     "openAssetPage": "Abrir la página del activo"
   },
   "import": {
@@ -333,7 +323,6 @@
     "fileAttached": "Archivo adjunto",
     "fileUploadFailed": "Error al subir el archivo",
     "imageRemoveFailed": "No se pudo quitar la foto",
-    "productImageAlt": "Imagen del producto {{name}}",
     "fileUploadFailedAttachment": "Error al subir el archivo adjunto",
     "unitLookupFailed": "No se pudo comprobar en qué unidad se lleva este producto. Intenta guardar de nuevo.",
     "quantityConverted": "Cantidad convertida a la nueva unidad: {{from}} = {{to}}",
@@ -570,9 +559,7 @@
     "openedLeft": "Quedan {{amount}}",
     "openedNothingLeft": "No queda nada"
   },
-  "stockAlert": "Alerta de stock",
   "setStockAlert": "Establecer alerta de stock",
-  "setStockAlertForItem": "Establecer alerta de stock para «{{name}}»",
   "itemNotFound": "Producto no encontrado",
   "itemNotFoundDescription": "El producto que buscas ha sido eliminado o nunca existió.",
   "onlyLowStock": "Queda poco",
@@ -584,7 +571,9 @@
     "batch": "Lote {{name}}",
     "opened": "Abierto",
     "lowStock": "Bajo",
-    "noUnitRecorded": "Este producto no tiene unidad de medida registrada"
+    "noUnitRecorded": "Este producto no tiene unidad de medida registrada",
+    "batchInline": "lote {{name}}",
+    "expiresInline": "vence el {{date}}"
   },
   "loadingProducts": "Cargando productos…",
   "valuation": {
@@ -634,7 +623,6 @@
   },
   "deletionReasonPlaceholder": "— elige un motivo —",
   "quickActions": {
-    "consume": "Retirar {{amount}}",
     "addOne": "Añadir {{amount}}",
     "move": "Mover",
     "delete": "Eliminar",

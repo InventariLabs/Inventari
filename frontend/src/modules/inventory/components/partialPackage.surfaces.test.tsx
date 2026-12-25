@@ -187,6 +187,7 @@ describe("a partly used package, in the scan sheet", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
       />,
     );
 

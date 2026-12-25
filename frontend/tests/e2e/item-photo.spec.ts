@@ -3,6 +3,7 @@ import { test, expect } from "./fixtures/auth";
 import type { Locator, Page, Request } from "@playwright/test";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
+import { openProductCard } from "./helpers/product-card";
 
 /**
  * A photo picked in a product's edit sheet: it waits for Save, it is stored
@@ -83,11 +84,8 @@ test.describe("Product edit — the picked photo", () => {
 
   async function openSheet(page: Page): Promise<Locator> {
     await page.goto("/inventory/items");
-    await page
-      .getByTestId("item-row")
-      .filter({ hasText: itemName })
-      .getByRole("button", { name: "Edit" })
-      .click();
+    const card = await openProductCard(page, itemName);
+    await card.getByRole("button", { name: "Edit", exact: true }).click();
     const dialog = page.locator('[role="dialog"]').filter({
       has: page.getByRole("heading", { name: "Edit product" }),
     });

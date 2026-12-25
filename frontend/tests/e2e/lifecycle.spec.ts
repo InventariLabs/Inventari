@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
+import { openProductCard } from "./helpers/product-card";
 
 test.describe.configure({ mode: "serial" });
 
@@ -82,14 +83,10 @@ test.describe("Item lifecycle — a new item and its quantity", () => {
       .first();
     await expect(itemRow).toBeVisible({ timeout: 15000 });
 
-    const editBtn = itemRow
-      .getByRole("button", { name: /edit|zmień|aktualizuj/i })
-      .first();
-    await expect(editBtn).toBeVisible({ timeout: 5000 });
+    const card = await openProductCard(page, itemName);
+    await card.getByRole("button", { name: "Edit", exact: true }).click();
 
-    await editBtn.click();
-
-    const dialog = page.locator('[role="dialog"]');
+    const dialog = page.getByRole("dialog", { name: "Edit product" });
     await expect(dialog).toBeVisible({ timeout: 5000 });
 
     const qtyInput = dialog.locator('input[type="number"]').first();

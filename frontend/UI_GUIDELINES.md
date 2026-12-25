@@ -50,6 +50,7 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 | A detail page                            | §11.8, §2.6, §11.4                              |
 | A form, or a field in one                | §2.10, §2.8, §2.0, §5                           |
 | A modal, a sheet or a picker             | §4.3, §4.1, §13.3                               |
+| A list of products, or what a row opens  | §4.5, §14.1                                     |
 | Buttons and the actions on a row         | §2.2, §2.13a, §2.13b, §2.13c, §11.4             |
 | A settings page or a module's navigation | §11.9, §2.14, §2.14a                            |
 | Colour, type, spacing, borders           | §1, §2.9, §2.12                                 |
@@ -1144,6 +1145,34 @@ There is no desktop-only modal: a `<Sheet>` (§4.3) is already centred from `sm`
 components hand-rolled one with a numeric `z-[100]` and `bg-white`; both break §4.1 and dark mode,
 so a component touched for another reason moves to `<Sheet>`.
 
+### 4.5 A record's card — docked beside its list, a sheet on a phone
+
+A list of products opens a record in its card (`ProductCard` of the inventory module): the record's
+facts and its actions in words. The product list, a place's contents and a scan open this one card;
+no screen draws a second window of the same actions.
+
+A scanned product's barcode stands for every record of it, so the scan lists them first
+(`StockActionSheet`, with its own quantity buttons and new delivery), and a tap on a record opens the
+card over that list. Closing the card returns to the list, read again.
+
+- **A row that opens a card carries no action buttons.** The checkbox still selects and a link inside
+  the row still goes where it says. Everything done to the record is on its card.
+- The record's name is a real link to its page (`ProductNameLink`): a plain click or Enter opens the
+  card, a middle or Ctrl click opens the page in a new tab. A click elsewhere on the row opens the
+  card too: on a table row through `openOnRowClick`, on a card row by the name's link stretched over
+  it (§2.3a).
+- **Docked** (`DockedPanel`) where the list beside it keeps its columns readable: the right edge,
+  `25rem`, no backdrop, no focus trap. The list stays usable, a click on another row swaps the card,
+  the open row is marked, and Escape or the close button closes it. What is fixed at the bottom of
+  the page clears it by `var(--dock-width)`.
+- **A sheet** (§4.3) below that width, after a scan and on a phone.
+- A window that crosses that width changes the card's shape only once nothing stands over it, so a
+  tablet turned in the middle of a question keeps what was typed.
+- The card's title is the record's name, it takes the focus when it opens and returns it to the row
+  when it closes.
+- The actions, their words and their rules are defined once (`useItemQuickActions`) for the card and
+  the header of the record's own page. The destructive one is last, behind a divider (§2.13a).
+
 ---
 
 ## 5. Form Patterns
@@ -1867,12 +1896,10 @@ looking at one. Its cells carry `py-2` and its thumbnail is `w-10 h-10`
 - If a density switch (comfortable / compact) is ever added, it changes this
   value; it does not exempt the default from having one.
 
-### 14.1b The card's content target is measured in width
+### 14.1b The card is the content target
 
-`ItemMobileCard`'s row button — the thing that opens the product — stays under the
-44px floor on purpose. The floor is for controls that declare a height
-(`h-11 md:h-10`); a full-width row between the card's touch-sized controls is not
-one. Do not pad it to 44 — the measurement is in `UI_RATIONALE.md` §14.1b.
+A press anywhere on `ItemMobileCard` opens the product's card (§4.5), so the card is the touch
+target and the name's link stays at the height of its text. Do not pad the link to 44px.
 
 ### 14.2 Location vocabulary — one word for a place
 
@@ -1983,9 +2010,10 @@ next step, "select" among them, are in the menu.
   What a record in progress adds, such as how far a receipt got, goes in `footer`: one more line,
   as wide as the lines and the value together, cut short rather than wrapped.
 - Right: the number that matters (`value`, with `subValue` under it), then **one** action — a button
-  for what is done many times a day, or a `⋯` menu where there are several.
-- Codes, secondary facts and the rest of the actions are on the record's own page. Whatever leaves
-  a row's menu has to be reachable there first.
+  for what is done many times a day, or a `⋯` menu where there are several. A row that opens the
+  record's card (§4.5) has neither.
+- Codes, secondary facts and the rest of the actions are on the record's card or its own page.
+  Whatever leaves a row's menu has to be reachable there first.
 - `selection` draws the checkbox, only while the list is selecting.
 
 **A row that opens in place** (`expanded`, `panel`) is for work done on the rows themselves, such as

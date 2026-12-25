@@ -20,6 +20,11 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
+    confirm_document,
+    create_document,
+)
 
 from ..conftest import stock_of
 from ._scene import API, order_of, read, stock_line
@@ -108,6 +113,53 @@ class TestAnOrderHandedOverInPersonReadsTrue:
         assert line['quantity_shipped'] == '2.000'
         assert line['quantity_reserved'] == '0.000'
         assert line['fulfillment_state'] == 'handed_over'
+
+    def test_an_order_waits_for_the_goods_receipt_then_reserves_and_hands_over(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        supplier: Partner,
+        syrup: ProductTemplate,
+        shelf: StorageLocation,
+        priced: dict[str, Any],
+    ) -> None:
+        order = order_of(client, headers, customer, [stock_line(syrup, '2')])
+        receipt = create_document(
+            client,
+            headers,
+            {
+                'type': 'IN',
+                'partner_id': str(supplier.id),
+                'target_location_id': str(shelf.id),
+                'lines': [
+                    {
+                        'product_template_id': str(syrup.id),
+                        'name': syrup.name,
+                        'expected_quantity': '2',
+                    }
+                ],
+            },
+        )
+        line = confirm_document(client, headers, receipt['id'])['lines'][0]
+        complete_document(
+            client,
+            headers,
+            receipt['id'],
+            {'lines': [{'line_id': line['id'], 'done_quantity': '2'}]},
+        )
+
+        reserved = client.post(
+            f'{API}/orders/{order["id"]}/reserve',
+            headers=headers,
+            json={'version': read(client, headers, order['id'])['version']},
+        )
+        assert reserved.status_code == 200, reserved.text
+        assert reserved.json()['lines'][0]['quantity_reserved'] == '2.000'
+
+        done = _handover(client, headers, reserved.json())
+        assert done.status_code == 200, done.text
+        assert done.json()['shipping_state'] == 'shipped'
 
     def test_handover_with_nothing_ready_is_refused(
         self,
