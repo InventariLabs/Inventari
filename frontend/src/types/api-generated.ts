@@ -10477,12 +10477,9 @@ export interface paths {
          * List Documents Awaiting My Approval
          * @description List documents the current user can act on (PENDING/IN_PROGRESS).
          *
-         *     Powers the "To approve" submenu in the warehouse module — approvers
-         *     see only what they can act on without leaving the document context. The
-         *     same read fills To do's *Needs a decision* block, so one rule answers
-         *     both: the approvals module must be on, the reader must hold
-         *     ``approvals:approve`` and the open stage must name them. A disabled
-         *     module reads as an empty queue; a failed lookup is a 500.
+         *     For the "To approve" submenu and To do's *Needs a decision*: the approvals module
+         *     must be on, the reader must hold ``approvals:approve`` and be named by the open
+         *     stage. A disabled module reads as empty; a failed lookup is a 500.
          */
         get: operations["list_documents_awaiting_my_approval_api_v1_warehouse_awaiting_my_approval_get"];
         put?: never;
@@ -12021,18 +12018,12 @@ export interface paths {
         };
         /**
          * Get Price Hint
-         * @description suggested unit price for a product on a document.
+         * @description Suggested unit price for a product on a document.
          *
-         *     Chain: partner pricelist (purchase_orders module, when it is there) →
-         *     most recent priced purchase → nothing. Enables the "auto-suggest price"
-         *     step of value tracking without making the warehouse module depend on
-         *     the purchase_orders module being enabled.
-         *
-         *     Both prices are what the goods cost: a supplier's offer and what was
-         *     last paid. A delivery's line price is what the customer pays, and
-         *     nothing here knows that, so a delivery gets the rate of tax alone. A
-         *     document that takes goods into its own use (an internal issue) is
-         *     valued at cost and keeps the chain.
+         *     The partner's pricelist offer (when the purchase orders module is enabled), else the
+         *     most recent priced purchase, else nothing. These are costs: a delivery (customer
+         *     price) gets only the tax rate; an internal issue is valued at cost and keeps the
+         *     chain.
          */
         get: operations["get_price_hint_api_v1_warehouse_price_hint_get"];
         put?: never;
@@ -12069,9 +12060,9 @@ export interface paths {
         };
         /**
          * Read Gs1 Code
-         * @description What a supplier's GS1 code says: the GTIN to look the product up by
-         *     and the lot and date for its row. ``null`` for any other code. The code's
-         *     lot is flagged when the product already holds it on record.
+         * @description What a supplier's GS1 code says: the GTIN to look the product up by, and the lot
+         *     and date for its row. ``null`` for any other code. The lot is flagged when the
+         *     product already has it on record.
          */
         get: operations["read_gs1_code_api_v1_warehouse_product_search_gs1_get"];
         put?: never;
@@ -12511,10 +12502,7 @@ export interface paths {
         };
         /**
          * Export Document Register Csv
-         * @description The register as a file — the one way to get everything.
-         *
-         *     The paged register cannot serve this, so the export queries its own rows
-         *     and no limit touches it.
+         * @description The register of the asked range and filters as a file, unpaged.
          */
         get: operations["export_document_register_csv_api_v1_warehouse_register_get"];
         put?: never;
@@ -12786,9 +12774,6 @@ export interface paths {
         /**
          * List Built In Templates
          * @description The built-in layouts, readable before anyone copies them.
-         *
-         *     Without this the only way to find out what a printed document looks like
-         *     was to create one — the screen offered to copy layouts it would not show.
          */
         get: operations["list_built_in_templates_api_v1_warehouse_templates_built_in_get"];
         put?: never;
@@ -12810,13 +12795,11 @@ export interface paths {
         put?: never;
         /**
          * Import Template
-         * @description Save a template from an exported file: validated, then the ordinary door.
+         * @description Save a template from an exported file.
          *
-         *     The file is untrusted data. It is parsed, its field references are
-         *     checked against the render context, and it is rendered on the example
-         *     document — nothing more; what passes goes through the same create path
-         *     a hand-typed template uses, so the sandbox and the render-time
-         *     sanitizer stay the only things that ever execute it.
+         *     The file is untrusted: it is parsed, its field references checked and rendered on
+         *     the example document, then created the way a hand-typed template is, so the sandbox
+         *     and render-time sanitizer still apply.
          */
         post: operations["import_template_api_v1_warehouse_templates_import_post"];
         delete?: never;
@@ -12853,13 +12836,10 @@ export interface paths {
         put?: never;
         /**
          * Preview Template
-         * @description What this layout prints, on a document made up for the purpose.
+         * @description What this layout prints, on a made-up document.
          *
-         *     The preview shows the rendered page, not the template source, because what
-         *     matters is "what will the paper
-         *     look like". The rendering is the same one the PDF goes through, on the
-         *     same example context the placeholder catalog is derived from, so a
-         *     preview cannot describe a document the printer would not produce.
+         *     Returns the rendered page, produced as the PDF is, on the same example context the
+         *     placeholder catalog uses.
          */
         post: operations["preview_template_api_v1_warehouse_templates_preview_post"];
         delete?: never;
@@ -12915,8 +12895,7 @@ export interface paths {
          * Export Template
          * @description The template as one file, ready to import on another installation.
          *
-         *     No instance identity travels in the file — no ids, no timestamps — so
-         *     it lands elsewhere as if the template had been typed there.
+         *     No ids or timestamps travel in the file.
          */
         get: operations["export_template_api_v1_warehouse_templates__template_id__export_get"];
         put?: never;
@@ -12940,9 +12919,7 @@ export interface paths {
          * Refresh Builtin Copy
          * @description Copy the current built-in next to an organization's older copy.
          *
-         *     Alongside, not over: whatever the organization has edited into its own
-         *     template stays, the new copy does not become the default, and which of
-         *     the two prints remains a decision somebody makes.
+         *     The edited copy stays, and the new one does not become the default.
          */
         post: operations["refresh_builtin_copy_api_v1_warehouse_templates__template_id__refresh_copy_post"];
         delete?: never;
@@ -12964,9 +12941,8 @@ export interface paths {
          * Reset Template To Built In
          * @description Put a copy back as the built-in it came from, in place.
          *
-         *     Whatever was written into the copy is gone; its name, its place among
-         *     the defaults and everything that points at it stay. A template that was
-         *     not copied from a built-in has nothing to go back to: 404.
+         *     The copy's edits are lost; its name, default status and references stay. A template
+         *     not copied from a built-in gets 404.
          */
         post: operations["reset_template_to_built_in_api_v1_warehouse_templates__template_id__reset_post"];
         delete?: never;
@@ -12986,20 +12962,16 @@ export interface paths {
          * Get Documents Todo
          * @description The floor's queue: inbound and outbound work, and what needs a decision.
          *
-         *     Each side is one list with the work stage and next action derived from the
-         *     document's own sessions, picked quantities and packages, and the server's
-         *     total for that side. Each side pages on its own offset. The document
-         *     status stays what it is; the stage is how far the work has actually gone.
+         *     Each side lists documents with the work stage and next action (derived from their
+         *     sessions, picked quantities and packages; the document status is unchanged), its own
+         *     server total and offset.
          *
-         *     ``decisions`` names the backorder drafts, the documents this person can
-         *     approve and the goods held in quarantine, each opening where the decision
-         *     is taken. Reading the queue confirms nothing.
+         *     ``decisions`` holds backorder drafts, documents this person can approve and goods in
+         *     quarantine. Reading the queue confirms nothing.
          *
-         *     ``work_items`` is the same work as one list of tasks, joined by what the
-         *     documents do not hold: deliveries ordered but not yet received, planned
-         *     production and counts that have fallen due, the tasks added by hand and
-         *     the reader's own unfinished drafts, which only their author sees. Each
-         *     carries its assignee and the one action that moves it on.
+         *     ``work_items`` is the same work as one list of tasks, plus ordered deliveries not
+         *     yet received, planned production, due counts, hand-added tasks and the reader's own
+         *     unfinished drafts. Each carries its assignee and the action that moves it on.
          */
         get: operations["get_documents_todo_api_v1_warehouse_todo_get"];
         put?: never;
