@@ -40,6 +40,18 @@ def _register_record_placement() -> None:
 _register_record_placement()
 
 
+def _register_away_goods() -> None:
+    """Tell Core which assets are out, so a count does not read them as missing."""
+    from app.core.module_sdk import register_away_goods
+
+    from ._away_goods import away_goods_async
+
+    register_away_goods('equipment', away_goods_async)
+
+
+_register_away_goods()
+
+
 def _register_approval_target_summaries() -> None:
     """Describe an equipment checkout to the approvals queue.
 

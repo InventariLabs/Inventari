@@ -58,6 +58,17 @@ def _register_held_back_locations() -> None:
 _register_held_back_locations()
 
 
+def _register_away_goods() -> None:
+    """Tell Core what documents have picked or hold on a shelf, for a count of it."""
+    from app.core.module_sdk import register_away_goods
+    from app.modules.warehouse._away_goods import away_goods_async
+
+    register_away_goods('warehouse', away_goods_async)
+
+
+_register_away_goods()
+
+
 def _approvals_installed() -> bool:
     """Whether the approvals package ships with this installation.
 

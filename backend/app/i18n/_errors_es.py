@@ -411,6 +411,7 @@ ERRORS_ES: ErrorMessages = {
     'stock_take_tolerance_reason_missing': 'En {count} artículo(s) la diferencia supera la tolerancia y no indica el motivo. Da un motivo a cada una y luego finaliza el inventario.',
     'stock_take_tolerance_not_allowed': 'Aceptar una diferencia por encima de la tolerancia requiere el permiso de aprobación de inventarios.',
     'stock_take_awaiting_recount': 'En {count} artículo(s) se pidió volver a contar. Cuéntalos otra vez y luego finaliza el inventario.',
+    'stock_take_held_unanswered': 'En {count} artículo(s) se contó menos de lo registrado y hay documentos que reservan mercancía allí: {lines}. Indica en cada uno si la mercancía reservada estaba entre lo contado y luego finaliza el inventario.',
     'stock_take_stock_moved': '{count} línea(s) se contaron contra una cantidad que las existencias ya no tienen. Se han devuelto para volver a contarlas.',
     'stock_take_records_outside_list': 'Hay {count} registros en los lugares contados que no están en la lista del inventario. Añádelos al inventario antes de finalizarlo.',
     'stock_take_records_outside_list_one': 'Hay un registro en un lugar contado que no está en la lista del inventario. Añádelo al inventario antes de finalizarlo.',

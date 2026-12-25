@@ -66,6 +66,7 @@ from .stock_take_service import (
     list_stock_takes_filtered,
     update_stock_take_fields,
     update_stock_take_status_service,
+    with_current_away,
 )
 from .storage_lookup_service import get_storage_tree, storage_exists
 
@@ -209,7 +210,12 @@ async def get_stock_take(
     response.counted_items_count = summary['counted_items_count']
     response.discrepancies_count = summary['discrepancies_count']
     response.progress_percent = summary['progress_percent']
-    response.items = [StockTakeItemWithDetails.model_validate(i) for i in items]
+    response.items = await with_current_away(
+        db,
+        stock_take,
+        items,
+        [StockTakeItemWithDetails.model_validate(i) for i in items],
+    )
     tree_ids, _family_ids, paths = await get_storage_tree(
         db, stock_take.organization_id, stock_take.storage_location_id
     )

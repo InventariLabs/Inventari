@@ -128,6 +128,26 @@ class StockTakeItemUpdate(DiscrepancyReasonFields):
         return decimal_from_int_float(v)
 
 
+class RowAway(BaseModel):
+    """What of a row's record is away from its shelf, and for whom."""
+
+    #: Who or where has the record, when it is an asset that is out.
+    out_with: str | None = None
+    #: Picked for documents, or out: added to a count below the books.
+    picked_quantity: Decimal = Decimal('0')
+    picked_for: list[str] = Field(default_factory=list)
+    #: Held for documents and answered for.
+    held_quantity: Decimal = Decimal('0')
+    held_for: list[str] = Field(default_factory=list)
+    #: The answer: whether the held goods were among those counted.
+    held_counted: bool | None = None
+    #: How much of the held quantity was added to the count.
+    held_added: Decimal = Decimal('0')
+    #: Held for documents and waiting for the answer; zero asks nothing.
+    ask_quantity: Decimal = Decimal('0')
+    ask_for: list[str] = Field(default_factory=list)
+
+
 class StockTakeItemResponse(StockTakeItemBase):
     """Response schema for stock take items."""
 
@@ -140,6 +160,9 @@ class StockTakeItemResponse(StockTakeItemBase):
     assignee_id: UUID | None = None
     lot_id: UUID | None = None
     is_discrepancy: int = 0
+    #: Added to the number counted when the books are compared and written.
+    away_quantity: Decimal = Decimal('0')
+    away: RowAway | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -365,6 +388,11 @@ class StockTakeItemCountUpdate(DiscrepancyReasonFields):
     )
     counted_quantity: Decimal = Field(
         ..., ge=0, le=COUNTED_QUANTITY_MAX, description='Counted quantity'
+    )
+    held_counted: bool | None = Field(
+        None,
+        description="Answers the row's ``away.ask_quantity``: whether the goods "
+        'held for documents were among those counted',
     )
     shelf_location: str | None = None
     notes: str | None = None
