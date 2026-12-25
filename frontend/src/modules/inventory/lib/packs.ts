@@ -25,9 +25,20 @@ export function packCount(row: ListRow): number {
  * in a per-product list the product and what it is counted in, else the record.
  */
 export function rowKeyOf(row: ListRow): string {
-  return row.packs
-    ? `${row.template_id ?? row.id}:${row.uom?.category_name}`
-    : row.id;
+  return row.packs ? productKeyOf(row) : row.id;
+}
+
+/**
+ * The kind of unit a record is counted in (pieces, weight), as the unit's own
+ * category names it: pieces and kilograms of one product do not add up.
+ */
+export function unitKindOf(record: Item): string | undefined {
+  return record.uom?.category_name;
+}
+
+/** The product a record belongs to, counted one way. */
+export function productKeyOf(record: Item): string {
+  return `${record.template_id ?? record.id}:${unitKindOf(record)}`;
 }
 
 /** Whether a row stands for more than one record. */

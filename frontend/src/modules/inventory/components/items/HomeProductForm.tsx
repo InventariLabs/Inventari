@@ -21,6 +21,7 @@ import ExistingProductSuggestions from "./ExistingProductSuggestions";
 import { ManageLocationsLink } from "./ManageLocationsLink";
 import { PhotoTile } from "./PhotoTile";
 import type { ProductFormContentProps } from "./ProductFormContent";
+import { asksShelfLife } from "./ShelfLifeSection";
 
 /** The fields that stand above the fold; a refusal elsewhere opens it. */
 const MAIN_FIELDS = ["name", "category_id", "unit"];
@@ -186,12 +187,15 @@ function KeptNumbers({
   text,
   onChange,
   errors,
+  shelfLife,
   days,
 }: {
   unit: string;
   text: (key: string) => string;
   onChange: ProductFormContentProps["onChange"];
   errors: Record<string, string>;
+  /** Whether the product is asked how long it keeps. */
+  shelfLife: boolean;
   days: (name: string, label: string, help: string) => React.ReactNode;
 }) {
   const { t } = useTranslation("items");
@@ -217,16 +221,18 @@ function KeptNumbers({
           />
         </HelpField>
       </Field>
-      {days(
-        "opened_shelf_life_days",
-        t("home.afterOpening"),
-        t("home.helpOpened"),
-      )}
-      {days(
-        "frozen_shelf_life_days",
-        t("home.inFreezer"),
-        t("home.helpFrozen"),
-      )}
+      {shelfLife &&
+        days(
+          "opened_shelf_life_days",
+          t("home.afterOpening"),
+          t("home.helpOpened"),
+        )}
+      {shelfLife &&
+        days(
+          "frozen_shelf_life_days",
+          t("home.inFreezer"),
+          t("home.helpFrozen"),
+        )}
     </>
   );
 }
@@ -235,15 +241,22 @@ function KeptNumbers({
 function MoreDetails({
   open,
   onToggle,
-  summary,
+  isNew,
+  shelfLife,
   children,
 }: {
   open: boolean;
   onToggle: () => void;
-  summary: string;
+  isNew: boolean;
+  /** Whether the product is asked how long it keeps. */
+  shelfLife: boolean;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation("items");
+  const editSummary = shelfLife
+    ? t("home.moreSummary")
+    : t("home.moreSummaryNotFood");
+  const summary = isNew ? t("home.moreSummaryNew") : editSummary;
   return (
     <div className="border-t border-border">
       <Button
@@ -400,6 +413,7 @@ export default function HomeProductForm({
   );
 
   const expiry = shown("expiry_date");
+  const shelfLife = asksShelfLife(formData, Boolean(expiry), product?.stored);
   const bestBefore = expiry && (
     <Field name="expiry_date">
       <DateInput
@@ -499,14 +513,15 @@ export default function HomeProductForm({
           onChange={onChange}
           unitError={errors.unit}
           unitLocked={unitLocked}
-          keeps={days("shelf_life_days", t("home.usuallyKeeps"))}
+          keeps={shelfLife && days("shelf_life_days", t("home.usuallyKeeps"))}
         />
       )}
 
       <MoreDetails
         open={open}
         onToggle={toggle}
-        summary={t(isNew ? "home.moreSummaryNew" : "home.moreSummary")}
+        isNew={isNew}
+        shelfLife={shelfLife}
       >
         {renderer(
           pick("brand", "barcode").map((f) =>
@@ -538,6 +553,7 @@ export default function HomeProductForm({
               text={text}
               onChange={onChange}
               errors={errors}
+              shelfLife={shelfLife}
               days={days}
             />
           )}

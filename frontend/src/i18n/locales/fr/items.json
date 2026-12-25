@@ -757,6 +757,7 @@
   "home": {
     "moreDetails": "Plus de détails",
     "moreSummary": "marque, codes, alerte, après ouverture, notes",
+    "moreSummaryNotFood": "marque, codes, alerte, notes",
     "moreSummaryNew": "marque, codes, notes",
     "photo": "Photo",
     "name": "Nom",

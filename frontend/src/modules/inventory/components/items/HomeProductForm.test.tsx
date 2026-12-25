@@ -75,7 +75,7 @@ describe("the product form of a home", () => {
   it("asks about the product and keeps the rest under More details", async () => {
     const user = await openForm();
 
-    expect(screen.getByLabelText("Usually keeps")).toHaveValue(14);
+    expect(screen.getByLabelText("Usually keeps for")).toHaveValue(14);
     expect(screen.getByText("Counted in")).toBeVisible();
     expect(more()).toHaveAttribute("aria-expanded", "false");
     expect(hidden("Own symbol")).not.toBeNull();
@@ -112,6 +112,40 @@ describe("the product form of a home", () => {
     await waitFor(() =>
       expect(more()).toHaveAttribute("aria-expanded", "true"),
     );
+  });
+
+  it("does not say More details holds once opened for what is not food", async () => {
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json({
+          ...bacon,
+          expiry_date: null,
+          template: {
+            ...bacon.template,
+            shelf_life_days: null,
+            opened_shelf_life_days: null,
+          },
+        }),
+      ),
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "cured",
+              name: "Tools",
+              context_tag: "equipment",
+              sort_order: 1,
+              field_definitions: [],
+            },
+          ]),
+        ),
+      ),
+    );
+    await openForm();
+
+    await waitFor(() => expect(more()).not.toHaveTextContent("once opened"));
+    expect(screen.queryByLabelText("Once opened")).toBeNull();
+    expect(screen.queryByLabelText("Usually keeps for")).toBeNull();
   });
 
   it("leaves a business its form as it was", async () => {

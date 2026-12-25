@@ -26,6 +26,7 @@ import { DeleteReasonDialog } from "@/modules/inventory/components/DeleteReasonD
 import { MoveItemModal } from "@/modules/inventory/components/MoveItemModal";
 import ExpiryChip from "@/modules/inventory/components/items/ExpiryChip";
 import { useRecordPlaceName } from "@/modules/inventory/components/items/useRecordPlaceName";
+import { productKeyOf } from "@/modules/inventory/lib/packs";
 import { usePartialPackage } from "@/modules/shared/hooks/usePartialPackage";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import { isVirtualUsage } from "@/modules/shared/lib/storageUsage";
@@ -79,9 +80,7 @@ export default function ProductCard({
     !isEquipmentRecord(item);
   // Keyed by what the card is about, so that a dialog opened for one product
   // does not carry on over the next. A product outlives the pack that leads it.
-  const about = byProduct
-    ? `${item.template_id}:${item.uom?.category_name}`
-    : item.id;
+  const about = byProduct ? productKeyOf(item) : item.id;
   const Content = byProduct ? ProductPacksContent : CardContent;
   const card = (
     <Content

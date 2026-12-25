@@ -13,6 +13,7 @@ import { PurchasePriceNote } from "./PurchasePriceNote";
 import { ManageLocationsLink } from "./ManageLocationsLink";
 import { PhotoTile } from "./PhotoTile";
 import HomeProductForm from "./HomeProductForm";
+import type { StoredShelfLife } from "./ShelfLifeSection";
 
 export interface CategoriesFailure {
   error: unknown;
@@ -63,8 +64,8 @@ export interface ProductFormContentProps {
    */
   readOnly?: boolean;
   /** An existing product's own numbers are edited; `shared` marks one from the
-   * shared catalogue. Read by the home form only. */
-  product?: { shared: boolean };
+   * shared catalogue, `stored` is what it keeps. Read by the home form only. */
+  product?: { shared: boolean; stored?: StoredShelfLife };
   /** What a module adds, under the home form's "More details". */
   moreExtra?: ReactNode;
   /** The home form starts with "More details" open. */

@@ -264,7 +264,7 @@ test.describe("long names stay inside their row", () => {
       await expectNoSidewaysScroll(page);
     });
 
-    test(`${width}px: a location's product card keeps its name and its action`, async ({
+    test(`${width}px: a location's product row keeps its name and opens its actions`, async ({
       page,
       authenticatedPage,
     }) => {
@@ -283,10 +283,14 @@ test.describe("long names stay inside their row", () => {
         "xpath=ancestor::div[contains(@class,'rounded-2xl')][1]",
       );
       expectInside((await card.boundingBox())!, width);
-      const remove = card.getByRole("button", { name: /remove/i }).first();
+      await expectNoSidewaysScroll(page);
+
+      await name.getByRole("link").click();
+      const sheet = page.getByRole("dialog", { name: LONG_NAME, exact: true });
+      const remove = sheet.getByRole("button", { name: "Delete product" });
+      await remove.scrollIntoViewIfNeeded();
       await expect(remove).toBeVisible();
       expectInside((await remove.boundingBox())!, width);
-      await expectNoSidewaysScroll(page);
     });
 
     test(`${width}px: a shopping list line keeps its name beside the tick`, async ({

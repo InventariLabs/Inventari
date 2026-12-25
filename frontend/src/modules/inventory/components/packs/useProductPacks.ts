@@ -3,6 +3,7 @@ import {
   eatFirstOf,
   inUseOrder,
   packTotal,
+  unitKindOf,
 } from "@/modules/inventory/lib/packs";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
 import type { Item } from "@/types";
@@ -27,12 +28,12 @@ export function useProductPacks(item: Item) {
   const packs = inUseOrder(
     (query.data?.items ?? []).filter(
       (pack) =>
-        pack.uom?.category_name === item.uom?.category_name &&
+        unitKindOf(pack) === unitKindOf(item) &&
         (toAmount(pack.quantity) ?? 0) > 0,
     ),
   );
   const units =
-    categories?.find((c) => c.name === item.uom?.category_name)?.uoms ?? [];
+    categories?.find((c) => c.name === unitKindOf(item))?.uoms ?? [];
 
   return {
     packs,

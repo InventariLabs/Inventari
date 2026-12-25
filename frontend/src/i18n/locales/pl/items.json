@@ -814,7 +814,7 @@
     "deleteProduct": "Usuń produkt",
     "title": "Paczka {{amount}}",
     "openedToday": "Otwarta dzisiaj",
-    "opened": "Oznaczono jako otwartą",
+    "opened": "Oznaczono paczkę jako otwartą",
     "move": "Przenieś, np. do zamrażarki",
     "correct": "Popraw ilość, datę lub cenę",
     "correctTitle": "Popraw paczkę",
@@ -832,6 +832,7 @@
   "home": {
     "moreDetails": "Więcej szczegółów",
     "moreSummary": "marka, kody, alert, po otwarciu, uwagi",
+    "moreSummaryNotFood": "marka, kody, alert, uwagi",
     "moreSummaryNew": "marka, kody, uwagi",
     "photo": "Zdjęcie",
     "name": "Nazwa",

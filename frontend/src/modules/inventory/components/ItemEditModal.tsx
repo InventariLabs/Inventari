@@ -470,7 +470,7 @@ export default function ItemEditModal({
                 readOnly={!canWrite}
                 // The stored quantity, which is what the server judges.
                 unitLocked={Number(item.quantity) > 0}
-                product={{ shared: sharedProduct }}
+                product={{ shared: sharedProduct, stored: item.template }}
                 openMore={openAtExpiry}
                 // Drawn by the home form only, behind its fold.
                 moreExtra={moduleSections}

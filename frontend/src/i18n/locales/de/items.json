@@ -756,6 +756,7 @@
   "home": {
     "moreDetails": "Mehr Angaben",
     "moreSummary": "Marke, Codes, Warnung, nach dem Öffnen, Notizen",
+    "moreSummaryNotFood": "Marke, Codes, Warnung, Notizen",
     "moreSummaryNew": "Marke, Codes, Notizen",
     "photo": "Foto",
     "name": "Name",
@@ -773,7 +774,7 @@
     "inFreezer": "Im Gefrierfach",
     "notes": "Notizen",
     "helpUnit": "Die Einheit, in der dieses Produkt gezählt wird; ändern lässt sie sich nur, solange nichts davon da ist.",
-    "helpSymbol": "Deine eigene Nummer oder Abkürzung für dieses Produkt, falls du eine nutzt.",
+    "helpSymbol": "Ihre eigene Nummer oder Abkürzung für dieses Produkt, falls Sie eine nutzen.",
     "helpAlert": "Bleibt weniger übrig, erscheint das Produkt unter „Geht zur Neige“.",
     "helpOpened": "Wie viele Tage das Produkt nach dem Öffnen gut bleibt, damit beim Markieren als geöffnet ein neues Datum vorgeschlagen werden kann.",
     "helpFrozen": "Wie viele Tage sich das Produkt im Gefrierfach hält, damit beim Einfrieren ein neues Datum vorgeschlagen werden kann."
