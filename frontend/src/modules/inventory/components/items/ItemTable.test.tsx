@@ -371,6 +371,21 @@ describe("ItemTable — the line under the name", () => {
     expect(line()).toBe("5900512 · SKU-9001 · batch B7 · Tools");
   });
 
+  // `break-all` cuts a number wherever the line happens to end.
+  it("moves a code or a batch number whole to the next line before splitting it", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[makeItem("1", { barcode: "5900512", lot_name: "20261224-1" })]}
+      />,
+    );
+
+    for (const part of ["5900512", "batch 20261224-1"]) {
+      expect(screen.getByText(part)).toHaveClass("[overflow-wrap:anywhere]");
+      expect(screen.getByText(part)).not.toHaveClass("break-all");
+    }
+  });
+
   // A label's prefix is chosen by whoever generates it: STM is only the one
   // offered first.
   it.each(["STM-K9XP", "B12-6UPR"])(

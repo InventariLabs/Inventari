@@ -290,7 +290,7 @@ function IdentityLine({
         <Fragment key={index}>
           {index > 0 && " · "}
           <span
-            className={cn("break-all", part.code && "font-mono")}
+            className={cn("[overflow-wrap:anywhere]", part.code && "font-mono")}
             title={part.title}
           >
             {part.text}

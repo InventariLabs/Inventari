@@ -358,7 +358,7 @@ function FactRows({ item, facts }: { item: Item; facts: Facts }) {
   return (
     <>
       {codes.length > 0 && (
-        <p className="mt-0.5 break-all font-mono text-xs text-on-muted">
+        <p className="mt-0.5 font-mono text-xs text-on-muted [overflow-wrap:anywhere]">
           {codes.join(" · ")}
         </p>
       )}
