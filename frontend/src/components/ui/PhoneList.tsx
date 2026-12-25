@@ -233,7 +233,7 @@ export function PhoneListRow({
       {underlay}
       <div
         className={cn(
-          "relative flex items-start gap-2 px-3 py-2",
+          "relative flex items-start gap-2 px-3 py-1.5",
           // In a row a status is a word beside the name, not a capital label.
           "[&_[data-slot=badge]]:text-xs [&_[data-slot=badge]]:normal-case [&_[data-slot=badge]]:tracking-normal",
           selection?.checked ? "bg-primary-50" : "bg-surface-card",
@@ -241,7 +241,7 @@ export function PhoneListRow({
         style={contentStyle}
       >
         {selection && (
-          <span className="relative z-10 -my-2 -ml-3 flex self-center">
+          <span className="relative z-10 -my-1.5 -ml-3 flex self-center">
             <Checkbox
               touchTarget
               checked={selection.checked}

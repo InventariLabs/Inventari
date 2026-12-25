@@ -827,7 +827,7 @@ function DocumentPhoneRow(props: DocumentPhoneRowProps) {
         // One line for whatever a row has beyond its two, cut short rather
         // than wrapped.
         hasFooter && (
-          <div className="flex min-w-0 items-center gap-x-3 overflow-hidden whitespace-nowrap text-xs text-on-muted empty:hidden">
+          <div className="flex min-w-0 items-center gap-x-3 overflow-hidden whitespace-nowrap text-xs leading-[0.875rem] text-on-muted empty:hidden">
             {execution && (
               <ExecutionProgress
                 inline

@@ -218,7 +218,7 @@ export default function DocumentsPage() {
   return (
     // tighter mobile rhythm — the 24px gaps between header, filters
     // and list were a full row of the phone's first screen.
-    <div className="space-y-3 md:space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="warehouse" />
       {showFilters && (
         <DocumentsFilters {...list} scannerEnabled={!pickingIds} t={t} />

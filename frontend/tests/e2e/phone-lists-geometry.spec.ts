@@ -11,7 +11,8 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * inside the viewport without a sideways swipe; the minus on a product row
  * keeps its 44 px box with nothing laid over its centre; and any six records
  * of the product and the document list are whole on the screen together,
- * three receipts in progress among them.
+ * three receipts in progress among them and the note on another currency
+ * above the documents.
  */
 const WIDTH = 390;
 
@@ -292,7 +293,9 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
           json: { ...(await response.json()), value_tracking_enabled: true },
         });
       });
-      let currency = "USD";
+      // Not the organization's, so the note saying so stands above the
+      // documents.
+      let currency = "EUR";
       await page.route("**/api/v1/warehouse/documents?*", async (route) => {
         const response = await route.fetch();
         const body = await response.json();
@@ -309,14 +312,29 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
         });
       });
 
+      // The interface language is the account's own; answering for it here
+      // leaves the account as it is.
+      let language = "en";
+      await page.context().route("**/api/v1/auth/me", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), preferred_language: language },
+        });
+      });
+
       await page.setViewportSize({ width: WIDTH, height: 800 });
-      for (const [path, testId] of [
-        ["/inventory/items", "item-row"],
-        ["/warehouse/all", "document-row"],
+      // French wraps the note on another currency to a third line, which is
+      // the most the document list carries over its rows.
+      for (const [path, testId, code, note] of [
+        ["/inventory/items", "item-row", "en", ""],
+        ["/warehouse/all", "document-row", "en", "Amounts in EUR"],
+        ["/warehouse/all", "document-row", "fr", "Les montants en EUR"],
       ]) {
+        language = code;
         await page.goto(path);
         await page
-          .getByPlaceholder(/search|number/i)
+          .getByPlaceholder(/search|number|numéro/i)
           .first()
           .fill(tag);
         // Every row on the page: before the search lands, the seven stand
@@ -324,6 +342,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
         const rows = page.getByTestId(testId);
         await expect(rows).toHaveCount(7, { timeout: 15000 });
         await expect(rows.filter({ hasText: tag })).toHaveCount(7);
+        if (note) await expect(page.getByText(note)).toBeVisible();
         const fold = (await page
           .getByRole("navigation")
           .filter({ visible: true })
@@ -339,12 +358,13 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
           .slice(0, 6);
         expect(
           boxes[0].y + tallest.reduce((sum, height) => sum + height, 0),
-          `${path}: six rows of ${tallest.join(", ")} px`,
+          `${path} (${code}): six rows of ${tallest.join(", ")} px`,
         ).toBeLessThanOrEqual(fold);
       }
 
       // The narrowest a row gets: 320 px, less the checkbox.
       currency = "PLN";
+      language = "en";
       await page.setViewportSize({ width: 320, height: 800 });
       await page.reload();
       // The reload drops the search: without it the first row is the account's
