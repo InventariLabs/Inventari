@@ -82,9 +82,9 @@ test.describe("Quick add — a product from a photo", () => {
     await page.getByRole("button", { name: /^analyze/i }).click();
 
     // The reading lands in the form, and the request carried the photo.
-    await expect(
-      page.getByRole("textbox", { name: /product name/i }),
-    ).toHaveValue(productName);
+    await expect(page.getByRole("textbox", { name: /^name/i })).toHaveValue(
+      productName,
+    );
     expect(uploaded).toContain('name="images"');
 
     await page.getByRole("combobox", { name: /location/i }).click();

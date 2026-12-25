@@ -84,12 +84,14 @@ test.describe("Item lifecycle — a new item and its quantity", () => {
     await expect(itemRow).toBeVisible({ timeout: 15000 });
 
     const card = await openProductCard(page, itemName);
-    await card.getByRole("button", { name: "Edit", exact: true }).click();
+    await card.getByRole("button", { name: "Edit product" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Edit product" });
     await expect(dialog).toBeVisible({ timeout: 5000 });
 
-    const qtyInput = dialog.locator('input[type="number"]').first();
+    // How much there is belongs to the pack, which waits under the fold.
+    await dialog.getByRole("button", { name: /^More details/ }).click();
+    const qtyInput = dialog.getByRole("spinbutton", { name: /^Quantity/ });
     await expect(qtyInput).toBeVisible({ timeout: 5000 });
     await qtyInput.clear();
     await qtyInput.fill("20");

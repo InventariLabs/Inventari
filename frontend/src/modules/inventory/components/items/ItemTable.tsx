@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Table, Th } from "@/module-sdk";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
+import type { ListRow } from "@/modules/inventory/lib/packs";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { useWindowedRows } from "@/modules/shared/hooks/useWindowedRows";
 import { ItemTableRow } from "./ItemTableRow";
@@ -14,7 +15,7 @@ type ItemSortBy = "created_at" | "name" | "quantity" | "expiry_date";
 type ColumnSortBy = Exclude<ItemSortBy, "created_at">;
 
 interface ItemTableProps {
-  items: Item[];
+  items: ListRow[];
   storages?: StorageLocationSummary[];
   categories?: CategoryDTO[];
   enabledModules: string[];
@@ -249,7 +250,10 @@ export default memo(function ItemTable({
             )}
             {showExpiryDate && (
               <Th {...sortProps("expiry_date")} className={headerCellClass}>
-                {t("table.expiryDate")}
+                {/* A row for a product shows the nearest of its dates. */}
+                {items.some((item) => item.packs)
+                  ? t("packs.nearestDate")
+                  : t("table.expiryDate")}
               </Th>
             )}
             {extraBeforeActions.map((c) => (

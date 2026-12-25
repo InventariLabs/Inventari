@@ -1,30 +1,34 @@
 import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
-import { ChevronRight, FileText, X } from "lucide-react";
 
-import { DockedPanel, PHONE_QUERY, useLocationsById } from "@/module-sdk";
-import { Button, buttonVariants } from "@/components/ui/Button";
+import {
+  DockedPanel,
+  PHONE_QUERY,
+  useLocationsById,
+  useIsHomeProfile,
+} from "@/module-sdk";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { Sheet, SheetBody, SheetTitle } from "@/components/ui/Sheet";
+import { Sheet, SheetBody } from "@/components/ui/Sheet";
 import { Slot } from "@/components/Slot";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
-import { cn } from "@/lib/utils";
+import {
+  CardActions,
+  CardHeader,
+} from "@/modules/inventory/components/CardParts";
+import { ProductPacksContent } from "@/modules/inventory/components/packs/ProductPacksContent";
 import {
   emptiedFromId,
   emptiedFromPath,
 } from "@/modules/inventory/lib/emptiedFrom";
-import {
-  useItemQuickActions,
-  type ItemQuickAction,
-} from "@/modules/inventory/hooks/useItemQuickActions";
+import { useItemQuickActions } from "@/modules/inventory/hooks/useItemQuickActions";
 import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
 import { DeleteReasonDialog } from "@/modules/inventory/components/DeleteReasonDialog";
 import { MoveItemModal } from "@/modules/inventory/components/MoveItemModal";
 import ExpiryChip from "@/modules/inventory/components/items/ExpiryChip";
 import { useRecordPlaceName } from "@/modules/inventory/components/items/useRecordPlaceName";
 import { usePartialPackage } from "@/modules/shared/hooks/usePartialPackage";
+import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import { isVirtualUsage } from "@/modules/shared/lib/storageUsage";
 import { effectiveExpiry } from "@/utils/effectiveExpiry";
 import { formatDate, getExpiryState, splitLocationPath } from "@/utils/helpers";
@@ -36,9 +40,6 @@ import { itemSku, productCode } from "@/types";
 const ThresholdQuickSetSheet = lazy(
   () => import("@/modules/inventory/components/ThresholdQuickSetSheet"),
 );
-
-/** The actions that change the amount stand as two buttons under the facts. */
-const STEPS = new Set(["consume", "bring_back", "add_one"]);
 
 interface ProductCardProps {
   item: Item;
@@ -53,7 +54,9 @@ interface ProductCardProps {
 
 /**
  * A product's facts and its actions in words: what a tap or a click on a row
- * of a list of products opens (UI_GUIDELINES §4.5).
+ * of a list of products opens (UI_GUIDELINES §4.5). A home sees the product
+ * with all its packs; a record that is its own thing (an asset, a serial, one
+ * already used up) is shown as itself.
  */
 export default function ProductCard({
   item,
@@ -63,11 +66,22 @@ export default function ProductCard({
 }: ProductCardProps) {
   const titleId = useId();
   const { docked, setCovered } = useCardShape(dockFrom);
+  const home = useIsHomeProfile();
+  const byProduct =
+    home &&
+    item.template_id != null &&
+    !item.serial_number &&
+    emptiedFromId(item) === null &&
+    !isEquipmentRecord(item);
+  // Keyed by what the card is about, so that a dialog opened for one product
+  // does not carry on over the next. A product outlives the pack that leads it.
+  const about = byProduct
+    ? `${item.template_id}:${item.uom?.category_name}`
+    : item.id;
+  const Content = byProduct ? ProductPacksContent : CardContent;
   const card = (
-    // Keyed by the record: a dialog opened for one product does not carry on
-    // over the next.
-    <CardContent
-      key={item.id}
+    <Content
+      key={about}
       item={item}
       titleId={titleId}
       docked={docked}
@@ -78,11 +92,7 @@ export default function ProductCard({
   );
 
   return docked ? (
-    <DockedPanel
-      aria-labelledby={titleId}
-      contentKey={item.id}
-      onClose={onClose}
-    >
+    <DockedPanel aria-labelledby={titleId} contentKey={about} onClose={onClose}>
       {card}
     </DockedPanel>
   ) : (
@@ -126,7 +136,6 @@ function CardContent({
   /** Says whether a dialog or a sheet of the card's own is open. */
   onCovered: (covered: boolean) => void;
 }) {
-  const { t } = useTranslation(["items", "common"]);
   const phone = useMediaQuery(PHONE_QUERY);
   const facts = useProductFacts(item);
   const [moving, setMoving] = useState(false);
@@ -159,25 +168,13 @@ function CardContent({
         />
       )}
       <SheetBody className={docked ? "p-6" : "p-5"}>
-        <div className="flex items-start justify-between gap-3">
-          <SheetTitle id={titleId} className="min-w-0 break-words">
-            {item.name}
-          </SheetTitle>
-          {/* A phone's sheet closes by its backdrop; the button stays for a
-              screen reader and a keyboard. */}
-          <Button
-            variant="ghost"
-            size="iconSm"
-            onClick={onClose}
-            aria-label={t("common:a11y.close")}
-            className={cn(
-              "shrink-0",
-              phone && !docked && "sr-only focus-visible:not-sr-only",
-            )}
-          >
-            <X size={18} />
-          </Button>
-        </div>
+        <CardHeader
+          title={item.name}
+          titleId={titleId}
+          docked={docked}
+          phone={phone}
+          onClose={onClose}
+        />
 
         {phone ? (
           <FactLines item={item} facts={facts} />
@@ -395,86 +392,6 @@ function FactRows({ item, facts }: { item: Item; facts: Facts }) {
           </Fact>
         )}
       </dl>
-    </>
-  );
-}
-
-function CardActions({
-  actions,
-  phone,
-  detailsTo,
-}: {
-  actions: ItemQuickAction[];
-  phone: boolean;
-  detailsTo: string;
-}) {
-  const { t } = useTranslation("items");
-  const size = phone ? "lg" : "default";
-  const steps = actions.filter((action) => STEPS.has(action.id));
-  const rows = actions.filter(
-    (action) => !STEPS.has(action.id) && !action.danger,
-  );
-  const dangers = actions.filter((action) => action.danger);
-  const row = (action: ItemQuickAction) => (
-    <Button
-      key={action.id}
-      variant={action.danger ? "ghostDanger" : "ghost"}
-      size={size}
-      className="w-full justify-start gap-3 px-2 font-normal"
-      isLoading={action.isLoading}
-      disabled={action.disabled}
-      onClick={action.onClick}
-    >
-      <action.icon size={18} aria-hidden="true" />
-      {action.label}
-    </Button>
-  );
-
-  return (
-    <>
-      {steps.length > 0 && (
-        // Two equal buttons; a pair too long for one line takes two.
-        <div className="mt-4 flex flex-wrap gap-2">
-          {steps.map((action) => (
-            <Button
-              key={action.id}
-              variant="outline"
-              size={size}
-              className="flex-1 basis-32 whitespace-nowrap"
-              isLoading={action.isLoading}
-              disabled={action.disabled}
-              onClick={action.onClick}
-            >
-              <action.icon size={18} aria-hidden="true" />
-              {action.label}
-            </Button>
-          ))}
-        </div>
-      )}
-
-      <div className="-mx-2 mt-3">
-        {rows.map(row)}
-        <Link
-          to={detailsTo}
-          className={cn(
-            buttonVariants({ variant: "ghost", size }),
-            "w-full justify-start gap-3 px-2 font-normal",
-          )}
-        >
-          <FileText size={18} aria-hidden="true" />
-          {t("items:detail.viewDetails")}
-          <ChevronRight
-            size={16}
-            aria-hidden="true"
-            className="ml-auto text-on-muted"
-          />
-        </Link>
-        {dangers.length > 0 && (
-          <div className="mt-2 border-t border-border pt-2">
-            {dangers.map(row)}
-          </div>
-        )}
-      </div>
     </>
   );
 }

@@ -1609,7 +1609,8 @@
     "archiveNamed": "Archiwizuj: {{name}}",
     "cloneNamed": "Powiel: {{name}}",
     "closeToast": "Zamknij powiadomienie",
-    "toastsRegion": "Powiadomienia"
+    "toastsRegion": "Powiadomienia",
+    "whatIs": "Co oznacza: {{field}}?"
   },
   "dnd": {
     "instructions": "Aby podnieść element, naciśnij spację. Podczas przeciągania użyj strzałek, aby go przesunąć. Naciśnij spację ponownie, aby upuścić element w nowym miejscu, lub escape, aby anulować.",

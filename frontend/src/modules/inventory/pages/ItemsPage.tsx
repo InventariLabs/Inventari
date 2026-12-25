@@ -17,9 +17,10 @@ import type {
   ItemsParams,
 } from "@/modules/inventory/hooks/useItems";
 import { useModuleListFilters } from "@/modules/inventory/hooks/useModuleListFilters";
-import { useLocationsById } from "@/module-sdk";
+import { useLocationsById, useIsHomeProfile } from "@/module-sdk";
 import { useOpenProductParam } from "@/modules/inventory/hooks/useOpenProductParam";
 import { useOpenRow } from "@/modules/inventory/hooks/useOpenRow";
+import { recordIdsOf, type ListRow } from "@/modules/inventory/lib/packs";
 import ProductCard from "@/modules/inventory/components/ProductCard";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import { useItemsPageActions } from "@/modules/inventory/hooks/useItemsPageActions";
@@ -54,6 +55,7 @@ function buildItemQueryParams(
   filters: ReturnType<typeof useItemFilters>,
   excludeModuleContexts: boolean,
   templateIds: string[] | undefined,
+  perProduct: boolean,
 ): { listParams: ItemsParams; aggregateParams: ItemAggregatesParams } {
   const aggregateParams: ItemAggregatesParams = {
     search: filters.search || undefined,
@@ -78,6 +80,7 @@ function buildItemQueryParams(
       limit: filters.limit,
       sort_by: filters.sortBy,
       sort_order: filters.sortOrder,
+      per_product: perProduct || undefined,
     },
     aggregateParams,
   };
@@ -92,9 +95,11 @@ function buildItemQueryParams(
 function itemTotals(
   page: ItemListResponse | undefined,
   aggregates: ItemAggregates | undefined,
+  perProduct: boolean,
 ): { total: number; exactTotal: number | undefined } {
   const { total, totalCapped } = pageTotal(page);
-  return { total, exactTotal: totalCapped ? aggregates?.count : total };
+  const counted = perProduct ? aggregates?.product_count : aggregates?.count;
+  return { total, exactTotal: totalCapped ? counted : total };
 }
 
 /** "positions", and how many different products they are of once that differs. */
@@ -102,7 +107,9 @@ function recordsLabel(
   t: TranslateFn,
   records: number,
   aggregates: ItemAggregates | undefined,
+  perProduct: boolean,
 ) {
+  if (perProduct) return t("items:packs.productsWord", { count: records });
   const label = t("items:recordsCount", { count: records });
   const products = aggregates?.product_count;
   return products != null && products !== records
@@ -197,6 +204,24 @@ function useRowPlaces(items: Item[], storageFilter: string) {
   return { storages, pending: places.isLoading || places.isPlaceholderData };
 }
 
+/**
+ * The records behind the selected rows, and the places they stand in, so a
+ * bulk change can offer a field a location tracks even where the
+ * inventory-value switch hides the aggregated figure. A row of a per-product
+ * list stands for every pack of its product.
+ */
+function useSelectedRecords(items: ListRow[], selectedRowIds: string[]) {
+  return useMemo(() => {
+    const rows = items.filter((item) => selectedRowIds.includes(item.id));
+    return {
+      recordIds: rows.flatMap(recordIdsOf),
+      locationIds: rows
+        .map((item) => item.location_id)
+        .filter((id): id is string => Boolean(id)),
+    };
+  }, [items, selectedRowIds]);
+}
+
 export default function ItemsPage() {
   const { t } = useTranslation(["items", "categories", "common", "labels"]);
   const { setHeader } = useModulePageHeader();
@@ -285,10 +310,14 @@ export default function ItemsPage() {
     [categories, t],
   );
 
+  // A home reads its list by product: how much bacon there is, not how many
+  // packs it came in.
+  const perProduct = useIsHomeProfile();
   const { listParams, aggregateParams } = buildItemQueryParams(
     filters,
     excludeModuleContexts,
     moduleFilters.templateIds,
+    perProduct,
   );
   // A module chip that answered with an empty set matches nothing, and the
   // server reads an empty `template_ids` as "no filter" — so the page gives
@@ -319,17 +348,7 @@ export default function ItemsPage() {
     () => new Set(items.map((item) => item.id)),
     [items],
   );
-  // The places the selected records stand in, so a bulk change can offer a
-  // field a location tracks even where the inventory-value switch hides the
-  // aggregated figure.
-  const selectedLocationIds = useMemo(
-    () =>
-      items
-        .filter((item) => selectedItemIds.includes(item.id))
-        .map((item) => item.location_id)
-        .filter((id): id is string => Boolean(id)),
-    [items, selectedItemIds],
-  );
+  const selection = useSelectedRecords(items, selectedItemIds);
   useEffect(() => {
     if (selectedItemIds.length === 0) return;
     setSelectedItemIds((prev) => {
@@ -341,12 +360,17 @@ export default function ItemsPage() {
   // Footer sums over the whole filtered set — the same params as the list
   // above minus the paging, so the two can never disagree.
   const aggregates = matchesNothing ? undefined : aggregatesQuery.data;
-  const { total, exactTotal } = itemTotals(itemsResponse, aggregates);
+  const { total, exactTotal } = itemTotals(
+    itemsResponse,
+    aggregates,
+    perProduct,
+  );
   const hiddenCount = useHiddenItemCount(
     excludeModuleContexts,
     isLoading,
     exactTotal,
     isNarrowed,
+    perProduct || undefined,
   );
   // Narrowing tools over an empty account are eight ways to sort nothing and
   // three ways to filter it. They come back the moment there is a row — or the
@@ -505,7 +529,7 @@ export default function ItemsPage() {
         groupByCategory={groupByCategory}
         onGroupByCategory={setGroupByCategory}
         count={isError || !showControls ? undefined : exactTotal}
-        countLabel={recordsLabel(t, exactTotal ?? 0, aggregates)}
+        countLabel={recordsLabel(t, exactTotal ?? 0, aggregates, perProduct)}
         // An empty list says what is hidden itself.
         hiddenCount={total > 0 ? (hiddenCount ?? 0) : 0}
       />
@@ -552,14 +576,15 @@ export default function ItemsPage() {
 
       <ItemsBulkActionBar
         canWrite={canWrite}
-        selectedIds={selectedItemIds}
+        selectedIds={selection.recordIds}
+        selectedRows={selectedItemIds.length}
         totalInResult={exactTotal ?? 0}
         enabledModules={enabledModules}
         isPendingDelete={bulkDelete.isPending}
         onClearSelection={() => setSelectedItemIds([])}
         onBulkEdit={() => setShowBulkEdit(true)}
         onBulkDelete={() =>
-          handleBulkDelete(selectedItemIds, (deletedIds) =>
+          handleBulkDelete(selection.recordIds, (deletedIds) =>
             setSelectedItemIds((prev) =>
               prev.filter((id) => !deletedIds.includes(id)),
             ),
@@ -581,8 +606,8 @@ export default function ItemsPage() {
         setEditingItemId={setEditingItemId}
         showBulkEdit={showBulkEdit}
         setShowBulkEdit={setShowBulkEdit}
-        selectedItemIds={selectedItemIds}
-        selectedLocationIds={selectedLocationIds}
+        selectedItemIds={selection.recordIds}
+        selectedLocationIds={selection.locationIds}
         setSelectedItemIds={setSelectedItemIds}
         showImportModal={showImportModal}
         setShowImportModal={setShowImportModal}

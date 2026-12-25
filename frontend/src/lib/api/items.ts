@@ -147,6 +147,8 @@ export const itemsApi = {
     sort_order?: "asc" | "desc";
     /** Comma-separated product template ids — see `ItemsParams`. */
     template_ids?: string;
+    /** One row per product — see `ItemsParams`. */
+    per_product?: boolean;
   }): Promise<ItemListResponse> => {
     const response = await api.get<ItemListResponse>("/items", { params });
     return response.data;

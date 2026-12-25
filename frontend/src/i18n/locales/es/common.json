@@ -1527,7 +1527,8 @@
     "archiveNamed": "Archivar {{name}}",
     "cloneNamed": "Duplicar {{name}}",
     "closeToast": "Cerrar notificación",
-    "toastsRegion": "Notificaciones"
+    "toastsRegion": "Notificaciones",
+    "whatIs": "¿Qué significa «{{field}}»?"
   },
   "dnd": {
     "instructions": "Para levantar un elemento, pulsa la barra espaciadora. Mientras arrastras, usa las flechas para moverlo. Pulsa la barra espaciadora de nuevo para soltarlo en su nueva posición, o escape para cancelar.",

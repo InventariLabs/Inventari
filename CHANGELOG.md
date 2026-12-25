@@ -84,6 +84,9 @@ says what the release does rather than what changed since them.
   done.
 - An order says what is left to pay on the whole of it. With 50 paid ahead on
   an order of 200 it says 150 before anything is handed over.
+- At home, a product's card lists each pack with its amount, best-before date
+  and place, marks the one to eat first and totals them. **Add pack** asks the
+  amount, the date and an optional price.
 
 ### Changed
 
@@ -253,6 +256,13 @@ says what the release does rather than what changed since them.
   product's page links the file where it printed its address. Save a PDF or
   a picture from the tab it opens in. For a module: `AttachmentLink` in
   `@/module-sdk` is that link.
+- At home, the product list has one row per product instead of one per pack.
+- At home, the product forms ask what a person knows about a thing; brand,
+  codes, alerts, stock-rotation and category fields wait under **More
+  details**, and a new product's price is the price of the whole amount.
+- New home organizations issue food that expires first.
+- The explanation of FIFO and FEFO opens from a "?" beside the question. For a
+  module: `HelpField` in `@/module-sdk` is a labelled field with that "?".
 
 ### Fixed
 

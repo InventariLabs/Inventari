@@ -741,10 +741,28 @@ class ItemBulkUpdate(BaseModel):
     update_data: ItemUpdate
 
 
-class ItemListResponse(PaginatedResponse[Item]):
+class ProductPacks(BaseModel):
+    """The records one row of a per-product list stands for."""
+
+    #: Every record of the row, the one that goes first standing first.
+    ids: list[UUID]
+    #: What they hold together, in the unit of the row's own record.
+    quantity: Decimal
+    #: How many different locations they stand in.
+    places: int
+
+
+class ItemListRow(Item):
+    """A row of the items list: a record, or the records of one product."""
+
+    #: Filled only when the list is asked for one row per product.
+    packs: ProductPacks | None = None
+
+
+class ItemListResponse(PaginatedResponse[ItemListRow]):
     """Paginated response for the items list endpoint.
 
-    Concrete specialisation of PaginatedResponse[Item] — provides a stable
+    Concrete specialisation of PaginatedResponse[ItemListRow] — provides a stable
     named type for OpenAPI schema generation and frontend TypeScript codegen.
     Defaults maintained for backward compatibility.
     """

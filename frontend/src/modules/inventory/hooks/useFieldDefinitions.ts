@@ -1,5 +1,9 @@
 import { useMemo } from "react";
-import { useActiveProfile, useIsWarehouseWorkspace } from "@/module-sdk";
+import {
+  useActiveProfile,
+  useIsWarehouseWorkspace,
+  useIsHomeProfile,
+} from "@/module-sdk";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import type {
   CategoryDTO,
@@ -46,6 +50,7 @@ export function useFieldDefinitions({
       ? "equipment"
       : undefined;
   const warehouseWorkspace = useIsWarehouseWorkspace();
+  const asksPrice = useIsHomeProfile() && isCreate;
 
   return useMemo(
     () =>
@@ -58,6 +63,7 @@ export function useFieldDefinitions({
         profileContext,
         warehouseWorkspace,
         isCreate,
+        asksPrice,
       }),
     [
       selectedCategory,
@@ -68,6 +74,7 @@ export function useFieldDefinitions({
       profileContext,
       warehouseWorkspace,
       isCreate,
+      asksPrice,
     ],
   );
 }

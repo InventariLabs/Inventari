@@ -85,7 +85,7 @@ test.describe("Product edit — the picked photo", () => {
   async function openSheet(page: Page): Promise<Locator> {
     await page.goto("/inventory/items");
     const card = await openProductCard(page, itemName);
-    await card.getByRole("button", { name: "Edit", exact: true }).click();
+    await card.getByRole("button", { name: "Edit product" }).click();
     const dialog = page.locator('[role="dialog"]').filter({
       has: page.getByRole("heading", { name: "Edit product" }),
     });

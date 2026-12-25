@@ -13,6 +13,7 @@ import {
   StaleEditNotice,
   useEditConflict,
   type EditConflict,
+  useIsHomeProfile,
 } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -209,6 +210,7 @@ export default function ItemEditModal({
   // Save to answer 403 after the work. Deleting is its own key, as in the list.
   const canWrite = useCanWrite("items");
   const canDelete = useHasPermission("items:delete");
+  const home = useIsHomeProfile();
   const { dialogState, closeDialog } = useConfirmDialog();
   const {
     freeLabel,
@@ -381,6 +383,33 @@ export default function ItemEditModal({
   // no copy at all has nothing to show.
   if (!item) return <ItemNotFound onClose={onClose} />;
 
+  const sharedProduct = item.template?.organization_id === null;
+  const moduleSections = (
+    <>
+      <ValuationSection
+        template={template}
+        isLoading={isLoadingTemplate}
+        uomId={formData.uom?.id ?? formData.uom_id}
+        uomSymbol={formData.uom?.symbol}
+        hasTemplate={!!item.template_id}
+      />
+
+      {/* Modular Slots */}
+      <Slot
+        name="item_edit_extra"
+        data={{
+          item,
+          formData,
+          handleInputChange,
+          storageType: selectedStorageType,
+          requestLeave,
+          registerBeforeSubmit: extensions.registerBeforeSubmit,
+          reportDirty: extensions.reportDirty,
+        }}
+      />
+    </>
+  );
+
   return (
     <ModalShell open onClose={requestClose} layout="bottom-sheet">
       <div
@@ -441,41 +470,29 @@ export default function ItemEditModal({
                 readOnly={!canWrite}
                 // The stored quantity, which is what the server judges.
                 unitLocked={Number(item.quantity) > 0}
+                product={{ shared: sharedProduct }}
+                openMore={openAtExpiry}
+                // Drawn by the home form only, behind its fold.
+                moreExtra={moduleSections}
               />
 
-              <StockThresholdSection
-                formData={formData}
-                onInputChange={handleInputChange}
-                sharedProduct={item.template?.organization_id === null}
-              />
+              {!home && (
+                <>
+                  <StockThresholdSection
+                    formData={formData}
+                    onInputChange={handleInputChange}
+                    sharedProduct={sharedProduct}
+                  />
 
-              <ShelfLifeSection
-                formData={formData}
-                onInputChange={handleInputChange}
-                sharedProduct={item.template?.organization_id === null}
-              />
+                  <ShelfLifeSection
+                    formData={formData}
+                    onInputChange={handleInputChange}
+                    sharedProduct={sharedProduct}
+                  />
 
-              <ValuationSection
-                template={template}
-                isLoading={isLoadingTemplate}
-                uomId={formData.uom?.id ?? formData.uom_id}
-                uomSymbol={formData.uom?.symbol}
-                hasTemplate={!!item.template_id}
-              />
-
-              {/* Modular Slots */}
-              <Slot
-                name="item_edit_extra"
-                data={{
-                  item,
-                  formData,
-                  handleInputChange,
-                  storageType: selectedStorageType,
-                  requestLeave,
-                  registerBeforeSubmit: extensions.registerBeforeSubmit,
-                  reportDirty: extensions.reportDirty,
-                }}
-              />
+                  {moduleSections}
+                </>
+              )}
             </fieldset>
           </form>
         </div>

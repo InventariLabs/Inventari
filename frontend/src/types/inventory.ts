@@ -117,6 +117,7 @@ export function itemSku(item: Item): string | null {
 export type ItemCreate = components["schemas"]["ItemCreate"];
 export type ItemUpdate = components["schemas"]["ItemUpdate"];
 export type ItemBulkUpdate = components["schemas"]["ItemBulkUpdate"];
+export type ItemListRow = components["schemas"]["ItemListRow"];
 export type ItemListResponse = components["schemas"]["ItemListResponse"];
 
 /** Totals over the whole filtered set — `GET /items/aggregates`. */

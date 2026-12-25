@@ -132,8 +132,8 @@ test.describe("Moving in from Grocy", () => {
       .click();
     await page.getByTestId("list-search-input").fill(tag);
     const rows = page.getByTestId("item-name").filter({ hasText: tag });
-    // Two batches of the cookies and one of the flour.
-    await expect(rows).toHaveCount(3);
+    // One row per product: the cookies' two batches share theirs.
+    await expect(rows).toHaveCount(2);
 
     dialog = await readFile(page, file);
     await expect(
@@ -152,7 +152,7 @@ test.describe("Moving in from Grocy", () => {
     await page.reload();
     await listed;
     await page.getByTestId("list-search-input").fill(tag);
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(2);
     expect(await api.listItems(token, `search=${tag}&limit=50`)).toHaveLength(
       3,
     );

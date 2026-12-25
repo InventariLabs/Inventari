@@ -1527,7 +1527,8 @@
     "archiveNamed": "Archiver {{name}}",
     "cloneNamed": "Dupliquer {{name}}",
     "closeToast": "Fermer la notification",
-    "toastsRegion": "Notifications"
+    "toastsRegion": "Notifications",
+    "whatIs": "Que signifie « {{field}} » ?"
   },
   "dnd": {
     "instructions": "Pour saisir un élément, appuyez sur la barre d'espace. Pendant le déplacement, utilisez les flèches pour le déplacer. Appuyez de nouveau sur la barre d'espace pour le déposer à sa nouvelle position, ou Échap pour annuler.",

@@ -1525,7 +1525,8 @@
     "archiveNamed": "{{name}} archivieren",
     "cloneNamed": "{{name}} duplizieren",
     "closeToast": "Benachrichtigung schließen",
-    "toastsRegion": "Benachrichtigungen"
+    "toastsRegion": "Benachrichtigungen",
+    "whatIs": "Was bedeutet „{{field}}“?"
   },
   "dnd": {
     "instructions": "Drücken Sie die Leertaste, um ein Element aufzunehmen. Verwenden Sie beim Ziehen die Pfeiltasten, um es zu bewegen. Drücken Sie die Leertaste erneut, um es an der neuen Position abzulegen, oder Escape, um abzubrechen.",
