@@ -185,6 +185,18 @@
     "fulfillments": {
       "delivery": "Lieferung",
       "pickup": "Abholung"
+    },
+    "folded": "{{field}}: {{value}}",
+    "home": {
+      "promised": "Für wann",
+      "fulfillment": "Abholung oder Lieferung?",
+      "lines": "Was und wie viel",
+      "needRunDay": "Wählen Sie den Tag, an dem Sie es herstellen.",
+      "more": "Weitere Angaben",
+      "moreHint": "Zahlung, Währung, Rabatt, dringend",
+      "addressHint": "Leer lassen, um die beim Kunden gespeicherte Adresse zu verwenden.",
+      "discounts": "Rabatt auf ein Produkt geben",
+      "termsFailed": "konnte nicht gelesen werden"
     }
   },
   "lines": {
@@ -228,7 +240,9 @@
       "handedOverPickup": "Abgeholt",
       "partly_handed_over": "Teilweise übergeben",
       "partlyHandedOverPickup": "Teilweise abgeholt"
-    }
+    },
+    "keepPrice": "{{price}} als Preis von {{name}} merken",
+    "keptPrice": "{{price}} ist jetzt der Preis von {{name}}"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} bereits geliefert: die Menge darf nicht darunter fallen.",
@@ -548,7 +562,16 @@
     "only": "Nur {{available}}",
     "backorder": "{{missing}} wartet auf Ware",
     "runDay": "Tag der Charge",
-    "onConfirm": "Wirkt mit der Bestätigung der Bestellung; ein Angebot sagt nichts zu."
+    "onConfirm": "Wirkt mit der Bestätigung der Bestellung; ein Angebot sagt nichts zu.",
+    "home": {
+      "run": "Charge vom {{date}} ({{number}})",
+      "purchase": "Lieferung vom {{date}} ({{number}})",
+      "partNow": "{{now}} jetzt, {{rest}} später: {{from}}",
+      "from": "{{rest}} später: {{from}}",
+      "planRun": "Den Rest herstellen",
+      "planRunNamed": "Den Rest herstellen: {{name}}",
+      "runDay": "Tag der Herstellung"
+    }
   },
   "urgent": {
     "label": "Dringend",

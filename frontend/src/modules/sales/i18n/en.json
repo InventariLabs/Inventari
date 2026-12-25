@@ -185,6 +185,18 @@
     "fulfillments": {
       "delivery": "Delivery",
       "pickup": "Pickup in person"
+    },
+    "folded": "{{field}}: {{value}}",
+    "home": {
+      "promised": "For when",
+      "fulfillment": "Collected or delivered?",
+      "lines": "What and how many",
+      "needRunDay": "Choose the day you will make it.",
+      "more": "More details",
+      "moreHint": "Payment, currency, discount, urgent",
+      "addressHint": "Leave empty to use the address saved with the customer.",
+      "discounts": "Give a discount on a product",
+      "termsFailed": "could not be read"
     }
   },
   "lines": {
@@ -228,7 +240,9 @@
       "handedOverPickup": "Picked up",
       "partly_handed_over": "Partly handed over",
       "partlyHandedOverPickup": "Partly picked up"
-    }
+    },
+    "keepPrice": "Keep {{price}} as the price of {{name}}",
+    "keptPrice": "{{price}} is now the price of {{name}}"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} already shipped: the quantity cannot go below it.",
@@ -548,7 +562,16 @@
     "only": "Only {{available}}",
     "backorder": "{{missing}} waits for stock",
     "runDay": "Day of the run",
-    "onConfirm": "This takes effect when the order is confirmed; an offer promises nothing."
+    "onConfirm": "This takes effect when the order is confirmed; an offer promises nothing.",
+    "home": {
+      "run": "the batch of {{date}} ({{number}})",
+      "purchase": "the delivery of {{date}} ({{number}})",
+      "partNow": "{{now}} now, {{rest}} from {{from}}",
+      "from": "{{rest}} from {{from}}",
+      "planRun": "Plan to make the rest",
+      "planRunNamed": "Plan to make the rest: {{name}}",
+      "runDay": "Day you make it"
+    }
   },
   "urgent": {
     "label": "Urgent",

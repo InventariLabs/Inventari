@@ -102,7 +102,9 @@ export { useMediaQuery } from "@/hooks/useMediaQuery";
 export { useFocusOnMount } from "@/hooks/useFocusOnMount";
 // A single permission key, for a right another module's manifest declares —
 // a screen offering an approval decision asks `approvals:approve` here.
-export { useHasPermission } from "@/hooks/useHasPermission";
+// `signedInHolds` answers the same outside a component: a `searchProvider`
+// that asks nothing on behalf of an account the API would refuse.
+export { signedInHolds, useHasPermission } from "@/hooks/useHasPermission";
 export { useHasRole } from "@/hooks/useHasRole";
 // A module's name and description in the reader's language.
 export { useModuleLabels } from "@/hooks/useModuleLabels";
@@ -143,6 +145,7 @@ export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 // The product profile the organization runs, for wording that follows it.
 export { useActiveProfile } from "@/hooks/useActiveProfile";
 export { useIsWarehouseWorkspace } from "@/hooks/useIsWarehouseWorkspace";
+export { useIsHomeProfile } from "@/hooks/useIsHomeProfile";
 // A form holding typed work asks before a tab, the palette or a screen's own
 // link leaves it.
 export { useFormGuard } from "@/hooks/useFormGuard";

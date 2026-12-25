@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { DateInput } from "@/components/ui/DateInput";
-import { useIsHomeProfile } from "@/modules/maker/hooks/useIsHomeProfile";
-import { keepsUntil } from "@/module-sdk";
+import { keepsUntil, useIsHomeProfile } from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
 
 /** The keeping times a shortcut offers, in days, beside the product's own. */
