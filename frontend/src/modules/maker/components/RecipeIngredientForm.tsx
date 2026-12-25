@@ -7,6 +7,7 @@ import { extractApiError } from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { cn } from "@/lib/utils";
 import { FIELD_LABEL_CLASS, useFormGuard } from "@/module-sdk";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
@@ -23,6 +24,8 @@ interface RecipeIngredientFormProps {
    * id is known here before a single character is typed.
    */
   outputTemplateId: string;
+  /** Replaces the rule above the form where its surroundings already draw one. */
+  className?: string;
 }
 
 /**
@@ -35,6 +38,7 @@ interface RecipeIngredientFormProps {
 export function RecipeIngredientForm({
   recipeId,
   outputTemplateId,
+  className,
 }: RecipeIngredientFormProps) {
   const { t } = useTranslation("maker");
   const { data: uoms = [], isError: unitsFailed } = useFlatUoms();
@@ -128,7 +132,7 @@ export function RecipeIngredientForm({
   }
 
   return (
-    <div className="border-t border-border pt-3 space-y-3">
+    <div className={cn("border-t border-border pt-3 space-y-3", className)}>
       <h4 className="text-xs uppercase tracking-widest text-on-muted font-medium">
         {t("composition.addIngredient")}
       </h4>

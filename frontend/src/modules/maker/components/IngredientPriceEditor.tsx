@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Check, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
 import { extractApiError } from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { formatUnitPrice } from "@/utils/formatters";
@@ -36,6 +38,9 @@ interface IngredientPriceEditorProps {
   /** The price the estimate used, per the product's stock unit. */
   usedPrice: string | null;
   canManage: boolean;
+  /** One half of it, where a screen shows the figures and the way to change
+   *  them in different places. */
+  part?: "figures" | "edit";
 }
 
 /**
@@ -65,6 +70,7 @@ export function IngredientPriceEditor({
   source,
   usedPrice,
   canManage,
+  part,
 }: IngredientPriceEditorProps) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
@@ -105,20 +111,21 @@ export function IngredientPriceEditor({
         })
       : figure;
   };
-  // The typed price has a row of its own below; these are the other answers.
-  const answeredBy =
-    source === "layers"
-      ? t("composition.priceFromStock", { price: perShownUnit(usedPrice) })
-      : source === "supplier"
-        ? t("composition.priceFromSupplier", { price: perShownUnit(usedPrice) })
-        : source === "recipe"
-          ? t("composition.priceFromOwnBom")
-          : null;
+  const answeredBy = answeredByText(t, source, () => perShownUnit(usedPrice));
   const unpriced = !source || source === "unknown";
 
+  const offersEdit = part !== "figures" && canManage && (hasPrice || unpriced);
+  const showsFigures = part !== "edit" && ready;
+  if (part === "edit" && !offersEdit) return null;
+
   return (
-    <span className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-right text-xs">
-      {answeredBy !== null && ready && (
+    <span
+      className={cn(
+        "inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs",
+        part === "figures" ? "text-left" : "justify-end text-right",
+      )}
+    >
+      {answeredBy !== null && showsFigures && (
         <span
           className="tabular-nums text-on-secondary"
           data-testid="maker-ingredient-used-price"
@@ -126,28 +133,58 @@ export function IngredientPriceEditor({
           {answeredBy}
         </span>
       )}
-      {hasPrice && ready && (
+      {hasPrice && showsFigures && (
         <TypedPrice figure={perShownUnit(price)} source={source} />
       )}
-      {canManage && (hasPrice || unpriced) && (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => setEditing(true)}
-          className="text-on-muted"
-          aria-label={
-            hasPrice ? t("composition.editPrice") : t("composition.setPrice")
-          }
-          title={t("composition.typedPriceHint")}
-          data-testid="maker-ingredient-price-edit"
-        >
-          <Pencil size={12} />
-          <span className="ml-1">
-            {hasPrice ? t("composition.editPrice") : t("composition.setPrice")}
-          </span>
-        </Button>
+      {offersEdit && (
+        <EditPriceButton hasPrice={hasPrice} onClick={() => setEditing(true)} />
       )}
     </span>
+  );
+}
+
+/**
+ * What prices the line other than the typed price, which has a row of its own.
+ */
+function answeredByText(
+  t: TFunction<"maker">,
+  source: BomLine["price_source"],
+  used: () => string,
+): string | null {
+  if (source === "layers") {
+    return t("composition.priceFromStock", { price: used() });
+  }
+  if (source === "supplier") {
+    return t("composition.priceFromSupplier", { price: used() });
+  }
+  return source === "recipe" ? t("composition.priceFromOwnBom") : null;
+}
+
+/** The way to type a price, or to change the one typed. */
+function EditPriceButton({
+  hasPrice,
+  onClick,
+}: {
+  hasPrice: boolean;
+  onClick: () => void;
+}) {
+  const { t } = useTranslation("maker");
+  const label = hasPrice
+    ? t("composition.editPrice")
+    : t("composition.setPrice");
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={onClick}
+      className="text-on-muted"
+      aria-label={label}
+      title={t("composition.typedPriceHint")}
+      data-testid="maker-ingredient-price-edit"
+    >
+      <Pencil size={12} />
+      <span className="ml-1">{label}</span>
+    </Button>
   );
 }
 

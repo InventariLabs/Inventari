@@ -390,6 +390,7 @@
   "composition": {
     "ingredientsTitle": "Ingrédients",
     "perBatchHint": "Quantités pour un lot.",
+    "perBatchShort": "pour un lot",
     "batchYield": "Cette formule donne {{qty}}",
     "batchYieldLabel": "Cette formule donne",
     "batchYieldEdit": "Modifier ce que donne cette formule",
@@ -421,6 +422,7 @@
     "priceFromOwnBom": "Calculé d’après sa propre formule",
     "typedPriceHint": "Utilisé quand il n'y a ni coût de stock ni prix fournisseur. Enregistré sur le produit, donc chaque formule qui l'utilise le compte pareil.",
     "setPrice": "Définir le prix",
+    "noPrice": "Aucun prix",
     "editPrice": "Modifier le prix",
     "priceSaved": "Prix enregistré",
     "priceSaveFailed": "Impossible d'enregistrer le prix",

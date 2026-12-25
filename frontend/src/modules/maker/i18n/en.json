@@ -390,6 +390,7 @@
   "composition": {
     "ingredientsTitle": "Ingredients",
     "perBatchHint": "Amounts are per one batch.",
+    "perBatchShort": "per batch",
     "batchYield": "This recipe makes {{qty}}",
     "batchYieldLabel": "This recipe makes",
     "batchYieldEdit": "Change how much this recipe makes",
@@ -421,6 +422,7 @@
     "priceFromOwnBom": "Costed from its own recipe",
     "typedPriceHint": "Used when there is no stock cost and no supplier price. Stored with the product, so every recipe that uses it costs it the same.",
     "setPrice": "Set price",
+    "noPrice": "No price",
     "editPrice": "Edit price",
     "priceSaved": "Price saved",
     "priceSaveFailed": "Failed to save the price",

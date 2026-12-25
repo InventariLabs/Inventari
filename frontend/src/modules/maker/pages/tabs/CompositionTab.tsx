@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, FlaskConical, Pencil, Trash2, X } from "lucide-react";
+import { FlaskConical, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { useCanManage } from "@/hooks/useCanWrite";
-import { UomSelect } from "@/modules/shared/components/UomSelect";
+import { PHONE_QUERY, useMediaQuery } from "@/module-sdk";
+import {
+  LineEditFields,
+  type LineEdit,
+} from "@/modules/maker/components/LineEditFields";
+import { PhoneIngredients } from "@/modules/maker/components/PhoneIngredients";
 import {
   useDeleteBomLine,
   useUpdateBomLine,
@@ -30,16 +34,6 @@ interface CompositionTabProps {
   recipe: MakerRecipe;
 }
 
-interface EditState {
-  lineId: string;
-  qty: string;
-  yieldLoss: string;
-  /** Empty string = keep the line's current unit (legacy line without uom_id). */
-  uomId: string;
-  /** The class the line stands for; empty takes it out of its class. */
-  group: string;
-}
-
 export function CompositionTab({ recipe }: CompositionTabProps) {
   const { t } = useTranslation("maker");
   const { data: uoms = [], isError: unitsFailed } = useFlatUoms();
@@ -49,39 +43,35 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
   const canManage = useCanManage("maker");
   const { mutateAsync: updateLine, isPending } = useUpdateBomLine();
   const deleteLine = useDeleteBomLine();
-  const [editing, setEditing] = useState<EditState | null>(null);
+  const [editing, setEditing] = useState<LineEdit | null>(null);
   const [pendingDelete, setPendingDelete] = useState<BomLine | null>(null);
+  const isPhone = useMediaQuery(PHONE_QUERY);
 
   // Per-recipe lines come from the recipe detail payload — correct for
   // products that share one template across multiple formulas.
   const lines = recipe.lines ?? [];
+  // A legacy line names its unit as text only.
+  const lineUomId = (line: BomLine) =>
+    line.uom_id || uoms.find((u) => u.symbol === line.unit)?.id || null;
 
-  const startEdit = (
-    lineId: string,
-    qty: string,
-    yieldLoss: string,
-    uomId: string,
-    unit: string,
-    group: string,
-  ) => {
+  const startEdit = (line: BomLine) => {
     // A legacy line carries a unit as free text and no id. Reading
     // the id back off the symbol lets the picker show what the line
     // already says instead of an em dash; an unrecognised symbol
     // keeps the line as it was.
     // Without the catalogue that read comes back empty for every legacy line,
     // and the editor would open on a unit that looks unset.
-    if (!uomId && unitsFailed) {
+    if (!line.uom_id && unitsFailed) {
       toast.error(t("common:messages.error"));
       return;
     }
-    const resolved = uomId || uoms.find((u) => u.symbol === unit)?.id || "";
     // The numbers open as this reader writes them, not at the column's scale.
     setEditing({
-      lineId,
-      qty: decimalForInput(qty, 4),
-      yieldLoss: decimalForInput(yieldLoss, 2),
-      uomId: resolved,
-      group,
+      lineId: line.id,
+      qty: decimalForInput(line.qty_per_batch, 4),
+      yieldLoss: decimalForInput(line.yield_loss_pct, 2),
+      uomId: lineUomId(line) ?? "",
+      group: line.group_name ?? "",
     });
   };
 
@@ -122,222 +112,164 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
     }
   }
 
-  return (
-    <div className="space-y-4">
-      <Card className="p-4 space-y-3">
-        <div>
-          <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium">
-            {t("composition.ingredientsTitle")}
-          </h3>
-          <p className="text-xs text-on-muted mt-0.5">
-            {t("composition.perBatchHint")}
-          </p>
-        </div>
+  const editorOf = (line: BomLine) =>
+    editing?.lineId === line.id ? (
+      <LineEditFields
+        value={editing}
+        onChange={setEditing}
+        onSave={() => void saveEdit()}
+        onCancel={() => setEditing(null)}
+        saving={isPending}
+      />
+    ) : null;
 
-        {lines.length === 0 ? (
-          /* The empty tab is where the question "what is this screen for?"
-             gets asked, and it was the one screen with no answer on it. One
-             paragraph, and only while there is nothing else to read. */
-          <div
-            className="py-6 text-center text-sm text-on-muted space-y-2"
-            data-testid="maker-composition-intro"
-          >
-            <p>
-              {canManage
-                ? t("composition.emptyLines")
-                : t("composition.emptyLinesReadOnly")}
-            </p>
-            <p className="mx-auto max-w-prose">
-              {t("composition.introduction")}
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {lines.map((line) => {
-              const isEditing = editing?.lineId === line.id;
-              const thumbnail = line.child_template_image_url ? (
-                <img
-                  src={line.child_template_image_url}
-                  alt=""
-                  className="shrink-0 w-8 h-8 rounded object-cover"
-                />
-              ) : (
-                <span className="shrink-0 w-8 h-8 rounded bg-accent/10 flex items-center justify-center">
-                  <FlaskConical size={16} className="text-accent" />
-                </span>
-              );
-              return (
-                <div
-                  key={line.id}
-                  className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60"
-                >
-                  {isEditing ? (
-                    <>
-                      {thumbnail}
-                      <span className="flex-1 min-w-[7rem] break-words text-sm text-on">
-                        {line.child_template_name ?? line.child_template_id}
-                      </span>
-                      <div className="flex basis-full flex-wrap items-center gap-2">
-                        <Input
-                          wrapperClassName="w-20"
-                          inputMode="decimal"
-                          value={editing?.qty ?? ""}
-                          onChange={(e) =>
-                            setEditing((prev) =>
-                              prev ? { ...prev, qty: e.target.value } : prev,
-                            )
-                          }
-                          aria-label={t("detail.line.qtyLabel")}
-                        />
-                        <div className="w-28">
-                          <UomSelect
-                            compact
-                            inline
-                            value={editing?.uomId || null}
-                            onChange={(id) =>
-                              setEditing((prev) =>
-                                prev ? { ...prev, uomId: id } : prev,
-                              )
-                            }
-                          />
-                        </div>
-                        <Input
-                          wrapperClassName="w-16"
-                          inputMode="decimal"
-                          value={editing?.yieldLoss ?? ""}
-                          onChange={(e) =>
-                            setEditing((prev) =>
-                              prev
-                                ? { ...prev, yieldLoss: e.target.value }
-                                : prev,
-                            )
-                          }
-                          aria-label={t("detail.line.yieldLabel")}
-                        />
-                        <span className="text-xs text-on-muted">%</span>
-                        {/* A line written before classes is put into one
-                            here, without removing it and adding it again. */}
-                        <Input
-                          wrapperClassName="w-36"
-                          value={editing?.group ?? ""}
-                          onChange={(e) =>
-                            setEditing((prev) =>
-                              prev ? { ...prev, group: e.target.value } : prev,
-                            )
-                          }
-                          maxLength={60}
-                          placeholder={t("composition.classPlaceholder")}
-                          aria-label={t("composition.classLabel")}
-                        />
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={saveEdit}
-                          disabled={isPending}
-                          aria-label={t("common:actions.save")}
-                        >
-                          <Check size={16} className="text-accent-600" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => setEditing(null)}
-                          aria-label={t("common:actions.cancel")}
-                        >
-                          <X size={16} />
-                        </Button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      {thumbnail}
-                      <IngredientName
-                        templateId={line.child_template_id}
-                        name={
-                          line.child_template_name ?? line.child_template_id
-                        }
-                      />
-                      <LineClassNote line={line} lines={lines} />
-                      {/* The figures and actions travel as one group: on a
+  /* The empty tab is where the question "what is this screen for?" gets
+     asked, and it was the one screen with no answer on it. One paragraph, and
+     only while there is nothing else to read. */
+  const intro = (
+    <div
+      className="py-6 text-center text-sm text-on-muted space-y-2"
+      data-testid="maker-composition-intro"
+    >
+      <p>
+        {canManage
+          ? t("composition.emptyLines")
+          : t("composition.emptyLinesReadOnly")}
+      </p>
+      <p className="mx-auto max-w-prose">{t("composition.introduction")}</p>
+    </div>
+  );
+
+  const ingredients = isPhone ? (
+    <PhoneIngredients
+      recipe={recipe}
+      canManage={canManage}
+      lineUomId={lineUomId}
+      editorOf={editorOf}
+      onEdit={startEdit}
+      onDelete={setPendingDelete}
+      intro={intro}
+    />
+  ) : (
+    <Card className="p-4 space-y-3">
+      <div>
+        <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium">
+          {t("composition.ingredientsTitle")}
+        </h3>
+        <p className="text-xs text-on-muted mt-0.5">
+          {t("composition.perBatchHint")}
+        </p>
+      </div>
+
+      {lines.length === 0 ? (
+        intro
+      ) : (
+        <div className="space-y-2">
+          {lines.map((line) => {
+            const isEditing = editing?.lineId === line.id;
+            const thumbnail = line.child_template_image_url ? (
+              <img
+                src={line.child_template_image_url}
+                alt=""
+                className="shrink-0 w-8 h-8 rounded object-cover"
+              />
+            ) : (
+              <span className="shrink-0 w-8 h-8 rounded bg-accent/10 flex items-center justify-center">
+                <FlaskConical size={16} className="text-accent" />
+              </span>
+            );
+            return (
+              <div
+                key={line.id}
+                className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60"
+              >
+                {isEditing ? (
+                  <>
+                    {thumbnail}
+                    <span className="flex-1 min-w-[7rem] break-words text-sm text-on">
+                      {line.child_template_name ?? line.child_template_id}
+                    </span>
+                    {editorOf(line)}
+                  </>
+                ) : (
+                  <>
+                    {thumbnail}
+                    <IngredientName
+                      templateId={line.child_template_id}
+                      name={line.child_template_name ?? line.child_template_id}
+                    />
+                    <LineClassNote line={line} lines={lines} />
+                    {/* The figures and actions travel as one group: on a
                           320px row they drop under the name together rather
                           than leaving it a few pixels wide. */}
-                      <div className="ml-auto flex items-center gap-2">
-                        <span className="text-sm font-medium text-on">
-                          {formatQuantityLocalized(
-                            t,
-                            line.qty_per_batch,
-                            line.unit,
-                          )}
-                        </span>
-                        <YieldLossNote pct={line.yield_loss_pct} />
-                        {canManage && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() =>
-                                startEdit(
-                                  line.id,
-                                  line.qty_per_batch,
-                                  line.yield_loss_pct,
-                                  line.uom_id ?? "",
-                                  line.unit,
-                                  line.group_name ?? "",
-                                )
-                              }
-                              aria-label={t("detail.edit")}
-                              className="min-w-11 md:min-w-0"
-                            >
-                              <Pencil size={14} />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setPendingDelete(line)}
-                              aria-label={t("composition.removeIngredient")}
-                              data-testid="maker-composition-delete-line"
-                              className="min-w-11 md:min-w-0"
-                            >
-                              <Trash2 size={14} className="text-red-500" />
-                            </Button>
-                          </>
+                    <div className="ml-auto flex items-center gap-2">
+                      <span className="text-sm font-medium text-on">
+                        {formatQuantityLocalized(
+                          t,
+                          line.qty_per_batch,
+                          line.unit,
                         )}
-                      </div>
-                      {line.unit_mismatch && <UnitMismatchNote />}
-                      {/* What prices the ingredient, or the way to type a
+                      </span>
+                      <YieldLossNote pct={line.yield_loss_pct} />
+                      {canManage && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => startEdit(line)}
+                            aria-label={t("detail.edit")}
+                            className="min-w-11 md:min-w-0"
+                          >
+                            <Pencil size={14} />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setPendingDelete(line)}
+                            aria-label={t("composition.removeIngredient")}
+                            data-testid="maker-composition-delete-line"
+                            className="min-w-11 md:min-w-0"
+                          >
+                            <Trash2 size={14} className="text-red-500" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                    {line.unit_mismatch && <UnitMismatchNote />}
+                    {/* What prices the ingredient, or the way to type a
                           price where nothing does. Kept on its own line so
                           a long product name still reads. */}
-                      <div className="basis-full flex justify-end">
-                        <IngredientPriceEditor
-                          templateId={line.child_template_id}
-                          stockUomId={line.stock_uom_id ?? null}
-                          // A legacy line names its unit as text only.
-                          lineUomId={
-                            line.uom_id ||
-                            uoms.find((u) => u.symbol === line.unit)?.id ||
-                            null
-                          }
-                          price={line.typed_unit_price ?? null}
-                          source={line.price_source}
-                          usedPrice={line.used_unit_price ?? null}
-                          canManage={canManage}
-                        />
-                      </div>
-                    </>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+                    <div className="basis-full flex justify-end">
+                      <IngredientPriceEditor
+                        templateId={line.child_template_id}
+                        stockUomId={line.stock_uom_id ?? null}
+                        lineUomId={lineUomId(line)}
+                        price={line.typed_unit_price ?? null}
+                        source={line.price_source}
+                        usedPrice={line.used_unit_price ?? null}
+                        canManage={canManage}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
-        {canManage && (
-          <RecipeIngredientForm
-            recipeId={recipe.id}
-            outputTemplateId={recipe.output_template_id}
-          />
-        )}
-      </Card>
+      {canManage && (
+        <RecipeIngredientForm
+          recipeId={recipe.id}
+          outputTemplateId={recipe.output_template_id}
+        />
+      )}
+    </Card>
+  );
+
+  return (
+    <div className="space-y-4">
+      {ingredients}
 
       <RecipeProcessSteps recipe={recipe} />
 

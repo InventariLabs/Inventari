@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 export function UnitMismatchNote() {
   const { t } = useTranslation("maker");
   return (
-    <div className="basis-full flex justify-end">
+    <span className="basis-full flex justify-end">
       <span
         className="flex items-start gap-1.5 text-xs text-on-warning"
         data-testid="maker-composition-unit-mismatch"
@@ -20,6 +20,6 @@ export function UnitMismatchNote() {
         <AlertTriangle size={12} className="mt-0.5 shrink-0" />
         {t("composition.unitMismatch")}
       </span>
-    </div>
+    </span>
   );
 }

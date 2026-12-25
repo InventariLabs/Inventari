@@ -390,6 +390,7 @@
   "composition": {
     "ingredientsTitle": "Zutaten",
     "perBatchHint": "Mengen gelten pro Charge.",
+    "perBatchShort": "pro Charge",
     "batchYield": "Diese Formel ergibt {{qty}}",
     "batchYieldLabel": "Diese Formel ergibt",
     "batchYieldEdit": "Ändern, wie viel diese Formel ergibt",
@@ -421,6 +422,7 @@
     "priceFromOwnBom": "Aus eigener Formel berechnet",
     "typedPriceHint": "Gilt, wenn es keinen Lagerkostenwert und keinen Lieferantenpreis gibt. Am Produkt gespeichert, damit jede Formel mit dieser Zutat gleich rechnet.",
     "setPrice": "Preis festlegen",
+    "noPrice": "Kein Preis",
     "editPrice": "Preis ändern",
     "priceSaved": "Preis gespeichert",
     "priceSaveFailed": "Preis konnte nicht gespeichert werden",
