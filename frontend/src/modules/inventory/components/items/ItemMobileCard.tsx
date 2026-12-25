@@ -1,15 +1,10 @@
-import {
-  isVirtualUsage,
-  virtualUsageLabel,
-} from "@/modules/shared/lib/storageUsage";
 import { emptiedFromPath } from "../../lib/emptiedFrom";
-import { memo, useEffect, useState, useRef } from "react";
+import { memo } from "react";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { useTranslation } from "react-i18next";
 import {
-  CircleMinus,
+  Minus,
   MapPin,
-  PackageMinus,
   Barcode,
   Hash,
   MoreVertical,
@@ -29,17 +24,15 @@ import { itemSku, productCode } from "@/types";
 import BatchName from "./BatchName";
 import ExpiryChip from "./ExpiryChip";
 import { toAmount } from "@/utils/formatters";
-import { getStorageLocationPath, splitLocationPath } from "@/utils/helpers";
-import { useAtPartnerName } from "@/module-sdk";
+import { splitLocationPath } from "@/utils/helpers";
 import {
   badgeQuantity,
   usePartialPackage,
 } from "@/modules/shared/hooks/usePartialPackage";
 import { partialPackageSentence } from "@/utils/partialPackage";
-import { useSwipeExit, type SwipeExit } from "./useSwipeExit";
-
-/** Once per app session the first card peeks sideways — see the effect below. */
-let swipeHintShown = false;
+import type { SwipeExit } from "./useSwipeExit";
+import { useCardSwipe } from "./useCardSwipe";
+import { useRecordPlaceName } from "./useRecordPlaceName";
 
 interface ItemMobileCardProps {
   item: Item;
@@ -186,117 +179,17 @@ export default memo(function ItemMobileCard({
   canWrite = true,
 }: ItemMobileCardProps) {
   const { t } = useTranslation(["items", "categories", "common"]);
-  const atPartner = useAtPartnerName();
+  const getStorageName = useRecordPlaceName(storages);
   // The card's swipe gestures write, and two different things stand them
   // down: selection mode, where a drag must scroll, and an account that may
   // not write at all. One name for both, because the swipes behave
   // identically either way.
-  const locked = selectionMode || !canWrite;
-  const [swipeX, setSwipeX] = useState(0);
-  const [isSwiping, setIsSwiping] = useState(false);
-  const [hinting, setHinting] = useState(false);
-  const touchStartX = useRef(0);
-  const touchStartY = useRef(0);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const swipeExit = useSwipeExit(item, onSwipeExit);
-
-  // Swipe affordance: gestures are shortcuts for the experienced,
-  // never the only path — but a gesture nobody discovers is as good as none.
-  // The first card of the list peeks 12px right and slides back, exactly once
-  // per app session; users asking for reduced motion get no theatrics.
-  useEffect(() => {
-    if (!swipeHint || swipeHintShown || locked) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    swipeHintShown = true;
-    setHinting(true);
-    const out = setTimeout(() => setSwipeX(12), 250);
-    const back = setTimeout(() => {
-      setSwipeX(0);
-      setHinting(false);
-    }, 450);
-    return () => {
-      clearTimeout(out);
-      clearTimeout(back);
-    };
-  }, [swipeHint, locked]);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    // Swipe is the selection mode's enemy: while checkboxes are up, a drag
-    // must scroll, never take stock off. Nor does a reader's drag — both ends
-    // of the gesture are writes.
-    if (locked) return;
-    const deltaX = e.touches[0].clientX - touchStartX.current;
-    const deltaY = Math.abs(e.touches[0].clientY - touchStartY.current);
-
-    // Activate swipe only when horizontal movement is stronger than vertical.
-    if (Math.abs(deltaX) > deltaY && Math.abs(deltaX) > 10) {
-      setIsSwiping(true);
-      setSwipeX(deltaX);
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (locked) return;
-    if (!isSwiping) {
-      setSwipeX(0);
-      return;
-    }
-
-    const threshold = 100;
-
-    if (swipeX > threshold) {
-      // Swipe right -> consume
-      setSwipeX(0);
-      setIsSwiping(false);
-      onConsume(item.id);
-    } else if (swipeX < -threshold && swipeExit.ask) {
-      // Swipe left -> ask whether it was used up or thrown away.
-      setSwipeX(0);
-      setIsSwiping(false);
-      swipeExit.ask();
-    } else {
-      // Threshold not reached, return to initial position.
-      setSwipeX(0);
-      setIsSwiping(false);
-    }
-  };
-
-  const getStorageName = (
-    storageId: string | null | undefined,
-    shelfLocation?: string | null,
-  ) => {
-    if (!storageId)
-      return String(t("unknown", { ns: "common", defaultValue: "Unknown" }));
-    // The places have not arrived yet: a record is not "Unknown" for as long
-    // as the list that names it is still on its way.
-    if (!storages) return "";
-    const storage = storages.find((s) => s.id === storageId);
-    if (!storage)
-      return String(t("unknown", { ns: "common", defaultValue: "Unknown" }));
-    // A record in a system place is named by what happened to its stock: a
-    // disposed one is a loss, not something somebody consumed.
-    if (isVirtualUsage(storage.usage)) {
-      return virtualUsageLabel(t, storage.usage ?? "");
-    }
-
-    // The whole path, as on the desktop row: two places of one name are told
-    // apart by what holds them. A place at a partner says so: its goods are
-    // offered to nobody else.
-    const path = getStorageLocationPath(
-      storage,
-      shelfLocation,
-      undefined,
-      storages,
-    );
-    return storage.at_partner_name
-      ? atPartner(path, storage.at_partner_name)
-      : path;
-  };
+  const swipe = useCardSwipe(item, {
+    locked: selectionMode || !canWrite,
+    onConsume,
+    onSwipeExit,
+    swipeHint,
+  });
 
   const previousPlace = emptiedFromPath(item, storages);
 
@@ -306,14 +199,6 @@ export default memo(function ItemMobileCard({
     if (!category) return "";
     return categoryLabel(t, category.code, category.name);
   };
-
-  const swipeProgress = Math.min(Math.abs(swipeX) / 100, 1);
-  const backgroundColor =
-    swipeX > 0
-      ? `rgba(16, 185, 129, ${swipeProgress * 0.2})` // green for consume
-      : swipeX < 0
-        ? `rgba(239, 68, 68, ${swipeProgress * 0.2})` // red for taking it off
-        : "transparent";
 
   const hasThreshold = item.min_quantity != null;
   // The quantity crosses the wire as a Decimal string; the comparison runs
@@ -327,36 +212,13 @@ export default memo(function ItemMobileCard({
   const partial = usePartialPackage()(item);
   const badge = badgeQuantity(t, item, partial);
 
-  // The question renders beside the card, not inside it: the card's touch
-  // handlers would otherwise read a tap on the sheet as the start of a swipe.
   const card = (
     <div
-      ref={cardRef}
       data-testid="item-row"
       className="relative overflow-hidden rounded-xl"
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
+      {...swipe.handlers}
     >
-      {/* Background actions */}
-      <div className="absolute inset-0 flex items-center justify-between px-6">
-        <div
-          className={`flex items-center gap-2 transition-opacity ${swipeX > 50 ? "opacity-100" : "opacity-0"}`}
-        >
-          <CircleMinus size={24} className="text-accent-600" />
-          <span className="font-semibold text-accent-600">
-            {t("items:actions.consume")}
-          </span>
-        </div>
-        <div
-          className={`flex items-center gap-2 transition-opacity ${swipeExit.ask && swipeX < -50 ? "opacity-100" : "opacity-0"}`}
-        >
-          <span className="font-semibold text-red-600">
-            {t("items:swipeExit.hint")}
-          </span>
-          <PackageMinus size={24} className="text-red-600" />
-        </div>
-      </div>
+      {swipe.underlay}
 
       {/* Main card */}
       <Card
@@ -366,13 +228,7 @@ export default memo(function ItemMobileCard({
             ? "bg-primary-50 border-primary-200"
             : "bg-surface-card border-border"
         }`}
-        style={{
-          transform: `translateX(${swipeX}px)`,
-          transition: isSwiping
-            ? "none"
-            : `transform ${hinting ? "0.2s" : "0.3s"} ease-out`,
-          backgroundColor: isSwiping ? backgroundColor : undefined,
-        }}
+        style={swipe.style}
       >
         {/* Left column: the selection checkbox in selection mode, the
             quantity badge otherwise — the control costs 0px at rest, which
@@ -493,7 +349,7 @@ export default memo(function ItemMobileCard({
   return (
     <>
       {card}
-      {swipeExit.question}
+      {swipe.question}
     </>
   );
 });
@@ -541,7 +397,7 @@ function ItemCardQuickActions({
         {consumingId === item.id ? (
           <span className="text-[10px] font-medium">…</span>
         ) : (
-          <CircleMinus size={16} />
+          <Minus size={16} />
         )}
         <Tooltip label={remove.label} side="left" />
       </Button>

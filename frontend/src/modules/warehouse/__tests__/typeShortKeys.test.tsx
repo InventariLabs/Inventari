@@ -75,6 +75,7 @@ function FiltersHarness({ typeFilter }: { typeFilter: DocumentTypeFilter }) {
       setSortBy={() => {}}
       sortOrder="desc"
       setSortOrder={() => {}}
+      clearSheetFilters={() => {}}
       t={t}
     />
   );

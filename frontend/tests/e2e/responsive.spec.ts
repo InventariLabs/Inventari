@@ -73,7 +73,7 @@ test.describe("Responsive layout — authenticated pages", () => {
   }) => {
     await page.goto("/inventory/items");
     await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
-    const addBtn = page.getByRole("button", { name: "Add product" });
+    const addBtn = page.getByRole("button", { name: "Add", exact: true });
     await expect(addBtn).toBeVisible({ timeout: 10000 });
     await addBtn.click();
 

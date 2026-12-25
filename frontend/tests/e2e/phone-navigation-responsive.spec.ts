@@ -86,20 +86,17 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(`/inventory/items?search=${tag}`);
 
-    // Scroll to the last card and open its row menu.
-    const menus = page.getByRole("button", { name: /^Product actions: / });
+    // Scroll to the last row and open its product.
+    const rows = page.getByTestId("item-row");
     // The search narrows the list after the first paint: wait for it, or the
-    // last card read below belongs to a list that is about to be replaced.
-    await expect(menus).toHaveCount(createdIds.length, { timeout: 15000 });
-    const last = menus.last();
+    // last row read below belongs to a list that is about to be replaced.
+    await expect(rows).toHaveCount(createdIds.length, { timeout: 15000 });
+    const last = rows.last();
     // The page scrolls as a whole; a plain scroll to the bottom is what a
-    // thumb does, and leaves the last card in reach.
+    // thumb does, and leaves the last row in reach.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(last).toBeInViewport();
-    const name = (await last.getAttribute("aria-label"))!.replace(
-      "Product actions: ",
-      "",
-    );
+    const name = await last.getByRole("heading").innerText();
     // Where the list is left is where it stands when the tap arrives: a tap
     // Playwright has to retry scrolls the page first.
     await page.evaluate(() =>
@@ -109,7 +106,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
         { capture: true, once: true },
       ),
     );
-    // The card itself opens the product's page.
+    // The row itself opens the product's page.
     await page.getByRole("heading", { name, level: 3 }).click();
     const tappedAt = Number(
       await page.evaluate(() => document.body.dataset.tappedAt),
@@ -125,7 +122,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     // Back leads to the screen before this one: the list, not the launcher.
     await page.getByRole("button", { name: "Back" }).click();
     await expect(page).toHaveURL(/\/inventory\/items\?search=phone-nav/);
-    await expect(menus.first()).toBeVisible();
+    await expect(rows.first()).toBeVisible();
 
     // …and the list is where it was left, not clamped to the short page the
     // browser found while the list was still being fetched. Measured against
@@ -151,10 +148,10 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
   }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(`/inventory/items?search=${tag}`);
-    const menus = page.getByRole("button", { name: /^Product actions: / });
-    await expect(menus).toHaveCount(createdIds.length, { timeout: 15000 });
+    const rows = page.getByTestId("item-row");
+    await expect(rows).toHaveCount(createdIds.length, { timeout: 15000 });
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(menus.last()).toBeInViewport();
+    await expect(rows.last()).toBeInViewport();
     // Let the bottom be reported, so that it is what an older reading holds.
     await page.evaluate(
       () =>
@@ -166,13 +163,13 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     const tappedAt = await page.evaluate(() => {
       window.scrollBy(0, -400);
       const y = window.scrollY;
-      [...document.querySelectorAll("h3")].at(-1)!.click();
+      [...document.querySelectorAll<HTMLElement>("h3 button")].at(-1)!.click();
       return y;
     });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     await page.getByRole("button", { name: "Back" }).click();
-    await expect(menus.first()).toBeVisible();
+    await expect(rows.first()).toBeVisible();
     await expect
       .poll(
         () => page.evaluate((y) => Math.abs(window.scrollY - y), tappedAt),
@@ -190,14 +187,14 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     const search = page.getByPlaceholder(/search/i).first();
     const query = `Phone nav ${tag} 12`;
     await search.fill(query);
-    const menus = page.getByRole("button", { name: /^Product actions: / });
+    const rows = page.getByTestId("item-row");
     // Narrowed from the whole list down to the match.
     await expect
-      .poll(() => menus.count(), { timeout: 15000 })
+      .poll(() => rows.count(), { timeout: 15000 })
       .toBeLessThan(createdIds.length);
     await expect(page).toHaveURL(/search=/);
 
-    // The query is the product's whole name: its card, once the list has
+    // The query is the product's whole name: its row, once the list has
     // narrowed to it, opens the product's page.
     await page.getByRole("heading", { name: query, level: 3 }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -205,7 +202,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     await page.getByRole("button", { name: "Back" }).click();
     await expect(search).toHaveValue(query);
     await expect
-      .poll(() => menus.count(), { timeout: 15000 })
+      .poll(() => rows.count(), { timeout: 15000 })
       .toBeLessThan(createdIds.length);
   });
 
@@ -216,16 +213,16 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/inventory/items");
     const lowStock = page.getByRole("button", { name: "Running low" });
-    const usedUp = page.getByRole("button", { name: "Show out of stock" });
-    await expect(
-      page.getByRole("button", { name: /^Product actions: / }).first(),
-    ).toBeVisible({ timeout: 15000 });
+    const attention = page.getByRole("button", { name: "Needs attention" });
+    await expect(page.getByTestId("item-row").first()).toBeVisible({
+      timeout: 15000,
+    });
     await lowStock.click();
-    await usedUp.click();
+    await attention.click();
     // Each chip owns its place in the address; ticking the second must not
     // untick the first.
     await expect(lowStock).toHaveAttribute("aria-pressed", "true");
-    await expect(usedUp).toHaveAttribute("aria-pressed", "true");
+    await expect(attention).toHaveAttribute("aria-pressed", "true");
     // A chip is the reader's own tap: the place and category pickers stay
     // folded away instead of pushing the list down.
     await expect(page.locator("#items-domain-filters")).toHaveCount(0);
@@ -239,10 +236,10 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
           .sort()
           .join(","),
       )
-      .toBe("low-stock,used-up");
+      .toBe("low-stock,needs-attention");
     await page.reload();
     await expect(lowStock).toHaveAttribute("aria-pressed", "true");
-    await expect(usedUp).toHaveAttribute("aria-pressed", "true");
+    await expect(attention).toHaveAttribute("aria-pressed", "true");
   });
 
   test("a chip held down while the date chips arrive still takes the tap", async ({
@@ -264,10 +261,10 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     );
     await page.goto("/inventory/items");
     // The rows and their count are in: the row of chips stands where it will.
-    await expect(
-      page.getByRole("button", { name: /^Product actions: / }).first(),
-    ).toBeVisible({ timeout: 15000 });
-    // The totals under the list say it too; the bar's own count comes first.
+    await expect(page.getByTestId("item-row").first()).toBeVisible({
+      timeout: 15000,
+    });
+    // The totals under the list say it too; the top's own count comes first.
     await expect(page.getByText(/^\d+ positions/).first()).toBeVisible();
     const lowStock = page.getByRole("button", { name: "Running low" });
     await lowStock.scrollIntoViewIfNeeded();
@@ -287,21 +284,37 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     await expect(page).toHaveURL(/filter=low-stock/);
   });
 
-  for (const filter of ["expired", "expiring"]) {
-    test(`?filter=${filter} opens with its pressed chip on the screen`, async ({
-      page,
-      authenticatedPage,
-    }) => {
-      await page.setViewportSize({ width: 360, height: 800 });
-      await page.goto(`/inventory/items?filter=${filter}`);
-      const chip = page.getByTestId(`filter-${filter}`);
-      await expect(chip).toHaveAttribute("aria-pressed", "true", {
-        timeout: 15000,
-      });
-      // The whole of it: the row clips what it has scrolled out of sight.
-      await expect(chip).toBeInViewport({ ratio: 1 });
+  test("?filter=expired opens with its pressed chip on the screen", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/inventory/items?filter=expired");
+    const chip = page.getByTestId("filter-expired");
+    await expect(chip).toHaveAttribute("aria-pressed", "true", {
+      timeout: 15000,
     });
-  }
+    // The whole of it: the row clips what it has scrolled out of sight.
+    await expect(chip).toBeInViewport({ ratio: 1 });
+  });
+
+  test("?filter=expiring shows that the sheet holds a filter that is on", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/inventory/items?filter=expiring");
+    const filters = page.getByRole("button", { name: /^Filters and sorting/ });
+    await expect(filters).toContainText("1", { timeout: 15000 });
+    await expect(page.getByTestId("filter-all")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await filters.click();
+    await expect(
+      page.getByRole("switch", { name: "Only expiring soon" }),
+    ).toBeChecked();
+  });
 
   test("Back from a product opened by a direct link climbs, then leaves the module", async ({
     page,

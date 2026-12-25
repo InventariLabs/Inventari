@@ -11,7 +11,6 @@
     "allDiscrepancyCodes": "Alle Differenzcodes",
     "type": "Typ",
     "status": "Status",
-    "title": "Filter",
     "partnerFilter": "Dokumente von {{name}}",
     "dateFrom": "Von",
     "dateTo": "Bis"
@@ -45,6 +44,7 @@
     "ADJUSTMENT": "Bestandsausgleich"
   },
   "draftTitle": "{{type}} – Entwurf {{suffix}}",
+  "draftShort": "Entwurf {{suffix}}",
   "status": {
     "DRAFT": "Entwurf",
     "PENDING_APPROVAL": "Genehmigung ausstehend",
@@ -201,7 +201,8 @@
     "exportSuccess_one": "1 Dokument exportiert",
     "exportSuccess_other": "{{count}} Dokumente exportiert",
     "pickSelected_one": "Ausgewählte kommissionieren ({{count}})",
-    "pickSelected_other": "Ausgewählte kommissionieren ({{count}})"
+    "pickSelected_other": "Ausgewählte kommissionieren ({{count}})",
+    "select": "Auswählen"
   },
   "actions": {
     "confirm": "Bestätigen",
@@ -2646,5 +2647,6 @@
     "submit": "Verkauf buchen",
     "settled": "Verkauf als {{number}} gebucht",
     "failed": "Die Abrechnung konnte nicht gebucht werden"
-  }
+  },
+  "newShort": "Neu"
 }

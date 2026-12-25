@@ -1876,5 +1876,10 @@
     "showEmpty_other": "Pokaż {{count}} pustego pola",
     "hideEmpty": "Ukryj puste pola",
     "allEmpty": "Nic tu jeszcze nie wpisano."
+  },
+  "phoneList": {
+    "filters": "Filtry i kolejność",
+    "show": "Pokaż",
+    "order": "Kolejność"
   }
 }

@@ -118,7 +118,9 @@
     "description": "Produkte, die zu einem Modul gehören, erscheinen nicht in dieser Liste, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "openSettings": "Einstellungen öffnen",
     "inlineCount_one": "{{count}} Position aus einem Modul ist ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist.",
-    "inlineCount_other": "{{count}} Positionen aus Modulen sind ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist."
+    "inlineCount_other": "{{count}} Positionen aus Modulen sind ausgeblendet, weil ihre Anzeige hier ausgeschaltet ist.",
+    "countShort_one": "{{count}} ausgeblendet",
+    "countShort_other": "{{count}} ausgeblendet"
   },
   "actions": {
     "edit": "Bearbeiten",
@@ -567,6 +569,7 @@
     "openedLeft": "{{amount}} übrig",
     "openedNothingLeft": "Nichts mehr übrig"
   },
+  "stockAlert": "Bestandsalarm",
   "setStockAlert": "Bestandsalarm festlegen",
   "setStockAlertForItem": "Bestandsalarm für „{{name}}“ festlegen",
   "itemNotFound": "Produkt nicht gefunden",
@@ -717,5 +720,6 @@
     "message": "Die Charge {{lot}} von {{product}} ist bereits mit dem Verfallsdatum {{known}} erfasst. Die neue Ware nennt {{stated}}. Die Charge erhält das Datum, das Sie wählen.",
     "keep": "{{date}} behalten",
     "change": "Auf {{date}} ändern"
-  }
+  },
+  "chipAll": "Alle"
 }

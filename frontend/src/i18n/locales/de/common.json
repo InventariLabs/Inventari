@@ -1772,5 +1772,10 @@
     "showEmpty_other": "{{count}} Felder ohne Eintrag anzeigen",
     "hideEmpty": "Felder ohne Eintrag ausblenden",
     "allEmpty": "Hier ist noch nichts eingetragen."
+  },
+  "phoneList": {
+    "filters": "Filter und Reihenfolge",
+    "show": "Anzeigen",
+    "order": "Reihenfolge"
   }
 }

@@ -76,6 +76,8 @@ is what it is — the measurements behind it — is in [`UI_RATIONALE.md`](UI_RA
 | Write a page title                | `text-lg md:text-xl font-semibold text-on` (§11.2)        |
 | Add a "Create" CTA to page header | `PageActions`, the action with `role: "create"` (§11.4)   |
 | Add search + filters bar          | Follow toolbar pattern from §11.6                         |
+| Draw a list of records on a phone | `PhoneListTop` + `PhoneList` / `PhoneListRow` (§14.7)     |
+| Turn a view option on or off      | `<Switch>` (§5.4)                                         |
 | Show an empty list state          | `<EmptyState>` (§11.7, §13.4)                             |
 | Create a detail page with "back"  | Follow detail header pattern from §11.8                   |
 | Create a new modal/sheet          | `<Sheet>` from `components/ui/` (§13.3)                   |
@@ -1218,9 +1220,11 @@ import { Checkbox } from "@/components/ui/Checkbox";
 />;
 ```
 
-A raw `<input type="checkbox">` or a hand-styled toggle `<button>` is not the `<Checkbox>` of §2.1. There is no shared
-switch component yet: an on/off setting is a `<Checkbox>`, and the first screen that genuinely needs
-a switch adds one to `components/ui/`.
+A raw `<input type="checkbox">` or a hand-styled toggle `<button>` is not the `<Checkbox>` of §2.1.
+
+`<Switch label checked onCheckedChange />` (`@/components/ui/Switch`) is for a view option that takes
+effect as it is flipped, such as the switches in a phone list's filter sheet (§14.7). A field of a
+form, saved with the form, stays a `<Checkbox>`.
 
 ---
 
@@ -1582,6 +1586,7 @@ whole row, never a hand-built `<Input>` + `<Button>` row or a row of raw tab `<b
   toggle all go through `ListControlBar`'s props; the component owns their layout, spacing and the
   pill styling of the tabs.
 - A filter the props cannot express is a change to `ListControlBar`, not a second bar beside it.
+- A record list drawn with `PhoneList` uses `PhoneListTop` below `md` instead (§14.7).
 
 ### 11.7 Empty State
 
@@ -1835,12 +1840,12 @@ A record row on the desktop list is built for reading many at once, not for
 looking at one. Its cells carry `py-2` and its thumbnail is `w-10 h-10`
 — together under 60px a row, a dozen or more rows on a 900px screen.
 
-- The card branch used on a phone keeps its height — there the row is a touch
+- The card branch used below `lg` keeps its height — there the row is a touch
   target and 44px is a floor, not a budget.
 - If a density switch (comfortable / compact) is ever added, it changes this
   value; it does not exempt the default from having one.
 
-### 14.1b The phone card's content target is measured in width
+### 14.1b The card's content target is measured in width
 
 `ItemMobileCard`'s row button — the thing that opens the product — stays under the
 44px floor on purpose. The floor is for controls that declare a height
@@ -1924,3 +1929,34 @@ Action icons in both rows are `size="icon"` (44px below `md`) and carry an
 `aria-label` and the same `title`: two of them sit side by side, and neither has
 a visible label, so their position must not be the only thing that says what
 they do.
+
+### 14.7 A record list on a phone — one top, one row
+
+Below `md` a record list is `PhoneListTop`, then `PhoneList` holding one `PhoneListRow` per record
+(`@/components/ui/PhoneList`, also in the module SDK). The product list and the document list use
+them; a list that still draws a card per record moves to them.
+
+**The header** stays one row: the title, `⋯`, the create button (§11.4). Actions that are not the
+next step, "select" among them, are in the menu.
+
+**The top** (`PhoneListTop`):
+
+- The search field with the filter button joined to its end. The button opens one sheet holding
+  **every** filter and the sorting, with "Clear" and "Show" at the bottom; `activeCount` puts the
+  number of filters that are on onto the button. The order is not a filter and is not counted.
+- `chips` — only the few filters worth one tap, with "All" first. The rest are fields and
+  `Switch`es in the sheet.
+- One count line: `summary`, then `hidden` (what the list leaves out, as words to tap for the
+  explanation), and `sortLabel` at the end. No notice block above the rows.
+
+**The row** (`PhoneListRow`), inside one frame with dividers:
+
+- Left: the name, which is the row's button (§2.3a) and its heading, then one or two quiet lines.
+  A state worth a word (`badges`) stands beside the name, in sentence case.
+  What a record in progress adds, such as how far a receipt got, goes in `footer`: one more line,
+  as wide as the lines and the value together, cut short rather than wrapped.
+- Right: the number that matters (`value`, with `subValue` under it), then **one** action — a button
+  for what is done many times a day, or a `⋯` menu where there are several.
+- Codes, secondary facts and the rest of the actions are on the record's own page. Whatever leaves
+  a row's menu has to be reachable there first.
+- `selection` draws the checkbox, only while the list is selecting.

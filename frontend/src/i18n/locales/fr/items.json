@@ -118,7 +118,9 @@
     "description": "Les produits qui appartiennent à un module n'apparaissent pas dans cette liste tant que « Données des modules dans les listes générales » est désactivé. Activez l'option dans les paramètres pour tout voir dans une seule liste.",
     "openSettings": "Ouvrir les paramètres",
     "inlineCount_one": "{{count}} position d'un module est masquée, car son affichage ici est désactivé.",
-    "inlineCount_other": "{{count}} positions de modules sont masquées, car leur affichage ici est désactivé."
+    "inlineCount_other": "{{count}} positions de modules sont masquées, car leur affichage ici est désactivé.",
+    "countShort_one": "{{count}} masquée",
+    "countShort_other": "{{count}} masquées"
   },
   "actions": {
     "edit": "Modifier",
@@ -568,6 +570,7 @@
     "openedLeft": "Reste {{amount}}",
     "openedNothingLeft": "Il n'en reste rien"
   },
+  "stockAlert": "Alerte de stock",
   "setStockAlert": "Définir une alerte de stock",
   "setStockAlertForItem": "Définir une alerte de stock pour « {{name}} »",
   "itemNotFound": "Produit introuvable",
@@ -718,5 +721,6 @@
     "message": "Le lot {{lot}} de {{product}} est déjà enregistré avec la date de péremption {{known}}. La nouvelle marchandise indique {{stated}}. Le lot portera la date que vous choisissez.",
     "keep": "Garder le {{date}}",
     "change": "Passer au {{date}}"
-  }
+  },
+  "chipAll": "Tous"
 }

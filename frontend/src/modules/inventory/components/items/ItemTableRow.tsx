@@ -12,7 +12,7 @@ import {
   QrCode,
   Barcode,
   Bell,
-  CircleMinus,
+  Minus,
   Edit2,
   Trash2,
   Hash,
@@ -666,7 +666,7 @@ function ItemTableRowBase({
               {consumingId === item.id ? (
                 <span className="text-[10px] font-medium">…</span>
               ) : (
-                <CircleMinus size={16} />
+                <Minus size={16} />
               )}
               <Tooltip label={remove.label} />
             </Button>

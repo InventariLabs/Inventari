@@ -474,10 +474,13 @@ alert** and a **Sublocation**.
   with your columns and the reason beside each: correct them and upload that
   file on its own. The partner, equipment, document-line and opening-stock
   imports offer the same file.
-- Each row has **Remove 1 unit**, **Add 1 unit**, **Edit** and **Delete**; on
-  a phone the card keeps **Remove 1 unit** and puts the rest in its **⋮** menu.
+- Each row has **Remove 1 unit**, **Add 1 unit**, **Edit** and **Delete**.
   Pressing the quantity opens **Set stock alert**, for the minimum below which
   the product counts as running low. Clicking a row opens its quick actions.
+- On a phone a row keeps **−**, which removes stock; the other actions are on
+  the product's page. The button at the end of the search field opens
+  **Filters and sorting**, and **⋯** beside the title lets you select several
+  products.
 - On a phone, swipe a card to the right to remove an amount. Swipe it to the
   left to take all of it off stock: answer **Consumed** or **Thrown away**, and
   after five seconds, unless you press **Undo**, that is booked. A record that
@@ -510,6 +513,8 @@ The actions at the bottom:
   take a different amount, use **Remove 1 unit** on the list row, which opens
   a dialog where you type it.
 - **Move** moves the whole record to another location.
+- **Stock alert**, on a phone, sets the minimum below which the product counts
+  as running low.
 - **Print label** prints the product's name and its code as a barcode
   (chapter 5); it shows once the product has a code or a SKU.
 - **Delete** asks for a reason and archives the record; it can be restored from

@@ -1777,5 +1777,10 @@
     "showEmpty_other": "Mostrar {{count}} campos vazios",
     "hideEmpty": "Ocultar campos vazios",
     "allEmpty": "Ainda não há nada preenchido aqui."
+  },
+  "phoneList": {
+    "filters": "Filtros e ordem",
+    "show": "Mostrar",
+    "order": "Ordem"
   }
 }

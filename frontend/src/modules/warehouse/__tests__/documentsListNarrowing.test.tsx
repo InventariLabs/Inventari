@@ -166,7 +166,7 @@ describe("Documents list — the two empties are told apart", () => {
     await screen.findByText("IN/2026/024");
 
     // The range lives behind the filter toggle, as the register's does.
-    await user.click(screen.getAllByRole("button", { name: /filters/i })[0]!);
+    await user.click(screen.getByRole("button", { name: /^filter/i }));
     const from = screen.getAllByLabelText(/^from$/i)[0]!;
     await user.click(from);
 

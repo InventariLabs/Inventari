@@ -96,7 +96,14 @@ export function RowLabel({ children }: { children: ReactNode }) {
   );
 }
 
-function SearchField({ search }: { search: ListControlBarSearchProps }) {
+export function SearchField({
+  search,
+  className,
+}: {
+  search: ListControlBarSearchProps;
+  /** Classes for the input itself — a button joined to it squares its edge. */
+  className?: string;
+}) {
   const { t } = useTranslation("common");
   return (
     <Input
@@ -105,6 +112,7 @@ function SearchField({ search }: { search: ListControlBarSearchProps }) {
       // field keeps a floor (~14 rem on desktop) and the row stacks below
       // `sm:`, where full width beats any floor.
       wrapperClassName="min-w-0 flex-1 sm:min-w-56 sm:basis-56"
+      className={className}
       data-testid="list-search-input"
       // The bar has no room for a visible label, and the placeholder vanishes
       // on the first keystroke — so name the field for assistive technology

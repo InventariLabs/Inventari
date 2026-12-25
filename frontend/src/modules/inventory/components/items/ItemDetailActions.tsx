@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Edit2 } from "lucide-react";
+import { Bell, Edit2 } from "lucide-react";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
 import { DeleteReasonDialog } from "@/modules/inventory/components/DeleteReasonDialog";
 import { MoveItemModal } from "@/modules/inventory/components/MoveItemModal";
+import ThresholdQuickSetSheet from "@/modules/inventory/components/ThresholdQuickSetSheet";
 import { useItemQuickActions } from "@/modules/inventory/hooks/useItemQuickActions";
 import { PageActions, type PageAction } from "@/module-sdk";
 import type { Item } from "@/types";
@@ -34,6 +35,9 @@ const DUE: Record<string, PageAction["role"]> = {
  * destructive one last, behind a divider (UI_GUIDELINES §2.13a, §11.4). They
  * are the app's ordinary buttons; the coloured bars belong to the sheet.
  *
+ * On a phone the list's row has no menu of its own, so the stock alert is
+ * set from here; from `md` up the list's row offers it.
+ *
  * The component owns the actions and the dialogs they open, which cover the
  * whole page from inside the header: consume and delete render in a portal,
  * the move sheet as a fixed overlay. The page
@@ -49,9 +53,10 @@ export function ItemDetailActions({
   onEdit,
   onDeleted,
 }: ItemDetailActionsProps) {
-  const { t } = useTranslation(["common"]);
+  const { t } = useTranslation(["common", "items"]);
   const canWrite = useCanWrite("items");
   const [moving, setMoving] = useState(false);
+  const [alerting, setAlerting] = useState(false);
   const { actions, deleteDialog, consumeDialog } = useItemQuickActions(item, {
     onDone: () => {},
     onMove: () => setMoving(true),
@@ -78,9 +83,22 @@ export function ItemDetailActions({
     variant: "primary",
     onSelect: onEdit,
   };
-  // Edit stands before the destructive action, which keeps the far end.
+  const stockAlert: PageAction = {
+    id: "stock_alert",
+    label: t("items:stockAlert"),
+    icon: <Bell size={16} />,
+    only: "phone",
+    onSelect: () => setAlerting(true),
+  };
+  // Stock alert and Edit stand before the destructive action, which keeps the
+  // far end.
   const firstDanger = offered.findIndex((action) => action.destructive);
-  offered.splice(firstDanger < 0 ? offered.length : firstDanger, 0, edit);
+  offered.splice(
+    firstDanger < 0 ? offered.length : firstDanger,
+    0,
+    stockAlert,
+    edit,
+  );
 
   return (
     <>
@@ -103,6 +121,13 @@ export function ItemDetailActions({
         onConfirm={deleteDialog.onConfirm}
         onCancel={deleteDialog.onCancel}
       />
+
+      {alerting && (
+        <ThresholdQuickSetSheet
+          item={item}
+          onClose={() => setAlerting(false)}
+        />
+      )}
 
       {moving && (
         <MoveItemModal

@@ -1,14 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { CheckSquare, FileDown, FileUp, Plus, Tag } from "lucide-react";
 
+import { PHONE_QUERY, PageActions, type PageAction } from "@/module-sdk";
 import Button from "@/components/ui/Button";
 import { useCanAddProduct } from "@/hooks/useCanWrite";
-import {
-  PHONE_QUERY,
-  PageActions,
-  type PageAction,
-  useMediaQuery,
-} from "@/module-sdk";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { useExportPreparing } from "@/modules/shared/lib/exportProgress";
 
@@ -25,6 +21,7 @@ interface ItemsHeaderActionsProps {
   refused: boolean;
   onExitSelectionMode: () => void;
   onOpenCategories: () => void;
+  /** Starts choosing rows for the bulk actions; offered on a phone alone. */
   onSelectItems: () => void;
   onImport: () => void;
   onExport: () => void;
@@ -42,9 +39,13 @@ interface ItemsHeaderActionsProps {
  * to the buttons they decide about.
  *
  * Import and Add change the catalogue and need `items:write`. Export reads
- * it, so a read-only account keeps it. Categories and the selection mode are
- * a phone's alone: from `md` up the module nav carries the one, and the table
- * the other.
+ * it, so a read-only account keeps it.
+ *
+ * On a phone the row is Add beside the menu. Categories is in that menu alone:
+ * the module nav hides it on small screens (`showOnMobile: false`), and from
+ * `md` up carries it itself. Selection mode is the phone's only door to the
+ * bulk actions, and those all write, so it goes with Import when the account
+ * may not.
  */
 export function ItemsHeaderActions(props: ItemsHeaderActionsProps) {
   return useMediaQuery(PHONE_QUERY) ? (
@@ -55,7 +56,7 @@ export function ItemsHeaderActions(props: ItemsHeaderActionsProps) {
 }
 
 /**
- * Below `md` the header keeps "Add product"; the rest is in the menu.
+ * Below `md` the header keeps the create button; the rest is in the menu.
  * Categories has no other door on a phone (`showOnMobile: false`), and the
  * selection mode is the only one to the bulk actions, which all write.
  */
@@ -124,7 +125,7 @@ function PhoneItemsActions({
   };
   const add: PageAction = {
     id: "add",
-    label: t("items:addProduct"),
+    label: t("common:actions.add"),
     icon: <Plus size={16} aria-hidden="true" />,
     role: "create",
     onSelect: onAddProduct,
@@ -170,7 +171,10 @@ function WideItemsActions({
   if (selectionMode) {
     // In selection mode the header's only job is to offer the way out.
     return (
-      <div className="flex w-full sm:w-auto items-center justify-end gap-2">
+      <div
+        data-page-actions="row"
+        className="flex w-full sm:w-auto items-center justify-end gap-2"
+      >
         <Button variant="outline" onClick={onExitSelectionMode}>
           {t("common:actions.cancel")}
         </Button>

@@ -255,6 +255,18 @@ export { SettingsSaveBar } from "@/components/ui/SettingsSaveBar";
 // which step is due, the shell gives each its place (UI_GUIDELINES §11.4).
 export { PageActions } from "@/components/ui/PageActions";
 export type { PageAction } from "@/components/ui/PageActions";
+// A record list below `md`: search with its one sheet, then framed rows
+// (UI_GUIDELINES §14.7). A module's list renders them in place of its cards.
+export {
+  PhoneList,
+  PhoneListRow,
+  PhoneListTop,
+} from "@/components/ui/PhoneList";
+export type {
+  PhoneListRowProps,
+  PhoneListTopProps,
+} from "@/components/ui/PhoneList";
+export { Switch } from "@/components/ui/Switch";
 // The buttons a long form or a step ends in, in the same bar on a phone, and
 // the width that counts as one.
 export { ActionBar, PHONE_QUERY } from "@/components/ui/ActionBar";

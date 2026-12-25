@@ -7,7 +7,7 @@ import {
   Edit2,
   Trash2,
   RefreshCw,
-  CircleMinus,
+  Minus,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -285,7 +285,7 @@ export function StorageItemsTable({
                           {isConsumePending && consumePendingId === item.id ? (
                             <RefreshCw size={16} className="animate-spin" />
                           ) : (
-                            <CircleMinus size={16} />
+                            <Minus size={16} />
                           )}
                         </Button>
                         <Button

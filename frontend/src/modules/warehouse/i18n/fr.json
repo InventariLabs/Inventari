@@ -11,7 +11,6 @@
     "allDiscrepancyCodes": "Tous les codes d'écart",
     "type": "Type",
     "status": "Statut",
-    "title": "Filtres",
     "partnerFilter": "Documents de {{name}}",
     "dateFrom": "Du",
     "dateTo": "Au"
@@ -45,6 +44,7 @@
     "ADJUSTMENT": "Ajustement"
   },
   "draftTitle": "{{type}} – brouillon {{suffix}}",
+  "draftShort": "Brouillon {{suffix}}",
   "status": {
     "DRAFT": "Brouillon",
     "PENDING_APPROVAL": "En attente d'approbation",
@@ -201,7 +201,8 @@
     "exportSuccess_one": "1 document exporté",
     "exportSuccess_other": "{{count}} documents exportés",
     "pickSelected_one": "Préparer la sélection ({{count}})",
-    "pickSelected_other": "Préparer la sélection ({{count}})"
+    "pickSelected_other": "Préparer la sélection ({{count}})",
+    "select": "Sélectionner"
   },
   "actions": {
     "confirm": "Confirmer",
@@ -2646,5 +2647,6 @@
     "submit": "Enregistrer la vente",
     "settled": "Vente enregistrée sous {{number}}",
     "failed": "Le règlement n'a pas pu être enregistré"
-  }
+  },
+  "newShort": "Nouveau"
 }

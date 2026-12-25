@@ -240,41 +240,184 @@ describe("ItemsPage — the controls change what the list asks for", () => {
 });
 
 /**
- * The phone's header sheet: it has to close when asked and lead to the
- * categories register, the one place on the page it alone reaches.
+ * Below `md` the list is the shared phone one: rows, one sheet, one menu.
  */
-describe("ItemsPage — the phone's actions sheet", () => {
+describe("ItemsPage — on a phone", () => {
   beforeEach(() => {
-    signInWith(["items:read", "items:write", "items:delete"]);
-    desktop(false);
+    signInWith(["items:read", "items:write", "items:delete", "locations:read"]);
     mockPhoneViewport();
     mockNavigate.mockClear();
   });
 
   afterEach(() => signOut());
 
-  it("leads to the categories and closes again", async () => {
+  const header = () => within(screen.getByTestId("page-header"));
+
+  it("puts Add beside a menu holding the list's other actions", async () => {
+    serveLongList(2);
     const user = userEvent.setup();
     renderWithHeader();
-    await screen.findAllByText(/Test Item/i);
-    const header = screen.getByTestId("page-header");
+    await screen.findAllByText("Beta");
 
-    await user.click(within(header).getByRole("button", { name: /more/i }));
-    const sheet = await screen.findByRole("dialog", { name: /more/i });
-    await user.click(
-      within(sheet).getByRole("button", { name: /categories/i }),
-    );
-    expect(mockNavigate).toHaveBeenCalledWith("/inventory/categories");
+    await user.click(header().getByRole("button", { name: "Add" }));
+    expect(mockNavigate).toHaveBeenCalledWith("/inventory/items/add");
 
-    await user.click(within(header).getByRole("button", { name: /more/i }));
+    await user.click(header().getByRole("button", { name: "More actions" }));
+    const menu = within(await screen.findByRole("dialog"));
     expect(
-      await screen.findByRole("dialog", { name: /more/i }),
-    ).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: /more/i })).toBeNull(),
-    );
+      menu.getAllByRole("button").map((b) => b.textContent?.trim()),
+    ).toEqual(["Import", "Export", "Categories", "Select products"]);
+    await user.click(menu.getByRole("button", { name: "Categories" }));
+    expect(mockNavigate).toHaveBeenCalledWith("/inventory/categories");
   });
+
+  it("gives each row the minus alone, and a checkbox only while selecting", async () => {
+    serveLongList(2);
+    const user = userEvent.setup();
+    renderWithHeader();
+    await screen.findAllByText("Beta");
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      screen.getAllByRole("button", { name: /^Remove 1 of / }),
+    ).toHaveLength(2);
+    expect(
+      screen.queryByRole("button", { name: /^Product actions/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Beta" }));
+    expect(mockNavigate).toHaveBeenCalledWith("/inventory/items/b");
+
+    await user.click(header().getByRole("button", { name: "More actions" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Select products",
+      }),
+    );
+    mockNavigate.mockClear();
+    await user.click(screen.getByRole("button", { name: "Beta" }));
+    expect(screen.getByRole("checkbox", { name: "Select Beta" })).toBeChecked();
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    await user.click(header().getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("narrows and orders from one sheet, and clears it in one press", async () => {
+    const asks = serveLongList();
+    const user = userEvent.setup();
+    renderWithHeader();
+    await screen.findAllByText("Beta");
+
+    await user.click(
+      screen.getByRole("button", { name: "Filters and sorting" }),
+    );
+    const sheet = within(
+      await screen.findByRole("dialog", { name: "Filters and sorting" }),
+    );
+    expect(sheet.getByRole("tab", { name: "Archived" })).toBeInTheDocument();
+    expect(sheet.getByText("Location")).toBeInTheDocument();
+    expect(sheet.getByText("Category")).toBeInTheDocument();
+    expect(
+      sheet.getByRole("switch", { name: "Group by category" }),
+    ).not.toBeChecked();
+    await user.selectOptions(
+      sheet.getByRole("combobox", { name: "Order" }),
+      "name_asc",
+    );
+    await user.click(sheet.getByRole("switch", { name: "Show out of stock" }));
+    await user.click(sheet.getByRole("switch", { name: "Only expiring soon" }));
+    await waitFor(() => {
+      expect(last(asks).get("sort_by")).toBe("name");
+      expect(last(asks).get("expiring_days")).not.toBeNull();
+    });
+    await user.click(sheet.getByRole("button", { name: "Show" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // The button says two filters are on; the order is not one of them.
+    const filters = screen.getByRole("button", {
+      name: /^Filters and sorting/,
+    });
+    expect(filters).toHaveTextContent("2");
+    expect(screen.getByText("Name A→Z")).toBeInTheDocument();
+
+    await user.click(filters);
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => {
+      expect(last(asks).get("sort_by")).toBe("created_at");
+      expect(last(asks).get("expiring_days")).toBeNull();
+    });
+    expect(filters).not.toHaveTextContent("2");
+  });
+
+  it("does not call the list All when its address arrives with a date filter", async () => {
+    const asks = serveLongList();
+    const user = userEvent.setup();
+    renderWithHeader("/inventory/items?filter=expiring");
+    await screen.findAllByText("Beta");
+
+    const all = screen.getByRole("button", { name: "All" });
+    expect(all).toHaveAttribute("aria-pressed", "false");
+    await user.click(all);
+    await waitFor(() => expect(last(asks).get("expiring_days")).toBeNull());
+    expect(all).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("counts the records it leaves out, and says why on a tap", async () => {
+    serveLongList(2);
+    server.use(
+      http.get("*/organizations/my", () =>
+        HttpResponse.json({ id: "o1", name: "Org", settings: {} }),
+      ),
+      http.get("/api/v1/items", ({ request }) => {
+        const all =
+          new URL(request.url).searchParams.get("exclude_module_contexts") ===
+          "false";
+        return HttpResponse.json({
+          items: [row("a", "Alpha"), row("b", "Beta")],
+          total: all ? 5 : 2,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithHeader();
+
+    const count = await screen.findByRole("button", { name: "3 hidden" });
+    const why = /3 positions that belong to modules are hidden/;
+    expect(screen.queryByText(why)).not.toBeInTheDocument();
+    await user.click(count);
+    expect(screen.getByText(why)).toBeInTheDocument();
+  });
+
+  it("keeps the chips that ask for attention, with All to lift them", async () => {
+    const asks = serveLongList();
+    const user = userEvent.setup();
+    renderWithHeader();
+    await screen.findAllByText("Beta");
+    const all = screen.getByRole("button", { name: "All" });
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.queryByRole("button", { name: "Group by category" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Running low" }));
+    await user.click(await screen.findByRole("button", { name: "Expired" }));
+    await waitFor(() => expect(last(asks).get("only_expired")).toBe("true"));
+    expect(last(asks).get("only_low_stock")).toBe("true");
+    expect(all).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(all);
+    await waitFor(() => expect(last(asks).get("only_expired")).toBe("false"));
+    expect(last(asks).get("only_low_stock")).toBeNull();
+  });
+});
+
+describe("ItemsPage — the tablet's card", () => {
+  beforeEach(() => {
+    signInWith(["items:read", "items:write", "items:delete"]);
+    desktop(false);
+  });
+
+  afterEach(() => signOut());
 
   it("asks how much to remove from a card, sends it, and closes on cancel", async () => {
     let body: Record<string, unknown> | null = null;

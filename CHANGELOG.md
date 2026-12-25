@@ -138,6 +138,20 @@ says what the release does rather than what changed since them.
   keep the tree and the map. A shelf without any limit no longer says that a
   part of it is not counted. For a module: a page's header takes `parent`, a
   link naming the screen one level up.
+- On a phone the product list and the document list start higher and show about
+  three times as many records. The header is one row, and every filter and the
+  sorting are in one sheet, opened by the button at the end of the search field,
+  which shows how many filters are on. Records are rows in one frame: a product
+  has its quantity and a remove button, a document its amount, its status and
+  its menu. A product's code and menu are no longer on its row. Search still
+  finds the code, and what the menu did is on the product's page, where setting
+  a stock alert is new. The note about hidden products is now a short count
+  beside the number of records; tap it for the explanation. On the document
+  list, selecting and opening stock are under the three dots. For a module:
+  `PhoneListTop`, `PhoneList`, `PhoneListRow` and `Switch` in `@/module-sdk`
+  draw its lists the same way.
+- The button that takes stock off has a plain minus, on a phone and on a
+  computer. The minus in a circle read as "not allowed" or "delete".
 - On an iPhone the top bar, the bar at the bottom, sheets and full screens
   such as the camera and cooking mode keep clear of the status bar, the notch
   and the home indicator, also when the phone is held sideways.

@@ -349,14 +349,12 @@ test.describe("Scan — one read per presence on the forms", () => {
   /**
    * New document → the line workspace, with its scan panel open. /warehouse
    * opens History, whose "New document manually" sits under the entries and
-   * moves as other workers post; the document list keeps its own "New
-   * document" in the page header.
+   * moves as other workers post; the document list keeps its own create button
+   * in the page header, which a phone labels "New".
    */
   async function openDocumentScan(page: import("@playwright/test").Page) {
     await page.goto("/warehouse/all");
-    await page
-      .getByRole("button", { name: "New document", exact: true })
-      .click();
+    await page.getByRole("button", { name: "New", exact: true }).click();
     await page
       .getByRole("menu", { name: "New document" })
       .getByRole("menuitem", { name: /^Receipt\b/ })

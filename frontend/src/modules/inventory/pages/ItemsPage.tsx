@@ -24,20 +24,17 @@ import { useItemsPageActions } from "@/modules/inventory/hooks/useItemsPageActio
 import { ItemsPageDialogs } from "@/modules/inventory/components/ItemsPageDialogs";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useItemFilters } from "@/modules/inventory/hooks/useItemFilters";
-import { ListControlBar } from "@/components/ui/ListControlBar";
 import { useArchiveTabs } from "@/hooks/useArchiveTabs";
-import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
-import { LocationCombobox } from "@/module-sdk";
 import { Slot } from "@/components/Slot";
 import { useModules } from "@/contexts/ModulesContext";
 import type { Item } from "@/types";
-import { ItemsSortSelect } from "@/modules/inventory/components/items/ItemsSortSelect";
 import ItemsBulkActionBar from "@/modules/inventory/components/items/ItemsBulkActionBar";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import { useTracksExpiry } from "@/modules/shared/hooks/useTracksExpiry";
 import ItemsContent from "./ItemsPage/ItemsContent";
 import ItemsModalsContainer from "./ItemsPage/ItemsModalsContainer";
 import { ItemsHeaderActions } from "./ItemsPage/ItemsHeaderActions";
+import { ItemsListTop } from "./ItemsPage/ItemsListTop";
 import { useCanAddProduct, useCanWrite } from "@/hooks/useCanWrite";
 import { isForbiddenError } from "@/lib/errors";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -370,6 +367,29 @@ export default function ItemsPage() {
   const archiveTabs = useArchiveTabs("active", (tab) => {
     if (tab === "archived") navigate("/inventory/items/archived");
   });
+  const chips = showControls
+    ? withDateChips([
+        attentionChip(filters, t("needsAttention")),
+        {
+          key: "low_stock",
+          label: t("onlyLowStock"),
+          active: filters.lowStockFilter,
+          onToggle: () => filters.setLowStockFilter(!filters.lowStockFilter),
+        },
+        usedUpChip,
+        {
+          key: "group_by_category",
+          label: t("groupByCategory"),
+          active: groupByCategory,
+          onToggle: () => setGroupByCategory((prev) => !prev),
+        },
+        ...moduleFilters.chips,
+      ])
+    : // An empty default view is exactly the state a consumed record
+      // leaves behind: the one chip that asks whether something is
+      // hiding stays, so the way back does not depend on other rows
+      // existing.
+      [usedUpChip];
 
   const handleToggleSelect = useCallback((id: string) => {
     setSelectedItemIds((prev) =>
@@ -465,7 +485,7 @@ export default function ItemsPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-3">
       <ReadOnlyNotice module="items" />
       <Slot name="items_page_header_extra" />
 
@@ -489,97 +509,21 @@ export default function ItemsPage() {
         onConsumeCancel={() => setConsumeDialogItem(null)}
       />
 
-      {refused ? null : (
-        <ListControlBar
-          primaryTabs={archiveTabs}
-          search={{
-            value: filters.searchInput,
-            onChange: filters.setSearchInput,
-            placeholder: t("searchPlaceholder"),
-          }}
-          filterButton={{
-            activeCount:
-              (filters.storageFilter ? 1 : 0) +
-              (filters.categoryFilter ? 1 : 0) +
-              (filters.usedUpFilter ? 1 : 0),
-            onClick: () => filters.setShowFilters(!filters.showFilters),
-            held: !showControls,
-          }}
-          secondaryFilters={
-            showControls
-              ? withDateChips([
-                  attentionChip(filters, t("needsAttention")),
-                  {
-                    key: "low_stock",
-                    label: t("onlyLowStock"),
-                    active: filters.lowStockFilter,
-                    onToggle: () =>
-                      filters.setLowStockFilter(!filters.lowStockFilter),
-                  },
-                  usedUpChip,
-                  {
-                    key: "group_by_category",
-                    label: t("groupByCategory"),
-                    active: groupByCategory,
-                    onToggle: () => setGroupByCategory((prev) => !prev),
-                  },
-                  ...moduleFilters.chips,
-                ])
-              : // An empty default view is exactly the state a consumed record
-                // leaves behind: the one chip that asks whether something is
-                // hiding stays, so the way back does not depend on other rows
-                // existing.
-                [usedUpChip]
-          }
-          resultCount={isError || !showControls ? undefined : exactTotal}
-          // One row per record of stock, not per product: the count says so,
-          // and names the products too, the unit a shortage is counted in and
-          // a category card says: "6 positions · 3 different products".
-          resultCountLabel={recordsLabel(t, exactTotal ?? 0, aggregates)}
-          primaryAction={
-            <ItemsSortSelect
-              held={!showControls}
-              value={`${filters.sortBy}_${filters.sortOrder}`}
-              onChange={(value) => {
-                const parts = value.split("_");
-                const order = parts.pop() as "asc" | "desc";
-                const by = parts.join("_") as typeof filters.sortBy;
-                filters.setSort(by, order);
-              }}
-            />
-          }
-        />
-      )}
-
-      {filters.showFilters && (
-        <div
-          id="items-domain-filters"
-          className="field-row grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 p-3 sm:p-4 bg-surface-card rounded-xl border border-border animate-in slide-in-from-top-2 duration-200"
-        >
-          <LocationCombobox
-            label={t("table.location")}
-            title={t("table.location")}
-            creatable={false}
-            value={filters.storageFilter}
-            onChange={filters.setStorageFilter}
-            placeholder={t("allPlaces")}
-            searchPlaceholder={t("common:actions.search")}
-            emptyMessage={t("common:noResults")}
-            clearable
-            clearLabel={t("allPlaces")}
-          />
-          <SearchableCombobox
-            label={t("table.category")}
-            title={t("table.category")}
-            options={categoryOptions}
-            value={filters.categoryFilter}
-            onChange={filters.setCategoryFilter}
-            placeholder={t("allCategories")}
-            searchPlaceholder={t("common:actions.search")}
-            emptyMessage={t("common:noResults")}
-          />
-        </div>
-      )}
+      <ItemsListTop
+        refused={refused}
+        filters={filters}
+        chips={chips}
+        moduleChips={moduleFilters.chips}
+        showControls={showControls}
+        archiveTabs={archiveTabs}
+        categoryOptions={categoryOptions}
+        groupByCategory={groupByCategory}
+        onGroupByCategory={setGroupByCategory}
+        count={isError || !showControls ? undefined : exactTotal}
+        countLabel={recordsLabel(t, exactTotal ?? 0, aggregates)}
+        // An empty list says what is hidden itself.
+        hiddenCount={total > 0 ? (hiddenCount ?? 0) : 0}
+      />
 
       <ItemsContent
         canWrite={canWrite}

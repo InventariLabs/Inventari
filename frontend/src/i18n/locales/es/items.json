@@ -118,7 +118,9 @@
     "description": "Los productos que pertenecen a un módulo no aparecen en esta lista mientras \"Datos de módulos en las listas generales\" esté desactivado. Actívalo en Ajustes para ver todo en una sola lista.",
     "openSettings": "Abrir ajustes",
     "inlineCount_one": "{{count}} posición de un módulo está oculta porque mostrarla aquí está desactivado.",
-    "inlineCount_other": "{{count}} posiciones de módulos están ocultas porque mostrarlas aquí está desactivado."
+    "inlineCount_other": "{{count}} posiciones de módulos están ocultas porque mostrarlas aquí está desactivado.",
+    "countShort_one": "{{count}} oculta",
+    "countShort_other": "{{count}} ocultas"
   },
   "actions": {
     "edit": "Editar",
@@ -568,6 +570,7 @@
     "openedLeft": "Quedan {{amount}}",
     "openedNothingLeft": "No queda nada"
   },
+  "stockAlert": "Alerta de stock",
   "setStockAlert": "Establecer alerta de stock",
   "setStockAlertForItem": "Establecer alerta de stock para «{{name}}»",
   "itemNotFound": "Producto no encontrado",
@@ -718,5 +721,6 @@
     "message": "El lote {{lot}} de {{product}} ya consta con la fecha de caducidad {{known}}. La mercancía nueva indica {{stated}}. El lote llevará la fecha que elijas.",
     "keep": "Mantener {{date}}",
     "change": "Cambiar a {{date}}"
-  }
+  },
+  "chipAll": "Todos"
 }

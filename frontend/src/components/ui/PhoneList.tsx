@@ -1,0 +1,316 @@
+import * as React from "react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { SlidersHorizontal } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import {
+  FilterChip,
+  SearchField,
+  type ListControlBarSearchProps,
+  type ListControlBarSecondaryFilter,
+} from "@/components/ui/ListControlBar";
+import { ScrollRow } from "@/components/ui/ScrollRow";
+import {
+  Sheet,
+  SheetActions,
+  SheetBody,
+  SheetFooter,
+  SheetHeader,
+} from "@/components/ui/Sheet";
+
+/*
+ * A record list on a phone: the top that searches and filters it, and the
+ * framed rows under that (UI_GUIDELINES §14.7). A page renders these below
+ * `md:` in place of its `ListControlBar` and cards.
+ */
+
+export interface PhoneListTopProps {
+  search: ListControlBarSearchProps;
+  /** The one sheet holding every filter and the sorting. */
+  sheet: {
+    /** How many filters are on; the button shows it. */
+    activeCount: number;
+    /** Back to the list as it opens. */
+    onClear: () => void;
+    children: React.ReactNode;
+  };
+  /** The few filters kept one tap away. */
+  chips?: ListControlBarSecondaryFilter[];
+  /** How many records there are, in words. */
+  summary?: React.ReactNode;
+  /** Records the list leaves out: the words to tap, and what the tap shows. */
+  hidden?: { label: string; notice: React.ReactNode };
+  /** The order in force, named at the end of the count line. */
+  sortLabel?: string;
+}
+
+export function PhoneListTop({
+  search,
+  sheet,
+  chips,
+  summary,
+  hidden,
+  sortLabel,
+}: PhoneListTopProps) {
+  return (
+    <div className="space-y-2">
+      <div className="flex">
+        <SearchField search={search} className="rounded-r-none" />
+        <FilterSheetButton {...sheet} />
+      </div>
+      {chips && chips.length > 0 && (
+        <ScrollRow className="flex items-center gap-2">
+          {chips.map((chip) => (
+            <FilterChip key={chip.key} filter={chip} />
+          ))}
+        </ScrollRow>
+      )}
+      <CountLine summary={summary} hidden={hidden} sortLabel={sortLabel} />
+    </div>
+  );
+}
+
+/** The button joined to the search field's end, and the sheet it opens. */
+function FilterSheetButton({
+  activeCount,
+  onClear,
+  children,
+}: PhoneListTopProps["sheet"]) {
+  const { t } = useTranslation("common");
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const title = t("phoneList.filters");
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-testid="list-filters"
+        className={cn(
+          "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-r-lg border border-l-0 transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
+          activeCount > 0
+            ? "border-primary-500 bg-primary-50 text-on"
+            : "border-border bg-surface-card text-on-secondary",
+        )}
+      >
+        <SlidersHorizontal size={16} aria-hidden="true" />
+        <span className="sr-only">{title}</span>
+        {activeCount > 0 && (
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium text-white dark:bg-primary-800">
+            {activeCount}
+          </span>
+        )}
+      </button>
+      <Sheet open={open} onClose={close} aria-label={title}>
+        <SheetHeader title={title} onClose={close} />
+        <SheetBody className="space-y-4 p-5">{children}</SheetBody>
+        <SheetFooter>
+          <SheetActions>
+            <Button type="button" variant="outline" onClick={onClear}>
+              {t("actions.clear")}
+            </Button>
+            <Button type="button" onClick={close}>
+              {t("phoneList.show")}
+            </Button>
+          </SheetActions>
+        </SheetFooter>
+      </Sheet>
+    </>
+  );
+}
+
+function CountLine({
+  summary,
+  hidden,
+  sortLabel,
+}: Pick<PhoneListTopProps, "summary" | "hidden" | "sortLabel">) {
+  const [shown, setShown] = useState(false);
+  if (!summary && !hidden && !sortLabel) return null;
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3 text-xs text-on-secondary">
+        <span className="min-w-0">
+          {summary}
+          {summary && hidden ? ", " : null}
+          {hidden && (
+            // A 44px target that takes no more height than the line it is in.
+            <button
+              type="button"
+              aria-expanded={shown}
+              onClick={() => setShown((v) => !v)}
+              className="-my-2 inline-flex min-h-11 min-w-11 items-center rounded underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
+              {hidden.label}
+            </button>
+          )}
+        </span>
+        {sortLabel && <span className="shrink-0">{sortLabel}</span>}
+      </div>
+      {shown && hidden?.notice}
+    </>
+  );
+}
+
+/** The frame the rows of a phone list share. */
+export function PhoneList({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLUListElement>) {
+  return (
+    <ul
+      className={cn(
+        "overflow-hidden rounded-2xl border border-border bg-surface-card",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export interface PhoneListRowProps extends Omit<
+  React.LiHTMLAttributes<HTMLLIElement>,
+  "title" | "value"
+> {
+  /** The record's name: the row's button, stretched over the whole row. */
+  title: React.ReactNode;
+  /** A tap on the row. */
+  onOpen: () => void;
+  /**
+   * What stands beside the name. The name's line then runs the row's width, so
+   * that a long status word stays beside it, and the value stands beside the
+   * quiet lines alone.
+   */
+  badges?: React.ReactNode;
+  /** The one or two quiet lines under the name. */
+  children?: React.ReactNode;
+  /** What a record in progress adds: one line under the quiet ones and the
+   *  value, as wide as both. */
+  footer?: React.ReactNode;
+  /** The number that matters, and a quiet word under it. */
+  value?: React.ReactNode;
+  subValue?: React.ReactNode;
+  /** The one control at the end of the row. */
+  action?: React.ReactNode;
+  /** A picture before the name. */
+  leading?: React.ReactNode;
+  /** A checkbox before the row, while the list is selecting. */
+  selection?: { checked: boolean; onChange: () => void; label: string };
+  /** What a swipe uncovers, and how far the row has moved over it. */
+  underlay?: React.ReactNode;
+  contentStyle?: React.CSSProperties;
+}
+
+export function PhoneListRow({
+  title,
+  onOpen,
+  badges,
+  children,
+  footer,
+  value,
+  subValue,
+  action,
+  leading,
+  selection,
+  underlay,
+  contentStyle,
+  className,
+  ...props
+}: PhoneListRowProps) {
+  return (
+    <li
+      className={cn(
+        // The divider starts where the text does and runs to the frame.
+        "relative before:absolute before:left-3 before:right-0 before:top-0 before:z-10 before:h-px before:bg-border first:before:hidden",
+        className,
+      )}
+      {...props}
+    >
+      {underlay}
+      <div
+        className={cn(
+          "relative flex items-start gap-2 px-3 py-1.5",
+          // In a row a status is a word beside the name, not a capital label.
+          "[&_[data-slot=badge]]:text-xs [&_[data-slot=badge]]:normal-case [&_[data-slot=badge]]:tracking-normal",
+          selection?.checked ? "bg-primary-50" : "bg-surface-card",
+        )}
+        style={contentStyle}
+      >
+        {selection && (
+          <span className="relative z-10 -my-1.5 -ml-3 flex self-center">
+            <Checkbox
+              touchTarget
+              checked={selection.checked}
+              onChange={selection.onChange}
+              aria-label={selection.label}
+            />
+          </span>
+        )}
+        {leading}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {/* The name is the row's button (§2.3a): its overlay covers the
+                row, and the checkbox and the action stand above it. */}
+            <h3 className="flex min-w-0 text-base font-semibold leading-snug text-on">
+              <button
+                type="button"
+                onClick={onOpen}
+                className="min-h-6 max-w-full rounded text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500"
+              >
+                <span className="line-clamp-2 break-words">{title}</span>
+              </button>
+            </h3>
+            {badges}
+          </div>
+          {badges ? (
+            // An amount that leaves the quiet lines too little room goes under
+            // them, rather than breaking inside its currency.
+            <div className="flex flex-wrap items-start justify-end gap-x-2">
+              <div className="min-w-20 flex-1">{children}</div>
+              <RowAmount
+                value={value}
+                subValue={subValue}
+                className="max-w-full"
+              />
+            </div>
+          ) : (
+            children
+          )}
+          {footer}
+        </div>
+        {!badges && (
+          <RowAmount
+            value={value}
+            subValue={subValue}
+            className="max-w-[45%]"
+          />
+        )}
+        {action && (
+          <div className="relative z-10 shrink-0 self-center">{action}</div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function RowAmount({
+  value,
+  subValue,
+  className,
+}: Pick<PhoneListRowProps, "value" | "subValue" | "className">) {
+  if (!value && !subValue) return null;
+  return (
+    <div className={cn("shrink-0 self-center text-right", className)}>
+      {value && (
+        <div className="break-words text-base font-medium tabular-nums text-on">
+          {value}
+        </div>
+      )}
+      {subValue && <div className="text-xs text-on-muted">{subValue}</div>}
+    </div>
+  );
+}

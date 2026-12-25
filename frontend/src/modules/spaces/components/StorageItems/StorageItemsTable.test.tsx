@@ -51,7 +51,7 @@ describe("taking a unit off at a location", () => {
   ])("wears the product list's minus icon in the %s", (_view, View) => {
     render(<View {...props} />);
     const button = screen.getByRole("button", { name: "Remove" });
-    expect(button.querySelector("svg")).toHaveClass("lucide-circle-minus");
+    expect(button.querySelector("svg")).toHaveClass("lucide-minus");
   });
 });
 

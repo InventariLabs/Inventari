@@ -1,8 +1,10 @@
 import {
   documentTitle,
   isNumberedDocument,
+  isTemporaryNumber,
 } from "@/modules/warehouse/lib/documentTitle";
 import { memo } from "react";
+import { cn } from "@/lib/utils";
 import {
   ArrowLeftRight,
   ArrowDownToLine,
@@ -27,6 +29,8 @@ import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { PhoneListRow } from "@/module-sdk";
+import { splitLocationPath } from "@/utils/helpers";
 import { useCanManage } from "@/hooks/useCanWrite";
 import type { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { formatMoney, formatQuantityValue } from "@/utils/formatters";
@@ -156,17 +160,23 @@ function buildExecutionProgress(
  * it adds up ("80/76 pcs. (2 products)"), and beside them a single product's
  * pair names it. Each product's own quantity stays on the document's line
  * list.
+ *
+ * `inline` sets everything on one line from the start of the row, cut short
+ * where it does not fit, for the phone's list, where every line a row takes is
+ * one record fewer on screen.
  */
 function ExecutionProgress({
   groups,
   lineCount,
   doneLineCount,
   handledLineCount,
+  inline = false,
 }: {
   groups: ExecutionUnitProgress[];
   lineCount: number;
   doneLineCount: number;
   handledLineCount: number;
+  inline?: boolean;
 }) {
   const { t } = useTranslation("warehouse");
   const withUnit = (figure: string, group: ExecutionUnitProgress) => {
@@ -196,11 +206,23 @@ function ExecutionProgress({
       })
       .join(" · ");
     return (
-      <div className="mt-1 text-[10px] text-on-muted tabular-nums">
-        <div title={label}>{label}</div>
+      <div
+        className={cn(
+          "text-[10px] text-on-muted tabular-nums",
+          inline ? "flex min-w-0 gap-x-2" : "mt-1",
+        )}
+      >
+        <div
+          className={cn(inline && "max-w-full shrink-0 truncate")}
+          title={label}
+        >
+          {label}
+        </div>
         {progress && (
           <div
-            className="max-w-[8rem] sm:max-w-none"
+            className={cn(
+              inline ? "min-w-0 truncate" : "max-w-[8rem] sm:max-w-none",
+            )}
             title={t("detail.executionSummaryPerUnit", { progress })}
           >
             {progress}
@@ -214,7 +236,10 @@ function ExecutionProgress({
     const progress = groups.map(pairOf).join(" · ");
     return (
       <div
-        className="mt-1 max-w-[8rem] text-[10px] text-on-muted tabular-nums sm:max-w-none"
+        className={cn(
+          "text-[10px] text-on-muted tabular-nums",
+          inline ? "min-w-0 truncate" : "mt-1 max-w-[8rem] sm:max-w-none",
+        )}
         title={t("detail.executionSummaryPerUnit", { progress })}
       >
         {progress}
@@ -229,7 +254,10 @@ function ExecutionProgress({
     expected: withUnit(formatQuantityValue(single.planned), single),
   });
   return (
-    <div className="mt-1 flex items-center justify-end gap-1.5" title={label}>
+    <div
+      className={cn("flex items-center gap-1.5", !inline && "mt-1 justify-end")}
+      title={label}
+    >
       <div
         role="meter"
         aria-valuemin={0}
@@ -390,7 +418,9 @@ function ReferenceText({ reference }: { reference: string }) {
   const { t } = useTranslation();
   const read = useDocumentReference()(reference);
   return (
-    <span className="truncate">
+    // A block of its own inside a line of text too: an inline box has no width
+    // to be cut at, and a long reference ran out of the row.
+    <span className="inline-block max-w-full truncate align-bottom">
       {read.labelKey ? t(read.labelKey) : read.text}
     </span>
   );
@@ -426,11 +456,9 @@ function draftManageActions(
   return doc.type === "CORRECTION" ? [remove] : [cancel, remove];
 }
 
-const DocumentListItem = memo(function DocumentListItem({
+/** What the card and the phone row both say about a document, and offer on it. */
+function useDocumentRow({
   doc,
-  placeName,
-  columns,
-  formattedDate,
   onOpenDetails,
   onEdit,
   onRequestAction,
@@ -438,9 +466,6 @@ const DocumentListItem = memo(function DocumentListItem({
   isDuplicatePending = false,
   onResumePicking,
   canWrite = true,
-  isSelected = false,
-  selectionActive,
-  onToggleSelect,
 }: DocumentListItemProps) {
   const { t, i18n } = useTranslation("warehouse");
   const lang = i18n.language?.substring(0, 2) ?? "en";
@@ -508,6 +533,33 @@ const DocumentListItem = memo(function DocumentListItem({
       onClick: () => onOpenDetails(doc.id),
     });
   }
+
+  return {
+    lang,
+    partnerName,
+    hasValue,
+    linesCount,
+    execution,
+    actions,
+  };
+}
+
+const DocumentListItem = memo(function DocumentListItem(
+  props: DocumentListItemProps,
+) {
+  const {
+    doc,
+    placeName,
+    columns,
+    formattedDate,
+    onOpenDetails,
+    isSelected = false,
+    selectionActive,
+    onToggleSelect,
+  } = props;
+  const { t } = useTranslation("warehouse");
+  const { lang, partnerName, hasValue, linesCount, execution, actions } =
+    useDocumentRow(props);
 
   // The whole card answers a tap through the number button, stretched over
   // it (UI_GUIDELINES §2.3a): it opens the document, or toggles it when a
@@ -653,4 +705,160 @@ function RowActionsMenu({
   );
 }
 
-export { DocumentListItem };
+/**
+ * The phone row's first quiet line. The reference is what a person reads off a
+ * delivery note, so the partner's name is cut before it is. Under 360 px there
+ * is no room for both, so each takes its own line and wraps.
+ */
+function PartyLine({
+  party,
+  reference,
+}: {
+  party: string;
+  reference?: string | null;
+}) {
+  if (!party && !reference) return null;
+  return (
+    <p className="flex min-w-0 items-baseline gap-x-1 text-sm text-on-secondary max-[359px]:flex-col">
+      {party && (
+        <span className="min-w-0 max-w-full truncate max-[359px]:whitespace-normal max-[359px]:break-words">
+          {party}
+        </span>
+      )}
+      {party && reference && (
+        <span aria-hidden="true" className="max-[359px]:hidden">
+          ·
+        </span>
+      )}
+      {reference && (
+        <span
+          className={cn(
+            "min-w-0 max-w-full text-xs text-on-muted",
+            party && "min-[360px]:max-w-[65%] min-[360px]:shrink-0",
+          )}
+        >
+          <ReferenceText reference={reference} />
+        </span>
+      )}
+    </p>
+  );
+}
+
+interface DocumentPhoneRowProps extends DocumentListItemProps {
+  /** The type's name, which a document with no number yet is read by. */
+  typeName: string;
+}
+
+/**
+ * The same document below `md`, as a row of the phone's list: the number and
+ * its status, the partner, the day and the place, then the amount over the
+ * line count. The rows are offered by the same rules as the card's.
+ */
+function DocumentPhoneRow(props: DocumentPhoneRowProps) {
+  const {
+    doc,
+    placeName,
+    columns,
+    formattedDate,
+    onOpenDetails,
+    isSelected = false,
+    selectionActive,
+    onToggleSelect,
+    typeName,
+  } = props;
+  const { t } = useTranslation("warehouse");
+  const { lang, partnerName, hasValue, linesCount, execution, actions } =
+    useDocumentRow(props);
+  const title = documentTitle(t, doc);
+  // A row names a draft by its tail alone and gives its type the line a
+  // partner takes, so that the name stays on one line.
+  const rowTitle = isTemporaryNumber(doc.number)
+    ? t("draftShort", { suffix: doc.number.slice(-4) })
+    : title;
+  const party = [isNumberedDocument(doc) ? null : typeName, partnerName]
+    .filter(Boolean)
+    .join(" · ");
+  const hasFooter = Boolean(execution || doc.notes || columns?.length);
+  // The end of each path: the whole of it takes the row's second half, and the
+  // document's page says it in full.
+  const leaf = (path: string | null) => path && splitLocationPath(path).leaf;
+  const source = leaf(
+    placeName(doc.source_location_id, doc.source_location_name),
+  );
+  const target = leaf(
+    placeName(doc.target_location_id, doc.target_location_name),
+  );
+
+  return (
+    <PhoneListRow
+      data-testid="document-row"
+      title={rowTitle}
+      onOpen={() =>
+        selectionActive ? onToggleSelect?.(doc.id) : onOpenDetails(doc.id)
+      }
+      selection={
+        selectionActive && onToggleSelect
+          ? {
+              checked: isSelected,
+              onChange: () => onToggleSelect(doc.id),
+              label: t("bulk.selectAriaLabel", { number: title }),
+            }
+          : undefined
+      }
+      badges={
+        <>
+          <DocumentStatusBadge status={doc.status} />
+          <OpenSessionBadge doc={doc} />
+          {doc.is_opening && (
+            <Badge variant="outline">{t("openingStock.badge")}</Badge>
+          )}
+        </>
+      }
+      value={
+        hasValue ? formatMoney(doc.total_gross, doc.currency, lang) : undefined
+      }
+      subValue={t("fields.linesCount", { count: linesCount })}
+      action={
+        actions.length > 0 ? (
+          <RowActionsMenu actions={actions} number={title} />
+        ) : undefined
+      }
+      footer={
+        // One line for whatever a row has beyond its two, cut short rather
+        // than wrapped.
+        hasFooter && (
+          <div className="flex min-w-0 items-center gap-x-3 overflow-hidden whitespace-nowrap text-xs leading-[0.875rem] text-on-muted empty:hidden">
+            {execution && (
+              <ExecutionProgress
+                inline
+                groups={execution}
+                lineCount={linesCount}
+                doneLineCount={doc.done_line_count}
+                handledLineCount={doc.handled_line_count}
+              />
+            )}
+            <ModuleValues doc={doc} columns={columns} />
+            {doc.notes && <span className="min-w-0 truncate">{doc.notes}</span>}
+          </div>
+        )
+      }
+    >
+      <PartyLine party={party} reference={doc.external_reference} />
+      <p className="break-words text-xs text-on-muted">
+        <span title={t("fields.documentDate")}>{formattedDate}</span>
+        {(source || target) && (
+          <>
+            {" · "}
+            {source}
+            {source && target && (
+              <ArrowRight size={11} className="mx-0.5 inline" />
+            )}
+            {target}
+          </>
+        )}
+      </p>
+    </PhoneListRow>
+  );
+}
+
+export { DocumentListItem, DocumentPhoneRow };

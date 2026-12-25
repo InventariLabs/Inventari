@@ -8,8 +8,11 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * Unit tests cannot pin this: JSDOM has no layout, so a class-name assertion
  * passes on a bar whose last action starts beyond the screen edge. At 390 px
  * every action of the selection bar, and the archive's way back, must lie
- * inside the viewport without a sideways swipe; the quick actions on a
- * product card keep their 44 px boxes with nothing laid over their centres.
+ * inside the viewport without a sideways swipe; the minus on a product row
+ * keeps its 44 px box with nothing laid over its centre; and any six records
+ * of the product and the document list are whole on the screen together,
+ * three receipts in progress among them and the note on another currency
+ * above the documents.
  */
 const WIDTH = 390;
 
@@ -142,7 +145,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
-  test("the product cards' quick actions keep 44 px boxes that nothing overlaps", async ({
+  test("the product rows' minus keeps a 44 px box that nothing overlaps", async ({
     page,
   }) => {
     const names = [1, 2, 3].map((n) => `${runTag} card ${n}`);
@@ -167,16 +170,13 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       const consume = page.getByRole("button", { name: "Remove 1" });
       await expect(consume).toHaveCount(names.length, { timeout: 15000 });
 
-      // Both quick actions of every adjacent card: the boxes, their pairwise
-      // overlap, and what the browser finds at each centre. Each button is
-      // scrolled into view first -- the last card sits under the phone's
-      // bottom bar -- and its box is kept in page coordinates.
-      const buttons = page
-        .getByRole("button", {
-          name: /^(Remove 1\b.*|Product actions(: .+)?)$/,
-        })
-        .filter({ visible: true });
-      await expect(buttons).toHaveCount(names.length * 2);
+      // The minus of every adjacent row: the boxes, their pairwise overlap,
+      // and what the browser finds at each centre, where the row's own tap
+      // target lies underneath. Each button is scrolled into view first -- the
+      // last row sits under the phone's bottom bar -- and its box is kept in
+      // page coordinates.
+      const buttons = consume.filter({ visible: true });
+      await expect(buttons).toHaveCount(names.length);
       const targets: {
         label: string | null;
         x: number;
@@ -207,7 +207,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
           }),
         );
       }
-      expect(targets).toHaveLength(names.length * 2);
+      expect(targets).toHaveLength(names.length);
       for (const target of targets) {
         expect(target.w, `${target.label} width`).toBeGreaterThanOrEqual(44);
         expect(target.h, `${target.label} height`).toBeGreaterThanOrEqual(44);
@@ -227,6 +227,183 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       }
     } finally {
       for (const id of ids) await api.deleteItem(token, id).catch(() => {});
+    }
+  });
+
+  test("six products and six documents with ordinary names are whole on the screen", async ({
+    page,
+  }) => {
+    const itemIds: string[] = [];
+    const documentIds: string[] = [];
+    const confirmedIds: string[] = [];
+    // Ordinary words, told apart by a short tag the search can find.
+    const tag = Math.random().toString(36).slice(2, 7);
+    const place = await api.createStorage(token, { name: `Shelf ${tag}` });
+    const partner = await api.createPartner(token, {
+      name: `Shop ${tag}`,
+      type: "SUPPLIER",
+    });
+    try {
+      const templateIds: string[] = [];
+      for (let n = 1; n <= 7; n++) {
+        const item = await api.createItem(token, {
+          name: `Flour ${tag} ${n}`,
+          quantity: 5,
+          location_id: place.id,
+        });
+        itemIds.push(item.id);
+        templateIds.push((item as { template_id: string }).template_id);
+      }
+      for (let n = 1; n <= 7; n++) {
+        // Three are confirmed and show how far the receiving got, over two
+        // products each; four quote a delivery note, one of those three among
+        // them.
+        const confirmed = n === 2 || n === 4 || n === 6;
+        const document = await api.createDocument(token, {
+          type: "IN",
+          partner_id: partner.id,
+          target_location_id: place.id,
+          // Confirming a receipt asks for a product from the list.
+          lines: (confirmed ? [n - 1, n % 7] : [n - 1]).map((i) => ({
+            name: `Flour ${tag} ${i + 1}`,
+            expected_quantity: 12,
+            product_template_id: templateIds[i],
+          })),
+          external_reference: [1, 3, 4, 5].includes(n)
+            ? `Delivery note ${7310 + n}`
+            : undefined,
+          // A note on one of those in progress takes no line of its own.
+          notes:
+            n === 2
+              ? "The driver comes after two, unload at the back"
+              : undefined,
+        });
+        documentIds.push(document.id);
+        if (confirmed) {
+          await api.confirmDocument(token, document.id);
+          confirmedIds.push(document.id);
+        }
+      }
+      // The seeded documents alone, each worth an amount: whether the account
+      // tracks value is not what is measured.
+      await page.route("**/api/v1/warehouse/profile*", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), value_tracking_enabled: true },
+        });
+      });
+      // Not the organization's, so the note saying so stands above the
+      // documents.
+      let currency = "EUR";
+      await page.route("**/api/v1/warehouse/documents?*", async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        await route.fulfill({
+          response,
+          json: {
+            ...body,
+            items: body.items.map((row: object) => ({
+              ...row,
+              total_gross: "1280.00",
+              currency,
+            })),
+          },
+        });
+      });
+
+      // The interface language is the account's own; answering for it here
+      // leaves the account as it is.
+      let language = "en";
+      await page.context().route("**/api/v1/auth/me", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), preferred_language: language },
+        });
+      });
+
+      await page.setViewportSize({ width: WIDTH, height: 800 });
+      // French wraps the note on another currency to a third line, which is
+      // the most the document list carries over its rows.
+      for (const [path, testId, code, note] of [
+        ["/inventory/items", "item-row", "en", ""],
+        ["/warehouse/all", "document-row", "en", "Amounts in EUR"],
+        ["/warehouse/all", "document-row", "fr", "Les montants en EUR"],
+      ]) {
+        language = code;
+        await page.goto(path);
+        await page
+          .getByPlaceholder(/search|number|numéro/i)
+          .first()
+          .fill(tag);
+        // Every row on the page: before the search lands, the seven stand
+        // among whatever else the account holds.
+        const rows = page.getByTestId(testId);
+        await expect(rows).toHaveCount(7, { timeout: 15000 });
+        await expect(rows.filter({ hasText: tag })).toHaveCount(7);
+        if (note) await expect(page.getByText(note)).toBeVisible();
+        const fold = (await page
+          .getByRole("navigation")
+          .filter({ visible: true })
+          .last()
+          .boundingBox())!.y;
+        const boxes = await Promise.all(
+          (await rows.all()).map(async (row) => (await row.boundingBox())!),
+        );
+        // The six tallest, so that no order of the rows decides the outcome.
+        const tallest = boxes
+          .map((box) => box.height)
+          .sort((a, b) => b - a)
+          .slice(0, 6);
+        expect(
+          boxes[0].y + tallest.reduce((sum, height) => sum + height, 0),
+          `${path} (${code}): six rows of ${tallest.join(", ")} px`,
+        ).toBeLessThanOrEqual(fold);
+      }
+
+      // The narrowest a row gets: 320 px, less the checkbox.
+      currency = "PLN";
+      language = "en";
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.reload();
+      // The reload drops the search: without it the first row is the account's
+      // newest document, and a transfer shows no amount.
+      await page
+        .getByPlaceholder(/number/i)
+        .first()
+        .fill(tag);
+      await expect(
+        page.getByTestId("document-row").filter({ hasText: tag }),
+      ).toHaveCount(7, { timeout: 15000 });
+      await expect(page.getByTestId("document-row")).toHaveCount(7);
+      await page
+        .getByRole("button", { name: "More actions", exact: true })
+        .click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Select" })
+        .click();
+      const amount = page
+        .getByTestId("document-row")
+        .first()
+        .getByText(/1,280\.00/);
+      await expect(amount).toBeVisible();
+      const lines = await amount.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set([...range.getClientRects()].map((r) => r.top)).size;
+      });
+      expect(lines, "the amount stays on one line").toBe(1);
+    } finally {
+      // A confirmed document is cancelled before it can go.
+      for (const id of confirmedIds)
+        await api.cancelDocument(token, id).catch(() => {});
+      for (const id of documentIds)
+        await api.deleteDocument(token, id).catch(() => {});
+      for (const id of itemIds) await api.deleteItem(token, id).catch(() => {});
+      await api.deletePartner(token, partner.id).catch(() => {});
+      await api.deleteStorage(token, place.id).catch(() => {});
     }
   });
 });

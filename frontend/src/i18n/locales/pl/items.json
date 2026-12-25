@@ -125,7 +125,11 @@
     "inlineCount_one": "{{count}} pozycja należąca do modułu jest ukryta, bo jej pokazywanie jest tu wyłączone.",
     "inlineCount_few": "{{count}} pozycje należące do modułów są ukryte, bo ich pokazywanie jest tu wyłączone.",
     "inlineCount_many": "{{count}} pozycji należących do modułów jest ukrytych, bo ich pokazywanie jest tu wyłączone.",
-    "inlineCount_other": "{{count}} pozycji należącej do modułów jest ukryte, bo ich pokazywanie jest tu wyłączone."
+    "inlineCount_other": "{{count}} pozycji należącej do modułów jest ukryte, bo ich pokazywanie jest tu wyłączone.",
+    "countShort_one": "{{count}} ukryta",
+    "countShort_few": "{{count}} ukryte",
+    "countShort_many": "{{count}} ukrytych",
+    "countShort_other": "{{count}} ukrytej"
   },
   "actions": {
     "edit": "Edytuj",
@@ -615,6 +619,7 @@
     "openedLeft": "Zostało {{amount}}",
     "openedNothingLeft": "Nic nie zostało"
   },
+  "stockAlert": "Alert stanu",
   "setStockAlert": "Ustaw alert stanu",
   "setStockAlertForItem": "Ustaw alert stanu dla „{{name}}”",
   "itemNotFound": "Produkt nie został znaleziony",
@@ -777,5 +782,6 @@
     "message": "Partia {{lot}} produktu {{product}} ma już zapisaną datę „ważne do” {{known}}. Nowy towar ma {{stated}}. Partia dostanie datę, którą wybierzesz.",
     "keep": "Zostaw {{date}}",
     "change": "Zmień na {{date}}"
-  }
+  },
+  "chipAll": "Wszystkie"
 }

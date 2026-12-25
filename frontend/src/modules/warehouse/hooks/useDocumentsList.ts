@@ -175,6 +175,19 @@ export function useDocumentsList(options: UseDocumentsListOptions = {}) {
     );
   };
 
+  /**
+   * What the phone's filter sheet holds, back to how the list opens. The
+   * search and the partner banner stand outside the sheet and stay. One write
+   * of the address: two in one press would each drop the other's.
+   */
+  const clearSheetFilters = () => {
+    setDiscrepancyFilter("ALL");
+    setSortBy("document_date");
+    setSortOrder("desc");
+    moduleFilters.clear();
+    writeParams({ type: "", status: "", date_from: "", date_to: "" });
+  };
+
   const onPrev = () => setOffset((o) => Math.max(o - limit, 0));
   const onNext = () => setOffset((o) => (o + limit < total ? o + limit : o));
   // Page numbers are 1-based in the shared pager.
@@ -219,6 +232,7 @@ export function useDocumentsList(options: UseDocumentsListOptions = {}) {
     setDateFrom,
     setDateTo,
     clearFilters,
+    clearSheetFilters,
     setSortBy,
     setSortOrder,
     onPrev,

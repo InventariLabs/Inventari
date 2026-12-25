@@ -11,7 +11,6 @@
     "allDiscrepancyCodes": "Todos os códigos de divergência",
     "type": "Tipo",
     "status": "Status",
-    "title": "Filtros",
     "partnerFilter": "Documentos de {{name}}",
     "dateFrom": "De",
     "dateTo": "Até"
@@ -45,6 +44,7 @@
     "ADJUSTMENT": "Ajuste"
   },
   "draftTitle": "{{type}} – rascunho {{suffix}}",
+  "draftShort": "Rascunho {{suffix}}",
   "status": {
     "DRAFT": "Rascunho",
     "PENDING_APPROVAL": "Aguardando aprovação",
@@ -201,7 +201,8 @@
     "exportSuccess_one": "1 documento exportado",
     "exportSuccess_other": "{{count}} documentos exportados",
     "pickSelected_one": "Separar {{count}} selecionado",
-    "pickSelected_other": "Separar {{count}} selecionados"
+    "pickSelected_other": "Separar {{count}} selecionados",
+    "select": "Selecionar"
   },
   "actions": {
     "confirm": "Confirmar",
@@ -2646,5 +2647,6 @@
     "submit": "Lançar a venda",
     "settled": "Venda lançada como {{number}}",
     "failed": "Não foi possível lançar o acerto"
-  }
+  },
+  "newShort": "Novo"
 }

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import {
   Bell,
-  CircleMinus,
+  Minus,
   Edit2,
   Move,
   Plus,
@@ -100,7 +100,7 @@ export default function ItemActionsSheet({
             <Button
               variant="ghost"
               className="w-full justify-start"
-              leftIcon={<CircleMinus size={16} />}
+              leftIcon={<Minus size={16} />}
               onClick={() => {
                 onClose();
                 onConsume(item.id);

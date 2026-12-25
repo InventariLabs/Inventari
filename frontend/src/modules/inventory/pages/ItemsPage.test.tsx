@@ -1211,29 +1211,27 @@ describe("ItemsPage — header actions", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/inventory/items/add");
   });
 
-  it("shows Categories once per viewport: sheet on mobile, never the desktop header", async () => {
-    const wide = renderWithHeader();
-    await screen.findAllByText(/Test Item/i);
-    expect(screen.queryByRole("button", { name: /categories/i })).toBeNull();
-    wide.unmount();
-
-    mockPhoneViewport();
+  it("shows Categories once per viewport: never in the wide header", async () => {
     renderWithHeader();
     await screen.findAllByText(/Test Item/i);
 
     const header = screen.getByTestId("page-header");
     expect(
-      within(header).queryByRole("button", { name: /categories/i }),
+      within(header).queryByRole("button", { name: /categories|more/i }),
     ).toBeNull();
     expect(
       within(header).queryByRole("link", { name: /categories/i }),
     ).toBeNull();
+  });
 
+  it("keeps Categories in the phone's menu, as no link", async () => {
+    mockPhoneViewport();
+    renderWithHeader();
+    await screen.findAllByText(/Test Item/i);
+
+    const header = screen.getByTestId("page-header");
     fireEvent.click(within(header).getByRole("button", { name: /more/i }));
     const sheet = await screen.findByRole("dialog", { name: /more/i });
-    expect(
-      within(sheet).getByRole("button", { name: /categories/i }),
-    ).toBeInTheDocument();
     expect(
       within(sheet)
         .getByRole("button", { name: /categories/i })
@@ -1789,27 +1787,13 @@ describe("ItemsPage — mobile actions sheet", () => {
 });
 
 /**
- * below 1024px the list had selectable rows at both ends and nothing
+ * on a phone the list had selectable rows at both ends and nothing
  * wired in between — the bulk bar was unreachable. Selection mode is a
- * property of the list: it is switched on from the header sheet, shows a
- * checkbox on every card, and the header's only remaining job is "Cancel".
+ * property of the list: it is switched on from the header's menu, shows a
+ * checkbox on every row, and the header's only remaining job is "Cancel".
  */
 describe("ItemsPage — mobile selection mode", () => {
-  beforeEach(() => {
-    Object.defineProperty(window, "matchMedia", {
-      writable: true,
-      value: vi.fn().mockImplementation((query) => ({
-        matches: query === "(max-width: 1023px)",
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      })),
-    });
-  });
+  beforeEach(() => mockPhoneViewport());
 
   function renderWithHeader() {
     function Harness() {

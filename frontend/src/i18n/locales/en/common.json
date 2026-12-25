@@ -1772,5 +1772,10 @@
     "showEmpty_other": "Show {{count}} empty fields",
     "hideEmpty": "Hide empty fields",
     "allEmpty": "Nothing has been filled in here."
+  },
+  "phoneList": {
+    "filters": "Filters and sorting",
+    "show": "Show",
+    "order": "Order"
   }
 }

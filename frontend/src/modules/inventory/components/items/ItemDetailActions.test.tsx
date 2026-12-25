@@ -62,7 +62,24 @@ describe("ItemDetailActions", () => {
       within(menu)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Move", "Edit", "Delete"]);
+    ).toEqual(["Move", "Stock alert", "Edit", "Delete"]);
+  });
+
+  it("sets the stock alert from the page on a phone", async () => {
+    mockPhoneViewport();
+    signInWith(["items:read", "items:write"]);
+    const user = userEvent.setup();
+    renderActions();
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    const menu = await screen.findByRole("dialog", { name: "More actions" });
+    await user.click(
+      within(menu).getByRole("button", { name: "Stock alert" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Minimum stock alert" }),
+    ).toBeInTheDocument();
   });
 
   it("offers no move to a writer who cannot read locations", () => {
