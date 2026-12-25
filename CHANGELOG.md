@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- For a module: `@/modules/inventory/moduleApi` exports `useCountsAsFood`
+  and, for many products at once, `useFoodRule`, which answer whether a product
+  counts as food by the rule the product form asks an expiry date by;
+  `core_api.items.filing_by_template_async` answers where each product's
+  records are filed and stand; and a product's label facts, and the unchecked
+  ingredients of a recipe's label, list in `used_in` the same for everything
+  made from the product.
 - `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
   text box the way the reader's language writes it, and `readSessionJson` and
   `writeSessionJson`, which remember a value for the browser tab.
@@ -245,6 +252,18 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A thing that is not food is no longer asked about food. The product form
+  showed **Shelf life** on a printer, and a screw used in the recipe of a shelf
+  got **On the label** with *Allergens not checked yet*. Both now follow the
+  category and the location, as the expiry date does, as do the nutrition boxes
+  of the form. Shelf life stays where a product already has one of its numbers.
+  The label box stays on food, on everything that goes into food through any
+  recipe, such as the box of a cake, and on a card already answered. The
+  **Label** tab of a recipe no longer names an ingredient without that box as
+  not checked, nor says that no ingredient's card names an allergen.
+- The customer's order page no longer warns that not everything comes at once
+  about a product with none in stock, which is made to order. The warning stays
+  where some is in stock and more is asked for.
 - **Add as a new product** on a line of a goods receipt scrolls the form to the
   panel it opens, whose button could start hidden below the edge of the form.
   Closing the form while that panel is open asks before it discards what the

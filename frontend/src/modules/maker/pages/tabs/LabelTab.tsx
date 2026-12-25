@@ -5,11 +5,16 @@ import { QueryError } from "@/components/ui/QueryResult";
 import { RecordFrame, useRecordOnPhone } from "@/module-sdk";
 import { formatQuantityLocale } from "@/utils/formatters";
 import { DerivedAllergens } from "@/modules/maker/components/LabelFactsSlot";
+import {
+  useAskedAboutAllergens,
+  type LabelSubject,
+} from "@/modules/maker/hooks/useAskedAboutAllergens";
 import { useRecipeLabel } from "@/modules/maker/hooks/useLabelling";
 import { useAllergenName } from "@/modules/maker/lib/allergens";
 import type {
   LabelIngredient,
   LabelNutrition,
+  LabelUnchecked,
   MakerRecipe,
   RecipeLabel,
 } from "@/modules/maker/types/maker";
@@ -44,21 +49,24 @@ function IngredientList({ ingredients }: { ingredients: LabelIngredient[] }) {
 }
 
 /** What the list could not settle: unchecked allergens, unweighed lines. */
-function Doubts({ label }: { label: RecipeLabel }) {
+function Doubts({
+  unchecked,
+  unweighed,
+}: Pick<RecipeLabel, "unchecked" | "unweighed">) {
   const { t } = useTranslation("maker");
   const name = useAllergenName();
-  if (label.unchecked.length === 0 && label.unweighed.length === 0) return null;
+  if (unchecked.length === 0 && unweighed.length === 0) return null;
   // With no product behind them they are not in the list at all.
-  const leftOut = label.unchecked.filter((each) => each.template_id === null);
+  const leftOut = unchecked.filter((each) => each.template_id === null);
   return (
     <div
       className="text-sm text-on-warning bg-amber-100 rounded-lg px-3 py-2 space-y-1"
       data-testid="maker-label-doubts"
     >
-      {label.unchecked.length > 0 && (
+      {unchecked.length > 0 && (
         <p>
           {t("labelling.tab.unchecked")}{" "}
-          {label.unchecked
+          {unchecked
             .map((each) =>
               each.suggested_allergens.length > 0
                 ? t("labelling.tab.uncheckedSuggests", {
@@ -77,10 +85,10 @@ function Doubts({ label }: { label: RecipeLabel }) {
           })}
         </p>
       )}
-      {label.unweighed.length > 0 && (
+      {unweighed.length > 0 && (
         <p>
           {t("labelling.tab.unweighed", {
-            names: label.unweighed.map((each) => each.name).join(", "),
+            names: unweighed.map((each) => each.name).join(", "),
           })}
         </p>
       )}
@@ -235,12 +243,63 @@ function Subject({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Each unchecked ingredient as the rule for its card reads it. */
+const subjectOf = (each: LabelUnchecked): LabelSubject => ({
+  own: each.filed_in.map((filing) => ({
+    categoryId: filing.category_id,
+    locationId: filing.location_id,
+  })),
+  usedIn: each.used_in,
+});
+
+/** What the ingredients bring and what the product may contain. That no card
+ *  names an allergen is said only when every ingredient is asked about them:
+ *  silence about a screw is not "contains none". */
+function Allergens({
+  label,
+  allAsked,
+}: {
+  label: RecipeLabel;
+  allAsked: boolean;
+}) {
+  const { t } = useTranslation("maker");
+  const contains = label.allergens.length > 0 || allAsked;
+  if (!contains && label.may_contain.length === 0) return null;
+  return (
+    <Subject
+      title={t(contains ? "labelling.contains" : "labelling.mayContain")}
+    >
+      {label.allergens.length > 0 && (
+        <DerivedAllergens
+          entries={label.allergens}
+          testId="maker-label-allergens"
+        />
+      )}
+      {label.allergens.length === 0 && contains && (
+        <p className="text-sm text-on-muted">
+          {t("labelling.tab.noAllergens")}
+        </p>
+      )}
+      {label.may_contain.length > 0 && (
+        <>
+          {contains && <h3 className={HEADING}>{t("labelling.mayContain")}</h3>}
+          <DerivedAllergens
+            entries={label.may_contain}
+            testId="maker-label-may-contain-list"
+          />
+        </>
+      )}
+    </Subject>
+  );
+}
+
 /**
  * The made product's label as this recipe computes it: the ingredient list
  * heaviest first, the allergens with the ingredients that bring them, what
  * it may contain, and the nutrition per 100 g. Every part is computed from
  * the recipe and its ingredients' cards, and the screen says it is the
- * producer's to check.
+ * producer's to check. An ingredient whose card asks nothing about allergens
+ * (a screw of a shelf) is not named as unchecked.
  */
 export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
   const { t } = useTranslation("maker");
@@ -251,6 +310,9 @@ export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
     error,
     refetch,
   } = useRecipeLabel(recipe.id);
+  const isAsked = useAskedAboutAllergens(
+    (label?.unchecked ?? []).map(subjectOf),
+  );
 
   if (isError) {
     return (
@@ -259,7 +321,7 @@ export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
       </Card>
     );
   }
-  if (isLoading || !label) {
+  if (isLoading || !label || !isAsked) {
     return (
       <Card className="p-4">
         <p className="text-center py-8 text-on-muted text-sm">
@@ -268,6 +330,12 @@ export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
       </Card>
     );
   }
+
+  // An ingredient with no product has no card to say it is not food.
+  const asked = label.unchecked.filter(
+    (each) => each.template_id === null || isAsked(subjectOf(each)),
+  );
+  const allAsked = asked.length === label.unchecked.length;
 
   return (
     <div className="space-y-4" data-testid="maker-recipe-label">
@@ -285,32 +353,14 @@ export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
             {t("labelling.tab.noIngredients")}
           </p>
         )}
-        <Doubts label={label} />
+        <Doubts unchecked={asked} unweighed={label.unweighed} />
       </Subject>
-      <Subject title={t("labelling.contains")}>
-        {label.allergens.length > 0 ? (
-          <DerivedAllergens
-            entries={label.allergens}
-            testId="maker-label-allergens"
-          />
-        ) : (
-          <p className="text-sm text-on-muted">
-            {t("labelling.tab.noAllergens")}
-          </p>
-        )}
-        {label.may_contain.length > 0 && (
-          <>
-            <h3 className={HEADING}>{t("labelling.mayContain")}</h3>
-            <DerivedAllergens
-              entries={label.may_contain}
-              testId="maker-label-may-contain-list"
-            />
-          </>
-        )}
-      </Subject>
-      <Subject title={t("labelling.tab.nutrition")}>
-        <NutritionTable label={label} />
-      </Subject>
+      <Allergens label={label} allAsked={allAsked} />
+      {(label.nutrition || allAsked || asked.length > 0) && (
+        <Subject title={t("labelling.tab.nutrition")}>
+          <NutritionTable label={label} />
+        </Subject>
+      )}
     </div>
   );
 }

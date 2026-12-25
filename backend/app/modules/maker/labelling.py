@@ -44,7 +44,7 @@ from app.core.contracts import (
     ProductTemplateDTO,
     UomDTO,
 )
-from app.core.db_utils import acquire_advisory_lock
+from app.core.db_utils import acquire_advisory_lock, in_ids
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.module_sdk import pick_by_lang
 from app.core.public_api import core_api
@@ -184,6 +184,41 @@ async def set_facts_async(
     row.may_contain = list(facts.may_contain)
     await db.flush()
     return facts
+
+
+async def used_in_async(
+    db: AsyncSession, organization_id: UUID, template_ids: set[UUID]
+) -> dict[UUID, set[UUID]]:
+    """Every product each of *template_ids* goes into, through any recipe and
+    any depth."""
+    above: dict[UUID, set[UUID]] = {}
+    level = set(template_ids)
+    while level:
+        above.update({template_id: set() for template_id in level})
+        rows = await db.execute(
+            select(BoMLine.child_template_id, MakerRecipe.output_template_id)
+            .join(MakerRecipe, BoMLine.recipe_id == MakerRecipe.id)
+            .where(
+                BoMLine.organization_id == organization_id,
+                MakerRecipe.organization_id == organization_id,
+                in_ids(BoMLine.child_template_id, level),
+            )
+            .distinct()
+        )
+        for child, output in rows.all():
+            above[child].add(output)
+        level = {output for child in level for output in above[child]} - above.keys()
+
+    def climb(template_id: UUID) -> set[UUID]:
+        found: set[UUID] = set()
+        waiting = [template_id]
+        while waiting:
+            new = above[waiting.pop()] - found
+            found |= new
+            waiting.extend(new)
+        return found
+
+    return {template_id: climb(template_id) for template_id in template_ids}
 
 
 @dataclass(frozen=True)
