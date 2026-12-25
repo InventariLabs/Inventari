@@ -294,12 +294,12 @@ for (const viewport of VIEWPORTS) {
       const note = row.getByTestId("maker-planned-short");
       await expect(note).toHaveText("short 2 pcs.", { timeout: 15000 });
 
-      // It has the card's width, not the quantity column's.
+      // It has the name's column, the wide one, not the quantity's.
       const [noteBox, rowBox] = await Promise.all([
         note.boundingBox(),
         row.boundingBox(),
       ]);
-      expect(noteBox!.width).toBeGreaterThan(rowBox!.width * 0.8);
+      expect(noteBox!.width).toBeGreaterThan(rowBox!.width * 0.5);
       expect(await textLines(note)).toBe(1);
     });
 

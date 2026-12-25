@@ -1692,7 +1692,8 @@ card per figure or per line spend the screen on frames.
 - **Lines** (ingredients, used materials, order lines) are `LineRow`s in one frame: name and a quiet line
   on the left, amount on the right. A press opens the line with its edit and remove. Adding a line is the
   frame's last row (`AddRow`).
-- **A rarely used part** is one row with an arrow that opens it (`FoldRow`).
+- **A rarely used part** is one row with an arrow that opens it (`FoldRow`), or that leads to its own
+  page (`LinkRow`).
 - From `md` up the screen keeps its cards and tables.
 
 ---
