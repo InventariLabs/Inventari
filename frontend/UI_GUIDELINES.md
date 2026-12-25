@@ -740,6 +740,12 @@ Controls that do the same job must **look** like they do the same job. Every for
   edge, on anything that opens a list or expands a section; `lint:ui` (`disclosure-indicator`)
   says how a native `<select>` and a section header follow it.
 
+- **A picker without a frame is for a row of a list, and only there**: a choice every row repeats,
+  such as who the work is for. `NativeSelect rowIcon={…}` draws an icon, the chosen words and the
+  chevron, as wide as they are, at the height of every other control. The row shows no label, so the
+  `aria-label` names the choice and the record ("Person: …"); an empty choice is
+  `text-on-secondary`. In a form, a filter bar or a page header the field keeps its frame.
+
 ### 2.11 Heading levels — never skip one
 
 A screen-reader user navigates a page by its heading outline; a skipped level reads as a
@@ -1207,6 +1213,9 @@ row.
 ```
 
 ### 5.4 Checkbox / Toggle
+
+`shape="round"` is for one place: marking a piece of work done in a list whose square boxes select
+rows (§14.1).
 
 ```tsx
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -1805,6 +1814,19 @@ fails a new `<table>` written by hand.
 - Virtualise with spacer rows, never with absolutely positioned `<tr>` elements: a
   row taken out of flow stops being a row of that table, for layout and for the
   accessibility tree alike.
+
+**A list of work is rows that share one grid.** The desktop start list of the warehouse is not a
+table of records but a list of steps: a mark, a sentence with its quiet lines, a person, one action.
+The section declares the columns once and the card, the list and every row are `grid-cols-subgrid`
+of it, so pickers start at one edge and buttons take the widest label's width.
+
+- Rows stand in the list's one frame with a hairline between them, never in a card each.
+- The step is an `outline` button; filled is for the one action over several rows and for the form.
+- Most cells can be missing, so each names its column (`col-start-3`). The gaps are the cells' own
+  padding, so an empty column takes no room.
+- A draft's "Discard" (`ghostDanger`) stands in the person column, one column away from the step. A
+  round `Checkbox shape="round"` says the work is done; a square one selects the row.
+- A form that adds to the list stands in the same columns.
 
 ### 14.1a Row height on the desktop list
 

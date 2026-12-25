@@ -6,18 +6,23 @@ import { Card } from "@/components/ui/Card";
 import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
+import { cn } from "@/lib/utils";
 import type { Member } from "@/modules/warehouse/components/todo/WorkItemRow";
 import { useCreateCustomWorkItem } from "@/modules/warehouse/hooks/useWorkItems";
 
 /** A job nobody would write a document for — "move the rack" — added to the
  * list by hand, with an optional day. On the list, who it is for is chosen on
  * its row, the way it is for every other task; where the form is given
- * `members` (the board) it asks for the person too. */
+ * `members` (the board) it asks for the person too. Under the list
+ * (`inTaskColumns`) its fields stand in the list's own columns from `md` up. */
 export function AddTaskForm({
   members,
+  inTaskColumns = false,
   onCreated,
 }: {
   members?: Member[];
+  /** The form's parent is the grid whose columns the task rows share. */
+  inTaskColumns?: boolean;
   onCreated?: () => void;
 } = {}) {
   const { t } = useTranslation("warehouse");
@@ -48,10 +53,19 @@ export function AddTaskForm({
   };
 
   return (
-    <Card className="p-3 sm:p-4">
+    <Card
+      className={cn(
+        "p-3 sm:p-4",
+        inTaskColumns && "md:grid md:grid-cols-subgrid",
+      )}
+    >
       <form
         onSubmit={submit}
-        className="flex flex-wrap items-end gap-3"
+        className={cn(
+          "flex flex-wrap items-end gap-3",
+          inTaskColumns &&
+            "md:col-span-full md:grid md:grid-cols-subgrid md:gap-0",
+        )}
         aria-label={t("todo.addTask.title")}
       >
         <Input
@@ -60,7 +74,10 @@ export function AddTaskForm({
           value={title}
           maxLength={200}
           onChange={(e) => setTitle(e.target.value)}
-          wrapperClassName="flex-1 min-w-48"
+          wrapperClassName={cn(
+            "flex-1 min-w-48",
+            inTaskColumns && "md:col-span-2",
+          )}
         />
         {members && (
           <NativeSelect
@@ -81,11 +98,14 @@ export function AddTaskForm({
           label={t("todo.addTask.due")}
           value={dueDate}
           onChange={setDueDate}
-          wrapperClassName="w-full sm:w-44"
+          wrapperClassName={cn(
+            "w-full sm:w-44",
+            inTaskColumns && "md:ml-6 md:w-auto md:min-w-40",
+          )}
         />
         <Button
           type="submit"
-          className="max-sm:w-full"
+          className={cn("max-sm:w-full", inTaskColumns && "md:ml-3")}
           leftIcon={<Plus size={16} />}
           disabled={!title.trim() || create.isPending}
         >

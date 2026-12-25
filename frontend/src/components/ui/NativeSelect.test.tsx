@@ -108,4 +108,20 @@ describe("NativeSelect marked invalid by its form", () => {
     );
     expect(screen.getByRole("combobox")).toHaveClass("border-red-500");
   });
+
+  it("stands in a list row without a frame, its icon outside its name", () => {
+    render(
+      <NativeSelect aria-label="Person: shelf" rowIcon={<svg />}>
+        <option value="">Unassigned</option>
+      </NativeSelect>,
+    );
+
+    const select = screen.getByRole("combobox", { name: "Person: shelf" });
+    expect(select).toHaveClass("border-0", "[field-sizing:content]");
+    expect(select).not.toHaveClass("w-full");
+    expect(select.parentElement?.querySelector("span")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
 });
