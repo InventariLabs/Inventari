@@ -363,7 +363,11 @@ async def _apply_async(
     """Write the change and move the holds with it; the journal's lines."""
     holds = dt.needs_quant_reservation(doc.type) and not doc.stock_already_applied
     by_id = {line.id: line for line in doc.lines}
+    pins = {by_id[i].item_id: by_id[i].source_location_id for i in removed_ids}
     added = await _append_lines_async(db, org_id, doc, add)
+    for line in added:
+        # A line put back for the record it was taken off keeps that shelf.
+        line.source_location_id = pins.get(line.item_id)
     _require_stock_rows_on_lines(doc)
     if holds:
         # Every product the document names, the added lines' too, before the

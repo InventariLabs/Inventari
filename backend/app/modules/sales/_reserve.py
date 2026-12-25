@@ -4,6 +4,8 @@ One mechanism holds stock, the warehouse's. The module asks the core draw planne
 records a line's goods come from in the dispatch place, writes those records on a WZ's lines
 and confirms the WZ, which holds them. A plan is a forecast, not a hold: a record taken in
 between makes the confirmation refuse, and the order names the line.
+
+The dispatch place means what it means on a warehouse delivery: it and every place under it.
 """
 
 from __future__ import annotations
@@ -112,6 +114,38 @@ async def dispatch_place(
         )
     )
     return configured or await warehouse_api.default_dispatch_location_async(db, org_id)
+
+
+async def dispatch_shelves_many(
+    db: AsyncSession, org_id: UUID, draws: set[tuple[UUID, UUID | None]]
+) -> dict[tuple[UUID, UUID | None], list[UUID]]:
+    """The shelves each (dispatch place, customer) takes from: the place and all under it.
+
+    Receiving and quarantine areas under the place are left out; one that is the place
+    itself, or holds it, was chosen and counts.
+    """
+
+    if not draws:
+        return {}
+    zones = await core_api.locations.shelves_of_zones_async(db, org_id, draws)
+    held_back = await core_api.locations.held_back_async(db, org_id)
+    return {
+        (place, partner): [
+            shelf for shelf in shelves if place in held_back or shelf not in held_back
+        ]
+        for (place, partner), shelves in zones.items()
+    }
+
+
+async def dispatch_shelves(
+    db: AsyncSession, org_id: UUID, place: UUID | None, partner_id: UUID | None
+) -> list[UUID] | None:
+    """``dispatch_shelves_many`` for one place; None for no place, read as every shelf."""
+
+    if place is None:
+        return None
+    draw = (place, partner_id)
+    return (await dispatch_shelves_many(db, org_id, {draw}))[draw]
 
 
 async def read_documents(
@@ -246,11 +280,12 @@ async def available_for(
         db,
         org_id,
         line.product_template_id,
-        place,
+        None,
         wanted,
         by_record=True,
         any_owner=False,
         expires_from=await line_expires_from(db, org_id, order, line),
+        among_shelves=await dispatch_shelves(db, org_id, place, order.partner_id),
     )
     return sum((part.consumed for part in plan), ZERO)
 
@@ -288,16 +323,18 @@ async def short_dated(
     floor = await line_expires_from(db, org_id, order, line)
     if floor is None:
         return ZERO
+    shelves = await dispatch_shelves(db, org_id, place, order.partner_id)
     drawn: list[Decimal] = []
     for least in (None, floor):
         plan = await core_api.stock.plan_draw_async(
             db,
             org_id,
             line.product_template_id,
-            place,
+            None,
             wanted,
             by_record=True,
             expires_from=least,
+            among_shelves=shelves,
         )
         drawn.append(sum((part.consumed for part in plan), ZERO))
     return drawn[0] - drawn[1]
@@ -321,6 +358,7 @@ async def _allocate_lines(
     each grain keeps a running budget; the lines take in order, up to what they wanted.
     """
 
+    shelves = await dispatch_shelves(db, org_id, place, order.partner_id)
     grain_free: dict[Grain, Decimal] = {}
     loaded: set[UUID] = set()
     allocated_record: dict[UUID, Decimal] = {}
@@ -337,11 +375,12 @@ async def _allocate_lines(
                 db,
                 org_id,
                 product,
-                place,
+                None,
                 None,
                 by_record=True,
                 any_owner=False,
                 expires_from=None,
+                among_shelves=shelves,
             )
             for part in whole:
                 if part.record_id is None or part.consumed <= ZERO:
@@ -352,11 +391,12 @@ async def _allocate_lines(
             db,
             org_id,
             product,
-            place,
+            None,
             None,
             by_record=True,
             any_owner=False,
             expires_from=await line_expires_from(db, org_id, order, line),
+            among_shelves=shelves,
         )
         remaining = need
         draws: list[tuple[UUID, Decimal]] = []
@@ -469,7 +509,13 @@ async def reserve(
     try:
         async with db.begin_nested():
             document = await warehouse_api.create_and_confirm_document_async(
-                db, org_id, data, user_id, currency=order.currency, module=MODULE
+                db,
+                org_id,
+                data,
+                user_id,
+                currency=order.currency,
+                module=MODULE,
+                hold_on_records_shelf=True,
             )
     except ServiceRejectionError as exc:
         if exc.key == 'document_partner_tax_id_required':

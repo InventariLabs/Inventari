@@ -97,6 +97,15 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales takes goods from the place orders ship from **and every place under
+  it**, as a warehouse delivery does. A warehouse or a zone whose goods
+  stand on its shelves no longer reserves nothing when chosen. Receiving and quarantine
+  areas under the chosen place are left out, and the delivery names the shelf
+  of each line. A module can ask for the same with `hold_on_records_shelf` on
+  `warehouse_api.create_and_confirm_document_async`.
+- Confirming a warehouse delivery whose source has shelves under it passes
+  over stock too short-dated for a line that asks for a shelf life, such as a
+  Sales delivery sent back to draft and confirmed again.
 - The Portuguese name of the Order link module is *Pedidos por link*. The
   former *Encomendas por ligação* read in Brazil as orders taken by phone
   call; the module's screens, the customer's page, its refusal messages and

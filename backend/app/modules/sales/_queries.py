@@ -23,6 +23,7 @@ from ._invoice import failed_records
 from ._reserve import (
     available_for,
     dispatch_location,
+    dispatch_shelves_many,
     document_reads,
     line_quantities,
 )
@@ -243,16 +244,23 @@ async def _orders_with_goods(
             for order, line, product, _ in lines
         ],
     )
+    shelves = await dispatch_shelves_many(
+        db,
+        org_id,
+        {(place, order.partner_id) for order, _, _, place in lines if place},
+    )
     free = await core_api.stock.free_for_draws_async(
         db,
         org_id,
         [
             DrawQuestionDTO(
                 product_template_id=product,
-                storage_location_id=place,
+                among_shelves=tuple(shelves[place, order.partner_id])
+                if place
+                else None,
                 expires_from=floor,
             )
-            for (_, _, product, place), floor in zip(lines, floors, strict=True)
+            for (order, _, product, place), floor in zip(lines, floors, strict=True)
         ],
     )
     return {

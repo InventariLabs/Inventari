@@ -30,7 +30,11 @@ from app.core.public_api import core_api
 
 from . import document_types as dt
 from ._document_rework_service import rework_to_draft_after_reject
-from ._document_workflow_crud import get_or_raise, set_module_meta_data_async
+from ._document_workflow_crud import (
+    get_or_raise,
+    pin_lines_to_their_records_async,
+    set_module_meta_data_async,
+)
 from ._document_workflow_helpers import _apply_line_tax_rates
 from ._document_workflow_transitions import (
     confirm_after_approval,
@@ -270,6 +274,7 @@ class WarehouseAPI:
         *,
         currency: str | None = None,
         module: str | None = None,
+        hold_on_records_shelf: bool = False,
     ) -> Document:
         """Create and confirm a document from an async caller.
 
@@ -282,11 +287,17 @@ class WarehouseAPI:
         lines (``change_document_lines_async``) or cancel it
         (``cancel_document_async``). A document created without it is a
         person's to change, through the screens.
+
+        Pass ``hold_on_records_shelf`` when you planned each line's record
+        yourself: under a source with places below it, the line is then held on
+        the shelf its record stands on, not planned over those places again.
         """
 
         doc = await create_document(
             db, org_id, data, user_id, currency=currency, created_by_module=module
         )
+        if hold_on_records_shelf:
+            await pin_lines_to_their_records_async(db, doc)
         doc = await confirm_document(db, org_id, doc.id, user_id)
         return cast('Document', doc)
 

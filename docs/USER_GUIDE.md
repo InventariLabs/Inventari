@@ -2560,8 +2560,11 @@ offer. An offer past its date asks for a new **Offer valid until** first.
 Confirming writes a delivery in the warehouse for the goods that are in stock
 and reserves them on it, so what is sold here cannot be sold again to someone
 else. The goods come from the place set on **Prices** under **Goods ship from**
-(16.9). If your warehouse asks for approval of deliveries, the line says
-*Reserved, waiting for approval* until someone decides.
+(16.9) and from every place under it, so a warehouse set there gives out what
+stands on its shelves; receiving and quarantine areas under it are left out.
+The delivery names the shelf each line is taken from. If your warehouse asks
+for approval of deliveries, the line says *Reserved, waiting for approval*
+until someone decides.
 
 A line with too little in stock is still confirmed: what is there is reserved,
 and the rest waits. When goods arrive for it, Start says so, and **Reserve what

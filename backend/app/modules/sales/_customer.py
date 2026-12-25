@@ -43,7 +43,7 @@ from ._pricing import (
     price_book,
 )
 from ._promises import first_days
-from ._reserve import dispatch_place
+from ._reserve import dispatch_place, dispatch_shelves
 from ._state import line_totals, order_money, shipping_state
 from .models import SalesOrder
 from .schemas import (
@@ -95,9 +95,9 @@ def _ordered(lines: Sequence[OrderLineInput]) -> list[OrderLineInput]:
 
 
 async def _free_stock(
-    db: AsyncSession, org_id: UUID, product_ids: list[UUID]
+    db: AsyncSession, org_id: UUID, partner_id: UUID, product_ids: list[UUID]
 ) -> dict[UUID, Decimal]:
-    """Own stock no document holds, on the shelf a confirmation reserves from.
+    """Own stock no document holds, on the shelves a confirmation reserves from.
 
     With no dispatch place set, it reads every shelf the way a supply read does
     rather than reporting nothing.
@@ -107,11 +107,12 @@ async def _free_stock(
     if not product_ids:
         return {}
     free: dict[UUID, Decimal] = {}
+    shelves = await dispatch_shelves(db, org_id, place, partner_id)
     for quant in await core_api.stock.list_quants_async(
         db,
         org_id,
         product_template_ids=product_ids,
-        storage_location_ids=[place] if place is not None else None,
+        storage_location_ids=shelves,
         drawable_only=True,
     ):
         if quant.owner_id is None:
@@ -176,7 +177,7 @@ async def customer_offer(
     units = await core_api.product_templates.names_and_units_async(
         db, org_id, list(priced)
     )
-    free = await _free_stock(db, org_id, list(priced))
+    free = await _free_stock(db, org_id, partner_id, list(priced))
     probes = [SimpleNamespace(product_template_id=p, tax_rate=None) for p in priced]
     await warehouse_api.fill_line_tax_rates_async(db, org_id, probes)
     rates = {probe.product_template_id: probe.tax_rate for probe in probes}
