@@ -5,9 +5,9 @@ import { test, expect } from "./fixtures/auth";
  * of the six maintained languages.
  *
  * A phone shows the short notice (`demo.noticeShort`) and the invitation to
- * scan a product's barcode, the three actions — the inbox link, the label
- * sheet, "Start over" — and the two ways to write to us, so at 390 px the
- * strip is short enough that the launcher's first row of tiles stays on an
+ * scan a product's barcode, the four actions — the inbox link, the label
+ * sheet, "Start over", "Write to us" — and the link to the discussions, so at
+ * 390 px the strip is short enough that the launcher's first row of tiles stays on an
  * 844 px screen. A desktop keeps the long sentence, the one about where the
  * demo's mail lands included, with the inbox link after it, all in one row as
  * tall as its buttons.
@@ -38,6 +38,7 @@ const LANGUAGES = [
     inboxLink: "Open the inbox",
     inboxLinkShort: "Public inbox",
     startOver: "Start over",
+    writeToUs: "Write to us",
   },
   {
     code: "pl",
@@ -49,6 +50,7 @@ const LANGUAGES = [
     inboxLink: "Otwórz skrzynkę",
     inboxLinkShort: "Skrzynka publiczna",
     startOver: "Zacznij od nowa",
+    writeToUs: "Napisz do nas",
   },
   {
     code: "de",
@@ -60,6 +62,7 @@ const LANGUAGES = [
     inboxLink: "Postfach öffnen",
     inboxLinkShort: "Öffentliches Postfach",
     startOver: "Neu beginnen",
+    writeToUs: "Schreiben Sie uns",
   },
   {
     code: "fr",
@@ -71,6 +74,7 @@ const LANGUAGES = [
     inboxLink: "Ouvrir la boîte",
     inboxLinkShort: "Boîte publique",
     startOver: "Recommencer",
+    writeToUs: "Écrivez-nous",
   },
   {
     code: "es",
@@ -82,6 +86,7 @@ const LANGUAGES = [
     inboxLink: "Abrir el buzón",
     inboxLinkShort: "Buzón público",
     startOver: "Empezar de nuevo",
+    writeToUs: "Escríbanos",
   },
   {
     code: "pt",
@@ -93,6 +98,7 @@ const LANGUAGES = [
     inboxLink: "Abrir a caixa de entrada",
     inboxLinkShort: "E-mails públicos",
     startOver: "Recomeçar",
+    writeToUs: "Escreva para nós",
   },
 ];
 
@@ -103,14 +109,14 @@ const DEMO_INBOX_URL = "https://demo.test/mailpit/";
 // notice carries the invitation to scan a product's barcode, so at 360 px it
 // takes one line more than the demo's schedule alone did.
 const VIEWPORTS = [
-  // Five rows at 360 px: the sentence, the inbox link with the label sheet,
-  // "Start over", the two ways to write to us — and the French sentence wraps
-  // to three lines in a row that holds the action too, 188 px measured.
-  { name: "a narrow phone", width: 360, height: 800, strip: 188, lines: 3 },
-  // The sentence (with the inbox link in English) now wraps to two lines in
-  // its 44 px row, so the strip is 116 px rather than the 108 px it was
-  // without the invitation.
-  { name: "a phone", width: 390, height: 844, strip: 116, lines: 2 },
+  // Four rows at 360 px: the sentence, the inbox link with the label sheet,
+  // "Start over" with "Write to us", and the discussions. The sentence takes
+  // three lines in German and Spanish, 180 px measured.
+  { name: "a narrow phone", width: 360, height: 800, strip: 180, lines: 3 },
+  // Three rows: the sentence on two lines, the inbox link with the label sheet
+  // and "Start over", and "Write to us" with the discussions in a second row
+  // of 44 px. English fits in 116 px, with the discussions alone in the last.
+  { name: "a phone", width: 390, height: 844, strip: 136, lines: 2 },
   // One row of 32 px buttons. The notice keeps the long sentence, the
   // invitation to scan a product's barcode and the inbox sentence; the
   // Portuguese one wraps to three 16 px lines, so the strip is 56 px.
@@ -147,7 +153,7 @@ for (const viewport of VIEWPORTS) {
 
         const isPhone = viewport.width < 640;
         const strip = notice.locator("xpath=..");
-        const inboxLink = notice.locator("xpath=following-sibling::a");
+        const inboxLink = notice.locator("xpath=following-sibling::a[1]");
 
         // The bar speaks the language under test, and says where the mail
         // lands only on a desktop: a phone keeps the short sentence and the
@@ -216,13 +222,24 @@ for (const viewport of VIEWPORTS) {
           stripHeight,
           `${language.code} strip is ${stripHeight} px tall at ${width} px`,
         ).toBeLessThanOrEqual(viewport.strip);
+        // The way to write to us is a button one can see: a thumb's target on a
+        // phone, no taller than a line of links on a desktop.
+        const writeToUs = strip.getByRole("button", {
+          name: language.writeToUs,
+        });
+        const { height: writeHeight } = (await writeToUs.boundingBox())!;
+        expect(writeHeight).toBe(isPhone ? 44 : 24);
         if (!isPhone) {
           // A desktop keeps the strip one row tall, under the bar as the page scrolls.
           expect(position).toBe("sticky");
           return;
         }
-        // Both actions stay within reach of a thumb: on screen, not cut off.
-        for (const name of [language.startOver, inboxLink]) {
+        // Every action stays within reach of a thumb: on screen, not cut off.
+        for (const name of [
+          language.startOver,
+          language.writeToUs,
+          inboxLink,
+        ]) {
           const target =
             typeof name === "string"
               ? strip.getByRole("button", { name })

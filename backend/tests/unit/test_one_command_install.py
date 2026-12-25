@@ -312,6 +312,13 @@ def _env(machine: Path) -> dict[str, str]:
     return dict(re.findall(r'^([A-Z][A-Z0-9_]*)=(.*)$', text, flags=re.M))
 
 
+# The last words of an installation and of an update.
+_WHERE_TO_WRITE = (
+    '\nSomething unclear or not working? Tell us: contact@inventari.app\n'
+    'and github.com/InventariLabs/Inventari/discussions\n'
+)
+
+
 class TestAServerInstall:
     def test_it_ends_by_printing_the_https_address(
         self, machine: Path, release: Path
@@ -320,6 +327,7 @@ class TestAServerInstall:
 
         assert result.returncode == 0, result.stderr
         assert 'https://inv.example.com' in result.stdout
+        assert result.stdout.endswith(_WHERE_TO_WRITE)
 
     def test_the_administrator_exists_before_the_proxy_starts(
         self, machine: Path, release: Path
@@ -590,6 +598,7 @@ class TestAnUpdate:
         assert _env(installed)['FERNET_SALT'] == secrets_before
         assert 'https://inv.example.com' in result.stdout
         assert f'updated from {_version()}' in result.stdout
+        assert result.stdout.endswith(_WHERE_TO_WRITE)
         assert not (installed.parent / 'opt-inventari/.inventari-update').exists()
 
     def test_the_images_and_the_backup_come_before_any_service_changes(

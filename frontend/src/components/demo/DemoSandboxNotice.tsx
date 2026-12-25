@@ -14,18 +14,18 @@ import {
 } from "@/lib/demoSandboxFailure";
 import { useScanStore } from "@/store/scanStore";
 import { DemoSandboxFailureText } from "./DemoSandboxFailureText";
+import { DISCUSSIONS_URL } from "./links";
 
-/** Opened only when the banner's button is pressed, so the sheet's code
+/** Opened only when the banner's button is pressed, so a sheet's code
  *  stays out of the entry chunk the bundle budget guards — the click pays
  *  for its own chunk, the signed-out visitor pays nothing. */
 const DemoLabelSheet = lazy(() =>
   import("./DemoLabelSheet").then((m) => ({ default: m.DemoLabelSheet })),
 );
 
-/** Where the demo's visitor writes: the public repository's discussions, by
- *  category. Posts there are read by whoever comes with the same question. */
-const DISCUSSIONS_URL =
-  "https://github.com/InventariLabs/Inventari/discussions/categories";
+const DemoContactSheet = lazy(() =>
+  import("./DemoContactSheet").then((m) => ({ default: m.DemoContactSheet })),
+);
 
 /** A link of the strip: it opens beside the demo, which stays as it was. */
 function StripLink({ href, children }: { href: string; children: ReactNode }) {
@@ -45,8 +45,8 @@ function StripLink({ href, children }: { href: string; children: ReactNode }) {
  * The public demo, said once above every screen: what the visitor is in, how
  * long it lasts, where its mail lands, that a product already at hand can be
  * scanned with the phone, the sheet of labels the visitor prints and scans,
- * the way to a fresh copy, and where to ask a question or name what is
- * missing. The strip sits above the welcome and above the warehouse alike, so
+ * the way to a fresh copy, and the window that says where to write to us. That
+ * window opens on a press and never by itself. The strip sits above the welcome and above the warehouse alike, so
  * the sheet is one click away from either, in focus mode included — which is
  * what makes it a way in rather than a place to find.
  *
@@ -62,9 +62,10 @@ export function DemoSandboxNotice() {
   const [isStarting, setIsStarting] = useState(false);
   const [failure, setFailure] = useState<DemoSandboxFailure | null>(null);
   const [labelSheet, setLabelSheet] = useState(false);
+  const [contact, setContact] = useState(false);
   // On a phone the strip is short lines — a sentence and the scan invitation,
-  // the actions, and the two ways to write to us — and every further line
-  // pushes the screen below it down an 844px viewport.
+  // then the actions — and every further line pushes the screen below it down
+  // an 844px viewport.
   const isPhone = useMediaQuery("(max-width: 639px)");
 
   if (!initStatus?.is_demo) return null;
@@ -134,17 +135,23 @@ export function DemoSandboxNotice() {
       >
         {t("demo.startOver")}
       </Button>
-      <div className="flex flex-wrap gap-x-4">
-        <StripLink href={`${DISCUSSIONS_URL}/q-a`}>
-          {t("demo.askLink")}
-        </StripLink>
-        <StripLink href={`${DISCUSSIONS_URL}/ideas`}>
-          {t("demo.ideaLink")}
-        </StripLink>
-      </div>
+      <Button
+        variant="outline"
+        size="contentSm"
+        onClick={() => setContact(true)}
+        className="min-h-11 whitespace-nowrap md:min-h-6"
+      >
+        {t("demo.writeToUs")}
+      </Button>
+      <StripLink href={DISCUSSIONS_URL}>{t("demo.discussionsLink")}</StripLink>
       {labelSheet && (
         <Suspense fallback={<LoadingSpinner fullScreen />}>
           <DemoLabelSheet onClose={() => setLabelSheet(false)} />
+        </Suspense>
+      )}
+      {contact && (
+        <Suspense fallback={<LoadingSpinner fullScreen />}>
+          <DemoContactSheet onClose={() => setContact(false)} />
         </Suspense>
       )}
       <ConfirmDialog {...confirmDialogProps} />

@@ -830,6 +830,13 @@ closing_update() {
     say "Once the new release has run for a while, remove it:"
     say "sudo rm -r $dir/$backup"
     say "A variable you added to .env belongs in the copy you keep off this machine too."
+    where_to_write
+}
+
+where_to_write() {
+    say ""
+    say "Something unclear or not working? Tell us: contact@inventari.app"
+    say "and github.com/InventariLabs/Inventari/discussions"
 }
 
 closing() {
@@ -860,6 +867,7 @@ closing() {
     if [ -n "${joined_docker_group:-}" ]; then
         say "You are now in the docker group: log out and back in before running them without sudo."
     fi
+    where_to_write
 }
 
 report_installed() {
