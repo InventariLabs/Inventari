@@ -212,7 +212,8 @@ function LocationLink({
     <Link
       to={`/inventory/locations/${locationId}`}
       className={cn(
-        "block min-w-0 text-sm text-on-secondary underline decoration-border underline-offset-2 hover:text-accent-700 hover:decoration-accent-600 transition-colors",
+        // Only as wide as its text: the rest of the cell is the row's.
+        "block w-fit min-w-0 text-sm text-on-secondary underline decoration-border underline-offset-2 hover:text-accent-700 hover:decoration-accent-600 transition-colors",
         // A partner's name makes a long leaf, which a narrow column stacks
         // a word to a line.
         atPartnerPlace && "min-w-56",

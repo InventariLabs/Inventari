@@ -269,6 +269,37 @@ test.describe("Items — CRUD flow", () => {
     await expect(second).toHaveCount(0);
   });
 
+  // A wide window gives the place's column more than its name takes, which
+  // only a real layout can show.
+  test("a click beside a place's name opens the card, not the place", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.setViewportSize({ width: 1694, height: 900 });
+    const row = page.getByTestId("item-row").filter({ hasText: lowStockName });
+    const toPlace = 'a[href^="/inventory/locations/"]';
+    const place = row.locator(toPlace);
+    const cell = row.getByRole("cell").filter({ has: page.locator(toPlace) });
+    await expect(place).toBeVisible();
+
+    const link = (await place.boundingBox())!;
+    const box = (await cell.boundingBox())!;
+    const blank = box.x + box.width - (link.x + link.width);
+    expect(blank).toBeGreaterThan(20);
+    // Through the cell, which scrolls to it: a row may stand below the fold.
+    await cell.click({
+      position: {
+        x: link.x - box.x + link.width + blank / 2,
+        y: link.y - box.y + 5,
+      },
+    });
+
+    await expect(
+      page.getByRole("dialog", { name: lowStockName, exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/inventory\/items$/);
+  });
+
   // Between a phone and a desktop the list is cards. The name's link is
   // stretched over the whole card, which only a real layout can show.
   test("on a tablet a tap anywhere on a product's row opens its card", async ({
