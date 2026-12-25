@@ -85,7 +85,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
             "disabled:opacity-50 disabled:cursor-not-allowed",
             "dark:[color-scheme:dark]",
             plain &&
-              "w-auto border-0 bg-transparent pl-2 pr-8 text-right text-xs text-on-secondary [text-align-last:right]",
+              "w-auto max-w-full border-0 bg-transparent pl-2 pr-8 text-right text-xs text-on-secondary [text-align-last:right]",
             invalid &&
               "border-red-500 focus:ring-red-500/20 focus:border-red-500",
             className,

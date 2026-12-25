@@ -387,7 +387,11 @@ function PhoneListHead({
             <span>{t("start.phone.tasksOrder")}</span>
           </div>
         )}
-        <div className="ml-auto min-w-0">{warehouse}</div>
+        {/* The choice takes what the line has left: a long warehouse name
+            among the options must not push it off the screen. */}
+        <div className="flex min-w-0 flex-1 basis-48 justify-end">
+          {warehouse}
+        </div>
       </div>
     </div>
   );
