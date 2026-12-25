@@ -55,7 +55,7 @@ const renderCampaign = (status: "DRAFT" | "ACTIVE") => {
         scope_type: "ALL",
         scope_filter_id: null,
         launched_at: null,
-        deadline: "2026-12-31T00:00:00Z",
+        deadline: new Date(Date.now() + 30 * 86_400_000).toISOString(),
         reminder_days_before: 7,
         status,
         email_subject: null,
