@@ -44,8 +44,12 @@ async function globalSetup() {
     // one of them. Set the explicit flag so the purge specs exercise the
     // happy path; the explicit setting wins over the profile default, so a
     // spec that switches the org profile cannot take it away again.
+    // Module records stay out of the general lists, as in a new organization:
+    // a stack dressed as the public demo shows them, and a product list then
+    // holds the equipment as well.
     await api.updateOrganizationSettings(token, {
       allow_permanent_delete: true,
+      show_module_data: false,
     });
 
     // 2d. The receiving, picking and put-away specs count without scanning the
