@@ -145,19 +145,9 @@ def upgrade() -> None:
         'equipment_maintenance_logs',
         "inspection_result IN ('PASSED', 'FAILED')",
     )
-    op.create_index(
-        'uq_eq_maintenance_record_term',
-        'equipment_maintenance_logs',
-        ['organization_id', 'record_key', 'plan_id', 'item_id'],
-        unique=True,
-        postgresql_where=sa.text('record_key IS NOT NULL'),
-    )
 
 
 def downgrade() -> None:
-    op.drop_index(
-        'uq_eq_maintenance_record_term', table_name='equipment_maintenance_logs'
-    )
     op.drop_constraint(
         'ck_eq_maintenance_inspection_result',
         'equipment_maintenance_logs',
