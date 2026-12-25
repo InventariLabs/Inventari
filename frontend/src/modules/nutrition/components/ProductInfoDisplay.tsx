@@ -36,13 +36,11 @@ const ProductInfoDisplay: React.FC<Props> = ({ data }) => {
     );
   const hasFoodData = Boolean(ingredients) || hasNutritionValues;
   const categoryId = formData.category_id as string | undefined;
-  const countsAsFood = useCountsAsFood([
-    {
-      categoryId,
-      locationId: formData.location_id as string | undefined,
-      scannedAsFood: Boolean(metadata.off_enriched),
-    },
-  ]);
+  const countsAsFood = useCountsAsFood({
+    categoryId,
+    locationId: formData.location_id as string | undefined,
+    scannedAsFood: Boolean(metadata.off_enriched),
+  });
 
   // Don't render for non-food storage types (unless already has food data from migration)
   if (storageTypeCode && !FOOD_TYPE_CODES.has(storageTypeCode)) {

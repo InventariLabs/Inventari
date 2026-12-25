@@ -256,6 +256,65 @@ class TestWhereTheProductGoes:
         top = client.get(f'{FACTS}/{cake.id}', headers=mk_auth_headers)
         assert top.json()['used_in'] == []
 
+    def test_a_recipes_label_says_how_each_unchecked_ingredient_is_filed(
+        self,
+        client: TestClient,
+        db_session: Session,
+        mk_org: Organization,
+        mk_auth_headers: dict[str, str],
+        mk_input_loc: StorageLocation,
+    ) -> None:
+        g = _uom(db_session, 'g')
+        ribbon = _product(db_session, mk_org, 'Ribbon', uom=g)
+        cup = _product(db_session, mk_org, 'Paper cup', uom=g)
+        cake = _product(db_session, mk_org, 'Cake', uom=g)
+        basket = _product(db_session, mk_org, 'Gift basket', uom=g)
+        _recipe(
+            db_session,
+            mk_org,
+            cake,
+            [(cup, '1', g, '0')],
+            yield_qty='1',
+            yield_uom=g,
+        )
+        recipe = _recipe(
+            db_session,
+            mk_org,
+            basket,
+            [(cake, '2', g, '0'), (ribbon, '1', g, '0')],
+            yield_qty='3',
+            yield_uom=g,
+        )
+        filed: dict[str, dict[str, str]] = {}
+        for product in (cup, cake, basket):
+            category = Category(organization_id=mk_org.id, name=f'{product.name}s')
+            db_session.add(category)
+            db_session.commit()
+            record = post_on_shelf(
+                client, mk_auth_headers, product, mk_input_loc.id, '1'
+            )
+            item = db_session.get(Item, uuid.UUID(record['id']))
+            assert item is not None
+            item.category_id = category.id
+            filed[product.name] = {
+                'category_id': str(category.id),
+                'location_id': str(mk_input_loc.id),
+            }
+        db_session.commit()
+
+        label = _label(client, mk_auth_headers, recipe)
+
+        unchecked = {each['name']: each for each in label['unchecked']}
+        assert unchecked['Ribbon']['filed_in'] == [
+            {'category_id': None, 'location_id': None}
+        ]
+        assert unchecked['Ribbon']['used_in'] == [filed['Gift basket']]
+        # The cup goes into the basket only through the cake, and into both.
+        assert unchecked['Paper cup']['filed_in'] == [filed['Paper cup']]
+        assert sorted(unchecked['Paper cup']['used_in'], key=str) == sorted(
+            [filed['Cake'], filed['Gift basket']], key=str
+        )
+
     def test_recipes_that_take_each_other_are_walked_once(
         self,
         client: TestClient,
@@ -505,6 +564,8 @@ class TestTheIngredientList:
                 'template_id': str(milk.id),
                 'name': 'Milk 3.2%',
                 'suggested_allergens': ['milk'],
+                'filed_in': [{'category_id': None, 'location_id': None}],
+                'used_in': [{'category_id': None, 'location_id': None}],
             }
         ]
         # A suggestion is not an allergen until a person confirms it.

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
+import { addDays, format } from "date-fns";
 import { toast } from "sonner";
 import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
@@ -52,6 +53,9 @@ function serve(
     ),
   );
 }
+
+const inDays = (days: number) =>
+  format(addDays(new Date(), days), "yyyy-MM-dd");
 
 const open = () => render(<ItemEditModal itemId="1" onClose={vi.fn()} />);
 
@@ -124,7 +128,7 @@ describe("shelf life on the product form", () => {
 
   it("warns when a home-made category would drop a filled expiry date", async () => {
     profile.seed = "equipment_wms";
-    serve({ category_id: "dairy", expiry_date: "2027-03-01" });
+    serve({ category_id: "dairy", expiry_date: inDays(60) });
     open();
     await settled();
 

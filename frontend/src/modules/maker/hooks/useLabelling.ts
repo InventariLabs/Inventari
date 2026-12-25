@@ -35,5 +35,7 @@ export function useRecipeLabel(recipeId: string | undefined) {
     queryKey: queryKeys.maker.recipeLabel(recipeId ?? ""),
     queryFn: () => labellingApi.recipeLabel(recipeId as string),
     enabled: !!recipeId,
+    // Carries how the unchecked ingredients are filed, as the facts above do.
+    staleTime: 0,
   });
 }

@@ -56,9 +56,9 @@ class LabelAllergen(BaseModel):
     declared_on_product: bool
 
 
-class LabelUsedIn(BaseModel):
-    """How one record of a product this one goes into is filed: its category
-    and its place. Both null for a product with no record."""
+class LabelFiling(BaseModel):
+    """How one record of a product is filed: its category and its place. Both
+    null for a product with no record."""
 
     category_id: UUID | None = None
     location_id: UUID | None = None
@@ -84,7 +84,7 @@ class LabelFactsRead(BaseModel):
     recipe_name: str | None = None
     derived_allergens: list[LabelAllergen] = Field(default_factory=list)
     derived_may_contain: list[LabelAllergen] = Field(default_factory=list)
-    used_in: list[LabelUsedIn] = Field(default_factory=list)
+    used_in: list[LabelFiling] = Field(default_factory=list)
 
 
 class LabelIngredient(BaseModel):
@@ -103,11 +103,18 @@ class LabelIngredient(BaseModel):
 
 
 class LabelUnchecked(BaseModel):
-    """An ingredient nobody has checked for allergens, and what its name suggests."""
+    """An ingredient nobody has checked for allergens, and what its name suggests.
+
+    ``filed_in`` is how its own records are filed, ``used_in`` how those of
+    every product it goes into are: what tells an ingredient of food from a
+    screw.
+    """
 
     template_id: UUID
     name: str
     suggested_allergens: list[AllergenKey]
+    filed_in: list[LabelFiling]
+    used_in: list[LabelFiling]
 
 
 class LabelNutrientGap(BaseModel):

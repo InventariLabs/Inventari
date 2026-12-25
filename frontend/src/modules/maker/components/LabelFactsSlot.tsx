@@ -5,14 +5,12 @@ import { Tag } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/module-sdk";
-import {
-  useCountsAsFood,
-  type FoodSubject,
-} from "@/modules/inventory/moduleApi";
+import type { FoodSubject } from "@/modules/inventory/moduleApi";
 import { Input } from "@/components/ui/Input";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useCanManage } from "@/hooks/useCanWrite";
 import { extractApiError } from "@/lib/errors";
+import { useAskedAboutAllergens } from "@/modules/maker/hooks/useAskedAboutAllergens";
 import {
   useLabelFacts,
   useSetLabelFacts,
@@ -237,34 +235,21 @@ function LabelReadFailed({
   );
 }
 
-/**
- * Whether the card has a label to speak of: the product counts as food, goes
- * into one that does, or already has facts. A product filed under no category
- * says nothing about itself, so being made or used in a recipe is enough for
- * it, on the card and as what an ingredient goes into.
- */
+/** Whether the card has a label to speak of: the product is asked about its
+ *  allergens, is made and filed under no category, or already has facts. */
 function useHasLabel(
   facts: LabelFacts | undefined,
   subject: FoodSubject,
 ): boolean {
-  const usedIn = facts?.used_in ?? [];
-  const countsAsFood = useCountsAsFood([
-    subject,
-    // A category that is not food does not speak for a place that tracks
-    // food, nor the other way round: either one is enough.
-    ...usedIn.flatMap((use) => [
-      { categoryId: use.category_id, locationId: use.location_id },
-      { categoryId: use.category_id },
-    ]),
-  ]);
+  const product = { own: [subject], usedIn: facts?.used_in ?? [] };
+  const asked = useAskedAboutAllergens([product]);
   if (!facts) return false;
   return (
     facts.allergens != null ||
     facts.may_contain.length > 0 ||
     Boolean(facts.label_name) ||
-    (!subject.categoryId && (Boolean(facts.recipe_id) || usedIn.length > 0)) ||
-    usedIn.some((use) => !use.category_id) ||
-    countsAsFood === true
+    (!subject.categoryId && Boolean(facts.recipe_id)) ||
+    asked?.(product) === true
   );
 }
 

@@ -75,7 +75,7 @@ const filed = (category_id: string, location_id = "") => ({
 const box = () => screen.queryByTestId("maker-label-facts");
 
 /** Both the label facts and what decides the box are read. */
-async function boxIs(shown: boolean) {
+async function expectBox(shown: boolean) {
   await waitFor(() => expect(answered).toBe(1));
   await settle();
   await waitFor(() => expect(Boolean(box())).toBe(shown));
@@ -222,7 +222,7 @@ describe("LabelFactsSlot", () => {
     render(<LabelFactsSlot data={{ item }} />);
 
     // The answer is in, and still nothing: not a slot waiting to load.
-    await boxIs(false);
+    await expectBox(false);
   });
 
   it.each([
@@ -257,7 +257,7 @@ describe("LabelFactsSlot", () => {
     serve(facts, usedIn);
     render(<LabelFactsSlot data={filed("tools")} />);
 
-    await boxIs(shown);
+    await expectBox(shown);
   });
 
   it("asks of flour in a cake, and says it is not checked", async () => {
@@ -279,7 +279,7 @@ describe("LabelFactsSlot", () => {
       serve(unchecked);
       render(<LabelFactsSlot data={filed("mine")} />);
 
-      await boxIs(shown);
+      await expectBox(shown);
     },
   );
 
@@ -290,14 +290,14 @@ describe("LabelFactsSlot", () => {
     serve(unchecked, [], tracked);
     render(<LabelFactsSlot data={filed(category, "loc-1")} />);
 
-    await boxIs(shown);
+    await expectBox(shown);
   });
 
   it("follows the category picked in the open form", async () => {
     serve(unchecked, [filedIn("tools")]);
     const data = filed("tools");
     const { rerender } = render(<LabelFactsSlot data={data} />);
-    await boxIs(false);
+    await expectBox(false);
 
     rerender(
       <LabelFactsSlot data={{ ...data, formData: { category_id: "dairy" } }} />,

@@ -21945,7 +21945,7 @@ export interface components {
             /** Derived May Contain */
             derived_may_contain?: components["schemas"]["LabelAllergen"][];
             /** Used In */
-            used_in?: components["schemas"]["LabelUsedIn"][];
+            used_in?: components["schemas"]["LabelFiling"][];
         };
         /**
          * LabelFactsUpdate
@@ -21961,6 +21961,17 @@ export interface components {
             allergens?: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soy" | "milk" | "nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[] | null;
             /** May Contain */
             may_contain?: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soy" | "milk" | "nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+        };
+        /**
+         * LabelFiling
+         * @description How one record of a product is filed: its category and its place. Both
+         *     null for a product with no record.
+         */
+        LabelFiling: {
+            /** Category Id */
+            category_id?: string | null;
+            /** Location Id */
+            location_id?: string | null;
         };
         /**
          * LabelFromCodesRequest
@@ -22208,6 +22219,10 @@ export interface components {
         /**
          * LabelUnchecked
          * @description An ingredient nobody has checked for allergens, and what its name suggests.
+         *
+         *     ``filed_in`` is how its own records are filed, ``used_in`` how those of
+         *     every product it goes into are: what tells an ingredient of food from a
+         *     screw.
          */
         LabelUnchecked: {
             /**
@@ -22219,17 +22234,10 @@ export interface components {
             name: string;
             /** Suggested Allergens */
             suggested_allergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soy" | "milk" | "nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
-        };
-        /**
-         * LabelUsedIn
-         * @description How one record of a product this one goes into is filed: its category
-         *     and its place. Both null for a product with no record.
-         */
-        LabelUsedIn: {
-            /** Category Id */
-            category_id?: string | null;
-            /** Location Id */
-            location_id?: string | null;
+            /** Filed In */
+            filed_in: components["schemas"]["LabelFiling"][];
+            /** Used In */
+            used_in: components["schemas"]["LabelFiling"][];
         };
         /**
          * LanguageUpdate

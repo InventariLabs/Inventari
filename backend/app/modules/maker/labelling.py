@@ -187,15 +187,17 @@ async def set_facts_async(
 
 
 async def used_in_async(
-    db: AsyncSession, organization_id: UUID, template_id: UUID
-) -> set[UUID]:
-    """Every product *template_id* goes into, through any recipe and any depth."""
-    found: set[UUID] = set()
-    level = {template_id}
+    db: AsyncSession, organization_id: UUID, template_ids: set[UUID]
+) -> dict[UUID, set[UUID]]:
+    """Every product each of *template_ids* goes into, through any recipe and
+    any depth."""
+    above: dict[UUID, set[UUID]] = {}
+    level = set(template_ids)
     while level:
-        outputs = await db.scalars(
-            select(MakerRecipe.output_template_id)
-            .join(BoMLine, BoMLine.recipe_id == MakerRecipe.id)
+        above.update({template_id: set() for template_id in level})
+        rows = await db.execute(
+            select(BoMLine.child_template_id, MakerRecipe.output_template_id)
+            .join(MakerRecipe, BoMLine.recipe_id == MakerRecipe.id)
             .where(
                 BoMLine.organization_id == organization_id,
                 MakerRecipe.organization_id == organization_id,
@@ -203,9 +205,20 @@ async def used_in_async(
             )
             .distinct()
         )
-        level = set(outputs.all()) - found
-        found |= level
-    return found
+        for child, output in rows.all():
+            above[child].add(output)
+        level = {output for child in level for output in above[child]} - above.keys()
+
+    def climb(template_id: UUID) -> set[UUID]:
+        found: set[UUID] = set()
+        waiting = [template_id]
+        while waiting:
+            new = above[waiting.pop()] - found
+            found |= new
+            waiting.extend(new)
+        return found
+
+    return {template_id: climb(template_id) for template_id in template_ids}
 
 
 @dataclass(frozen=True)

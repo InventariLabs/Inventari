@@ -70,23 +70,24 @@ function writableTemplate(
   return canWrite ? templateId : null;
 }
 
-/** Whether the category picked on the form makes this product not food. */
-function useFiledAsNotFood(data: Props["data"]): boolean {
+/** Whether the section has a place on this form: a location for food or
+ *  medicine, and a picked category that counts as food. Stored figures stay
+ *  under any category, where they can be corrected. */
+function useIsShown(data: Props["data"]): (hasData: boolean) => boolean {
   const categoryId = data?.formData?.category_id as string | undefined;
-  const countsAsFood = useCountsAsFood([
-    {
-      categoryId,
-      locationId: data?.formData?.location_id as string | undefined,
-    },
-  ]);
-  return Boolean(categoryId) && !countsAsFood;
+  const countsAsFood = useCountsAsFood({
+    categoryId,
+    locationId: data?.formData?.location_id as string | undefined,
+  });
+  const typeCode = data?.storageType?.type_code;
+  if (typeCode && !FOOD_TYPE_CODES.has(typeCode)) return () => false;
+  return (hasData) => hasData || !categoryId || countsAsFood === true;
 }
 
 const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
   const { t } = useTranslation(["nutrition", "common"]);
   const tDyn = makeTDynamic(t);
   const item = data?.item;
-  const storageType = data?.storageType;
   const manual = useManualNutrition(data);
   const [showScanner, setShowScanner] = useState(false);
   const [showFullIngredients, setShowFullIngredients] = useState(false);
@@ -96,14 +97,9 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
   // back refused — so both entries hide (the same gate applied to
   // quick add).
   const { visionEnabled, canWrite } = useRoutesIn();
-  const notFood = useFiledAsNotFood(data);
+  const isShown = useIsShown(data);
 
   if (!item) return null;
-
-  // Only show for food/health storage types
-  if (storageType && !FOOD_TYPE_CODES.has(storageType.type_code)) {
-    return null;
-  }
 
   const metadata = (item.metadata || {}) as FoodMetadata;
   let nutriScore: string | undefined = metadata.nutriscore?.toUpperCase();
@@ -121,9 +117,8 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
   // typed in below is saved to the product, so reading the record alone
   // answered every manual save with "No data".
   const values = productNutrition(item);
-  const hasData = metadata.off_enriched || values || ingredients;
-  // Stored figures stay where they can be corrected.
-  if (notFood && !hasData) return null;
+  const hasData = Boolean(metadata.off_enriched || values || ingredients);
+  if (!isShown(hasData)) return null;
 
   const getLevelColor = (level: string) => {
     switch (level) {

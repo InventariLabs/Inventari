@@ -15,25 +15,28 @@ export interface FoodSubject {
 }
 
 /**
- * Whether any of these products counts as food: the product form offers it an
- * expiry date (`computeFieldDefinitions`), and a category, a scanned food code
- * or the location's list is what says so. A product none of them speaks of
- * does not count, although its form offers every field.
+ * The rule that says whether a product counts as food: the product form
+ * offers it an expiry date (`computeFieldDefinitions`), and a category, a
+ * scanned food code or the location's list is what says so. A product none of
+ * them speaks of does not count, although its form offers every field.
  *
- * `undefined` while the answer is being read. A failed read counts as food,
- * so that nothing a food product must show goes missing with it.
+ * It answers for the given products only, whose places it reads. `undefined`
+ * while they are being read. After a failed read everything counts as food, so
+ * that nothing a food product must show goes missing with it.
  */
-export function useCountsAsFood(subjects: FoodSubject[]): boolean | undefined {
+export function useFoodRule(
+  subjects: FoodSubject[],
+): ((subject: FoodSubject) => boolean) | undefined {
   const profileContext = useProfileContext();
   const categories = useAllCategories();
   const places = useLocationsById(subjects.map((s) => s.locationId));
 
-  if (categories.isError || places.isError) return true;
+  if (categories.isError || places.isError) return () => true;
   if (categories.isLoading || places.isLoading || places.isPlaceholderData) {
     return undefined;
   }
 
-  return subjects.some(({ categoryId, locationId, scannedAsFood }) => {
+  return ({ categoryId, locationId, scannedAsFood }) => {
     const selectedStorage = places.byId.get(locationId ?? "");
     const expiry = computeFieldDefinitions({
       selectedCategory: categories.data?.find((c) => c.id === categoryId),
@@ -47,5 +50,11 @@ export function useCountsAsFood(subjects: FoodSubject[]): boolean | undefined {
       Boolean(scannedAsFood) ||
       trackedFieldKeys(selectedStorage).includes("expiry_date");
     return expiry?.visible !== false && spokenOf;
-  });
+  };
+}
+
+/** Whether this product counts as food by `useFoodRule`; `undefined` while
+ *  the answer is being read. */
+export function useCountsAsFood(subject: FoodSubject): boolean | undefined {
+  return useFoodRule([subject])?.(subject);
 }

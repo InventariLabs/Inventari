@@ -568,7 +568,6 @@ by whether the expiry date is on that list. A product with no category has the
 section, and so does one that already has one of the three numbers, so that
 you can correct it.
 
-
 - **Adding.** The product form fills in the expiry date as soon as it
   recognises the product — today plus *Keeps for* — unless you have already
   typed a date or a photo read one off the pack.
@@ -2274,7 +2273,10 @@ The **Label** tab of a recipe computes the made product's label from it:
   dough in a cake) is followed by its own ingredients in brackets. An
   ingredient written in pieces needs the card's weight of one piece to be
   placed; until then it is named and listed last. Ingredients nobody has
-  checked for allergens are named too.
+  checked for allergens are named too, those whose card has the **On the
+  label** section: the screw of a shelf is not. Where such an ingredient is
+  left out and no other card names an allergen, the tab says nothing about
+  allergens.
 - **Contains** and **May contain** — every allergen of every level, with the
   ingredients that bring it; one ticked on the made product itself is kept.
 - **Nutrition per 100 g** — energy, fat, saturates, carbohydrate, sugars,

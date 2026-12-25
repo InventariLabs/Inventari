@@ -5,6 +5,7 @@ import ProductInfoDisplay from "@/modules/nutrition/components/ProductInfoDispla
 import FoodAndHealthExtra from "@/modules/nutrition/components/FoodAndHealthExtra";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import { withLanguage } from "@/test/mocks/i18n";
+import { buildItem } from "@/test/factories/item";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
 import { render, screen, fireEvent, waitFor } from "@/test/utils";
@@ -327,7 +328,7 @@ describe("FoodAndHealthExtra", () => {
     const { container } = render(
       <FoodAndHealthExtra
         data={{
-          item: { ...foodItem, metadata } as never,
+          item: buildItem({ ...foodItem, metadata }),
           formData: { category_id: "tools" },
         }}
       />,

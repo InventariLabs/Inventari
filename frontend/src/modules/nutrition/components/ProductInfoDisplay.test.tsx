@@ -37,7 +37,7 @@ function show(category_id?: string, location_id?: string) {
 let answered = 0;
 
 /** The category decides, so the answer waits for it to be read. */
-async function panelIs(shown: boolean) {
+async function expectPanel(shown: boolean) {
   await waitFor(() => expect(answered).toBe(1));
   await settle();
   await waitFor(() => expect(Boolean(screen.queryByText("539"))).toBe(shown));
@@ -62,14 +62,14 @@ beforeEach(() => {
 describe("ProductInfoDisplay on the product form", () => {
   it("shows the panel before any category is chosen", async () => {
     show();
-    await panelIs(true);
+    await expectPanel(true);
   });
 
   it.each(["food", "cold_storage", "dry_goods"])(
     "shows the panel under a %s category",
     async (category) => {
       show(category);
-      await panelIs(true);
+      await expectPanel(true);
     },
   );
 
@@ -81,13 +81,13 @@ describe("ProductInfoDisplay on the product form", () => {
     async (seed, shown) => {
       profile.seed = seed;
       show("mine");
-      await panelIs(shown);
+      await expectPanel(shown);
     },
   );
 
   it("shows nothing under an equipment category", async () => {
     show("equipment");
-    await panelIs(false);
+    await expectPanel(false);
   });
 
   it.each([
@@ -96,6 +96,6 @@ describe("ProductInfoDisplay on the product form", () => {
   ])("goes by the location's own list %j", async (tracked, category, shown) => {
     serve(tracked);
     show(category, "loc-1");
-    await panelIs(shown);
+    await expectPanel(shown);
   });
 });

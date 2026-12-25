@@ -24,12 +24,12 @@ from ._schemas_labelling import (
     LabelAllergen,
     LabelFactsRead,
     LabelFactsUpdate,
+    LabelFiling,
     LabelIngredient,
     LabelIngredientRef,
     LabelNutrientGap,
     LabelNutrition,
     LabelUnchecked,
-    LabelUsedIn,
     RecipeLabelRead,
 )
 
@@ -81,15 +81,43 @@ def _nutrition(nutrition: labelling.Nutrition | None) -> LabelNutrition | None:
     )
 
 
-async def _used_in(
-    db: AsyncSession, org_id: UUID, template_id: UUID
-) -> list[LabelUsedIn]:
-    outputs = await labelling.used_in_async(db, org_id, template_id)
-    filing = await core_api.items.filing_by_template_async(db, org_id, outputs)
-    pairs = {pair for output in outputs for pair in filing.get(output, [(None, None)])}
+async def _filing(
+    db: AsyncSession, org_id: UUID, products: list[set[UUID]]
+) -> list[list[LabelFiling]]:
+    """How the records of each set of products are filed, one list per set."""
+    filing = await core_api.items.filing_by_template_async(
+        db, org_id, set().union(*products)
+    )
     return [
-        LabelUsedIn(category_id=category_id, location_id=location_id)
-        for category_id, location_id in sorted(pairs, key=str)
+        [
+            LabelFiling(category_id=category_id, location_id=location_id)
+            for category_id, location_id in sorted(
+                {pair for each in group for pair in filing.get(each, [(None, None)])},
+                key=str,
+            )
+        ]
+        for group in products
+    ]
+
+
+async def _unchecked(
+    db: AsyncSession, org_id: UUID, composition: labelling.Composition
+) -> list[LabelUnchecked]:
+    ids = [ingredient.template_id for ingredient, _ in composition.unchecked]
+    used_in = await labelling.used_in_async(db, org_id, set(ids))
+    filed = await _filing(db, org_id, [{each} for each in ids])
+    used = await _filing(db, org_id, [used_in[each] for each in ids])
+    return [
+        LabelUnchecked(
+            template_id=ingredient.template_id,
+            name=ingredient.name,
+            suggested_allergens=list(suggested),
+            filed_in=own,
+            used_in=above,
+        )
+        for (ingredient, suggested), own, above in zip(
+            composition.unchecked, filed, used, strict=True
+        )
     ]
 
 
@@ -106,6 +134,8 @@ async def _facts_read(
         if recipe is not None and recipe.lines
         else None
     )
+    used_in = await labelling.used_in_async(db, org_id, {template_id})
+    [used_filing] = await _filing(db, org_id, [used_in[template_id]])
     return LabelFactsRead(
         product_template_id=template_id,
         label_name=facts.label_name,
@@ -120,7 +150,7 @@ async def _facts_read(
         recipe_name=recipe.name if composition is not None and recipe else None,
         derived_allergens=_allergens(composition.allergens) if composition else [],
         derived_may_contain=_allergens(composition.may_contain) if composition else [],
-        used_in=await _used_in(db, org_id, template_id),
+        used_in=used_filing,
     )
 
 
@@ -219,14 +249,7 @@ async def get_recipe_label(
         text=labelling.label_text(composition, get_current_lang()),
         allergens=_allergens(composition.allergens),
         may_contain=_allergens(composition.may_contain),
-        unchecked=[
-            LabelUnchecked(
-                template_id=ingredient.template_id,
-                name=ingredient.name,
-                suggested_allergens=list(suggested),
-            )
-            for ingredient, suggested in composition.unchecked
-        ],
+        unchecked=await _unchecked(db, org_id, composition),
         unweighed=[_ref(ingredient) for ingredient in composition.unweighed],
         yield_weight_g=None
         if product.yield_g is None
