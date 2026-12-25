@@ -34,7 +34,7 @@ from app.modules.warehouse.tests.integration._documents import complete_document
 
 from ..conftest import stock_of
 from ._scene import API, DOCUMENTS, order_of, read, stock_line
-from ._sources import InDays, planned_run
+from ._sources import InDays, finish_run, planned_run
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
@@ -488,6 +488,56 @@ class TestWhatTheStepLeavesAlone:
         assert order['lines'][0]['to_make']['blocked'] == 'promise'
 
         _refused(_finish(client, headers, order), 'SALES_MADE_PROMISED')
+
+    def test_goods_beside_a_run_are_finished_once_the_run_brings_its_part(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        db_session: Session,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        shelf: StorageLocation,
+        making: None,
+        in_days: InDays,
+    ) -> None:
+        cake = h.create_template(
+            sales_org, name='Cake', sku='CAKE-1', barcode='5900000000024'
+        )
+        run = planned_run(client, headers, syrup, shelf, '2', in_days(0))
+        promise = {'source_type': 'run', 'source_id': run, 'quantity': '2'}
+        order = order_of(
+            client,
+            headers,
+            customer,
+            [
+                stock_line(cake, '1', unit_price='50.00'),
+                stock_line(syrup, '2', promise=promise),
+            ],
+        )
+        assert [line['to_make']['blocked'] for line in order['lines']] == [
+            None,
+            'promise',
+        ]
+        _refused(_finish(client, headers, order), 'SALES_MADE_PROMISED')
+
+        finish_run(client, headers, run, '2')
+        order = read(client, headers, order['id'])
+        assert order['lines'][0]['to_make']['blocked'] is None
+        assert order['lines'][1]['to_make'] is None
+        done = _finished(client, headers, order)
+
+        assert done['shipping_state'] == 'shipped'
+        [came_in] = _document_lines(client, headers, done, 'made')
+        assert came_in['product_template_id'] == str(cake.id)
+        assert Decimal(str(came_in['done_quantity'])) == Decimal('1')
+        assert [line['quantity_shipped'] for line in done['lines']] == [
+            '1.000',
+            '2.000',
+        ]
+        assert _in_stock(db_session, sales_org, cake) == Decimal('0')
+        assert _in_stock(db_session, sales_org, syrup) == Decimal('0')
 
     def test_an_offer_or_an_ended_order_has_nothing_to_make(
         self,

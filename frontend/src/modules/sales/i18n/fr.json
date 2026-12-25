@@ -618,7 +618,11 @@
     "expiry": "Date d'expiration : {{name}}",
     "confirm": "Enregistrer et remettre",
     "hasRecipe": "{{name}} a une recette. Planifiez un lot pour que ses ingrédients sortent aussi du stock. Une fois le lot terminé, la commande pourra être remise.",
-    "planRun": "Planifier un lot : {{name}}"
+    "planRun": "Planifier un lot : {{name}}",
+    "planRunByOthers": "Une personne ayant accès à la production doit planifier le lot.",
+    "waitsFor": "{{name}}, {{quantity}} : la commande attend ces articles",
+    "afterTheRest": "Attend le reste de la commande",
+    "afterTheRestHint": "Une fois le reste prêt, choisissez de nouveau « {{action}} » ici. Ces articles seront alors enregistrés comme fabriqués et toute la commande sera remise."
   },
   "message": {
     "button": "Depuis un message",

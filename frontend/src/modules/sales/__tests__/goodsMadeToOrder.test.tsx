@@ -160,6 +160,39 @@ const withLine = (changes: Partial<typeof cake>) => ({
   lines: [{ ...cake, ...changes }],
 });
 
+const cheesecake = {
+  ...cake,
+  id: "77777777-7777-4777-8777-777777777777",
+  line_number: 2,
+  product_template_id: "22222222-2222-4222-8222-222222222222",
+  name: "Cheesecake",
+};
+
+/** The cake of the order, and a cheesecake another source is to bring. */
+const withCheesecake = (
+  changes: Partial<typeof toMake>,
+  promises: unknown[] = [],
+) => ({
+  ...order,
+  lines: [
+    cake,
+    { ...cheesecake, promises, to_make: { ...toMake, ...changes } },
+  ],
+});
+
+const promised = (quantity: string, status: "open" | "lost") => ({
+  id: `88888888-8888-4888-8888-${status === "open" ? "1" : "2"}00000000000`,
+  source_type: "run",
+  source_id: "99999999-9999-4999-8999-999999999999",
+  source_number: "PR/2026/0001",
+  quantity,
+  expected_date: format(addDays(new Date(), 2), "yyyy-MM-dd"),
+  previous_date: null,
+  missing: null,
+  change: status === "lost" ? "cancelled" : null,
+  status,
+});
+
 const sentHandovers = () => {
   const sent: Array<{ body: unknown; key: string | null }> = [];
   server.use(
@@ -299,12 +332,146 @@ describe("goods made to order", () => {
     expect(await screen.findByLabelText("Quantity")).toHaveValue("2");
   });
 
+  it("lists goods without a recipe beside the one production makes", async () => {
+    signInWith(["sales:read", "sales:write", "warehouse:write", "maker:write"]);
+    const user = openOrder(withCheesecake({ blocked: "recipe" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Made, hand over" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Made, hand over",
+    });
+    expect(
+      within(sheet).getByRole("button", { name: "Plan a run: Cheesecake" }),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        within(sheet).getByRole("list", {
+          name: "Waits for the rest of the order",
+        }),
+      ).getByRole("listitem"),
+    ).toHaveTextContent(/Birthday cake2$/);
+    expect(
+      within(sheet).queryByRole("button", { name: "Record and hand over" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says who plans the run to a person who may not", async () => {
+    const user = openOrder(withCheesecake({ blocked: "recipe" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Made, hand over" }),
+    );
+    expect(
+      await screen.findByText(/A person with access to production/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Plan a run/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("stays on the order while a planned run is to bring part of it", async () => {
+    server.use(
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({ available: "0", sources: [], can_plan_run: true }),
+      ),
+    );
+    const user = openOrder(
+      withCheesecake({ blocked: "promise", quantity: "3.000" }, [
+        promised("1.000", "open"),
+        promised("1.000", "lost"),
+      ]),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Made, hand over" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Made, hand over",
+    });
+    expect(
+      within(sheet).getByText("Cheesecake, 3: the order waits for these goods"),
+    ).toBeInTheDocument();
+    expect(within(sheet).getAllByText(/from run PR\/2026\/0001/)).toHaveLength(
+      1,
+    );
+    expect(
+      within(sheet).getByRole("list", {
+        name: "Waits for the rest of the order",
+      }),
+    ).toHaveTextContent(/Birthday cake2$/);
+    expect(
+      within(sheet).queryByRole("button", { name: "Record and hand over" }),
+    ).not.toBeInTheDocument();
+    // Nobody was asked for the other two.
+    await user.click(
+      within(sheet).getByRole("button", { name: "Find a source for 2" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Source for Cheesecake" }),
+    ).toBeInTheDocument();
+  });
+
+  it("records only what was made once the run has brought the rest", async () => {
+    const sent = sentHandovers();
+    const user = openOrder({
+      ...order,
+      lines: [
+        cake,
+        { ...cheesecake, quantity_reserved: "3.000", to_make: null },
+      ],
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Made, hand over" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Record and hand over" }),
+    );
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.body).toMatchObject({
+      made: [{ line_id: LINE_ID, quantity: "2.000" }],
+    });
+  });
+
+  it("leaves a phone's bar to the step that is due while it only waits", async () => {
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport();
+    try {
+      const waits = withCheesecake({ blocked: "promise" }, [
+        promised("2.000", "open"),
+      ]);
+      const user = openOrder({
+        ...waits,
+        money: { ...order.money, owed_now: "10.00" },
+      });
+      const bar = await screen.findByTestId("action-bar");
+      expect(
+        within(bar)
+          .getAllByRole("button")
+          .map((button) => button.textContent),
+      ).toEqual(["Record a payment"]);
+      await user.click(screen.getByRole("button", { name: "More actions" }));
+      expect(await screen.findByText("Made, hand over")).toBeInTheDocument();
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
+  });
+
   it.each([
     ["the person may not post stock", ["sales:read", "sales:write"], order],
     [
       "a run or a delivery is to bring the goods",
       ["sales:read", "sales:write", "warehouse:write"],
       withLine({ to_make: { ...toMake, blocked: "promise" } }),
+    ],
+    [
+      "every missing line is promised",
+      ["sales:read", "sales:write", "warehouse:write"],
+      {
+        ...order,
+        lines: [cake, cheesecake].map((line) => ({
+          ...line,
+          to_make: { ...toMake, blocked: "promise" },
+        })),
+      },
     ],
     [
       "nothing is missing",

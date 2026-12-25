@@ -2657,8 +2657,11 @@ clears the note about one that was cancelled or brought too little.
   order. What is already on the shelf is used first. It asks for an expiry date
   when the product goes out by date or the customer asks for shelf life. A
   product with a recipe in production is sent there instead, so that its
-  ingredients leave stock too. The button shows to people who may change stock,
-  and not while a line waits for a promised run or delivery.
+  ingredients leave stock too. While production or a delivery is still to
+  bring part of the order, the step lists what the order waits for and what it
+  will record as made once the rest is ready. The button shows to people who
+  may change stock, and not when everything missing is already promised from a
+  run or a delivery.
 - **From the warehouse.** The delivery is an ordinary warehouse document,
   listed on the order under **Delivery documents**. Open it to pick, pack and
   ship it as chapter 10 describes. Picking less than the document asks for

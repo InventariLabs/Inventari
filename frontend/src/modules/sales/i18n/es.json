@@ -618,7 +618,11 @@
     "expiry": "Fecha de caducidad: {{name}}",
     "confirm": "Registrar y entregar",
     "hasRecipe": "{{name}} tiene una receta. Planifique un lote para que también salgan sus ingredientes. Cuando el lote esté listo, el pedido se podrá entregar.",
-    "planRun": "Planificar un lote: {{name}}"
+    "planRun": "Planificar un lote: {{name}}",
+    "planRunByOthers": "El lote debe planificarlo una persona con acceso a producción.",
+    "waitsFor": "{{name}}, {{quantity}}: el pedido espera estos artículos",
+    "afterTheRest": "Espera al resto del pedido",
+    "afterTheRestHint": "Cuando el resto esté listo, vuelva a elegir aquí «{{action}}». Entonces estos artículos se registran como hechos y se entrega todo el pedido."
   },
   "message": {
     "button": "Desde un mensaje",

@@ -133,14 +133,25 @@ function handoverAvailable(order: Order): boolean {
 }
 
 /**
- * Whether the order lacks goods somebody can say were made. A line that waits
- * for a run or a delivery gets them from there, and the order waits with it.
+ * The step that says the order's goods were made. It is offered while a line
+ * lacks goods that neither a run nor a delivery is to bring, and due once
+ * pressing it leads somewhere: to the hand-over, or to planning a run. In
+ * between it only shows what the order waits for.
  */
-function madeOffered(order: Order): boolean {
-  const missing = order.lines.flatMap((line) => line.to_make ?? []);
-  return (
-    missing.length > 0 && missing.every((item) => item.blocked !== "promise")
+function useMadeStep(order: Order): { canMake: boolean; makeDue: boolean } {
+  const mayReceive = useHasPermission("warehouse:write");
+  const mayPlan = useHasPermission("maker:write");
+  const blocks = order.lines.flatMap((line) =>
+    line.to_make ? [line.to_make.blocked ?? null] : [],
   );
+  return {
+    canMake: mayReceive && blocks.some((blocked) => blocked !== "promise"),
+    makeDue:
+      mayReceive &&
+      blocks.length > 0 &&
+      (blocks.every((blocked) => blocked === null) ||
+        (mayPlan && blocks.includes("recipe"))),
+  };
 }
 
 type Step =
@@ -153,18 +164,18 @@ type Step =
 function dueSteps(
   order: Order,
   canHandOver: boolean,
-  canMake: boolean,
+  makeDue: boolean,
   waiting: boolean,
 ): { next?: Step; second?: Step } {
   if (order.status === "OFFER") return { next: "confirm", second: "send" };
   if (order.status === "AWAITING") {
     return { next: "confirm", second: "refuse" };
   }
-  if (canHandOver && canMake) return { next: "handover", second: "made" };
+  if (canHandOver && makeDue) return { next: "handover", second: "made" };
   if (canHandOver) {
     return { next: "handover", second: waiting ? "reserve" : undefined };
   }
-  if (canMake) return { next: "made" };
+  if (makeDue) return { next: "made" };
   if (waiting) return { next: "reserve" };
   return Number(order.money.owed_now) > 0 ? { next: "payment" } : {};
 }
@@ -191,9 +202,8 @@ function OrderBody({ order }: { order: Order }) {
   const waiting =
     confirmed && !sentBack && order.lines.some((l) => l.goods_available);
   const canHandOver = handoverAvailable(order);
-  const canReceive = useHasPermission("warehouse:write");
-  const canMake = canReceive && madeOffered(order);
-  const due = dueSteps(order, canHandOver, canMake, waiting);
+  const { canMake, makeDue } = useMadeStep(order);
+  const due = dueSteps(order, canHandOver, makeDue, waiting);
   const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
   const handleConfirm = useCallback(
     (vars: { id: string; version?: number; validUntil?: string }) => {
@@ -229,6 +239,7 @@ function OrderBody({ order }: { order: Order }) {
           confirmed={confirmed}
           canHandOver={canHandOver}
           canMake={canMake}
+          makeDue={makeDue}
           waiting={waiting}
           onReserve={handleReserve}
           reserving={reserving}
@@ -251,6 +262,7 @@ function OrderBody({ order }: { order: Order }) {
     confirmed,
     canHandOver,
     canMake,
+    makeDue,
     waiting,
     handleConfirm,
     handleHandover,
@@ -355,7 +367,7 @@ function SourceDialog({
     return (
       <MadeSheet
         order={order}
-        onPlanRun={(line, quantity) =>
+        onFindSource={(line, quantity) =>
           onDialog({ kind: "promise", line, quantity })
         }
         onClose={() => onDialog(null)}
@@ -381,6 +393,7 @@ function HeaderActions({
   confirmed,
   canHandOver,
   canMake,
+  makeDue,
   waiting,
   onDialog,
   onConfirm,
@@ -396,6 +409,7 @@ function HeaderActions({
   confirmed: boolean;
   canHandOver: boolean;
   canMake: boolean;
+  makeDue: boolean;
   waiting: boolean;
   onDialog: (dialog: Dialog) => void;
   onConfirm: () => void;
@@ -410,7 +424,7 @@ function HeaderActions({
   const ended = order.status === "CLOSED" || order.status === "CANCELLED";
   // Confirming an expired offer asks for the new date it stands until.
   const expired = order.shipping_state === "expired";
-  const due = dueSteps(order, canHandOver, canMake, waiting);
+  const due = dueSteps(order, canHandOver, makeDue, waiting);
   const roleOf = (step: Step): PageAction["role"] => {
     if (due.next === step) return "next";
     return due.second === step ? "second" : undefined;
@@ -441,7 +455,7 @@ function HeaderActions({
       step("made", {
         label: t("made.action"),
         menuIcon: <PackageCheck size={16} />,
-        variant: canHandOver ? "outline" : "primary",
+        variant: due.next === "made" ? "primary" : "outline",
         onSelect: () => onDialog({ kind: "made" }),
       }),
     order.status === "AWAITING" &&

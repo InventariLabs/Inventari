@@ -618,7 +618,11 @@
     "expiry": "Expiry date: {{name}}",
     "confirm": "Record and hand over",
     "hasRecipe": "{{name}} has a recipe. Plan a run for it, so that its ingredients leave stock too. When the run is done, the order can be handed over.",
-    "planRun": "Plan a run: {{name}}"
+    "planRun": "Plan a run: {{name}}",
+    "planRunByOthers": "A person with access to production has to plan the run.",
+    "waitsFor": "{{name}}, {{quantity}}: the order waits for these goods",
+    "afterTheRest": "Waits for the rest of the order",
+    "afterTheRestHint": "When the rest is ready, choose “{{action}}” here again. It records these goods as made and hands over the whole order."
   },
   "message": {
     "button": "From a message",

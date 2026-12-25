@@ -63,6 +63,8 @@ says what the release does rather than what changed since them.
   shows what will be recorded as made and what goes out, then writes the
   receipt and the goods issue together. Only what is missing is added to what
   is on the shelf, and a product with a recipe is sent to production instead.
+  The rest of the order is listed beside it, and is finished when the run is
+  done.
 - An order says what is left to pay on the whole of it. With 50 paid ahead on
   an order of 200 it says 150 before anything is handed over.
 

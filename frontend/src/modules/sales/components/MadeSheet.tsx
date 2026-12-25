@@ -17,6 +17,7 @@ import {
 
 import type { Order, OrderLine } from "../api/sales";
 import { useHandoverOrder } from "../hooks/useSales";
+import { PromiseText } from "./Promises";
 
 type Missing = { line: OrderLine; need: NonNullable<OrderLine["to_make"]> };
 
@@ -28,28 +29,28 @@ function missingOf(order: Order): Missing[] {
 
 /**
  * Finishing an order whose goods were made for it: what is about to be
- * recorded as received and what goes out, or, for a product with a recipe, the
- * way to the run that makes it.
+ * recorded as received and what goes out. While production or a delivery is
+ * still to bring part of the order, it lists every missing line and what each
+ * one waits for instead.
  */
 export function MadeSheet({
   order,
-  onPlanRun,
+  onFindSource,
   onClose,
 }: {
   order: Order;
-  onPlanRun: (line: OrderLine, quantity: number) => void;
+  onFindSource: (line: OrderLine, quantity: number) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation("sales");
   const missing = missingOf(order);
-  const withRecipe = missing.filter(({ need }) => need.blocked === "recipe");
   return (
     <Sheet open onClose={onClose} maxWidth="md" aria-label={t("made.action")}>
       <SheetHeader title={t("made.action")} onClose={onClose} />
-      {withRecipe.length > 0 ? (
-        <RecipeRoad
-          missing={withRecipe}
-          onPlanRun={onPlanRun}
+      {missing.some(({ need }) => need.blocked) ? (
+        <WaitingGoods
+          missing={missing}
+          onFindSource={onFindSource}
           onClose={onClose}
         />
       ) : (
@@ -59,35 +60,65 @@ export function MadeSheet({
   );
 }
 
-function RecipeRoad({
+function WaitingGoods({
   missing,
-  onPlanRun,
+  onFindSource,
   onClose,
 }: {
   missing: Missing[];
-  onPlanRun: (line: OrderLine, quantity: number) => void;
+  onFindSource: (line: OrderLine, quantity: number) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation("sales");
   const mayPlan = useHasPermission("maker:write");
+  const ready = missing.filter(({ need }) => !need.blocked);
   return (
     <>
       <SheetBody className="flex flex-col gap-4 p-5">
-        {missing.map(({ line, need }) => (
-          <div key={line.id} className="flex flex-col items-start gap-2">
-            <p className="m-0 text-sm">
-              {t("made.hasRecipe", { name: line.name })}
+        {missing
+          .filter(({ need }) => need.blocked === "recipe")
+          .map(({ line, need }) => (
+            <div key={line.id} className="flex flex-col items-start gap-2">
+              <p className="m-0 text-sm">
+                {t("made.hasRecipe", { name: line.name })}
+              </p>
+              {mayPlan ? (
+                <Button
+                  variant="outline"
+                  onClick={() => onFindSource(line, Number(need.quantity))}
+                >
+                  {t("made.planRun", { name: line.name })}
+                </Button>
+              ) : (
+                <p className="m-0 text-sm text-on-secondary">
+                  {t("made.planRunByOthers")}
+                </p>
+              )}
+            </div>
+          ))}
+        {missing
+          .filter(({ need }) => need.blocked === "promise")
+          .map((item) => (
+            <PromisedGoods
+              key={item.line.id}
+              {...item}
+              onFindSource={onFindSource}
+            />
+          ))}
+        {ready.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            <Quantities
+              title={t("made.afterTheRest")}
+              rows={ready.map(({ line, need }) => ({
+                line,
+                quantity: Number(need.quantity),
+              }))}
+            />
+            <p className="m-0 text-sm text-on-secondary">
+              {t("made.afterTheRestHint", { action: t("made.action") })}
             </p>
-            {mayPlan ? (
-              <Button
-                variant="outline"
-                onClick={() => onPlanRun(line, Number(need.quantity))}
-              >
-                {t("made.planRun", { name: line.name })}
-              </Button>
-            ) : null}
           </div>
-        ))}
+        ) : null}
       </SheetBody>
       <SheetFooter>
         <SheetActions>
@@ -97,6 +128,42 @@ function RecipeRoad({
         </SheetActions>
       </SheetFooter>
     </>
+  );
+}
+
+/** A line a run or a delivery is to bring, and the part nobody was asked for. */
+function PromisedGoods({
+  line,
+  need,
+  onFindSource,
+}: Missing & {
+  onFindSource: (line: OrderLine, quantity: number) => void;
+}) {
+  const { t } = useTranslation("sales");
+  const open = (line.promises ?? []).filter(({ status }) => status === "open");
+  const awaited = open.reduce((sum, { quantity }) => sum + Number(quantity), 0);
+  const rest = Math.round((Number(need.quantity) - awaited) * 1000) / 1000;
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <div>
+        <p className="m-0 text-sm">
+          {t("made.waitsFor", {
+            name: line.name,
+            quantity: formatQuantityLocalized(t, need.quantity, line.unit),
+          })}
+        </p>
+        {open.map((promise) => (
+          <PromiseText key={promise.id} promise={promise} unit={line.unit} />
+        ))}
+      </div>
+      {rest > 0 ? (
+        <Button variant="outline" onClick={() => onFindSource(line, rest)}>
+          {t("promise.find", {
+            quantity: formatQuantityLocalized(t, rest, line.unit),
+          })}
+        </Button>
+      ) : null}
+    </div>
   );
 }
 

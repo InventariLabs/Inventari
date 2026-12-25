@@ -618,7 +618,11 @@
     "expiry": "Data de validade: {{name}}",
     "confirm": "Registar e entregar",
     "hasRecipe": "{{name}} tem uma receita. Planeie um lote para que os ingredientes também saiam do stock. Quando o lote estiver pronto, a encomenda pode ser entregue.",
-    "planRun": "Planear um lote: {{name}}"
+    "planRun": "Planear um lote: {{name}}",
+    "planRunByOthers": "O lote tem de ser planeado por alguém com acesso à produção.",
+    "waitsFor": "{{name}}, {{quantity}}: a encomenda espera por estes artigos",
+    "afterTheRest": "Espera pelo resto da encomenda",
+    "afterTheRestHint": "Quando o resto estiver pronto, escolha aqui novamente “{{action}}”. Estes artigos ficam então registados como feitos e toda a encomenda é entregue."
   },
   "message": {
     "button": "De uma mensagem",

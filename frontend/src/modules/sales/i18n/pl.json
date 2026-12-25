@@ -626,7 +626,11 @@
     "expiry": "Ważne do: {{name}}",
     "confirm": "Zapisz i wydaj",
     "hasRecipe": "{{name}} ma recepturę. Zaplanuj partię, żeby z magazynu zeszły też składniki. Gdy partia będzie gotowa, zamówienie da się wydać.",
-    "planRun": "Zaplanuj partię: {{name}}"
+    "planRun": "Zaplanuj partię: {{name}}",
+    "planRunByOthers": "Partię musi zaplanować osoba z dostępem do produkcji.",
+    "waitsFor": "{{name}}, {{quantity}}: zamówienie czeka na ten towar",
+    "afterTheRest": "Czeka na resztę zamówienia",
+    "afterTheRestHint": "Gdy reszta będzie gotowa, wybierz tu ponownie „{{action}}”. Ten towar zostanie wtedy zapisany jako zrobiony, a całe zamówienie wydane."
   },
   "message": {
     "button": "Z wiadomości",
