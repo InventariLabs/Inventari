@@ -97,7 +97,7 @@ export default function ItemDetailContent({ item }: { item: Item }) {
   }, [item, setHeader, canWrite, inVirtualPlace, navigate]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <ReadOnlyNotice module="items" permission="items:write" />
       <Tabs
         defaultValue="overview"
@@ -137,6 +137,7 @@ export default function ItemDetailContent({ item }: { item: Item }) {
       ) : (
         <RecentStockMoves
           showProduct={false}
+          phoneFrame={{}}
           // A record emptied to zero is filed in a virtual place, and a
           // virtual place holds no moves: the ledger remembers the shelf the
           // goods left, not the bookkeeping row they left behind. Ask about

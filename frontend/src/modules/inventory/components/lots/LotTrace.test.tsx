@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/utils";
+import { mockPhoneViewport } from "@/test/viewport";
 import { LotTrace } from "./LotTrace";
 
 const { trace, exportTrace } = vi.hoisted(() => ({
@@ -146,5 +147,24 @@ describe("LotTrace", () => {
       blob,
       expect.stringMatching(/^batch_trace_.*\.xlsx$/),
     );
+  });
+
+  it("tells the same trace in one frame of rows on a phone", async () => {
+    mockPhoneViewport();
+    renderWithProviders(<LotTrace lotId="flour" />);
+
+    const frame = within(await screen.findByTestId("lot-trace"));
+    await frame.findByText("Grain Co");
+    const [received, made, sent] = frame.getAllByTestId("lot-trace-row");
+    expect(received).toHaveTextContent("Grain Co");
+    expect(received).toHaveTextContent("GR/0001");
+    expect(received).toHaveTextContent("1 Field Rd, Leeds");
+    expect(received).toHaveTextContent(/100/);
+    expect(within(made!).getByRole("link", { name: /B-01/ })).toHaveAttribute(
+      "href",
+      "/inventory/lots/bread",
+    );
+    expect(sent).toHaveTextContent("Corner Shop");
+    expect(frame.getByRole("button", { name: "Export" })).toBeEnabled();
   });
 });
