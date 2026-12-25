@@ -73,6 +73,7 @@ from .inventory_period_service import (
     check_stock_change_period_open_async,
     is_period_closed,
 )
+from .line_shelf_life import line_expires_from
 from .models import FREE_TEXT_REASON_CODE, Document, DocumentLine, DocumentStatus
 from .pre_post_checks import notify_withdrawn_async
 from .schemas import DocumentCreate, DocumentUpdate
@@ -728,6 +729,23 @@ async def _pin_to_the_records_shelf(
     line.source_location_id = item.location_id
 
 
+async def pin_lines_to_their_records_async(db: AsyncSession, doc: Document) -> None:
+    """Under a zone source, have each line take from the shelf its record stands on.
+
+    For a document whose lines were planned record by record: confirmation holds a
+    pinned line there instead of planning it over the zone again.
+    """
+    below = await _shelves_below_the_source(db, doc)
+    if below is None:
+        return
+    for line in doc.lines:
+        if line.item_id is None:
+            continue
+        item = await core_api.items.get_async(db, doc.organization_id, line.item_id)
+        await _pin_to_the_records_shelf(db, doc, line, item, below)
+    await db.flush()
+
+
 async def _hold_a_zone_line(
     db: AsyncSession,
     doc: Document,
@@ -780,6 +798,7 @@ async def _hold_a_zone_line(
         lot_id=lot_id,
         require_active_lot=expired_blocked,
         among_shelves=shelves,
+        expires_from=await line_expires_from(db, doc.organization_id, line.meta_data),
     )
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
     if taken < needed:

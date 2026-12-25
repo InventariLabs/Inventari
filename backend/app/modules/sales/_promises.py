@@ -37,6 +37,7 @@ from ._orders import MODULE, load_order, touch
 from ._reserve import (
     dispatch_location,
     dispatch_place,
+    dispatch_shelves,
     line_document_quantities,
     reserve,
 )
@@ -188,11 +189,12 @@ async def supply_for(
         db,
         org_id,
         template_id,
-        place,
+        None,
         None,
         by_record=True,
         any_owner=False,
         expires_from=await expires_from(db, org_id, partner_id, template_id, wanted_on),
+        among_shelves=await dispatch_shelves(db, org_id, place, partner_id),
     )
     sources = [
         SupplySourceOut(
