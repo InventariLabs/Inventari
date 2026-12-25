@@ -29,6 +29,13 @@ async function readInPolish(page: Page) {
   );
 }
 
+/** The page's filters: a strip of tabs, or a list's row of filter chips. */
+function filterStrip(page: Page) {
+  // The chip row's arrows stand beside its scrolling track, in the box around.
+  const chips = page.getByTestId("filter-ALL").locator("xpath=../..");
+  return page.getByRole("tablist").or(chips);
+}
+
 /** Taps the strip's arrow until it is gone; the last entry then stands whole. */
 async function expectArrowLeadsToLast(
   page: Page,
@@ -90,10 +97,13 @@ test.describe("tab strips on a phone", () => {
       authenticatedPage,
     }) => {
       await page.goto(path);
-      const strip = page.getByRole("tablist");
+      const strip = filterStrip(page);
       await expect(strip).toBeVisible({ timeout: 15000 });
       await readInPolish(page);
-      await expectArrowLeadsToLast(page, strip, strip.getByRole("tab").last());
+      const entries = strip
+        .getByRole("tab")
+        .or(strip.locator('[data-testid^="filter-"]'));
+      await expectArrowLeadsToLast(page, strip, entries.last());
     });
   }
 
