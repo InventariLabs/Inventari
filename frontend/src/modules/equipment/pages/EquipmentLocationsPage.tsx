@@ -247,6 +247,8 @@ export default function EquipmentLocationsPage() {
   );
   const locations = pages?.pages.flatMap((page) => page.items) ?? [];
   const found = pages?.pages[0]?.total ?? 0;
+  // An empty answer to the last search is not the answer to this one.
+  const awaiting = isLoading || (isPlaceholderData && locations.length === 0);
 
   useEffect(() => {
     if (showAddForm) return;
@@ -410,14 +412,13 @@ export default function EquipmentLocationsPage() {
             onChange: setSearch,
             placeholder: t("locationsPage.search"),
           }}
-          resultCount={needle ? found : undefined}
+          resultCount={needle && !isError && !awaiting ? found : undefined}
         />
       )}
 
       {isError ? (
         <QueryError error={error} onRetry={() => refetch()} />
-      ) : isLoading || (isPlaceholderData && locations.length === 0) ? (
-        // An empty answer to the last search is not the answer to this one.
+      ) : awaiting ? (
         <LoadingSpinner />
       ) : !needle && locations.length === 0 && !showAddForm ? (
         <EmptyState

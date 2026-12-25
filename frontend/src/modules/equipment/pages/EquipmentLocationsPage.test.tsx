@@ -323,9 +323,27 @@ describe("EquipmentLocationsPage — finding and deleting", () => {
       screen.queryByText("No locations match your search"),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.queryByText("0 results")).not.toBeInTheDocument();
 
     nextAnswer.open();
     expect(await screen.findByText("Server room")).toBeInTheDocument();
+  });
+
+  it("counts no results for a search that failed", async () => {
+    server.use(
+      http.get("/api/v1/locations", ({ request }) =>
+        new URL(request.url).searchParams.get("q")
+          ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
+          : undefined,
+      ),
+    );
+    const { user } = renderPage();
+    await screen.findByText("Warsaw office");
+
+    await user.type(screen.getByPlaceholderText("Search locations…"), "zzz");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Try again");
+    expect(screen.queryByText("0 results")).not.toBeInTheDocument();
   });
 
   it("deletes an empty location after the confirmation", async () => {

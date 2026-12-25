@@ -935,6 +935,7 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     expect(
       screen.queryByText(/No location in Main Warehouse matches/),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText("0 results")).not.toBeInTheDocument();
 
     nextAnswer.open();
     expect(await screen.findByText("Shelf B")).toBeInTheDocument();

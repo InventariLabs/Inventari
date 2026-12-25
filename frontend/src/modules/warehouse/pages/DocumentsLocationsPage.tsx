@@ -212,13 +212,14 @@ function useWarehouseRows(warehouseId: string | null, search: string) {
   const searching =
     below.isPlaceholderData || needle !== search.trim().toLowerCase();
   const error = root.error ?? below.error;
+  const isLoading =
+    root.isLoading || below.isLoading || (searching && rows.length === 0);
   return {
     rows,
-    /** How many the search found; a failed read has no count to give. */
-    count: error ? undefined : rows.length,
+    /** How many the search found; no count while there is no answer. */
+    count: error || isLoading ? undefined : rows.length,
     warehouse: head.row,
-    isLoading:
-      root.isLoading || below.isLoading || (searching && rows.length === 0),
+    isLoading,
     error,
     retry: () => {
       if (root.isError) void root.refetch();

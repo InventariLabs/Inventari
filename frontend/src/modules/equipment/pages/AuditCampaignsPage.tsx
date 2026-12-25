@@ -211,7 +211,11 @@ export default function AuditCampaignsPage() {
             "Search campaigns...",
           ),
         }}
-        resultCount={search ? filteredCampaigns.length : undefined}
+        resultCount={
+          search && !isError && !isLoading
+            ? filteredCampaigns.length
+            : undefined
+        }
       />
 
       {isError && <QueryError error={error} onRetry={() => refetch()} />}

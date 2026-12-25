@@ -106,6 +106,33 @@ function renderEntry(
 }
 
 describe("PhoneLineByLine", () => {
+  it("says a failed item search failed, with a retry that asks again", async () => {
+    let failing = true;
+    server.use(
+      http.get("/api/v1/warehouse/product-search", () =>
+        failing
+          ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
+          : HttpResponse.json([{ item_id: "item-1", name: "Lean Quark" }]),
+      ),
+    );
+    renderEntry();
+
+    fireEvent.change(screen.getByLabelText("Scan or type a name"), {
+      target: { value: "quark" },
+    });
+
+    const alert = await screen.findByRole("alert");
+    expect(screen.queryByText("No items found")).not.toBeInTheDocument();
+
+    failing = false;
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole("button", { name: /Lean Quark/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("accepts the remainder of an opened package typed on the line", async () => {
     scan.mockResolvedValue({
       status: "assigned",

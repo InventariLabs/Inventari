@@ -65,6 +65,12 @@ function listStateOf(
   return count === 0 ? "empty" : "ready";
 }
 
+/** A list with no answer yet has no count to give. */
+function searchCount(search: string, state: ListState, count: number) {
+  const answered = state === "empty" || state === "ready";
+  return search && answered ? count : undefined;
+}
+
 /**
  * What the run is sized at: the quantity somebody planned, or the estimate of a
  * run started from its ingredients.
@@ -315,7 +321,7 @@ export default function ProductionListPage() {
             onChange: list.setSearchInput,
             placeholder: t("productionList.searchPlaceholder"),
           }}
-          resultCount={search ? filteredOrders.length : undefined}
+          resultCount={searchCount(search, listState, filteredOrders.length)}
           primaryTabs={{
             value: statusFilter,
             onChange: (value) => list.setFilter("status", value),

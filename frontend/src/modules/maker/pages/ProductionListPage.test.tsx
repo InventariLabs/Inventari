@@ -22,6 +22,7 @@ beforeEach(() => {
   signInWith(["maker:write"]);
 });
 
+let listFailed = false;
 const duplicateMutate = vi.fn();
 const listAsks: Record<string, unknown>[] = [];
 
@@ -75,7 +76,9 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
 vi.mock("@/modules/maker/hooks/useProduction", () => ({
   useProductionOrders: (params: Record<string, unknown>) => {
     listAsks.push(params);
-    return { data: listData, isLoading: false, error: null };
+    return listFailed
+      ? { isLoading: false, isError: true, error: new Error("Unavailable") }
+      : { data: listData, isLoading: false, error: null };
   },
   useDuplicateProductionOrder: () => ({
     mutate: duplicateMutate,
@@ -186,6 +189,23 @@ describe("ProductionListPage tools over an empty list", () => {
     expect(
       screen.queryByRole("button", { name: /new batch/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductionListPage — a list that could not be read", () => {
+  afterEach(() => {
+    listFailed = false;
+  });
+
+  it("counts no results for a search", () => {
+    listFailed = true;
+    renderPage("/maker?search=zzz");
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search by what is made…")).toHaveValue(
+      "zzz",
+    );
+    expect(screen.queryByText("0 results")).not.toBeInTheDocument();
   });
 });
 

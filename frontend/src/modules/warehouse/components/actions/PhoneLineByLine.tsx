@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useCameraFillsScreen } from "@/module-sdk";
 import { useUomPrecision } from "@/hooks/useUomPrecision";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
@@ -304,13 +305,19 @@ export function PhoneLineByLine({
     announceAdded: false,
     onLocationScanned,
   });
-  const { results, reserved, isLoading, search, clearSearch } =
-    useProductSearch({
-      locationId: stockLocationId,
-      stockOnly: true,
-      merge,
-      partnerId,
-    });
+  const {
+    results,
+    reserved,
+    isLoading,
+    error: searchFailure,
+    search,
+    clearSearch,
+  } = useProductSearch({
+    locationId: stockLocationId,
+    stockOnly: true,
+    merge,
+    partnerId,
+  });
 
   // The pinned action bar floats over the bottom of the page. A result or a
   // picked product that appears below it scrolls just clear of the bar, the
@@ -436,11 +443,20 @@ export function PhoneLineByLine({
               disabled={scanner.scanLoading}
             />
           </form>
-          {query.trim() && !isLoading && results.length === 0 && (
-            <p className="text-sm text-on-secondary">
-              {t(reserved ? "picker.allReserved" : "picker.noResults")}
-            </p>
-          )}
+          {query.trim() &&
+            !isLoading &&
+            results.length === 0 &&
+            (searchFailure ? (
+              <InlineQueryError
+                error={searchFailure}
+                message={searchFailure}
+                onRetry={() => void search(query)}
+              />
+            ) : (
+              <p className="text-sm text-on-secondary">
+                {t(reserved ? "picker.allReserved" : "picker.noResults")}
+              </p>
+            ))}
           {results.length > 0 && (
             <ul
               ref={resultsRef}
