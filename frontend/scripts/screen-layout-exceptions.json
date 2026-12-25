@@ -97,6 +97,18 @@
       "reason": "The button is the product's name in the phone list, not a label: a long name takes two lines and then an ellipsis, and the product's page says it in full."
     },
     {
+      "match": "/partners @320: wrapped: button \"Przedsiębiorstwo",
+      "reason": "The button is the partner's name in the phone list, not a label: a long name takes two lines and then an ellipsis, and the sheet a tap opens says it in full."
+    },
+    {
+      "match": "/partners @390: wrapped: button \"Przedsiębiorstwo",
+      "reason": "The button is the partner's name in the phone list, not a label: a long name takes two lines and then an ellipsis, and the sheet a tap opens says it in full."
+    },
+    {
+      "match": "/equipment/categories @320: wrapped: button \"categories.codes.MONITOR\"",
+      "reason": "The button is the category's name in the phone list, not a label: a long name takes two lines and then an ellipsis, and the form a tap opens says it in full."
+    },
+    {
       "match": "/inventory/locations/:location @320: wrapped: span \"Getreideerzeugnisse und Backzutaten\"",
       "reason": "A category's name on the phone card of a product is read in full on two lines rather than cut."
     },

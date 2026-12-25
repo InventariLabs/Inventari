@@ -589,8 +589,9 @@ export const SCREENS = [
 ];
 
 /**
- * The forms behind a screen's own buttons: the address and the English name of
- * the button that opens the dialog or the sheet.
+ * The forms behind a screen's own buttons: the address, the English name of
+ * the button that opens the dialog or the sheet, and the shorter name a phone
+ * gives that button, where it has one.
  */
 export const DIALOGS = [
   ["/inventory/items", "Import"],
@@ -601,7 +602,7 @@ export const DIALOGS = [
   ["/inventory/labels", "Generate Labels"],
   ["/inventory/locations", "Add location"],
   ["/inventory/stock-takes", "New stock take"],
-  ["/partners", "New partner"],
+  ["/partners", "New partner", "New"],
   ["/partners", "Import"],
   ["/partners/:partner", "Edit"],
   ["/warehouse/all", "Opening stock"],
@@ -618,10 +619,10 @@ export const DIALOGS = [
   ["/rentals/blocks", "New block"],
   ["/rentals/bookings/:booking", "Extend"],
   ["/equipment/:asset", "Check Out"],
-  ["/equipment/categories", "Add Category"],
-  ["/equipment/locations", "Add Location"],
-  ["/equipment/campaigns", "New attestation"],
-  ["/maker/production", "New batch"],
+  ["/equipment/categories", "Add Category", "Add"],
+  ["/equipment/locations", "Add Location", "Add"],
+  ["/equipment/campaigns", "New attestation", "Add"],
+  ["/maker/production", "New batch", "New"],
   ["/recipes", "New recipe"],
   ["/recipes", "Import recipe"],
   ["/recipes", "New collection"],
