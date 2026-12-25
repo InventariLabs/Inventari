@@ -89,22 +89,6 @@
       "reason": "The title of a draft document is its name in the list, not a label: it is read in full on two lines rather than cut."
     },
     {
-      "match": "/inventory/items @320: wrapped: button \"Bio-Roggenvollkornmehl",
-      "reason": "The button is the product's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart."
-    },
-    {
-      "match": "/inventory/items @390: wrapped: button \"Bio-Roggenvollkornmehl",
-      "reason": "The button is the product's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart."
-    },
-    {
-      "match": "/partners @320: wrapped: button \"Przedsiębiorstwo",
-      "reason": "The button is the partner's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart."
-    },
-    {
-      "match": "/partners @390: wrapped: button \"Przedsiębiorstwo",
-      "reason": "The button is the partner's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart."
-    },
-    {
       "match": "/equipment/categories @320: wrapped: button \"categories.codes.MONITOR\"",
       "reason": "The button is the category's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart."
     },
@@ -115,10 +99,6 @@
     {
       "match": "/inventory/stock-takes/:stockTake/counting @390: wrapped: button \"Bio-Roggenvollkornmehl",
       "reason": "The button is the product's name on a counting row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
-    },
-    {
-      "match": "/inventory/stock-takes/count @320: wrapped: button \"Kühlhaus Nord",
-      "reason": "The button is the place's name on its row, not a label: a long name wraps whole, so that similar names stay apart."
     },
     {
       "match": "/inventory/stock-takes/count @390: wrapped: button \"Kühlhaus Nord",
