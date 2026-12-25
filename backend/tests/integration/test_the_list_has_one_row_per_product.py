@@ -15,7 +15,7 @@ import pytest
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def _in_days(days: int) -> str:

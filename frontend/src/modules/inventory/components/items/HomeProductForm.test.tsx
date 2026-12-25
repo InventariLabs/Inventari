@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
+import { addDays, format } from "date-fns";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,7 +20,7 @@ const bacon = {
   quantity: 0.5,
   location_id: "loc-1",
   category_id: "cured",
-  expiry_date: "2026-12-30",
+  expiry_date: format(addDays(new Date(), 5), "yyyy-MM-dd"),
   template_id: "t1",
   template: {
     id: "t1",

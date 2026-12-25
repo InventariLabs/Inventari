@@ -26,7 +26,7 @@ from app.services.uom_service import STOCK_PLACES
 
 def page_of_products(
     db: Session,
-    records: Select[Any],
+    records: Select[tuple[Item]],
     *,
     loads: Sequence[ORMOption],
     sort_by: str | None,
