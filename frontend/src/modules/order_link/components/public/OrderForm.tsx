@@ -175,7 +175,9 @@ export function OrderForm({
 
   return (
     <form
-      className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"
+      // The narrower side column below `xl` leaves the offer's table room for
+      // long product names.
+      className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
