@@ -1,17 +1,14 @@
 """Who may stop a document from posting, or hold it until they say so.
 
-The warehouse module enforces its own rules — the period, the partner, the
-stock, the order's ceiling. A rule only one customer has ("no lot is received
-without its certificate") belongs to that customer's module, which registers a
-check here under its own name, at its import time (like a To do provider). The
-posting asks every check of a module enabled for the organization, inside its
-own transaction, so a check that refuses leaves nothing behind.
+A rule only one customer has ("no lot without its certificate") lives in that customer's
+module, which registers a check here under its name at import time. Posting asks every
+check of a module enabled for the organization inside its own transaction, so a refusal
+leaves nothing behind.
 
-A check can also *hold* a document: the confirmation goes through, and the
-document waits in PENDING_APPROVAL, naming the module in ``held_by``, until
-that module releases it, withdraws the hold or sends the document back to a
-draft (``warehouse_api``). The approvals module gates documents this way; the
-state is the document's own, so any other module can hold one the same way.
+A check can also *hold* a document: it is confirmed but waits in PENDING_APPROVAL,
+naming the module in ``held_by``, until that module releases it, withdraws the hold or
+sends it back to draft (``warehouse_api``). The approvals module gates documents this
+way.
 """
 
 from __future__ import annotations
@@ -58,9 +55,8 @@ _WITHDRAWAL_LISTENERS: dict[str, WithdrawalListener] = {}
 class DocumentHeldError(ValueError):
     """The document waits for a module that has not released it yet.
 
-    Raised by every door that would act on it — completion, a scanning
-    session — in the reader's language. The routers answer it with the
-    ``APPROVAL_REQUIRED`` conflict the screens already read.
+    Raised by every door that would act on it (completion, scanning session) in the
+    reader's language; routers answer with the ``APPROVAL_REQUIRED`` conflict.
     """
 
     def __init__(self) -> None:
@@ -76,9 +72,8 @@ def register_pre_post_check(
 ) -> None:
     """Claim a say over postings for one module.
 
-    Registering twice for the same module replaces the earlier check (and
-    listener), which keeps module reloads (and tests) from accumulating stale
-    entries.
+    Registering again replaces the module's check and listener, so reloads and tests do
+    not pile up entries.
     """
     _CHECKS[module] = check
     if on_withdrawn is None:
@@ -142,16 +137,12 @@ async def run_pre_post_checks_async(
 ) -> str | None:
     """Ask the check of every module enabled for the organization.
 
-    Returns the module that holds the document, when one does: the first to
-    answer ``'hold'``. Every check is still asked, so a refusal behind a hold
-    refuses the confirmation. A hold is honoured at confirmation only — at
-    posting the document is already numbered and reserved, and a check that
-    cannot let it through refuses it instead; a hold answered there is taken
-    as that refusal.
+    Returns the first module that answered ``'hold'``, if any. Every check is still
+    asked, so a refusal behind a hold refuses the confirmation. A hold is honoured at
+    confirmation only; at posting it is taken as a refusal.
 
-    A refusal propagates: the caller's transaction is the posting's, so the
-    whole posting goes with it. So does any other error — a check that cannot
-    answer has not said yes, and the posting does not go ahead without it.
+    Refusals and any other error propagate and take the caller's posting transaction
+    with them: a check that cannot answer has not said yes.
     """
     holder: str | None = None
     for module, check in dict(_CHECKS).items():
@@ -171,9 +162,8 @@ async def run_pre_post_checks_async(
 async def hold_stands_async(db: AsyncSession, org_id: UUID, doc: Document) -> bool:
     """Whether the document waits for a module that is there to release it.
 
-    A hold of a module switched off for the organization stands down: nobody
-    could decide on the document or withdraw what it waits for, and a
-    switched-off module is one the organization has chosen to go without.
+    The hold of a module switched off for the organization stands down, as nobody could
+    decide or withdraw it.
     """
     if doc.status != DocumentStatus.PENDING_APPROVAL.value:
         return False
@@ -185,11 +175,8 @@ async def hold_stands_async(db: AsyncSession, org_id: UUID, doc: Document) -> bo
 async def works_as_confirmed_async(
     db: AsyncSession, org_id: UUID, doc: Document
 ) -> bool:
-    """Whether work may start on *doc* as on a confirmed document.
-
-    A confirmed one, and one parked for a module switched off since: that
-    hold has stood down (``hold_stands_async``), and the document is worked
-    as the confirmed document it was.
+    """Whether work may start on *doc* as on a confirmed document: a confirmed one, or
+    one parked for a module switched off since (``hold_stands_async``).
     """
     if doc.status == DocumentStatus.CONFIRMED.value:
         return True
@@ -203,15 +190,11 @@ async def lift_a_stood_down_hold_async(
 ) -> bool:
     """Take a stood-down hold off *doc* as work starts on it; whether it did.
 
-    A module switched off stands down whole: nobody can decide on a document
-    parked for it, and the document is worked as the confirmed one it was.
-    The door that starts that work — a scanning session, the one-step press,
-    a completion — lifts the hold here, so everything downstream reads a
-    CONFIRMED document, and withdraws what the document waited on, so a
-    module switched back on does not ask about work already under way. A
-    document nobody touches keeps waiting where it is: switching the module
-    back on finds it in the queue. An assistant's hand does not lift it: the
-    hold was what kept its document waiting for a person.
+    The door starting work (scanning session, one-step press, completion) lifts the
+    hold, so everything downstream reads CONFIRMED, and withdraws what the document
+    waited on, so a re-enabled module does not ask about work under way. An untouched
+    document keeps waiting and is in the queue again when the module returns. An
+    assistant's hand does not lift it: the hold kept the document waiting for a person.
     """
     if doc.status != DocumentStatus.PENDING_APPROVAL.value or await hold_stands_async(
         db, org_id, doc
@@ -259,11 +242,10 @@ async def notify_withdrawn_async(
 ) -> None:
     """Tell every module that may hold documents that this one is gone.
 
-    The document is cancelled or deleted in the same transaction — or goes
-    on without the hold of a module switched off since — so what a module
-    keeps about it — the approvals module's open request — goes with it. A listener that raises takes the withdrawal down with it; one whose
-    follow-up is best-effort catches its own refusal, as the approvals module
-    does for a request somebody decided a moment earlier.
+    Cancelled or deleted in this transaction, or going on without a switched-off
+    module's hold, so what a module keeps about it (the open approval request) goes too.
+    A listener that raises takes the withdrawal down with it; a best-effort one catches
+    its own refusal, as approvals does for a just-decided request.
     """
     for listener in dict(_WITHDRAWAL_LISTENERS).values():
         await listener(db, org_id, doc_id, user_id)

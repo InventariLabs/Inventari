@@ -39883,7 +39883,7 @@
           "Warehouse"
         ],
         "summary": "List Documents Awaiting My Approval",
-        "description": "List documents the current user can act on (PENDING/IN_PROGRESS).\n\nPowers the \"To approve\" submenu in the warehouse module \u2014 approvers\nsee only what they can act on without leaving the document context. The\nsame read fills To do's *Needs a decision* block, so one rule answers\nboth: the approvals module must be on, the reader must hold\n``approvals:approve`` and the open stage must name them. A disabled\nmodule reads as an empty queue; a failed lookup is a 500.",
+        "description": "List documents the current user can act on (PENDING/IN_PROGRESS).\n\nFor the \"To approve\" submenu and To do's *Needs a decision*: the approvals module\nmust be on, the reader must hold ``approvals:approve`` and be named by the open\nstage. A disabled module reads as empty; a failed lookup is a 500.",
         "operationId": "list_documents_awaiting_my_approval_api_v1_warehouse_awaiting_my_approval_get",
         "security": [
           {
@@ -45428,7 +45428,7 @@
           "Warehouse"
         ],
         "summary": "Get Price Hint",
-        "description": "suggested unit price for a product on a document.\n\nChain: partner pricelist (purchase_orders module, when it is there) \u2192\nmost recent priced purchase \u2192 nothing. Enables the \"auto-suggest price\"\nstep of value tracking without making the warehouse module depend on\nthe purchase_orders module being enabled.\n\nBoth prices are what the goods cost: a supplier's offer and what was\nlast paid. A delivery's line price is what the customer pays, and\nnothing here knows that, so a delivery gets the rate of tax alone. A\ndocument that takes goods into its own use (an internal issue) is\nvalued at cost and keeps the chain.",
+        "description": "Suggested unit price for a product on a document.\n\nThe partner's pricelist offer (when the purchase orders module is enabled), else the\nmost recent priced purchase, else nothing. These are costs: a delivery (customer\nprice) gets only the tax rate; an internal issue is valued at cost and keeps the\nchain.",
         "operationId": "get_price_hint_api_v1_warehouse_price_hint_get",
         "security": [
           {
@@ -45682,7 +45682,7 @@
           "Warehouse"
         ],
         "summary": "Read Gs1 Code",
-        "description": "What a supplier's GS1 code says: the GTIN to look the product up by\nand the lot and date for its row. ``null`` for any other code. The code's\nlot is flagged when the product already holds it on record.",
+        "description": "What a supplier's GS1 code says: the GTIN to look the product up by, and the lot\nand date for its row. ``null`` for any other code. The lot is flagged when the\nproduct already has it on record.",
         "operationId": "read_gs1_code_api_v1_warehouse_product_search_gs1_get",
         "security": [
           {
@@ -47203,7 +47203,7 @@
           "Warehouse"
         ],
         "summary": "Export Document Register Csv",
-        "description": "The register as a file \u2014 the one way to get everything.\n\nThe paged register cannot serve this, so the export queries its own rows\nand no limit touches it.",
+        "description": "The register of the asked range and filters as a file, unpaged.",
         "operationId": "export_document_register_csv_api_v1_warehouse_register_get",
         "security": [
           {
@@ -48589,7 +48589,7 @@
           "Warehouse"
         ],
         "summary": "List Built In Templates",
-        "description": "The built-in layouts, readable before anyone copies them.\n\nWithout this the only way to find out what a printed document looks like\nwas to create one \u2014 the screen offered to copy layouts it would not show.",
+        "description": "The built-in layouts, readable before anyone copies them.",
         "operationId": "list_built_in_templates_api_v1_warehouse_templates_built_in_get",
         "responses": {
           "200": {
@@ -48623,7 +48623,7 @@
           "Warehouse"
         ],
         "summary": "Import Template",
-        "description": "Save a template from an exported file: validated, then the ordinary door.\n\nThe file is untrusted data. It is parsed, its field references are\nchecked against the render context, and it is rendered on the example\ndocument \u2014 nothing more; what passes goes through the same create path\na hand-typed template uses, so the sandbox and the render-time\nsanitizer stay the only things that ever execute it.",
+        "description": "Save a template from an exported file.\n\nThe file is untrusted: it is parsed, its field references checked and rendered on\nthe example document, then created the way a hand-typed template is, so the sandbox\nand render-time sanitizer still apply.",
         "operationId": "import_template_api_v1_warehouse_templates_import_post",
         "requestBody": {
           "content": {
@@ -48706,7 +48706,7 @@
           "Warehouse"
         ],
         "summary": "Preview Template",
-        "description": "What this layout prints, on a document made up for the purpose.\n\nThe preview shows the rendered page, not the template source, because what\nmatters is \"what will the paper\nlook like\". The rendering is the same one the PDF goes through, on the\nsame example context the placeholder catalog is derived from, so a\npreview cannot describe a document the printer would not produce.",
+        "description": "What this layout prints, on a made-up document.\n\nReturns the rendered page, produced as the PDF is, on the same example context the\nplaceholder catalog uses.",
         "operationId": "preview_template_api_v1_warehouse_templates_preview_post",
         "requestBody": {
           "content": {
@@ -48941,7 +48941,7 @@
           "Warehouse"
         ],
         "summary": "Export Template",
-        "description": "The template as one file, ready to import on another installation.\n\nNo instance identity travels in the file \u2014 no ids, no timestamps \u2014 so\nit lands elsewhere as if the template had been typed there.",
+        "description": "The template as one file, ready to import on another installation.\n\nNo ids or timestamps travel in the file.",
         "operationId": "export_template_api_v1_warehouse_templates__template_id__export_get",
         "security": [
           {
@@ -48991,7 +48991,7 @@
           "Warehouse"
         ],
         "summary": "Refresh Builtin Copy",
-        "description": "Copy the current built-in next to an organization's older copy.\n\nAlongside, not over: whatever the organization has edited into its own\ntemplate stays, the new copy does not become the default, and which of\nthe two prints remains a decision somebody makes.",
+        "description": "Copy the current built-in next to an organization's older copy.\n\nThe edited copy stays, and the new one does not become the default.",
         "operationId": "refresh_builtin_copy_api_v1_warehouse_templates__template_id__refresh_copy_post",
         "security": [
           {
@@ -49043,7 +49043,7 @@
           "Warehouse"
         ],
         "summary": "Reset Template To Built In",
-        "description": "Put a copy back as the built-in it came from, in place.\n\nWhatever was written into the copy is gone; its name, its place among\nthe defaults and everything that points at it stay. A template that was\nnot copied from a built-in has nothing to go back to: 404.",
+        "description": "Put a copy back as the built-in it came from, in place.\n\nThe copy's edits are lost; its name, default status and references stay. A template\nnot copied from a built-in gets 404.",
         "operationId": "reset_template_to_built_in_api_v1_warehouse_templates__template_id__reset_post",
         "security": [
           {
@@ -49095,7 +49095,7 @@
           "Warehouse"
         ],
         "summary": "Get Documents Todo",
-        "description": "The floor's queue: inbound and outbound work, and what needs a decision.\n\nEach side is one list with the work stage and next action derived from the\ndocument's own sessions, picked quantities and packages, and the server's\ntotal for that side. Each side pages on its own offset. The document\nstatus stays what it is; the stage is how far the work has actually gone.\n\n``decisions`` names the backorder drafts, the documents this person can\napprove and the goods held in quarantine, each opening where the decision\nis taken. Reading the queue confirms nothing.\n\n``work_items`` is the same work as one list of tasks, joined by what the\ndocuments do not hold: deliveries ordered but not yet received, planned\nproduction and counts that have fallen due, the tasks added by hand and\nthe reader's own unfinished drafts, which only their author sees. Each\ncarries its assignee and the one action that moves it on.",
+        "description": "The floor's queue: inbound and outbound work, and what needs a decision.\n\nEach side lists documents with the work stage and next action (derived from their\nsessions, picked quantities and packages; the document status is unchanged), its own\nserver total and offset.\n\n``decisions`` holds backorder drafts, documents this person can approve and goods in\nquarantine. Reading the queue confirms nothing.\n\n``work_items`` is the same work as one list of tasks, plus ordered deliveries not\nyet received, planned production, due counts, hand-added tasks and the reader's own\nunfinished drafts. Each carries its assignee and the action that moves it on.",
         "operationId": "get_documents_todo_api_v1_warehouse_todo_get",
         "security": [
           {

@@ -25,10 +25,8 @@ if TYPE_CHECKING:
 class CorrectionItemMissingError(AppException):
     """400 — a correction line references a deleted item.
 
-    carries a stable machine code plus the product name in the
-       structured detail envelope so clients can render a translated message
-       instead of echoing an English sentence. The ``message`` field stays as a
-       fallback for API-only consumers.
+    The structured envelope carries a stable code and the product name for a translated
+    message; ``message`` is the fallback for API-only consumers.
     """
 
     def __init__(self, product: str) -> None:
@@ -46,12 +44,9 @@ class CorrectionItemMissingError(AppException):
 class RecordUnitMismatchError(AppException):
     """400 — the record being adopted is kept in another unit than its card.
 
-    The bind's refusal, put in the structured envelope a client needs to
-    turn into a question: a stable code plus the record's name and both
-    units, so the execution screen can offer the confirmation the bind has
-    nobody to make on its own. The message stays the bind's own translated
-    sentence — read through the catalogue key, in the request's language —
-    so API-only consumers keep reading exactly what they read before.
+    The bind's refusal in a structured envelope (stable code, record name, both units),
+    so the execution screen can ask for confirmation. The message stays the bind's
+    translated sentence.
     """
 
     def __init__(self, product: str, template_unit: str, chosen_unit: str) -> None:
@@ -78,11 +73,8 @@ class RecordUnitMismatchError(AppException):
 def _base_history(doc: Document) -> dict[str, str]:
     """Common history_changes dict shared by all stock operations.
 
-    ``reason`` is what the organization log shows in its own column, beside
-    ``stock_take_adjustment`` and ``recipe_picking``. Without it a receipt
-    moving a hundred units read as a manual edit: the number and type were
-    there, but the log had nothing to say the change came from a document at
-    all — and its Detail column is where somebody looks first.
+    ``reason`` fills the organization log's own column, so a document's change does not
+    read as a manual edit.
     """
     return {
         'reason': 'document_execution',
@@ -94,8 +86,8 @@ def _base_history(doc: Document) -> dict[str, str]:
 async def _is_a_return_async(db: AsyncSession, org_id: UUID, document_id: UUID) -> bool:
     """Whether the document gives back what another one moved.
 
-    The relation answers for the whole document: a line added to a return by
-    hand names no line of the original and is a returned line all the same.
+    Answered for the whole document: a line added to a return by hand is a returned line
+    too.
     """
     relation = await db.scalar(
         select(DocumentRelation.target_document_id)
@@ -119,9 +111,7 @@ async def _get_item_or_raise(
 ) -> ItemDTO:
     """Fetch an item via CoreAPI or refuse with a keyed sentence.
 
-    With *lock* the record is taken under its row lock, for a door that is
-    about to write its number: the lock is then held when the number is read
-    for the write, and is not asked for a second time.
+    *lock* takes the record's row lock, for a door about to write its number.
     """
     if lock:
         item = await core_api.items.get_for_update_async(db, org_id, item_id)
@@ -135,11 +125,8 @@ async def _get_item_or_raise(
 async def _get_correction_item_or_raise(
     db: AsyncSession, org_id: UUID, line: DocumentLine
 ) -> ItemDTO:
-    """Fetch the item a correction line targets, with a structured failure.
-
-    A missing item raises a structured ``CORRECTION_ITEM_MISSING`` error that
-    carries the product name, so the client can render a translated message and
-    the user knows the way out.
+    """Fetch the item a correction line targets; a missing one raises
+    ``CORRECTION_ITEM_MISSING`` with the product name.
     """
     assert line.item_id is not None
     # Under its row lock from the first read: the correction writes this
@@ -152,14 +139,10 @@ async def _get_correction_item_or_raise(
 
 
 async def _locked_quantity(db: AsyncSession, doc: Document, item_id: UUID) -> Decimal:
-    """The record's quantity once this transaction holds its row.
+    """The record's quantity once this transaction holds its row (to commit).
 
-    Every executor writes an absolute quantity, worked out from what the
-    record held. Reading that without the lock let two documents read the
-    same number and both write it plus their own line, so one delivery
-    vanished from the record while the ledger, raised by its movement, kept it —
-    a drift of exactly one line. The lock is held to commit, so the number
-    read here is still true when the write lands.
+    Executors write absolute quantities, so an unlocked read lets two documents
+    overwrite each other and drift from the ledger.
     """
     locked = await core_api.items.get_for_update_async(db, doc.organization_id, item_id)
     if locked is None:
@@ -179,10 +162,9 @@ async def _apply_qty_change(
 ) -> ItemDTO:
     """Call update_quantity with standard kwargs; raise if item vanishes.
 
-    *new_qty* is absolute: derive it from ``_locked_quantity``, never from a
-    record read without the lock. *file_when_emptied* is for a door that uses
-    the stock up: the record it leaves with nothing is filed under the
-    Consumed place instead of standing on a real shelf at 0.
+    *new_qty* is absolute: derive it from ``_locked_quantity``, never an unlocked read.
+    *file_when_emptied* is for a door that uses stock up: an emptied record is filed
+    under Consumed, not left at 0 on a shelf.
     """
     updated = await core_api.items.update_quantity_async(
         db,
@@ -205,9 +187,8 @@ def _require_sufficient_stock(
 ) -> None:
     """Raise ValueError if this one record holds less stock than requested.
 
-    The record's own quantity is the whole truth only where there is no
-    ledger to consult — stock with no product template, or an organization
-    running no WMS module. Everywhere else ask ``_require_stock_at``.
+    Only where there is no ledger (no product template, or no WMS module); everywhere
+    else use ``_require_stock_at``.
     """
     available = item.quantity or Decimal('0')
     if available < qty:
@@ -227,14 +208,11 @@ async def _ledger_quantity_at(
 ) -> Decimal | None:
     """Physical stock of this product on this shelf, or None if unledgered.
 
-    ``None`` means the records' view has nothing to say here — no live
-    record of the product stands on that shelf — and the caller should fall
-    back to the record's own quantity. It is not the same answer as
-    ``Decimal(0)``, which means the view knows this shelf and finds it empty.
+    ``None`` (no live record of the product there) means fall back to the record's own
+    quantity; ``Decimal(0)`` means the shelf is known and empty.
 
-    The figure is physical quantity, not ``available``: a document that
-    reached execution reserved its share at confirmation, and subtracting
-    its own reservation would leave it refusing the goods it is holding.
+    Physical, not ``available``: a document at execution reserved its share at
+    confirmation, and must not be refused the goods it holds.
     """
     quants = await core_api.stock.list_quants_async(
         db, org_id, template_id, location_id
@@ -255,11 +233,8 @@ async def _require_stock_at(
 ) -> None:
     """Refuse the line unless the shelf holds what it takes off it.
 
-    Confirmation reserves against the group the records' view sums per
-    (template, location), and the check at execution sums that same group.
-    ``Item.quantity`` is one record's share of it, so checking one record would
-    disagree with the reservation whenever a product sits in two records on one
-    shelf: two batches, or two deliveries that arrived apart.
+    Checks the (template, location) group confirmation reserves against: one record's
+    ``Item.quantity`` is only a share of it.
     """
     if template_id is not None and location_id is not None:
         on_hand = await _ledger_quantity_at(
@@ -281,22 +256,10 @@ async def _require_stock_at(
 async def lock_document_stock_async(db: AsyncSession, doc: Document) -> None:
     """Lock the stock of every product the document names, before any of it moves.
 
-    Completing a document walked its lines and each line locked what it took
-    as it got there, so a dispatch of rice then flour and one of flour then
-    rice each took one product and waited for the other's: the database
-    aborted one of the two, and somebody got an error for a document nothing
-    was wrong with. Confirming (which reserves line by line) and releasing
-    a reservation did the same. Locked here, all at once and in the order
-    every multi-group operation shares, the second document waits for the
-    first.
-
-    Every shelf of each product, not only the document's own: a dispatch
-    drains the product's cost layers, which are kept per product whatever
-    the shelf, so two documents of the same products from two different
-    shelves met there instead. The groups the document's reservations hold
-    come along, wherever they are. A line that names only a record is
-    locked through the record's product; a record with no product yet has
-    no stock in the register to lock.
+    All at once, in the order every multi-group operation shares, so documents with the
+    same products do not deadlock. Every shelf of each product, since cost layers are
+    per product; the groups of the document's reservations too. A record-only line is
+    locked through the record's product; a record with no product has no stock to lock.
     """
     templates: set[UUID] = {
         line.product_template_id
@@ -311,9 +274,7 @@ async def lock_document_stock_async(db: AsyncSession, doc: Document) -> None:
     keys: list[tuple[UUID, UUID | None]] = [
         (template_id, None) for template_id in templates
     ]
-    # A receipt names the shelf its goods are meant for. Locked here with the
-    # rest, each shelf is created and held in the one statement, instead of one
-    # statement pair per line when the line gets there.
+    # The receipt's named shelves are created and locked here in one statement.
     from . import document_types as dt
 
     if dt.is_receipt(doc.type):
@@ -332,10 +293,8 @@ async def lock_document_stock_async(db: AsyncSession, doc: Document) -> None:
 def _is_a_release_door(doc: Document) -> bool:
     """Whether this document deliberately carries held goods off a shelf.
 
-    A hold stops goods from being *used*, not from being carried out or
-    written off: a transfer is the release the guide names, and a scrap
-    disposes of goods that will never be used. Ordinary dispatch, internal
-    issue and picking are the doors the hold keeps shut.
+    A hold stops goods being *used*: a transfer (the release) or a scrap may take them,
+    dispatch, internal issue and picking may not.
     """
     return dt.is_transfer(doc.type) or dt.is_scrap(doc.type)
 
@@ -347,11 +306,10 @@ async def _receipt_hold_document_ids_async(
 ) -> list[UUID]:
     """The receipts whose batchless quarantine holds may still stand.
 
-    A receipt reserves nothing at confirmation, so reservation rows owned by
-    a completed receipt that held goods back are exactly the batchless
-    quarantine holds (a named batch is held by its status instead). The
-    profile's current quarantine location is not part of the identity: a
-    later edit of that setting must not strand the goods already held.
+    A receipt reserves nothing at confirmation, so a completed receipt's reservation
+    rows are exactly these holds (a named batch is held by status). The profile's
+    current quarantine location is not part of the identity: changing it must not strand
+    held goods.
     """
     stmt = (
         select(Document.id)
@@ -399,10 +357,8 @@ async def _link_a_batch_write_off_async(
 ) -> None:
     """Name the receipt whose quarantined batch a write-off disposed of.
 
-    A batch-tracked receipt line holds its goods by its lot's quarantined
-    status, so a write-off leaves no released reservation row behind. The
-    receipt line that named this batch is still the one that waited on it;
-    the relation records the write-off against that original.
+    A batch is held by lot status, so no released reservation shows it; the relation is
+    recorded against the receipt line that named the batch.
     """
     lot = await core_api.stock.get_lot_async(db, doc.organization_id, lot_id)
     if lot is None or lot.status != LotStatus.QUARANTINED:
@@ -453,22 +409,15 @@ async def _release_the_quarantine_hold_async(
     quantity: Decimal,
     lot_id: UUID | None = None,
 ) -> None:
-    """Drop the receipt's hold on goods a deliberate door is taking away.
+    """Drop the receipt's hold on goods a transfer or scrap is taking away.
 
-    The batchless held quantity is reserved against the receipt that put it
-    there, so every draw skips it. A transfer or a scrap carries the goods
-    out by name; the part of the leaving quantity the free stock cannot
-    cover is what the receipt's rows release, before the movement is
-    written, or the movement would be refused as leaving a hold standing on
-    goods that have left.
+    Batchless held goods are reserved against their receipt, so draws skip them. What
+    free stock cannot cover is released from the receipt's rows before the movement, or
+    it would be refused. Only receipts' rows are released (``release_unbacked``); a
+    confirmed dispatch keeps its reservation.
 
-    Only the receipt's rows are released. A confirmed dispatch that reserved
-    the same shelf's free stock keeps its reservation; ``release_unbacked``
-    is asked for the receipt documents alone.
-
-    *lot_id* names the batch the door is confined to. A batch is held by
-    its lot status rather than by a reservation row, so a write-off taking
-    a quarantined batch names the receipt that waited on it instead.
+    *lot_id* confines the door to a batch, which is held by status: the receipt that
+    waited on it is named instead.
     """
     if shelf_id is None:
         return
@@ -500,9 +449,8 @@ async def _release_the_quarantine_hold_async(
     )
     if not dt.is_scrap(doc.type) or released <= 0:
         return
-    # A write-off that disposed of a receipt's quarantined goods becomes a
-    # fact the receipt can name: its detail and printout link to the write-off
-    # instead of still saying the goods wait in quarantine.
+    # The receipt's detail and printout link to the write-off that disposed of its
+    # quarantined goods.
     linked: set[UUID] = getattr(doc, '_released_receipt_ids', set())
     for receipt_id in receipt_ids:
         if receipt_id in linked:
@@ -531,13 +479,10 @@ def _executed_quantity(line: DocumentLine) -> Decimal:
 def _price_per_stock_unit(
     line: DocumentLine, stock_quantity: Decimal
 ) -> Decimal | None:
-    """The line's price restated per stock unit — the unit every layer keeps.
+    """The line's price per stock unit, the unit every layer keeps.
 
-    A line names its quantity and its price in the unit it was written in; a
-    cost layer is kept in the product's own unit. 500 g at 0.02 is 10.00 for
-    half a kilogram, not 0.02 per kilogram, so the per-unit figure is the
-    line's total value spread over the converted quantity. ``None`` stays
-    ``None``: a line nobody priced is not a price of zero.
+    The line's total spread over the converted quantity. An unpriced line stays
+    ``None``, not zero.
     """
     unit_cost = line.unit_price
     if unit_cost is None or stock_quantity <= 0:
@@ -551,8 +496,7 @@ def _price_per_stock_unit(
 def stands_on_a_module_place(shelf: StorageDTO | None) -> bool:
     """True when *shelf* is a place a module keeps for its own records.
 
-    Such a place is not offered as a document's source, so advice to point a
-    document there could not be followed: only moving the record can.
+    It is not offered as a document's source, so only moving the record can help.
     """
     return shelf is not None and shelf.context_tag in get_claimed_context_tags()
 
@@ -562,12 +506,9 @@ def line_source_shelf(
 ) -> UUID | None:
     """The shelf a line takes from: its own pin, else the document's, else the record's.
 
-    A dispatch, transfer or write-off from a zone pins each line to the shelf
-    it takes from at confirmation (``DocumentLine.source_location_id``); every
-    other line has no pin and takes from the document's source, or, when the
-    document names none, from the shelf its record stands on. The hold, the
-    draw, the picking and the correction all answer by this one order, so a
-    line cannot be held on one shelf and taken from another.
+    A zone dispatch, transfer or write-off pins each line at confirmation
+    (``DocumentLine.source_location_id``). Hold, draw, picking and correction all use
+    this order.
     """
     if line.source_location_id is not None:
         return line.source_location_id
@@ -587,28 +528,16 @@ async def _adopt_card_async(
 ) -> UUID | None:
     """Give a record that predates its card the card its ledger writes need.
 
-    The receipt adopts the card a legacy row lacks — the same resolve-or-
-    mint the items service applies when a record opens — and the outbound
-    doors need it for the same reason: their ledger writes were gated on
-    ``stock_template_id``, the one id such a row does not have, so its
-    quantity left the record while the movement register read empty. The
-    record's own words resolve (or mint) the card, and the bind takes the
-    unit gate every other door takes, so the conversion and every write
-    below speak one unit. A mint inherits the record's unit — the record
-    is what holds the stock — and, when the record names none, the line's:
-    the only unit anyone gave this stock is the one this document used.
+    The record's words resolve or mint the card, and the bind applies the unit gate, so
+    conversion and writes speak one unit. A mint takes the record's unit, else the
+    line's.
 
-    A record kept in another unit than its card stops here unless the
-    operator confirmed the difference on the execution screen
-    (*unit_confirmed_over_template*, riding the completion payload). The
-    refusal reaches that screen as a structured ``RECORD_UNIT_MISMATCH``
-    naming the record and both units — the shape a client needs to ask the
-    operator the question the bind cannot answer on its own.
+    A record in another unit than its card stops here with ``RECORD_UNIT_MISMATCH``
+    unless confirmed (*unit_confirmed_over_template*, from the completion payload).
 
-    Returns the adopted card's id, or None when *item* is None. Binding the
-    card is all this helper does: the stock such a record holds never reached
-    the ledger, and the door that adopts it must post it there itself — see
-    :func:`_post_opening_balance_async` — before it moves any of it away.
+    Returns the card's id, or None when *item* is None. It only binds: the record's
+    stock never reached the ledger, so the door must post it
+    (:func:`_post_opening_balance_async`) before moving any of it.
     """
     if item is None:
         return None
@@ -651,41 +580,17 @@ async def _post_opening_balance_async(
 ) -> None:
     """Put the stock a record already holds into the ledger it just joined.
 
-    A record that predates its card keeps its stock nowhere but on itself —
-    no movement, no cost layer. Adoption puts that stock into the ledger, so the
-    door moves it the way the register knows it: the goods leave the record,
-    and the pair *(card, location)* states one number for the same tray.
+    A record that predates its card has no movement or cost layer. Core's rule writes
+    both (``core_api.items.post_opening_balance_async``, movement ``opening_balance``);
+    this only chooses the shelf and quantity.
 
-    Joining the ledger means saying what the record holds: a movement
-    marked ``opening_balance`` at its own location, which the second pair of
-    that report traces the shelf back to, and the cost layer its third pair
-    measures the shelf against. What an opening writes is the Core's
-    rule, the one its own edit and quantity paths take
-    (``core_api.items.post_opening_balance_async``); this door calls it and keeps
-    no copy of its own. What is
-    left here is the door's own part: which shelf, and how much. The door's
-    own movement is what says the goods left; the opening only says what
-    stood there before it.
+    The shelf is the record's location, where the records' view counts it; else where
+    the door takes from. A record holding nothing posts nothing. The door takes by
+    ``line_source_shelf`` instead, but confirmation refuses a record off that shelf
+    (``_refuse_record_off_its_shelf``).
 
-    The record's location comes first: it is the shelf the records' view
-    counts the stock under, so the opening has to stand there for the shelf
-    and its ledger to agree. A record that names no location has its stock
-    posted where the door is taking it from, and one that holds nothing
-    posts nothing.
-
-    That order is the reverse of the door's own taking, which reads
-    ``line_source_shelf`` — a dispatch takes from where the line says, the
-    shelf its zone pinned or else the document's source, not from where the
-    record stands. The two resolve differently only when the record stands
-    off that shelf, and confirmation refuses a record off the source of a
-    line that asks for stock (``_refuse_record_off_its_shelf``), so the
-    disagreement never gets this far.
-
-    *quantity* states the holding outright where the record has already been
-    topped up by the time the card is adopted (the receipt changes the
-    record before it reads the card): left out, the helper reads the
-    record's current holding, which there would include the delivery and
-    post it twice.
+    Pass *quantity* when the record was already topped up before adoption (the receipt),
+    or the delivery would post twice.
     """
     if location_id is None:
         return
@@ -765,9 +670,8 @@ _MERGED_STOCK_META = 'merged_stock_row'
 def _is_product_scan_line(line: DocumentLine) -> bool:
     """Whether the line was entered by its product, not by a chosen record.
 
-    A scanned product barcode, or a product code entered in the Item box,
-    names the first record found only so the line can be confirmed; the person
-    chose no batch, so the write-off draws for them.
+    A product barcode or code names the first record found only so the line can be
+    confirmed, so the write-off draws for the person.
     """
     own = (line.meta_data or {}).get(_WAREHOUSE_META)
     return isinstance(own, dict) and bool(own.get(_SCANNED_PRODUCT_META))
@@ -776,8 +680,8 @@ def _is_product_scan_line(line: DocumentLine) -> bool:
 def _is_merged_stock_line(line: DocumentLine) -> bool:
     """Whether a summed search row put this line on the sheet.
 
-    The row totals undated records of one product on one shelf and names one
-    of them only so the line can be confirmed; the person chose no batch.
+    It names one of the undated records it totals only so the line can be confirmed; the
+    person chose no batch.
     """
     own = (line.meta_data or {}).get(_WAREHOUSE_META)
     return isinstance(own, dict) and bool(own.get(_MERGED_STOCK_META))
@@ -851,18 +755,14 @@ async def _write_off_takes_async(
     location_id: UUID | None,
     quantity: Decimal,
 ) -> list[_WriteOffTake]:
-    """The draws a write-off line makes, in the order it makes them.
+    """The draws a write-off line makes, in order.
 
-    A batch the line names wins. Otherwise the record the line names is the
-    one the operator chose: its batch leaves, past its date or not, and a
-    batchless record draws from batchless stock alone. A line entered by its
-    product names a record nobody chose: an expired write-off takes
-    expired batches first, and any other write-off draws in the removal
-    order across the records. A line added by a summed search row names no
-    chosen batch either: it draws across the undated stock the row totals,
-    never a dated record listed beside it. The remainder after expired stock
-    is what the removal order gives, so a write-off never takes a good batch
-    while an expired one is left.
+    A named batch wins. Else the named record is the operator's choice: its batch
+    leaves, expired or not, and a batchless one draws from batchless stock only. Two
+    kinds of line name a record nobody chose. One entered by product draws in removal
+    order, an expired write-off taking expired batches first, so no good batch goes
+    while an expired one is left. One from a summed search row draws across the undated
+    stock the row totals, never a dated record.
     """
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
     if lot_id is not None:

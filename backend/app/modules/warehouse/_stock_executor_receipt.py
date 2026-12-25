@@ -43,10 +43,8 @@ async def _template_for_new_row(
     doc: Document,
     template_id: UUID | None,
 ) -> ProductTemplateDTO | None:
-    """The product a record about to be opened is a record *of*.
-
-    Read only when a record has to be opened — a line topping up one that
-    already stands here has no use for it.
+    """The product a record about to be opened is a record *of*; read only when one must
+    be opened.
     """
     if template_id is None:
         return None
@@ -64,13 +62,10 @@ async def proposed_expiry_for_async(
     template_id: UUID,
     lot_named: str | None,
 ) -> date | None:
-    """The date goods that arrive today keep to, by their card's sealed days.
+    """The date goods arriving today keep to, by their card's sealed days.
 
-    For a line that names no date. A batch already on record keeps the date
-    it was opened with, so a line naming one proposes nothing; a card with
-    no sealed days proposes nothing either. The date lands on the line, so
-    the document says what the goods were received with, and the record
-    can be given another one afterwards like any date.
+    For a line naming no date; None for a batch on record (it keeps its date) or a card
+    without sealed days. The date lands on the line.
     """
     card = await core_api.product_templates.get_async(db, organization_id, template_id)
     if card is None or not card.shelf_life_days:
@@ -109,19 +104,10 @@ async def _stock_row_at(
 ) -> ItemDTO | None:
     """Point the delivery at the record it tops up on this shelf, if any.
 
-    A line that names a product rather than a record is pointed at the record
-    already on this shelf, so a catalogued product takes any number of
-    deliveries. Creating a second item would break ``uq_items_org_barcode_active``
-    when there is a barcode, and without one the catalogue would quietly grow a
-    second row holding half the stock.
-
-    The place is part of the question. Asking it organization-wide answered
-    with whichever row was oldest, so a delivery steered to Floor 1 topped up
-    a row standing in Dry Goods while the movement went to Floor 1 — the ledger,
-    the catalogue and the document each naming a different shelf.
-
-    The batch is part of it too: a record holds one batch, so a delivery of
-    another batch to the same shelf is another record.
+    A line naming only a product tops up the record on this shelf; a second item would
+    break ``uq_items_org_barcode_active`` or split the stock. The shelf is part of the
+    lookup, so ledger, catalogue and document agree, and so is the batch: one record
+    holds one batch.
     """
     return await core_api.items.find_stock_row_async(
         db,
@@ -148,17 +134,13 @@ async def _row_for_receipt_async(
 ) -> tuple[Any, UUID | None, date | None]:
     """The record a delivery tops up, the batch it belongs to and its date.
 
-    The card first, settled onto a line that only named a record: the batch
-    is read second, and ``_resolve_lot`` reads the line's card. The record
-    last: one that stands where this delivery lands and holds this batch
-    takes it; any other batch is another record, because a record holds one
-    batch. That includes the record the line names: one that had no card a
-    moment ago was given one before this and holds goods of no batch, so a
-    delivery of a batch opens a record of its own beside it rather than
-    naming the old stock with a batch it never came in.
+    The card first, settled onto a line naming only a record, since ``_resolve_lot``
+    reads it. A record where the delivery lands and holding this batch takes it, else
+    another is opened, also beside the named record when that just got its card: its
+    stock never came in this batch.
 
-    Goods stated without a date take their batch's own, so they join the
-    batch's dated stock. The line keeps saying what the delivery stated.
+    Goods stated without a date take their batch's; the line keeps what the delivery
+    stated.
     """
     if line.product_template_id is None:
         line.product_template_id = stock_template_id
@@ -205,35 +187,20 @@ async def _open_received_row(
 ) -> ItemDTO:
     """Open a record of *template* for goods arriving where none stands.
 
-    A line naming an existing record that stands on another shelf — the
-    worker sent this delivery to a shelf of its own choosing — files the new
-    record where that one is filed: the goods are the same product, the
-    shelf is new.
-
-    Every line arrives with a card. A receipt refuses, at confirmation and
-    again at posting, a line that names no record, no product and no code
-    the catalogue knows; a named record that had no card is given one before
-    the delivery is weighed. The words of a hand-typed line therefore never
-    open a record of their own here.
+    A line naming a record on another shelf files the new one where that one is filed.
+    Every line has a card: a receipt with no record, product or known code is refused at
+    confirmation and posting.
     """
-    # Where the new record is filed: one rule for every executor that opens
-    # a record from goods it moves or takes in. The record the line named
-    # answers first — the identity this opener borrows is its — and with
-    # none, the category the product's records carry. The rule lives in the
-    # items service, so the receipt, the transfer's remainder and a
-    # production run's output answer alike.
+    # Filed where the named record is, else in the product's records' category; the
+    # items service owns the rule, shared with transfers and production.
     category_id = await core_api.items.inherited_category_async(
         db,
         doc.organization_id,
         source_category_id=named.category_id if named is not None else None,
         template_id=template.id,
     )
-    # The card's "purchase price per unit" and the fallback value for an
-    # organization without cost layers. The layer posted by the caller is
-    # still what the stock is worth; this is what the document said, kept
-    # where a person will look for it. A record is denominated in the
-    # organization's money, so a price stated in another currency stays on
-    # the layer only — the record cannot carry it honestly.
+    # The record's purchase price is what the document said; the layer is what the stock
+    # is worth. A foreign currency price stays on the layer only.
     organization = await core_api.organizations.get_async(db, doc.organization_id)
     price_currency = line.currency or doc.currency
     stated_price = (
@@ -247,16 +214,13 @@ async def _open_received_row(
         ItemCreateDTO(
             name=template.name,
             brand=template.brand,
-            # The template owns the barcode. A record backed by one is
-            # identified through it, and leaves the barcode free for the
-            # record holding the same product on the next shelf —
-            # ``uq_items_org_barcode_active`` allows only one bearer.
+            # The template owns the barcode: ``uq_items_org_barcode_active`` allows one
+            # bearer.
             barcode=None,
             location_id=location_id,
             quantity=quantity,
-            # The quantity has already been converted into the product's
-            # stock unit, so the record has to say that unit — carrying
-            # the line's would relabel the number without changing it.
+            # The quantity is already converted to the stock unit, so the record says
+            # that unit.
             uom_id=template.uom_id or line.uom_id,
             expiry_date=expiry_date,
             template_id=template.id,
@@ -282,13 +246,9 @@ async def _the_number_the_delivery_lands_on(
 ) -> tuple[Decimal, list[RecordPostDTO]]:
     """What the found record says once this delivery lands, as a record post.
 
-    Found without a lock, so what the record holds is asked again under one:
-    two receipts that both read the record before either wrote it would write
-    the same sum, and a delivery could leave the record but not the ledger.
-    The number goes back as a :class:`RecordPostDTO` — the movement pass
-    states it inside the stock's locks, where the movement is written, so
-    one operation is one transition of the record and its ledger, not a
-    record changed here and a ledger settled there.
+    Found without a lock, so re-read under one, or two receipts would write the same
+    sum. Returned as a :class:`RecordPostDTO`, which the movement pass states inside the
+    stock's locks.
     """
     old_qty = await _locked_quantity(db, doc, row.id)
     return old_qty, [
@@ -308,11 +268,7 @@ async def _note_a_rule_the_delivery_ignored(
     receive_location: UUID,
     history: dict[str, str],
 ) -> None:
-    """Landing somewhere the rule did not point is a decision, not a detail.
-
-    The journal keeps both shelves, so a move away from the rule reads as
-    what it was instead of only showing its result.
-    """
+    """Journal both shelves when goods land elsewhere than the rule pointed."""
     if decision.rule_target_location_id is None:
         return
     if decision.rule_target_location_id == receive_location:
@@ -326,13 +282,10 @@ async def _note_a_rule_the_delivery_ignored(
 
 
 async def _quarantine_shelf_async(db: AsyncSession, doc: Document) -> UUID:
-    """The shelf goods held back are put on: the one the profile names.
+    """The profile's quarantine shelf, where goods held back are put.
 
-    A receipt line coded DAMAGE or QUALITY_HOLD that names no batch has
-    nothing to hold back in place, so it is booked onto this shelf instead
-    of the one the putaway decision would have picked. With none named the
-    receipt is refused, because otherwise goods declared unfit would land among
-    those a picking can draw.
+    A DAMAGE or QUALITY_HOLD line with no batch is booked there instead of the putaway
+    shelf. With none named the receipt is refused, or unfit goods would be drawable.
     """
     profile = await get_profile(db, doc.organization_id)
     if profile is None or profile.quarantine_location_id is None:
@@ -352,17 +305,9 @@ async def _reserve_the_held_goods_async(
 ) -> None:
     """Hold a batchless quantity back from every draw, not only from the plan.
 
-    A named batch is held by its status: picking, every draw and every
-    reservation asks the lot before it touches the goods. Goods held on the
-    quarantine shelf have no batch to ask, so the shelf itself was the hold
-    and that only bound the doors that read the profile — an ordinary
-    dispatch that named the shelf took the goods, and nothing in the stock
-    view said they were not free. The quantity is reserved against the
-    receipt here instead, so the view counts it as reserved rather than
-    available, a picker is never sent to it, and a document that asks the
-    shelf for more than its free part is refused. A transfer that carries
-    the goods off the quarantine shelf releases the hold; nothing else
-    consumes it.
+    A named batch is held by its status. Batchless goods are reserved against the
+    receipt, so they count as reserved, pickers skip them and a dispatch naming the
+    shelf cannot take them. Only a transfer off the quarantine shelf releases the hold.
     """
     result = await core_api.stock.reserve_for_document_async(
         db,
@@ -374,10 +319,8 @@ async def _reserve_the_held_goods_async(
         document_line_id=line.id,
     )
     if not result.success:
-        # The goods were just booked onto this shelf under its anchor, so the
-        # only way the hold cannot be taken is stock there another hold has
-        # already claimed. Refuse rather than book goods every draw could
-        # take.
+        # Only stock already claimed by another hold gets here: refuse rather than book
+        # goods every draw could take.
         raise ServiceRejectionError('stock_reserved_over_quantity')
     await _journal_the_hold_async(db, doc, line, user_id)
 
@@ -387,11 +330,8 @@ async def _journal_the_hold_async(
 ) -> None:
     """Say in the audit log how much a receipt held back, and why.
 
-    The goods themselves arrive in the journal as an ordinary new record on
-    the quarantine shelf, which says where they went but not that they were
-    held or under which code. The reason lives on the document line alone,
-    so the row that names the quantity and the code is written here, beside
-    the document, in the same transaction as the hold.
+    The new record's journal entry shows no hold or code, so this writes them beside the
+    document, in the hold's transaction.
     """
     await core_api.audit_log.log_action_async(
         db,
@@ -419,9 +359,8 @@ async def _hold_the_batch_back_async(
 ) -> None:
     """Quarantine the batch a held-back line was received under.
 
-    A batch already held, on hold or recalled stays in that state: the
-    receipt must not turn a recall into a milder status. The hold is
-    journaled either way: the receipt still held that quantity back.
+    A batch already held, on hold or recalled keeps its state: a recall must not become
+    milder. The hold is journaled either way.
     """
     await _journal_the_hold_async(db, doc, line, user_id)
     lot = await core_api.stock.get_lot_async(db, doc.organization_id, lot_id)
@@ -452,15 +391,9 @@ async def _land_the_delivery_async(
 ) -> tuple[Any, UUID | None]:
     """Book one quantity onto one shelf: the record and the movement.
 
-    The record and the movement are two accounts of the same goods — the
-    record is the stock and the movement the journal that explains it, and
-    the reconciliation report compares the shelf with that journal per
-    (template, location). A line whose held quantity is separated from the
-    good one is booked in two passes, one per shelf, and each pass has to
-    find its own record and state its own movement; sharing this pass is
-    what keeps the two halves of one receipt from being written two ways.
-
-    Returns the record that took the quantity and the batch it belongs to.
+    The reconciliation report compares the two per (template, location), so a line split
+    between held and good goods books two passes through here, each with its own record
+    and movement. Returns the record and batch.
     """
     row, lot_id, expiry_date = await _row_for_receipt_async(
         db,
@@ -493,10 +426,8 @@ async def _land_the_delivery_async(
         )
 
     line.item_id = row.id
-    # Where the goods are, not where the row that answered was standing: for a
-    # record that owns its barcode there is exactly one row and no group
-    # beside it, so the delivery lands with it rather than at the document's
-    # target.
+    # Where the record stands: one that owns its barcode takes the delivery there, not
+    # at the document's target.
     landed_location = row.location_id
     line.executed_location_id = landed_location
     await db.flush()
@@ -522,11 +453,9 @@ async def _refuse_a_cost_the_books_cannot_keep(
     product_template_id: UUID,
     unit_cost: Decimal,
 ) -> None:
-    """Refuse by name a cost per stock unit that is past the price ceiling.
+    """Refuse by name a cost per stock unit past the price ceiling.
 
-    A line price within its own bound can end up past it when restated into a
-    larger unit, and so can a delivery cost spread over a very small quantity.
-    Both the record's price and the cost layer are kept per stock unit.
+    Conversion to a larger unit, or delivery cost over a tiny quantity, can exceed it.
     """
     cost = quantise(unit_cost, PRICE_SCALE)
     if cost <= PRICE_MAX:
@@ -548,10 +477,9 @@ async def _refuse_a_cost_the_books_cannot_keep(
 
 
 def _receipt_history(doc: Document, *, returned: bool) -> dict[str, str]:
-    """What the history of a record says about a line received onto it.
+    """What a record's history says about a line received onto it.
 
-    A customer's return arrives on a receipt and buys nothing, so its rows are
-    marked for the reports of what was spent.
+    A customer's return buys nothing, so its rows are marked for spend reports.
     """
     history = _base_history(doc)
     if returned:
@@ -572,14 +500,8 @@ async def _receive_item(
 ) -> None:
     """Land one received line: one record, one movement, one shelf.
 
-    The record and the movement are two accounts of the same goods — the
-    record is the stock and the movement the journal that explains it, and
-    the reconciliation report compares the shelf with that journal per
-    (template, location). So the receipt settles *where* before it settles
-    *which row*, and both the row it tops up and the movement it writes name
-    that one place. The line then says so: ``executed_location_id`` is where
-    the goods actually went, which is not always where the document asked
-    for them.
+    Where is settled before which record, so both name one place;
+    ``executed_location_id`` records it, which may differ from what the document asked.
     """
     executed_quantity = _executed_quantity(line)
     history = _receipt_history(doc, returned=returned)
@@ -589,21 +511,15 @@ async def _receive_item(
         if line.item_id
         else None
     )
-    # The card every write below is keyed by. A receipt line names a product
-    # or a record by the time it is posted (``_require_products_on_receipt_lines``
-    # refuses any other at confirmation and at posting), so the card is the
-    # line's own, the record's, or the one the record adopts just below.
-    # Declared, because the row it may be read from is untyped: a value of
-    # type ``Any`` assigned to an inferred variable widens it back to
-    # ``UUID | None``.
+    # The line's card, the named record's, or the one adopted below (receipt lines
+    # always resolve one). Declared so ``Any`` does not widen it back to ``UUID |
+    # None``.
     stock_template_id: UUID | None = line.product_template_id or (
         named.template_id if named is not None else None
     )
 
-    # A record that predates its card holds its stock in a unit only the card
-    # can name, and the conversion below asks it, so the card is adopted before
-    # the delivery is written to the record. The sum then stays in one unit: 4 g
-    # of stock and a 2 kg delivery make 2004 g, and the shelf takes the grams.
+    # Adopt the card before writing: the conversion needs it, so old stock and delivery
+    # sum in one unit.
     if stock_template_id is None:
         if named is None:
             raise ServiceRejectionError('document_line_needs_identity')
@@ -618,10 +534,8 @@ async def _receive_item(
         if adopted_id is None:
             raise ServiceRejectionError('item_not_found')
         stock_template_id = adopted_id
-        # Joining the ledger says what the record held before this delivery,
-        # at the record's own shelf — the place the report counts that stock
-        # under, which is not always where this delivery lands. The record has
-        # not been topped up yet, so the holding is read as it stands.
+        # The opening is what the record held before this delivery, at its own shelf;
+        # not yet topped up, so read as it stands.
         await _post_opening_balance_async(
             db,
             doc,
@@ -637,10 +551,7 @@ async def _receive_item(
             db, doc, stock_template_id, lot_named
         )
 
-    # The document speaks the supplier's unit; the shelf speaks the
-    # product's. Converted once, here, so the record, the movement and the
-    # valuation cannot end up disagreeing about what the number
-    # means — which they did, because none of them ever asked.
+    # Supplier's unit to stock unit, once, so record, movement and valuation agree.
     executed_quantity = await core_api.uoms.to_stock_uom_async(
         db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
     )
@@ -660,9 +571,7 @@ async def _receive_item(
         (unit_price or Decimal('0')) + extra_unit_cost,
     )
 
-    # One decision for preview and execution alike: the planner holds the
-    # rules loaded once for the whole document and answers with where the
-    # goods land and who decided it.
+    # The planner decides for preview and execution alike.
     decision = await planner.decide(
         named=named,
         stock_template_id=stock_template_id,
@@ -678,11 +587,8 @@ async def _receive_item(
         db, planner, decision, receive_location, history
     )
 
-    # What the line received and, of that, what it holds back. The two are
-    # booked apart on a line with no batch: the held part is not for the
-    # shelf the plan picked, and the good part is. A line naming a batch
-    # keeps its goods together — one batch is one record — and the whole
-    # batch is held back instead.
+    # A batchless line books its held part apart, off the planned shelf. A named batch
+    # is one record, so the whole batch is held instead.
     held_line_quantity = line.held_quantity or Decimal('0')
     held_quantity = (
         await core_api.uoms.to_stock_uom_async(
@@ -782,24 +688,12 @@ async def _record_receipt_valuation(
     *stock_quantity* is the line quantity already converted, and *unit_cost*
     and *extra_unit_cost* are per that unit.
     """
-    # A line with no price still posts a layer, so the goods reach the shelf and
-    # the cost history hears of them. Reconciliation compares records against
-    # quants and against the layers, so a gap cannot pass unseen. A receipt is a
-    # receipt whether or not somebody
-    # typed a price; ``unit_cost=None`` says only that nobody did.
+    # An unpriced line still posts a layer (``unit_cost=None``), so reconciliation sees
+    # it. A price is the supplier's, with their currency from the line or document.
     #
-    # Where there is a price it is the supplier's, so the currency is theirs
-    # too — the line carries it, the document carries it, and the cost history
-    # receives both. A receipt of 100 x 40.10 PLN into an organization keeping
-    # USD keeps the currency of the line, so the layer knows it is złoty.
-    #
-    # *extra_unit_cost* is this line's share of the freight, duty and
-    # insurance the delivery arrived with. Without it the shelf is worth what
-    # the supplier invoiced and nothing else, and every margin taken off that
-    # number is short by the cost of getting the goods there. A line nobody
-    # priced still gets its share, but on top of the cost an unpriced line has
-    # - the organization's rate, or none - so the share never makes the layer
-    # look like a price the supplier stated.
+    # *extra_unit_cost* is the line's share of freight, duty and insurance, or margins
+    # would miss it. An unpriced line gets it on top of its default cost, so it does not
+    # look like a stated price.
     await core_api.valuation.record_receipt_async(
         db,
         doc.organization_id,
@@ -808,14 +702,10 @@ async def _record_receipt_valuation(
         unit_cost,
         document_line_id=line.id,
         currency=line.currency or doc.currency,
-        # The receipt's business date (FIFO consumes in business-date
-        # order, not in booking order) — the document's scheduled date is
-        # the one date the document itself states.
+        # FIFO consumes in business-date order.
         document_date=doc.scheduled_date,
-        # A return from the customer is a receipt by type and a reversal
-        # by nature: the goods come back at what they cost when they
-        # left, not at the price the customer paid for them. An ordinary
-        # delivery names no such line and is worth what the supplier asked.
+        # A customer's return comes back at what it cost when it left, not the sale
+        # price.
         reverses_line_id=line.corrects_line_id,
         extra_unit_cost=extra_unit_cost,
         # Nothing on a return was spent, a line that reverses no outflow

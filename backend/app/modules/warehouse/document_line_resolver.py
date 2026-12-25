@@ -59,10 +59,9 @@ def quantities_already_stored(
 ) -> list[bool]:
     """Which of the *sent* lines only repeat a quantity the draft holds.
 
-    An edit sends a draft's lines back whole, so a changed date or note brings
-    every quantity along. One is stored when the draft has a line of the same
-    goods in the same unit and amount; each stored line answers for one sent
-    line, so a second one added beside it is a typed quantity.
+    An edit sends a draft's lines back whole. A quantity is stored when the draft has a
+    line of the same goods, unit and amount; each stored line answers for one sent line,
+    so a second added beside it is a typed quantity.
     """
     free = Counter(_stated(line) for line in stored)
     answers = []
@@ -84,15 +83,12 @@ async def build_document_line(
     document_type: str | None = None,
     quantity_is_stored: bool = False,
 ) -> DocumentLine:
-    # ``quantity_is_stored`` says the quantity stands on a document's line
-    # already, copied or saved again, not typed: it is carried as it stands,
-    # since the opened package that explains a posted 0.8 of a piece may be
+    # ``quantity_is_stored``: the quantity already stands on a document line and is
+    # carried as is, since the opened package explaining a posted 0.8 of a piece may be
     # used up by now.
-    # ``source_po_line_id`` is an id from the request body: the scoped
-    # session filters the tables it selects, not the foreign keys a line
-    # stores. Every document line is built here, so the order line is asked
-    # whose it is at this door — an unknown id and another organization's
-    # answer one refusal, and the caller learns nothing about the latter.
+    # ``source_po_line_id`` comes from the request body and the scoped session does not
+    # filter stored foreign keys, so ownership is checked here, where every line is
+    # built. An unknown id and another organization's get one refusal.
     if (
         db is not None
         and org_id is not None
@@ -112,16 +108,11 @@ async def build_document_line(
         uom_id = UUID(snapshot_uom_id) if snapshot_uom_id else None
     item = None
     item_name = None
-    # A line that names a record on a shelf takes that record's unit when
-    # nothing else named one. Otherwise the quantity travels alone all the
-    # way to the picker's row, where "3" says nothing — three pieces,
-    # three packs and three kilograms are three different picks. Stock
-    # standing outside the catalogue has no other source for the unit.
-    # The same record names the line when the caller sent no name, so a
-    # draft written through the API reads as the item on every screen.
-    # The record also answers whether a fraction below one is an opened
-    # package's remainder — stock the whole-number rule cannot refuse — so a
-    # fractional line is read even when it names its own unit and name.
+    # A line naming a shelf record takes its unit and name when the caller sent none;
+    # otherwise the picker sees a bare "3", and stock outside the catalogue has no other
+    # source for the unit. The record also tells whether a fraction below one is an
+    # opened package's remainder (exempt from the whole-number rule), so a fractional
+    # line is read even with its own unit and name.
     needs_the_items_unit = uom_id is None or not line_data.name
     may_be_a_remainder = line_data.expected_quantity < Decimal('1')
     if (
@@ -150,9 +141,8 @@ async def build_document_line(
                 item is not None and is_open_remainder(item.quantity)
             ),
         )
-    # when a product template is linked and resolved, the line name
-    # is the template's authoritative name — never a stale search query. Free-text
-    # names are only valid for ad-hoc lines without a product_template_id.
+    # With a resolved template the line carries the template's name, never a stale
+    # search query; free-text names are only for lines without a product_template_id.
     name = line_data.name or item_name
     # A draft keeps what the delivery holds back, under the rules a completion
     # applies, so saving it never turns held goods into ordinary stock.
