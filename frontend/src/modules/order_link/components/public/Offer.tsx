@@ -36,9 +36,10 @@ const PROBLEMS = {
 const SEARCH_FROM = 8;
 
 // A list on a narrow screen, one row of five columns on a wide one. The floors
-// hold the longest one-word heading of each column in every language.
+// hold the longest one-word heading of each column in every language; what is
+// left at the narrowest table is the product names'.
 const COLUMNS =
-  "grid grid-cols-[minmax(0,1fr)_96px] gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,2fr)_minmax(6rem,1fr)_minmax(8rem,1fr)_96px_minmax(6rem,1fr)]";
+  "grid grid-cols-[minmax(0,1fr)_96px] gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,2fr)_minmax(5.75rem,1fr)_minmax(7.25rem,1fr)_96px_minmax(5.75rem,1fr)]";
 
 /** The customer's offer by category, each product with a field for its quantity. */
 export function Offer({
