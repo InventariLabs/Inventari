@@ -214,8 +214,7 @@ export type PhoneListRowProps = Omit<
     selection?: { checked: boolean; onChange: () => void; label: string };
     /**
      * A row that opens in place: whether it is open now. The row then ends in an
-     * arrow, unless a control stands there, and a long name is cut after two
-     * lines until the row is open.
+     * arrow, unless a control stands there.
      */
     expanded?: boolean;
     /** What the open row holds, under the row and as wide as it. */
@@ -235,11 +234,7 @@ function RowName({
   expanded,
   children,
 }: Pick<PhoneListRowProps, "to" | "onOpen" | "expanded" | "children">) {
-  const name = (
-    <span className={cn("row-name", expanded === false && "line-clamp-2")}>
-      {children}
-    </span>
-  );
+  const name = <span className="row-name">{children}</span>;
   if (to) {
     return (
       <Link to={to} className={ROW_TARGET}>

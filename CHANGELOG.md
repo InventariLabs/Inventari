@@ -222,8 +222,7 @@ says what the release does rather than what changed since them.
   `ActionMenu`, the menu a row carries.
 - On a phone, a long name in a list row wraps whole instead of ending in an
   ellipsis after two lines, so similar names can be told apart. Products and
-  documents included. A row that opens in place, as in counting and prices,
-  shows the whole name once it is open.
+  documents included, and rows that open in place, as in counting and prices.
 - The button that takes stock off has a plain minus, on a phone and on a
   computer. The minus in a circle read as "not allowed" or "delete".
 - On an iPhone the top bar, the bar at the bottom, sheets and full screens

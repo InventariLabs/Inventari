@@ -157,11 +157,11 @@ describe("PhoneListRow", () => {
     expect(screen.getByText("The box to count in")).toBeInTheDocument();
   });
 
-  it("cuts a long name at two lines only while the row is closed", () => {
+  it("keeps the whole name on a row that opens in place, closed or open", () => {
     const row = (expanded: boolean) => (
       <PhoneList>
         <PhoneListRow
-          title={<>Wholemeal rye flour</>}
+          title="Wholemeal rye flour"
           onOpen={() => {}}
           expanded={expanded}
         />
@@ -169,10 +169,12 @@ describe("PhoneListRow", () => {
     );
     const { rerender } = render(row(false));
     const name = screen.getByText("Wholemeal rye flour");
-    expect(name).toHaveClass("line-clamp-2");
+    expect(name).toHaveClass("row-name");
+    expect(name.className).not.toMatch(/line-clamp|truncate/);
 
     rerender(row(true));
 
-    expect(name).not.toHaveClass("line-clamp-2");
+    expect(name).toHaveClass("row-name");
+    expect(name.className).not.toMatch(/line-clamp|truncate/);
   });
 });

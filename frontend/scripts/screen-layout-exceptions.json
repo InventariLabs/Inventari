@@ -93,32 +93,8 @@
       "reason": "The button is the category's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart."
     },
     {
-      "match": "/inventory/stock-takes/:stockTake/counting @320: wrapped: button \"Bio-Roggenvollkornmehl",
-      "reason": "The button is the product's name on a counting row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
-    },
-    {
-      "match": "/inventory/stock-takes/:stockTake/counting @390: wrapped: button \"Bio-Roggenvollkornmehl",
-      "reason": "The button is the product's name on a counting row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
-    },
-    {
       "match": "/inventory/stock-takes/count @390: wrapped: button \"Kühlhaus Nord",
       "reason": "The button is the place's name on its row, not a label: a long name wraps whole, so that similar names stay apart."
-    },
-    {
-      "match": "/sales/prices @320: wrapped: button \"Akku-Schlagbohrschrauber",
-      "reason": "The button is the product's name on a price row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
-    },
-    {
-      "match": "/sales/prices @320: wrapped: button \"Bio-Roggenvollkornmehl",
-      "reason": "The button is the product's name on a price row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
-    },
-    {
-      "match": "/sales/prices @390: wrapped: button \"Akku-Schlagbohrschrauber",
-      "reason": "The button is the product's name on a price row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
-    },
-    {
-      "match": "/sales/prices @390: wrapped: button \"Bio-Roggenvollkornmehl",
-      "reason": "The button is the product's name on a price row, not a label: a long name takes two lines and then an ellipsis, and the opened row says it in full."
     },
     {
       "match": "/sales/prices @320: wrapped: button \"QA Finished Product\"",
