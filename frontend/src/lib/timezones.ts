@@ -1,12 +1,8 @@
-// IANA zone names offered when a form asks for the organization's timezone.
-//
-// The full IANA list (~600 entries) is unusable in a select, so this is a
-// curated set covering every inhabited offset — `Pacific/Auckland` is the
-// case that motivated the field: a warehouse whose local day tips over
-// hours before the server's. The organization's stored zone is always
-// selectable even when it is not on the list (see OrganizationSettings).
-// The backend validates the value against `zoneinfo` and falls back to UTC
-// for anything it cannot read.
+// IANA zone names offered when a form asks for the organization's timezone: a
+// curated set, because the full list (~600 entries) is unusable in a select. The
+// organization's stored zone is always selectable even when it is not here (see
+// OrganizationSettings). The backend validates the value against `zoneinfo` and
+// refuses a name it does not know.
 
 export const TIMEZONE_CODES = [
   "UTC",
@@ -97,11 +93,8 @@ function offsetFor(zone: string): string | null {
   }
 }
 
-/**
- * A zone shown the way a reader picks it: the IANA name plus its current
- * offset — "Europe/Warsaw (UTC+2)". The offset is the hook the eye scans
- * for; the IANA name is what the setting stores.
- */
+/** A zone as a reader picks it, its IANA name and current offset:
+ *  "Europe/Warsaw (UTC+2)". */
 export function timezoneLabel(zone: string): string {
   const offset = offsetFor(zone);
   return offset ? `${zone} (${offset})` : zone;

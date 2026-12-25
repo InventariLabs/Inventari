@@ -1,12 +1,11 @@
 import { logger } from "@/utils/logger";
 import { ReadableError } from "@/lib/errors";
 import i18n from "@/i18n/config";
-// The library's own script, served from this origin. Its web worker is a blob:
-// that fetches the library with importScripts, and the library's default
-// address is a CDN, which the page's script-src refuses: the worker started,
-// the load failed, and the shrink ran on the page's own thread after logging
-// a violation. A blob worker is given an absolute address, so the build's
-// relative one is resolved against the page.
+// The library's own script, served from this origin. Its web worker loads the
+// library with importScripts, by default from a CDN that the page's script-src
+// refuses, and the shrink then runs on the page's own thread. The worker is a
+// blob:, so it needs an absolute address and the build's relative one is
+// resolved against the page.
 import shrinkLibraryPath from "browser-image-compression/dist/browser-image-compression.js?url";
 
 const shrinkLibraryUrl = () =>
@@ -49,20 +48,18 @@ export async function compressImage(
 const SHRINKABLE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const UPLOADABLE_TYPES = [...SHRINKABLE_TYPES, "image/gif"];
 
-/** Longest side a stored photo keeps: sharp on a detail screen, a fraction of a phone original. */
+/** Longest side of a stored photo, in pixels: sharp on a detail screen. */
 const UPLOAD_IMAGE_MAX_SIDE = 1600;
 
 /**
  * The one gate every picture upload passes before its size is checked: a
- * format the server cannot store is refused with the same sentence on every
- * screen, and a JPEG/PNG/WebP is shrunk in the browser (orientation kept,
- * type kept so a logo's transparency survives) — a 5–15 MB phone photo
- * becomes a few hundred KB instead of being served whole to a 94 px
- * thumbnail or refused for its size.
+ * format the server cannot store is refused, and a JPEG, PNG or WebP is shrunk
+ * in the browser, keeping its orientation and its type (so a logo stays
+ * transparent).
  *
- * `imageOnly` is for endpoints that take pictures and nothing else; the
- * attachment endpoints take documents too, so only a file that claims to be
- * a picture is held to the picture rules there.
+ * `imageOnly` is for endpoints that take pictures and nothing else. An
+ * attachment endpoint takes documents too, so there only a file that claims to
+ * be a picture is held to the picture rules.
  */
 export async function prepareImageUpload(
   file: File,
@@ -71,14 +68,13 @@ export async function prepareImageUpload(
   const isPicture = file.type.startsWith("image/");
   if (!isPicture && !imageOnly) return file;
   if (!UPLOADABLE_TYPES.includes(file.type)) {
-    // Shown by whichever caller catches it, through extractApiError — one
-    // sentence on every screen, not a toast plus each screen's own fallback.
+    // Shown by the caller that catches it, through extractApiError.
     throw new ReadableError(i18n.t("common:errors.imageFormatUnsupported"));
   }
   if (!SHRINKABLE_TYPES.includes(file.type)) return file;
   try {
     // Loaded on first use: this module sits on the startup path through the
-    // API clients, and the library is not needed until someone picks a photo.
+    // API clients.
     const { default: imageCompression } =
       await import("browser-image-compression");
     const shrunk = await imageCompression(file, {
@@ -87,9 +83,8 @@ export async function prepareImageUpload(
       useWebWorker: true,
       libURL: shrinkLibraryUrl(),
     });
-    // The library hands back a Blob in some paths; multipart upload names a
-    // Blob "blob", which the server's extension check and the stored
-    // original_name then see instead of the picture's own name.
+    // The library can hand back a Blob, which a multipart upload names "blob":
+    // the server's extension check and the stored name need the picture's own.
     return shrunk.size < file.size
       ? new File([shrunk], file.name, { type: shrunk.type || file.type })
       : file;

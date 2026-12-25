@@ -1,10 +1,7 @@
-// ISO 4217 currency codes offered when a form asks for a currency.
-//
-// Kept as a plain code list; human-readable labels are resolved at render
-// time via `Intl.DisplayNames`, so the list stays localised in all six UI
-// languages without duplicating a translation table per language. The same
-// set is mirrored in the backend purchase_orders schemas, which reject any
-// code outside it.
+// ISO 4217 currency codes offered when a form asks for a currency. Codes only:
+// the labels come from `Intl.DisplayNames` at render time, in the reader's
+// language. The same set is mirrored in the backend purchase_orders schemas,
+// which reject any code outside it.
 
 import type { CountryCode } from "@/lib/countries";
 
@@ -56,10 +53,8 @@ export function currencyLabel(code: string, locale: string): string {
 const EURO = "EUR";
 
 /**
- * The currency each offered country pays in. Typed over every country the
- * country select lists, so a country added there cannot be left without one;
- * the onboarding guess reads it for whichever country the language or the
- * browser's locale lands on.
+ * The currency each offered country pays in, for the onboarding guess. Typed
+ * over every country the select lists, so none can be added without one.
  */
 export const CURRENCY_BY_COUNTRY: Record<CountryCode, CurrencyCode> = {
   PL: "PLN",

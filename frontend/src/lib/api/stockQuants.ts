@@ -1,9 +1,7 @@
 /**
- * What lies where — GET /api/v1/stock-quants.
- *
- * The authoritative stock record, as opposed to the `Item.quantity` cache
- * the product list shows. Read-only: quants move through receipts, issues
- * and counts, never by editing a number here.
+ * What lies where, GET /api/v1/stock-quants: the authoritative stock record,
+ * where `Item.quantity` on the product list is a cache. Read-only: quants move
+ * through receipts, issues and counts.
  */
 import { api } from "./client";
 import type { components } from "@/types/api-generated";
@@ -17,13 +15,12 @@ export interface StockQuantFilters {
   /** Answers for this location and everything below it. */
   location_id?: string;
   lot_id?: string;
-  /** Shelves drained to zero — the only record of where a product has been. */
+  /** Also shelves drained to zero, which show where a product has been. */
   include_empty?: boolean;
   /**
-   * What the reader typed: matched against the product (name, brand, barcode,
-   * SKU) and the batch name. Server-side, because this list is paged — a
-   * filter over the rows already loaded would answer "not on the first page"
-   * to a question about the whole warehouse.
+   * Matched against the product (name, brand, barcode, SKU) and the batch name.
+   * On the server, because this list is paged and a filter over the loaded rows
+   * would miss the rest.
    */
   search?: string;
   limit?: number;

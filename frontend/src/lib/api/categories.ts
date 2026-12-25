@@ -35,13 +35,10 @@ export const categoriesApi = {
   },
 
   /**
-   * Rename the group every category in it carries, or take it away.
+   * Rename the group in every category that carries it, or take it away. A
+   * group is a label repeated on categories, not a record.
    *
-   * A group is a label repeated on categories, not a record — so this is one
-   * request instead of opening each category in turn, which for a seeded
-   * group means a dozen or more.
-   *
-   * `categoryIds` — the ids a previous call returned — acts on exactly those
+   * `categoryIds`, the ids a previous call returned, acts on exactly those
    * categories, which is how a removed group is put back.
    */
   renameGroup: async (

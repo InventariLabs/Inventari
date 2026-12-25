@@ -1,10 +1,7 @@
 /**
- * The registrations a service worker would leave at this origin.
- *
- * The app installs from its manifest and registers no worker, so any
- * registration found here comes from an earlier build: its precache and
- * navigation fallback would keep serving an old app shell after a deploy.
- * Removing it lets the next open fetch the current build.
+ * The registrations a service worker would leave at this origin. The app
+ * registers no worker, so any found here comes from an earlier build, and its
+ * precache would keep serving an old app shell after a deploy.
  */
 interface ServiceWorkerRegistrationHandle {
   unregister(): Promise<boolean>;

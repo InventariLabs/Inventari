@@ -1,15 +1,13 @@
-/** A label's scan address: the short path labels carry now, the app's own
- *  scan page the first stickers carried, or the `?code=` query before both. */
+/** A label's scan address, in the three shapes labels have been printed with:
+ *  the short path, the app's own scan page and the `?code=` query. */
 const SCAN_ADDRESS =
   /^https?:\/\/(?:\[[^\]/]*\]|[^/?#[\]]+)(?:\/(?:s|labels\/scan)\/([^?#]+)|\/[^?#]*\?(?:[^#]*&)?code=([^&#]+))/i;
 
 /**
- * The code a scan names, out of whatever the sticker wrapped it in.
- *
- * A QR carries a scan address, and a 2D hardware scanner types that whole
- * address into the field with the focus; a scan field matches codes. The
- * three shapes a label has printed give back the code; anything else is the
- * code as read. The server reads the same shapes (`app.core.scan_links`).
+ * The code a scan names, out of the address the sticker wrapped it in: a 2D
+ * hardware scanner types the whole address into the field. Anything that is not
+ * such an address is the code as read. The server reads the same shapes
+ * (`app.core.scan_links`).
  */
 export function scannedCode(raw: string): string {
   const read = raw.trim();

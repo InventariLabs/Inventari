@@ -10,14 +10,13 @@ export interface ListPanelPlace {
 }
 
 /**
- * Places a suggestion panel below its input, or above it when the room below
- * is short. Upward, the panel is anchored by its bottom edge to the input's top
- * rather than placed from a guess of its height: a list taller than the guess
- * grows away from the input instead of running down over it.
+ * Places a suggestion panel below its input, or above it when the room below is
+ * short. Upward, the panel is anchored by its bottom edge to the input's top, so
+ * a tall list grows away from the input instead of over it.
  *
- * `visibleHeight` is what the person can see (an on-screen keyboard shrinks
- * it); `layoutHeight` is the viewport a `position: fixed` box is measured
- * against, which the keyboard leaves as it was.
+ * `visibleHeight` is what the person can see (an on-screen keyboard shrinks it);
+ * `layoutHeight` is the viewport a `position: fixed` box is measured against,
+ * which the keyboard leaves as it was.
  */
 export function placeListPanel(
   rect: Pick<DOMRect, "top" | "bottom" | "left" | "width">,

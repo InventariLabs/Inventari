@@ -1,22 +1,11 @@
 import declaredCoverage from "../../scripts/translation-coverage.json";
 
 /**
- * The one list of the languages the application ships.
- *
- * It lives here rather than inside `config.ts`, so every place that needs the
- * set imports it instead of keeping its own copy (see the new-language recipe in
- * CONTRIBUTING.md). The gates read the locales directory instead of a
- * list in code; this module stays the runtime's own answer — what the
- * detector may resolve, what the picker offers, what the API accepts — and
- * the parity gate holds the directory and this list to each other.
- *
- * One entry per language, carrying the picker's display metadata alongside
- * the code: `Language`, `SUPPORTED_LANGUAGES`, `LANGUAGE_NAMES` and the
- * picker's menu are all this array, so there is no second list a seventh
- * language can be added to and forgotten. Every language in it is
- * maintained: complete, and kept complete by every change. The community
- * class remains for a translation written by a speaker of a language that
- * has not joined them yet (see `community` below, and CONTRIBUTING.md).
+ * The one list of the languages the application ships: what the detector may
+ * resolve, what the picker offers, what the API accepts. `Language`,
+ * `SUPPORTED_LANGUAGES` and `LANGUAGE_NAMES` are derived from it, and the
+ * parity gate holds it and the locales directory to each other. The recipe for
+ * a new language is in CONTRIBUTING.md.
  */
 export const LANGUAGES = [
   { code: "en", name: "EN", fullName: "English", flag: "🇬🇧" },
@@ -32,10 +21,8 @@ export const LANGUAGES = [
   fullName: string;
   flag: string;
   /** Ships below full coverage: no change has to translate it, and a key it
-   *  has not got yet is read in English. Every other language is maintained —
-   *  a change brings all of them and the gates require the full set. No
-   *  language carries the flag today; it stays for a community translation
-   *  that joins the list before it is complete. */
+   *  has not got yet is read in English. Every other language is maintained:
+   *  a change brings all of them and the gates require the full set. */
   community?: true;
 }[];
 
@@ -45,9 +32,6 @@ export const SUPPORTED_LANGUAGES: Language[] = LANGUAGES.map(
   (language) => language.code,
 );
 
-/** The language's own name. A reader addressed by a code is being talked to
- *  in codes; every language arrives here with its name, instead of surfacing
- *  as raw code wherever a name was copied by hand. */
 type LanguageEntry = (typeof LANGUAGES)[number];
 
 /** Whether the language is a community translation (see `LANGUAGES`). */
@@ -59,13 +43,10 @@ export function isCommunityLanguage(language: string): boolean {
 }
 
 /**
- * How much of the English interface a community language has, in percent —
- * the number the menu shows next to its name.
- *
- * It is the number the coverage gate holds the language to
- * (`frontend/scripts/translation-coverage.json`), so the menu cannot promise
- * more than the gate guards. A maintained language is complete by rule and
- * has no number to show.
+ * How much of the English interface a community language has, in percent, for
+ * the menu; `null` for a maintained language, which is complete by rule. It is
+ * the number the coverage gate holds the language to, so the menu cannot
+ * promise more than the gate guards.
  */
 export function communityCoverage(language: Language): number | null {
   if (!isCommunityLanguage(language)) return null;
@@ -80,12 +61,11 @@ export const LANGUAGE_NAMES: Record<Language, string> = Object.fromEntries(
 ) as Record<Language, string>;
 
 /**
- * The language the reader asked for, narrowed to one this application ships.
+ * The language the reader asked for, narrowed to one this application ships: a
+ * bare code, else the base language of a regional tag (`en-GB`), else English.
  *
- * A bare code wins; a regional tag (`en-GB`) falls back to its base
- * language; anything else falls back to English. Lives here rather than in
- * `config.ts` so the test mock of that module can call the real thing
- * instead of keeping a second copy of this decision.
+ * Here rather than in `config.ts` so that the test mock of that module can call
+ * the real thing.
  */
 export function resolveLang(raw: string | undefined): Language {
   if (!raw) return "en";

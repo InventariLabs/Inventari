@@ -28,8 +28,7 @@ export const useActionBarStore = create<ActionBarState>((set) => ({
 
 /**
  * A part of the page that is being worked in (an open form, the packing step)
- * holds what its button needs, so it goes before the header; between two
- * alike, the later one.
+ * goes before the header; between two alike, the later one.
  */
 function barOwner(claims: ActionBarClaim[]): string | undefined {
   const fromPage = claims.filter((claim) => claim.origin === "page");
