@@ -121,6 +121,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `create_async` | `(db: AsyncSession, organization_id: UUID, data: ItemCreateDTO, user: UserContextDTO, *, source_document_id: UUID \| None=None, history_changes: dict[str, Any] \| None=None, post_the_change: bool=True, unit_confirmed_over_template: bool=False, currency_carried_from_record: bool=False) -> ItemDTO` | WRITE | Create an item through the standard service pipeline. |
 | `distinct_uom_ids_for_template_async` | `(db: AsyncSession, organization_id: UUID, *, template_id: UUID) -> list[UUID \| None]` | READ | Every distinct unit the items of one product carry. |
 | `existing_ids_async` | `(db: AsyncSession, organization_id: UUID, item_ids: set[UUID]) -> set[UUID]` | READ | Return the subset of *item_ids* that exist for *organization_id* — one query. |
+| `filing_by_template_async` | `(db: AsyncSession, organization_id: UUID, template_ids: set[UUID]) -> dict[UUID, list[tuple[UUID \| None, UUID]]]` | READ | Where each product's records are filed and stand: the distinct ``(category_id, location_id)`` pairs, used-up records among them. |
 | `find_by_barcode_async` | `(db: AsyncSession, organization_id: UUID, barcode: str, *, quantity_positive: bool=True, for_update: bool=False) -> ItemDTO \| None` | READ | Return the first item with *barcode* in *organization_id*. |
 | `find_stock_row_async` | `(db: AsyncSession, organization_id: UUID, *, barcode: str \| None=None, template_id: UUID \| None=None, expiry_date: date \| None=None, storage_location_id: UUID \| None=None, lot_id: UUID \| None=None, owner_id: UUID \| None=None, emptied_from: UUID \| None=None, for_update: bool=False) -> ItemDTO \| None` | READ | Return the record a delivery to this place tops up. |
 | `get_any_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID) -> ItemDTO \| None` | READ | Get item including soft-deleted ones (for protocol rendering). |
@@ -632,9 +633,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 349
+- **Total methods:** 350
 - **Namespaces:** 33
-- **Documented methods:** 349 (100%)
-- **READ methods:** 249 (71%)
+- **Documented methods:** 350 (100%)
+- **READ methods:** 250 (71%)
 - **WRITE methods:** 100 (29%)
 

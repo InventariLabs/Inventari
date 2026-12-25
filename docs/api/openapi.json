@@ -75148,6 +75148,13 @@
             },
             "type": "array",
             "title": "Derived May Contain"
+          },
+          "used_in": {
+            "items": {
+              "$ref": "#/components/schemas/LabelFiling"
+            },
+            "type": "array",
+            "title": "Used In"
           }
         },
         "type": "object",
@@ -75159,7 +75166,7 @@
           "suggested_allergens"
         ],
         "title": "LabelFactsRead",
-        "description": "What a product's card says for its label, and what its recipe adds.\n\n``suggested_allergens`` is what the product's name suggests, for a person\nto confirm. ``derived_*`` come from the product's default recipe when it is\nmade (``recipe_id``, ``recipe_name``), each with the ingredients that bring\nit. A product may have several recipes, and a batch made by another is\nlabelled from that one."
+        "description": "What a product's card says for its label, and what its recipe adds.\n\n``suggested_allergens`` is what the product's name suggests, for a person\nto confirm. ``derived_*`` come from the product's default recipe when it is\nmade (``recipe_id``, ``recipe_name``), each with the ingredients that bring\nit. A product may have several recipes, and a batch made by another is\nlabelled from that one. ``used_in`` covers every product this one goes\ninto, through sub-recipes too; empty when it goes into none."
       },
       "LabelFactsUpdate": {
         "properties": {
@@ -75234,6 +75241,37 @@
         "type": "object",
         "title": "LabelFactsUpdate",
         "description": "Input for PUT /labelling/products/{template_id}.\n\n``allergens: null`` means nobody has checked them; an empty list means the\nproduct contains none. Leaving everything empty clears the card."
+      },
+      "LabelFiling": {
+        "properties": {
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          }
+        },
+        "type": "object",
+        "title": "LabelFiling",
+        "description": "How one record of a product is filed: its category and its place. Both\nnull for a product with no record."
       },
       "LabelFromCodesRequest": {
         "properties": {
@@ -75958,16 +75996,32 @@
             },
             "type": "array",
             "title": "Suggested Allergens"
+          },
+          "filed_in": {
+            "items": {
+              "$ref": "#/components/schemas/LabelFiling"
+            },
+            "type": "array",
+            "title": "Filed In"
+          },
+          "used_in": {
+            "items": {
+              "$ref": "#/components/schemas/LabelFiling"
+            },
+            "type": "array",
+            "title": "Used In"
           }
         },
         "type": "object",
         "required": [
           "template_id",
           "name",
-          "suggested_allergens"
+          "suggested_allergens",
+          "filed_in",
+          "used_in"
         ],
         "title": "LabelUnchecked",
-        "description": "An ingredient nobody has checked for allergens, and what its name suggests."
+        "description": "An ingredient nobody has checked for allergens, and what its name suggests.\n\n``filed_in`` is how its own records are filed, ``used_in`` how those of\nevery product it goes into are: what tells an ingredient of food from a\nscrew."
       },
       "LanguageUpdate": {
         "properties": {
