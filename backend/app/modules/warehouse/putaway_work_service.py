@@ -1,26 +1,18 @@
-"""Putting away what a two-step warehouse received: the task and the move.
+"""Putaway tasks and their moves, for a warehouse that receives in two steps.
 
-A receipt into a warehouse that receives in two steps leaves its goods in the
-receiving area. Every receipt line whose goods still wait there is one
-putaway task — "Put away 40 pcs Jasmine Rice to Shelf A - Top". Two lines of
-one product, or two deliveries of it, share one stock record in the area,
-but they stay two tasks: each is its own carry, and the shelf that had room
-for the first may have none left for the second.
+Each receipt line with goods still in a receiving area is one task, even when two
+lines share a stock record there: each is its own carry, and the shelf with room
+for the first may have none for the second.
 
-What a line still has waiting is what it received, less what the putaway
-moves naming it took (``DocumentLine.puts_away_line_id``), and never more
-than its record still holds: goods that left the area some other way — a
-move typed by hand, a dispatch straight off the dock — end the oldest lines
-first, the way the oldest goods leave first.
+A line waits for what it received, less what the moves naming it took
+(``DocumentLine.puts_away_line_id``), and no more than the area still holds of
+its goods: what left otherwise (a hand-typed move, a dispatch off the dock) ends
+the oldest lines first.
 
-The suggested shelf is the putaway planner's, asked as if the waiting lines
-were being received into the warehouse now, oldest first — the same rules,
-the same capacity check, each line measured against a shelf that already
-knows what the line before it was sent there. Where no rule names a shelf,
-the task names none and the person putting the goods away chooses one.
-Doing the task posts a transfer (MM) of that line's goods from the
-receiving area through the one-step door, under every rule a transfer is
-posted under.
+The suggested shelf is the putaway planner's, asked as if the waiting lines were
+being received now, oldest first, capacity included. Where no rule names one, it
+is where the goods already lie, else where the last transfer landed. A task posts
+a transfer (MM) through the one-step door, under every rule of a transfer.
 """
 
 from __future__ import annotations
@@ -81,9 +73,8 @@ class _Waiting:
     """One receipt line's goods still standing in a receiving area."""
 
     line_id: UUID
-    #: The records in the area holding the same goods, the line's own first.
-    #: A move of part of a record takes the record with it and leaves the
-    #: rest behind as a new one, so the line cannot follow one record id.
+    #: Area records holding the same goods, the line's own first. A partial move
+    #: leaves the rest as a new record, so one record id cannot be followed.
     records: tuple[ItemDTO, ...]
     #: In the records' stock unit.
     quantity: Decimal
@@ -121,8 +112,7 @@ async def _waiting_async(
             .order_by(Document.completed_at, DocumentLine.line_number)
         )
     ).all()
-    # A move waiting for approval has claimed its goods already: showing the
-    # task again would invite a second carry of the same goods.
+    # A move awaiting approval has claimed its goods: or they'd be carried twice.
     moved = case(
         (Document.status == DocumentStatus.COMPLETED, DocumentLine.done_quantity),
         else_=DocumentLine.expected_quantity,
@@ -144,19 +134,16 @@ async def _waiting_async(
         .all()
     )
 
-    # What each kind of goods still has to answer for, in the area: a line
-    # claiming more than is left lost the difference some other way, and the
-    # oldest goods are the ones that left.
+    # A line claiming more than the area still holds lost the rest some other
+    # way: the oldest goods are the ones that left.
     left_of = {
         key: sum((item.quantity or Decimal('0') for item in items), Decimal('0'))
         for key, items in held.items()
     }
-    # Newest first, so what is left goes to the newest lines; and once every
-    # kind of goods is answered for, the older lines cannot have anything
-    # waiting, so they are never looked up.
+    # Newest first, so what is left goes to the newest lines; once it is all
+    # claimed, older lines are never looked up.
     waiting: list[_Waiting] = []
-    # The record a line was received into mostly still lies here; the others
-    # are read a slice of the walk at a time, not one by one.
+    # The lines' own records mostly still lie here; the rest are read in slices.
     origins: dict[UUID, ItemDTO | None] = {
         item.id: item for items in held.values() for item in items
     }
@@ -243,11 +230,7 @@ async def _offer_shelves_async(
     warehouse_id: UUID,
     area_id: UUID,
 ) -> list[UUID]:
-    """The shelves a task may be sent to: the warehouse's, without the area.
-
-    The receiving area is the goods' current shelf, not an answer — offering
-    it would send the worker back where they stand.
-    """
+    """The warehouse's shelves a task may name: all but the receiving area."""
     shelves = set(
         await core_api.locations.descendant_ids_async(db, org_id, warehouse_id)
     )
@@ -264,12 +247,11 @@ async def _shelf_offers_async(
     shelves: list[UUID],
     template_ids: set[UUID | None],
 ) -> dict[UUID | None, tuple[UUID, str] | None]:
-    """The shelf to offer for each product when no rule names one: where the
-    goods already lie, else the shelf the last move into this warehouse put
-    goods on.
+    """The shelf to offer per product when no rule names one.
 
-    ``None`` when the warehouse has no other shelf or nothing tells which
-    one: the worker names one.
+    Where the goods already lie (``stock``), else where the last completed
+    transfer onto these shelves landed (``zone``). ``None`` with no other shelf
+    or nothing to go by.
     """
     if not shelves or not template_ids:
         return dict.fromkeys(template_ids)
@@ -305,9 +287,8 @@ class _Suggestion:
     place_id: UUID | None
     #: ``rule``, ``stock`` or ``zone``; ``None`` when nothing names a shelf.
     source: str | None
-    #: True when a rule named the shelf only because every shelf it lists is
-    #: full: the goods have nowhere better to go, so a worker who carries them
-    #: elsewhere says nothing about where the product belongs.
+    #: A rule named the shelf only because all it lists are full, so carrying the
+    #: goods elsewhere says nothing about where the product belongs.
     over_capacity: bool = False
 
 
@@ -320,8 +301,8 @@ async def _suggest_area_async(
 ) -> dict[UUID, _Suggestion]:
     """The shelf each line waiting in one receiving area is sent to.
 
-    A receipt into the warehouse, never stored: the rules are asked the
-    question a one-step receipt would have asked, line after line.
+    Never stored: the rules are asked what a one-step receipt would ask, line
+    after line.
     """
     planner = await ReceiptLocationPlanner.for_document(
         db,
@@ -447,11 +428,10 @@ async def _home_shelf_offer_async(
     entry: _Waiting,
     chosen_id: UUID,
 ) -> HomeShelfOffer | None:
-    """Whether putting this line on ``chosen_id`` should ask about a home shelf.
+    """Whether putting this line on ``chosen_id`` should offer it as home shelf.
 
-    Never in a warehouse of free storage, never for a product the question was
-    silenced for; and not when the worker was forced off the suggested shelf —
-    it was full, or one goods cannot be put on.
+    Never in free storage or for a product the question was silenced for, nor
+    when the suggested shelf was full or cannot take goods.
     """
     template_id = entry.item.template_id
     row = next(
@@ -497,16 +477,10 @@ async def put_away_async(
 ) -> tuple[Document, HomeShelfOffer | None]:
     """Carry what one receipt line left in its receiving area onto ``location_id``.
 
-    Answers the posted move and what the put-away has to say about the shelf
-    (``HomeShelfOffer``): the offer to make it the product's home.
-
-    A line with nothing waiting — put away already, or never received into
-    a receiving area — is no putaway task, and answers as one that does not
-    exist. With the profile's ``confirm_shelf_by_scan`` on, ``scanned_code``
-    has to resolve to ``location_id``: the label, not the screen, says the
-    goods stand on the right shelf. The code is answered here rather than
-    trusted from the request, so a scan cannot be skipped by a call that
-    never made one.
+    Returns the posted move and the home-shelf offer. A line with nothing waiting
+    is refused as one that does not exist. With ``confirm_shelf_by_scan`` on,
+    ``scanned_code`` must resolve to ``location_id``; checked here, so no call
+    can skip the scan.
     """
     from ._document_workflow_crud import create_document
     from ._document_workflow_transitions import post_document_now
@@ -530,8 +504,7 @@ async def put_away_async(
         )
         if scanned is None or scanned.id != location_id:
             raise ServiceRejectionError('putaway_shelf_scan_required')
-    # Asked before the move: afterwards the line has nothing waiting, and the
-    # shelf the rules suggested for it cannot be told.
+    # Asked before the move: afterwards the suggested shelf cannot be told.
     offer = await _home_shelf_offer_async(
         db, org_id, area_id=area_id, waiting=waiting, entry=entry, chosen_id=location_id
     )

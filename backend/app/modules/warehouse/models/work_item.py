@@ -1,16 +1,9 @@
-"""What To do cannot derive: who a task is assigned to, and the boss's own tasks.
+"""What To do cannot derive: a task's assignee, and the boss's own tasks.
 
-The tasks of the floor are read at request time from the documents, orders,
-production runs and counts that ask for them, so their state follows what
-happens to those records and is never typed in. Two things have no source to
-read from, and this table holds them:
-
-* the **assignee** of a derived task, keyed by the kind and id of its source;
-* a **custom task** ("move the rack"), which is its own source: a title, an
-  optional assignee and due date, and the moment it was ticked off.
-
-A row for a derived task stays after its source is gone; it is harmless and
-is simply never read again.
+Floor tasks are read from their source records at request time, so their state
+is never typed in. This table holds the **assignee** of a derived task, keyed by
+source kind and id, and **custom tasks** ("move the rack"), each its own source.
+A derived task's row outlives its source and is never read again.
 """
 
 from __future__ import annotations

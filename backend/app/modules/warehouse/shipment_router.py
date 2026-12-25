@@ -1,8 +1,7 @@
-"""Shipping a dispatch — the carriers to suggest.
+"""Shipping a dispatch: the carriers to suggest.
 
-The shipment itself is written by ``PATCH /warehouse/documents/{id}/complete`` and read
-with the document; this router answers what the completion dialog offers
-while the carrier is typed.
+The shipment is written by ``PATCH /warehouse/documents/{id}/complete`` and read
+with the document.
 """
 
 from __future__ import annotations

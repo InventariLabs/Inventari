@@ -1,8 +1,7 @@
-"""Packing a picked dispatch — packages, their contents, the slip and the label.
+"""Packing a picked dispatch: packages, their contents, the slip and the label.
 
-Every write answers with the whole packing view: the screen that fills a
-package needs to see, after each scan, what is still left to pack, and a
-second round trip for that would be the common case rather than the rare one.
+Every write answers with the whole packing view, since after each scan the
+screen needs what is left to pack.
 """
 
 from __future__ import annotations

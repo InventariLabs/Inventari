@@ -1,14 +1,9 @@
 """A delivery cost that reached no product, kept as a figure with a reason.
 
-A freight bill that arrives after the receipt is posted cannot be spread over
-the goods: the layers are written and some of them may be gone. The amount is
-still a fact about the delivery, so it is recorded here instead of being
-refused, and listed and summed where a manager looks for it.
-
-It is never part of a stock value. Nothing in the valuation reports reads this
-table, and there is no counter-account behind it: a system with a general
-ledger books the same figure to a price-variance account, this product keeps
-the figure and the reason.
+A bill arriving after posting cannot be spread over the goods: the layers are
+written and some may be gone. The amount is recorded and reported, never part of
+a stock value: no valuation report reads this table, and there is no
+counter-account.
 """
 
 from __future__ import annotations
@@ -149,8 +144,8 @@ async def list_for_organization_async(
     limit: int,
     offset: int,
 ) -> tuple[list[tuple[DocumentCostVariance, str | None, str | None]], int]:
-    """One page of ``(variance, document number, document currency)`` and the
-    count of the whole period, newest first."""
+    """One page of ``(variance, document number, document currency)``, newest
+    first, and the count of the whole period."""
     base = (
         select(DocumentCostVariance.id)
         .join(Document, Document.id == DocumentCostVariance.document_id)

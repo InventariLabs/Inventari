@@ -21,7 +21,6 @@ async def quick_create_stub_async(
     dto = await core_api.product_templates.create_stub_async(
         db, org_id, name, barcode, user_id, sku=sku, uom_id=uom_id
     )
-    # No commit here: the stub rides the caller's transaction, so an import
-    # that founds several stubs and then fails takes none of them back to
-    # the database (the opening-stock import is the reason this matters).
+    # No commit: the stub rides the caller's transaction, so a failed import
+    # leaves no stubs behind.
     return await core_api.product_templates.get_async(db, org_id, dto.id)

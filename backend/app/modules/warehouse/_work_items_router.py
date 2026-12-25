@@ -28,11 +28,9 @@ from .work_item_service import (
     set_custom_item_done_async,
 )
 
-# What To do cannot derive: the person a task is for, and the tasks the boss
-# types in — and the one task whose doing is a posting of its own, putting
-# away what a receiving area holds. The list itself is read through ``GET /todo``. The
-# ``warehouse:write`` grant is mounted on the parent router, so every route
-# here is a write by the HTTP method alone.
+# What ``GET /todo``, which reads the list, cannot derive: assignees, typed tasks
+# and the putaway posting. The parent router asks ``warehouse:write`` of every
+# non-read method.
 router = APIRouter(prefix='/work-items')
 
 
@@ -54,9 +52,8 @@ async def list_work_item_assignees(
     """Who a task can be given to, by the grant each kind of task needs.
 
     A document, a putaway or a hand-typed task is ``warehouse:write`` work; a
-    count, a production run and a replenishment open another module's screen
-    and need that module's write. The picker in the screen offers, row by
-    row, the people who hold everything that row's action needs.
+    count, a production run and a replenishment need the write of the module
+    whose screen they open. A row offers the people holding all it needs.
     """
     holders = await assignable_user_ids_async(db, org_id)
     everyone = sorted({user_id for ids in holders.values() for user_id in ids}, key=str)
@@ -76,9 +73,8 @@ async def assign_work_item(
 ) -> Response:
     """Give a task to a person, or send it back to nobody with ``null``.
 
-    ``only_if_unassigned`` claims a task that is still nobody's and answers
-    409 when somebody else took it first, so a person tapping a stale row
-    does not take it from its holder.
+    ``only_if_unassigned`` claims a task still nobody's and answers 409 when
+    somebody else took it first.
     """
     await assign_work_item_async(
         db,

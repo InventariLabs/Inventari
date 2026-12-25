@@ -1,17 +1,10 @@
 """Which dispatches stock cannot cover, asked before a pick walk starts.
 
-A picking session starts over a confirmed dispatch whatever the shelves hold
-now. Confirmation reserved the stock, but a count, a scrap or a move since
-then can leave the document short. This reads the same records the walk will
-draw from, before the walk starts, and names every line that will come back
-short, so the person can start without those documents or with them anyway.
-
-What counts as available to a document: the free stock of its product on the
-shelf its lines pick from, the document's own reservation included (it holds
-that stock for itself) and every other document's left out. Stock a picker
-cannot take does not count: a batch under quarantine, the shelf the receiving
-profile names as quarantine, and any warehouse's receiving area, where goods
-wait for putaway.
+A count, a scrap or a move after confirmation can leave a dispatch short; this
+reads the records the walk will draw from. Available to a document: its
+product's free stock on the shelf its lines pick from, its own reservation
+included and other documents' left out. Not counted: a quarantined batch, the
+receiving profile's quarantine shelf, and any warehouse's receiving area.
 """
 
 from __future__ import annotations
@@ -56,11 +49,10 @@ class UncoveredDocument:
 
 
 async def _unpickable_shelves_async(db: AsyncSession, org_id: UUID) -> set[UUID]:
-    """Shelves whose stock a picker may not take: quarantine and receiving areas.
+    """Shelves a picker may not take from: quarantine and receiving areas.
 
-    An area's shelves count with it, and an area stays one after its
-    warehouse went back to receiving in one step — goods waiting there are
-    still waiting.
+    An area's shelves count with it, and it stays one after its warehouse went
+    back to one step: goods may still wait there.
     """
     roots: set[UUID] = set()
     profile = await get_profile(db, org_id)
@@ -108,15 +100,12 @@ async def _free_for_async(
 async def uncovered_documents_async(
     db: AsyncSession, org_id: UUID, document_ids: list[UUID]
 ) -> list[UncoveredDocument]:
-    """The dispatches among *document_ids* whose lines stock cannot cover.
+    """The dispatches among *document_ids* that stock cannot cover.
 
-    A document that is not a confirmed dispatch of this organization is not
-    this question's to refuse — the start that follows says so — and is left
-    out. So is one an open session already holds: the start hands that
-    session back whole, so leaving the document out is a choice it could not
-    keep, and what was short was named when the session began. Lines of one
-    product on one shelf are weighed together, so two lines cannot each be
-    covered by the same units.
+    Left out: anything but a confirmed dispatch of this organization (the start
+    refuses it), and one an open session holds (the start returns that session
+    whole). Lines of one product on one shelf are weighed together, so two cannot
+    count the same units.
     """
     skip_shelves = await _unpickable_shelves_async(db, org_id)
     found: list[UncoveredDocument] = []

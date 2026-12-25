@@ -29,8 +29,8 @@ class WmsPickUncoveredLineOut(BaseModel):
     product_name: str | None = None
     uom_symbol: str | None = None
     ordered: float
-    #: What the shelf has free for this dispatch: its own reservation counts,
-    #: other dispatches' reservations, quarantine and receiving stock do not.
+    #: Free on the shelf for this dispatch: its own reservation counts, other
+    #: dispatches' reservations, quarantine and receiving stock do not.
     available: float
 
 
@@ -51,8 +51,7 @@ class WmsPickHandCount(BaseModel):
 
     #: How much of the picked quantity was confirmed without a scan.
     unscanned_quantity: float = 0
-    #: Why the line came up short, and where the rest of it goes. Empty on a
-    #: line that is not short.
+    #: Why the line is short and where the rest goes; empty when it is not.
     discrepancy_code: str | None = None
     discrepancy_reason: str | None = None
     remainder: ShortfallRemainder | None = None
@@ -64,14 +63,12 @@ class WmsPickLineOut(WmsPickHandCount):
     #: The document the line belongs to — a session may pick several.
     document_id: UUID | None = None
     document_number: str | None = None
-    #: The group the line plans from (its shelf's anchor) and the batch it
-    #: is to take.
+    #: The group the line plans from (its shelf's anchor) and the batch to take.
     anchor_id: UUID | None = None
     lot_id: UUID | None = None
     #: The shelf the line is planned from; a shelf label is checked against it.
     location_id: UUID | None = None
-    #: That shelf as the shared floor card reads it: the label's code large
-    #: and the name under it. Empty when the shelf is gone or has none.
+    #: That shelf's label code and name for the floor card; empty if gone or none.
     location_code: str | None = None
     location_name: str | None = None
     pick_order: int
@@ -104,8 +101,8 @@ class WmsPickScanResponse(WmsPickHandCount):
     expected_quantity: float = 0
     uom_symbol: str | None = None
     bin_location: str | None = None
-    #: The batch the line now stands for, and -- when the scan named another
-    #: one than the row promised -- the one it promised.
+    #: The batch the line now stands for, and the one the row promised if the
+    #: scan named another.
     lot_name: str | None = None
     planned_lot_name: str | None = None
     #: The date beside the batch the line now stands for.
@@ -120,15 +117,12 @@ class WmsPickScanResponse(WmsPickHandCount):
 
 class WmsShortPickRequest(BaseModel):
     line_id: UUID
-    #: The line's final picked total, not the amount this call adds: the
-    #: dialog prefills it with the picked quantity already scanned. Zero is
-    #: an answer too: the summary records a skipped line as nothing picked,
-    #: under the code the person chose for it.
+    #: The line's final picked total, not an increment. Zero is an answer too: the
+    #: summary records a skipped line as nothing picked, under the chosen code.
     picked_quantity: Decimal = Field(ge=0)
     discrepancy_code: DocumentDiscrepancyCode | None = None
     discrepancy_reason: str | None = None
-    #: True when that total is below the quantity already scanned and is
-    #: meant to replace it — a count that supersedes a mistaken scan.
+    #: The total is below what was scanned and replaces it (a mistaken scan).
     replace_scans: bool = False
 
 
