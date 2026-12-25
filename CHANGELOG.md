@@ -44,7 +44,7 @@ says what the release does rather than what changed since them.
 - On a phone, an asset, a production recipe and a production batch read as rows
   instead of a card per field and per ingredient. An asset folds its empty
   fields behind one line and keeps purchase, warranty and value in one frame. A
-  recipe lists eight ingredients in the height three took, and a tap on one
+  recipe lists each ingredient in less than half the height, and a tap on one
   opens its edit and remove. A batch is titled by its number, shows its cost and
   date side by side and lists what went into it right below; the ready part,
   stock changes, photos, notes and the produced item are one row each. Wider
