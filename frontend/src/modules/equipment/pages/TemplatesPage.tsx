@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { Button } from "@/components/ui/Button";
+import { PageActions, type PageAction } from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -171,17 +171,15 @@ export default function TemplatesPage() {
   // header would only repeat them.
   const hasTemplates = (templates?.length ?? 0) > 0;
 
-  const seedButton = useMemo(
-    () => (
-      <Button
-        variant="outline"
-        leftIcon={<Download size={16} />}
-        onClick={() => seedMutate()}
-        disabled={seedPending}
-      >
-        {t("common:templates.seed_defaults", "Load built-in templates")}
-      </Button>
-    ),
+  const seedAction = useMemo<PageAction>(
+    () => ({
+      id: "seed",
+      label: t("common:templates.seed_defaults", "Load built-in templates"),
+      icon: <Download size={16} />,
+      variant: "outline",
+      disabled: seedPending,
+      onSelect: () => seedMutate(),
+    }),
     [seedMutate, seedPending, t],
   );
 
@@ -192,18 +190,22 @@ export default function TemplatesPage() {
         subtitle: t("templates.subtitle"),
         actions:
           canWrite && hasTemplates ? (
-            <div className="flex items-center gap-2">
-              {seedButton}
-              <Button
-                leftIcon={<Plus size={16} />}
-                onClick={() => {
-                  setEditingTemplate(undefined);
-                  setEditorOpen(true);
-                }}
-              >
-                {t("common:templates.add", "Add template")}
-              </Button>
-            </div>
+            <PageActions
+              size="default"
+              actions={[
+                seedAction,
+                {
+                  id: "new",
+                  label: t("common:templates.add", "Add template"),
+                  icon: <Plus size={16} aria-hidden="true" />,
+                  role: "create",
+                  onSelect: () => {
+                    setEditingTemplate(undefined);
+                    setEditorOpen(true);
+                  },
+                },
+              ]}
+            />
           ) : undefined,
       });
     } else {
@@ -211,19 +213,25 @@ export default function TemplatesPage() {
         title: t("templates.pageTitle"),
         subtitle: t("models.subtitle"),
         actions: canWrite ? (
-          <Button
-            leftIcon={<Plus size={16} />}
-            onClick={() => {
-              setEditingModel(null);
-              setModelEditorOpen(true);
-            }}
-          >
-            {t("models.create", "Create Model")}
-          </Button>
+          <PageActions
+            size="default"
+            actions={[
+              {
+                id: "new",
+                label: t("models.create", "Create Model"),
+                icon: <Plus size={16} aria-hidden="true" />,
+                role: "create",
+                onSelect: () => {
+                  setEditingModel(null);
+                  setModelEditorOpen(true);
+                },
+              },
+            ]}
+          />
         ) : undefined,
       });
     }
-  }, [t, setHeader, activeTab, seedButton, canWrite, hasTemplates]);
+  }, [t, setHeader, activeTab, seedAction, canWrite, hasTemplates]);
 
   const handleDelete = async (tpl: DocumentTemplate) => {
     const ok = await confirm({

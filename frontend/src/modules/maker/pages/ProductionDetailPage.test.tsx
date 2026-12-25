@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
+import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import {
@@ -29,7 +30,11 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-import { PageHeaderContext } from "@/hooks/useModulePageHeader";
+import {
+  PageHeaderContext,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
+import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
 import { withLanguage } from "@/test/mocks/i18n";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
@@ -1129,5 +1134,107 @@ describe("ProductionDetailPage — a trade add-on's log", () => {
     renderPage();
 
     expect(screen.queryByTestId("smoking-log")).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductionDetailPage — a draft on a phone", () => {
+  /** The header as the shell draws it, actions and all. */
+  function PhonePage() {
+    const [data, setHeader] = useState<PageHeaderData>({});
+    return (
+      <PageHeaderContext.Provider value={{ data, setHeader }}>
+        {data.actions}
+        <ProductionDetailPage />
+      </PageHeaderContext.Provider>
+    );
+  }
+
+  function renderOnPhone() {
+    mockPhoneViewport();
+    currentOrder = draftOrder;
+    renderWithHeaderActions();
+  }
+
+  function renderWithHeaderActions() {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/maker/production/ord-1"]}>
+          <Routes>
+            <Route path="/maker/production/:orderId" element={<PhonePage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("has finishing and starting in the bar, the rest behind the dots", async () => {
+    renderOnPhone();
+
+    const bar = await screen.findByRole("region", { name: "Actions" });
+    expect(
+      within(bar).getByTestId("maker-detail-start-button"),
+    ).toBeInTheDocument();
+    expect(
+      within(bar).getByTestId("maker-detail-complete-button"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-detail-edit-button")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    const sheet = screen.getByRole("dialog", { name: "More actions" });
+    for (const id of ["edit", "duplicate", "cancel"]) {
+      expect(
+        within(sheet).getByTestId(`maker-detail-${id}-button`),
+      ).toBeInTheDocument();
+    }
+  });
+
+  it("has no bar for an account that may not post stock", async () => {
+    signInWith(["maker:read", "maker:write"]);
+    renderOnPhone();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More actions" }),
+    );
+    expect(screen.getByTestId("maker-detail-edit-button")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-detail-start-button")).toBeNull();
+    expect(screen.queryByTestId("maker-detail-complete-button")).toBeNull();
+  });
+
+  it.each([
+    { status: "DRAFT", step: "start" },
+    { status: "IN_PROGRESS", step: "finish" },
+    { status: "COMPLETED", step: "reverse" },
+  ] as const)(
+    "keeps the $step dialog of a $status run across a change of width",
+    ({ status, step }) => {
+      signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
+      const resize = mockResizableViewport();
+      currentOrder = { ...draftOrder, status, number: "PR/1" };
+      renderWithHeaderActions();
+
+      fireEvent.click(screen.getByTestId(`maker-detail-${step}-button`));
+      const dialog = screen.getByRole("alertdialog");
+
+      resize(true);
+      expect(screen.getByRole("alertdialog")).toBe(dialog);
+      resize(false);
+      expect(screen.getByRole("alertdialog")).toBe(dialog);
+    },
+  );
+
+  it("keeps a dialog opened from a phone's header when the window widens", () => {
+    const resize = mockResizableViewport();
+    currentOrder = { ...draftOrder, number: "PR/1" };
+    renderWithHeaderActions();
+    resize(true);
+
+    fireEvent.click(screen.getByTestId("maker-detail-start-button"));
+    const dialog = screen.getByRole("alertdialog");
+
+    resize(false);
+    expect(screen.getByRole("alertdialog")).toBe(dialog);
   });
 });

@@ -12,7 +12,13 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryResult } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { TableOrCards } from "@/module-sdk";
+import {
+  TableOrCards,
+  ActionBar,
+  PageActions,
+  PHONE_QUERY,
+  useMediaQuery,
+} from "@/module-sdk";
 import { useAiPurposes } from "@/modules/settings/hooks/useAiConnections";
 import IngredientLinkButton from "../components/IngredientLinkButton";
 import { RECIPES_PURPOSE_KEY } from "../components/RecipesAiSettings";
@@ -130,28 +136,45 @@ export default function UnlinkedIngredientsPage() {
   // Matching has nothing to work on until the list holds a row: not while it
   // loads, not when it failed, not when it is empty.
   const nothingToMatch = unlinkedQuery.isError || !listedItems?.length;
+  // Once there are proposals, linking them is the step that is due: a phone's
+  // bar then stands with the list, matching again beside it.
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const hasProposals = Boolean(listedItems?.some((item) => proposals[item.id]));
+  const linkingIsDue = isPhone && canWrite && hasProposals;
 
   useEffect(() => {
     setHeader({
       title: t("linking.title"),
       subtitle: t("linking.subtitle"),
-      actions: canWrite ? (
-        <Button
-          onClick={runSuggest}
-          disabled={isSuggesting || nothingToMatch}
-          leftIcon={
-            isSuggesting ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Sparkles size={16} />
-            )
-          }
-        >
-          {isSuggesting ? t("linking.suggesting") : t("linking.suggest")}
-        </Button>
-      ) : undefined,
+      actions:
+        canWrite && !linkingIsDue ? (
+          <PageActions
+            size="default"
+            actions={[
+              {
+                id: "suggest",
+                role: nothingToMatch ? undefined : "next",
+                label: isSuggesting
+                  ? t("linking.suggesting")
+                  : t("linking.suggest"),
+                icon: <Sparkles size={16} aria-hidden="true" />,
+                isLoading: isSuggesting,
+                disabled: isSuggesting || nothingToMatch,
+                onSelect: runSuggest,
+              },
+            ]}
+          />
+        ) : undefined,
     });
-  }, [t, setHeader, canWrite, isSuggesting, nothingToMatch, runSuggest]);
+  }, [
+    t,
+    setHeader,
+    canWrite,
+    linkingIsDue,
+    isSuggesting,
+    nothingToMatch,
+    runSuggest,
+  ]);
 
   const items = unlinkedQuery.data?.items ?? [];
   const proposedItems = items.filter((item) => proposals[item.id]);
@@ -317,7 +340,29 @@ export default function UnlinkedIngredientsPage() {
                       })
                     : t("linking.no_proposals_hint")}
                 </p>
-                {canWrite && (
+                {linkingIsDue ? (
+                  <ActionBar
+                    next={{
+                      id: "approve",
+                      label: t("linking.approve_selected", {
+                        selected: selectedCount,
+                      }),
+                      onClick: handleApprove,
+                      disabled:
+                        selectedCount === 0 || bulkLinkMutation.isPending,
+                      isLoading: bulkLinkMutation.isPending,
+                    }}
+                    second={{
+                      id: "suggest",
+                      label: isSuggesting
+                        ? t("linking.suggesting")
+                        : t("linking.suggest"),
+                      onClick: runSuggest,
+                      disabled: isSuggesting || nothingToMatch,
+                      isLoading: isSuggesting,
+                    }}
+                  />
+                ) : canWrite ? (
                   <Button
                     onClick={handleApprove}
                     disabled={selectedCount === 0 || bulkLinkMutation.isPending}
@@ -331,7 +376,7 @@ export default function UnlinkedIngredientsPage() {
                   >
                     {t("linking.approve_selected", { selected: selectedCount })}
                   </Button>
-                )}
+                ) : null}
               </div>
               <TableOrCards
                 table={

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Link2, Plus, SearchX } from "lucide-react";
+import { Link2, BookOpen, Plus, SearchX } from "lucide-react";
 
 import {
   Badge,
@@ -29,6 +29,7 @@ import {
   useDebounce,
   useModulePageHeader,
   useOrganizationTimezone,
+  PageActions,
 } from "@/module-sdk";
 import {
   CustomerPicker,
@@ -64,20 +65,26 @@ export default function LinksPage() {
       title: t("links.title"),
       subtitle: t("links.subtitle"),
       actions: (
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to="/order-link/guide"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            {t("links.guide")}
-          </Link>
-          <Button
-            leftIcon={<Plus size={16} />}
-            onClick={() => setPicking(true)}
-          >
-            {t("links.issue")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "guide",
+              label: t("links.guide"),
+              menuIcon: <BookOpen size={16} aria-hidden="true" />,
+              variant: "outline",
+              to: "/order-link/guide",
+            },
+            {
+              id: "issue",
+              label: t("links.issue"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setPicking(true),
+            },
+          ]}
+        />
       ),
     });
   }, [setHeader, t]);

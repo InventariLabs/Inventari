@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useImperativeHandle, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useReverseProduction } from "@/modules/maker/hooks/useProduction";
+import type { RunActionProps } from "@/modules/maker/lib/runActionHandle";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
@@ -19,7 +20,13 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
  * even for a typo of 20 for 2. Like cancelling a draft it is the manager's call, and a writer who
  * cannot do it is told why rather than shown nothing.
  */
-export function ReverseRunAction({ order }: { order: ProductionOrder }) {
+export function ReverseRunAction({
+  order,
+  handle,
+  headless,
+}: RunActionProps & {
+  order: ProductionOrder;
+}) {
   const { t } = useTranslation("maker");
   const canManage = useCanManage("maker");
   const canWrite = useCanWrite("maker");
@@ -28,6 +35,8 @@ export function ReverseRunAction({ order }: { order: ProductionOrder }) {
   const [asking, setAsking] = useState(false);
   const reasonId = useId();
   const reverse = useReverseProduction();
+
+  useImperativeHandle(handle, () => ({ open: () => setAsking(true) }));
 
   // Only a completed run posted anything to take back.
   if (
@@ -39,23 +48,27 @@ export function ReverseRunAction({ order }: { order: ProductionOrder }) {
 
   return (
     <>
-      <Button
-        variant="outline"
-        leftIcon={<Undo2 size={16} />}
-        disabled={!canManage || reverse.isPending}
-        aria-describedby={canManage ? undefined : reasonId}
-        onClick={() => setAsking(true)}
-        data-testid="maker-detail-reverse-button"
-      >
-        {t("detail.reverse")}
-      </Button>
-      {!canManage && (
-        <p
-          id={reasonId}
-          className="order-last basis-full text-xs text-on-secondary"
-        >
-          {t("detail.reverseNeedsManager")}
-        </p>
+      {!headless && (
+        <>
+          <Button
+            variant="outline"
+            leftIcon={<Undo2 size={16} />}
+            disabled={!canManage || reverse.isPending}
+            aria-describedby={canManage ? undefined : reasonId}
+            onClick={() => setAsking(true)}
+            data-testid="maker-detail-reverse-button"
+          >
+            {t("detail.reverse")}
+          </Button>
+          {!canManage && (
+            <p
+              id={reasonId}
+              className="order-last basis-full text-xs text-on-secondary"
+            >
+              {t("detail.reverseNeedsManager")}
+            </p>
+          )}
+        </>
       )}
       <ConfirmDialog
         open={asking}

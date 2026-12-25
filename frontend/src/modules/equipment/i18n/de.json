@@ -845,8 +845,7 @@
     "type_other": "Sonstiges",
     "confirmDeleteTitle": "Anhang löschen?",
     "confirmDeleteMessage": "„{{name}}“ wird dauerhaft entfernt.",
-    "deleteFile": "{{name}} löschen",
-    "openFile": "{{name}} öffnen"
+    "deleteFile": "{{name}} löschen"
   },
   "mode": {
     "single": "Einzeln",

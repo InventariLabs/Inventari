@@ -1,5 +1,5 @@
 import { extractApiError } from "@/lib/errors";
-import { TableOrCards } from "@/module-sdk";
+import { TableOrCards, PageActions } from "@/module-sdk";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Loader2, Lock, Plus, ShieldCheck } from "lucide-react";
@@ -88,13 +88,19 @@ export default function RolesPage() {
       actions: (
         // A list that failed to load says nothing about which roles exist, so a
         // new one is not offered beside the failure.
-        <Button
-          leftIcon={<Plus size={16} />}
-          disabled={isError}
-          onClick={() => setCreating(true)}
-        >
-          {t("settings.rbac.createRole")}
-        </Button>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new-role",
+              role: "create",
+              label: t("settings.rbac.createRole"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              disabled: isError,
+              onSelect: () => setCreating(true),
+            },
+          ]}
+        />
       ),
     });
   }, [setHeader, t, isError]);

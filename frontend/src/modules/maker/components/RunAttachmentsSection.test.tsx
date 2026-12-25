@@ -54,6 +54,27 @@ describe("RunAttachmentsSection", () => {
     ).toHaveAttribute("href", "/uploads/org/maker/ord-1/a.png");
   });
 
+  it("says a file the browser cannot show downloads", async () => {
+    server.use(
+      http.get("*/api/v1/maker/production/orders/ord-1/attachments", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...photo,
+              original_name: "certificates.zip",
+              content_type: "application/zip",
+            },
+          ]),
+        ),
+      ),
+    );
+    render(<RunAttachmentsSection orderId="ord-1" />);
+
+    expect(
+      await screen.findByRole("link", { name: "certificates.zip Download" }),
+    ).toBeInTheDocument();
+  });
+
   it("files a picked photo under the run", async () => {
     render(<RunAttachmentsSection orderId="ord-1" />);
     await screen.findByText("jars.png");

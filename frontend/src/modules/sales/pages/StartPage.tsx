@@ -1,7 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClipboardList, ClipboardPaste, Plus } from "lucide-react";
+import type { TFunction } from "i18next";
+import {
+  BookOpen,
+  ClipboardList,
+  ClipboardPaste,
+  Plus,
+  Upload,
+} from "lucide-react";
 
 import {
   Badge,
@@ -58,6 +65,49 @@ function matches(filter: Filter, todo: StartTodo): boolean {
   return todo.waiting;
 }
 
+function startActions(
+  t: TFunction<"sales">,
+  canWrite: boolean,
+  canDraft: boolean,
+  isPhone: boolean,
+): PageAction[] {
+  const guide: PageAction = {
+    id: "guide",
+    label: t("start.guide"),
+    menuIcon: <BookOpen size={16} />,
+    variant: "outline",
+    to: "/sales/guide",
+  };
+  if (!canWrite) return [guide];
+  const fromMessage: PageAction = {
+    id: "message",
+    label: t("message.button"),
+    icon: <ClipboardPaste size={16} />,
+    variant: "outline",
+    to: "/sales/orders/new?from_message=1",
+  };
+  return [
+    guide,
+    ...(canDraft ? [fromMessage] : []),
+    {
+      id: "import",
+      label: t("start.import"),
+      menuIcon: <Upload size={16} />,
+      variant: "outline",
+      to: "/sales/import",
+    },
+    {
+      id: "new",
+      // Beside the title and the menu a phone has room for one word.
+      label: isPhone ? t("start.newShort") : t("start.newOrder"),
+      icon: <Plus size={16} aria-hidden="true" />,
+      role: "create",
+      variant: "primary",
+      to: "/sales/orders/new",
+    },
+  ];
+}
+
 export default function StartPage() {
   const { t } = useTranslation("sales");
   const { setHeader } = useModulePageHeader();
@@ -69,45 +119,15 @@ export default function StartPage() {
   const isPhone = useMediaQuery(PHONE_QUERY);
 
   useEffect(() => {
-    const actions: PageAction[] = [
-      {
-        id: "guide",
-        label: t("start.guide"),
-        variant: "outline",
-        to: "/sales/guide",
-      },
-    ];
-    if (canWrite) {
-      if (canDraft)
-        actions.push({
-          id: "message",
-          label: t("message.button"),
-          icon: <ClipboardPaste className="h-4 w-4" />,
-          variant: "outline",
-          to: "/sales/orders/new?from_message=1",
-        });
-      actions.push(
-        {
-          id: "import",
-          label: t("start.import"),
-          variant: "outline",
-          to: "/sales/import",
-        },
-        {
-          id: "new",
-          // Beside the title and the menu a phone has room for one word.
-          label: isPhone ? t("start.newShort") : t("start.newOrder"),
-          icon: <Plus className="h-4 w-4" />,
-          variant: "primary",
-          role: "create",
-          to: "/sales/orders/new",
-        },
-      );
-    }
     setHeader({
       title: t("title"),
       subtitle: t("description"),
-      actions: <PageActions actions={actions} />,
+      actions: (
+        <PageActions
+          size="default"
+          actions={startActions(t, canWrite, canDraft, isPhone)}
+        />
+      ),
     });
   }, [setHeader, t, canWrite, canDraft, isPhone]);
 

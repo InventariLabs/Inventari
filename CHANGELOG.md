@@ -66,6 +66,14 @@ says what the release does rather than what changed since them.
   of the browser that first signs in. `--lang en` keeps English, and any other
   `DEFAULT_LANGUAGE` is given to the account as before. Until that sign-in,
   `preferred_language` in the API's answers about the account is `null`.
+- The other modules' screens follow the same order on a phone. A header is one
+  row, with a three-dots menu and, on a list, the button that adds one. On a
+  single record the step that is due stands in a bar at the bottom of the
+  screen: **Confirm** or **Hand over** on a sales order, **Finish batch** on a
+  production run, **Check out** or **Check in** on a piece of equipment,
+  **Add 1** and **Remove 1** on a product, **Confirm** or **Receive delivery**
+  on a purchase order, **Cook step by step** on a recipe. No action is gone:
+  what is not in the bar is in the menu. Wider screens look as before.
 - The buttons of the warehouse's screens have one order on a phone. A
   document's header is one row: its number, its status and a three-dots menu.
   The step that is due stands in a bar at the bottom of the screen, such as
@@ -105,9 +113,23 @@ says what the release does rather than what changed since them.
   `hover:` classes follow without a change. A control that a hover brings back
   is hidden with `hoverable:md:opacity-0` instead of `md:opacity-0`, or a
   tablet never shows it.
+- An attached file opens from its name on an asset's card, by touch and by
+  keyboard. Only a file the browser cannot show, such as a spreadsheet,
+  says **Download**, and the download arrow beside images and PDF files is
+  gone. The files of a production batch, on its page and on its batch
+  record, and a product's file field follow the same rule, and the
+  product's page links the file where it printed its address. Save a PDF or
+  a picture from the tab it opens in. For a module: `AttachmentLink` in
+  `@/module-sdk` is that link.
 
 ### Fixed
 
+- On a phone, the create button beside a page's title no longer flickers
+  between its words and its icon alone. It happened where the two only just
+  did not fit, as on **Document templates** at 390 px with reduced motion on.
+- The column headings of the offer on the customer's Order link page no longer
+  break inside a word, such as *Disponibilidade* on a wide screen or
+  *Verfügbarkeit* on a narrower one.
 - The Portuguese name of the Order link module is *Pedidos por link*. The
   former *Encomendas por ligação* read in Brazil as orders taken by phone
   call; the module's screens, the customer's page, its refusal messages and

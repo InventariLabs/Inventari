@@ -6,12 +6,12 @@ import { toast } from "sonner";
 
 import {
   Badge,
-  Button,
   Card,
   EmptyState,
   InlineQueryError,
   Input,
   NativeSelect,
+  PageActions,
   Pagination,
   QueryResult,
   ReadOnlyNotice,
@@ -117,10 +117,18 @@ export default function PricesPage() {
     setHeader({
       title: t("prices.title"),
       actions: (
-        <Button variant="outline" onClick={() => void printPriceList()}>
-          <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
-          {t("prices.print")}
-        </Button>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "print",
+              label: t("prices.print"),
+              icon: <Printer size={16} aria-hidden="true" />,
+              variant: "outline",
+              onSelect: () => void printPriceList(),
+            },
+          ]}
+        />
       ),
     });
   }, [setHeader, t, printPriceList]);

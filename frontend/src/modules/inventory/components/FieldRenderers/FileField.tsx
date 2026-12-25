@@ -1,9 +1,10 @@
-import { FileText, Download, X, Upload } from "lucide-react";
+import { FileText, X, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
-import { ATTACHMENT_FILE_ACCEPT } from "@/module-sdk";
+import { ATTACHMENT_FILE_ACCEPT, AttachmentLink } from "@/module-sdk";
 import type { FieldDefinition } from "@/types";
+import { storedFileName } from "./helpers";
 
 interface FileFieldProps {
   /** Id the surrounding label points at — lands on the hidden file input. */
@@ -24,12 +25,9 @@ export function FileField({
   onChange,
 }: FileFieldProps) {
   const { t } = useTranslation(["items", "common"]);
-  const isUrl =
-    value &&
-    (String(value).startsWith("/uploads/") || String(value).startsWith("http"));
+  const filename = storedFileName(value);
 
-  if (isUrl) {
-    const filename = String(value).split("/").pop() || String(value);
+  if (filename) {
     const isPdf = filename.toLowerCase().endsWith(".pdf");
 
     return (
@@ -41,32 +39,19 @@ export function FileField({
             : "bg-violet-50/60 border-violet-100",
         )}
       >
-        <a
+        <AttachmentLink
           href={String(value)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2.5 flex-1 min-w-0 px-3 py-3 active:opacity-70"
-          title={filename}
-        >
-          <FileText
-            size={17}
-            className={
-              isPdf ? "text-red-500 shrink-0" : "text-violet-500 shrink-0"
-            }
-          />
-          <span className="text-sm font-semibold text-on truncate">
-            {filename}
-          </span>
-        </a>
-        <a
-          href={String(value)}
-          download={filename}
-          onClick={(e) => e.stopPropagation()}
-          className="flex items-center justify-center w-11 h-11 text-on-muted hover:text-primary-600 active:bg-surface-card/60 rounded-lg transition-colors shrink-0"
-          title={t("common:actions.download")}
-        >
-          <Download size={16} />
-        </a>
+          name={filename}
+          icon={
+            <FileText
+              size={17}
+              className={
+                isPdf ? "text-red-500 shrink-0" : "text-violet-500 shrink-0"
+              }
+            />
+          }
+          className="flex flex-1 gap-2.5 px-3 py-3 font-semibold text-on active:opacity-70"
+        />
         <Button
           type="button"
           variant="ghostDanger"

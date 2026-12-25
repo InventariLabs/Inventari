@@ -469,6 +469,14 @@ export function faultKey(screen, width, { kind, elements }) {
 }
 
 /**
+ * The line for a screen the browser could not open, with the whole message: a
+ * timed-out click says what held it only in the call log under the first line.
+ */
+export function unopenedLine(screen, width, error) {
+  return `${screen} @${width}: ${error.message}`;
+}
+
+/**
  * Sort what was found against the register of exceptions.
  *
  * `found` maps a key to what it measured. An exception is a `match` (a part of

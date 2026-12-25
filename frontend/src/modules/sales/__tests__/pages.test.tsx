@@ -1046,6 +1046,78 @@ describe("an order", () => {
   });
 });
 
+describe("an order on a phone", () => {
+  const open = async (changes: Record<string, unknown>) => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({ ...order, documents: [], ...changes }),
+      ),
+    );
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    // The header's actions arrive an effect after the order does.
+    await waitFor(() =>
+      expect(document.querySelector("[data-page-actions]")).not.toBeNull(),
+    );
+    return user;
+  };
+  const barLabels = async () =>
+    within(await screen.findByRole("region", { name: "Actions" }))
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+
+  it.each([
+    ["offer", "OFFER", ["Send by e-mail", "Confirm"]],
+    ["awaiting", "AWAITING", ["Refuse the order", "Confirm"]],
+  ])("holds the steps of a %s order in the bar", async (_, status, labels) => {
+    await open({ status, shipping_state: status.toLowerCase() });
+    expect(await barLabels()).toEqual(labels);
+  });
+
+  it("records the payment from the bar once nothing is left to hand over", async () => {
+    await open({
+      shipping_state: "shipped",
+      lines: [{ ...line, quantity_reserved: "0.000" }],
+      money: { ...money, owed_now: "61.50" },
+    });
+    expect(await barLabels()).toEqual(["Record a payment"]);
+    // The button on the money card is the wide screen's.
+    expect(
+      screen
+        .getAllByRole("button", { name: "Record a payment" })
+        .filter((button) => !button.closest(".max-md\\:hidden")),
+    ).toHaveLength(1);
+  });
+
+  it("has no bar when no step is due, and keeps the rest in the menu", async () => {
+    const user = await open({
+      shipping_state: "shipped",
+      lines: [{ ...line, quantity_reserved: "0.000" }],
+      money: { ...money, owed_now: "0.00" },
+    });
+    expect(
+      screen.queryByRole("region", { name: "Actions" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      (await screen.findAllByRole("button", { name: "More actions" }))[0],
+    );
+    const menu = within(screen.getByRole("dialog", { name: "More actions" }));
+    for (const name of [
+      "Edit details",
+      "Send by e-mail",
+      "Close the order",
+      "Cancel the order",
+    ]) {
+      expect(menu.getByRole("button", { name })).toBeInTheDocument();
+    }
+  });
+});
+
 describe("a new order", () => {
   const KAWIARNIA = {
     id: "77777777-7777-4777-8777-777777777777",

@@ -852,8 +852,7 @@
     "type_other": "Otro",
     "confirmDeleteTitle": "¿Eliminar adjunto?",
     "confirmDeleteMessage": "Esto elimina permanentemente «{{name}}».",
-    "deleteFile": "Eliminar {{name}}",
-    "openFile": "Abrir {{name}}"
+    "deleteFile": "Eliminar {{name}}"
   },
   "mode": {
     "single": "Individual",

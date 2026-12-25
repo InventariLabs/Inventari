@@ -3,10 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  AddToMealPlanButton,
-  MealPlanPickerModal,
-} from "./MealPlanPickerModal";
+import { MealPlanPickerModal } from "./MealPlanPickerModal";
 import type { Recipe } from "../types/core";
 import type { MealPlanListItem } from "../types/mealplans";
 
@@ -217,24 +214,6 @@ describe("MealPlanPickerModal", () => {
     expect(options).toContain("Snack");
     expect(options).not.toContain("Breakfast");
     expect(options).not.toContain("Dinner");
-  });
-});
-
-describe("AddToMealPlanButton", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.useMealPlans.mockReturnValue({ data: plans });
-    mocks.useAddMealPlanEntry.mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue({}),
-      isPending: false,
-    });
-  });
-
-  it("opens the picker modal on click", () => {
-    renderInRouter(<AddToMealPlanButton recipe={recipe} />);
-    expect(screen.queryByText("Add to meal plan")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("add-to-meal-plan-button"));
-    expect(screen.getByTestId("meal-plan-picker-plan")).toBeInTheDocument();
   });
 });
 

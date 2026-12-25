@@ -115,6 +115,58 @@ describe("BatchRecordSheet", () => {
     expect(within(sheet).getAllByText(/Ada Baker/)).toHaveLength(2);
   });
 
+  it("opens a filed file from its name, and keeps the print plain", () => {
+    render(<BatchRecordSheet record={record} />);
+
+    const link = screen.getByRole("link", { name: "loaves.jpg" });
+    expect(link).toHaveAttribute("href", "/uploads/x");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveClass("print:text-black", "print:no-underline");
+    // A record is read in full: a long name wraps instead of being cut.
+    expect(screen.getByText("loaves.jpg")).not.toHaveClass("truncate");
+  });
+
+  it("says a spreadsheet downloads, on the screen only", () => {
+    const [photo] = record.attachments!;
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          attachments: [
+            {
+              ...photo,
+              original_name: "readings.xlsx",
+              content_type:
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "readings.xlsx Download" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Download").closest(".print\\:hidden")).not.toBe(
+      null,
+    );
+  });
+
+  it("links no address off this origin", () => {
+    const [photo] = record.attachments!;
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          attachments: [{ ...photo, url: "//elsewhere.example/x" }],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("loaves.jpg")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("prints the expiry of a record kept without a batch name", () => {
     render(
       <BatchRecordSheet

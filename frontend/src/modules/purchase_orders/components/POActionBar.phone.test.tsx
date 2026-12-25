@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen } from "@/test/utils";
+import { render, screen, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import { POActionBar } from "./POActionBar";
 import type { PurchaseOrder } from "../types/purchase-orders";
@@ -56,28 +56,36 @@ describe("POActionBar — the phone menu and a withdrawn request", () => {
   it("runs the pressed action from the phone menu and closes it", async () => {
     const props = renderBar(order());
     await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(
-      screen.getByRole("button", { name: "Send to supplier" }),
-    );
-    expect(props.onAction).toHaveBeenCalledWith("send");
+    await userEvent.click(screen.getByRole("button", { name: "Download PDF" }));
+    expect(props.onDownloadPdf).toHaveBeenCalledTimes(1);
     expect(
-      screen.queryByRole("button", { name: "Send to supplier" }),
+      screen.queryByRole("button", { name: "Download PDF" }),
     ).not.toBeInTheDocument();
   });
 
-  it("keeps the main next step on the header row, outside the menu", async () => {
+  it("has receiving and sending in the bar of a confirmed order", async () => {
     const props = renderBar(order());
-    // No menu opened: the receive button is already on the page.
+    const bar = screen.getByRole("region", { name: "Actions" });
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Send to supplier", "Receive delivery"]);
     await userEvent.click(
-      screen.getByRole("button", { name: "Receive delivery" }),
+      within(bar).getByRole("button", { name: "Receive delivery" }),
     );
     expect(props.onReceive).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps Confirm of a draft on the header row, outside the menu", async () => {
+  it("has Confirm of a draft in the bar, beside asking for approval", async () => {
     const props = renderBar(order({ status: "DRAFT" }));
-    // A draft's next step is confirming it: no menu opened.
-    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    const bar = screen.getByRole("region", { name: "Actions" });
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Request approval", "Confirm"]);
+    await userEvent.click(within(bar).getByRole("button", { name: "Confirm" }));
     expect(props.onAction).toHaveBeenCalledWith("confirm");
   });
 

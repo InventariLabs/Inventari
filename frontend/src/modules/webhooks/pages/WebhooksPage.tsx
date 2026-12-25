@@ -28,6 +28,7 @@ import type {
   WebhookEndpoint,
   WebhookEndpointCreate,
 } from "@/modules/webhooks/types/webhooks";
+import { PageActions } from "@/module-sdk";
 
 type ModalState =
   | { type: "none" }
@@ -71,16 +72,19 @@ export default function WebhooksPage() {
       title: t("title"),
       subtitle: t("subtitle"),
       actions: isAdmin ? (
-        <div className="ml-auto">
-          <Button
-            data-testid="webhooks-add-btn"
-            variant="primary"
-            onClick={() => setModal({ type: "create" })}
-            leftIcon={<Plus size={16} />}
-          >
-            {t("addWebhook")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "add-webhook",
+              role: "create",
+              label: t("addWebhook"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              testId: "webhooks-add-btn",
+              onSelect: () => setModal({ type: "create" }),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, isAdmin, setHeader]);

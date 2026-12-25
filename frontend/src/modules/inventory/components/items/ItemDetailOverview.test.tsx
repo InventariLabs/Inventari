@@ -422,6 +422,29 @@ describe("ItemDetailOverview — the fields its location asks for", () => {
     expect(screen.queryByText("Supplier")).not.toBeInTheDocument();
   });
 
+  it("opens a stored file from its name", () => {
+    renderOverview({
+      item: item({
+        location_id: "loc-shelf",
+        quantity: 1,
+        metadata: { manual: "/uploads/org/manual.pdf" },
+      }),
+      storages: [
+        {
+          ...rackShelf,
+          field_definitions: [
+            makeLocationField("manual", { label: "Manual", type: "file" }),
+          ],
+        },
+      ],
+    });
+
+    expect(screen.getByRole("link", { name: "manual.pdf" })).toHaveAttribute(
+      "href",
+      "/uploads/org/manual.pdf",
+    );
+  });
+
   it("reads a saved no as an answer, not as a blank", () => {
     // The form stores false only when someone unticks the box, and an
     // imported "no" lands as false: both are answers the reader must see.

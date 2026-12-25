@@ -113,7 +113,7 @@ describe("ProductionPlanPage", () => {
   it("offers the next batch from the header, whatever the week holds", () => {
     renderPlan();
 
-    render(<>{header.actions}</>);
+    render(<MemoryRouter>{header.actions}</MemoryRouter>);
     expect(screen.getByTestId("maker-plan-add-production")).toBeInTheDocument();
   });
 

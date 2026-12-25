@@ -24,6 +24,7 @@ import {
   shiftAnchor,
   type PlanView,
 } from "@/modules/maker/lib/planPeriod";
+import { PageActions } from "@/module-sdk";
 
 /**
  * Planning several runs at once: the planned runs of a week or a month by
@@ -48,14 +49,20 @@ export default function ProductionPlanPage() {
       // Here and not only on an empty list: a week that holds a batch takes
       // the next one from the plan too.
       actions: canWrite ? (
-        <Button
-          className="ml-auto"
-          leftIcon={<Plus size={16} />}
-          onClick={() => setShowCreate(true)}
-          data-testid="maker-plan-add-production"
-        >
-          {t("productionList.newProduction")}
-        </Button>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new",
+              label: t("productionList.newProduction"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setShowCreate(true),
+              testId: "maker-plan-add-production",
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);

@@ -36,39 +36,6 @@ function daysBetween(start: string, end: string): string[] {
   return days;
 }
 
-/**
- * header action that adds the current recipe to a meal plan.
- * Self-contained (owns its modal state), mirroring CookForStockButton.
- */
-export function AddToMealPlanButton({
-  recipe,
-  className,
-}: {
-  recipe: Recipe;
-  className?: string;
-}) {
-  const { t } = useTranslation("recipes");
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button
-        variant="outline"
-        onClick={() => setOpen(true)}
-        className={`gap-2 ${className ?? ""}`}
-        data-testid="add-to-meal-plan-button"
-      >
-        <CalendarPlus size={16} />
-        {t("meal_planner.add_to_plan")}
-      </Button>
-      <MealPlanPickerModal
-        open={open}
-        onClose={() => setOpen(false)}
-        recipe={recipe}
-      />
-    </>
-  );
-}
-
 interface MealPlanPickerModalProps {
   open: boolean;
   onClose: () => void;

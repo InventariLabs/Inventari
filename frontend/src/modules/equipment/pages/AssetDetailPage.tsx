@@ -11,7 +11,10 @@ import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { TypedSlot, useCanPurge, useRecordVisit } from "@/module-sdk";
 import { AssetStatusBadge } from "@/modules/equipment/components/AssetStatusBadge";
-import { AssetDetailHeaderActions } from "@/modules/equipment/components/AssetDetailHeaderActions";
+import {
+  ApprovedNotice,
+  AssetDetailHeaderActions,
+} from "@/modules/equipment/components/AssetDetailHeaderActions";
 import { CheckoutModal } from "@/modules/equipment/components/CheckoutModal";
 import { CheckinModal } from "@/modules/equipment/components/CheckinModal";
 import { MaintenanceLogModal } from "@/modules/equipment/components/MaintenanceLogModal";
@@ -263,6 +266,11 @@ export default function AssetDetailPage() {
     <div className="space-y-6">
       <ReadOnlyNotice module="equipment" permission="equipment:write" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
+      <ApprovedNotice
+        approval={approvalStatus}
+        canWrite={canWrite}
+        archived={isArchived}
+      />
       <Tabs defaultValue={initialTab}>
         <TabsList className="w-full mb-5">
           {TABS.map((tab) => (

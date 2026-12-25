@@ -1,7 +1,14 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Clock, PackageOpen, Plus, Undo2, Wrench } from "lucide-react";
+import {
+  Clock,
+  PackageOpen,
+  Plus,
+  Undo2,
+  Wrench,
+  BookOpen,
+} from "lucide-react";
 
 import {
   Card,
@@ -17,7 +24,6 @@ import {
   useMediaQuery,
   useModulePageHeader,
   useOrganizationTimezone,
-  type PageAction,
 } from "@/module-sdk";
 
 import { BookingStateBadge } from "../components/BookingStateBadge";
@@ -35,31 +41,42 @@ export default function TodayPage() {
   const isPhone = useMediaQuery(PHONE_QUERY);
 
   useEffect(() => {
-    const actions: PageAction[] = [
-      {
-        id: "guide",
-        label: t("today.guide"),
-        variant: "outline",
-        to: "/rentals/guide",
-      },
-    ];
-    if (canWrite)
-      actions.push({
-        id: "new",
-        // Beside the title and the menu a phone has room for one word.
-        label: isPhone ? t("today.newShort") : t("today.newBooking"),
-        icon: <Plus className="h-4 w-4" />,
-        variant: "primary",
-        role: "create",
-        to: "/rentals/bookings/new",
-      });
     setHeader({
       // A phone's module bar already names the module.
       title: isPhone ? t("tabs.today") : t("title"),
       subtitle: today.data
         ? formatDateInZone(today.data.date, timezone)
         : undefined,
-      actions: <PageActions actions={actions} />,
+      actions: (
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "guide",
+              label: t("today.guide"),
+              menuIcon: <BookOpen size={16} />,
+              variant: "outline",
+              to: "/rentals/guide",
+            },
+            ...(canWrite
+              ? [
+                  {
+                    id: "new",
+                    // Beside the title and the menu a phone has room for one
+                    // word.
+                    label: isPhone
+                      ? t("today.newShort")
+                      : t("today.newBooking"),
+                    icon: <Plus size={16} aria-hidden="true" />,
+                    role: "create" as const,
+                    variant: "primary" as const,
+                    to: "/rentals/bookings/new",
+                  },
+                ]
+              : []),
+          ]}
+        />
+      ),
     });
   }, [setHeader, t, today.data, timezone, canWrite, isPhone]);
 

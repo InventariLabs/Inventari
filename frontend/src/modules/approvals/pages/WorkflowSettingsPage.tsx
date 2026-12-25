@@ -64,7 +64,7 @@ import {
   targetTypeLabel,
   useOfferedTargetTypes,
 } from "@/modules/approvals/targetTypes";
-import { useQueuedSearchParams } from "@/module-sdk";
+import { useQueuedSearchParams, PageActions } from "@/module-sdk";
 
 /**
  * The stage a new workflow starts with. Its label is a suggestion the user
@@ -513,16 +513,21 @@ export default function WorkflowSettingsPage() {
       title: t("approvals:workflows.title"),
       subtitle: t("approvals:workflows.subtitle"),
       actions: canConfigure ? (
-        <Button
-          variant="primary"
-          leftIcon={<Plus size={16} />}
-          onClick={() => {
-            resetForm();
-            setShowCreate(true);
-          }}
-        >
-          {t("approvals:workflows.create")}
-        </Button>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new-workflow",
+              role: "create",
+              label: t("approvals:workflows.create"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              onSelect: () => {
+                resetForm();
+                setShowCreate(true);
+              },
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, canConfigure, resetForm]);

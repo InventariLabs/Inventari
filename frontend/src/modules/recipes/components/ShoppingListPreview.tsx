@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { format, parseISO } from "date-fns";
 import {
   ShoppingCart,
@@ -17,6 +18,7 @@ import { dateFnsLocale } from "@/modules/recipes/dateFnsLocale";
 import { formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { onOtherListsMessage } from "@/modules/shared/lib/shoppingOverlap";
+import { ActionBar, PHONE_QUERY, useMediaQuery } from "@/module-sdk";
 
 interface ShoppingListPreviewProps {
   planId: string;
@@ -60,6 +62,29 @@ function groupByBuyTiming(items: GeneratedItem[]) {
   }
 
   return { buyNow, buyLater };
+}
+
+/** On a phone the step that is due is in the bottom bar. */
+function DueStepOnPhone({
+  due,
+  id,
+  label,
+  onClick,
+  busy,
+  children,
+}: {
+  due: boolean;
+  id: string;
+  label: string;
+  onClick: () => void;
+  busy: boolean;
+  children: ReactNode;
+}) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  if (!isPhone || !due) return children;
+  return (
+    <ActionBar next={{ id, label, onClick, disabled: busy, isLoading: busy }} />
+  );
 }
 
 export function ShoppingListPreview({
@@ -203,24 +228,32 @@ export function ShoppingListPreview({
             {t("recipes:meal_planner.view_shopping_list")}
           </Link>
           {canWrite && (
-            <Button
-              variant="outline"
-              size="sm"
+            <DueStepOnPhone
+              due={mealsAddedSinceList && hasMeals}
+              id="refresh-shopping-list"
+              label={t("recipes:meal_planner.refresh_shopping_list")}
               onClick={onGenerate}
-              disabled={!hasMeals || isGenerating}
-              title={
-                !hasMeals
-                  ? t("recipes:meal_planner.generate_list_disabled_tooltip")
-                  : undefined
-              }
+              busy={isGenerating}
             >
-              {isGenerating ? (
-                <RefreshCw size={16} className="mr-1.5 animate-spin" />
-              ) : (
-                <RefreshCw size={16} className="mr-1.5" />
-              )}
-              {t("recipes:meal_planner.refresh_shopping_list")}
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onGenerate}
+                disabled={!hasMeals || isGenerating}
+                title={
+                  !hasMeals
+                    ? t("recipes:meal_planner.generate_list_disabled_tooltip")
+                    : undefined
+                }
+              >
+                {isGenerating ? (
+                  <RefreshCw size={16} className="mr-1.5 animate-spin" />
+                ) : (
+                  <RefreshCw size={16} className="mr-1.5" />
+                )}
+                {t("recipes:meal_planner.refresh_shopping_list")}
+              </Button>
+            </DueStepOnPhone>
           )}
         </div>
         {/* The list was made at a moment; meals planned after it are not on
@@ -238,21 +271,29 @@ export function ShoppingListPreview({
   if (!canWrite) return null;
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
+    <DueStepOnPhone
+      due={hasMeals}
+      id="generate-shopping-list"
+      label={t("recipes:meal_planner.generate_list")}
       onClick={onGenerate}
-      disabled={!hasMeals || isGenerating}
-      title={
-        !hasMeals
-          ? t("recipes:meal_planner.generate_list_disabled_tooltip")
-          : undefined
-      }
+      busy={isGenerating}
     >
-      <ShoppingCart size={16} className="mr-1.5" />
-      {isGenerating
-        ? t("common:messages.loading")
-        : t("recipes:meal_planner.generate_list")}
-    </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onGenerate}
+        disabled={!hasMeals || isGenerating}
+        title={
+          !hasMeals
+            ? t("recipes:meal_planner.generate_list_disabled_tooltip")
+            : undefined
+        }
+      >
+        <ShoppingCart size={16} className="mr-1.5" />
+        {isGenerating
+          ? t("common:messages.loading")
+          : t("recipes:meal_planner.generate_list")}
+      </Button>
+    </DueStepOnPhone>
   );
 }

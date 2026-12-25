@@ -595,7 +595,7 @@ measures the records against the movement ledger and the cost layers.
 ## The recipes → maker bridge
 
 1. On the culinary recipe screen: "Cook a batch for stock"
-   (`CookForStockButton` + `CookForStockModal`) — shown only when the `maker`
+   (`RecipeDetailActions` + `CookForStockModal`) — shown only when the `maker`
    module is enabled (`isModuleEnabled`).
 2. The modal asks for the output product (search), the scale (× recipe) and the
    output location; `planned_qty = servings × scale`.

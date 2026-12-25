@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useImperativeHandle, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Play } from "lucide-react";
@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { todayIso } from "@/utils/formatters";
+import type { RunActionProps } from "@/modules/maker/lib/runActionHandle";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
 import { useBatchChoice } from "@/modules/maker/hooks/useBatchChoice";
 import { useStartProduction } from "@/modules/maker/hooks/useProduction";
@@ -28,7 +29,9 @@ import type {
 export function StartRunAction({
   order,
   onShortage,
-}: {
+  handle,
+  headless,
+}: RunActionProps & {
   order: ProductionOrder;
   onShortage: (shortages: ShortageEntry[], shortAtCreate: boolean) => void;
 }) {
@@ -59,6 +62,8 @@ export function StartRunAction({
     setDay(todayIso());
     setAsking(true);
   }
+
+  useImperativeHandle(handle, () => ({ open }));
 
   // A refusal that is not a list to act on stays inside the dialog, which
   // keeps the day and the batches as chosen.
@@ -100,15 +105,17 @@ export function StartRunAction({
 
   return (
     <>
-      <Button
-        variant="outline"
-        leftIcon={<Play size={16} />}
-        disabled={start.isPending}
-        onClick={open}
-        data-testid="maker-detail-start-button"
-      >
-        {t("progress.start")}
-      </Button>
+      {!headless && (
+        <Button
+          variant="outline"
+          leftIcon={<Play size={16} />}
+          disabled={start.isPending}
+          onClick={open}
+          data-testid="maker-detail-start-button"
+        >
+          {t("progress.start")}
+        </Button>
+      )}
       <ConfirmDialog
         open={asking}
         title={t("progress.startConfirm.title")}

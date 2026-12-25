@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
@@ -28,9 +29,74 @@ import {
   useConvertToPO,
   useUpdateShoppingList,
 } from "../hooks/useShoppingLists";
+import { PageActions, type PageAction } from "@/module-sdk";
+import type { ShoppingListWithItems } from "../types/shopping";
 
 const isFrozen = (status: string | undefined) =>
   status !== undefined && status !== "active";
+
+/** What can be done with the lines of a list as a whole. */
+function listOffers(
+  list: ShoppingListWithItems | undefined,
+  poEnabled: boolean,
+) {
+  const items = list?.items ?? [];
+  const convertible = items.some((i) => !i.is_purchased && i.template_id);
+  return {
+    offersConvert: poEnabled && convertible,
+    clearable: items.filter((i) => i.is_purchased).length,
+  };
+}
+
+function listHeaderActions(
+  t: TFunction<"shopping_lists">,
+  offers: {
+    recipesEnabled: boolean;
+    offersConvert: boolean;
+    clearable: number;
+    converting: boolean;
+  },
+  on: Record<"fromRecipes" | "add" | "convert" | "clear", () => void>,
+): PageAction[] {
+  const actions: (PageAction | false)[] = [
+    offers.recipesEnabled && {
+      id: "from-recipes",
+      label: t("addFromRecipes.title"),
+      icon: <BookOpen size={16} aria-hidden="true" />,
+      variant: "outline",
+      onSelect: on.fromRecipes,
+    },
+    {
+      id: "add",
+      role: "create",
+      label: t("common:actions.add", { defaultValue: "Product" }),
+      icon: <Plus size={16} aria-hidden="true" />,
+      onSelect: on.add,
+    },
+    offers.offersConvert && {
+      id: "convert",
+      label: t("detail.convertToPo", {
+        defaultValue: "Convert to Purchase Order",
+      }),
+      icon: <ShoppingCart size={16} aria-hidden="true" />,
+      only: "phone",
+      disabled: offers.converting,
+      onSelect: on.convert,
+    },
+    offers.clearable > 0 && {
+      id: "clear-purchased",
+      label: t("detail.clearPurchased", {
+        count: offers.clearable,
+        defaultValue: `Clear purchased (${offers.clearable})`,
+      }),
+      icon: <Trash2 size={16} aria-hidden="true" />,
+      only: "phone",
+      destructive: true,
+      onSelect: on.clear,
+    },
+  ];
+  return actions.filter((action) => action !== false);
+}
 
 export default function ShoppingListDetailPage() {
   const { t } = useTranslation("shopping_lists");
@@ -62,6 +128,13 @@ export default function ShoppingListDetailPage() {
   // to its lines until it is reactivated, so the screen offers none.
   const frozen = isFrozen(list?.status);
   const canWrite = mayWrite && !frozen;
+  // On a phone the whole list's own actions are in the header's menu, so the
+  // effect below offers what the rows above the list offer from `md` up.
+  const { offersConvert, clearable } = listOffers(list, poEnabled);
+  const converting = convertMutation.isPending;
+  // The handlers need the loaded list, so they are declared past the early
+  // returns and reach the header through this ref.
+  const listActions = useRef({ convert: () => {}, clear: () => {} });
 
   useEffect(() => {
     if (!list) return;
@@ -72,26 +145,31 @@ export default function ShoppingListDetailPage() {
       subtitle: `${t("detail.toBuyCount", { count: pending.length })} · ${t("detail.purchasedCount", { count: purchased.length })}`,
       backTo: "/shopping-lists",
       actions: canWrite ? (
-        <div className="flex gap-2">
-          {recipesEnabled && (
-            <Button
-              variant="outline"
-              onClick={() => setShowRecipesModal(true)}
-              leftIcon={<BookOpen size={16} />}
-            >
-              {t("addFromRecipes.title")}
-            </Button>
+        <PageActions
+          size="default"
+          actions={listHeaderActions(
+            t,
+            { recipesEnabled, offersConvert, clearable, converting },
+            {
+              fromRecipes: () => setShowRecipesModal(true),
+              add: () => setShowAddModal(true),
+              convert: () => listActions.current.convert(),
+              clear: () => listActions.current.clear(),
+            },
           )}
-          <Button
-            onClick={() => setShowAddModal(true)}
-            leftIcon={<Plus size={16} />}
-          >
-            {t("common:actions.add", { defaultValue: "Product" })}
-          </Button>
-        </div>
+        />
       ) : undefined,
     });
-  }, [list, setHeader, t, recipesEnabled, canWrite]);
+  }, [
+    list,
+    setHeader,
+    t,
+    recipesEnabled,
+    canWrite,
+    offersConvert,
+    clearable,
+    converting,
+  ]);
 
   const handleReactivate = async () => {
     if (!id) return;
@@ -226,6 +304,11 @@ export default function ShoppingListDetailPage() {
     }
   };
 
+  listActions.current = {
+    convert: () => void handleConvertToPO(),
+    clear: () => void handleClearPurchased(),
+  };
+
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="shopping_lists" />
@@ -238,8 +321,8 @@ export default function ShoppingListDetailPage() {
           busy={updateListMutation.isPending}
         />
       )}
-      {poEnabled && convertibleCount > 0 && canWrite && (
-        <div className="flex justify-end">
+      {offersConvert && canWrite && (
+        <div className="flex justify-end max-md:hidden">
           <Button
             variant="outline"
             size="sm"
@@ -254,7 +337,7 @@ export default function ShoppingListDetailPage() {
         </div>
       )}
       {purchasedItems.length > 0 && canWrite && (
-        <div className="flex justify-end">
+        <div className="flex justify-end max-md:hidden">
           <Button
             variant="ghost"
             size="sm"

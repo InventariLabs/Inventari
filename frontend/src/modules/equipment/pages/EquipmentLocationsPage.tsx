@@ -10,7 +10,12 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { LocationCombobox, useDebounce, useLocationPages } from "@/module-sdk";
+import {
+  LocationCombobox,
+  useDebounce,
+  useLocationPages,
+  PageActions,
+} from "@/module-sdk";
 import { Card, CardContent } from "@/components/ui/Card";
 import { useConfirm } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -246,15 +251,19 @@ export default function EquipmentLocationsPage() {
     if (showAddForm) return;
     setHeader({
       actions: canWrite ? (
-        <div className="ml-auto w-full sm:w-auto">
-          <Button
-            leftIcon={<Plus size={16} />}
-            onClick={() => setShowAddForm(true)}
-            className="w-full sm:w-auto"
-          >
-            {t("locations.addTitle")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new",
+              label: t("locations.addTitle"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setShowAddForm(true),
+            },
+          ]}
+        />
       ) : undefined,
     });
   }, [t, setHeader, showAddForm, canWrite]);

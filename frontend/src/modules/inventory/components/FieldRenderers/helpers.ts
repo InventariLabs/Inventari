@@ -120,3 +120,12 @@ export function getLabel(
 
   return label;
 }
+
+/** The name of the file a file field's value points at, or null when the value
+ *  is not the address of a stored file. */
+export function storedFileName(value: unknown): string | null {
+  const address = String(value ?? "");
+  if (!address.startsWith("/uploads/") && !address.startsWith("http"))
+    return null;
+  return address.split("/").pop() || address;
+}

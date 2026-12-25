@@ -10,7 +10,7 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { Pagination } from "@/module-sdk";
+import { Pagination, PageActions } from "@/module-sdk";
 import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
 import { useDuplicateOrderNavigation } from "@/modules/maker/hooks/useDuplicateOrderNavigation";
 import { DuplicateOrderButton } from "@/modules/maker/components/DuplicateOrderButton";
@@ -288,17 +288,22 @@ export default function ProductionListPage() {
       title: t("productionList.title"),
       subtitle: t("productionList.subtitle"),
       actions: canWrite ? (
-        <div className="ml-auto flex gap-2">
-          <Button
-            onClick={() => setShowCreate(true)}
-            leftIcon={<Plus size={16} />}
-          >
-            {t("productionList.newProduction")}
-          </Button>
-        </div>
+        <PageActions
+          size="default"
+          actions={[
+            {
+              id: "new",
+              label: t("productionList.newProduction"),
+              icon: <Plus size={16} aria-hidden="true" />,
+              role: "create",
+              variant: "primary",
+              onSelect: () => setShowCreate(true),
+            },
+          ]}
+        />
       ) : undefined,
     });
-  }, [t, setHeader, navigate, canWrite]);
+  }, [t, setHeader, canWrite]);
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">

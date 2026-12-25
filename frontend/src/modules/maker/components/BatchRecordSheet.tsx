@@ -5,8 +5,10 @@ import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { formatUnitCost } from "@/hooks/useMoney";
 import { formatMoney } from "@/utils/formatters";
 import { formatDate, formatDateTime } from "@/utils/helpers";
+import { AttachmentLink } from "@/module-sdk";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
+import { ownHref } from "@/modules/maker/lib/ownHref";
 import type { BatchRecord } from "@/modules/maker/types/maker";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -330,9 +332,24 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
           </p>
         ) : (
           <ul className="text-sm text-on print:text-black list-disc pl-5">
-            {(record.attachments ?? []).map((file) => (
-              <li key={file.id}>{file.original_name}</li>
-            ))}
+            {(record.attachments ?? []).map((file) => {
+              const href = ownHref(file.url);
+              return (
+                <li key={file.id}>
+                  {href ? (
+                    <AttachmentLink
+                      href={href}
+                      name={file.original_name}
+                      contentType={file.content_type}
+                      wrap
+                      className="print:min-h-0 print:text-black print:no-underline"
+                    />
+                  ) : (
+                    file.original_name
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </Section>
