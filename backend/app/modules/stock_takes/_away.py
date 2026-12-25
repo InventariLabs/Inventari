@@ -26,11 +26,15 @@ from app.core.exceptions import ConflictException
 from app.core.module_sdk import AwayGoods, away_goods_async
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_plural_error_message
+from app.schemas.validators import QUANTITY_SCALE
 
 from .models import StockTake, StockTakeItem, StockTakeStatus
 from .schemas import RowAway, StockTakeItemResponse
 
 _ZERO = Decimal(0)
+#: The step of ``away_quantity``'s column, so a row just written reads as it
+#: does when it is loaded again.
+_STEP = Decimal(1).scaleb(-QUANTITY_SCALE)
 
 #: Records of one product, on one shelf, of one batch and owner.
 _Grain = tuple[UUID | None, UUID, UUID | None, UUID | None]
@@ -446,9 +450,10 @@ def _write(
 ) -> None:
     before = row.away_quantity or _ZERO
     if settled is None:
-        row.away, row.away_quantity = None, _ZERO
+        row.away, added = None, _ZERO
     else:
         away, added = settled
-        row.away, row.away_quantity = away.model_dump(mode='json'), added
+        row.away = away.model_dump(mode='json')
+    row.away_quantity = added.quantize(_STEP)
     if settled is not None or before:
         row.flag_discrepancy(tolerance_percent)

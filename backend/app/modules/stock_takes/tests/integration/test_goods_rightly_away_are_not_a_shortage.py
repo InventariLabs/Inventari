@@ -422,6 +422,27 @@ class TestGoodsHeldForADispatch:
         assert _books(client, headers, stocked['id']) == 10
 
 
+class TestTheReportOfAClosedCount:
+    @pytest.mark.parametrize('held_counted', [False, True])
+    def test_read_later_it_writes_each_quantity_the_same_way(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        shelf: StorageLocation,
+        stocked: dict[str, Any],
+        dispatch: dict[str, Any],
+        held_counted: bool,
+    ) -> None:
+        count = _Count(client, headers, shelf)
+        count.enter(stocked['id'], 6, held_counted=held_counted)
+
+        closing = count.complete()
+
+        later = client.get(f'{count.url}/report', headers=headers)
+        assert later.status_code == status.HTTP_200_OK, later.text
+        assert closing.json() == later.json()
+
+
 class TestGoodsPicked:
     @pytest.fixture
     def picked(
