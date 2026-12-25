@@ -91,10 +91,8 @@ from app.core.db_utils import (
 )
 from app.core.define_module import ModuleScheduledTask, define_module
 from app.core.deps import (
-    Idempotency,
     get_async_db,
     get_current_user_context,
-    idempotency,
     read_only_post,
     require_any_permission,
     require_org,
@@ -246,7 +244,6 @@ __all__ = [
     'GrocyShoppingListEntry',
     'Gs1Code',
     'parse_gs1',
-    'Idempotency',
     'InterceptorError',
     'InterceptorPipeline',
     'ItemInterceptor',
@@ -310,7 +307,6 @@ __all__ = [
     'get_unit_label',
     'hidden_module_tags_async',
     'hit_constraint',
-    'idempotency',
     'if_match_holds',
     'interceptor_pipeline',
     'is_marked_open',

@@ -317,8 +317,7 @@ class PageBasketLine(BaseModel):
     unit_price: Money
     net: Money
     gross: Money
-    #: Some is free and more is asked for: the seller confirms the day. Goods with none
-    #: free are made or bought to order, and come at once.
+    #: More than is free: the seller confirms the day.
     short: bool
 
 

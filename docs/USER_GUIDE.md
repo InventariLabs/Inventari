@@ -2711,18 +2711,6 @@ clears the note about one that was cancelled or brought too little.
   to go, and the order reads **Partly shipped**, or **Partly picked up** when
   the customer collects. Press it again when the rest is there. Once everything
   has left, it reads **Shipped**, or **Picked up**.
-- **Made to order.** Goods you make for an order, such as a cake baked the day
-  it is collected, never have to be counted into stock first. **Made, hand
-  over** shows what is missing and will be recorded as received, and what goes
-  out; **Record and hand over** writes both documents at once and finishes the
-  order. What is already on the shelf is used first. It asks for an expiry date
-  when the product goes out by date or the customer asks for shelf life. A
-  product with a recipe in production is sent there instead, so that its
-  ingredients leave stock too. While production or a delivery is still to
-  bring part of the order, the step lists what the order waits for and what it
-  will record as made once the rest is ready. The button shows to people who
-  may change stock, and not when everything missing is already promised from a
-  run or a delivery.
 - **From the warehouse.** The delivery is an ordinary warehouse document,
   listed on the order under **Delivery documents**. Open it to pick, pack and
   ship it as chapter 10 describes. Picking less than the document asks for
@@ -2748,10 +2736,6 @@ keeps the number that program gave it.
 - **Owed now** — the shipped value less what was paid. Money taken before the
   goods leave is an advance: it lowers what will be owed and is never shown as
   too much;
-- **Left to pay on the whole order** — what the whole order still costs the
-  customer after what was paid, whether or not the goods have left. It shows
-  while it differs from **Owed now**; an order of 200 with 50 paid ahead says
-  150;
 - **Due on** — the day it has to be paid by, counted from the shipment;
 - **Balance to return** — what the customer paid too much. It shows on an
   order you closed or cancelled, and on one with goods returned once everything
