@@ -4204,6 +4204,25 @@
             }
           ]
         },
+        "list_identified_by_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "org_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "text",
+              "required": true
+            }
+          ]
+        },
         "update_async": {
           "params": [
             {

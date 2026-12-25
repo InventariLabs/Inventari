@@ -302,6 +302,7 @@ apart.
 | `ASSIGNMENT_ALREADY_RETURNED` | This equipment has already been confirmed as returned — no further confirmation is needed. |
 | `ASSIGNMENT_NOT_FOUND` | Assignment not found |
 | `ASSISTANT_CANNOT_BE_REMOVED` | An assistant is not removed. Switch it off instead; what it did stays in the history. |
+| `ASSISTANT_CANNOT_CHANGE_STOCK` | An assistant cannot change stock. It prepares a document and a person approves it. |
 | `ASSISTANT_HOLDS_ROLE` | This role belongs to an assistant ({assistants}), which cannot hold: {permissions}. Give the assistant another role first. |
 | `ASSISTANT_LEVEL_REFUSED` | An assistant can only have one of these levels: {levels}. The others approve. |
 | `ASSISTANT_NAME_REQUIRED` | Give the assistant a name. |
@@ -361,6 +362,7 @@ apart.
 | `DOCUMENTS_PDF_REQUIRE_CONFIRMED` | A merged PDF is produced from confirmed or completed documents only. Not printable: {numbers}. |
 | `DOCUMENT_ADJUSTMENT_LINES_REFERENCE_ITEMS` | Adjustment document lines must reference existing items |
 | `DOCUMENT_ADJUSTMENT_WOULD_GO_NEGATIVE` | The adjustment would take {item} below zero: current {current}, change {delta}, result {result}. |
+| `DOCUMENT_ASSISTANT_CANNOT_COMMIT` | An assistant cannot confirm or complete this document. A person does that. |
 | `DOCUMENT_CANCEL_INVALID_STATUS` | Only DRAFT, PENDING_APPROVAL or CONFIRMED documents can be cancelled |
 | `DOCUMENT_CHANGE_AWAITING_APPROVAL` | Document {number} is waiting for approval; it can be changed once the approval is decided |
 | `DOCUMENT_CHANGE_CANNOT_HOLD` | Cannot hold {name} for document {number}: {detail} |
@@ -436,6 +438,7 @@ apart.
 | `DOCUMENT_SCRAP_REASON_REQUIRED` | A scrap document says why the goods are written off: choose a reason, and with Other write it in the notes |
 | `DOCUMENT_SHIPMENT_DISPATCH_ONLY` | Only a dispatch records a shipment: a carrier takes goods that leave the warehouse. |
 | `DOCUMENT_SOURCE_AT_ANOTHER_PARTNER` | "{place}" stands at {partner}: its goods go out to {partner} only. Take them back home with a transfer first, or dispatch them to {partner} |
+| `DOCUMENT_TAKE_BACK_NOT_ASSISTANT` | Only a document an assistant sent for approval can be taken back for correction. |
 | `DOCUMENT_TEMPLATE_WRONG_MODULE` | A document template belongs to the warehouse module |
 | `DOCUMENT_TRACKING_TEMPLATE_INVALID` | The tracking link for "{carrier}" must be a web address starting with https:// or http:// and containing {{tracking_number}} where the number goes. |
 | `DOCUMENT_TRANSFER_LINES_REFERENCE_ITEMS` | Transfer document lines must reference existing items |
@@ -768,8 +771,12 @@ apart.
 | `PUTAWAY_UNKNOWN_STORAGE_TYPE` | Unknown storage type '{value}' — choose one of the organization's storage types |
 | `RATING_MUST_BE_1_TO_5` | Rating must be between 1 and 5 |
 | `REASON_BLANK` | The reason must not be blank |
+| `RECEIPT_LINE_PRODUCT_UNKNOWN` | Line {line}: no product has this id. Leave the id out and a person picks the product. |
+| `RECEIPT_LINE_UNIT_UNKNOWN` | Line {line}: no unit has the symbol “{unit}”. Use a symbol from the unit list, such as kg, l or pcs. |
 | `RECEIPT_NEEDS_QUARANTINE_LOCATION` | The receipt includes damaged goods or goods on a quality hold, but the document profile names no quarantine location. Set one under Warehouse → Configuration. |
 | `RECEIPT_NEEDS_TARGET_LOCATION` | The receipt document has no target location. |
+| `RECEIPT_SUPPLIER_AMBIGUOUS` | Several partners match “{supplier}”: {partners}. Name one by its tax number or code. |
+| `RECEIPT_SUPPLIER_UNKNOWN` | No partner has “{supplier}” as its name, tax number or code. Nothing was written: ask a person to add the supplier, or name the one meant. |
 | `RECEIVING_MODE_NEEDS_A_WAREHOUSE` | Only a top-level location chooses how it receives. |
 | `RECIPE_COLLECTION_NOT_FOUND` | Collection not found |
 | `RECIPE_COLLECTION_OWN_PARENT` | A collection cannot be its own parent |

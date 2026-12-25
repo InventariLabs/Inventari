@@ -66,7 +66,11 @@ from app.core._interceptor_base import (
 from app.core._module_declarations import ModuleMetadata
 from app.core._require_module import require_module
 from app.core.api_key_auth import register_api_key_scope
-from app.core.audit_actor import audit_actor_scope, current_actor
+from app.core.audit_actor import (
+    assistant_is_acting,
+    audit_actor_scope,
+    current_actor,
+)
 from app.core.context import ModuleContext
 from app.core.contracts import ModuleModelBase
 from app.core.contributions import (
@@ -274,6 +278,7 @@ __all__ = [
     'UploadPolicy',
     'UomResolverAsync',
     'ValidationException',
+    'assistant_is_acting',
     'audit_actor_scope',
     'catalogue_status_refusal',
     'cell_text',

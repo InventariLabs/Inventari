@@ -68,7 +68,7 @@ export function cancelReleasesStock(type: string, status: string): boolean {
   );
 }
 
-const RECEIPT_DOCUMENT_TYPES: ReadonlySet<string> = new Set([
+export const RECEIPT_DOCUMENT_TYPES: ReadonlySet<string> = new Set([
   "IN",
   "INTERNAL_IN",
   "PZ",

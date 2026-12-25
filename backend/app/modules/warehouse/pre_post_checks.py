@@ -31,6 +31,7 @@ from app.core.contracts import (
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
+from ._assistant_documents import refuse_an_assistant_async
 from ._document_status_history import record_status_change
 from .models import DocumentStatus
 
@@ -209,12 +210,14 @@ async def lift_a_stood_down_hold_async(
     CONFIRMED document, and withdraws what the document waited on, so a
     module switched back on does not ask about work already under way. A
     document nobody touches keeps waiting where it is: switching the module
-    back on finds it in the queue.
+    back on finds it in the queue. An assistant's hand does not lift it: the
+    hold was what kept its document waiting for a person.
     """
     if doc.status != DocumentStatus.PENDING_APPROVAL.value or await hold_stands_async(
         db, org_id, doc
     ):
         return False
+    await refuse_an_assistant_async(db, org_id, user_id)
     doc.status = DocumentStatus.CONFIRMED.value
     doc.held_by = None
     record_status_change(

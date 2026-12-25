@@ -2513,6 +2513,8 @@ same step.
 - **Its keys** follow it: narrow what the assistant may do and every key is
   narrowed at once. Each can be replaced or revoked, and **New key** adds
   another.
+- **It never changes stock.** Every door refuses it: a quantity, a move, a
+  count, confirming or completing a document. It prepares, a person decides.
 - **Its name** carries the mark *(assistant)*, so the history, documents and
   the audit log say who did something and that it was not a person.
 - **Switch off** stops all its keys from their next request. What it did stays
@@ -2533,6 +2535,24 @@ described in the language it asks for, and a quantity it writes in an unclear
 form or finer than three decimals is refused instead of rounded. An
 administrator lists the hosts the address answers on under **Settings → MCP
 Server**.
+
+**A receipt prepared by an assistant.** Give the agent a photo or a PDF of a
+supplier's document and it writes one receipt in **Warehouse**: the supplier,
+the document's number, and each line with its quantity, unit, batch and date.
+Inventari reads no image itself; your agent does. No stock changes. Open the
+receipt and the page says who prepared it and asks for one answer:
+
+- **Approve** makes it ready to receive. Stock grows when the goods are
+  received, as with any receipt.
+- **Correct** opens it for editing. A line marked *No product matched* needs a
+  product chosen before the receipt can be approved.
+- **Reject** cancels it. The reason you give is what the agent reads.
+
+Where an approval workflow for documents is active, the receipt waits for its
+approver instead, whoever the workflow names under **Who it applies to**. A
+receipt with a line that has no product stays a draft until somebody corrects
+it. The same supplier document prepared again is answered with the receipt that
+is already there.
 
 ![The demo's module store: seventeen of the nineteen modules switched on — API keys, approvals, equipment tracking, label printing, MCP server, nutrition info, order link, partners, production, purchase orders, recipes, rentals, sales, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; label printing and statistics marked core and always on, every other module official; each with its version and what it uses: the database, files, background tasks or internet access](images/app-store.webp)
 

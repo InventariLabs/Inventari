@@ -6,7 +6,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, it, expect } from "vitest";
 import { render } from "@/test/utils";
 import { signInWith } from "@/test/auth";
-import { withLanguage } from "@/test/mocks/i18n";
+import { tFor, withLanguage } from "@/test/mocks/i18n";
 import { DocumentDetailLinesCard } from "./DocumentDetailLinesCard";
 import { userEvent } from "@testing-library/user-event";
 import { vi } from "vitest";
@@ -1275,5 +1275,37 @@ describe("DocumentDetailLinesCard — the code to scan", () => {
 
     expect(screen.getAllByText("5901234123457")).toHaveLength(2);
     expect(screen.queryByText("5900000000008")).not.toBeInTheDocument();
+  });
+});
+
+describe("a receipt an assistant prepared", () => {
+  const note = tFor("warehouse")("preparedReceipt.noProduct");
+  const lines = [
+    documentLine({ id: "l1", name: "Milk", product_template_id: "p1" }),
+    documentLine({ id: "l2", name: "Oat drink", product_template_id: null }),
+  ];
+
+  it("marks the line it found no product for, in the table and on the card", () => {
+    render(
+      <DocumentDetailLinesCard
+        document={warehouseDocument({ created_by_assistant: true, lines })}
+        formatQuantity={String}
+      />,
+    );
+    const marks = screen.getAllByText(note);
+    expect(marks).toHaveLength(2);
+    for (const mark of marks) {
+      expect(mark.closest("tr, li")).toHaveTextContent("Oat drink");
+    }
+  });
+
+  it("marks nothing on a draft a person typed", () => {
+    render(
+      <DocumentDetailLinesCard
+        document={warehouseDocument({ lines })}
+        formatQuantity={String}
+      />,
+    );
+    expect(screen.queryByText(note)).toBeNull();
   });
 });

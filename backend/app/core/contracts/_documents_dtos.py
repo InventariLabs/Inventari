@@ -372,6 +372,83 @@ class DocumentStateDTO(BaseModel):
     held_by: str | None = None
 
 
+class ReceiptLineToPrepareDTO(BaseModel):
+    """One line of a supplier's document, as somebody read it off the paper.
+
+    ``name`` is what the paper prints. The product is named by its id, barcode
+    or SKU; a name alone never picks one.
+    """
+
+    name: str = Field(min_length=1, max_length=255)
+    quantity: Decimal = Field(gt=0)
+    product_template_id: UUID | None = None
+    barcode: str | None = Field(default=None, max_length=50)
+    sku: str | None = Field(default=None, max_length=50)
+    #: The unit's symbol; empty takes the product's unit.
+    unit: str | None = None
+    batch_number: str | None = Field(default=None, max_length=100)
+    expiry_date: date | None = None
+
+
+class ReceiptToPrepareDTO(BaseModel):
+    """A supplier's document to write down as one receipt for a person to check.
+
+    ``supplier`` is a partner's name, tax number or code, and
+    ``document_number`` the number the supplier gave the document: together
+    they say whether it was written down already.
+    """
+
+    supplier: str = Field(min_length=1, max_length=255)
+    document_number: str = Field(min_length=1, max_length=100)
+    lines: list[ReceiptLineToPrepareDTO] = Field(min_length=1)
+    #: Where the goods go; empty takes the default place for receipts.
+    location_id: UUID | None = None
+    notes: str | None = Field(default=None, max_length=1500)
+
+
+class ProductCandidateDTO(BaseModel):
+    """A product a line may mean, offered for somebody to choose."""
+
+    id: UUID
+    name: str
+    sku: str | None = None
+    barcode: str | None = None
+
+
+class PreparedReceiptLineDTO(BaseModel):
+    """A line of a prepared receipt; without a product, a person picks one."""
+
+    line_number: int
+    name: str | None = None
+    quantity: Decimal
+    #: The unit's symbol, as the unit list has it.
+    unit: str | None = None
+    batch_number: str | None = None
+    expiry_date: date | None = None
+    product_template_id: UUID | None = None
+    #: Products whose name is close, for a line that names none.
+    candidates: list[ProductCandidateDTO] = Field(default_factory=list)
+
+
+class PreparedReceiptDTO(BaseModel):
+    """A receipt prepared for a person, and what they decided about it."""
+
+    id: UUID
+    #: The register's number; empty until the receipt draws one.
+    number: str | None = None
+    supplier_document_number: str | None = None
+    status: str
+    outcome: Literal['waiting', 'approved', 'rejected']
+    #: Why it was rejected, in the words of the person who did it.
+    rejection_reason: str | None = None
+    created_at: datetime
+    #: The supplier's document had been written down before; this is that receipt.
+    already_prepared: bool = False
+    #: Why the receipt stayed a draft instead of going to an approver.
+    draft_reason: str | None = None
+    lines: list[PreparedReceiptLineDTO] = Field(default_factory=list)
+
+
 class DocumentToPostDTO(BaseModel):
     """The document a module's pre-post check is asked about.
 

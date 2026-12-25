@@ -61,6 +61,22 @@ class CorePartnersAPI:
         return await partner_service.ids_named_like_async(db, org_id, term)
 
     @reads
+    async def list_identified_by_async(
+        self,
+        db: AsyncSession,
+        org_id: uuid.UUID,
+        text: str,
+    ) -> builtins.list[PartnerDTO]:
+        """The active partners whose whole name, code or tax number is *text*.
+
+        For a caller holding what a supplier's paper prints: case, spacing and
+        a tax number's punctuation do not matter, but a part of a name matches
+        nobody. Two partners of one name both answer.
+        """
+        partners = await partner_service.list_identified_by_async(db, org_id, text)
+        return [PartnerDTO.model_validate(p) for p in partners]
+
+    @reads
     async def list_by_email_async(
         self, db: AsyncSession, org_id: uuid.UUID, email: str
     ) -> builtins.list[PartnerDTO]:

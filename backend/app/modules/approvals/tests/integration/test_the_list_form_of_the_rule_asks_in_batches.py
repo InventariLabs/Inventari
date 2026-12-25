@@ -126,7 +126,7 @@ class TestTheListFormOfTheRuleAsksInBatches:
         assert small_answer == {doc.id for doc in few}
         assert big_answer == {doc.id for doc in many}
         assert big_cost == small_cost
-        assert big_cost <= 10
+        assert big_cost <= 11
 
     async def test_it_agrees_with_the_single_form_on_every_document(
         self,

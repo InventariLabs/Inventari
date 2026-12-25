@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError
 from app.services._stock_quant_ops import lock_stock_async, post_movement_async
+from app.services.assistant_stock_guard import refuse_stock_change_by_assistant
 
 if TYPE_CHECKING:
     from app.models.item import Item
@@ -145,10 +146,14 @@ async def carry_record_stock_async(
         to_location_id is None
         or from_location_id is None
         or from_location_id == to_location_id
-        or item.template_id is None
         or not quantity
         or quantity <= 0
     ):
+        return
+    # Asked before the card: a record without one is moved in no register, and
+    # it is still goods that change their shelf.
+    refuse_stock_change_by_assistant()
+    if item.template_id is None:
         return
     await relocate_stock_async(
         db,

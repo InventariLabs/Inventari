@@ -30,6 +30,7 @@ async def rework_to_draft_after_reject(
     *,
     user_id: UUID | None = None,
     reason: str | None = None,
+    journal_status: str = REJECTED,
 ) -> Document:
     """Rework loop: PENDING_APPROVAL/CONFIRMED → DRAFT after a refusal.
 
@@ -48,6 +49,8 @@ async def rework_to_draft_after_reject(
     The document's own journal carries the step, as the release does: who
     sent it back (``user_id``) and why (``reason``), so its history does not
     end at "Waiting for approval" while the document is a draft again.
+    ``journal_status`` names the step there: a refusal, or DRAFT for a
+    document taken back with nothing decided about it.
 
     Decided under the row's lock, as every transition is: a document posted
     or cancelled while the refusal was given is not sent back to draft.
@@ -71,7 +74,7 @@ async def rework_to_draft_after_reject(
     _unpin_the_lines(doc)
 
     old_status = doc.status
-    rejected_at = datetime.now(UTC)
+    returned_at = datetime.now(UTC)
     doc.status = DocumentStatus.DRAFT.value
     doc.held_by = None
     doc.confirmed_by = None
@@ -79,10 +82,10 @@ async def rework_to_draft_after_reject(
     record_status_change(
         db,
         doc,
-        REJECTED,
+        journal_status,
         old_status=old_status,
         changed_by=user_id,
-        changed_at=rejected_at,
+        changed_at=returned_at,
     )
     await db.flush()
     await core_api.audit_log.log_action_async(

@@ -9,12 +9,18 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, model_validator
 
-from app.core.contracts import ItemDTO, StockLotDetailDTO, StorageDTO
+from app.core.contracts import (
+    ItemDTO,
+    PreparedReceiptDTO,
+    ProductCandidateDTO,
+    StockLotDetailDTO,
+    StorageDTO,
+)
 from app.core.module_sdk import (
     get_current_lang,
     get_module_error_message,
@@ -431,3 +437,68 @@ class ExpiringSoonResult(_Listed):
 
 ItemDetail.model_rebuild()
 LocationNode.model_rebuild()
+
+
+class ReceiptLineView(_InUnit):
+    line_number: int
+    name: str | None = None
+    quantity: Quantity
+    batch_number: str | None = None
+    expiry_date: date | None = None
+    product_template_id: UUID | None = None
+    needs_product: bool = Field(
+        description='No product was matched; a person picks one before approving.'
+    )
+    candidates: list[ProductCandidateDTO] = Field(
+        default_factory=list,
+        description='Products with a similar name. Nothing was chosen from them.',
+    )
+
+
+class ReceiptView(BaseModel):
+    document_id: UUID = Field(description='Pass it to get_receipt_status later.')
+    number: str | None = Field(
+        None, description="The register's number, once the receipt has one."
+    )
+    supplier_document_number: str | None = None
+    outcome: Literal['waiting', 'approved', 'rejected'] = Field(
+        description=(
+            'What a person decided. Stock changes only when somebody receives '
+            'an approved receipt.'
+        )
+    )
+    rejection_reason: str | None = Field(
+        None, description='Why it was rejected, in the words of the person.'
+    )
+    status: str = Field(
+        description=(
+            'DRAFT, PENDING_APPROVAL, CONFIRMED (approved, goods not received '
+            'yet), COMPLETED (goods received) or CANCELLED.'
+        )
+    )
+    already_prepared: bool = Field(
+        description=(
+            "True when this supplier's document was written down before: this is "
+            'that receipt and nothing new was written.'
+        )
+    )
+    draft_reason: str | None = Field(
+        None, description='Why it stayed a draft instead of going to an approver.'
+    )
+    created_at: datetime
+    lines: list[ReceiptLineView]
+
+    @classmethod
+    def from_dto(cls, receipt: PreparedReceiptDTO) -> ReceiptView:
+        return cls(
+            document_id=receipt.id,
+            lines=[
+                ReceiptLineView(
+                    **line.model_dump(exclude={'unit'}),
+                    uom_symbol=line.unit,
+                    needs_product=line.product_template_id is None,
+                )
+                for line in receipt.lines
+            ],
+            **receipt.model_dump(exclude={'id', 'lines'}),
+        )

@@ -17,7 +17,12 @@ from app.i18n.service import (
 )
 
 from . import document_types as dt
-from ._document_rework_service import rework_to_draft_after_reject  # noqa: F401
+from ._assistant_documents import (
+    assistant_acts_async,
+    is_assistant_async,
+    refuse_an_assistant_async,
+)
+from ._document_rework_service import rework_to_draft_after_reject
 from ._document_status_history import record_status_change
 from ._document_workflow_crud import (
     _apply_execution_quantities,
@@ -385,6 +390,11 @@ async def confirm_document(
     same transaction (undo) turns it off: the completion asks the same
     question and a refusal there takes the number back with the rest.
 
+    An assistant account confirms only into a hold: with no module to hold the
+    document for a person, the confirmation is refused. An approval then
+    leaves the document confirmed rather than posted, so the goods are counted
+    in by whoever receives them.
+
     Nothing is committed here: the caller owns the transaction, so the
     one-step action writes nothing until both halves have succeeded.
     """
@@ -466,10 +476,13 @@ async def confirm_document(
         confirmed_by=user_id,
         may_exceed_over_receipt=may_exceed_over_receipt,
     )
+    by_assistant = await assistant_acts_async(db, org_id, user_id)
+    if by_assistant and holder is None:
+        raise ForbiddenRejectionError('document_assistant_cannot_commit')
 
     confirmed_at = datetime.now(UTC)
     doc.status = DocumentStatus.CONFIRMED.value
-    doc.complete_on_approval = complete_on_approval
+    doc.complete_on_approval = complete_on_approval and not by_assistant
     doc.confirmed_by = user_id
     doc.confirmed_at = confirmed_at
 
@@ -536,6 +549,7 @@ async def _post_the_stock_of(
     may_exceed_over_receipt: bool,
 ) -> tuple[Document, Document | None]:
     """Everything of completing a document up to, not including, the commit."""
+    await refuse_an_assistant_async(db, org_id, user_id)
     doc = await _get_doc_for_update(db, org_id, doc_id)
     await _check_document_period_open(db, org_id, doc)
     # A hold whose module was switched off since stands down: the completion
@@ -777,16 +791,19 @@ async def cancel_document(
     ``module`` names the module cancelling it through ``warehouse_api``; the
     journal entry carries it beside the user. ``reason`` is what the person
     gave for cancelling, kept in the journal beside the event. ``may_manage``
-    is the caller's ``warehouse:manage`` right; without it, only the member
-    who started an empty receipt may cancel it (see
-    ``_member_may_discard_empty_receipt``).
+    is the caller's ``warehouse:manage`` right; without it, a member cancels
+    only an empty receipt they started or a receipt an assistant drafted.
     """
     # Under the row's lock, like confirm and completion: cancelling
     # decides on the status it read after the wait, so a cancel cannot
     # close a document another door has just moved, and the anchors it
     # takes afterwards are waited for in the same order everywhere.
     doc = await _get_doc_for_update(db, org_id, doc_id)
-    if not may_manage and not _member_may_discard_empty_receipt(doc, user_id):
+    if not (
+        may_manage
+        or _member_may_discard_empty_receipt(doc, user_id)
+        or await _member_may_refuse_prepared_receipt_async(db, org_id, doc, user_id)
+    ):
         raise ForbiddenRejectionError('insufficient_permissions')
     await _check_document_period_open(db, org_id, doc)
 
@@ -892,6 +909,23 @@ def _member_may_discard_empty_receipt(doc: Document, user_id: UUID) -> bool:
     )
 
 
+async def _member_may_refuse_prepared_receipt_async(
+    db: AsyncSession, org_id: UUID, doc: Document, user_id: UUID
+) -> bool:
+    """A receipt an assistant drafted may be refused by any member.
+
+    With nothing holding it, the draft is approved by whoever confirms it, a
+    member's right; saying no to it takes no more than saying yes.
+    """
+    return (
+        dt.is_receipt(doc.type)
+        and doc.status == DocumentStatus.DRAFT.value
+        and doc.created_by_module is None
+        and await is_assistant_async(db, org_id, doc.created_by)
+        and not await assistant_acts_async(db, org_id, user_id)
+    )
+
+
 def _held_by(doc: Document, module: str) -> bool:
     """Whether this module is the one the document waits for.
 
@@ -961,10 +995,23 @@ async def release_after_approval_withdrawn(
     was raised, so nothing new is announced. Decided under the row's lock,
     as every transition is: a cancel in flight leaves CANCELLED, which this
     must not turn back into CONFIRMED.
+
+    A document an assistant submitted goes back to a draft instead: its
+    confirmation only asked for a person's decision, and with the question
+    withdrawn nobody has made it.
     """
     doc = await _get_doc_for_update(db, org_id, doc_id)
     if not _held_by(doc, module):
         return doc
+    if await is_assistant_async(db, org_id, doc.confirmed_by):
+        return await rework_to_draft_after_reject(
+            db,
+            org_id,
+            doc_id,
+            module,
+            user_id=user_id,
+            journal_status=DocumentStatus.DRAFT.value,
+        )
 
     released_at = datetime.now(UTC)
     doc.status = DocumentStatus.CONFIRMED.value

@@ -574,6 +574,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/approvals/documents/{doc_id}/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Document Back
+         * @description Take a document an assistant submitted back to a draft, to correct it.
+         *
+         *     Nothing is decided: the request is withdrawn, and whoever corrects the
+         *     draft confirms it under their own name. A document a person submitted is
+         *     theirs to withdraw, so it is refused here.
+         */
+        post: operations["take_document_back_api_v1_approvals_documents__doc_id__take_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/approvals/requests": {
         parameters: {
             query?: never;
@@ -18522,6 +18546,11 @@ export interface components {
             /** Created By Name */
             created_by_name?: string | null;
             /**
+             * Created By Assistant
+             * @default false
+             */
+            created_by_assistant: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -29791,6 +29820,11 @@ export interface components {
             /** Created By Name */
             created_by_name?: string | null;
             /**
+             * Created By Assistant
+             * @default false
+             */
+            created_by_assistant: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -38674,6 +38708,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApprovalRequestSchema"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_document_back_api_v1_approvals_documents__doc_id__take_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

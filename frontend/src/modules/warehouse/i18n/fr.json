@@ -2647,5 +2647,22 @@
     "settled": "Vente enregistrée sous {{number}}",
     "failed": "Le règlement n'a pas pu être enregistré"
   },
-  "newShort": "Nouveau"
+  "newShort": "Nouveau",
+  "preparedReceipt": {
+    "title": "Préparée par {{name}}",
+    "titleUnnamed": "Préparée par un assistant",
+    "checkIt": "Comparez-la au document du fournisseur. Votre décision porte sur toute la réception, et le stock ne change qu'une fois la marchandise reçue.",
+    "withApprover": "Elle attend une approbation. La corriger la ramène à l'état de brouillon, à approuver de nouveau ensuite.",
+    "unmatched_one": "{{count}} ligne n'a pas de produit. Corrigez la réception et choisissez-en un avant de l'approuver.",
+    "unmatched_other": "{{count}} lignes n'ont pas de produit. Corrigez la réception et choisissez-les avant de l'approuver.",
+    "noProduct": "Aucun produit trouvé",
+    "approve": "Approuver",
+    "correct": "Corriger",
+    "reject": "Rejeter",
+    "approveTitle": "Approuver cette réception ?",
+    "approveMessage": "Elle sera alors prête à être réceptionnée. Le stock change quand la marchandise est comptée.",
+    "rejectTitle": "Rejeter cette réception ?",
+    "rejectMessage": "Elle est annulée et le stock reste inchangé. L'assistant peut lire le motif indiqué.",
+    "keep": "Retour"
+  }
 }

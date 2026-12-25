@@ -2857,5 +2857,24 @@
     "settled": "Sprzedaż zaksięgowana jako {{number}}",
     "failed": "Nie udało się zaksięgować rozliczenia"
   },
-  "newShort": "Nowy"
+  "newShort": "Nowy",
+  "preparedReceipt": {
+    "title": "Przygotowane przez: {{name}}",
+    "titleUnnamed": "Przygotowane przez asystenta",
+    "checkIt": "Porównaj z dokumentem dostawcy. Decyzja dotyczy całego przyjęcia, a stan zmieni się dopiero po odebraniu towaru.",
+    "withApprover": "Czeka na akceptację. Poprawianie cofa je do szkicu, który potem trzeba zaakceptować ponownie.",
+    "unmatched_one": "{{count}} pozycja nie ma produktu. Popraw przyjęcie i wybierz go przed akceptacją.",
+    "unmatched_few": "{{count}} pozycje nie mają produktu. Popraw przyjęcie i wybierz produkty przed akceptacją.",
+    "unmatched_many": "{{count}} pozycji nie ma produktu. Popraw przyjęcie i wybierz produkty przed akceptacją.",
+    "unmatched_other": "{{count}} pozycji nie ma produktu. Popraw przyjęcie i wybierz produkty przed akceptacją.",
+    "noProduct": "Nie dopasowano produktu",
+    "approve": "Zaakceptuj",
+    "correct": "Popraw",
+    "reject": "Odrzuć",
+    "approveTitle": "Zaakceptować to przyjęcie?",
+    "approveMessage": "Będzie gotowe do odebrania. Stan zmieni się, gdy towar zostanie przyjęty.",
+    "rejectTitle": "Odrzucić to przyjęcie?",
+    "rejectMessage": "Zostanie anulowane, a stan się nie zmieni. Asystent może odczytać podany powód.",
+    "keep": "Wróć"
+  }
 }
